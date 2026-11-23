@@ -57,6 +57,8 @@ function matches(row: Row, where?: Row): boolean {
       const arr = Array.isArray(cond) ? cond : [cond];
       return !arr.some((w: Row) => matches(row, w));
     }
+    // khoá ghép của Prisma (addDailyXp upsert theo userId_logDate)
+    if (k === 'userId_logDate') return matches(row, cond as Row);
     return cmp(row[k], cond);
   });
 }

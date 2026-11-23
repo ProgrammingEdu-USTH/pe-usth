@@ -542,6 +542,9 @@ model Post {
   reactions PostReaction[]
 
   @@index([userId])
+  @@index([category, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@index([likeCount(sort: Desc)])
   @@map("posts")
 }
 

@@ -169,7 +169,7 @@
 
   function veDau(tieuDe, giaiDoan) {
     return h('div', { class: 'ep-head' },
-      h('div', null, h('span', { class: 'eyebrow' }, 'Tập thử · AD01 · Cơ sở dữ liệu'), h('h1', null, tieuDe)),
+      h('div', null, h('span', { class: 'eyebrow' }, 'AD01 · Cơ sở dữ liệu'), h('h1', null, tieuDe)),
       h('div', { class: 'ep-meta' },
         h('span', { class: 'chip' }, 'Vụ việc · đoán · thử · viết SQL'),
         h('ol', { class: 'phases' }, PH.map((p, i) => h('li', { class: i === giaiDoan ? 'on' : i < giaiDoan ? 'past' : '' }, h('button', { type: 'button', 'aria-current': i === giaiDoan ? 'step' : null, disabled: i > st.max, onclick: () => { st.ph = i; ve(); } }, p))))));
@@ -434,7 +434,7 @@
     return khung(stage, [
       h('div', { class: 'talk' }, bubble(`Chủ quán đọc xong và nói **số khớp két**, bỏ luôn đơn nhập thêm hàng. Cảm ơn bạn! Bạn được **${n}/3 sao**${duoc.length ? ': ' + duoc.join(', ') : ''}.${thieu.length ? ' Muốn đủ sao, lần sau thử ' + thieu.join(' và ') + '.' : ''}`, 'happy')),
       mai,
-      h('p', { class: 'ghi' }, 'Đây là tập thử nghiệm. Chưa có nhật ký học tập nào được ghi. Chấm bài bằng cách chạy câu của bạn trên dữ liệu của quán và dữ liệu thử thêm, nên cách viết nào đúng cũng đạt.'),
+      h('p', { class: 'ghi' }, 'Chấm bài bằng cách chạy câu của bạn trên dữ liệu của quán và dữ liệu thử thêm, nên cách viết nào đúng cũng đạt.'),
       h('div', { class: 'acts' }, btn('Làm lại từ đầu', () => { st = moi(); ve(); })),
     ]);
   }

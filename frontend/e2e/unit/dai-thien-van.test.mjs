@@ -59,6 +59,7 @@ test('đường tới phòng cũ: neo kiểu cũ trên đài chỉ chuyển khi 
   assert.equal(chuyenNeoCu('#phone', '/goc-hoc', '/'), '/goc-hoc#phone');
   assert.equal(chuyenNeoCu('#practice', '/', '/'), null, 'phòng cũ chính là trang này: chuyển là lặp vô tận');
   assert.equal(chuyenNeoCu('#lung-tung', '/goc-hoc', '/'), null);
+  assert.match(TSX, /addEventListener\('hashchange', chuyen\)/, 'đổi neo khi đang ở đài phải chuyển được sang phòng cũ');
   assert.equal(thoiGianDay(false), 1000);
   assert.equal(thoiGianDay(true), 600);
 });

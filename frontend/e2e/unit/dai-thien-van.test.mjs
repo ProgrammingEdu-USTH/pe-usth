@@ -127,3 +127,13 @@ test('tài sản: mọi ảnh và phông trang trỏ tới đều có, ảnh ≤
   assert.ok(anh <= 400 * 1024, `ảnh ${anh} byte`);
   assert.ok(phong <= 260 * 1024, `phông ${phong} byte`);
 });
+
+test('một cờ đổi trang chủ: rewrite ở beforeFiles theo DAI_LA_TRANG_CHU, /goc-hoc dùng lại trang phòng lofi', () => {
+  const cfg = doc('next.config.ts');
+  assert.match(cfg, /import \{ DAI_LA_TRANG_CHU \} from "\.\/src\/lib\/dai-thien-van\/cau-hinh";/);
+  assert.match(cfg, /beforeFiles: DAI_LA_TRANG_CHU \? \[\{ source: "\/", destination: "\/dai-thien-van" \}\] : \[\],/);
+  assert.match(doc('src/app/goc-hoc/page.tsx'), /export \{ default \} from '\.\.\/page';/);
+  const co = doc('src/lib/dai-thien-van/cau-hinh.ts');
+  assert.match(co, /export const PHONG_CU: string = DAI_LA_TRANG_CHU \? '\/goc-hoc' : '\/';/);
+});
+

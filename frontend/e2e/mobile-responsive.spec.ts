@@ -11,6 +11,8 @@ import { join } from 'node:path';
 
 import { test, expect, Page } from '@playwright/test';
 
+import { DAI_LA_TRANG_CHU, PHONG_CU } from '../src/lib/dai-thien-van/cau-hinh';
+
 test.use({ viewport: { width: 375, height: 812 } });
 
 type Offender = { sel: string; left: number; right: number };
@@ -76,7 +78,7 @@ for (const path of ['/', '/courses/python_advanced', '/bookshelf']) {
 }
 
 test('trang chủ dẫn vào Tủ sách, đường khoá học cũ chuyển về đó', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto(PHONG_CU, { waitUntil: 'domcontentloaded' });
   const link = page.locator('#courseLink');
   await expect(link).toHaveAttribute('href', '/bookshelf/python');
   // Không còn liên kết nào tới trang khoá học cũ.
@@ -95,7 +97,7 @@ test('trang chủ dẫn vào Tủ sách, đường khoá học cũ chuyển về
 // 28/11/2026: đo ở 390px — 93/127 hoạt ảnh đang chạy nằm ngoài màn mà vẫn bị tính style mỗi khung. Engine tạm dừng
 // cái ngoài màn (IntersectionObserver); ca này đòi ĐÚNG hai chiều: ngoài màn không cái nào chạy, trong màn vẫn chạy.
 test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong màn vẫn chạy', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto(PHONG_CU, { waitUntil: 'domcontentloaded' });
   await expect
     .poll(
       () =>
@@ -159,7 +161,7 @@ test('bảng Tùy chỉnh: trong màn, nút ≥ 44px, mốc giờ sáng lên, đ
     [375, 812],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto(PHONG_CU, { waitUntil: 'domcontentloaded' });
     const bang = page.locator('#demo');
     await page.locator('#demoBtn').click();
     await expect(bang).toBeInViewport({ ratio: 1 });
@@ -185,7 +187,7 @@ test('bảng Tùy chỉnh: trong màn, nút ≥ 44px, mốc giờ sáng lên, đ
 // (không chạy JS, không hydrate) và đòi khối <nav> có đủ: tên khoá, tên MỌI học phần (lấy từ curricula.json chứ không
 // gõ tay), và đúng MỘT liên kết tới một trang mở được — cùng "một cửa" mà ca trên canh cho phần người dùng thấy.
 test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, không cần chạy JS', async ({ request }) => {
-  const res = await request.get('/');
+  const res = await request.get(PHONG_CU);
   expect(res.status()).toBe(200);
   const html = await res.text();
   const nav = html.match(/<nav aria-label="Điều hướng chính"[\s\S]*?<\/nav>/)?.[0];
@@ -201,4 +203,22 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   const modules = curricula.CURRICULA.python_advanced.modules;
   expect(modules.length).toBeGreaterThan(0);
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
+});
+
+// 30/11/2026: cờ DAI_LA_TRANG_CHU đưa phòng quan trắc ra `/`. Ca này chỉ chạy khi cờ bật (nhánh chiem-tinh); phòng lofi
+// khi đó ở `/goc-hoc` và các ca ở trên đã trỏ theo PHONG_CU.
+test('cờ bật: trang chủ là phòng quan trắc, sổ và đăng nhập trong màn, neo cũ sang phòng lofi', async ({ page }) => {
+  test.skip(!DAI_LA_TRANG_CHU, 'cờ tắt: `/` là Góc học');
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const so = page.getByRole('navigation', { name: 'Sổ quan trắc' });
+    await expect(so.getByRole('link', { name: /Mở bài PY01/ })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('link', { name: 'Đăng nhập' }).first()).toBeInViewport({ ratio: 1 });
+  }
+  await page.goto('/#practice');
+  await expect(page).toHaveURL(/\/goc-hoc#practice$/);
 });

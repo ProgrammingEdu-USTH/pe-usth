@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { DAI_LA_TRANG_CHU } from "./src/lib/dai-thien-van/cau-hinh";
 
 const isDev = process.env.NODE_ENV === "development";
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -103,9 +104,15 @@ const nextConfig: NextConfig = {
   },
   // Quán Mây là một trang tĩnh tự chứa ở public/quan-may.
   async rewrites() {
-    return [
+    return {
+      // Cờ ở lib/dai-thien-van/cau-hinh.ts: bật thì `/` hiện phòng quan trắc (URL vẫn là `/`). PHẢI ở beforeFiles,
+      // không thì trang app/page.tsx thắng.
+      beforeFiles: DAI_LA_TRANG_CHU ? [{ source: "/", destination: "/dai-thien-van" }] : [],
+      afterFiles: [
       // Trình duyệt vẫn tự xin /favicon.ico dù trang đã khai icon.svg: trả cùng hình thay vì 404.
-      { source: "/favicon.ico", destination: "/icon.svg" },{ source: "/quan-may", destination: "/quan-may/index.html" }];
+      { source: "/favicon.ico", destination: "/icon.svg" },{ source: "/quan-may", destination: "/quan-may/index.html" }],
+      fallback: [],
+    };
   },
   async headers() {
     return [

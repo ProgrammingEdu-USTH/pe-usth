@@ -7,6 +7,7 @@ import { BOOKSHELF_COURSES } from '@/components/bookshelf/bookshelf-catalog';
 import PhongQuanTrac from '@/components/dai-thien-van/PhongQuanTrac';
 import { COURSES } from '@/lib/catalog';
 import CURRICULA_JSON from '@/lib/curricula.json';
+import { DAI_LA_TRANG_CHU, PHONG_CU } from '@/lib/dai-thien-van/cau-hinh';
 import type { BaiTrongKhoa } from '@/lib/dai-thien-van/quan-trac';
 import SO_BAI from '@/lib/dai-thien-van/so-bai.json';
 import { feedbackFormHref } from '@/lib/feedback-link';
@@ -16,8 +17,8 @@ const COURSE_ID = 'python_advanced';
 
 export const metadata: Metadata = {
   title: 'Programming EDU — Đài thiên văn',
-  // Đường thử cạnh trang chủ: đừng cho máy tìm kiếm coi là trang chủ thứ hai.
-  robots: { index: false },
+  // Đứng cạnh trang chủ thì đừng cho máy tìm kiếm coi là trang chủ thứ hai.
+  ...(DAI_LA_TRANG_CHU ? {} : { robots: { index: false } }),
 };
 
 export default function DaiThienVanPage() {
@@ -42,8 +43,8 @@ export default function DaiThienVanPage() {
       soKhoa={BOOKSHELF_COURSES.length}
       tongBai={BOOKSHELF_COURSES.reduce((s, c) => s + c.lessonCount, 0)}
       feedbackUrl={feedbackFormHref()}
-      phongCu="/"
-      duongDai="/dai-thien-van"
+      phongCu={PHONG_CU}
+      duongDai={DAI_LA_TRANG_CHU ? '/' : '/dai-thien-van'}
       vuTru="/bookshelf"
     />
   );

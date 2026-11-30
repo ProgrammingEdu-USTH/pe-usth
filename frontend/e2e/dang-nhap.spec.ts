@@ -7,6 +7,8 @@
 //  · người đã đăng nhập vào `/login` thấy nút Đăng xuất chứ không thấy form, và bấm thì phiên ở máy bị xoá.
 import { expect, test, type Page, type Route } from '@playwright/test';
 
+import { PHONG_CU } from '../src/lib/dai-thien-van/cau-hinh';
+
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
 const ORIGIN = 'http://localhost:3000';
 
@@ -101,7 +103,7 @@ test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần b
     [360, 740],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto(PHONG_CU);
     for (const ten of ['Đăng nhập', 'Tạo tài khoản']) {
       const lk = page.locator('#accRow').getByRole('link', { name: ten });
       await expect(lk, `${ten} không nằm trong màn ${width}px`).toBeInViewport({ ratio: 1, timeout: 10_000 });
@@ -109,7 +111,7 @@ test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần b
     }
   }
   await coPhien(page, THAT);
-  await page.goto('/');
+  await page.goto(PHONG_CU);
   await expect(page.locator('#accRow')).toBeHidden({ timeout: 10_000 });
 });
 

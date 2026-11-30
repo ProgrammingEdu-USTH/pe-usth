@@ -179,6 +179,12 @@ export function lessonHref(content: RoomContent, no: number): string {
 export type RoomUser = {
   /** Máy này đã có phiên học chưa (quyết định ở course-progress.hasStoredSession). */
   signedIn: boolean;
+  /**
+   * Đã ĐĂNG NHẬP bằng tài khoản thật chưa. KHÁC `signedIn`: phiên khách (@guest.local, tự tạo khi mở
+   * bài học) cũng là "có phiên". Chưa đăng nhập thì cảnh không hiện thẻ hồ sơ (tên, XP, số bài) mà
+   * hiện nút Đăng nhập — xem apDungSo() trong engine.js.
+   */
+  account: boolean;
   name: string | null;
   xp: number | null;
   /** Đã xong bao nhiêu bài của khoá đang chạy. */
@@ -193,6 +199,7 @@ export type RoomUser = {
 
 export const EMPTY_USER: RoomUser = {
   signedIn: false,
+  account: false,
   name: null,
   xp: null,
   lessonsDone: null,

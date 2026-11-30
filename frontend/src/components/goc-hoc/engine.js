@@ -588,7 +588,8 @@ function lightRoute(r, on){
 host.querySelectorAll('[data-go]').forEach(b=>{ const r=b.dataset.go;
   b.addEventListener('pointerenter',()=>lightRoute(r,true)); b.addEventListener('pointerleave',()=>lightRoute(r,false));
   b.addEventListener('click',()=>{ lightRoute(r,false); go(r, r==='phone'?{tab:b.dataset.tab||'forum', pick:'phone'} : {}); }); });
-$('#profile').addEventListener('click',()=>go('phone',{tab:'me', pick:'phone'}));
+// Chưa đăng nhập: thẻ hồ sơ là nút Đăng nhập (xem apDungSo) — /login là trang của app, rời cảnh.
+$('#profile').addEventListener('click',()=>{ if (!USER.account) { location.assign('/login'); return; } go('phone',{tab:'me', pick:'phone'}); });
 function activate(G, key){
   if (app.classList.contains('intro')) return;
   if (G.route==='window') return toggleWindow();
@@ -1364,6 +1365,10 @@ on(document,'visibilitychange',()=>app.classList.toggle('away', document.hidden 
  * cho một số chưa đọc được. */
 function apDungSo(){
   const T = (id, txt) => { const e = $('#'+id); if (e) e.textContent = txt; };
+  // Chưa đăng nhập (kể cả đang có phiên KHÁCH): không hiện thẻ hồ sơ — tên gõ ở khảo sát, XP, số bài,
+  // huy hiệu — như thể đó là hồ sơ thật. Thẻ đổi thành nút Đăng nhập; ba ô số bên phải ẩn (scene.css .khach).
+  app.classList.toggle('khach', !USER.account);
+  $('#profile')?.setAttribute('aria-label', USER.account ? 'Mở hồ sơ trên điện thoại' : 'Đăng nhập');
   const ten = TEN.doc();
   const hien = ten || USER.name || 'Khách';
   T('uInitial', (hien.trim()[0] || '?').toUpperCase());
@@ -1458,11 +1463,6 @@ if (USER.signedIn && FORUM_API) {
 GHI_CHU.slice(0, 2).forEach(n => addNote(n, false)); poolI = Math.min(2, GHI_CHU.length);
 on(window,'resize', layout);
 layout();
-
-/* ---------- đường dẫn: #learn, #courses… ----------
- * Bản gốc ĐỌC `location.hash` lúc mở trang nhưng không bao giờ GHI, nên mở một
- * màn không đổi URL và nút Back của trình duyệt rời luôn khỏi trang. Đây là
- * thứ người đi test kêu đầu tiên. Nay mỗi lần mở/đóng màn là một mục history,
 /* Điện thoại cắt hai bên cảnh: đo 30/11/2026 ở 390×844 thì 77/100 hoạt ảnh đang chạy nằm NGOÀI màn (đèn dây, quầng
    sáng, sao) — 42/99 ở 667×375 — mà luồng chính vẫn tính lại style cho chúng mỗi khung. Tạm dừng cái ngoài màn; camera
    lia tới thì observer tự cho chạy lại. Port từ main (cde5b81): cùng bệnh, cùng cách chữa. */
@@ -1471,6 +1471,11 @@ if (window.IntersectionObserver){
   host.querySelectorAll('.bulb i, .glowi, .star').forEach(el => ngoaiMan.observe(el));
   offs.push(() => ngoaiMan.disconnect());
 }
+
+/* ---------- đường dẫn: #learn, #courses… ----------
+ * Bản gốc ĐỌC `location.hash` lúc mở trang nhưng không bao giờ GHI, nên mở một
+ * màn không đổi URL và nút Back của trình duyệt rời luôn khỏi trang. Đây là
+ * thứ người đi test kêu đầu tiên. Nay mỗi lần mở/đóng màn là một mục history,
  * và `hashchange` lái cảnh theo URL.
  * `pushState` KHÔNG bắn `hashchange`, nên không có vòng lặp: chỉ Back/Forward
  * của trình duyệt mới gọi `laiTheoHash`. */

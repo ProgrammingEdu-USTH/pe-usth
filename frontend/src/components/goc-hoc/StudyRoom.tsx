@@ -55,6 +55,7 @@ import {
 } from '@/lib/goc-hoc';
 
 import { choSoCoTran } from '@/lib/goc-hoc-cho-so';
+import { classifyOnboardingViewer } from '@/lib/onboarding-questionnaire';
 
 import { initStudyRoom } from './engine';
 import { SHELL_HTML } from './shell';
@@ -174,14 +175,18 @@ async function laySo(courseId: string, total: number): Promise<KetQua> {
     return { user: EMPTY_USER, done: [], forumUser: EMPTY_FORUM_USER };
   }
 
-  const [done, xp, userProfile, badges, board] = await Promise.all([
+  const [done, xp, userDoc, badges, board] = await Promise.all([
     doc<number[]>('/api/enrolled', (data) => {
       const row = findEnrollment(asList(data, 'enrolled'), courseId);
       const raw = row?.completedLessonNumbers;
       return Array.isArray(raw) ? [...completedLessonSet(raw, total)] : null;
     }),
     doc<number>('/api/stats', (data) => soHay((data as { xp?: unknown })?.xp)),
-    doc<ForumUser>('/api/user', parseForumUser),
+    // /api/user trả cả email: khách là guest_<uuid>@guest.local — đó là chỗ phân biệt "có phiên" với "đã đăng nhập".
+    doc<{ forum: ForumUser | null; account: boolean }>('/api/user', (data) => ({
+      forum: parseForumUser(data),
+      account: classifyOnboardingViewer(data) === 'authenticated',
+    })),
     doc<RoomUser['badgeList']>('/api/achievements', (data) =>
       asList<Record<string, unknown>>(data, 'achievements').map((a) => ({
         code: typeof a.code === 'string' ? a.code : '',
@@ -201,6 +206,7 @@ async function laySo(courseId: string, total: number): Promise<KetQua> {
     }),
   ]);
 
+  const userProfile = userDoc?.forum ?? null;
   const mergedDone = [...new Set([...(done ?? []), ...local.done])];
   const hasDone = done !== null || local.done.length > 0;
   const mergedXp =
@@ -211,6 +217,9 @@ async function laySo(courseId: string, total: number): Promise<KetQua> {
   return {
     user: {
       signedIn: true,
+      // /api/user không đọc được (mạng, 5xx) ⇒ coi như CHƯA đăng nhập: thà mời đăng nhập thừa một lần
+      // còn hơn in tên + XP của một phiên khách như thể là hồ sơ thật.
+      account: userDoc?.account ?? false,
       name: userProfile?.name ?? null,
       xp: mergedXp,
       lessonsDone: hasDone ? mergedDone.length : null,

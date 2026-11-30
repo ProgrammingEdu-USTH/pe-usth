@@ -7000,6 +7000,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 877; gộp tester/main 3a9e4eb0 (quan-may +2) → 879.
 Mốc trước là 871; gộp tester/main d05ccc8b (quan-may +5) và thêm thu-pick-main 1 → 877.
 Mốc trước là 858; gộp tester/main ea1899ac (gói sở thích của Quán Mây: +13 ca) → 871.
 Mốc trước là 857; thêm 1 ca `dai-thien-van` (cờ trang chủ) → 858.
@@ -7008,6 +7009,7 @@ Mốc trước là 844; thêm `dai-thien-van` 9 (PHÒNG QUAN TRẮC của theme 
 Mốc trước là 842; gộp thêm 3 commit của `tester/main` ngày 30/11/2026 (sửa lint SQL, 20 bài ML, đóng lỗ bảo mật): +2 ca → 844.
 Mốc trước là 841; thêm một ca `giao-dien-trang-chu` (NÚT VÔ HÌNH Ở TRANG CHỦ THEME CHIÊM TINH: `html[data-theme] .btn` (0,2,1) đè `.note .btn`, `.namebox .btn`, `.btn.ghost` (0,2,0), chữ nâu đậm trên nền tối đo 1,09–1,23:1; sửa bằng `:where(.btn)`) → 842.
 Mốc trước là 818; `giao-dien` 7 → 24 và `giao-dien-chuyen-dong` 5 → 11 (gộp `tester/main` vào `chiem-tinh` ngày 30/11/2026: ca của theme "Đài thiên văn" B1–B8 và C1; bỏ một ca đọc trang khoá học cũ mà main đã xoá) → 841.
+Mốc trước là 842; quan-may 27 → 29 (QUÁN MÂY NÓI VỚI SINH VIÊN NĂM 2–3: sắp tới thực tập bao lâu, lộ trình ba chặng, và mới tự viết được những gì) — 30/11/2026.
 Mốc trước là 837; quan-may 22 → 27 (QUÁN MÂY ĐO ĐƯỢC KHI NGƯỜI HỌC ĐỒNG Ý: để thử nghiệm sau góp ý "cần minh chứng", dùng lại loại sự kiện và bản đồng ý sẵn có, không sửa máy chủ; thêm màn ôn sau 7 ngày) — 30/11/2026.
 Mốc trước là 824; thêm quan-may-themes 13 (QUÁN MÂY CÓ BA GÓI SỞ THÍCH Âm nhạc, Game, Bóng đá sau góp ý cá nhân hoá của cố vấn: thay chữ theo câu gốc, cùng bài cùng bộ chấm; người soát bắt được tên món đổi theo gói lọt sang quầy pha của vụ B, nay có ca canh) — 30/11/2026. Cùng ngày sửa câu truy vấn (i): nó lọc 'Quiz.Answer' trong khi loại thật là 'X-Quiz.Answer' nên trắc nghiệm chưa từng được đếm.
 Mốc trước là 820; quan-may 18 → 22 (QUÁN MÂY CÓ BƯỚC "VIẾT MÃ" cho tập 7: mã của người học chạy thành hình, rồi tự viết một đề lạ không hình; thêm cổng chạy Pyodide scripts/check-quan-may-solo.mjs. Luật "không gọi mạng" đổi thành "không gọi API, chỉ nạp tệp tĩnh cùng nguồn khi bấm chạy") — 30/11/2026.

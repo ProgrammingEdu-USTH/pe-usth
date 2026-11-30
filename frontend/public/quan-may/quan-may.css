@@ -558,6 +558,77 @@ div.tile { cursor: default; }
   .slider input { min-height: 44px; }
 }
 
+/* ---------- the coding step: the learner's code beside the picture it drives ---------- */
+.ep-grid.ph-solo { grid-template-columns: minmax(0, 1fr); }
+.ph-solo .main-col, .ph-solo .side { display: contents; }
+.ph-solo .talk { order: 1; } .ph-solo .stage { order: 2; min-height: 0; } .ph-solo .goals { order: 3; } .ph-solo .acts { order: 4; }
+.ph-solo .acts .btn.primary { flex: 0 1 280px; }
+.solo-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.solo-tabs button { background: var(--surface); border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: 13.5px; }
+.solo-tabs button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--edge); color: var(--accent-ink); }
+.solo-brief { font-size: 14.5px; max-width: 86ch; }
+.solo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; scroll-margin-top: 12px; }
+.solo-code, .solo-view { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.editor, .solo-lines { width: 100%; margin: 0; background: var(--code-bg); color: var(--code-ink); border: 1.5px solid var(--edge); border-radius: 12px; font: 500 13px/1.7 var(--mono); tab-size: 4; }
+.editor { padding: 12px 14px; resize: vertical; white-space: pre; overflow: auto; }
+.editor.wraps { white-space: pre-wrap; }
+.solo-lines { list-style: none; padding: 12px 0; overflow-x: auto; counter-reset: line; }
+.solo-lines li { counter-increment: line; white-space: pre; padding-right: 14px; width: max-content; min-width: 100%; }
+.solo-lines li::before { content: counter(line); display: inline-block; width: 2.4em; margin-right: 1em; text-align: right; opacity: .5; }
+.solo-lines li.on { background: color-mix(in srgb, #ff9a5f 28%, transparent); box-shadow: inset 3px 0 0 #ff9a5f; }
+.solo-lines li.err { background: color-mix(in srgb, #ff6b6b 34%, transparent); box-shadow: inset 3px 0 0 #ff6b6b; }
+.solo-hints { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.solo-hints:empty, .solo-cases:empty, .solo-status:empty { display: none; }
+.solo-out { margin: 0; max-height: 130px; overflow: auto; border: 1.5px dashed var(--ink-3); border-radius: 10px; padding: 8px 10px; font: 500 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.solo-status { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.solo-goal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+.solo-goal span { font-size: 12.5px; color: var(--ink-2); }
+.solo-deck { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+.solo-deck .card7 .ptr { min-height: 11px; text-decoration: none; font: 700 9px/1.2 var(--mono); color: var(--accent-ink); text-align: center; }
+.solo-deck .card7 b { font-size: 12px; }
+.card7.miss { opacity: 1; background: var(--bad-soft); border-color: var(--bad); border-style: solid; box-shadow: 0 0 0 4px var(--bad-soft); }
+.solo-table .tr.picked { background: var(--ok-soft); box-shadow: inset 4px 0 0 var(--ok); }
+.solo-table .tr.wrongpick { background: var(--bad-soft); box-shadow: inset 4px 0 0 var(--bad); }
+.solo-table .tr.missed { outline: 2px dashed var(--bad); outline-offset: -2px; }
+.solo-data { min-width: 0; } .solo-data summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px 0; }
+.solo-data .table { overflow-x: auto; }
+.solo-pair { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; } .solo-pair .table { flex: 1 1 220px; }
+.solo-pair caption { text-align: left; font: 700 12px/1.6 var(--mono); }
+.solo-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.solo-bars li { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13.5px; }
+.solo-bars i { height: 18px; border-radius: 5px; background: var(--brand); min-width: 4px; }
+.solo-bars b { font: 700 12.5px/1 var(--mono); }
+.solo-shift { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.solo-veil { display: grid; place-items: center; align-content: center; gap: 6px; min-height: 130px; padding: 16px; text-align: center; border: 2px dashed var(--ink-3); border-radius: 14px; color: var(--ink-2); }
+.solo-veil b { font: 700 17px/1.2 var(--display); color: var(--ink); }
+.solo-cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.solo-cases li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 10px; border: 1.5px solid var(--line); font-size: 13.5px; }
+.solo-cases li.ok { border-color: var(--ok); background: var(--ok-soft); } .solo-cases li.no { border-color: var(--bad); background: var(--bad-soft); }
+.solo-cases li i { font: 700 13px/1.5 var(--mono); font-style: normal; }
+.solo-cases li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.solo-cases b { font-weight: 600; } .solo-cases small { display: block; font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 900px) {
+  .solo { grid-template-columns: minmax(0, 1fr); }
+  /* while it plays: picture, then code, then the list of cases */
+  .solo.running .solo-view { display: contents; }
+  .solo.running .solo-picture { order: -1; }
+  .solo.running .solo-cases { order: 1; }
+  .solo-deck { gap: 4px; }
+  .solo-deck .card7 { min-height: 46px; }
+  /* a bar stuck to the bottom would cover the last lines of the code */
+  .ph-solo .acts { position: static; }
+}
+/* on a phone the ledger keeps the columns the question is about */
+@media (max-width: 620px) {
+  .solo-table .tr { min-width: 0; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; }
+  .solo-table .c-gio, .solo-table .c-mon { display: none; }
+}
+@media (pointer: coarse) {
+  .editor { font-size: 16px; }
+  .solo-tabs button { min-height: 44px; }
+  .solo-data summary { min-height: 44px; display: flex; align-items: center; }
+}
+
 /* ================= the notebook look: ink edges, hard shadows, a faint isometric grid ================= */
 body { background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 0); background-size: 22px 22px; }
 .btn { border-color: var(--edge); box-shadow: 2px 3px 0 var(--drop); }

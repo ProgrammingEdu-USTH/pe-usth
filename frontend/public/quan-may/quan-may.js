@@ -1,11 +1,12 @@
 /* Quán Mây. Taken from the team prototype (claude.ai artifact f3d755bb, version 1795568344-61d5); edit here from now on.
-   Everything runs in the page: no network request, no account. Progress stays in this browser. */
+   Everything runs in the page: no API call, no account. Only static files of this site are loaded
+   (the Python runtime, on the first run). Progress stays in this browser. */
 (() => {
 'use strict';
 /* The site's day/night choice, when the visitor has made one; otherwise the system's. */
 try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch { /* private window */ }
 /* Quán Mây — story-mode prototype. Core: helpers, i18n, state, shared pieces. */
-const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [] };
+const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null };
 const O = (vi, en) => ({ vi, en });
 const T = (o) => (o == null ? '' : typeof o === 'string' ? o : o[S.lang] ?? o.vi);
 
@@ -16,8 +17,9 @@ try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {
 if (S.lang !== 'en') S.lang = 'vi';
 if (!S.done || typeof S.done !== 'object') S.done = {};
 if (!S.fx || typeof S.fx !== 'object') S.fx = {};
-/* What the shop remembers: wrong turns, stars, lasting consequences, cases, the last story finished. */
-['slips', 'stars', 'flags', 'cases'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
+/* What the shop remembers: wrong turns, stars, lasting consequences, cases, code written alone
+   (and the hints asked for it), the last story finished. */
+['slips', 'stars', 'base', 'solo', 'hinted', 'flags', 'cases'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
 if (typeof S.last !== 'string') S.last = null;
 const SLIP = { money: -60000, rating: -0.05 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ } };
@@ -100,11 +102,12 @@ const UI = {
   brand: O('Quán Mây', 'Cloud Café'),
   episodes: O('Các tập', 'Episodes'),
   ep: O('Tập', 'Episode'),
-  phStory: O('Chuyện', 'Story'), phPlay: O('Làm', 'Do'), phChoice: O('Quyết định', 'Decide'), phDebrief: O('Đúc kết', 'Debrief'),
+  phStory: O('Chuyện', 'Story'), phPlay: O('Làm', 'Do'), phChoice: O('Quyết định', 'Decide'), phSolo: O('Viết mã', 'Code'), phDebrief: O('Đúc kết', 'Debrief'),
   next: O('Tiếp', 'Next'), start: O('Vào việc', 'Get to work'), skip: O('Tới câu đoán', 'Go to the guess'),
   you: O('Bạn', 'You'), linh: O('Linh', 'Linh'), hr: O('Người phỏng vấn', 'Interviewer'),
   mission: O('Nhiệm vụ', 'Mission'),
   askMore: O('Linh hỏi thêm', 'Linh has a question'),
+  toSolo: O('Tự viết mã cho việc này', 'Write the code for this'),
   retry: O('Chọn cách khác', 'Try another answer'),
   wrap: O('Xem mình vừa học gì', 'See what you just learned'),
   nextEp: O('Tập tiếp theo', 'Next episode'),
@@ -173,6 +176,10 @@ function contextOf(ep, phase, goals) {
     return [UI.now, open ? open.label : goals && goals.length ? O('Xong nhiệm vụ. Bấm nút bên dưới lời thoại để đi tiếp.', 'Mission complete. Use the button under the dialogue to go on.') : ep.title];
   }
   if (phase === 'choice') return [UI.decide, O('Chọn một cách. Bạn thấy ngay chuyện gì xảy ra, và hậu quả đi theo quán sang tập sau.', 'Pick an answer. You see what happens at once, and the shop carries it into the next episode.')];
+  if (phase === 'solo') {
+    const open = (goals || []).find((g) => !g.ok);
+    return [UI.now, open ? open.label : O('Viết được rồi. Bấm Đúc kết để đi tiếp.', 'You wrote it. Go on to the debrief.')];
+  }
   if (!S.done[ep.id]) return [UI.after, O('Ghép đúng ba khái niệm thì tập này mới tính là xong.', 'Match the three ideas to finish the episode.')];
   return [UI.after, O('Đã ghi vào sổ quán. Quay về sơ đồ quán để chọn việc tiếp theo.', 'Written into the shop ledger. Go back to the shop map to pick the next job.')];
 }
@@ -183,13 +190,17 @@ function contextOf(ep, phase, goals) {
 function scene(o = {}) { return window.QuanMayIso.shop(o, T(o.office ? O('Phòng phỏng vấn', 'Interview room') : O('Quán Mây', 'Cloud Café'))); }
 
 /* ---------- episode shell ---------- */
-const PHASES = ['intro', 'play', 'choice', 'debrief'];
-const PHKEY = { intro: 'phStory', play: 'phPlay', choice: 'phChoice', debrief: 'phDebrief' };
+const PHASES = ['intro', 'play', 'choice', 'solo', 'debrief'];
+const PHKEY = { intro: 'phStory', play: 'phPlay', choice: 'phChoice', solo: 'phSolo', debrief: 'phDebrief' };
+/* only an episode that registered code tasks has the coding step */
+const phasesOf = (ep) => PHASES.filter((p) => p !== 'solo' || QM.solo[ep.id]);
 const runOf = (ep) => QM.runs[ep.id] || (QM.runs[ep.id] = { phase: 'intro', beat: 0 });
 
 function renderEpisode(ep) {
   runCleanups();
   const run = runOf(ep);
+  const phases = phasesOf(ep);
+  if (!phases.includes(run.phase)) { run.phase = 'intro'; run.beat = 0; }
   const n = QM.order.indexOf(ep.id) + 1;
   const view = $('#view');
   const stage = h('section', { class: 'stage' });
@@ -220,7 +231,7 @@ function renderEpisode(ep) {
     finish() { ui.actions(btn(T(UI.askMore) + ' →', () => ui.go('choice'), 'primary')); },
   };
 
-  const stepper = h('ol', { class: 'phases' }, PHASES.map((p, i) => h('li', { class: p === run.phase ? 'on' : PHASES.indexOf(run.phase) > i ? 'past' : '' },
+  const stepper = h('ol', { class: 'phases' }, phases.map((p, i) => h('li', { class: p === run.phase ? 'on' : phases.indexOf(run.phase) > i ? 'past' : '' },
     h('button', { type: 'button', onclick: () => ui.go(p), 'aria-current': p === run.phase ? 'step' : null }, T(UI[PHKEY[p]])))));
   view.replaceChildren(
     h('div', { class: 'ep-head' },
@@ -234,6 +245,7 @@ function renderEpisode(ep) {
     if (run.phase === 'intro') playIntro(ep, ui);
     else if (run.phase === 'play') ep.play(ui);
     else if (run.phase === 'choice') playChoice(ep, ui);
+    else if (run.phase === 'solo') QM.soloView(ep, ui);
     else playDebrief(ep, ui);
   } catch (e) {
     /* A saved state this version cannot draw: drop it and tell the story from the start. */
@@ -284,7 +296,8 @@ function playChoice(ep, ui) {
       /* a wrong or risky call costs the shop, and the cost stays even after trying again */
       if (!good || o.tone === 'bad') QM.world.slip(ep.id);
       const again = btn(T(UI.retry), () => { b.classList.remove('good', 'bad', 'meh'); b.setAttribute('aria-pressed', 'false'); [...list.children].forEach((x) => { x.disabled = false; }); c.reset(); ui.say('linh', c.q, 'think'); ui.actions(); }, 'ghost');
-      if (good) { S.fx[ep.id] = o.fx || {}; save(); updateHud(true); ui.actions(btn(T(UI.wrap) + ' →', () => ui.go('debrief'), 'primary'), o.tone ? again : null); }
+      const next = QM.solo[ep.id] ? ['solo', UI.toSolo] : ['debrief', UI.wrap];
+      if (good) { S.fx[ep.id] = o.fx || {}; save(); updateHud(true); ui.actions(btn(T(next[1]) + ' →', () => ui.go(next[0]), 'primary'), o.tone ? again : null); }
       else { save(); updateHud(true); ui.actions(again); }
     });
     list.append(b);
@@ -314,6 +327,7 @@ function playDebrief(ep, ui) {
   ui.say('linh', d.thanks, 'happy');
   ui.ctl.replaceChildren(
     QM.world.starsEl(ep.id),
+    QM.solo[ep.id] && !(S.solo[ep.id] && S.solo[ep.id].done) ? btn(T(UI.toSolo) + ' →', () => ui.go('solo')) : '',
     h('div', { class: 'scene-mini', html: scene(ep.after()) }),
     COURSES[ep.subject] ? h('a', { class: 'lesson', href: COURSES[ep.subject][0] }, `${T(UI.lesson)} ${COURSES[ep.subject][1]} →`) : '');
   const next = QM.world.suggest(ep.id);
@@ -600,8 +614,11 @@ QM.seasons = [
       if (calm) { paint(sim, sim.end, limit); after(); return; }
       stop = loop((dt) => { t += (dt / 1000) * Math.max(3.5, sim.end / 5.5); paint(sim, Math.min(t, sim.end), limit); if (t >= sim.end) { after(); return false; } return true; });
     }
-    return { cards, machine, g, result, animate, reset() { if (stop) stop(); g.load({ slices: [] }); g.at(0); cup.style.height = '0%'; now.textContent = T(O('Chờ bạn xếp hàng', 'Waiting for your plan')); orders.forEach((o) => { const c = cards[o.id]; c.dataset.state = 'idle'; c.classList.remove('late'); c.querySelector('.ostate').textContent = ''; c.querySelector('.patience > i').style.width = '0%'; }); result.replaceChildren(); } };
+    return { cards, machine, g, result, animate, paint, reset() { if (stop) stop(); g.load({ slices: [] }); g.at(0); cup.style.height = '0%'; now.textContent = T(O('Chờ bạn xếp hàng', 'Waiting for your plan')); orders.forEach((o) => { const c = cards[o.id]; c.dataset.state = 'idle'; c.classList.remove('late'); c.querySelector('.ostate').textContent = ''; c.querySelector('.patience > i').style.width = '0%'; }); result.replaceChildren(); } };
   }
+
+  /* the coding step draws the same shift with the learner's own policy */
+  QM.shiftBoard = board;
 
   function level1(ui) {
     const run = ui.run;
@@ -2188,7 +2205,7 @@ function route() {
 window.addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 function startOver() {
-  S.done = {}; S.fx = {}; S.slips = {}; S.stars = {}; S.flags = {}; S.cases = {}; S.last = null; QM.runs = {};
+  S.done = {}; S.fx = {}; S.slips = {}; S.stars = {}; S.base = {}; S.solo = {}; S.hinted = {}; S.flags = {}; S.cases = {}; S.last = null; QM.runs = {};
   Object.keys(hudShown).forEach((k) => delete hudShown[k]);
   save(); persist(); route();
 }

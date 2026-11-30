@@ -300,6 +300,84 @@ test('sơ đồ quán dựng được ở mọi trạng thái, mỗi tập một
   for (const id of QM.order) assert.match(world, new RegExp(`\\['${id}', [\\d.]+, [\\d.]+`), `${id} không có chỗ trên sơ đồ`);
 });
 
+/* Bước "Viết mã". Chấm thật bằng Pyodide nằm ở scripts/check-quan-may-solo.mjs; ở đây là luật của trang. */
+test('bước viết mã: bậc đầu có hình, bậc sau là đề khác, khung tự viết để trống', () => {
+  assert.deepEqual(Object.keys(QM.solo).sort(), ['case-a', 'ep2', 'ep3', 'ep7']);
+  for (const [id, pack] of Object.entries(QM.solo)) {
+    assert.ok(QM.eps[id] || QM.cases[id], id);
+    /* tập: một bài xem hình rồi một bài tự viết; vụ việc: chỉ bài tự viết thêm */
+    assert.equal(pack.tasks.length, QM.eps[id] ? 2 : 1, id);
+    const alone = pack.tasks.at(-1);
+    if (pack.tasks.length === 2) {
+      const [watch] = pack.tasks;
+      assert.notEqual(watch.brief.vi, alone.brief.vi);
+      assert.notDeepEqual(plain(watch.cases[0]), plain(alone.cases[0]), `${id}: đề tự viết phải là dữ liệu khác`);
+      if (watch.lang !== 'sql') {
+        assert.notEqual(watch.fn, alone.fn, `${id}: đề tự viết phải là bài khác`);
+        assert.ok(watch.cases.every((c) => c.trace), `${id}: ca nào của bậc xem hình cũng phải diễn lại được`);
+      }
+    }
+    for (const task of pack.tasks) {
+      assert.ok(task.starter.vi && task.starter.en && task.hints.length === 3 && task.goal.vi && task.brief.en, `${id}/${task.id}`);
+      assert.ok(task.cases.length >= 2, `${id}/${task.id}: một ca thì gõ cứng cũng đạt`);
+      assert.equal(new Set(task.cases.map((c) => c.id)).size, task.cases.length);
+      for (const c of task.cases) assert.ok(c.label.vi && c.label.en, `${id}/${task.id}/${c.id}`);
+    }
+    for (const lang of ['vi', 'en']) {
+      const empty = alone.lang === 'sql' ? alone.starter[lang].split('\n').every((l) => !l || l.startsWith('--')) : /\n {4}pass$/.test(alone.starter[lang]);
+      assert.ok(empty, `${id}: khung tự viết phải để trống`);
+    }
+  }
+});
+
+test('chương trình gửi cho Python giữ nguyên mã người học, và đủ mọi ca mới là đạt', () => {
+  const { program, parse, passed } = QM.soloKit;
+  const task = QM.solo.ep7.tasks[1];
+  const source = 'x = "__DATA__ __SETUP__ $& \\n"\n' + '"'.repeat(3);
+  assert.ok(program(task, source).includes(`_SRC = ${JSON.stringify(source)}\n`));
+  assert.doesNotMatch(program(task, 'pass'), /__(SRC|FN|WATCH|BANNED|DATA|SETUP)__/);
+  assert.equal(parse('in thử\n@@QM@@{"cases":[1]}\n@@QM@@{"cases":[]}\n').cases.length, 0);
+  assert.equal(parse('không có gì'), null);
+  const all = task.cases.map((c) => ({ id: c.id, ok: true }));
+  assert.equal(passed(task, { cases: all }), true);
+  assert.equal(passed(task, { cases: all.slice(1) }), false);
+  assert.equal(passed(task, { cases: [...all.slice(1), { id: 'x', ok: false }] }), false);
+  assert.equal(passed(task, { error: { kind: 'syntax' }, cases: all }), false);
+  assert.equal(passed(task, null), false);
+});
+
+test('sao thứ ba chỉ dành cho mã tự viết không xin gợi ý', () => {
+  const page = load();
+  const { S } = page.lib;
+  const { rate, regrade } = page.world;
+  S.done.ep7 = true; S.done.ep1 = true;
+  rate('ep7', {});
+  rate('ep1', {});
+  assert.deepEqual([S.stars.ep7, S.stars.ep1], [2, 3], 'tập không có bước viết mã giữ luật cũ');
+  S.solo.ep7 = { done: true, clean: false };
+  regrade('ep7');
+  assert.equal(S.stars.ep7, 2, 'có xin gợi ý thì dừng ở hai sao');
+  S.solo.ep7 = { done: true, clean: true };
+  regrade('ep7');
+  assert.equal(S.stars.ep7, 3);
+  /* sai nhiều trong lúc chơi thì tự viết được cũng không xoá lần sai */
+  S.slips.ep7 = 4;
+  rate('ep7', {});
+  regrade('ep7');
+  assert.equal(S.stars.ep7, 1);
+});
+
+test('Python và SQL chỉ nạp từ chính site này và chỉ khi người học bấm chạy', () => {
+  const solo = SOURCES.find(([f]) => f === 'solo.js')[1];
+  assert.deepEqual([...JS.matchAll(/new Worker\(\s*'([^']+)'/g)].map((m) => m[1]), ['/static/js/ide.worker.js', '/quan-may/sql-worker.js']);
+  const worker = text('public/quan-may/sql-worker.js');
+  assert.deepEqual([...worker.matchAll(/'(\/[\w./-]+)'/g)].map((m) => m[1]), ['/lab-sql/vendor/sql-wasm.js', '/lab-sql/grade.js', '/lab-sql/vendor/']);
+  assert.doesNotMatch(worker, /\bfetch\(|XMLHttpRequest|WebSocket|https?:/);
+  assert.match(solo, /function boot\(\) \{\s*if \(!booted\)/);
+  /* load() chạy trong sandbox không có Worker: dựng trang mà đã nạp runtime là nổ ở đó */
+  assert.doesNotThrow(() => load({ 'quanmay.runs.v1': JSON.stringify({ ep2: { phase: 'play', beat: 0 } }) }));
+});
+
 test('dữ liệu đã lưu bị hỏng không làm trang chết', () => {
   for (const bad of ['rác', 'null', '[]', '{"done":null,"fx":5,"lang":"constructor","flags":3,"cases":"x","slips":null}']) {
     assert.equal(load({ 'quanmay.v1': bad, 'quanmay.runs.v1': bad }).order.length, 10);
@@ -325,6 +403,7 @@ test('màn cảm ứng: ô gõ 16px, đích bấm 44px, hover chỉ cho con tr�
   assert.match(coarse, /select, input\[type="text"\] \{ font-size: 16px !important; min-height: 44px; \}/);
   assert.match(coarse, /\.btn, \.option[^{]*\{ min-height: 44px; \}/);
   assert.match(coarse, /\.logline, \.task, \.match-card, input\[type="number"\] \{ min-height: 44px; \}/);
+  assert.match(coarse, /\.editor \{ font-size: 16px; \}\s*\.solo-tabs button \{ min-height: 44px; \}\s*\.solo-data summary \{ min-height: 44px;/);
   assert.match(CSS, /input\[type="number"\] \{[^}]*font: 600 16px/);
   const bare = CSS.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, '');
   assert.doesNotMatch(bare, /:hover/);

@@ -7000,6 +7000,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 879; Vũ trụ khoá học bốn tầng (+9 vu-tru) → 888.
 Mốc trước là 877; gộp tester/main 3a9e4eb0 (quan-may +2) → 879.
 Mốc trước là 871; gộp tester/main d05ccc8b (quan-may +5) và thêm thu-pick-main 1 → 877.
 Mốc trước là 858; gộp tester/main ea1899ac (gói sở thích của Quán Mây: +13 ca) → 871.

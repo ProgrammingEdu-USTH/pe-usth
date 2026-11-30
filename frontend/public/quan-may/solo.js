@@ -1,7 +1,8 @@
 /* Quán Mây: the phase where the learner's own code drives the picture, then writes one alone.
-   An episode joins by registering QM.solo[id] = { tasks: [watch, alone] } (see solo-ep7.js).
-   Python runs in the site's own worker (/static/js/ide.worker.js); nothing is loaded before
-   the first run, and no code or text ever leaves the browser. */
+   An episode joins by registering QM.solo[id] = { tasks: [watch, alone] } (see solo-ep7.js);
+   a case may register one task to write alone. Python runs in the site's own worker
+   (/static/js/ide.worker.js), SQL in sql-worker.js; nothing is loaded before the first run,
+   and no code or text ever leaves the browser. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
@@ -149,8 +150,8 @@ function parse(stdout) {
 }
 const passed = (task, report) => !!report && !report.error && report.cases.length === task.cases.length && report.cases.every((c) => c.ok);
 
-/* ---------- Python, one worker kept between runs ---------- */
-const Py = (() => {
+/* ---------- one worker per language, kept between runs ---------- */
+const engine = (spawn) => {
   let worker = null, booted = null, queue = Promise.resolve();
   const stop = () => { if (worker) worker.terminate(); worker = null; booted = null; };
   /* One question, one answer, with a time limit; an endless program is only stopped from outside. */
@@ -166,26 +167,50 @@ const Py = (() => {
   });
   function boot() {
     if (!booted) {
-      worker = new Worker('/static/js/ide.worker.js', { type: 'module' });
+      worker = spawn();
       booted = ask({ type: 'warmup' }, (d) => d.type === 'ready', 90000).catch((e) => { stop(); throw new Error(e.message === 'timeout' ? 'load' : e.message); });
     }
     return booted;
   }
-  const run = (code, onReady) => {
+  const run = (message, onReady, limit) => {
     const job = queue.then(async () => {
       await boot();
       if (onReady) onReady();
-      return ask({ type: 'run', code }, (d) => d.type === 'result' && d.loai === 'run', 10000);
+      return ask({ type: 'run', ...message }, (d) => d.type === 'result' && d.loai === 'run', limit);
     });
     queue = job.catch(() => {});
     return job;
   };
   return { run, loaded: () => !!booted };
-})();
+};
+const Py = engine(() => new Worker('/static/js/ide.worker.js', { type: 'module' }));
+const Sql = engine(() => new Worker('/quan-may/sql-worker.js'));
+
+/* Either language answers with the same report: one verdict per case. */
+const LANG = {
+  python: {
+    name: 'Python', label: O('Mã Python của bạn', 'Your Python code'),
+    loading: O('Đang nạp Python (khoảng 6 MB, chỉ lần đầu)…', 'Loading Python (about 6 MB, first time only)…'),
+    timeout: O('Quá 10 giây chưa xong nên đã dừng. Kiểm tra vòng lặp có thu hẹp dần không.', 'Stopped after 10 seconds. Check that your loop gets closer to the end.'),
+    engine: Py,
+    run: (task, source, onReady) => Py.run({ code: program(task, source) }, onReady, 10000)
+      .then((result) => ({ report: parse(result.stdout), raw: (result.stderr || result.stdout || '').slice(-600) })),
+  },
+  sql: {
+    name: 'SQL', label: O('Câu SQL của bạn', 'Your SQL query'),
+    loading: O('Đang nạp SQLite (dưới 1 MB, chỉ lần đầu)…', 'Loading SQLite (under 1 MB, first time only)…'),
+    timeout: O('Câu truy vấn chạy quá 5 giây nên đã dừng.', 'The query ran for more than 5 seconds and was stopped.'),
+    engine: Sql,
+    run: (task, source, onReady) => Sql.run({ sql: source, cases: task.cases.map(({ id, setup, want }) => ({ id, setup, want })), ordered: !!task.ordered }, onReady, 5000)
+      .then((report) => ({ report })),
+  },
+};
+const langOf = (task) => LANG[task.lang || 'python'];
 
 /* ---------- the editor ---------- */
-function editor(source, label, onchange, onrun) {
-  const area = h('textarea', { class: 'editor', 'aria-label': label, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: 'off' });
+function editor(source, label, wrap, onchange, onrun) {
+  /* Python keeps its lines unbroken (indentation carries meaning); a long query may wrap */
+  const area = h('textarea', { class: 'editor' + (wrap ? ' wraps' : ''), 'aria-label': label, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: wrap ? 'soft' : 'off' });
   area.value = source;
   const fit = () => { area.rows = Math.max(9, area.value.split('\n').length + 1); };
   let leave = false;
@@ -212,6 +237,13 @@ function reason(task, c) {
   const own = task.why && task.why(c);
   if (own) return own;
   const e = c.error;
+  if (e && e.kind === 'sql') return O(`SQLite báo: \`${e.msg}\``, `SQLite says: \`${e.msg}\``);
+  if (!e && c.diff) {
+    const d = c.diff;
+    if (d.loai === 'so-cot') return O(`kết quả có **${d.nhanDuoc} cột**, đề cần ${d.mongDoi}`, `**${d.nhanDuoc} columns**, the task asks for ${d.mongDoi}`);
+    if (d.loai === 'so-hang') return O(`kết quả có **${d.nhanDuoc} hàng**, đáng ra ${d.mongDoi}`, `**${d.nhanDuoc} rows**, expected ${d.mongDoi}`);
+    return task.ordered ? O('đủ số hàng nhưng sai giá trị hoặc sai thứ tự', 'right row count, wrong values or wrong order') : O('đủ số hàng nhưng sai giá trị', 'right row count, wrong values');
+  }
   if (!e) return c.right ? O(`đúng kết quả nhưng xem **${c.reads}** phần tử`, `right answer, but looked at **${c.reads}** items`) : O(`trả về \`${c.got}\`, chưa đúng`, `returned \`${c.got}\`, which is wrong`);
   if (e.kind === 'missing') return O(`không thấy hàm \`${task.fn}\``, `no function called \`${task.fn}\``);
   if (e.kind === 'lines') return O('chạy mãi không dừng', 'never stops');
@@ -228,22 +260,24 @@ function topError(error) {
 function view(ep, ui) {
   const run = ui.run, pack = QM.solo[ep.id];
   if (!run.draft || typeof run.draft !== 'object') run.draft = {};
-  const tab = run.soloTab === 1 ? 1 : 0;
-  const task = pack.tasks[tab], alone = tab === 1;
+  /* the last task is the one written alone; an episode has a watched one before it */
+  const last = pack.tasks.length - 1;
+  const tab = Math.min(last, run.soloTab === 1 ? 1 : 0);
+  const task = pack.tasks[tab], alone = tab === last, lang = langOf(task);
   const solved = () => !!(S.solo[ep.id] && S.solo[ep.id].done);
+  const passedTab = (i) => (i === last ? solved() : !!run.watched);
+  const tabText = (t, i) => `${i + 1} · ${T(t.tab)}${passedTab(i) ? ' ✓' : ''}`;
+  const exit = ui.exit || { label: QM.lib.UI.wrap, go: () => ui.go('debrief') };
   let alive = true, timers = 0;
   onLeave(() => { alive = false; });
 
-  const goals = () => ui.goals([
-    { ok: !!run.watched, label: pack.tasks[0].goal },
-    { ok: solved(), label: pack.tasks[1].goal },
-  ]);
-  const tabs = h('div', { class: 'solo-tabs', role: 'tablist' }, pack.tasks.map((t, i) => h('button', {
+  const goals = () => ui.goals(pack.tasks.map((t, i) => ({ ok: passedTab(i), label: t.goal })));
+  const tabs = last ? h('div', { class: 'solo-tabs', role: 'tablist' }, pack.tasks.map((t, i) => h('button', {
     type: 'button', role: 'tab', 'aria-selected': String(i === tab), onclick: () => { run.soloTab = i; ui.go('solo'); },
-  }, `${i + 1} · ${T(t.tab)}${(i === 0 ? run.watched : solved()) ? ' ✓' : ''}`)));
+  }, tabText(t, i)))) : null;
 
   const draft = () => (typeof run.draft[task.id] === 'string' ? run.draft[task.id] : T(task.starter));
-  const code = editor(draft(), T(O('Mã Python của bạn', 'Your Python code')), (v) => { run.draft[task.id] = v; persist(); }, () => exec());
+  const code = editor(draft(), T(lang.label), task.lang === 'sql', (v) => { run.draft[task.id] = v; persist(); }, () => exec());
   const lines = h('ol', { class: 'solo-lines', hidden: true, 'aria-label': T(O('Mã đang chạy', 'Running code')) });
   const printed = h('pre', { class: 'solo-out', hidden: true });
   const status = h('p', { class: 'solo-status', 'aria-live': 'polite' });
@@ -284,7 +318,8 @@ function view(ep, ui) {
   function replay(c, then) {
     const spec = task.cases.find((x) => x.id === c.id);
     const scene = (task.scene || pack.scene)(picture, spec, c);
-    showLines();
+    /* SQL has no running line: the query stays editable beside its result */
+    if (c.trace.length) showLines();
     /* on a narrow screen the picture moves above the code, so both are in view while it plays */
     board.classList.add('running');
     if (window.matchMedia && matchMedia('(max-width: 900px)').matches) board.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
@@ -323,7 +358,7 @@ function view(ep, ui) {
       if (ok) {
         run.watched = true;
         ui.say('linh', task.win, 'wow');
-        ui.actions(btn(T(O('Tự viết, đề lạ', 'Write one alone')) + ' →', () => { run.soloTab = 1; ui.go('solo'); }, 'primary'), skip());
+        ui.actions(btn(T(O('Tự viết, đề lạ', 'Write one alone')) + ' →', () => { run.soloTab = last; ui.go('solo'); }, 'primary'), skip());
       } else ui.say('ban', task.lose(report.cases.find((c) => !c.ok)), 'think');
     } else if (ok) {
       const clean = !(Number(S.hinted[ep.id]) > 0);
@@ -331,11 +366,11 @@ function view(ep, ui) {
       QM.world.regrade(ep.id);
       save();
       ui.say('linh', clean ? task.win : O('Qua hết rồi. Lần này có xin gợi ý nên tập này tối đa hai sao; viết được vẫn là viết được.', 'All cases pass. You asked for a hint, so this episode caps at two stars; writing it still counts.'), 'wow');
-      ui.actions(btn(T(QM.lib.UI.wrap) + ' →', () => ui.go('debrief'), 'primary'));
+      ui.actions(btn(T(exit.label) + ' →', exit.go, 'primary'));
     } else {
       ui.say('ban', O('Còn ca chưa qua. Đọc tên từng ca: nó nói tình huống nào bạn chưa nghĩ tới.', 'Some cases still fail. Their names say which situation you have not handled.'), 'think');
     }
-    tabs.children[tab].textContent = `${tab + 1} · ${T(task.tab)}${(tab === 0 ? run.watched : solved()) ? ' ✓' : ''}`;
+    if (tabs) tabs.children[tab].textContent = tabText(task, tab);
     persist();
     goals();
   }
@@ -346,13 +381,12 @@ function view(ep, ui) {
     runButton.disabled = true;
     list.replaceChildren(); printed.hidden = true;
     if (!alone) picture.replaceChildren(); else idle();
-    status.textContent = T(Py.loaded() ? O('Đang chạy…', 'Running…') : O('Đang nạp Python (khoảng 6 MB, chỉ lần đầu)…', 'Loading Python (about 6 MB, first time only)…'));
-    const source = draft();
-    Py.run(program(task, source), () => { if (alive) status.textContent = T(O('Đang chạy…', 'Running…')); }).then((result) => {
+    const running = T(O('Đang chạy…', 'Running…'));
+    status.textContent = lang.engine.loaded() ? running : T(lang.loading);
+    lang.run(task, draft(), () => { if (alive) status.textContent = running; }).then(({ report, raw }) => {
       if (!alive) return;
       runButton.disabled = false; status.textContent = '';
-      const report = parse(result.stdout);
-      if (!report) { printed.hidden = false; printed.textContent = (result.stderr || result.stdout || '').slice(-600); status.textContent = T(O('Chương trình dừng trước khi chấm xong.', 'The program stopped before grading finished.')); return; }
+      if (!report) { printed.hidden = false; printed.textContent = raw; status.textContent = T(O('Chương trình dừng trước khi chấm xong.', 'The program stopped before grading finished.')); return; }
       if (report.error) { showLines(); mark(report.error.line, 'err'); ui.say('ban', topError(report.error), 'think'); status.innerHTML = rich(T(topError(report.error))); return; }
       const out = report.cases.map((c) => c.out).find(Boolean);
       printed.hidden = !out; printed.textContent = out || '';
@@ -369,7 +403,7 @@ function view(ep, ui) {
     }, (error) => {
       if (!alive) return;
       runButton.disabled = false;
-      status.textContent = T(error.message === 'timeout' ? O('Quá 10 giây chưa xong nên đã dừng. Kiểm tra vòng lặp có thu hẹp dần không.', 'Stopped after 10 seconds. Check that your loop gets closer to the end.') : O('Chưa nạp được Python. Kiểm tra mạng rồi bấm lại.', 'Python did not load. Check the connection and try again.'));
+      status.textContent = T(error.message === 'timeout' ? lang.timeout : O(`Chưa nạp được ${lang.name}. Kiểm tra mạng rồi bấm lại.`, `${lang.name} did not load. Check the connection and try again.`));
     });
   }
 
@@ -382,18 +416,19 @@ function view(ep, ui) {
       h('span', {}, T(O('Bậc này bạn tự hình dung. Viết đúng thì cảnh hiện ra.', 'At this step you picture it yourself. Pass and the scene appears.')))));
   };
   /* skipping is always allowed: nobody is locked out of the story by code */
-  function skip() { return btn(T(O('Để sau', 'Later')), () => ui.go('debrief'), 'ghost'); }
+  function skip() { return btn(T(O('Để sau', 'Later')), exit.go, 'ghost'); }
 
-  ui.stage.replaceChildren(
-    h('div', { class: 'stage-top' }, h('b', {}, T(task.title)), h('span', { class: 'count' }, 'Python')),
+  ui.stage.replaceChildren(...[
+    h('div', { class: 'stage-top' }, h('b', {}, T(task.title)), h('span', { class: 'count' }, lang.name)),
     tabs,
     h('p', { class: 'solo-brief', html: rich(T(task.brief)) }),
-    board);
+    task.table ? task.table() : null,
+    board].filter(Boolean));
   if (alone) idle(); else (task.scene || pack.scene)(picture, task.cases[0]);
   drawHints();
   ui.ctl.replaceChildren();
   ui.say(alone ? 'ban' : 'linh', task.ask, 'think');
-  ui.actions(solved() ? btn(T(QM.lib.UI.wrap) + ' →', () => ui.go('debrief'), 'primary') : skip());
+  ui.actions(solved() ? btn(T(exit.label) + ' →', exit.go, 'primary') : skip());
   goals();
 }
 

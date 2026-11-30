@@ -1,5 +1,6 @@
 /**
- * Chấm thử bước "Viết mã" của Quán Mây bằng CHÍNH Pyodide, đúng chương trình mà trang gửi cho worker.
+ * Chấm thử bước "Viết mã" của Quán Mây bằng CHÍNH Pyodide và sql.js, đúng chương trình và đúng worker mà
+ * trang dùng.
  *
  * Mỗi bài phải qua:
  *  · lời giải mẫu đạt mọi ca;
@@ -14,6 +15,7 @@
  *   node scripts/check-quan-may-solo.mjs [--verbose]
  */
 import { readFileSync } from 'fs';
+import { createRequire } from 'module';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import vm from 'vm';
@@ -55,7 +57,45 @@ const printer = (lines) => body(['def round_robin(jobs, q):', '    queue = list(
 const turn = (take, run, rest) => printer([`        name, left = queue.pop(${take})`, `        run = ${run}`, '        clock += run', ...rest]);
 const requeue = ['        if left > run:', '            queue.append((name, left - run))', '        else:', '            done[name] = clock'];
 
+const drained = (where) => `SELECT id FROM don_hang WHERE ${where};`;
+const spend = ({ money = 'SUM(so_luong * don_gia)', where = "WHERE ngay >= '2026-11-01'", order = 'ORDER BY t DESC' } = {}) =>
+  `SELECT mat_hang, SUM(so_luong), ${money} AS t FROM nhap_kho ${where} GROUP BY mat_hang ${order};`;
+const audit = ({ match = 'b.phut = m.phut AND b.nhan_vien = m.nhan_vien', having = 'HAVING COUNT(*) >= 2' } = {}) =>
+  `SELECT m.nhan_vien, COUNT(*) FROM mo_ket m WHERE NOT EXISTS (SELECT 1 FROM ban_hang b WHERE ${match}) GROUP BY m.nhan_vien ${having};`;
+
 const KEY = {
+  'ep3/watch': {
+    solution: drained("ma_giam = 'TEST100' AND da_tra = 0"),
+    wrong: [
+      ['mọi đơn 0₫', drained('da_tra = 0'), 'wrong'],
+      ['mọi đơn dùng mã thử', drained("ma_giam = 'TEST100'"), 'wrong'],
+      ['gõ cứng số đơn hôm nay', drained('id IN (108, 109, 111, 112, 113)'), 'wrong'],
+      ['lấy mọi cột', "SELECT * FROM don_hang WHERE ma_giam = 'TEST100' AND da_tra = 0;", 'wrong'],
+      ['sai tên cột', drained("ma = 'TEST100'"), 'sql'],
+    ],
+  },
+  'ep3/alone': {
+    solution: spend(),
+    wrong: [
+      ['quên lọc ngày', spend({ where: '' }), 'wrong'],
+      ['bỏ mất ngày đầu tháng', spend({ where: "WHERE ngay > '2026-11-01'" }), 'wrong'],
+      ['nhân sau khi cộng', spend({ money: 'SUM(so_luong) * don_gia' }), 'wrong'],
+      ['không xếp', spend({ order: '' }), 'wrong'],
+      ['xếp ngược', spend({ order: 'ORDER BY t' }), 'wrong'],
+      ['gõ cứng kết quả đang thấy', "VALUES ('Trà đen', 7, 850000), ('Sữa tươi', 25, 830000), ('Đào ngâm', 12, 660000), ('Trân châu', 8, 320000), ('Ly giấy', 500, 300000);", 'wrong'],
+      ['lấy cả bảng', 'SELECT * FROM nhap_kho;', 'wrong'],
+    ],
+  },
+  'case-a/alone': {
+    solution: audit(),
+    wrong: [
+      ['chỉ khớp phút', audit({ match: 'b.phut = m.phut' }), 'wrong'],
+      ['chỉ khớp người', audit({ match: 'b.nhan_vien = m.nhan_vien' }), 'wrong'],
+      ['quên ngưỡng hai lần', audit({ having: '' }), 'wrong'],
+      ['đếm mọi lần mở', 'SELECT nhan_vien, COUNT(*) FROM mo_ket GROUP BY nhan_vien HAVING COUNT(*) >= 2;', 'wrong'],
+      ['gõ cứng kết quả đang thấy', "VALUES ('NV03', 3);", 'wrong'],
+    ],
+  },
   'ep2/watch': {
     solution: brew('0', 'min(3, queue[0]["left"])'),
     wrong: [
@@ -107,7 +147,30 @@ const KEY = {
 const failures = [];
 const out = [];
 const py = await loadPyodide({ indexURL: RUNTIME, stdout: (line) => out.push(line), stderr: () => {} });
+/* Chạy CHÍNH sql-worker.js của trang, với sql.js và bộ so kết quả nó nạp bằng importScripts. */
+const require = createRequire(import.meta.url);
+const PUBLIC = join(ROOT, 'frontend', 'public');
+function sqlWorker() {
+  const posted = [];
+  const sandbox = { postMessage: (m) => posted.push(m) };
+  sandbox.self = sandbox;
+  sandbox.importScripts = (...urls) => {
+    for (const url of urls) {
+      if (url.endsWith('sql-wasm.js')) sandbox.initSqlJs = () => require(join(PUBLIC, 'lab-sql', 'vendor', 'sql-wasm.js'))({ locateFile: (f) => join(PUBLIC, 'lab-sql', 'vendor', f) });
+      else vm.runInContext(readFileSync(join(PUBLIC, url), 'utf8'), sandbox, { filename: url });
+    }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(readFileSync(join(PAGE, 'sql-worker.js'), 'utf8'), sandbox, { filename: 'sql-worker.js' });
+  return async (data) => { posted.length = 0; await sandbox.onmessage({ data }); return JSON.parse(JSON.stringify(posted.at(-1))); };
+}
+const askSql = sqlWorker();
+
 async function grade(task, source) {
+  if (task.lang === 'sql') {
+    const reply = await askSql({ type: 'run', sql: source, ordered: !!task.ordered, cases: task.cases.map(({ id, setup, want }) => ({ id, setup, want })) });
+    return reply.type === 'result' ? reply.result : null;
+  }
   out.length = 0;
   await py.runPythonAsync(program(task, source), { globals: py.toPy({ __name__: '__main__' }) });
   return parse(out.join('\n'));
@@ -127,7 +190,7 @@ for (const [id, pack] of Object.entries(QM.solo)) {
     const good = await grade(task, key.solution);
     if (!passed(task, good)) bad(`lời giải mẫu trượt: ${JSON.stringify(good?.error ?? good?.cases.filter((c) => !c.ok).map(({ trace, ...c }) => c))}`);
     for (const lang of ['vi', 'en']) {
-      const starter = await grade(task, typeof task.starter === 'string' ? task.starter : task.starter[lang]);
+      const starter = await grade(task, task.starter[lang]);
       if (!starter || starter.error?.kind === 'syntax') bad(`khung code (${lang}) không chạy được`);
       else if (passed(task, starter)) bad(`khung code (${lang}) đạt sẵn`);
     }
@@ -136,6 +199,16 @@ for (const [id, pack] of Object.entries(QM.solo)) {
       if (!report) bad(`"${label}": bộ chấm không trả kết quả`);
       else if (passed(task, report)) bad(`"${label}" qua được mọi ca`);
       else if (!reasons(report).has(expected)) bad(`"${label}" trượt vì ${[...reasons(report)]}, mong đợi ${expected}`);
+    }
+    if (task.lang === 'sql') {
+      const broken = await grade(task, 'SELEC id');
+      if (!broken?.cases.every((c) => c.error?.kind === 'sql')) bad('câu SQL hỏng mà không báo lỗi SQL');
+      /* câu phá dữ liệu chỉ phá bản dựng riêng của ca đó */
+      const harmless = await grade(task, 'DROP TABLE IF EXISTS don_hang; DROP TABLE IF EXISTS nhap_kho; DROP TABLE IF EXISTS mo_ket;');
+      if (passed(task, harmless)) bad('câu DROP mà đạt');
+      if (!passed(task, await grade(task, key.solution))) bad('sau câu DROP, lời giải đúng không còn đạt');
+      if (verbose) console.log(`  ${name}: ${task.cases.length} bộ dữ liệu, ${key.wrong.length} lời giải sai`);
+      continue;
     }
     const broken = await grade(task, `def ${task.fn}(:\n    pass\n`);
     if (broken?.error?.kind !== 'syntax' || broken.error.line !== 1) bad(`lỗi cú pháp không báo đúng dòng: ${JSON.stringify(broken?.error)}`);

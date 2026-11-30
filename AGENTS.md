@@ -128,7 +128,8 @@ Một trang tĩnh tự chứa ở `frontend/public/quan-may/`, gốc là bản t
 
 Tệp, theo thứ tự nạp: `iso.js` (hình khối đẳng trục dựng bằng SVG) · `quan-may.js` (khung và 10 tập) · `world.js` (sơ đồ
 quán, câu đoán, bài ghép, sao, sổ quán) · `cases.js` + `case-a.js` · `case-b.js` · `case-c.js` (ba vụ việc nhiều chặng)
-· `solo.js` (bước "Viết mã": mã của người học điều khiển cảnh) + `solo-ep2.js`, `solo-ep7.js` (đề của từng tập).
+· `solo.js` (bước "Viết mã": mã của người học điều khiển cảnh) + `solo-ep2.js`, `solo-ep3.js`, `solo-ep7.js`, `solo-case-a.js` (đề của từng tập và vụ việc) · `sql-worker.js` (chạy SQL
+  của người học, mỗi ca một CSDL mới).
 
 Luật chơi, sinh ra từ phản hồi người thử ngày 26/11 ("đáp án cứ câu nào dài nhất thì chọn", "chỉ bấm bấm rồi trôi qua"):
 
@@ -138,8 +139,8 @@ Luật chơi, sinh ra từ phản hồi người thử ngày 26/11 ("đáp án c
   dòng trong `LEDGER`.
 - Không đi một đường: `NEEDS` chỉ gợi ý thứ tự tập; vụ việc mới khoá, tới khi xong các tập nó cần.
 - Màn đoán và bài ghép dùng chung `run` với tập: đừng đặt trùng tên trường (tập 4 từng hỏng vì `run.guess`).
-- Không gọi API, không tài khoản; chỉ nạp tệp tĩnh cùng nguồn (Python qua `/static/js/ide.worker.js`, khoảng 6 MB,
-  CHỈ khi người học bấm chạy lần đầu). Mã và chữ người học gõ không rời trình duyệt. Tiến độ ở `localStorage`
+- Không gọi API, không tài khoản; chỉ nạp tệp tĩnh cùng nguồn (Python qua `/static/js/ide.worker.js`, khoảng 6 MB;
+  SQL qua `sql-worker.js` dùng sql.js của `lab-sql/vendor`), CHỈ khi người học bấm chạy lần đầu. Mã và chữ người học gõ không rời trình duyệt. Tiến độ ở `localStorage`
   (`quanmay.v1`, `quanmay.runs.v1`). Phông tải từ Google Fonts.
 - **Bước "Viết mã"** (30/11/2026, sau góp ý "trực quan hoá có phải mì ăn liền không"): tập nào đăng ký `QM.solo[id]`
   thì có thêm bước giữa "Quyết định" và "Đúc kết", gồm hai bài: (1) mã thật chạy thành hình, dòng đang chạy sáng
@@ -184,7 +185,7 @@ học nó.
 | Bộ đo độ hiệu quả | `node scripts/check-perf.mjs` → 9 ca, **0 hỏng** |
 | Xuất hình cho người học | `node scripts/check-figures.mjs` → 16 ca, **0 hỏng** |
 | Bài Machine Learning | `node scripts/check-ml-lessons.mjs` → 28 bài, **0 lỗi** (lời giải đạt, làm cho có và lời giải sai trượt, khung ghép làm được) |
-| Quán Mây, bước "Viết mã" | `node scripts/check-quan-may-solo.mjs` → 4 bài, **0 lỗi** (lời giải mẫu đạt; khung để trống và lời giải sai trượt đúng lý do) |
+| Quán Mây, bước "Viết mã" | `node scripts/check-quan-may-solo.mjs` → 7 bài, **0 lỗi** (lời giải mẫu đạt; khung để trống và lời giải sai trượt đúng lý do) |
 | Bản đồ tính năng | `node scripts/check-duong-toi.mjs` → **19 mục, 15 có đường tới, 4 còn tối (đã khai lý do)**, 0 lỗi |
 | Tài nguyên chết | `node scripts/check-tai-nguyen-chet.mjs` → **3 mục chết, 3 khai giữ, 0 chưa khai**, 0 lỗi; quét JS/CSS tĩnh + component + **22 CSS module trong `src/`** |
 | Export chết | `node scripts/check-export-chet.mjs` → **4 mục chết, 3 khai giữ, 0 chưa khai**, 0 lỗi; quét 105 tệp khai, 3 338 tệp tìm người dùng. **17 "export thừa"** khai NGOÀI TẦM có chủ đích — xem bẫy |

@@ -71,9 +71,10 @@ test('mở /login và /register KHÔNG gọi API; ô nhập đủ nhãn và đ�
   await expect(page.getByLabel('Mật khẩu', { exact: true })).toBeVisible();
   for (const path of ['/login', '/register']) {
     await page.goto(path, { waitUntil: 'networkidle' });
-    for (const a of await page.locator('main a').all()) {
-      const cao = await a.evaluate((el) => el.getBoundingClientRect().height);
-      expect(cao, `liên kết "${(await a.innerText()).trim()}" ở ${path} thấp hơn 44px`).toBeGreaterThanOrEqual(44);
+    for (const a of await page.locator('main a, main button').all()) {
+      const cao = await a.evaluate((el) => (el as HTMLElement).offsetHeight);
+      const ten = (await a.getAttribute('aria-label')) ?? (await a.innerText()).trim();
+      expect(cao, `"${ten}" ở ${path} thấp hơn 44px`).toBeGreaterThanOrEqual(44);
     }
   }
   expect(goi, 'trang công khai mở ra mà đã gọi API').toEqual([]);
@@ -117,7 +118,7 @@ test('đăng nhập SAI: hiện câu của backend và KHÔNG lưu phiên', asyn
   await page.goto('/login');
   await page.getByLabel('Email hoặc số điện thoại').fill('nguoi@dung.vn');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau-sai');
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.locator('form button[type=submit]').click();
   await expect(page.locator('main').getByRole('alert')).toContainText('không đúng');
   await expect(page).toHaveURL(/\/login$/);
   expect(await luuTru(page)).toBeNull();
@@ -128,7 +129,7 @@ test('đăng nhập ĐÚNG: gửi một định danh ở field email, lưu phiê
   await page.goto('/login');
   await page.getByLabel('Email hoặc số điện thoại').fill('0912345678');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(`${ORIGIN}/`);
   const login = goi.find((g) => g.path === '/auth/login');
   expect(login?.method).toBe('POST');
@@ -136,16 +137,40 @@ test('đăng nhập ĐÚNG: gửi một định danh ở field email, lưu phiê
   expect(await luuTru(page)).toBe(THAT);
 });
 
-test('KHÁCH đăng ký: ghi chú "giữ tiến độ", request đi /api/auth/upgrade kèm Bearer của khách, phiên được thay', async ({ page }) => {
+// 30/11/2026: giao diện thẻ cửa của nhánh test — hai tab trên cùng một form, không có dòng ghi chú tài khoản khách
+// (người dùng yêu cầu bỏ). Tab và nút gửi cùng chữ "Đăng nhập" nên nút gửi tìm bằng `form button[type=submit]`.
+test('đổi tab giữ nguyên thứ đã gõ và đổi địa chỉ; khách không thấy dòng "tài khoản khách"; nút mắt hiện mật khẩu', async ({ page }) => {
+  await coPhien(page, KHACH);
+  const goi = await giaApi(page, () => ({ status: 500, body: {} }));
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  const dd = page.getByLabel('Email hoặc số điện thoại');
+  const mk = page.getByLabel('Mật khẩu', { exact: true });
+  await dd.fill('lan@dung.vn');
+  await mk.fill('matkhau123');
+  await expect(page.locator('main')).not.toContainText(/tài khoản khách/i);
+  await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
+  await expect(page).toHaveURL(`${ORIGIN}/register`);
+  await expect(page.locator('form button[type=submit]')).toHaveText(/Tạo tài khoản/);
+  await expect(dd).toHaveValue('lan@dung.vn');
+  await expect(mk).toHaveValue('matkhau123');
+  await expect(page.locator('main')).not.toContainText(/tài khoản khách/i);
+  await expect(mk).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Hiện mật khẩu', exact: true }).click();
+  await expect(mk).toHaveAttribute('type', 'text');
+  await page.locator('main').getByRole('button', { name: 'Đăng nhập', exact: true }).first().click();
+  await expect(page).toHaveURL(`${ORIGIN}/login`);
+  expect(goi, 'đổi tab mà đã gọi API').toEqual([]);
+});
+
+test('KHÁCH đăng ký: request đi /api/auth/upgrade kèm Bearer của khách, phiên được thay', async ({ page }) => {
   await coPhien(page, KHACH);
   const goi = await giaApi(page, () => ({ status: 200, body: { ok: true, upgraded: true, access: THAT, refreshExpiresIn: 3600 } }));
   await page.goto('/register');
-  await expect(page.getByRole('note')).toContainText('GIỮ nguyên tiến độ');
-  await page.getByLabel('Tên của bạn').fill('Lan');
+  await page.getByLabel('Họ và tên').fill('Lan');
   await page.getByLabel('Email hoặc số điện thoại').fill('lan@dung.vn');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
-  await page.getByLabel('Nhập lại mật khẩu').fill('matkhau123');
-  await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau123');
+  await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(`${ORIGIN}/`);
   const up = goi.find((g) => g.path === '/api/auth/upgrade');
   expect(up, 'khách đăng ký mà không đi /api/auth/upgrade — tiến độ sẽ ở lại tài khoản khách').toBeTruthy();
@@ -159,11 +184,11 @@ test('đăng ký trùng email (409): hiện câu backend, KHÔNG thay phiên kh�
   await coPhien(page, KHACH);
   await giaApi(page, () => ({ status: 409, body: { error: { message: 'Email đã được sử dụng. Hãy đăng nhập bằng tài khoản đó.' } } }));
   await page.goto('/register');
-  await page.getByLabel('Tên của bạn').fill('Lan');
+  await page.getByLabel('Họ và tên').fill('Lan');
   await page.getByLabel('Email hoặc số điện thoại').fill('co-san@dung.vn');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
-  await page.getByLabel('Nhập lại mật khẩu').fill('matkhau123');
-  await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau123');
+  await page.locator('form button[type=submit]').click();
   await expect(page.locator('main').getByRole('alert')).toContainText('đã được sử dụng');
   expect(await luuTru(page)).toBe(KHACH);
 });

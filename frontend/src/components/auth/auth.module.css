@@ -1,200 +1,250 @@
-/* Trang đăng nhập / đăng ký — chỉ dùng token của `edu-theme.css`, cùng khuôn với `not-found.module.css`.
- *
- * KHÔNG dùng token brand (`--edu-accent*`, `--edu-brand*`, `--edu-red*`): nhóm đã chốt theme lofi chill, và
- * `ds-contrast.test.mjs` giữ danh sách bề mặt đã sáng. Nút chính ĐẢO đúng cặp của `body` (`--edu-t1` nền, `--edu-bg-solid`
- * chữ) nên tự đúng ở cả hai chế độ. Màu lỗi KHÔNG có token ấm nào: một đỏ đậm cho ban ngày và một đỏ nhạt cho `body.dark`,
- * cả hai đo trên thẻ (9,4:1 và 9,1:1), không dùng `--edu-red` (#e5334b chỉ ~4:1 trên thẻ trắng).
- *
- * Sàn của repo: ô nhập 16px (dưới 16px iOS Safari tự phóng trang khi focus), đích bấm ≥ 44px, `:hover` chỉ khi
- * thiết bị có chuột, 16px lề hai bên ở khổ điện thoại.
+/* Trang đăng nhập / đăng ký — giao diện "chìa khoá mở cửa Bàn học" của nhánh `test` (lofi-ui.module.css: thẻ cửa, ô nhập,
+ * thanh gạt), giữ nguyên màu và bố cục. Khác `test` ở các sàn của repo: ô nhập 16px (dưới 16px iOS Safari tự phóng trang
+ * khi focus), đích bấm ≥ 44px, `:hover` chỉ khi thiết bị có chuột, viền focus đủ tương phản. Câu lỗi dùng màu nâu trên
+ * nền kem: màu cảnh báo của `test` viết cho nền tối, đặt trên thẻ trắng thì gần như không đọc được.
  */
 
-.wrap {
-  min-height: 100dvh;
+.cua {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  min-height: 100dvh;
+  width: 100%;
   padding: 24px 16px;
   box-sizing: border-box;
-}
-
-.ve {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 8px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--edu-t2);
-  text-decoration: none;
+  background-image: linear-gradient(rgba(248, 240, 252, 0.35), rgba(225, 215, 240, 0.5)), url(/goc-hoc/room-blur.webp);
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  overflow-x: hidden;
+  font-family: var(--f-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
 }
 
 .the {
-  width: 100%;
-  max-width: 420px;
+  width: min(480px, 100%);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 28px;
+  padding: 32px 28px;
+  box-shadow: 0 24px 60px rgba(35, 20, 50, 0.22), 0 4px 16px rgba(0, 0, 0, 0.06);
   box-sizing: border-box;
-  padding: 28px 24px 22px;
-  border-radius: 16px;
-  background: var(--edu-panel-bg-solid);
-  /* `--edu-card-line` đã được ds-contrast canh cả hai chiều; `--edu-card-border` là "trắng trên trắng". */
-  border: 1px solid var(--edu-card-line);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: #1c2540;
+}
+
+.dau {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .tieuDe {
-  margin: 0 0 6px;
+  margin: 0;
+  font-family: var(--f-display, sans-serif);
   font-size: 24px;
   font-weight: 700;
-  color: var(--edu-t1);
+  line-height: 1.2;
+  color: #1c2540;
 }
 
 .moTa {
-  margin: 0 0 16px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--edu-t2);
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #5b6890;
 }
 
-.ghiChu {
-  margin: 0 0 16px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--edu-card-line);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--edu-t1);
+.moTa strong {
+  color: #1c2540;
+  overflow-wrap: anywhere;
+}
+
+.gat {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 999px;
+  background: #d6e2f4;
+}
+
+.gat button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #4a5a80;
+  font-family: var(--f-sans, sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.gat button[aria-pressed='true'] {
+  background: #ffffff;
+  color: #1c2540;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(30, 50, 90, 0.12);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .truong {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .truong label {
-  font-size: 14px;
+  font-family: var(--f-display, sans-serif);
+  font-size: 12px;
   font-weight: 600;
-  color: var(--edu-t1);
+  color: #4a5a80;
+}
+
+.khungO {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.hinhTrai {
+  position: absolute;
+  left: 10px;
+  font-size: 13px;
+  pointer-events: none;
 }
 
 .oNhap {
   width: 100%;
+  height: 44px;
   box-sizing: border-box;
-  min-height: 44px;
-  padding: 0 12px;
+  padding: 0 12px 0 36px;
+  border: 1px solid #d6e2f4;
   border-radius: 10px;
-  border: 1px solid var(--edu-t3);
-  background: var(--edu-panel-bg-solid);
-  color: var(--edu-t1);
-  font-family: inherit;
+  background: #ffffff;
+  color: #1c2540;
+  font-family: var(--f-sans, sans-serif);
   /* 16px là SÀN, không phải thẩm mỹ (xem đầu tệp). */
   font-size: 16px;
+  outline: none;
+  box-shadow: 0 1px 2px rgba(30, 50, 90, 0.04);
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.goiY {
-  font-size: 13px;
-  color: var(--edu-t3);
+/* Ô có nút hiện/ẩn đứng sau nó: chừa chỗ cho nút. */
+.oNhap:not(:last-child) {
+  padding-right: 48px;
 }
 
-.hangMk {
-  display: flex;
-  gap: 8px;
+.oNhap::placeholder {
+  color: #8fa0c0;
 }
 
-.hangMk input {
-  flex: 1;
-  min-width: 0;
+.oNhap:focus {
+  border-color: #b45309;
+  box-shadow: 0 0 0 3px rgba(255, 177, 92, 0.35);
 }
 
 .nutHien {
-  min-width: 56px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
+  border: none;
   border-radius: 10px;
-  border: 1px solid var(--edu-card-line);
-  background: var(--edu-panel-bg-solid);
-  color: var(--edu-t1);
-  font-family: inherit;
+  background: transparent;
   font-size: 15px;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.nutChinh {
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 12px;
-  border: 1px solid var(--edu-t1);
-  background: var(--edu-t1);
-  color: var(--edu-bg-solid);
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.nutChinh:disabled {
-  opacity: 0.6;
-  cursor: progress;
+/* Vùng báo lỗi luôn nằm trong cây trợ năng (để được đọc khi có chữ); khi rỗng thì không chiếm thêm khoảng cách. */
+.canhBao:empty {
+  margin-top: -12px;
 }
 
 .loi {
+  display: flex;
+  gap: 8px;
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid currentColor;
-  font-size: 14px;
+  border: 1px solid #f9c88a;
+  border-radius: 14px;
+  background: #fff5eb;
+  color: #8a3b00;
+  font-size: 13.5px;
   line-height: 1.5;
-  color: #9b1c1c;
 }
 
-:global(body.dark) .loi {
-  color: #ffb4a8;
+.the .nutGui {
+  width: 100%;
+  margin-top: 4px;
+  font-family: var(--f-display, sans-serif);
 }
 
-.chuyen {
-  margin: 14px 0 0;
-  font-size: 15px;
+.khach {
+  padding-top: 8px;
+  border-top: 1px solid #edf2f9;
   text-align: center;
-  color: var(--edu-t2);
 }
 
-.chuyen a,
-.ve:visited {
-  color: var(--edu-t1);
-  font-weight: 600;
-}
-
-/* Liên kết dưới nút chính là đích bấm trên điện thoại: đo 18px khi để trần, sàn của repo là 44px. */
-.chuyen a {
+.lienKhach {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
   min-height: 44px;
+  padding: 4px 8px;
+  color: #4a5a80;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.oNhap:focus-visible,
+.gat button:focus-visible,
 .nutHien:focus-visible,
-.nutChinh:focus-visible,
-.ve:focus-visible,
-.chuyen a:focus-visible {
-  outline: 2px solid var(--edu-t1);
+.the .nutGui:focus-visible,
+.lienKhach:focus-visible {
+  outline: 2px solid #1c2540;
   outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nutChinh:not(:disabled):hover {
-    opacity: 0.88;
+  .gat button[aria-pressed='false']:hover {
+    color: #1c2540;
   }
 
-  .nutHien:hover,
-  .ve:hover {
-    background: var(--edu-chip-bg);
+  .lienKhach:hover {
+    color: #1c2540;
+    text-decoration: underline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gat button,
+  .oNhap {
+    transition: none;
   }
 }

@@ -1,18 +1,19 @@
 'use client';
 
-// Trang đăng nhập / đăng ký — MỘT component cho cả hai route (`/login`, `/register`).
-//
-// Diện mạo lấy ý từ nhánh `test` (thẻ kem một cột, "chìa khoá mở cửa Bàn học") nhưng viết lại cho khớp hợp đồng của
-// `main`: bản đó là xem trước UI (không gọi API), ô nhập 13px (iOS tự phóng trang khi focus < 16px), mật khẩu "tối thiểu 6"
-// trong khi backend đòi 8, chỉ nhận email dù backend nhận cả số điện thoại, và có nút Google/Facebook/Quên mật khẩu chưa
-// nối gì. Ở đây chỉ có thứ chạy được; thứ chưa có (Google/Facebook/quên mật khẩu) KHÔNG dựng nút giả.
+// Trang đăng nhập / đăng ký — giao diện "chìa khoá mở cửa Bàn học" của nhánh `test` (DoorAuthView.tsx), nối vào luồng
+// đăng nhập THẬT của `main` (lib/auth-session). `test` là bản xem trước (không gọi API), nên ba thứ không chạy được
+// KHÔNG mang sang: Google/Facebook (máy chủ production trả 500 — chưa cấu hình), "Ghi nhớ phiên học" (không đổi gì),
+// "Quên mật khẩu?" (chưa có chức năng). Thêm lại khi chức năng có thật. Dòng ghi chú về tài khoản khách đã bỏ theo yêu
+// cầu 30/11/2026; khách đăng ký vẫn giữ tiến độ (dangKy tự đi /api/auth/upgrade). Cùng đợt đó bỏ chữ thừa của bản
+// `test` (huy hiệu, câu mô tả, chữ dài trên tab/nút) — bố cục và màu giữ nguyên.
 //
 // KHÔNG gọi API khi mở trang: đây là trang CÔNG KHAI, `apiFetch` gặp 401 sẽ tự tạo tài khoản khách (xem 404). Chỉ gọi
 // khi người học bấm gửi, và bằng `fetch` trần cho login/register — không bằng `apiFetch`.
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 
+import { LofiButton } from '@/components/ui/LofiButton';
 import { accessDangLuu } from '@/lib/api';
 import { dangKy, dangNhap, dangXuat, emailTuToken, MAT_KHAU_TOI_THIEU, nhanTaiKhoan } from '@/lib/auth-session';
 
@@ -20,21 +21,71 @@ import styles from './auth.module.css';
 
 type Mode = 'login' | 'register';
 
+const CHU = {
+  login: { gat: 'Đăng nhập', nut: 'Đăng nhập', hinh: '🔑' },
+  register: { gat: 'Đăng ký', nut: 'Tạo tài khoản', hinh: '✨' },
+} as const;
+
 // Đọc localStorage mà không qua effect: server luôn thấy `false`, client đọc lại sau hydrate (không lệch HTML).
 const khongTheoDoi = () => () => {};
 const docEmail = () => emailTuToken(accessDangLuu()) ?? '';
 const mayChu = () => '';
 
+type OProps = { nhan: string; hinh: string; phai?: ReactNode } & InputHTMLAttributes<HTMLInputElement>;
+
+function O({ nhan, hinh, phai, ...props }: OProps) {
+  const id = useId();
+  return (
+    <div className={styles.truong}>
+      <label htmlFor={id}>{nhan}</label>
+      <div className={styles.khungO}>
+        <span className={styles.hinhTrai} aria-hidden="true">
+          {hinh}
+        </span>
+        <input id={id} className={styles.oNhap} required {...props} />
+        {phai}
+      </div>
+    </div>
+  );
+}
+
+function OMatKhau(props: OProps) {
+  const [hien, setHien] = useState(false);
+  return (
+    <O
+      {...props}
+      type={hien ? 'text' : 'password'}
+      phai={
+        <button
+          type="button"
+          className={styles.nutHien}
+          aria-label={`${hien ? 'Ẩn' : 'Hiện'} ${props.nhan.toLowerCase()}`}
+          onClick={() => setHien((h) => !h)}
+        >
+          <span aria-hidden="true">{hien ? '👁️' : '🙈'}</span>
+        </button>
+      }
+    />
+  );
+}
+
 export default function AuthView({ mode }: { mode: Mode }) {
   const router = useRouter();
-  const id = useId();
-  const dk = mode === 'register';
+  const [tab, setTab] = useState<Mode>(mode);
+  const dk = tab === 'register';
+  const chu = CHU[tab];
   const email = useSyncExternalStore(khongTheoDoi, docEmail, mayChu);
-  const khach = email.endsWith('@guest.local');
-  const that = email !== '' && !khach;
+  // Đã có tài khoản thật thì không hiện form: người này cần ĐĂNG XUẤT (đổi tài khoản), không cần đăng nhập thêm.
+  const that = email !== '' && !email.endsWith('@guest.local');
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
-  const [hien, setHien] = useState(false);
+
+  // Đổi tab giữ nguyên thứ đã gõ (cùng một form), chỉ đổi địa chỉ — `replaceState` không dựng lại trang.
+  function chuyenTab(t: Mode) {
+    setTab(t);
+    setLoi('');
+    window.history.replaceState(null, '', `/${t}`);
+  }
 
   async function guiDi(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -60,127 +111,79 @@ export default function AuthView({ mode }: { mode: Mode }) {
     router.replace('/');
   }
 
-  // Đã có tài khoản thật thì không hiện form: người này cần ĐĂNG XUẤT (đổi tài khoản), không cần đăng nhập thêm.
-  if (that) {
-    return (
-      <main className={styles.wrap} data-tv-surface="">
-        <Link className={styles.ve} href="/">
-          ← Về Góc học
-        </Link>
-        <section className={styles.the} aria-labelledby={`${id}-tieude`}>
-          <h1 className={styles.tieuDe} id={`${id}-tieude`}>
-            Bạn đang đăng nhập
-          </h1>
-          <p className={styles.moTa}>
-            Tài khoản: <strong>{nhanTaiKhoan(email)}</strong>
-          </p>
-          <button className={styles.nutChinh} type="button" onClick={thoat} disabled={dangGui}>
-            {dangGui ? 'Đang thoát…' : 'Đăng xuất'}
-          </button>
-        </section>
-      </main>
-    );
-  }
-
-  const kieuMk = hien ? 'text' : 'password';
-
   return (
-    <main className={styles.wrap} data-tv-surface="">
-      <Link className={styles.ve} href="/">
-        ← Về Góc học
-      </Link>
-      <section className={styles.the} aria-labelledby={`${id}-tieude`}>
-        <h1 className={styles.tieuDe} id={`${id}-tieude`}>
-          {dk ? 'Tạo tài khoản' : 'Đăng nhập'}
-        </h1>
-        <p className={styles.moTa}>
-          {dk ? 'Lưu tiến độ học và XP của bạn trên mọi thiết bị.' : 'Vào lại bàn học với tài khoản của bạn.'}
-        </p>
-
-        {khach && (
-          <p className={styles.ghiChu} role="note">
-            {dk
-              ? 'Bạn đang học với tài khoản khách. Tạo tài khoản ở đây sẽ GIỮ nguyên tiến độ và XP hiện tại.'
-              : 'Bạn đang học với tài khoản khách. Đăng nhập một tài khoản có sẵn sẽ chuyển sang tiến độ của tài khoản đó — tiến độ khách này không được gộp vào. Muốn giữ tiến độ hiện tại thì tạo tài khoản mới.'}
-          </p>
-        )}
-
-        <form className={styles.form} onSubmit={guiDi} noValidate aria-busy={dangGui}>
-          {dk && (
-            <div className={styles.truong}>
-              <label htmlFor={`${id}-ten`}>Tên của bạn</label>
-              <input id={`${id}-ten`} className={styles.oNhap} name="ten" type="text" autoComplete="name" maxLength={100} required />
-            </div>
+    <main className={styles.cua}>
+      <div className={styles.the}>
+        <header className={styles.dau}>
+          <h1 className={styles.tieuDe}>{that ? 'Bạn đang đăng nhập' : 'Mở cửa vào Bàn học'}</h1>
+          {that && (
+            <p className={styles.moTa}>
+              Tài khoản: <strong>{nhanTaiKhoan(email)}</strong>
+            </p>
           )}
-          <div className={styles.truong}>
-            <label htmlFor={`${id}-dd`}>Email hoặc số điện thoại</label>
-            <input
-              id={`${id}-dd`}
-              className={styles.oNhap}
-              name="dinhDanh"
-              type="text"
-              inputMode="email"
-              autoComplete="username"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              required
-            />
-          </div>
-          <div className={styles.truong}>
-            <label htmlFor={`${id}-mk`}>Mật khẩu</label>
-            <div className={styles.hangMk}>
-              <input
-                id={`${id}-mk`}
-                className={styles.oNhap}
+        </header>
+
+        {that ? (
+          <LofiButton type="button" variant="primary" size="lg" className={styles.nutGui} loading={dangGui} onClick={thoat}>
+            {dangGui ? 'Đang thoát…' : 'Đăng xuất'}
+          </LofiButton>
+        ) : (
+          <>
+            <div className={styles.gat} role="group" aria-label="Đăng nhập hay đăng ký">
+              {(['login', 'register'] as const).map((t) => (
+                <button key={t} type="button" aria-pressed={tab === t} onClick={() => chuyenTab(t)}>
+                  {CHU[t].gat}
+                </button>
+              ))}
+            </div>
+
+            <form className={styles.form} onSubmit={guiDi} noValidate aria-busy={dangGui}>
+              {dk && <O nhan="Họ và tên" hinh="👤" name="ten" type="text" autoComplete="name" maxLength={100} placeholder="ví dụ: Nguyễn Văn A" />}
+              <O
+                nhan="Email hoặc số điện thoại"
+                hinh="✉️"
+                name="dinhDanh"
+                type="text"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="tenban@example.com"
+              />
+              <OMatKhau
+                nhan="Mật khẩu"
+                hinh="🔒"
                 name="matKhau"
-                type={kieuMk}
                 autoComplete={dk ? 'new-password' : 'current-password'}
                 minLength={dk ? MAT_KHAU_TOI_THIEU : undefined}
-                required
+                placeholder={dk ? `Tối thiểu ${MAT_KHAU_TOI_THIEU} ký tự` : undefined}
               />
-              <button
-                type="button"
-                className={styles.nutHien}
-                aria-pressed={hien}
-                onClick={() => setHien((h) => !h)}
-              >
-                {hien ? 'Ẩn' : 'Hiện'}
-              </button>
-            </div>
-            {dk && <small className={styles.goiY}>Ít nhất {MAT_KHAU_TOI_THIEU} ký tự.</small>}
-          </div>
-          {dk && (
-            <div className={styles.truong}>
-              <label htmlFor={`${id}-nl`}>Nhập lại mật khẩu</label>
-              <input id={`${id}-nl`} className={styles.oNhap} name="nhapLai" type={kieuMk} autoComplete="new-password" required />
-            </div>
-          )}
+              {dk && <OMatKhau nhan="Xác nhận mật khẩu" hinh="🔑" name="nhapLai" autoComplete="new-password" />}
 
-          <div role="alert" aria-live="assertive">
-            {loi && <p className={styles.loi}>{loi}</p>}
-          </div>
+              <div className={styles.canhBao} role="alert" aria-live="assertive">
+                {loi && (
+                  <p className={styles.loi}>
+                    <span aria-hidden="true">⚠️</span>
+                    <span>{loi}</span>
+                  </p>
+                )}
+              </div>
 
-          <button className={styles.nutChinh} type="submit" disabled={dangGui}>
-            {dangGui ? 'Đang gửi…' : dk ? 'Tạo tài khoản' : 'Đăng nhập'}
-          </button>
-        </form>
+              <LofiButton type="submit" variant="primary" size="lg" className={styles.nutGui} loading={dangGui} rightIcon={chu.hinh}>
+                {dangGui ? 'Đang gửi…' : chu.nut}
+              </LofiButton>
+            </form>
+          </>
+        )}
 
-        <p className={styles.chuyen}>
-          {dk ? (
-            <>
-              Đã có tài khoản? <Link href="/login">Đăng nhập</Link>
-            </>
-          ) : (
-            <>
-              Chưa có tài khoản? <Link href="/register">Tạo tài khoản</Link>
-            </>
-          )}
-        </p>
-        <p className={styles.chuyen}>
-          <Link href="/">Học thử ngay, không cần tài khoản</Link>
-        </p>
-      </section>
+        <div className={styles.khach}>
+          <Link href="/" className={styles.lienKhach}>
+            <span>{that ? 'Về Góc học' : 'Học không cần tài khoản'}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
     </main>
   );
 }

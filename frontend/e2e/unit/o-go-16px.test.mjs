@@ -73,7 +73,7 @@ const O_GO = [
     sel: '.oNhap',
     css: 'src/components/auth/auth.module.css',
     tsx: 'src/components/auth/AuthView.tsx',
-    vi: 'bốn ô của trang đăng nhập / đăng ký (23/11/2026) — 16px ngay từ đầu: bản trên nhánh test là 13px',
+    vi: 'ô của trang đăng nhập / đăng ký — giao diện nhánh test viết 13px, ở đây giữ sàn 16px',
   },
 ];
 
@@ -279,7 +279,7 @@ const boCtDong = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$
 /** Tệp -> số ô gõ, và sàn 16px được canh ở đâu. */
 const DA_PHU = {
   'src/app/ide/IdeClient.tsx': 2, // `.select` + `.fallbackInput`, cả hai ở ide.module.css
-  'src/components/auth/AuthView.tsx': 4, // `.oNhap` ở auth.module.css (O_GO): tên, định danh, mật khẩu, nhập lại
+  'src/components/auth/AuthView.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,
   'src/components/python-studio/screens/PracticeScreen.tsx': 1,

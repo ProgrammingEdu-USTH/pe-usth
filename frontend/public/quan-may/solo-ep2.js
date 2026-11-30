@@ -81,7 +81,8 @@ function lateness(c) {
   const small = c.late.filter((id) => id !== 'P');
   if (small.length) {
     const worst = small.sort((a, b) => c.sim.turn[b] - c.sim.turn[a])[0];
-    return O(`${NAMES[worst].vi} mất **${minutes(c.sim.turn[worst])}** mới xong (hạn ${SMALL}′)`, `${NAMES[worst].en} took **${minutes(c.sim.turn[worst])}** (limit ${SMALL}′)`);
+    const told = QM.themed(NAMES[worst]);
+    return O(`${told.vi} mất **${minutes(c.sim.turn[worst])}** mới xong (hạn ${SMALL}′)`, `${told.en} took **${minutes(c.sim.turn[worst])}** (limit ${SMALL}′)`);
   }
   return O(`đơn tiệc xong ở phút **${minutes(c.sim.finish.P)}** (hạn ${PARTY}′)`, `the party order finished at minute **${minutes(c.sim.finish.P)}** (limit ${PARTY}′)`);
 }
@@ -142,7 +143,9 @@ const WATCH = {
   why: lateness,
   lose(c) {
     if (c.error) return lateness(c) || O('Chương trình dừng giữa chừng. Dòng được tô là chỗ nó vấp.', 'The program stopped midway. The marked line is where it tripped.');
-    return O(`Chưa kịp: ${lateness(c).vi}. Ai đang giữ máy trong lúc người đó đợi?`, `Too slow: ${lateness(c).en}. Who holds the machine while that guest waits?`);
+    /* the inner sentence is told in the learner's world before it is put inside this one */
+    const late = QM.themed(lateness(c));
+    return O(`Chưa kịp: ${late.vi}. Ai đang giữ máy trong lúc người đó đợi?`, `Too slow: ${late.en}. Who holds the machine while that guest waits?`);
   },
   hints: [
     O('Đơn tiệc giữ máy tới khi xong, nên ai đến sau cũng phải đợi nó. Có nhất thiết pha một mạch không?', 'The party order holds the machine until done, so everyone after it waits. Must it be brewed in one go?'),

@@ -456,7 +456,7 @@ WITH bai1 AS (
     e.user_id,
     max(e.created_at) - min(e.created_at) AS o_lai,
     count(*) FILTER (WHERE e.kind IN
-      ('Quiz.Answer', 'Run.Test', 'Submit', 'X-Predict.Submit',
+      ('X-Quiz.Answer', 'Run.Test', 'Submit', 'X-Predict.Submit',
        'X-Answer.Reveal', 'X-IDE.Open')) AS hanh_dong
   FROM learning_events e
   WHERE e.course_id = 'python_advanced' AND e.lesson_no = 1
@@ -473,6 +473,88 @@ SELECT
 FROM bai1
 GROUP BY 1, 2
 ORDER BY nguoi DESC, 1, 2;
+
+
+-- ############################################################################
+-- (j)–(n) QUÁN MÂY (thêm 30/11/2026)
+-- ############################################################################
+-- Quán Mây dùng CHÍNH các loại sự kiện ở trên, không thêm loại nào, với
+-- course_id = 'quan_may'. screen_key:
+--   · 'ep7'            mở tập (X-Lesson.Open)
+--   · 'ep7/play'       một màn của tập (X-Screen.View, câu đoán, quyết định)
+--   · 'ep7/watch'      bài "mã thành hình" (Run.Test)
+--   · 'ep7/alone'      bài tự viết, đề lạ, không hình (Submit)
+-- payload->>'pack' là gói câu chuyện đang xem (cafe, music, game, football).
+-- Không có mã người học, không có chữ họ gõ, không năm học hay mục tiêu.
+-- Chấm chạy ở trình duyệt nên kết quả sửa được: dùng cho thử nghiệm có người
+-- quan sát, không dùng làm bằng chứng cấp chứng nhận.
+
+-- (j) TỰ VIẾT ĐƯỢC KHÔNG, theo bài và theo gói. Con số chính của đợt thử.
+SELECT
+  e.screen_key                                                              AS bai,
+  e.payload->>'pack'                                                        AS goi,
+  count(DISTINCT e.user_id)                                                 AS nguoi_nop,
+  count(DISTINCT e.user_id) FILTER (WHERE e.payload->>'passed' = 'true')    AS nguoi_qua,
+  count(DISTINCT e.user_id) FILTER (WHERE e.payload->>'passed' = 'true'
+                                      AND e.payload->>'hints' = '0')        AS nguoi_qua_khong_goi_y
+FROM learning_events e
+WHERE e.course_id = 'quan_may' AND e.kind = 'Submit'
+GROUP BY e.screen_key, e.payload->>'pack'
+ORDER BY bai, goi;
+
+-- (k) BAO LÂU TỚI LẦN ĐẠT ĐẦU: trung vị số lần chạy và số phút kể từ lần chạy đầu.
+-- Chỉ tính người đã đạt; đọc cạnh (j) để biết bao nhiêu người chưa đạt.
+WITH lan AS (
+  SELECT e.user_id, e.screen_key, e.created_at, e.payload->>'passed' = 'true' AS dat,
+         row_number() OVER w AS thu_may, min(e.created_at) OVER (PARTITION BY e.user_id, e.screen_key) AS bat_dau
+  FROM learning_events e
+  WHERE e.course_id = 'quan_may' AND e.kind IN ('Run.Test', 'Submit')
+  WINDOW w AS (PARTITION BY e.user_id, e.screen_key ORDER BY e.created_at, e.client_at)
+), dau AS (
+  SELECT DISTINCT ON (user_id, screen_key) user_id, screen_key, thu_may, created_at - bat_dau AS mat
+  FROM lan WHERE dat ORDER BY user_id, screen_key, thu_may
+)
+SELECT screen_key AS bai, count(*) AS nguoi_dat,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY thu_may)                         AS trung_vi_so_lan,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM mat) / 60)    AS trung_vi_phut
+FROM dau GROUP BY screen_key ORDER BY bai;
+
+-- (l) CÒN NHỚ KHÔNG: câu đoán đầu tập so với chính câu đó ở màn ôn sau 7 ngày,
+-- chỉ ở người có cả hai.
+WITH doan AS (
+  SELECT DISTINCT ON (user_id, split_part(screen_key, '/', 1)) user_id, split_part(screen_key, '/', 1) AS tap,
+         payload->>'correct' = 'true' AS dung
+  FROM learning_events WHERE course_id = 'quan_may' AND kind = 'X-Predict.Submit'
+  ORDER BY user_id, split_part(screen_key, '/', 1), created_at
+), on_lai AS (
+  SELECT DISTINCT ON (user_id, payload->>'fromKey') user_id, payload->>'fromKey' AS tap,
+         payload->>'correct' = 'true' AS dung
+  FROM learning_events WHERE course_id = 'quan_may' AND kind = 'X-Review.Answer'
+  ORDER BY user_id, payload->>'fromKey', created_at
+)
+SELECT d.tap, count(*) AS nguoi_co_ca_hai,
+       count(*) FILTER (WHERE d.dung)                      AS doan_dung,
+       count(*) FILTER (WHERE o.dung)                      AS on_dung,
+       count(*) FILTER (WHERE NOT d.dung AND o.dung)       AS sai_thanh_dung,
+       count(*) FILTER (WHERE d.dung AND NOT o.dung)       AS dung_thanh_sai
+FROM doan d JOIN on_lai o USING (user_id, tap)
+GROUP BY d.tap ORDER BY d.tap;
+
+-- (m) KẸT Ở CA NÀO: tên ca là mã trong đề (vd 'twins', 'past'), không phải chữ người học.
+SELECT e.screen_key AS bai, ca, count(DISTINCT e.user_id) AS nguoi_truot, count(*) AS luot
+FROM learning_events e
+CROSS JOIN LATERAL jsonb_array_elements_text(
+  CASE WHEN jsonb_typeof(e.payload->'failed') = 'array' THEN e.payload->'failed' ELSE '[]'::jsonb END) AS ca
+WHERE e.course_id = 'quan_may' AND e.kind IN ('Run.Test', 'Submit')
+GROUP BY e.screen_key, ca ORDER BY nguoi_truot DESC, luot DESC, bai, ca;
+
+-- (n) TỚI ĐƯỢC MÀN NÀO: số người riêng biệt theo màn, và số người xin gợi ý ở đó.
+SELECT e.screen_key AS man,
+       count(DISTINCT e.user_id) FILTER (WHERE e.kind = 'X-Screen.View')  AS nguoi_toi,
+       count(DISTINCT e.user_id) FILTER (WHERE e.kind = 'Resource.View')  AS nguoi_xin_goi_y
+FROM learning_events e
+WHERE e.course_id = 'quan_may' AND e.kind IN ('X-Screen.View', 'Resource.View')
+GROUP BY e.screen_key ORDER BY man;
 
 
 -- ############################################################################

@@ -103,6 +103,25 @@ function kit(u) {
     desk: (x, y) => shadow(x + 0.9, y + 0.5, 1) + box(x + 0.1, y + 0.1, 0, 0.14, 0.14, 0.75, 'dark') + box(x + 1.65, y + 0.1, 0, 0.14, 0.14, 0.75, 'dark') + box(x + 1.65, y + 0.75, 0, 0.14, 0.14, 0.75, 'dark') + box(x, y, 0.75, 1.9, 1, 0.12, 'wood')
       + box(x + 0.6, y + 0.35, 0.87, 0.65, 0.45, 0.05, 'steel') + box(x + 0.6, y + 0.3, 0.92, 0.65, 0.05, 0.42, 'blue'),
     pad: (x, y) => shadow(x + 0.35, y + 0.35, 0.5) + cyl(x + 0.35, y + 0.35, 0, 0.1, 0.8, 'steel') + box(x, y + 0.05, 0.8, 0.75, 0.6, 0.1, 'dark') + box(x + 0.08, y + 0.12, 0.9, 0.59, 0.46, 0.03, 'violet'),
+    /* what the learner's world adds to the room (see themes.js) */
+    interest(kind, x, y) {
+      if (kind === 'music') {
+        const mic = line([[x + 0.8, y + 0.55, 0.2], [x + 0.8, y + 0.55, 1.15]], 'iso-leg'), [mx, my] = P(x + 0.8, y + 0.55, 1.2);
+        const speaker = (sx) => box(sx, y + 0.1, 0.18, 0.34, 0.34, 0.8, 'dark') + (() => { const [a, b] = P(sx + 0.17, y + 0.45, 0.62); return `<circle cx="${a}" cy="${b}" r="${u / 11}" fill="${PAL.steel[1]}" class="iso-ink"/>`; })();
+        return box(x, y, 0, 1.7, 1.1, 0.18, 'violet') + speaker(x + 0.05) + speaker(x + 1.3) + mic + `<circle cx="${mx}" cy="${my}" r="${u / 12}" fill="${PAL.coral[1]}" class="iso-ink"/>`;
+      }
+      if (kind === 'game') {
+        const station = (sx, mat) => box(sx, y + 0.2, 0, 0.8, 0.55, 0.65, 'dark') + box(sx + 0.1, y + 0.25, 0.65, 0.6, 0.07, 0.48, mat) + box(sx + 0.18, y + 0.5, 0.65, 0.45, 0.18, 0.05, 'steel');
+        return station(x, 'violet') + station(x + 0.95, 'teal') + pawn(x + 0.42, y + 1.05, 0, 'violet', 0.3);
+      }
+      if (kind === 'football') {
+        const [bx, by] = P(x + 1.7, y + 1.0, 0.18);
+        return line([[x + 0.1, y + 0.2, 0], [x + 0.1, y + 0.2, 0.6]], 'iso-leg') + line([[x + 1.4, y + 0.2, 0], [x + 1.4, y + 0.2, 0.6]], 'iso-leg')
+          + box(x, y + 0.14, 0.55, 1.5, 0.1, 0.9, 'green') + line([[x + 0.75, y + 0.25, 0.6], [x + 0.75, y + 0.25, 1.4]], 'iso-shine')
+          + `<circle cx="${bx}" cy="${by}" r="${u / 6}" fill="${PAL.cream[0]}" class="iso-ink"/><circle cx="${bx}" cy="${by}" r="${u / 16}" fill="${PAL.dark[2]}"/>`;
+      }
+      return '';
+    },
     shield(x, y, z) { const [a, b] = P(x, y, z); return `<g transform="translate(${a} ${b})"><g class="bob"><path d="M0-30l26 9v18c0 18-12 27-26 32-14-5-26-14-26-32v-18Z" fill="${PAL.teal[1]}" class="iso-ink"/><path d="M-11 0l8 9 16-18" class="iso-check"/></g></g>`; },
   };
   return { u, P, box, cyl, poly, line, shadow, pawn, pill, onBackWall, onSideWall, room, parts };
@@ -129,6 +148,7 @@ function shop(o = {}, label = 'Quán Mây') {
   const queue = Math.min(o.queue || 0, 7), mats = ['blue', 'violet', 'green', 'yellow'];
   for (let i = 0; i < queue; i++) s += k.pawn(2.2 + i * 0.66, 2.95 + (i % 2) * 0.3, 0, mats[i % 4], i * 0.23, { mood: queue >= 4 && i > 1 ? 'cross' : '' });
   if (queue >= 4) s += `<g class="pulse">${k.pill(5.9, 5.3, 1.5, '!', 'bad')}</g>`;
+  s += p.interest(o.interest, 3.1, 4.4);
   if (o.shield) s += p.shield(7.0, 3.6, 1.2);
   if (o.money) s += `<g class="pulse">${k.pill(4.5, 1.8, 2.25, '−120k', 'bad')}</g>`;
   if (o.phone) s += `<g class="pulse">${k.pill(6.7, 1.1, 2.15, `✉ ${o.phone}`, 'warm')}</g>`;

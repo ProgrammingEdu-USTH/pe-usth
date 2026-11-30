@@ -6,7 +6,7 @@
  *  3. `LofiWorkspace.tsx` giữ nguyên `prewarm-gate.ts` cho bài học Python, không tạo Worker
  *     Pyodide trùng cho `/practice` & `/ide` và không prewarm 13 MB khi mới mở bài SQL.
  *  4. `LofiPhoneMockup.tsx` khai báo rõ `width={573}` & `height={1100}` chống CLS.
- *  5. Mọi trang (`LofiWorkspace`, `OnboardingSurveyView`, `profile/page.tsx`, `DoorAuthView`,
+ *  5. Mọi trang (`LofiWorkspace`, `OnboardingSurveyView`, `profile/page.tsx`, `AuthView` (trang /login, /register),
  *     `LofiConceptCardView`) đều có landmark `<main>`, heading `<h1>` -> `<h2>` -> `<h3>`
  *     không nhảy cấp, và `profile/page.tsx` sạch inline `style={{`.
  *  6. Các CSS module có animation dịch chuyển đều có `@media (prefers-reduced-motion: reduce)`.
@@ -75,7 +75,7 @@ test('Landmark <main>, thứ bậc heading h1->h2->h3 sạch và profile/page.ts
     ['src', 'components', 'goc-hoc', 'LofiWorkspace.tsx'],
     ['src', 'components', 'onboarding', 'OnboardingSurveyView.tsx'],
     ['src', 'app', 'profile', 'page.tsx'],
-    ['src', 'components', 'auth', 'DoorAuthView.tsx'],
+    ['src', 'components', 'auth', 'AuthView.tsx'],
     ['src', 'components', 'bookshelf', 'LofiConceptCardView.tsx'],
   ];
   for (const p of views) {

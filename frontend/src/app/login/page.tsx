@@ -1,16 +1,18 @@
 import type { Metadata } from 'next';
-import DoorAuthView from '@/components/auth/DoorAuthView';
+
+import AuthView from '@/components/auth/AuthView';
 import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 
+// Trang CÔNG KHAI và KHÔNG gọi API khi mở (xem AuthView): bot quét web rơi vào đây, mà `apiFetch` gặp 401 là tự tạo khách.
 export const metadata: Metadata = {
-  title: 'Mở cửa vào Bàn học — Programming EDU',
-  description: 'Đăng nhập vào bàn học Lofi để tiếp tục hành trình lập trình Python.',
+  title: 'Đăng nhập — Programming EDU',
+  description: 'Đăng nhập để học tiếp.',
 };
 
 export default function LoginPage() {
   return (
     <LofiDarkPageShell>
-      <DoorAuthView initialTab="login" />
+      <AuthView mode="login" />
     </LofiDarkPageShell>
   );
 }

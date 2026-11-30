@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
-import DoorAuthView from '@/components/auth/DoorAuthView';
+
+import AuthView from '@/components/auth/AuthView';
 import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 
 export const metadata: Metadata = {
-  title: 'Tạo chìa khoá phòng mới — Programming EDU',
-  description: 'Đăng ký tài khoản học tập Lofi để lưu tiến độ và bảng xếp hạng.',
+  title: 'Tạo tài khoản — Programming EDU',
+  description: 'Tạo tài khoản để lưu tiến độ học và XP.',
 };
 
 export default function RegisterPage() {
   return (
     <LofiDarkPageShell>
-      <DoorAuthView initialTab="register" />
+      <AuthView mode="register" />
     </LofiDarkPageShell>
   );
 }

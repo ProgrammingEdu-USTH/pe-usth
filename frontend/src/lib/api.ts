@@ -21,6 +21,9 @@ function origin(): string {
   return w.__PE_API_ORIGIN || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 }
 
+/** Origin API cho nơi cần gọi KHÔNG qua `apiFetch` (đăng nhập / đăng ký: lib/auth-session.ts). */
+export { origin as apiOrigin };
+
 function ls(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -112,8 +115,36 @@ export function danhDauPhien(giay?: unknown): void {
   }
 }
 
+/**
+ * Lưu phiên mới do `/auth/login`, `/auth/register`, `/api/auth/upgrade` trả về: cùng hai việc `ensureGuest()` làm cho
+ * khách (access ở localStorage + cookie mốc), để khoá `pe_access` chỉ được nhắc ở file này. Trả `false` khi response
+ * không có `access` — người gọi KHÔNG được báo "thành công" khi không có phiên nào được lưu. (Port từ main.)
+ */
+export function luuPhienMoi(d: unknown): boolean {
+  const access = (d as { access?: unknown } | null)?.access;
+  if (typeof access !== 'string' || !access) return false;
+  try {
+    localStorage.setItem(LS_ACCESS, access);
+    localStorage.removeItem(LS_LEGACY_REFRESH);
+  } catch {
+    /* private mode: phiên này vẫn dùng được, tải lại thì mất */
+  }
+  danhDauPhien(hanPhienTuPhanHoi(d));
+  return true;
+}
+
+/** Access token đang lưu, hoặc null. CHỈ để đọc payload (vd. khách hay tài khoản thật) — không quyết quyền ở client. */
+export function accessDangLuu(): string | null {
+  return ls(LS_ACCESS);
+}
+
+/** Máy này còn dấu phiên nào không (access, khoá refresh cũ, hoặc cookie mốc). */
+function coPhienLuu(): boolean {
+  return !!(ls(LS_ACCESS) || ls(LS_LEGACY_REFRESH) || document.cookie.includes('pe_has_session=1'));
+}
+
 /** Xoá `pe_access`, `pe_refresh` và cookie mốc `pe_has_session` (proxy.ts chặn từ server theo cờ này). */
-function xoaPhienCucBo(): void {
+export function xoaPhien(): void {
   try {
     localStorage.removeItem(LS_ACCESS);
     localStorage.removeItem(LS_LEGACY_REFRESH);
@@ -143,7 +174,7 @@ export async function dangXuat(): Promise<void> {
   } catch {
     /* mạng lỗi: vẫn xoá phiên cục bộ */
   } finally {
-    xoaPhienCucBo();
+    xoaPhien();
   }
 }
 
@@ -154,15 +185,13 @@ function refreshAccess(): Promise<string | null> {
   }
   if (refreshing) return refreshing;
   // Khách chưa đăng nhập thì không có cookie refresh — khỏi gọi mạng.
-  const maybeLoggedIn =
-    ls(LS_ACCESS) || ls(LS_LEGACY_REFRESH) || document.cookie.includes('pe_has_session=1');
-  if (!maybeLoggedIn) return Promise.resolve(null);
+  if (!coPhienLuu()) return Promise.resolve(null);
   refreshing = callRefresh()
     // Tab khác vừa rotate cùng cookie -> 401; thử lại 1 lần với cookie mới.
     .then((r) => (r.status === 401 ? new Promise((ok) => setTimeout(ok, 400)).then(callRefresh) : r))
     .then(async (rr) => {
       if (rr.status === 401 || rr.status === 403) {
-        xoaPhienCucBo();
+        xoaPhien();
         return null;
       }
       if (!rr.ok) return null; // lỗi mạng/5xx: giữ token, thử lại sau
@@ -235,9 +264,11 @@ async function request(
   let res = await send(ls(LS_ACCESS));
   if (res.status === 401) {
     // Thứ tự: refresh phiên cũ trước (giữ tiến độ của khách đã học hôm qua);
-    // chỉ khi allowGuest bật và không còn phiên nào mới tạo tài khoản khách mới.
+    // chỉ khi allowGuest bật và KHÔNG còn phiên nào mới tạo tài khoản khách mới. Refresh lỗi TẠM (5xx, 429,
+    // mất mạng) thì dấu phiên còn nguyên: tạo khách lúc đó là ghi đè phiên đang có — người vừa đăng nhập bị
+    // đẩy về làm khách, khách mất tiến độ. Trả 401 cho người gọi, lượt sau thử refresh lại. (Port từ main.)
     const refreshed = await refreshAccess();
-    const access = refreshed ?? (allowGuest ? await ensureGuest() : null);
+    const access = refreshed ?? (allowGuest && !coPhienLuu() ? await ensureGuest() : null);
     if (access) res = await send(access);
   }
   return res;

@@ -15,16 +15,15 @@ const SETUP = `
 def _make(c):
     data = list(range(7, 7 + 3 * c["big"], 3)) if c.get("big") else c["data"]
 
-    def args(log):
-        return (Seen(data, log, c.get("cap")), c["arg"])
-
-    def judge(got, used):
-        reads = len(used[0].seen)
+    def play(fn, log, result):
+        orders = Seen(data, log, c.get("cap"))
+        got = fn(orders, c["arg"])
+        reads = len(orders.seen)
         right = type(got) is int and got == c["want"]
-        return {"got": got if type(got) is int else repr(got)[:60], "reads": reads, "right": right,
-                "ok": right and not (c.get("most") and reads > c["most"])}
+        result.update(got=got if type(got) is int else repr(got)[:60], reads=reads, right=right,
+                      ok=right and not (c.get("most") and reads > c["most"]))
 
-    return {"id": c["id"], "args": args, "judge": judge, "trace": bool(c.get("trace"))}
+    return {"id": c["id"], "play": play, "trace": bool(c.get("trace"))}
 
 
 CASES = [_make(c) for c in DATA]
@@ -110,6 +109,7 @@ function deck(host, spec) {
   host.replaceChildren(h('p', { class: 'solo-goal' }, h('b', {}, goal), h('span', {}, T(O('số nhỏ là vị trí, đếm từ 0', 'small numbers are positions, from 0')))),
     h('div', { class: 'deck solo-deck' }, cards), note);
   return {
+    event(e) { if (e[0] === 'r') this.read(e[1]); },
     read(i) {
       const card = cards[i];
       if (!card || card.classList.contains('open')) return;

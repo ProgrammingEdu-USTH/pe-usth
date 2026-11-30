@@ -24,12 +24,18 @@ const PAGE = join(ROOT, 'frontend', 'public', 'quan-may');
 const RUNTIME = process.env.PYODIDE_DIR || join(ROOT, 'frontend', 'public', 'pyodide', 'v314.0.7') + '/';
 const verbose = process.argv.includes('--verbose');
 
-/* Nạp solo.js và mọi solo-*.js như trang nạp: chỉ cần các hàm thuần, không cần DOM. */
-const QM = { solo: {}, lib: { O: (vi, en) => ({ vi, en }), T: (o) => (typeof o === 'string' ? o : o?.vi ?? ''), calm: true } };
-const context = { window: { QuanMay: QM } };
+/* Nạp MỌI script của trang như trang nạp, với một DOM giả không làm gì: đề bài lấy dữ liệu từ luật của tập
+   (vd lịch chia lượt của tập 2), nên nạp riêng solo*.js là đo một thứ khác thứ người học chạy. */
+const stub = () => new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => '' : key === 'querySelectorAll' ? () => [] : stub()), set: () => true, apply: () => stub() });
+const window = { addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: true }) };
+const context = {
+  window, location: { hash: '' }, localStorage: { getItem: () => null, setItem() {} }, matchMedia: window.matchMedia,
+  document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener() {} },
+};
 vm.createContext(context);
-const files = [...readFileSync(join(PAGE, 'index.html'), 'utf8').matchAll(/<script src="\/quan-may\/(solo[\w-]*\.js)"><\/script>/g)].map((m) => m[1]);
+const files = [...readFileSync(join(PAGE, 'index.html'), 'utf8').matchAll(/<script src="\/quan-may\/([\w-]+\.js)"><\/script>/g)].map((m) => m[1]);
 for (const file of files) vm.runInContext(readFileSync(join(PAGE, file), 'utf8'), context, { filename: file });
+const QM = window.QuanMay;
 const { program, parse, passed } = QM.soloKit;
 
 const body = (lines) => lines.join('\n') + '\n';
@@ -44,7 +50,35 @@ const lower = (cond, start = 'len(prices)', tail = 'return lo') => body([
 ]);
 
 /** [tên, mã, lý do trượt mong đợi] — lý do là `kind` của lỗi, 'wrong' (sai kết quả) hay 'reads' (xem quá nhiều). */
+const brew = (index, minutes, extra = []) => body(['def next_turn(queue, minute):', ...extra, `    index = ${index}`, `    return index, ${minutes}`]);
+const printer = (lines) => body(['def round_robin(jobs, q):', '    queue = list(jobs)', '    clock, done = 0, {}', '    while queue:', ...lines, '    return done']);
+const turn = (take, run, rest) => printer([`        name, left = queue.pop(${take})`, `        run = ${run}`, '        clock += run', ...rest]);
+const requeue = ['        if left > run:', '            queue.append((name, left - run))', '        else:', '            done[name] = clock'];
+
 const KEY = {
+  'ep2/watch': {
+    solution: brew('0', 'min(3, queue[0]["left"])'),
+    wrong: [
+      ['đơn ngắn trước, pha một mạch', brew('min(range(len(queue)), key=lambda i: queue[i]["left"])', 'queue[index]["left"]'), 'wrong'],
+      ['đơn đến sau pha trước', brew('len(queue) - 1', 'queue[index]["left"]'), 'wrong'],
+      ['lượt quá dài', brew('0', 'min(8, queue[0]["left"])'), 'wrong'],
+      ['lượt quá vụn', brew('0', '0.1'), 'turn'],
+      ['vị trí ngoài hàng', brew('len(queue)', '1'), 'turn'],
+      ['quên trả về', 'def next_turn(queue, minute):\n    pass\n', 'turn'],
+      ['sửa hàng đợi được đưa cho', brew('0', 'queue[0]["left"]', ['    for order in queue:', '        order["left"] = 0.5']), 'turn'],
+    ],
+  },
+  'ep2/alone': {
+    solution: turn('0', 'min(q, left)', requeue),
+    wrong: [
+      ['pha một mạch', turn('0', 'left', requeue), 'wrong'],
+      ['cộng cả lượt vào đồng hồ', turn('0', 'q', requeue), 'wrong'],
+      ['quên đưa việc dở về hàng', turn('0', 'min(q, left)', ['        done[name] = clock']), 'wrong'],
+      ['việc dở lên đầu hàng', turn('0', 'min(q, left)', ['        if left > run:', '            queue.insert(0, (name, left - run))', '        else:', '            done[name] = clock']), 'wrong'],
+      ['so sai ở vừa khít lượt', turn('0', 'min(q, left)', ['        if left >= run:', '            queue.append((name, left - run))', '        done[name] = clock']), 'lines'],
+      ['đoán cứng ví dụ', 'def round_robin(jobs, q):\n    return {"A": 6, "B": 2, "C": 5}\n', 'wrong'],
+    ],
+  },
   'ep7/watch': {
     solution: search('(lo + hi) // 2', 'lo = mid + 1', 'hi = mid - 1'),
     wrong: [
@@ -78,7 +112,8 @@ async function grade(task, source) {
   await py.runPythonAsync(program(task, source), { globals: py.toPy({ __name__: '__main__' }) });
   return parse(out.join('\n'));
 }
-const reasons = (report) => new Set(report.error ? [report.error.kind] : report.cases.filter((c) => !c.ok).map((c) => c.error?.kind ?? (c.right ? 'reads' : 'wrong')));
+/* lý do trượt: loại lỗi; không lỗi thì "reads" (đúng kết quả, xem quá nhiều) hoặc "wrong" (sai, hay trễ hạn) */
+const reasons = (report) => new Set(report.error ? [report.error.kind] : report.cases.filter((c) => !c.ok).map((c) => c.error?.kind ?? (c.right && 'reads' in c ? 'reads' : 'wrong')));
 
 let tasks = 0;
 for (const [id, pack] of Object.entries(QM.solo)) {
@@ -112,12 +147,22 @@ for (const [id, pack] of Object.entries(QM.solo)) {
     /* ca nào cảnh diễn lại thì phải có cả dòng chạy lẫn vị trí đã đọc, và gói kết quả phải lọt trần 60 000 ký tự của worker */
     for (const spec of task.cases.filter((c) => c.trace)) {
       const trace = good?.cases.find((c) => c.id === spec.id)?.trace ?? [];
-      if (!trace.some((e) => e[0] === 'l') || !trace.some((e) => e[0] === 'r')) bad(`ca ${spec.id} không có vết để diễn lại`);
+      /* bậc xem hình phải có cả dòng chạy lẫn việc xảy ra trong cảnh; bậc tự viết chỉ diễn lại dòng chạy */
+      if (!trace.some((e) => e[0] === 'l') || (task.id === 'watch' && !trace.some((e) => e[0] !== 'l'))) bad(`ca ${spec.id} không có vết để diễn lại`);
     }
     for (const source of [key.solution, ...key.wrong.map((w) => w[1])]) {
       await grade(task, source);
       const size = out.join('\n').length;
       if (size > 55000) bad(`gói kết quả ${size} ký tự, sát trần của worker`);
+    }
+    /* ca trưa của tập 2 phải chạy cùng luật với bộ lập lịch của chính tập đó: cùng cách làm, cùng phút xong */
+    if (name === 'ep2/watch') {
+      const report = await grade(task, key.solution);
+      for (const spec of task.cases) {
+        const page = QM.eps.ep2.rules.simulate(spec.jobs, 'rr', 3, QM.eps.ep2.rules.SWITCH).finish;
+        const python = report.cases.find((c) => c.id === spec.id).sim.finish;
+        if (spec.jobs.some((j) => page[j.id] !== python[j.id])) bad(`ca ${spec.id}: Python cho ${JSON.stringify(python)}, tập 2 cho ${JSON.stringify(page)}`);
+      }
     }
     if (verbose) console.log(`  ${name}: ${task.cases.length} ca, ${key.wrong.length} lời giải sai`);
   }

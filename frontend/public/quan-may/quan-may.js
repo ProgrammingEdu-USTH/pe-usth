@@ -6,7 +6,7 @@
 /* The site's day/night choice, when the visitor has made one; otherwise the system's. */
 try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch { /* private window */ }
 /* Quán Mây — story-mode prototype. Core: helpers, i18n, state, shared pieces. */
-const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {} };
+const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null };
 const O = (vi, en) => ({ vi, en });
 const T = (o) => (o == null ? '' : typeof o === 'string' ? o : o[S.lang] ?? o.vi);
 
@@ -614,8 +614,11 @@ QM.seasons = [
       if (calm) { paint(sim, sim.end, limit); after(); return; }
       stop = loop((dt) => { t += (dt / 1000) * Math.max(3.5, sim.end / 5.5); paint(sim, Math.min(t, sim.end), limit); if (t >= sim.end) { after(); return false; } return true; });
     }
-    return { cards, machine, g, result, animate, reset() { if (stop) stop(); g.load({ slices: [] }); g.at(0); cup.style.height = '0%'; now.textContent = T(O('Chờ bạn xếp hàng', 'Waiting for your plan')); orders.forEach((o) => { const c = cards[o.id]; c.dataset.state = 'idle'; c.classList.remove('late'); c.querySelector('.ostate').textContent = ''; c.querySelector('.patience > i').style.width = '0%'; }); result.replaceChildren(); } };
+    return { cards, machine, g, result, animate, paint, reset() { if (stop) stop(); g.load({ slices: [] }); g.at(0); cup.style.height = '0%'; now.textContent = T(O('Chờ bạn xếp hàng', 'Waiting for your plan')); orders.forEach((o) => { const c = cards[o.id]; c.dataset.state = 'idle'; c.classList.remove('late'); c.querySelector('.ostate').textContent = ''; c.querySelector('.patience > i').style.width = '0%'; }); result.replaceChildren(); } };
   }
+
+  /* the coding step draws the same shift with the learner's own policy */
+  QM.shiftBoard = board;
 
   function level1(ui) {
     const run = ui.run;

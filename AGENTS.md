@@ -128,7 +128,7 @@ Một trang tĩnh tự chứa ở `frontend/public/quan-may/`, gốc là bản t
 
 Tệp, theo thứ tự nạp: `iso.js` (hình khối đẳng trục dựng bằng SVG) · `quan-may.js` (khung và 10 tập) · `world.js` (sơ đồ
 quán, câu đoán, bài ghép, sao, sổ quán) · `cases.js` + `case-a.js` · `case-b.js` · `case-c.js` (ba vụ việc nhiều chặng)
-· `solo.js` (bước "Viết mã": mã của người học điều khiển cảnh) + `solo-ep7.js` (đề của tập 7).
+· `solo.js` (bước "Viết mã": mã của người học điều khiển cảnh) + `solo-ep2.js`, `solo-ep7.js` (đề của từng tập).
 
 Luật chơi, sinh ra từ phản hồi người thử ngày 26/11 ("đáp án cứ câu nào dài nhất thì chọn", "chỉ bấm bấm rồi trôi qua"):
 
@@ -184,7 +184,7 @@ học nó.
 | Bộ đo độ hiệu quả | `node scripts/check-perf.mjs` → 9 ca, **0 hỏng** |
 | Xuất hình cho người học | `node scripts/check-figures.mjs` → 16 ca, **0 hỏng** |
 | Bài Machine Learning | `node scripts/check-ml-lessons.mjs` → 28 bài, **0 lỗi** (lời giải đạt, làm cho có và lời giải sai trượt, khung ghép làm được) |
-| Quán Mây, bước "Viết mã" | `node scripts/check-quan-may-solo.mjs` → 2 bài, **0 lỗi** (lời giải mẫu đạt; khung để trống và lời giải sai trượt đúng lý do) |
+| Quán Mây, bước "Viết mã" | `node scripts/check-quan-may-solo.mjs` → 4 bài, **0 lỗi** (lời giải mẫu đạt; khung để trống và lời giải sai trượt đúng lý do) |
 | Bản đồ tính năng | `node scripts/check-duong-toi.mjs` → **19 mục, 15 có đường tới, 4 còn tối (đã khai lý do)**, 0 lỗi |
 | Tài nguyên chết | `node scripts/check-tai-nguyen-chet.mjs` → **3 mục chết, 3 khai giữ, 0 chưa khai**, 0 lỗi; quét JS/CSS tĩnh + component + **22 CSS module trong `src/`** |
 | Export chết | `node scripts/check-export-chet.mjs` → **4 mục chết, 3 khai giữ, 0 chưa khai**, 0 lỗi; quét 105 tệp khai, 3 338 tệp tìm người dùng. **17 "export thừa"** khai NGOÀI TẦM có chủ đích — xem bẫy |

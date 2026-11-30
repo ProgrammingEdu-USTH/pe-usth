@@ -79,13 +79,13 @@ def _run(case):
     events, count = [], [0]
 
     def log(event):
-        if case["trace"] and len(events) < 200:
+        if case["trace"] and len(events) < case.get("events", 200):
             events.append(event)
 
     def local(frame, event, arg):
         if event == "line":
             count[0] += 1
-            if count[0] > 20000:
+            if count[0] > case.get("lines", 20000):
                 raise _Stop("lines")
             if case["trace"]:
                 seen = frame.f_locals
@@ -104,13 +104,12 @@ def _run(case):
             if not callable(fn):
                 result["error"] = {"kind": "missing"}
             else:
-                args = case["args"](log)
                 sys.settrace(trace)
                 try:
-                    got = fn(*args)
+                    # the task decides how to call the learner's function and fills in the verdict
+                    case["play"](fn, log, result)
                 finally:
                     sys.settrace(None)
-                result.update(case["judge"](got, args))
     except _Stop as stop:
         result["error"] = {"kind": str(stop), "line": _line_of(stop)}
     except BaseException as error:
@@ -210,6 +209,8 @@ function editor(source, label, onchange, onrun) {
 
 /* Why a case failed, in words. */
 function reason(task, c) {
+  const own = task.why && task.why(c);
+  if (own) return own;
   const e = c.error;
   if (!e) return c.right ? O(`đúng kết quả nhưng xem **${c.reads}** phần tử`, `right answer, but looked at **${c.reads}** items`) : O(`trả về \`${c.got}\`, chưa đúng`, `returned \`${c.got}\`, which is wrong`);
   if (e.kind === 'missing') return O(`không thấy hàm \`${task.fn}\``, `no function called \`${task.fn}\``);
@@ -282,7 +283,7 @@ function view(ep, ui) {
   /* Plays one case: the running line lights up while the picture follows the variables. */
   function replay(c, then) {
     const spec = task.cases.find((x) => x.id === c.id);
-    const scene = pack.scene(picture, spec);
+    const scene = (task.scene || pack.scene)(picture, spec, c);
     showLines();
     /* on a narrow screen the picture moves above the code, so both are in view while it plays */
     board.classList.add('running');
@@ -290,7 +291,7 @@ function view(ep, ui) {
     const mine = ++timers;
     const wait = calm ? 0 : Math.max(70, Math.min(330, 9000 / Math.max(1, c.trace.length)));
     const finish = () => {
-      scene.end(c);
+      scene.end(c, task);
       if (c.error && c.error.line) mark(c.error.line, 'err');
       then();
     };
@@ -298,10 +299,12 @@ function view(ep, ui) {
       if (!alive || mine !== timers) return;
       if (i >= c.trace.length) { finish(); return; }
       const e = c.trace[i];
-      if (e[0] === 'l') { mark(e[1], 'on'); scene.line(e[2]); } else scene.read(e[1]);
-      later(wait, () => step(i + 1));
+      /* lines light up the code; every other event belongs to the picture, which may ask for more time */
+      let hold = 0;
+      if (e[0] === 'l') { mark(e[1], 'on'); if (scene.line) scene.line(e[2]); } else hold = scene.event(e, wait) || 0;
+      later(Math.max(wait, hold), () => step(i + 1));
     };
-    if (calm) { c.trace.forEach((e) => (e[0] === 'l' ? scene.line(e[2]) : scene.read(e[1]))); finish(); }
+    if (calm) { c.trace.forEach((e) => { if (e[0] !== 'l') scene.event(e, 0); else if (scene.line) scene.line(e[2]); }); finish(); }
     else step(0);
   }
 
@@ -386,7 +389,7 @@ function view(ep, ui) {
     tabs,
     h('p', { class: 'solo-brief', html: rich(T(task.brief)) }),
     board);
-  if (alone) idle(); else pack.scene(picture, task.cases[0]);
+  if (alone) idle(); else (task.scene || pack.scene)(picture, task.cases[0]);
   drawHints();
   ui.ctl.replaceChildren();
   ui.say(alone ? 'ban' : 'linh', task.ask, 'think');

@@ -30,6 +30,10 @@ export class AllExceptionsFilter<T> implements ExceptionFilter {
     let message = 'Đã có lỗi xảy ra, xin vui lòng thử lại sau';
     let detail: any = null;
     let fields: Record<string, string> | null = null;
+    // Mã lỗi máy đọc (vd Arena: 'ALREADY_IN_MATCH', 'SUBMIT_TOO_FAST'). Client Arena rẽ nhánh câu
+    // tiếng Việt và hành vi (đồng bộ lại trận, khoá nút nộp) theo mã này; trước đây filter bỏ nó đi
+    // nên mọi nhánh `switch (e.code)` phía client không bao giờ khớp và người chơi chỉ thấy câu chung.
+    let code: string | null = null;
 
     if (exception instanceof ThrottlerException) {
       status = HttpStatus.TOO_MANY_REQUESTS;
@@ -58,6 +62,8 @@ export class AllExceptionsFilter<T> implements ExceptionFilter {
         message = res;
       } else if (typeof res === 'object' && res != null) {
         const resObj = res as any;
+        const c: unknown = (res as { code?: unknown }).code;
+        if (typeof c === 'string') code = c;
         if (Array.isArray(resObj.message)) {
           // Nói RÕ sai ở đâu thay vì câu chung chung 'Dữ liệu không hợp lệ':
           // client hiển thị message này trực tiếp cho người dùng.
@@ -108,6 +114,7 @@ export class AllExceptionsFilter<T> implements ExceptionFilter {
         message,
         detail,
         ...(fields ? { fields } : {}),
+        ...(code ? { code } : {}),
       },
       request_id: requestId,
     });

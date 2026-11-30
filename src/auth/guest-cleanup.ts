@@ -64,6 +64,16 @@ export const DELETE_ORDER: readonly UserRef[] = [
   'user_achievements.user_id',
   'user_follows.follower_id',
   'user_follows.followee_id',
+  // Arena (migration 20261124000000_arena, 20261124100000_arena_quiz). Bài nộp / câu trả lời
+  // của chính khách trước, rồi trận khách làm chủ phòng: xoá trận thì Postgres CASCADE xoá nốt
+  // bài nộp / câu trả lời của đối thủ trong trận đó (match_id ON DELETE CASCADE). Khách từng đấu
+  // với thành viên thật thì đã bị bỏ qua ('co-tran-voi-thanh-vien') nên đối thủ ở đây chỉ là khách.
+  'arena_submissions.user_id',
+  'arena_quiz_answers.user_id',
+  'arena_ratings.user_id',
+  'arena_quiz_ratings.user_id',
+  'arena_matches.host_id',
+  'arena_quiz_matches.host_id',
 ];
 
 /** ON DELETE CASCADE — Postgres tự xoá theo hàng `users`, chỉ cần đưa vào sao lưu. */
@@ -81,6 +91,17 @@ export const CASCADE_REFS: readonly UserRef[] = [
   'placement_attempts.user_id',
   // Migration 20261125000000_question_seen: ON DELETE CASCADE (câu ôn tập đã giao cho khách).
   'question_seen.user_id',
+];
+
+/**
+ * ON DELETE SET NULL — Postgres tự bỏ liên kết: trận mà khách chỉ là người vào phòng / người
+ * thắng vẫn còn cho chủ phòng, đối thủ hiện "—" trong lịch sử.
+ */
+export const SET_NULL_REFS: readonly UserRef[] = [
+  'arena_matches.guest_id',
+  'arena_matches.winner_id',
+  'arena_quiz_matches.guest_id',
+  'arena_quiz_matches.winner_id',
 ];
 
 /**
@@ -102,6 +123,7 @@ export function unknownUserRefs(refs: readonly string[]): string[] {
   const known = new Set<string>([
     ...DELETE_ORDER,
     ...CASCADE_REFS,
+    ...SET_NULL_REFS,
     ...GUARDED_REFS,
   ]);
   return [...new Set(refs)].filter((r) => !known.has(r)).sort();
@@ -154,6 +176,11 @@ export interface GuestCandidate {
   posts: number;
   comments: number;
   instructedCourses: number;
+  /**
+   * Số trận Arena (đấu code + Đoán output) mà đối thủ KHÔNG phải khách. Xoá khách sẽ xoá hoặc
+   * làm mất đối thủ trong lịch sử trận của thành viên đó → bỏ qua khách này.
+   */
+  arenaMatchesWithMembers: number;
 }
 
 export type SkipReason =
@@ -162,7 +189,8 @@ export type SkipReason =
   | 'moi-hoat-dong'
   | 'co-tien-do'
   | 'co-bai-viet'
-  | 'la-giang-vien';
+  | 'la-giang-vien'
+  | 'co-tran-voi-thanh-vien';
 
 export interface SelectOptions {
   now: Date;
@@ -218,6 +246,7 @@ function skipReason(
   }
   if (c.posts > 0 || c.comments > 0) return 'co-bai-viet';
   if (c.instructedCourses > 0) return 'la-giang-vien';
+  if (c.arenaMatchesWithMembers > 0) return 'co-tran-voi-thanh-vien';
   return null;
 }
 

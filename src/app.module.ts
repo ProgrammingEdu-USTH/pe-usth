@@ -26,6 +26,8 @@ import { CourseAdminModule } from './course-admin/course-admin.module';
 import { ChatbotModule } from './chatbot/chatbot.module';
 import { PythonRunnerModule } from './python-runner/python-runner.module';
 import { LearningEventsModule } from './learning-events/learning-events.module';
+import { ArenaModule } from './arena/arena.module';
+import { ArenaQuizModule } from './arena-quiz/arena-quiz.module';
 
 @Module({
   imports: [
@@ -53,6 +55,9 @@ import { LearningEventsModule } from './learning-events/learning-events.module';
     ChatbotModule,
     PythonRunnerModule,
     LearningEventsModule,
+    // Arena (port từ PE-3d): đấu code 1v1 chấm ở arena-runner + Đoán output. Route /api/arena/*.
+    ArenaModule,
+    ArenaQuizModule,
   ],
   controllers: [HealthController],
 })

@@ -65,13 +65,23 @@ function order(run, key, n) {
 }
 function slip(id) { S.slips[id] = (Number(S.slips[id]) || 0) + 1; save(); updateHud(true); }
 const mistakes = (id) => Number(S.slips[id]) || 0;
-function rate(id, run) { const n = mistakes(id) + (Number(run.recallMiss) || 0); S.stars[id] = n === 0 ? 3 : n <= 2 ? 2 : 1; }
+/* An episode with a coding step gives its third star only for code written alone, without hints. */
+const soloDone = (id) => !!(S.solo[id] && S.solo[id].done);
+const capped = (id, n) => (QM.solo[id] && !(S.solo[id] && S.solo[id].clean) ? Math.min(2, n) : n);
+function rate(id, run) { const n = mistakes(id) + (Number(run.recallMiss) || 0); S.base[id] = n === 0 ? 3 : n <= 2 ? 2 : 1; S.stars[id] = capped(id, S.base[id]); }
+/* Code passed after the episode was finished: the mistakes of that play still count, the cap lifts. */
+function regrade(id) { if (S.done[id] && S.base[id]) S.stars[id] = Math.max(Number(S.stars[id]) || 0, capped(id, S.base[id])); }
 const starText = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
 function starsEl(id) {
   if (!S.stars[id]) return null; /* finished before stars existed: nothing to claim */
   const n = Math.max(1, Math.min(3, Number(S.stars[id]) || 1));
   return h('p', { class: 'stars', 'aria-label': T(O(`${n} trên 3 sao`, `${n} of 3 stars`)) }, h('b', { 'aria-hidden': 'true' }, starText(n)),
-    h('span', {}, n === 3 ? T(O('Không sai lần nào', 'No wrong turns')) : T(O('Chơi lại chỉ đổi cảnh, sổ quán vẫn nhớ lần sai', 'Replaying resets the scene; the ledger still remembers the mistakes'))));
+    h('span', {}, T(starNote(id, n))));
+}
+function starNote(id, n) {
+  if (n === 3) return QM.solo[id] ? O('Không sai lần nào, và tự viết được', 'No wrong turns, and written alone') : O('Không sai lần nào', 'No wrong turns');
+  if (QM.solo[id] && !soloDone(id)) return O('Sao thứ ba: tự viết mã mà không xin gợi ý', 'Third star: write the code alone, without hints');
+  return O('Chơi lại chỉ đổi cảnh, sổ quán vẫn nhớ lần sai', 'Replaying resets the scene; the ledger still remembers the mistakes');
 }
 
 /* ---------- the guess before the work ---------- */
@@ -240,5 +250,5 @@ function hub() {
     h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho Quán Mây ↗', 'Send feedback on Quán Mây ↗')))));
 }
 
-QM.world = { order, slip, rate, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
+QM.world = { order, slip, rate, regrade, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
 })();

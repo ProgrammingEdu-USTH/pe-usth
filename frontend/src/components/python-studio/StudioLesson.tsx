@@ -41,6 +41,7 @@ import LessonScreenView from './screens';
 import { ICON } from './screens/chrome';
 import { datBoiCanhBai, dayNgay, ghiSuKien } from '@/lib/learning-events';
 import { ketQuaLaCu } from '@/lib/run-freshness';
+import { isStaticCourse, STATIC_COURSES } from '@/lib/static-courses';
 import { datLaiCauOn, layCauOn, themCauSai, xoaCauOn, type CauOn } from '@/lib/spaced-review';
 
 import ConsentBanner from './ConsentBanner';
@@ -72,6 +73,8 @@ export default function StudioLesson({
   /** Tên khoá hiện trên thanh trên cùng và nút đăng ký. */
   courseName?: string;
 }) {
+  // Khoá tĩnh: không tài khoản, không XP, đường về là cuốn sách của nó trên kệ.
+  const local = isStaticCourse(courseId);
   // Bản nháp trước, vì hook dữ liệu cần `restore` để nạp lại nháp đúng lúc có
   // nội dung bài (giữ nguyên thứ tự cũ: một lần render, không nhảy màn).
   const draftState = useLessonDraft({ courseId, lessonNo });
@@ -178,6 +181,18 @@ export default function StudioLesson({
     trangThaiRef.current = { screenKey: scr?.key, completed, step: d.step };
   });
 
+  // ĐÃ TỚI MÀN NÀO. Là mẫu số theo màn của mọi phép đo bỏ dở: `X-Lesson.Abandon`
+  // chỉ nói họ rời ở màn nào, không nói bao nhiêu người đã tới đó. Chạy lại khi
+  // ĐỔI MÀN (khoá màn đổi), không mỗi lần render; `lessonNo` đứng trong deps để
+  // hai bài có chung khoá màn (`s1-read-0`…) không nuốt lượt vào màn đầu của nhau.
+  const khoaMan = scr?.key;
+  const loaiMan = scr?.kind;
+  const buocMan = d.step;
+  useEffect(() => {
+    if (!khoaMan) return;
+    ghiSuKien('X-Screen.View', { screenKey: khoaMan, payload: { step: buocMan, kind: loaiMan } });
+  }, [khoaMan, loaiMan, buocMan, lessonNo]);
+
   useEffect(() => {
     if (loading || !lesson) return;
     const nhip = setInterval(() => {
@@ -268,6 +283,7 @@ export default function StudioLesson({
    */
   const lessonRun = useLessonRun({
     lesson,
+    waitForContent: local,
     screens,
     draft: d,
     busy,
@@ -444,7 +460,16 @@ export default function StudioLesson({
     // đếm từ 1, còn link ở trang khoá học là chỉ số phẳng đếm từ 0. Quên trừ
     // thì nó mở đúng module trong hầu hết trường hợp nên trông như chạy được,
     // chỉ sai ở bài ĐẦU của mỗi module — đúng kiểu lỗi không ai thấy.
-    window.location.assign(`/courses/${courseId}?lesson=${lessonNo - 1}`);
+    const book = isStaticCourse(courseId)
+      ? STATIC_COURSES[courseId].slug
+      : courseId === 'python_advanced'
+        ? 'python'
+        : null;
+    window.location.assign(
+      book
+        ? `/bookshelf/${book}?lesson=${lessonNo - 1}`
+        : '/bookshelf',
+    );
   }
 
   // ---------- Vỏ ----------
@@ -473,7 +498,7 @@ export default function StudioLesson({
       <LessonChrome
         step={Math.min(d.step, Math.max(1, screens.length || 1))}
         totalSteps={Math.max(1, screens.length || 1)}
-        streak={streak}
+        streak={local ? undefined : streak}
         points={play ? score.points : undefined}
         courseLabel={
           (boss ? '⚔️ BOSS · ' : '') +
@@ -537,25 +562,27 @@ export default function StudioLesson({
           setHintOpen((o) => !o);
         }}
         {...over}
+        /* HỘP XIN ĐỒNG Ý kiểu thanh cookie, đứng ngay trên thanh nút (30/11/2026, chủ dự án yêu cầu): luôn thấy
+           mà không chiếm chỗ trong trang sách, và KHÔNG chặn bài (chặn bài để lấy sự đồng ý là cưỡng chế).
+           `consent?.shouldAsk` chứ không `!consent?.granted`: người đã TỪ CHỐI cũng là `granted: false` nhưng KHÔNG
+           được hỏi lại — xem `canHoiLai()` ở backend. `consent === null` (chưa đọc xong) cũng không hiện. */
+        notice={consent?.shouldAsk ? <ConsentBanner onDecide={decideConsent} /> : null}
       >
-        {/* HỘP XIN ĐỒNG Ý, đặt TRƯỚC nội dung bài có chủ đích: nó phải được
-            thấy, và một hộp dưới đáy một bài dài là một hộp không ai đọc. Nhưng
-            nó KHÔNG chặn bài — người học cuộn qua và học bình thường nếu chưa
-            muốn trả lời (chặn bài để lấy sự đồng ý là cưỡng chế).
-
-            `consent?.shouldAsk` chứ không `!consent?.granted`: người đã TỪ CHỐI
-            cũng là `granted: false` nhưng KHÔNG được hỏi lại — xem `canHoiLai()`
-            ở backend. Và `consent === null` (chưa đọc xong) cũng không hiện, nên
-            hộp không loé lên một nhịp ở mỗi lần mở bài. */}
-        {consent?.shouldAsk ? <ConsentBanner onDecide={decideConsent} /> : null}
         {/* Ô ÔN GIÃN CÁCH, chỉ ở MÀN ĐẦU của bài: hỏi giữa chừng là cắt ngang
-            mạch đang đọc. Đứng NGOÀI luồng màn (như ConsentBanner) nên nó không
+            mạch đang đọc. Đứng NGOÀI luồng màn nên nó không
             vào tiến độ, không vào XP, không vào điểm bài — câu này thuộc một bài
             khác, cộng nó vào bài đang mở là làm điểm nói về thứ không có ở đây. */}
         {d.step === 1 && cauOn ? (
           <OnGianCach
             cau={cauOn}
             onXong={(dung) => {
+              // ĐO ôn giãn cách: hàng chờ nằm ở localStorage nên máy chủ không biết
+              // người học nhớ hay quên. Chỉ đúng/sai + số lần đã sai, không có nội
+              // dung câu hỏi (tra lại được bằng `fromKey`).
+              ghiSuKien('X-Review.Answer', {
+                screenKey: scr?.key,
+                payload: { fromKey: cauOn.key, fromLesson: cauOn.lessonNo, correct: dung, miss: cauOn.lan ?? 0 },
+              });
               // Đúng thì bỏ; SAI ngay ở màn ôn thì xếp lại (1 ngày → 3 ngày → bỏ).
               if (dung) xoaCauOn(courseId, cauOn.key);
               else datLaiCauOn(courseId, cauOn.key);
@@ -583,11 +610,13 @@ export default function StudioLesson({
   );
 
   if (loading)
-    return frame(info('Đang tải bài học…', choLau
+    return frame(info('Đang tải bài học…', choLau && !local
       ? 'Máy chủ đang khởi động lại sau một lúc không có ai học — lần đầu trong '
         + 'ngày có thể mất khoảng nửa phút. Tiến độ của bạn vẫn còn, không cần '
         + 'tải lại trang.'
-      : 'Chờ một chút, nội dung đang được lấy từ máy chủ.'), {
+      : local
+        ? 'Chờ một chút, nội dung đang được tải về.'
+        : 'Chờ một chút, nội dung đang được lấy từ máy chủ.'), {
       primaryLabel: 'Đang tải…',
       primaryDisabled: true,
       primaryBusy: true,
@@ -624,8 +653,10 @@ export default function StudioLesson({
     return frame(
       info(
         meta?.title || `Bài ${lessonNo}`,
-        'Bài học này chưa có nội dung Studio. Quản trị viên có thể nhập nội dung từ file PDF hoặc Markdown trong trang quản trị.',
-        'Đang biên soạn',
+        local
+          ? `Khoá ${courseName} không có bài số ${lessonNo}.`
+          : 'Bài học này chưa có nội dung Studio. Quản trị viên có thể nhập nội dung từ file PDF hoặc Markdown trong trang quản trị.',
+        local ? 'Không tìm thấy bài' : 'Đang biên soạn',
       ),
       { primaryLabel: 'Về khóa học →', onPrimaryClick: leave, onSeek: undefined, onBack: undefined },
     );
@@ -640,7 +671,8 @@ export default function StudioLesson({
       )}
       {completed && scr?.kind !== 'recap' && (
         <div className={`${c.note} ${c.noteOk}`} role="status">
-          ✓ Bài này đã hoàn thành và được lưu trên hệ thống. Bạn có thể luyện tập lại.
+          ✓ Bài này đã hoàn thành và được lưu {local ? 'trên máy này' : 'trên hệ thống'}. Bạn có thể
+          luyện tập lại.
         </div>
       )}
       {lesson && scr && (

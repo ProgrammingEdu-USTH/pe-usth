@@ -18,7 +18,8 @@ export interface LessonChromeProps {
   /** Bước hiện tại, 1-based. */
   step: number;
   totalSteps: number;
-  streak: number;
+  /** Vắng ở khoá không có tài khoản: không có chuỗi ngày nào để hiện. */
+  streak?: number;
   /** Điểm trong bài (khoá có mini-game). Không truyền thì không hiện ô điểm. */
   points?: number;
   courseLabel?: string;
@@ -74,6 +75,8 @@ export interface LessonChromeProps {
    * cột 680px của Figma.
    */
   wide?: boolean;
+  /** Thông báo kiểu cookie đứng ngay trên thanh nút (hộp xin đồng ý); nằm TRONG thanh dưới để phép đo đáy màn tính cả nó. */
+  notice?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -98,6 +101,7 @@ export default function LessonChrome({
   seekMax,
   doneSteps,
   wide,
+  notice,
   children,
 }: LessonChromeProps) {
   // Hướng đi của bước: lùi thì màn mới chỉ mờ vào (xem `.stepEnter[data-huong]`).
@@ -116,8 +120,8 @@ export default function LessonChrome({
         ? styles.primaryBtnErr
         : styles.primaryBtn;
   return (
-    <div className={styles.chrome}>
-      <header className={styles.topBar}>
+    <div className={styles.chrome} data-gh-room="">
+      <header className={styles.topBar} data-gh-bar="">
         <div className={styles.topBarInner}>
           <button
             type="button"
@@ -197,14 +201,16 @@ export default function LessonChrome({
             </div>
           )}
 
-          <div
-            className={styles.streakPill}
-            style={points !== undefined ? { marginLeft: 0 } : undefined}
-            title={`Chuỗi ${streak} ngày học liên tiếp`}
-          >
-            <span aria-hidden="true">🔥</span>
-            <span>{streak}</span>
-          </div>
+          {streak !== undefined && (
+            <div
+              className={styles.streakPill}
+              style={points !== undefined ? { marginLeft: 0 } : undefined}
+              title={`Chuỗi ${streak} ngày học liên tiếp`}
+            >
+              <span aria-hidden="true">🔥</span>
+              <span>{streak}</span>
+            </div>
+          )}
 
           {/* Chọn giao diện + sáng/tối. Nằm ngoài dòng chảy (xem `.themeSlot`):
               dưới 861px không còn pixel nào trống trên thanh này. */}
@@ -214,18 +220,30 @@ export default function LessonChrome({
         </div>
       </header>
 
-      <main className={styles.main}>
-        <div className={wide ? `${styles.contentContainer} ${styles.contentWide}` : styles.contentContainer}>
+      <main className={styles.main} data-gh-spread={wide ? 'wide' : ''}>
+        <div
+          className={wide ? `${styles.contentContainer} ${styles.contentWide}` : styles.contentContainer}
+          data-gh-page=""
+        >
           {/* key={step} để mỗi lần đổi bước là một lần chạy lại animation vào */}
           <div key={step} className={styles.stepEnter} data-huong={lui ? 'lui' : undefined}>
             {children}
           </div>
+          {/* Số trang của cuốn sách (goc-hoc-lesson.css): mỗi màn là một lần mở,
+              hai trang. Chỉ để nhìn — vị trí trong bài đã đọc được ở thanh trên. */}
+          <span data-gh-folio="trai" aria-hidden="true">
+            {step * 2 - 1}
+          </span>
+          <span data-gh-folio="phai" aria-hidden="true">
+            {step * 2}
+          </span>
         </div>
       </main>
 
       {/* `data-thanh-duoi`: mép TRÊN của thanh này là đáy phần màn người học thấy được — màn bài
           tập chấm đo nó để biết ô kết quả vừa về có nằm sau thanh không (SandboxEditor). */}
-      <footer className={styles.bottomBar} data-thanh-duoi="">
+      <footer className={styles.bottomBar} data-thanh-duoi="" data-gh-bar="">
+        {notice}
         {/* data-co-nut-phu: có nút phụ (Gợi ý / Chọn lại) thì ở khổ điện thoại nhãn
             "Tiến độ tự lưu" nhường chỗ — xem `.bottomBarInner[data-co-nut-phu]`. */}
         <div className={styles.bottomBarInner} data-co-nut-phu={secondaryLabel ? '1' : undefined}>

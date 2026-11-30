@@ -269,7 +269,7 @@
       "reading": [
         {
           "type": "paragraph",
-          "text": "Hôm nay quán của bạn mở cửa ngày đầu. Buổi sáng bán 12 cốc, buổi chiều bán 9 cốc, và bạn muốn biết cả ngày được bao nhiêu. Mở Python hoặc một ô code (cell) trong notebook (trang gồm nhiều ô code chạy riêng được) rồi chạy:"
+          "text": "Hôm nay quán của bạn mở cửa ngày đầu. Buổi sáng bán 12 cốc, buổi chiều bán 9 cốc, và bạn muốn biết cả ngày được bao nhiêu. Bạn tự chạy được ngay trong trình duyệt bằng nút “Thử ngay trong IDE” ở dưới. Hoặc mở một ô code (cell) trong notebook (trang gồm nhiều ô code chạy riêng được):"
         },
         {
           "type": "code",
@@ -278,7 +278,7 @@
         },
         {
           "type": "paragraph",
-          "text": "`print` hiển thị kết quả của biểu thức trong ngoặc, nên con số 21 hiện ra chính là số cốc cả ngày. Python là ngôn ngữ bậc cao: bạn viết phép tính của quán bằng tên và dấu, không phải bằng lệnh máy. Mã nguồn mở nghĩa là mã nguồn triển khai được công khai theo giấy phép cho phép dùng và đóng góp."
+          "text": "`print` hiển thị kết quả của biểu thức trong ngoặc, nên con số 21 hiện ra chính là số cốc cả ngày."
         },
         {
           "type": "paragraph",
@@ -304,11 +304,19 @@
         },
         {
           "type": "paragraph",
-          "text": "Mỗi cốc 15 nghìn đồng, nên doanh thu ngày đầu là 315 nghìn. Python cũng hỗ trợ lập trình hướng đối tượng. Sau phần hàm, bạn sẽ gom số liệu và thao tác của quán vào một lớp (class)."
+          "text": "Mỗi cốc 15 nghìn đồng, nên doanh thu ngày đầu là 315 nghìn."
         },
         {
           "type": "paragraph",
           "text": "Có hai chỗ để chạy những dòng này, và bạn sẽ dùng cả hai. Trong REPL bạn gõ từng lệnh rồi xem ngay, tiện lúc tính nhanh một hoá đơn. Trong script bạn lưu code vào một file (dữ liệu đã ghi xuống đĩa) có đuôi `.py`, rồi chạy bằng `python ten_file.py`. Cách này tiện cho việc chốt sổ lặp lại mỗi tối. Trên hệ UNIX, dòng đầu như `#!/usr/bin/env python3` chỉ trình thông dịch khi file được cấp quyền chạy. Khóa học dùng Python 3; Python 2 đã ngừng được hỗ trợ."
+        },
+        {
+          "type": "paragraph",
+          "text": "Python là ngôn ngữ bậc cao: bạn viết phép tính của quán bằng tên và dấu, không phải bằng lệnh máy. Mã nguồn mở nghĩa là mã nguồn triển khai được công khai theo giấy phép cho phép dùng và đóng góp."
+        },
+        {
+          "type": "paragraph",
+          "text": "Python cũng hỗ trợ lập trình hướng đối tượng. Sau phần hàm, bạn sẽ gom số liệu và thao tác của quán vào một lớp (class)."
         },
         {
           "type": "paragraph",
@@ -403,7 +411,7 @@
         },
         {
           "type": "paragraph",
-          "text": "Môi trường ảo giữ thư viện của từng dự án riêng nhau. Mở terminal (cửa sổ bạn gõ câu lệnh vào) trong thư mục dự án rồi chạy lệnh sau. Đây là lệnh gõ trong cửa sổ đó, không phải code để dán vào một ô code:"
+          "text": "Môi trường ảo giữ thư viện của từng dự án riêng nhau. Phần lệnh bên dưới chỉ cần khi bạn muốn chạy Python trên máy riêng. Học trong trình duyệt thì bạn đọc lướt cũng đủ. Để thử, mở terminal (cửa sổ bạn gõ câu lệnh vào) trong thư mục dự án rồi chạy lệnh sau. Đây là lệnh gõ trong cửa sổ đó, không phải code để dán vào một ô code:"
         },
         {
           "type": "code",
@@ -505,7 +513,7 @@
       "reading": [
         {
           "type": "paragraph",
-          "text": "Môi trường bạn vừa tạo ở bài trước quyết định Python nào sẽ chạy; giờ chọn chỗ để gõ. Trong một notebook, bạn chạy ô gán `cups = 12` lúc đầu buổi, lát sau chạy ô in `cups`. Con số cũ vẫn còn vì kernel (tiến trình Python chạy phía sau trang đó) giữ biến của ô trước. Một lần chạy đủ đầu vào trông như sau:"
+          "text": "Ở bài trước bạn đã kiểm tra Python nào đang chạy; giờ chọn chỗ để gõ. Trong một notebook, bạn chạy ô gán `cups = 12` lúc đầu buổi, lát sau chạy ô in `cups`. Con số cũ vẫn còn vì kernel (tiến trình Python chạy phía sau trang đó) giữ biến của ô trước. Một lần chạy trọn vẹn trông như sau:"
         },
         {
           "type": "code",
@@ -536,7 +544,7 @@
         },
         {
           "type": "paragraph",
-          "text": "Nếu máy chưa có Notebook, chạy `python -m pip install notebook` trong terminal của môi trường đã chọn, rồi chạy `jupyter notebook` để mở. Đây là lệnh terminal; đừng dán chúng vào một ô rồi coi là câu Python."
+          "text": "Bước này chỉ cần khi bạn học trên máy riêng. Nếu máy chưa có Notebook, chạy `python -m pip install notebook` trong terminal của môi trường đã chọn, rồi chạy `jupyter notebook` để mở. Đây là lệnh terminal; đừng dán chúng vào một ô rồi coi là câu Python."
         }
       ],
       "drills": [
@@ -5298,34 +5306,34 @@
       "reading": [
         {
           "type": "paragraph",
-          "text": "Bảng đơn hàng đã đọc đúng rồi, giờ quán cần số tổng theo từng nhóm. Bảng hiện có một hàng cho mỗi giao dịch. Để báo cáo doanh thu cửa hàng, bạn cần gộp các giao dịch có cùng mã cửa hàng rồi cộng amount."
+          "text": "Bảng đơn hàng đã đọc đúng rồi, nhưng cuối ngày chủ quán hỏi: quầy nào bán được nhiều cốc nhất? Bảng có một hàng cho mỗi giao dịch, nên bạn phải gộp các hàng cùng mã quầy rồi cộng số cốc."
         },
         {
           "type": "code",
-          "code": "import pandas as pd\ndf = pd.DataFrame({'store': ['A', 'A', 'B'], 'amount': [10, 20, 40]})\nresult = df.groupby('store')['amount'].sum()\nprint(result.to_dict())",
-          "expected": "{'A': 30, 'B': 40}"
+          "code": "import pandas as pd\ndf = pd.DataFrame({'quay': ['Q1', 'Q1', 'Q2'], 'so_coc': [12, 18, 25]})\nresult = df.groupby('quay')['so_coc'].sum()\nprint(result.to_dict())",
+          "expected": "{'Q1': 30, 'Q2': 25}"
         },
         {
           "type": "paragraph",
-          "text": "`groupby` chia hàng thành nhóm, rồi `sum` tính riêng trong từng nhóm. Kết quả có một giá trị cho mỗi cửa hàng. Nếu cần nhiều thống kê, agg đặt tên rõ cho các cột báo cáo."
+          "text": "`groupby` chia hàng thành nhóm, rồi `sum` tính riêng trong từng nhóm. Kết quả có một giá trị cho mỗi quầy. Nếu cần nhiều thống kê, agg đặt tên rõ cho các cột báo cáo."
         },
         {
           "type": "code",
-          "code": "import pandas as pd\ndf = pd.DataFrame({'store': ['A', 'A', 'B'], 'amount': [10, 20, 40]})\nreport = df.groupby('store', as_index=False).agg(revenue=('amount', 'sum'), orders=('amount', 'size'))\nprint(report.to_dict('records'))",
-          "expected": "[{'store': 'A', 'revenue': 30, 'orders': 2}, {'store': 'B', 'revenue': 40, 'orders': 1}]"
+          "code": "import pandas as pd\ndf = pd.DataFrame({'quay': ['Q1', 'Q1', 'Q2'], 'so_coc': [12, 18, 25]})\nreport = df.groupby('quay', as_index=False).agg(tong_coc=('so_coc', 'sum'), so_don=('so_coc', 'size'))\nprint(report.to_dict('records'))",
+          "expected": "[{'quay': 'Q1', 'tong_coc': 30, 'so_don': 2}, {'quay': 'Q2', 'tong_coc': 25, 'so_don': 1}]"
         },
         {
           "type": "paragraph",
-          "text": "`as_index=False` giữ store thành cột thông thường. size đếm số hàng của nhóm; count chỉ đếm ô không thiếu trong cột được chọn. Nếu khóa nhóm bị thiếu, mặc định nhóm đó bị bỏ; `dropna=False` giữ nó để bạn kiểm tra."
+          "text": "`as_index=False` giữ quay thành cột thông thường. size đếm số hàng của nhóm; count chỉ đếm ô không thiếu trong cột được chọn. Nếu khóa nhóm bị thiếu, mặc định nhóm đó bị bỏ; `dropna=False` giữ nó để bạn kiểm tra."
         },
         {
           "type": "code",
-          "code": "import pandas as pd\ndf = pd.DataFrame({'store': ['A', 'A', None], 'amount': [10.0, None, 20.0]})\ngrouped = df.groupby('store', dropna=False)['amount']\nprint(grouped.size().tolist())\nprint(grouped.count().tolist())\nprint(grouped.sum().sum())",
-          "expected": "[2, 1]\n[1, 1]\n30.0"
+          "code": "import pandas as pd\ndf = pd.DataFrame({'quay': ['Q1', 'Q1', None], 'so_coc': [12.0, None, 25.0]})\ngrouped = df.groupby('quay', dropna=False)['so_coc']\nprint(grouped.size().tolist())\nprint(grouped.count().tolist())\nprint(grouped.sum().sum())",
+          "expected": "[2, 1]\n[1, 1]\n37.0"
         },
         {
           "type": "paragraph",
-          "text": "Có thể nhóm theo nhiều cột bằng danh sách, chẳng hạn `groupby([\"store\", \"month\"])`. Trước khi so sánh tổng báo cáo với tổng gốc, hãy quyết định cách xử lý khóa nhóm thiếu để tránh làm thất thoát số liệu."
+          "text": "Có thể nhóm theo nhiều cột bằng danh sách, chẳng hạn `groupby([\"quay\", \"thang\"])`. Trước khi so sánh tổng báo cáo với tổng gốc, hãy quyết định cách xử lý khóa nhóm thiếu để tránh làm thất thoát số liệu."
         }
       ],
       "drills": [

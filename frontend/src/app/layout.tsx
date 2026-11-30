@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 
 import { ALL_PRECEDENCES } from '@/components/PageStyles';
-import { withAssetVersion } from '@/lib/assetVersion';
 import { GIAO_DIEN_MAC_DINH, SCRIPT_TRUOC_PAINT } from '@/lib/giao-dien';
 
 // Root layout TỐI THIỂU — không import CSS global nào ở đây.
@@ -83,6 +82,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Cả hai chỉ là gợi ý tải trước, KHÔNG áp style nào, nên không đổi
             giao diện. Sửa tận gốc (bỏ @import, đưa <link> font vào thẳng đây)
             phải sửa edu-theme.css — ngoài phạm vi lần này. */}
+        {/* Mở sẵn kết nối tới API: lượt gọi đầu (có cookie) đỡ một vòng DNS + TLS. */}
+        <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* no-page-custom-font là luật của Pages Router ("phải đặt trong
@@ -134,6 +135,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style
           dangerouslySetInnerHTML={{
             __html: [
+              /* Điện thoại: chớp xanh mặc định khi chạm lạc bảng màu lofi; đổi sang nâu ấm mờ (vẫn có phản hồi). */
+              'html{-webkit-tap-highlight-color:rgba(150,110,80,.18)}',
               /* SPA: chỉ khối .page.active được hiện (style.css:449-450).
                  PHẢI giới hạn vào các tab của SPA Bảng điều khiển — nhận diện
                  bằng id="page-*" (page-dashboard, page-courses, page-roadmap…).
@@ -177,9 +180,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             phía trên, không đi qua script. `giao-dien.test.mjs` canh. */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TRUOC_PAINT }} />
         {children}
-        {/* Hiệu ứng chuột xanh–đỏ (đèn bám con trỏ, nghiêng 3D ô khóa học). Chỉ đổi biến CSS,
-            không chèn DOM nên không gây lỗi hydration; tự tắt trên cảm ứng/giảm chuyển động. */}
-        <script src={withAssetVersion('/static/js/edu-fx.js')} defer />
       </body>
     </html>
   );

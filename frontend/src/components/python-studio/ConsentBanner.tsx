@@ -71,34 +71,40 @@ export default function ConsentBanner({
       aria-modal={false}
       aria-labelledby="consent-title"
     >
-      <h2 id="consent-title" className={c.tieuDe}>
-        {MO_TA_PHAM_VI.tieuDe}
-      </h2>
+      {/* Phần chữ cuộn trong khung thấp (thanh kiểu cookie); hai nút luôn nằm ngoài khung cuộn. */}
+      <div className={c.noiDung}>
+        <h2 id="consent-title" className={c.tieuDe}>
+          {MO_TA_PHAM_VI.tieuDe}
+        </h2>
 
-      <p className={c.dungDeLam}>{MO_TA_PHAM_VI.dungDeLam}</p>
+        <p className={c.dungDeLam}>{MO_TA_PHAM_VI.dungDeLam}</p>
 
-      <div className={c.haiCot}>
-        <div>
-          <p className={c.nhan}>Chúng tôi ghi lại</p>
+        {/* "KHÔNG ghi" luôn MỞ: nó là nửa người đọc cần thấy nhất (lý do 3 ở đầu file), gập nó là chôn nó.
+            Mỗi mục tự mở đầu bằng "KHÔNG" nên viết liền thành một đoạn cho vừa thanh trên điện thoại. */}
+        <ul className={c.khong} aria-label="Chúng tôi KHÔNG ghi">
+          {MO_TA_PHAM_VI.khongThu.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
+
+        <p className={c.phu}>
+          {MO_TA_PHAM_VI.hanLuu} {MO_TA_PHAM_VI.rutLai}
+        </p>
+
+        {/* Danh sách "ghi lại" GẬP (26/11/2026, chủ dự án duyệt): chữ KHÔNG đổi (nên không nâng
+            PHIEN_BAN_DONG_Y) và vẫn một chạm là đọc đủ. `details` là phần tử gốc của trình duyệt, không
+            phải `button`, nên ca "đúng hai nút" vẫn đúng. */}
+        <details className={c.chiTiet}>
+          <summary className={c.tomTat}>
+            Chúng tôi ghi lại ({MO_TA_PHAM_VI.thu.length} mục) — bấm để xem
+          </summary>
           <ul className={c.danh}>
             {MO_TA_PHAM_VI.thu.map((d) => (
               <li key={d}>{d}</li>
             ))}
           </ul>
-        </div>
-        <div>
-          <p className={c.nhan}>Chúng tôi KHÔNG ghi</p>
-          <ul className={`${c.danh} ${c.khong}`}>
-            {MO_TA_PHAM_VI.khongThu.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </div>
+        </details>
       </div>
-
-      <p className={c.phu}>
-        {MO_TA_PHAM_VI.hanLuu} {MO_TA_PHAM_VI.rutLai}
-      </p>
 
       {/* Hai nút CÙNG CỠ, CÙNG ĐỘ NỔI — xem lý do 1 ở đầu file. Thứ tự đặt
           "Không" TRƯỚC: nút cuối cùng là nút tay phải chạm đầu tiên trên điện

@@ -13,6 +13,8 @@
  * cũ, đọc một lần để chuyển phiên sang cookie rồi xoá.
  */
 
+import { hasStoredSession } from './course-progress.ts';
+
 const LS_ACCESS = 'pe_access';
 const LS_LEGACY_REFRESH = 'pe_refresh';
 
@@ -30,6 +32,15 @@ function ls(key: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Còn dấu vết phiên ở máy? `xoaPhien` xoá cả ba khi máy chủ TỪ CHỐI refresh (401/403). */
+function coPhienLuu(): boolean {
+  return hasStoredSession({
+    access: ls(LS_ACCESS),
+    legacyRefresh: ls(LS_LEGACY_REFRESH),
+    cookie: typeof document === 'undefined' ? null : document.cookie,
+  });
 }
 
 /**
@@ -84,6 +95,46 @@ export function danhDauPhien(giay?: unknown): void {
   }
 }
 
+/**
+ * Lưu phiên mới do `/auth/login`, `/auth/register`, `/api/auth/upgrade` trả về: cùng hai việc `ensureGuest()` làm cho
+ * khách (access ở localStorage + cookie mốc), để khoá `pe_access` chỉ được nhắc ở file này. Trả `false` khi response
+ * không có `access` — người gọi KHÔNG được báo "thành công" khi không có phiên nào được lưu.
+ */
+export function luuPhienMoi(d: unknown): boolean {
+  const access = (d as { access?: unknown } | null)?.access;
+  if (typeof access !== 'string' || !access) return false;
+  try {
+    localStorage.setItem(LS_ACCESS, access);
+  } catch {
+    /* private mode: phiên này vẫn dùng được, tải lại thì mất */
+  }
+  danhDauPhien((d as { refreshExpiresIn?: unknown }).refreshExpiresIn);
+  return true;
+}
+
+/**
+ * Xoá phiên ở máy: access + khoá refresh cũ trong localStorage và cookie mốc (đồng bộ với pe-bridge). Dùng khi refresh bị từ chối
+ * và khi đăng xuất; phía server tự thu hồi qua `POST /auth/logout`.
+ */
+export function xoaPhien(): void {
+  try {
+    localStorage.removeItem(LS_ACCESS);
+    localStorage.removeItem(LS_LEGACY_REFRESH);
+  } catch {
+    /* private mode */
+  }
+  try {
+    document.cookie = 'pe_has_session=; path=/; max-age=0; SameSite=Lax';
+  } catch {
+    /* non-browser */
+  }
+}
+
+/** Access token đang lưu, hoặc null. CHỈ để đọc payload (vd. khách hay tài khoản thật) — không quyết quyền ở client. */
+export function accessDangLuu(): string | null {
+  return ls(LS_ACCESS);
+}
+
 
 function refreshAccess(): Promise<string | null> {
   if (typeof window !== 'undefined') {
@@ -92,26 +143,13 @@ function refreshAccess(): Promise<string | null> {
   }
   if (refreshing) return refreshing;
   // Khách chưa đăng nhập thì không có cookie refresh — khỏi gọi mạng.
-  const maybeLoggedIn =
-    ls(LS_ACCESS) || ls(LS_LEGACY_REFRESH) || document.cookie.includes('pe_has_session=1');
-  if (!maybeLoggedIn) return Promise.resolve(null);
+  if (!coPhienLuu()) return Promise.resolve(null);
   refreshing = callRefresh()
     // Tab khác vừa rotate cùng cookie -> 401; thử lại 1 lần với cookie mới.
     .then((r) => (r.status === 401 ? new Promise((ok) => setTimeout(ok, 400)).then(callRefresh) : r))
     .then(async (rr) => {
       if (rr.status === 401 || rr.status === 403) {
-        try {
-          localStorage.removeItem(LS_ACCESS);
-          localStorage.removeItem(LS_LEGACY_REFRESH);
-        } catch {
-          /* private mode */
-        }
-        // Xoá cookie cờ phiên để proxy.ts chặn từ server (đồng bộ với pe-bridge)
-        try {
-          document.cookie = 'pe_has_session=; path=/; max-age=0; SameSite=Lax';
-        } catch {
-          /* non-browser */
-        }
+        xoaPhien();
         return null;
       }
       if (!rr.ok) return null; // lỗi mạng/5xx: giữ token, thử lại sau
@@ -180,8 +218,10 @@ export async function apiFetch(path: string, opts: RequestInit = {}): Promise<Re
   let res = await send(ls(LS_ACCESS));
   if (res.status === 401) {
     // Thứ tự: refresh phiên cũ trước (giữ tiến độ của khách đã học hôm qua),
-    // chỉ khi không còn phiên nào mới tạo khách mới.
-    const access = (await refreshAccess()) ?? (await ensureGuest());
+    // chỉ khi không còn phiên nào mới tạo khách mới. Refresh lỗi TẠM (5xx, 429, mất mạng) thì dấu phiên còn
+    // nguyên: tạo khách lúc đó là ghi đè phiên đang học (khách mất tiến độ, người có tài khoản bị đẩy ra) —
+    // trả 401 cho người gọi, lượt sau thử refresh lại.
+    const access = (await refreshAccess()) ?? (coPhienLuu() ? null : await ensureGuest());
     if (access) res = await send(access);
   }
   return res;

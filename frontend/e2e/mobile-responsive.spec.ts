@@ -6,6 +6,9 @@
 // tiết từng khóa. Bản trước đo thêm login/register/dashboard/questionaire — các
 // trang đó đã gỡ khỏi frontend nên spec đi theo, và nhờ không còn gọi
 // `helpers.login()` nên chạy được trong CI mà không cần backend.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { test, expect, Page } from '@playwright/test';
 
 test.use({ viewport: { width: 375, height: 812 } });
@@ -61,11 +64,10 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
 }
 
 // ── Trang chủ + chi tiết khóa học ───────────────────────────────────────────
-// Một đại diện cho mỗi nhánh render: khóa React thuần (python_advanced) và khóa
-// dùng JS legacy (db_design — route tĩnh riêng nên vẫn mở được bằng đường dẫn).
-// Bản trước đo thêm /courses/java (giáo trình dài nhất, 110 bài): java đã rời
+// Đại diện khóa dùng JS legacy (/courses/db_design) đã đi cùng trang của nó ngày
+// 25/11/2026 — đường đó nay chuyển hướng về Tủ sách. Bản trước đo thêm /courses/java (giáo trình dài nhất, 110 bài): java đã rời
 // danh mục tĩnh 13/10/2026 nên route động trả 404, đo một trang 404 là đo vô ích.
-for (const path of ['/', '/courses/python_advanced', '/courses/db_design']) {
+for (const path of ['/', '/courses/python_advanced', '/bookshelf']) {
   test(`không tràn ngang: ${path}`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1500); // chờ font/script legacy dựng xong nội dung
@@ -73,31 +75,130 @@ for (const path of ['/', '/courses/python_advanced', '/courses/db_design']) {
   });
 }
 
-test('trang chủ chỉ còn ô Python và ô công cụ Python IDE', async ({ page }) => {
+test('trang chủ dẫn vào Tủ sách, đường khoá học cũ chuyển về đó', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const tiles = page.locator('a[href^="/courses/"]');
-  // 13/10/2026: 6 khoá còn lại (cpp, java, htmlcss, db_design*) đã gỡ khỏi danh
-  // mục tĩnh cho buổi dùng thử — xem src/lib/catalog.ts. Còn đúng một ô khoá.
-  await expect(tiles).toHaveCount(1);
-  const hrefs = await tiles.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
-  expect(hrefs).toEqual(['/courses/python_advanced']);
+  const link = page.locator('#courseLink');
+  await expect(link).toHaveAttribute('href', '/bookshelf/python');
+  // Không còn liên kết nào tới trang khoá học cũ.
+  await expect(page.locator('a[href^="/courses/"]')).toHaveCount(0);
 
-  // 08/11/2026: ô "Python IDE" của trang chủ CŨ đã mất cùng `CatalogTile` khi
-  // trang chủ đổi sang cảnh "Góc học" (4d5f86d). Đo trên production: trang chủ
-  // có ĐÚNG MỘT liên kết nội bộ, `/courses/python_advanced`.
-  //
-  // Ca này vì vậy KHÔNG còn đòi `/ide` ở đây — nhưng nó cũng KHÔNG bỏ phép kiểm
-  // đi. Nó chuyển assert sang ĐÚNG CHỖ `/ide` tới được bây giờ: trang khoá học,
-  // nơi `SiteHeader` dựng lối vào. Bỏ hẳn assert là làm ca mất răng; đổi chỗ thì
-  // nó vẫn đỏ vào ngày `/ide` thật sự mồ côi.
-  await expect(page.locator('a[href="/ide"]')).toHaveCount(0);
+  await page.goto('/courses/python_advanced?lesson=19', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/bookshelf\/python\?lesson=19$/);
+  // `?lesson=` mở đúng mục lục của chặng chứa bài đó (bài 20 thuộc chặng 2).
+  await expect(page.getByRole('link', { name: /Bài 20 · Lấy một phần tử/ })).toBeVisible();
 
-  await page.locator('a[href="/courses/python_advanced"]').click();
-  await expect(page).toHaveURL(/\/courses\/python_advanced$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Python');
-
-  // `/ide` phải còn một lối vào THẤY ĐƯỢC. 411 nút "Thử ngay trong IDE" ở màn
-  // đọc là lối kia và `check-duong-toi.mjs` canh chúng; đây là lối cho người
-  // CHƯA mở bài nào.
+  // `/ide` phải còn một lối vào THẤY ĐƯỢC cho người chưa mở bài nào.
+  await page.goto('/bookshelf', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('a[href="/ide"]').first()).toBeVisible();
+});
+
+// 28/11/2026: đo ở 390px — 93/127 hoạt ảnh đang chạy nằm ngoài màn mà vẫn bị tính style mỗi khung. Engine tạm dừng
+// cái ngoài màn (IntersectionObserver); ca này đòi ĐÚNG hai chiều: ngoài màn không cái nào chạy, trong màn vẫn chạy.
+test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong màn vẫn chạy', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          let trongChay = 0;
+          let ngoaiChay = 0;
+          for (const el of document.querySelectorAll('.bulb i, .glowi, .star')) {
+            const r = el.getBoundingClientRect();
+            const trong = r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight && r.width * r.height > 0;
+            if (!el.getAnimations().some((a) => a.playState === 'running')) continue;
+            if (trong) trongChay++;
+            else ngoaiChay++;
+          }
+          return { coTrong: trongChay > 0, ngoaiChay };
+        }),
+      { timeout: 30_000 },
+    )
+    .toEqual({ coTrong: true, ngoaiChay: 0 });
+});
+
+// 28/11/2026: Monaco ~1,2 MB, mạng điện thoại chậm dựng xong sau ~14,6 s. Trong lúc đó phải thấy mã và bấm Chạy được.
+test('/ide điện thoại: trình soạn thảo còn tải thì đã thấy mã và nút Chạy bấm được', async ({ page }) => {
+  let tha!: () => void;
+  const cong = new Promise<void>((r) => (tha = r));
+  await page.route('**/monaco/**', async (route) => {
+    await cong;
+    await route.continue();
+  });
+  await page.goto('/ide', { waitUntil: 'domcontentloaded' });
+  const xemTruoc = page.locator('pre[aria-label="Mã đang mở (chỉ đọc)"]');
+  await expect(xemTruoc).toContainText('Programming EDU');
+  await expect(page.getByRole('button', { name: /Chạy/ }).first()).toBeEnabled();
+  tha();
+  await expect(page.locator('.monaco-editor .view-lines')).toBeVisible({ timeout: 60_000 });
+  await expect(xemTruoc).toHaveCount(0);
+});
+
+// 28/11/2026: thêm mục "Đăng nhập" làm thanh trên tràn ở màn hẹp, mục cuối bị chém sau một thanh cuộn không dấu hiệu;
+// logo cao 25px, mục 37px. Mọi mục phải nằm trong màn và là đích bấm ≥ 44px.
+test('điện thoại: thanh trên không cuộn ngang, mục nào cũng trong màn và cao ≥ 44px', async ({ page }) => {
+  await page.goto('/ide', { waitUntil: 'domcontentloaded' });
+  const nav = page.locator('header nav');
+  await expect(nav.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
+  expect(await nav.evaluate((n) => n.scrollWidth - n.clientWidth), 'thanh điều hướng phải cuộn ngang').toBeLessThanOrEqual(0);
+  for (const a of await page.locator('header a').all()) {
+    const { phai, cao, chu } = await a.evaluate((el: HTMLElement) => ({
+      phai: el.getBoundingClientRect().right,
+      cao: el.offsetHeight,
+      chu: (el.textContent || '').trim(),
+    }));
+    expect(phai, `"${chu}" thò ra ngoài màn`).toBeLessThanOrEqual(375);
+    expect(cao, `"${chu}" thấp hơn 44px`).toBeGreaterThanOrEqual(44);
+  }
+});
+
+// 30/11/2026: bảng "Tùy chỉnh khung cảnh" làm lại (bỏ đoạn "Bản thử nghiệm", thêm nút đóng, hàng ≥ 44px).
+test('bảng Tùy chỉnh: trong màn, nút ≥ 44px, mốc giờ sáng lên, đóng bằng nút và Esc', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+  for (const [width, height] of [
+    [1440, 900],
+    [375, 812],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const bang = page.locator('#demo');
+    await page.locator('#demoBtn').click();
+    await expect(bang).toBeInViewport({ ratio: 1 });
+    await expect(bang).not.toContainText('thử nghiệm');
+    for (const b of await bang.locator('button').all()) {
+      const cao = await b.evaluate((el: HTMLElement) => el.offsetHeight);
+      expect(cao, `"${(await b.innerText()).trim()}" thấp hơn 44px`).toBeGreaterThanOrEqual(44);
+    }
+    const dem = bang.getByRole('button', { name: 'Đêm' });
+    await dem.click();
+    await expect(dem).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#tReal')).toHaveAttribute('aria-pressed', 'false');
+    await bang.getByRole('button', { name: 'Đóng bảng tùy chỉnh' }).click();
+    await expect(bang).toBeHidden();
+    await page.locator('#demoBtn').click();
+    await page.keyboard.press('Escape');
+    await expect(bang).toBeHidden();
+  }
+});
+
+// 23/11/2026: cảnh Góc học là DOM do engine.js dựng ở CLIENT, nên HTML thô máy chủ trả cho `/` từng có 0 liên kết,
+// 0 tiêu đề, 0 chữ (đo trên bản build) — trình thu thập và trình đọc màn hình chỉ thấy <title>. Ca này đọc HTML THÔ
+// (không chạy JS, không hydrate) và đòi khối <nav> có đủ: tên khoá, tên MỌI học phần (lấy từ curricula.json chứ không
+// gõ tay), và đúng MỘT liên kết tới một trang mở được — cùng "một cửa" mà ca trên canh cho phần người dùng thấy.
+test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, không cần chạy JS', async ({ request }) => {
+  const res = await request.get('/');
+  expect(res.status()).toBe(200);
+  const html = await res.text();
+  const nav = html.match(/<nav aria-label="Điều hướng chính"[\s\S]*?<\/nav>/)?.[0];
+  expect(nav, 'HTML thô của / không còn khối <nav aria-label="Điều hướng chính">').toBeTruthy();
+
+  const hrefs = [...nav!.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  expect(hrefs).toEqual(['/bookshelf/python']); // một cửa: không /ide, không /lesson/…
+  expect((await request.get(hrefs[0])).status(), 'liên kết trong nav dẫn tới trang không mở được').toBe(200);
+
+  const curricula = JSON.parse(
+    readFileSync(join(__dirname, '..', 'src', 'lib', 'curricula.json'), 'utf8'),
+  ) as { CURRICULA: { python_advanced: { modules: { title: string }[] } } };
+  const modules = curricula.CURRICULA.python_advanced.modules;
+  expect(modules.length).toBeGreaterThan(0);
+  for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });

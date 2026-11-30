@@ -1,9 +1,10 @@
 'use client';
 
-// S1 · Bài đọc: một LÁT của `step_1.read` (khoá 172 bài "Python cho Data
+// S1 · Bài đọc: một LÁT của `step_1.read` (khoá 179 bài "Python cho Data
 // Analyst" — xem scripts/pe-da/SCHEMA.md). Nguồn của khoá này là giáo trình
-// ĐỌC: không trắc nghiệm, không scaffold, không ca kiểm thử — nên màn này
-// không chấm gì, nó chỉ phải trình bày đúng.
+// ĐỌC; trắc nghiệm, câu luyện tập và bài tập chấm do khâu build thêm và nằm ở
+// các MÀN KHÁC của bài (S2 và S4). Màn này không chấm gì, nó chỉ phải trình bày
+// đúng và đòi người học làm một việc nhỏ trước khi xem kết quả (xem `doanDuoc*`).
 //
 // Lát nào thuộc màn nào do KHÂU BUILD quyết (một màn = một ý được một đoạn code
 // chứng minh); ở đây chỉ lấy `read[scr.index]` và đổ ra theo thứ tự. Renderer
@@ -18,7 +19,9 @@ import { useState } from 'react';
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import CopyCodeButton from '@/components/lesson-chrome/exercises/CopyCodeButton';
 import TryItButton from '@/components/lesson-chrome/TryItButton';
-import { toCodeLines } from '@/lib/py-highlight';
+import { ghiSuKien } from '@/lib/learning-events';
+import { codeName, toCodeLines } from '@/lib/py-highlight';
+import { withRichText } from '@/lib/rich-text';
 import {
   doanDuocHinh,
   doanDuocOutput,
@@ -225,16 +228,26 @@ function Block({
   daNop,
   onNop,
   coCongHinh,
+  onThu,
+  onDoanTrace,
 }: {
   block: ReadBlock;
   thu?: string | null;
   daNop: string | undefined;
   onNop: (doan: string) => void;
+  /** Người học bấm "Thử ngay trong IDE" ở khối này (chỉ để đo, xem `ghiSuKien`). */
+  onThu?: () => void;
+  /** Người học nộp câu đoán của bảng từng bước ở khối này. */
+  onDoanTrace?: (dung: boolean) => void;
   /** Khối `figure` này có dựng cổng không — xem `doanDuocHinh`. */
   coCongHinh?: boolean;
 }) {
   switch (block.type) {
     case 'paragraph':
+      // Khoá Python: văn bản thường kèm `code`. Khoá tĩnh (`rich`): thêm đậm,
+      // liên kết và tiêu đề mục.
+      if (block.heading) return <h3>{withRichText(block.text)}</h3>;
+      if (block.rich) return <p>{withRichText(block.text)}</p>;
       return <p>{paragraphs(block.text)}</p>;
 
     case 'code':
@@ -242,10 +255,10 @@ function Block({
         <>
           <div className={c.readCode}>
             <CodeBlock
-              filename="python"
+              filename={codeName(block.lang)}
               langTag="ví dụ trong bài"
               action={<CopyCodeButton code={block.code} />}
-              lines={toCodeLines(block.code)}
+              lines={toCodeLines(block.code, undefined, block.lang)}
             />
           </div>
           {/* Khối ĐỦ ĐIỀU KIỆN thì output nằm SAU một cổng dự đoán; khối không
@@ -271,6 +284,7 @@ function Block({
                   : 'Thử ngay trong IDE'
               }
               spaced
+              onOpen={onThu}
             />
           ) : null}
           {/* BẢNG TỪNG BƯỚC, ẨN SẴN. Đứng SAU nút "Thử ngay trong IDE" có lý
@@ -278,7 +292,7 @@ function Block({
               nào" chỉ nảy ra SAU khi người học đã thấy có chỗ để tự thử. Vết
               chỉ có ở khối nào khâu build sinh được (module 2 trở đi, và phải
               ra được một câu dự đoán) — xem ReadTrace. */}
-          {block.trace ? <StepTrace trace={block.trace} code={block.code} /> : null}
+          {block.trace ? <StepTrace trace={block.trace} code={block.code} onDoan={onDoanTrace} /> : null}
         </>
       );
 
@@ -446,7 +460,7 @@ export default function ReadScreen({ lesson, scr, metaLabel, draft, update }: Pr
           : lesson.step_1?.heading || 'Bài đọc'
       }
     >
-      <div className={c.read}>
+      <div className={c.read} data-gh-flow="">
         {blocks.map((block, i) => (
           <Block
             key={i}
@@ -459,8 +473,26 @@ export default function ReadScreen({ lesson, scr, metaLabel, draft, update }: Pr
             // màn đọc của cùng một bài, nên đoán ở màn 1 sẽ mở sẵn đáp án của
             // khối cùng vị trí ở màn 2.
             daNop={draft.readGuess?.[`${at}-${i}`]}
-            onNop={(doan) =>
-              update({ readGuess: { ...(draft.readGuess ?? {}), [`${at}-${i}`]: doan } })
+            onNop={(doan) => {
+              update({ readGuess: { ...(draft.readGuess ?? {}), [`${at}-${i}`]: doan } });
+              // ĐO câu đoán: chỉ ĐÚNG/SAI, không bao giờ chữ người học gõ. Cổng đoán
+              // output có đáp án để so; cổng đoán hình thì không (`correct` vắng).
+              const dapAn = block.type === 'code' && doanDuocOutput(block) ? block.expected : undefined;
+              ghiSuKien('X-Predict.Submit', {
+                screenKey: scr.key,
+                payload: {
+                  gate: dapAn ? 'output' : 'figure',
+                  block: i,
+                  ...(dapAn ? { correct: khopDapAn(doan, dapAn) } : {}),
+                },
+              });
+            }}
+            onThu={() => ghiSuKien('X-IDE.Open', { screenKey: scr.key, payload: { block: i } })}
+            onDoanTrace={(dung) =>
+              ghiSuKien('X-Predict.Submit', {
+                screenKey: scr.key,
+                payload: { gate: 'trace', block: i, correct: dung },
+              })
             }
           />
         ))}

@@ -123,7 +123,8 @@ Object.entries(DATA.meta).forEach(([k,[x,y,w,h]])=>{
   itemsEl.appendChild(d); EL[k] = d;
   const g = document.createElement('div'); g.className = `glowi k-${kind}`; g.dataset.k = k;
   Object.assign(g.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',transformOrigin:ORIGIN[k]||'50% 100%'});
-  g.innerHTML = `<img src="/goc-hoc/items/${k}-g.webp" alt="">`; glowsEl.appendChild(g); GEL[k] = g;
+  /* Ảnh quầng sáng chỉ lộ khi rê/chạm, sau màn mở đầu: `data-src` giữ ~415 KB lại tới lúc đó. */
+  g.innerHTML = `<img data-src="/goc-hoc/items/${k}-g.webp" alt="">`; glowsEl.appendChild(g); GEL[k] = g;
 });
 // laptop screen life lives inside the laptop layer so it lifts with it
 /* the laptop stands in front of the window glass, so it lives above the sash layer and carries its own light tint */
@@ -131,7 +132,7 @@ $('#itemsTop').appendChild(EL.laptop);
 { const [fx,fy,fw,fh] = [910, 810, 1166, 637]; Object.assign($('#front').style,{left:fx+'px',top:fy+'px',width:fw+'px',height:fh+'px'}); }
 EL.laptop.insertAdjacentHTML('beforeend','<i class="tl m"></i><i class="tl d"></i><i class="tl s"></i>');
 EL.laptop.querySelectorAll('.tl').forEach(t=>{ t.style.webkitMaskImage=t.style.maskImage='url(/goc-hoc/items/laptop.webp)'; });
-EL.laptop.insertAdjacentHTML('beforeend','<div id="screenWrap" aria-hidden="true"><div id="screenGlow"></div><div id="screen"><div class="sbar"><i></i><i></i><i></i><b>bai_4.cpp</b><span>C++ · Bài 4/9</span></div><div class="sed"><div class="sgut" id="sgut"></div><pre id="scode"></pre></div></div></div>');
+EL.laptop.insertAdjacentHTML('beforeend','<div id="screenWrap" aria-hidden="true"><div id="screenGlow"></div><div id="screen"><div class="sbar"><i></i><i></i><i></i><b>bai_hoc.py</b><span>Python</span></div><div class="sed"><div class="sgut" id="sgut"></div><pre id="scode"></pre></div></div></div>');
 /* ---------- lịch tường ----------
  * Các ngày của tháng này, HÔM NAY được khoanh bằng một vòng vẽ tay.
  *
@@ -153,10 +154,13 @@ function calSVG(cells, labels, cw, fs, withIds){
     s += `<text class="cd${c.st?' on':''}" x="${(x-cw*0.36).toFixed(1)}" y="${(y-cw*0.12).toFixed(1)}" font-size="${fs}">${c.d}</text>`;
     if (c.st) s += `<path class="ring ${c.st}" pathLength="100" ${withIds?'id="calPath"':''} d="${ringPath(x,y+cw*0.04,cw*0.42,cw*0.36)}"/>`; });
   return s; }
+/* Thiếu số có hai lý do khác nhau: máy chưa có phiên, hoặc có phiên mà chưa đọc được (máy chủ đang thức
+   dậy, mạng đứt). Mọi câu "thiếu số" chọn theo cờ này. */
+const CO_PHIEN = USER.signedIn;
 /* Chữ trong ô ghi chú dán trên lịch. `lessonsDone === null` nghĩa là CHƯA
    BIẾT (khách chưa có phiên, hay lượt gọi hỏng) — in "—", không in 0. */
 const CAL_NOTE = USER.lessonsDone == null
-  ? { to: '—', nho: 'chưa có phiên học' }
+  ? { to: '—', nho: CO_PHIEN ? 'chưa đọc được' : 'chưa có phiên học' }
   : { to: `${USER.lessonsDone}/${TOTAL}`, nho: 'bài đã xong' };
 { const [ox,oy,ow,oh] = DATA.meta.calendar; const rc = CAL.room.cells; const cw = Math.hypot(rc[1][0]-rc[0][0], rc[1][1]-rc[0][1]);
   const [p0,p1] = CAL.room.pic; const nx=(p0[0]+p1[0])/2-ox, ny=(p0[1]+p1[1])/2-oy, nw=(p1[0]-p0[0])*0.86;
@@ -287,8 +291,10 @@ function setTOD(h, animate){
   const t0 = performance.now(), d = 1600;
   (function f(n){ const t=Math.min(1,(n-t0)/d), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; TOD = from+(to-from)*e; applyTOD(TOD); if (t<1) todAnim=requestAnimationFrame(f); else TOD=((to%24)+24)%24; })(t0);
 }
-function setReal(v){ realTime = v; $('#tReal').setAttribute('aria-pressed',String(v)); $('#clockS').textContent = v ? 'theo giờ thật' : 'đang chỉnh tay';
-  if (v) setTOD(nowH(), true); }
+/* Sáng nút mốc giờ đang chọn; chỉnh tay hay theo giờ thật thì không mốc nào sáng. */
+const sangMoc = h => host.querySelectorAll('#demo [data-h]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === h)));
+function setReal(v){ realTime = v; $('#tReal').setAttribute('aria-pressed',String(v));
+  if (v){ sangMoc(null); setTOD(nowH(), true); } }
 setInterval(()=>{ if (realTime && !todAnim) { TOD = nowH(); applyTOD(TOD); } }, 30000);
 
 /* clouds drift: position follows the clock, plus a slow live drift.
@@ -574,7 +580,9 @@ function countUp(){ host.querySelectorAll('[data-count]').forEach(el=>{ const en
 /* ---------- intro: the lamp clicks on ---------- */
 const uiEls = () => [$('#profile'), $('#side'), $('#hint')];
 let introAnims = [], introTimer = [], notesStarted = false;
+function napQuang(){ host.querySelectorAll('img[data-src]').forEach(i=>{ i.src = i.dataset.src; i.removeAttribute('data-src'); }); }
 function finishIntro(){
+  napQuang();
   introAnims.forEach(a=>{ try{ a.cancel(); }catch(e){} }); introAnims=[]; introTimer.forEach(clearTimeout); introTimer=[];
   const dk=$('#dark'); dk.style.opacity=0; dk.style.setProperty('--r','0px');
   app.classList.remove('intro'); placeUI();
@@ -611,6 +619,7 @@ function onEscape(e){
   if (e.key!=='Escape' || e.defaultPrevented) return;
   const t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
   if (tag==='input' || tag==='textarea' || tag==='select' || (t && t.isContentEditable)) return;
+  if (!$('#demo').hidden){ closeDemo(); $('#demoBtn').focus(); return; }
   if (app.classList.contains('intro')){ finishIntro(); countUp(); drawCal(); }
   else if (route) back();
   else if (peeking) unpeek();
@@ -740,7 +749,7 @@ function body(r){
       <p class="hw" style="margin-top:12px">Đề ôn nằm ở màn tổng kết — màn cuối — của bài đã xong, ngay trên nút “Hoàn thành”.</p></div>
       <div class="leafp r"><h3>Bài đã xong</h3>
       ${xong.length ? `<ul class="plist">${xong.slice(-6).reverse().map(l=>`<li><span class="s d"></span><span>${esc(l.title)}<small>Bài ${l.no}${l.code?` · ${esc(l.code)}`:''}</small></span><span class="x">+${l.xp||0}</span></li>`).join('')}</ul>`
-        : `<p class="hw">${done == null ? 'Chưa có phiên học trên máy này.' : 'Chưa có bài nào. Xong bài đầu tiên là nó hiện ở đây.'}</p>`}
+        : `<p class="hw">${done == null ? (CO_PHIEN ? 'Chưa đọc được tiến độ của bạn.' : 'Chưa có phiên học trên máy này.') : 'Chưa có bài nào. Xong bài đầu tiên là nó hiện ở đây.'}</p>`}
       </div><div class="flip" id="flip"></div></div></div>`;
   }
 
@@ -770,6 +779,9 @@ function body(r){
       <div class="seg" role="tablist"><button role="tab" data-pt="me" aria-selected="${t==='me'}">Hồ sơ</button><button role="tab" data-pt="rank" aria-selected="${t==='rank'}">Xếp hạng</button></div></div>
       <div class="pv" id="pvMe" ${t!=='me'?'hidden':''}><div class="prof">
         <div class="who"><span class="a">${esc(hien.trim()[0] || '?').toUpperCase()}</span><div><b>${esc(hien)}</b><small>${USER.signedIn ? 'đang có phiên học' : 'chưa có phiên học trên máy này'}</small></div></div>
+        <div class="act"><h5>Tài khoản</h5>${USER.taiKhoan==='that'
+          ? `<a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng xuất</a>`
+          : `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/register" style="display:inline-flex;align-items:center;min-height:44px">Tạo tài khoản</a><a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng nhập</a></div><div class="sample" style="padding:8px 0 0">Tạo tài khoản ở đây thì tiến độ đang học được giữ lại.</div>`}</div>
         <div><div class="xpb"><i style="width:${PCT}%"></i></div><div class="xpl"><span>${USER.lessonsDone == null ? '— bài' : `${USER.lessonsDone}/${TOTAL} bài`}</span><span>${esc(CONTENT.course.name)}</span></div></div>
         <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.badges ? USER.badges.done : '—'}</b><small>huy hiệu</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
         <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#5b6890">${CUR ? esc(CUR.l.title) : ''}</div></div></div>
@@ -832,7 +844,15 @@ function uiIn(){ const d = RM?1:700; [$('#side'),$('#profile'),$('#hint')].forEa
 const focusKey = (r,o) => (r==='learn' && o.from==='book' && MODULES[o.shelf||0] && MODULES[o.shelf||0].focus)
   ? MODULES[o.shelf||0].focus : r;
 
+/* "Khoá học" là Tủ sách (/bookshelf), không còn màn kệ riêng trong phòng. Cả hai
+   đường mở màn (`go` từ phòng, `sibling` từ tab bên trong một màn) đi qua đây.
+   Mở bằng `#courses` thì THAY mục history, nếu không nút Back quay lại đúng chỗ
+   vừa chuyển đi và bị đẩy tiếp. */
+function veTuSach(){
+  if (location.hash === '#courses') location.replace('/bookshelf'); else location.assign('/bookshelf');
+}
 async function go(r, o={}){
+  if (r==='courses') return veTuSach();
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; route = r; opts = o; ghiHash(r);
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); HITEL.forEach(h=>h.setAttribute('tabindex','-1')); notesEl.style.pointerEvents='none';
   host.querySelectorAll('.hl').forEach(m=>m.classList.remove('hl')); room.style.translate='0px 0px';
@@ -871,6 +891,7 @@ async function back(){
   busy = false;
 }
 async function sibling(r, o={}){
+  if (r==='courses') return veTuSach();
   if (busy) return; busy = true;
   const dir = ROUTES.indexOf(r) >= ROUTES.indexOf(route) ? -1 : 1;
   const content = page.querySelector('.stagearea');
@@ -1176,8 +1197,9 @@ function closeDemo(){ demo.hidden = true; demoBtn.setAttribute('aria-expanded','
 demoBtn.addEventListener('click',e=>{ e.stopPropagation(); demo.hidden = !demo.hidden; demoBtn.setAttribute('aria-expanded', String(!demo.hidden)); placeUI(); });
 on(document,'click',e=>{ if (!demo.hidden && !demo.contains(e.target) && !demoBtn.contains(e.target)) closeDemo(); });
 function tog(btn, fn){ btn.addEventListener('click',()=>{ const v = btn.getAttribute('aria-pressed')!=='true'; btn.setAttribute('aria-pressed',String(v)); fn(v); }); }
-$('#tod').addEventListener('input',e=>{ if (realTime) setReal(false); cancelAnimationFrame(todAnim); TOD = +e.target.value; applyTOD(TOD); });
-demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ setReal(false); setTOD(+b.dataset.h, true); }));
+$('#demoX').addEventListener('click',()=>{ closeDemo(); demoBtn.focus(); });
+$('#tod').addEventListener('input',e=>{ if (realTime) setReal(false); sangMoc(null); cancelAnimationFrame(todAnim); TOD = +e.target.value; applyTOD(TOD); });
+demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ setReal(false); sangMoc(+b.dataset.h); setTOD(+b.dataset.h, true); }));
 $('#tReal').addEventListener('click',()=>setReal(!realTime));
 $('#tWin').addEventListener('click',()=>toggleWindow());
 tog($('#tRain'), v=>app.classList.toggle('rain',v));
@@ -1200,12 +1222,14 @@ function apDungSo(){
   const hien = ten || USER.name || 'Khách';
   T('uInitial', (hien.trim()[0] || '?').toUpperCase());
   T('uName', hien);
-  T('uXpText', USER.xp == null ? 'chưa có phiên học' : `${SO(USER.xp)} XP · đã xong ${USER.lessonsDone ?? 0}/${TOTAL} bài`);
+  T('uXpText', USER.xp == null ? (CO_PHIEN ? 'chưa đọc được' : 'chưa có phiên học') : `${SO(USER.xp)} XP · đã xong ${USER.lessonsDone ?? 0}/${TOTAL} bài`);
   const bar = $('#uXpBar'); if (bar) bar.style.width = (USER.xp == null ? 0 : PCT) + '%';
   const ring = $('#avaRing'); if (ring) ring.setAttribute('stroke-dasharray', `${(PCT/100*150.8).toFixed(1)} 150.8`);
   T('pillDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL}`);
   T('pillXp', SO(USER.xp));
   T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
+  /* Hàng đăng nhập: người đã có tài khoản thật thì ẩn (họ đăng xuất trong hồ sơ). */
+  const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
 
   T('heroEyebrow', CUR ? CUR.m.name : CONTENT.course.name);
   T('heroTitle', USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');
@@ -1214,7 +1238,7 @@ function apDungSo(){
   const hp = $('#heroProg'); if (hp) hp.style.width = (USER.lessonsDone == null ? 0 : PCT) + '%';
 
   T('navRoadmap', `${MODULES.length} học phần · ${TOTAL} bài`);
-  T('navCourses', 'Mỗi cuốn sách trên kệ là một bài');
+  T('navCourses', 'Tủ sách: Python · SQL · Machine Learning');
   T('navPractice', USER.lessonsDone == null ? 'Câu hỏi lấy từ bài đã xong' : `Kho câu từ ${USER.lessonsDone} bài đã xong`);
   // "Chưa có phiên" KHÁC "có phiên mà đọc hỏng": người mở trang lần đầu từng
   // thấy "chưa đọc được" ở hai ô này — đọc ra là trang hỏng, trong khi máy chủ
@@ -1226,11 +1250,11 @@ function apDungSo(){
   T('courseDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL} bài`);
   const cp = $('#courseProg'); if (cp) cp.style.width = (USER.lessonsDone == null ? 0 : PCT) + '%';
   T('courseNote', USER.lessonsDone == null
-    ? 'Chưa có phiên học trên máy này, nên chưa có tiến độ. Mở một bài là có.'
+    ? (CO_PHIEN ? 'Chưa đọc được tiến độ: máy chủ có thể đang thức dậy. Tải lại sau ít giây.' : 'Chưa có phiên học trên máy này, nên chưa có tiến độ. Mở một bài là có.')
     : `Đang ở học phần ${CUR ? CUR.m.short : '—'}.`);
   T('courseName', CONTENT.course.name);
   T('courseSub', CUR ? `Bài tiếp theo: ${CUR.l.title}` : '');
-  const cl = $('#courseLink'); if (cl) cl.href = `/courses/${CONTENT.course.id}`;
+  const cl = $('#courseLink'); if (cl) cl.href = '/bookshelf/python';
   // Link góp ý: chỉ hiện khi trang (server) đưa xuống một địa chỉ đã qua
   // feedbackHref(). Không có thì GIỮ `hidden` — đặt biến môi trường rỗng là
   // cố ý tắt nút, không được rơi về một địa chỉ đoán.
@@ -1240,9 +1264,9 @@ function apDungSo(){
   /* Lịch chỉ khoanh hôm nay: API trả đúng một con số `streak`, không trả tập
      ngày đã học, nên không vẽ được ngày nào khác mà không bịa. */
   T('calPopB', USER.lessonsDone == null
-    ? 'Chưa có phiên học, nên lịch chỉ khoanh hôm nay.'
+    ? (CO_PHIEN ? 'Chưa đọc được tiến độ, nên lịch chỉ khoanh hôm nay.' : 'Chưa có phiên học, nên lịch chỉ khoanh hôm nay.')
     : `Đã xong ${USER.lessonsDone}/${TOTAL} bài. Lịch chỉ khoanh hôm nay — hệ thống chưa lưu ngày học của từng bài.`);
-  if (rankTag) rankTag.textContent = USER.rank ? `Hạng ${USER.rank.rank} theo XP` : 'Xếp hạng · chưa có phiên';
+  if (rankTag) rankTag.textContent = USER.rank ? `Hạng ${USER.rank.rank} theo XP` : CO_PHIEN ? 'Xếp hạng · chưa đọc được' : 'Xếp hạng · chưa có phiên';
 }
 
 /* ---------- giấy nhớ: dựng từ số THẬT ----------
@@ -1257,7 +1281,7 @@ const GHI_CHU = (() => {
     act: 'Xem bài', go: ['learn', { ...CUR_OPTS }], c: '--note-y' });
   ra.push(USER.lessonsDone == null
     ? { ic: '—', sh: 'Tiến độ', l3: 'chưa rõ', k: 'Tiến độ', t: 'Chưa đọc được tiến độ',
-        b: 'Máy này chưa có phiên học, nên không con số nào về bạn được hiện ra. Mở một bài học là có.',
+        b: CO_PHIEN ? 'Máy chủ chưa trả số của bạn, có thể nó đang thức dậy. Tải lại trang sau ít giây.' : 'Máy này chưa có phiên học, nên không con số nào về bạn được hiện ra. Mở một bài học là có.',
         act: 'Xem khoá học', go: ['courses', {}], c: '--note-b' }
     : { ic: `${USER.lessonsDone}/${TOTAL}`, sh: 'Tiến độ', l3: PCT + '%', k: 'Khoá đang học',
         t: `Đã xong ${USER.lessonsDone}/${TOTAL} bài`,
@@ -1276,6 +1300,14 @@ apDungSo();
 GHI_CHU.slice(0, 2).forEach(n => addNote(n, false)); poolI = Math.min(2, GHI_CHU.length);
 on(window,'resize', layout);
 layout();
+/* Điện thoại cắt hai bên cảnh: đo 28/11/2026 ở 390px, 93/127 hoạt ảnh đang chạy nằm NGOÀI màn (đèn dây, quầng sáng,
+   sao) mà luồng chính vẫn tính lại style cho chúng mỗi khung. Tạm dừng cái ngoài màn; camera lia tới thì observer tự
+   cho chạy lại. */
+if (window.IntersectionObserver){
+  const ngoaiMan = new IntersectionObserver(ds => ds.forEach(d => d.target.classList.toggle('khuat', !d.isIntersecting)));
+  host.querySelectorAll('.bulb i, .glowi, .star').forEach(el => ngoaiMan.observe(el));
+  offs.push(() => ngoaiMan.disconnect());
+}
 
 /* ---------- đường dẫn: #learn, #courses… ----------
  * Bản gốc ĐỌC `location.hash` lúc mở trang nhưng không bao giờ GHI, nên mở một

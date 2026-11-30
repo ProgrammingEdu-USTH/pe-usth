@@ -115,7 +115,7 @@ export default function Recap({
   soSao,
 }: RecapProps) {
   return (
-    <div className={styles.recapRoot}>
+    <div className={styles.recapRoot} data-gh-pair="">
       <span
         className={styles.recapXp}
       >
@@ -144,6 +144,8 @@ export default function Recap({
           ))}
         </div>
       ) : null}
+      {/* Trang phải của sách: điều cần nhớ, đề ôn và nút kết thúc. */}
+      <div data-gh-right="">
       {hoiTruoc && !hoiTruoc.daViet ? (
         <OHoiTuong onNop={hoiTruoc.onNop} />
       ) : (
@@ -185,6 +187,7 @@ export default function Recap({
       >
         Hoàn thành <span aria-hidden="true">✓</span>
       </button>
+      </div>
     </div>
   );
 }

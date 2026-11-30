@@ -22,6 +22,9 @@ const eslintConfig = defineConfig([
     // Pyodide ở trên: lint nó cho 64 lỗi + ~15.100 cảnh báo của code máy sinh,
     // đủ để chôn vùi mọi lỗi thật.
     "public/monaco/**",
+    // sql.js vendored cho phòng thực hành SQL (#310): cùng lý lẽ — để nguyên byte bản gốc,
+    // mà lint nó cho 4 lỗi + 136 cảnh báo nên cổng lint đỏ từ ngày nó vào main (26/11).
+    "public/lab-sql/vendor/**",
     // Kết quả Playwright sinh ra khi chạy e2e ở máy. Đã nằm trong .gitignore
     // nhưng ESLint không đọc .gitignore, nên ai chạy e2e xong rồi lint sẽ thấy
     // hàng trăm lỗi của code máy sinh — đủ để mất lòng tin vào cổng lint.

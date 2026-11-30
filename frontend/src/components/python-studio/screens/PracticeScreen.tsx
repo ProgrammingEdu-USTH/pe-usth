@@ -1,6 +1,6 @@
 'use client';
 
-// S2 · Luyện tập: một câu của `step_2.practice` (khoá 172 bài đọc — xem
+// S2 · Luyện tập: một câu của `step_2.practice` (khoá 179 bài đọc — xem
 // scripts/pe-da/SCHEMA.md).
 //
 // KHÔNG CHẤM, và đó là quyết định về nội dung chứ không phải phần làm chưa
@@ -10,7 +10,7 @@
 // isGraded('practice') trả false và màn này không có băng phản hồi đúng/sai.
 //
 // Thứ tự dựng là có ý: ô viết ĐỨNG TRƯỚC nút "Xem đáp án". Mở sẵn đáp án thì
-// câu luyện tập thành câu đọc, mà khoá này đã có 172 bài đọc rồi.
+// câu luyện tập thành câu đọc, mà khoá này đã có 179 bài đọc rồi.
 //
 // VÀ THỨ TỰ THÔI LÀ CHƯA ĐỦ — nút phải KHOÁ tới khi có chữ. Đo trên bản dựng:
 // 669 màn luyện tập = 31% toàn khoá, nhiều hơn cả màn đọc (565) — mà không màn
@@ -26,7 +26,9 @@
 import { useState } from 'react';
 
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
-import { toCodeLines } from '@/lib/py-highlight';
+import { ghiSuKien } from '@/lib/learning-events';
+import { codeName, toCodeLines } from '@/lib/py-highlight';
+import { withRichText } from '@/lib/rich-text';
 import { khopDapAn } from '@/lib/studio-lesson';
 
 import type { RunResult } from '../runner/types';
@@ -70,6 +72,9 @@ export default function PracticeScreen({
   const item = items[at];
   if (!item) return null;
 
+  // Câu của khoá tĩnh mang Markdown nội tuyến và xuống dòng có nghĩa.
+  const rich = (text: string) => <span className={c.practiceRich}>{withRichText(text)}</span>;
+
   const typed = draft.practice?.[at] ?? '';
   const shown = Boolean(draft.practiceSeen?.[at]);
 
@@ -97,9 +102,24 @@ export default function PracticeScreen({
           ? `Câu ${at + 1}/${items.length}`
           : 'Câu luyện tập'
       }
-      description={paragraphs(item.prompt)}
+      description={item.rich ? rich(item.prompt) : paragraphs(item.prompt)}
     >
       <div className={c.practice}>
+        {item.promptCode && (
+          <div className={c.readCode}>
+            <CodeBlock
+              filename={codeName(item.promptLang)}
+              langTag="đề bài"
+              lines={toCodeLines(item.promptCode, undefined, item.promptLang)}
+            />
+          </div>
+        )}
+        {item.hint && (
+          <details key={at} className={c.practiceHint}>
+            <summary>Gợi ý</summary>
+            <p>{rich(item.hint)}</p>
+          </details>
+        )}
         <label className={c.practiceNote} htmlFor={`practice-${at}`}>
           {chayDuoc
             ? 'Tự viết code của bạn rồi bấm Chạy thử. Nền tảng so đầu ra với đáp án mẫu — không chấm điểm, không tính vào XP.'
@@ -169,13 +189,13 @@ export default function PracticeScreen({
         {shown ? (
           <div className={c.practiceAnswer}>
             <h4>Đáp án mẫu</h4>
-            <p>{paragraphs(item.answer)}</p>
+            {item.rich ? <p>{rich(item.answer)}</p> : <p>{paragraphs(item.answer)}</p>}
             {item.answerCode && (
               <div className={c.readCode}>
                 <CodeBlock
-                  filename="python"
+                  filename={codeName(item.answerLang)}
                   langTag="đáp án mẫu"
-                  lines={toCodeLines(item.answerCode)}
+                  lines={toCodeLines(item.answerCode, undefined, item.answerLang)}
                 />
               </div>
             )}
@@ -196,9 +216,17 @@ export default function PracticeScreen({
             type="button"
             className={c.practiceReveal}
             disabled={!typed.trim() || (chayDuoc && !daChay)}
-            onClick={() =>
-              update({ practiceSeen: { ...(draft.practiceSeen ?? {}), [at]: true } })
-            }
+            onClick={() => {
+              update({ practiceSeen: { ...(draft.practiceSeen ?? {}), [at]: true } });
+              // ĐO việc xem đáp án (không gửi chữ người học đã viết). `runnable` tách
+              // hai nhóm câu: câu chạy được thì nút đã bị khoá tới khi chạy thử (nên
+              // KHÔNG có cột "xem mà chưa chạy" — nó luôn rỗng), câu không chạy được
+              // thì cổng chỉ là "đã gõ". Hai nhóm đó có mức xem đáp án rất khác nhau.
+              ghiSuKien('X-Answer.Reveal', {
+                screenKey: scr.key,
+                payload: { item: at, runnable: Boolean(chayDuoc) },
+              });
+            }}
           >
             {/* Câu CHẠY ĐƯỢC thì cổng là "đã chạy", không phải "đã gõ": với một
                 câu code, thử một lần CHÍNH LÀ việc phải làm, và một đoạn gõ ra

@@ -6889,7 +6889,9 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   thế nào khi lật sang màn thứ hai" thì chưa. (2) Nhiễu của phép đo nhịp trống (±30–70%) lớn hơn khác biệt cần phát hiện;
   nó chỉ bắt được một lớp nền gây sụt LỚN (như 133 animation của trang chủ), không bắt được +15%. Muốn bắt mức đó phải đo
   bằng vết DevTools (câu "AI", không phải "BAO LÂU" — xem mục đo hiệu năng) hoặc lặp ≥ 10 lần. (3) Chưa có chuyển động
-  cho thanh tiến độ, phương án, phản hồi, overlay — đó là B4, B5, B8 và dùng phần ngân sách còn lại (hôm nay 3/12).
+  cho thanh tiến độ, phương án, phản hồi, overlay — đó là B4, B5, B8 và dùng phần ngân sách còn lại (hôm nay 3/12).
+
+
 
 - **THEME CHIÊM TINH PHỦ TRANG CHỦ — và vì sao nó là lớp KHOÁC, không phải cảnh mới (vòng H1, 12/11/2026).**
   Chủ dự án hỏi "sao chỉ áp vào kia": theme mới có ở màn bài học và trang khoá, còn trang chủ vẫn dòng chữ
@@ -6918,6 +6920,67 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   theo token, không cần theme Monaco. **Chưa làm:** trang `/card` (db_design di sản), `/courses/db_design*`, java/htmlcss/
   `/interface` — mỗi trang phải xem bằng mắt rồi mới khai `data-tv-surface`, nếu không là đổi nửa vời.
 
+- **WORKTREE MỚI TRÊN WINDOWS ĐỎ 2 BỘ JEST Ở `main` NGUYÊN VẸN — và hai cách nữa để "đã ablate" mà không đo được gì (#363, 23/11/2026).**
+  **(1) Triệu chứng:** `git worktree add` + `npm ci` + `npx jest --ci` trên đúng `main` 2ed45e3 → 2 bộ đỏ
+  (`da-nap-hash-sync.spec.ts` "không cắt được khai báo dauVan"; `lesson-import.service.spec.ts` 4 ca), 529 ca thay vì 532.
+  **Nguyên nhân:** `core.autocrlf=true` nằm ở cấp HỆ THỐNG (`C:/Program Files/Git/etc/gitconfig`) nên checkout đổi LF → CRLF;
+  blob toàn LF (0/144 tệp `src/**/*.ts` có CR) và cây chính `D:/pe_usth` giữ LF nên xanh; test cắt/đếm theo `\n`.
+  Đo: worktree mới 1 096 tệp CRLF, cây chính 0 ở `src/`. **Ba cách sửa SAI đã thử:** `git reset --hard` (git thấy "sạch", không
+  ghi), `checkout-index -a -f` (vẫn không ghi), ghi đè hàng loạt rồi `update-index --refresh` (để lại 1 097 tệp "needs update").
+  **Cách đúng:** `git -c core.autocrlf=false worktree add …`, và MỌI lệnh git GHI vào cây (cherry-pick, restore, checkout, merge,
+  commit) cũng kèm `-c core.autocrlf=false`; kiểm `git ls-files --eol | grep -c 'w/crlf'` = 0 TRƯỚC khi đo mốc nền.
+  **(2) Gỡ HẲN bản sửa không phải phép ablate khi nó làm chết tiến trình:** đưa `forum.service.ts` về bản trước BE7 thì
+  jest thoát với `TypeError: rows is not iterable`, KHÔNG có dòng `Tests:` — grep dòng tổng ra RỖNG. Đó là lần thứ N của
+  luật 1 ("0 đỏ" nói dối) ở một dạng mới: cổng "đỏ" mà không đếm được. Gieo lỗi NHỎ vào mã mới (bỏ dòng gán `my_reaction`,
+  đếm lệch +1) và đọc dòng `Tests:` → mỗi cái đỏ 3/26. **(3) Mock trả sẵn hàng thì jest KHÔNG chạy logic JOIN:** BE5 gieo
+  `completed_lessons + 1` → `+ 2` ở `docGhiDanh()` mà `courses.service.spec.ts` vẫn 17/17. Bù bằng cách TRÍCH ĐÚNG câu SQL từ
+  mã nguồn và chạy trên SQLite (`node:sqlite` có sẵn từ Node 22, 8 phép kiểm: chưa học / học dở / xong hết / tên bài rỗng /
+  khoá ẩn vẫn hiện / user khác không lẫn / thứ tự / đủ 12 khoá); gieo cùng lỗi → 2 phép trượt. **GIỚI HẠN PHẢI NÓI RA:** SQLite
+  không phải Postgres — không canh kiểu cột (`timestamptz`, `jsonb`), không chạy được `= ANY($1::text[])` của
+  `docBaiStudioDaXong()`; hai thứ đó chỉ kiểm được trên một nhánh Neon.
+
+- **`/auth/upgrade` NẰM DƯỚI `/api`, VÀ CẢ BỘ KIỂM LẪN NHÁNH `test` ĐỀU KHÔNG NHÌN THẤY — frontend gọi ở gốc là 404 trên production (28/11/2026).**
+  **Triệu chứng:** đẩy backend BE12 lên production rồi thăm dò `POST /auth/upgrade` (không token): 80 lượt (~28 phút) đều 404. Tôi
+  hiểu là "backend chưa dựng lại" — đúng với 40 lượt đầu (chủ dự án mới bấm deploy 19:33), SAI với 40 lượt sau: backend đã lên,
+  `POST /api/auth/upgrade` trả 401. **Nguyên nhân:** `setupApiGateway` đặt prefix `/api` cho mọi route TRỪ danh sách
+  `PREFIX_EXCLUDED` (path kế thừa từ Django: login, register, logout, refresh, guest, google, facebook). Route MỚI không có trong
+  đó nên chỉ sống dưới `/api`. Nhánh `test` cũng không thêm `auth/upgrade` vào danh sách và frontend của nhóm đó chưa hề gọi nó;
+  chính tôi viết lời gọi `apiFetch('/auth/upgrade')` ở gốc. **Vì sao không bộ nào thấy:** unit giả `fetch`, e2e giả API bằng
+  `page.route` với điều kiện `startsWith('/auth/')` — không bộ nào đi qua gateway thật, nên hai bên giả lẫn nhau cùng xanh.
+  **Cách sửa:** frontend gọi `/api/auth/upgrade` (chạy ngay với backend đã deploy; lối kia là thêm vào `PREFIX_EXCLUDED`, tốn thêm
+  một lần deploy Render). Ca mới ở `dang-nhap.test.mjs` ĐỌC `PREFIX_EXCLUDED` từ mã nguồn và đòi mọi `/auth/*` frontend gọi ở gốc
+  phải nằm trong đó; mock e2e nay trả 404 cho `/auth/upgrade` như gateway thật. **Ablate:** đổi lại `/auth/upgrade` → **2 đỏ / 16 ca**
+  (ca URL và ca canh gateway). **Hai bài học:** (1) một phép thăm dò trả 404 phải được kiểm bằng một route CHẮC CHẮN CÓ cùng tiền tố
+  (`/auth/login` → 400, `/api/auth/upgrade` → 401) TRƯỚC khi kết luận "chưa deploy" — tôi bỏ bước đó và báo sai một lần; (2) route
+  backend mới + lời gọi frontend mới cần MỘT phép đo đi qua gateway thật, không chỉ hai bộ giả.
+  **GIỚI HẠN PHẢI NÓI RA:** luồng upgrade CÓ token (khách thật → tài khoản thật, tiến độ đi theo) chưa được đo end-to-end trên
+  production vì đó là phép GHI (tạo tài khoản); mới đo được "route sống và đòi đăng nhập" (401).
+
+- **REFRESH LỖI TẠM LÀ TẠO KHÁCH MỚI VÀ GHI ĐÈ PHIÊN ĐANG HỌC — chú thích nói "giữ token, thử lại sau", dòng gọi thì làm ngược (28/11/2026).**
+  **Triệu chứng (tái hiện bằng script, chưa ai báo từ production):** access token hết hạn (30 phút), `/auth/refresh` trả 503 hoặc 429
+  → `apiFetch` gọi `POST /auth/guest` và thay `pe_access` + cookie refresh. Khách mất tiến độ vĩnh viễn (không đăng nhập lại được);
+  người có tài khoản bị đẩy ra thành khách. **Nguyên nhân:** `refreshAccess` đúng là giữ token khi lỗi 5xx và trả `null`, nhưng
+  `apiFetch` viết `(await refreshAccess()) ?? (await ensureGuest())` — `null` vì "phiên chết" và `null` vì "thử lại sau" gộp làm một.
+  Lỗi CÓ TỪ TRƯỚC (production 0d041a3 y hệt); đáng ngại hơn từ khi có đăng nhập và khi backend trả 503 theo nguyên nhân (Neon cắt
+  socket idle — đúng lúc sau 30 phút không dùng). **Cách sửa:** chỉ tạo khách khi `coPhienLuu()` sai — `xoaPhien` đã xoá cả ba dấu
+  phiên khi máy chủ TỪ CHỐI (401/403), nên dấu còn = phiên chưa bị từ chối. **Ablate:** gỡ điều kiện → **1 đỏ / 18**; đảo điều kiện →
+  **2 đỏ / 18**. **Bài học:** một giá trị `null` mang hai nghĩa thì người gọi sẽ đoán sai một trong hai; đọc chú thích "giữ token" xong
+  phải đọc tiếp NGƯỜI GỌI làm gì với kết quả. **GIỚI HẠN:** chưa có số đo tần suất `/auth/refresh` lỗi trên production; refresh lỗi
+  liên tục bằng mã khác 401 (ví dụ 400) thì người học nhận 401 cho tới khi cookie mốc hết hạn — backend hiện chỉ ném 401 cho phiên chết.
+
+- **ĐO TỐC ĐỘ ĐIỆN THOẠI: một giả thuyết bị bác, một con số lạc, và thủ phạm thật ở trang chủ lẫn /ide (28/11/2026).**
+  Cách đo: Playwright trên production, `PerformanceObserver` (không vết), GPU d3d11, 390×844, CPU 4×, 150 ms / 1,6 Mbps, API GIẢ
+  ở trình duyệt (không ghi production — nên KHÔNG đo độ trễ backend), trung vị 3 lượt.
+  · **Bác:** "Pyodide nạp trước làm bài học chậm" — CHẶN `/pyodide/` thì LCP 4 492 ms so với 4 576 ms. Thời gian nằm ở tải + chạy
+    ~230 KB JS (yêu cầu nội dung bắt đầu ở giây 3,6). Muốn nhanh hơn phải đổi kiến trúc (nội dung bài dạng tệp tĩnh).
+  · **Lạc:** `/bookshelf` FCP 5 396 ms ở lượt đầu; 5 lượt sau trung vị 1 520 ms. Đừng sửa theo một lượt.
+  · **Trang chủ:** 93/127 hoạt ảnh đang chạy nằm NGOÀI màn 390px. Tạm dừng bằng `IntersectionObserver` (`.khuat`, camera lia
+    tới thì tự chạy lại): đứng yên 5 s, luồng chính 4 272 → 3 020 ms, tính style 1 784 → 721 ms; máy tính không đổi (0 cái dừng).
+  · **/ide:** Monaco ~1,2 MB nối tiếp (tệp 623 KB ~6 s, CSS tới giây 11,4) → hiện sau ~14,6 s. Giữ Monaco (Xem từng bước cần nó
+    để tô dòng), hiện đoạn mã chỉ đọc trong lúc tải: LCP 14 912 → 1 880 ms, nút Chạy bấm được ngay; Monaco lên vẫn như cũ.
+  · **Bộ đo từng treo 55 phút** ở một lượt /ide máy tính: mỗi lượt đo phải có hạn giờ riêng và ghi kết quả dần.
+  **GIỚI HẠN:** máy giả lập, chưa đo trên điện thoại thật; chưa đo tương tác (bấm mở màn con).
+
 - **NHÁNH `chiem-tinh`: LOFI ĐÃ BỎ, "ĐÀI THIÊN VĂN" LÀ GIAO DIỆN DUY NHẤT (vòng C1, 12/11/2026).** Chủ dự án: "nhánh
   chiêm tinh thì bỏ theme lofi chill đi rồi thay hoàn toàn". `<html data-theme="thien-van">` là thuộc tính TĨNH ở
   `layout.tsx` (hằng `GIAO_DIEN_MAC_DINH`), script trước-paint chỉ còn lo sáng/tối, mọi selector của
@@ -6937,12 +7000,18 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
-Mốc trước là 764; thêm ide-trace-nap-goi 5 ("XEM TỪNG BƯỚC" CỦA /ide chết với `ModuleNotFoundError: No module named 'pandas'` nếu người học chưa bấm "Chạy" trước: `trace()` không nạp gói, chỉ `run()` nạp — nay dùng chung `napGoi`; và hai yêu cầu chạy CHỒNG trên worker dùng chung làm kết quả của "Chạy" bị bên ghi vết nhận nhầm → TypeError ở <CodeVisualizer> — nay worker xử lý tuần tự và gắn `loai` vào kết quả); ide-partial-output giữ 10 ca (ca thứ tự "nạp gói trước khi bấm giờ" đọc `napGoi`) — 17/11/2026.
-Mốc trước là 761; thêm ide-gia-tri-nhieu-dong 3 (GIÁ TRỊ NHIỀU DÒNG trong bước-từng-dòng của /ide: tracer ghi DataFrame/Series bằng ruột nội bộ — `DataFrame(_mgr=BlockManager(), _attrs={}, …)` — nay là bảng chữ ≤ 6×6; `.varPre` giữ khoảng trắng nên cột thẳng hàng) và bộ ghi vết 65 → 69 phép kiểm (bốn phép cho nhánh pandas, chạy được cả khi máy không có pandas) — 17/11/2026.
-Mốc trước là 760; mcq-code 11 → 12 (DANH SÁCH BỎ CODE KHAI TAY của câu trắc nghiệm, #283: 16 câu mà code gắn kèm mâu thuẫn hoặc đổi đề — PD05 cho mask [True, False, True] nhưng code tạo [False, True, True]; VZ02 hỏi add_subplot(221) mà code dùng 111 — nay ca đọc bản dựng đòi chúng MẤT code và đề còn nguyên) — 17/11/2026.
-Mốc trước là 754; thêm sandbox-cuon-ket-qua 6 (BÀI TẬP CHẤM TRÊN ĐIỆN THOẠI: bấm "Chạy thử" xong ô "KẾT QUẢ CHẠY" hiện ở y 780–918 ở 390×844 trong khi thanh dưới dính che từ 755 và `scrollY` vẫn 0 — đo hai bài, #24 và #44; nay cuộn khi `running` đi true → false, đáy "thấy được" là mép trên thanh dưới) — 16/11/2026.
-Mốc trước là 747; thêm danh-thuc-may-chu 6 (ĐÁNH THỨC MÁY CHỦ: một lượt `GET /health` mỗi phiên từ trang chủ và trang khoá học, KHÔNG qua `apiFetch` — cold start đo > 25 s, 33,2 s ngày 16/11; hiệu quả rút ngắn CHƯA ĐO) và catalog-naming 3 → 4 (#274: trang bài học còn `courseName="Python Advanced"`, trang chủ còn dự phòng "Python nâng cao") — 16/11/2026.
-Mốc trước là 746; hover-cam-ung 3 → 4 (`a:hover` TOÀN CỤC của `public/static/css/edu-theme.css`: đặc hiệu (0,1,1) thắng mọi `.lớp { color }`, nên sau một cú chạm nó đổi chữ nút "Thử ngay trong IDE" thành xanh action — 4,30:1 ngày / 2,01:1 đêm, backtest bài #21 ở 390px, CẢ HAI giao diện; cổng cũ chỉ quét `src/`) — 16/11/2026.
+Mốc trước là 818; `giao-dien` 7 → 24 và `giao-dien-chuyen-dong` 5 → 11 (gộp `tester/main` vào `chiem-tinh` ngày 30/11/2026: ca của theme "Đài thiên văn" B1–B8 và C1; bỏ một ca đọc trang khoá học cũ mà main đã xoá) → 841.
+Mốc trước là 763; editor-load-gate 14 → 15, prewarm-gate 5 → 7, goc-hoc-cho-so 7 → 10, thêm loi-mang 3 (ĐO TỐC ĐỘ 26/11/2026 trên điện thoại giả lập 1,6 Mbps: /ide hỏng 3/3 lượt vì nạp Python tranh băng thông với Monaco rồi quá trần 12 s — nay nạp sau editor và trần 25 s; bài Database tải 6,3 MB Python không dùng — khoá tĩnh nay đợi nội dung; "Failed to fetch" hiện nguyên văn cho người học; trang chủ giữ ảnh quầng sáng tới sau màn mở đầu, chạy màn mở đầu một lần mỗi phiên, và không còn nói "chưa có phiên học" khi số về chậm) — 26/11/2026.
+Mốc trước là 778; course-resume 17 → 2 (XOÁ TRANG KHOÁ `/courses/[courseId]`: nó nằm sau một chuyển hướng sang Tủ sách và mọi mã khoá khác đều 404, nên mười lăm ca canh một trang không ai mở được đi cùng nó; hai ca còn lại canh đường về quyển sách (`lessonNo - 1`) và nhãn logo. Ca đánh thức máy chủ, góp ý và chọn giao diện chuyển sang canh Tủ sách) — 26/11/2026.
+Mốc trước là 770; quan-may 10 → 18 (QUÁN MÂY BẢN 2: người thử báo "đáp án cứ câu nào dài nhất thì chọn" và "chỉ bấm bấm rồi trôi qua" — ca mới canh đáp án đúng không dài nhất ở cả hai ngôn ngữ, màn đoán không ghi đè trạng thái tập, ba vụ việc nhiều chặng thắng được còn chiến thuật phản xạ thì thua, sơ đồ quán dựng được ở mọi trạng thái) — 26/11/2026.
+Mốc trước là 765; quan-may 5 → 10 (QUÁN MÂY THAY BẢN: trang tĩnh mười tập từ bản thử của nhóm thế bản React hai tập — ca mới hỏi từng nhiệm vụ có thắng được không và lời giải sai có thua không, dữ liệu lưu hỏng không làm trang chết, trang không gọi mạng, hover/ô gõ/đích bấm trên cảm ứng); o-go-16px và dich-bam bỏ dòng khai của bản React đã xoá — 25/11/2026.
+Mốc trước là 757; thêm static-courses 8 (BA KHOÁ TĨNH Database, Database Advanced, Machine Learning: danh mục khớp tệp bài và đánh số liền; mọi bài dựng được màn, tiêu đề không đứng cuối trang; hình và liên kết nội bộ có thật; nhánh tĩnh rời đi trước mọi lượt gọi API và trước khi mở cổng ghi sự kiện; Markdown nội tuyến không nhận `javascript:` hay `//máy-khác`; trang tương tác ML chạy sandbox khác nguồn); bookshelf-progress giữ 5 ca (kệ không còn trỏ `/lesson/db_design`) — 25/11/2026.
+Mốc trước là 740; thêm ide-trace-nap-goi 5 ("XEM TỪNG BƯỚC" CỦA /ide chết với `ModuleNotFoundError: No module named 'pandas'` nếu người học chưa bấm "Chạy" trước: `trace()` không nạp gói, chỉ `run()` nạp — nay dùng chung `napGoi`; và hai yêu cầu chạy CHỒNG trên worker dùng chung làm kết quả của "Chạy" bị bên ghi vết nhận nhầm → TypeError ở <CodeVisualizer> — nay worker xử lý tuần tự và gắn `loai` vào kết quả); ide-partial-output giữ 10 ca (ca thứ tự "nạp gói trước khi bấm giờ" đọc `napGoi`) — 17/11/2026.
+Mốc trước là 737; thêm ide-gia-tri-nhieu-dong 3 (GIÁ TRỊ NHIỀU DÒNG trong bước-từng-dòng của /ide: tracer ghi DataFrame/Series bằng ruột nội bộ — `DataFrame(_mgr=BlockManager(), _attrs={}, …)` — nay là bảng chữ ≤ 6×6; `.varPre` giữ khoảng trắng nên cột thẳng hàng) và bộ ghi vết 65 → 69 phép kiểm (bốn phép cho nhánh pandas, chạy được cả khi máy không có pandas) — 17/11/2026.
+Mốc trước là 736; mcq-code 11 → 12 (DANH SÁCH BỎ CODE KHAI TAY của câu trắc nghiệm, #283: 16 câu mà code gắn kèm mâu thuẫn hoặc đổi đề — PD05 cho mask [True, False, True] nhưng code tạo [False, True, True]; VZ02 hỏi add_subplot(221) mà code dùng 111 — nay ca đọc bản dựng đòi chúng MẤT code và đề còn nguyên) — 17/11/2026.
+Mốc trước là 730; thêm sandbox-cuon-ket-qua 6 (BÀI TẬP CHẤM TRÊN ĐIỆN THOẠI: bấm "Chạy thử" xong ô "KẾT QUẢ CHẠY" hiện ở y 780–918 ở 390×844 trong khi thanh dưới dính che từ 755 và `scrollY` vẫn 0 — đo hai bài, #24 và #44; nay cuộn khi `running` đi true → false, đáy "thấy được" là mép trên thanh dưới) — 16/11/2026.
+Mốc trước là 723; thêm danh-thuc-may-chu 6 (ĐÁNH THỨC MÁY CHỦ: một lượt `GET /health` mỗi phiên từ trang chủ và trang khoá học, KHÔNG qua `apiFetch` — cold start đo > 25 s, 33,2 s ngày 16/11; hiệu quả rút ngắn CHƯA ĐO) và catalog-naming 3 → 4 (#274: trang bài học còn `courseName="Python Advanced"`, trang chủ còn dự phòng "Python nâng cao") — 16/11/2026.
+Mốc trước là 722; hover-cam-ung 3 → 4 (`a:hover` TOÀN CỤC của `public/static/css/edu-theme.css`: đặc hiệu (0,1,1) thắng mọi `.lớp { color }`, nên sau một cú chạm nó đổi chữ nút "Thử ngay trong IDE" thành xanh action — 4,30:1 ngày / 2,01:1 đêm, backtest bài #21 ở 390px, CẢ HAI giao diện; cổng cũ chỉ quét `src/`) — 16/11/2026.
 Mốc trước là 687; thêm giao-dien +7 (RÀO AN TOÀN của theme chiêm tinh: khoá phiên bản pe-giao-dien-v trong script trước-paint, nhãn "Thử nghiệm" + đường về lofi, EB Garamond tự lưu trữ một bậc 600, cạnh khối code ban đêm) và giao-dien-chuyen-dong +2 (tvSlip ≤ 320 ms, 12px, 0,4°; "Quay lại" chỉ mờ ≤ 120 ms) — 16/11/2026.
 Mốc trước là 682; thêm goc-hoc-escape 5 (ESC TRONG Ô GÕ của cảnh Góc học: `#hintIn` và `#tenIn` từng bị `back()`/`finishIntro()` đá khỏi màn đang nhập dở; cổng CHẠY THẬT `onEscape` bóc khỏi engine.js — vá lấy từ nhánh `test` 33834e6, nhưng BỎ nhánh `app.contains(target)` của họ vì Esc lúc không focus gì có target là `body`, nằm NGOÀI `#app`, nên nó sẽ vô hiệu hoá Esc hoàn toàn).
 Trước đó 681; mcq-code 9 → 10 (KHỐI CODE CỦA ĐỀ TRẮC NGHIỆM dính liền phương án A: McqScreen mượn `.readCode`, mà `.readCode > div` đặt `margin-bottom: 0` — đo 0px ở 471/1032 câu).

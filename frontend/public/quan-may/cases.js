@@ -65,6 +65,7 @@ function view(c) {
   drawHints();
   if (run.passed[i]) { api.actions(nextButton()); stage.classList.add('passed'); }
   persist();
+  QM.log('X-Screen.View', `${c.id}/s${i + 1}`);
   return null;
 }
 

@@ -78,7 +78,7 @@ const TEP = [
   // Tủ sách và nút Lofi dùng chung (đưa từ nhánh test sang).
   'src/components/bookshelf/bookshelf.module.css',
   'src/components/ui/lofi-ui.module.css',
-  // Thêm 28/11/2026 cùng trang đăng nhập/đăng ký: `.nutChinh` và `.nutHien` đều min-height 44.
+  // Trang đăng nhập/đăng ký: `.gat button` và `.nutHien` đều min 44×44; nút gửi dùng LofiButton (sàn 44 ở lofi-ui).
   'src/components/auth/auth.module.css',
 ];
 

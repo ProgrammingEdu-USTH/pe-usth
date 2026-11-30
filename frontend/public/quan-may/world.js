@@ -237,7 +237,7 @@ function hub() {
         h('span', { class: 'mechline', html: mechIcon(e.mech) + QM.lib.esc(T(MECH[e.mech].name)) }))), i * 25); }))),
     h('details', { class: 'why' }, h('summary', {}, T(O('Vì sao thiết kế như vậy', 'Why it is designed this way'))),
       h('div', { class: 'rules' }, RULES.map((r) => h('article', {}, h('h3', {}, T(r[0])), h('p', {}, T(r[1])), h('a', { href: r[3], target: '_blank', rel: 'noopener' }, r[2] + ' ↗'))))),
-    h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho bản thử nghiệm này ↗', 'Send feedback on this trial ↗')))));
+    h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho Quán Mây ↗', 'Send feedback on Quán Mây ↗')))));
 }
 
 QM.world = { order, slip, rate, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };

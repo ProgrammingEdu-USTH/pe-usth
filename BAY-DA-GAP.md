@@ -7000,6 +7000,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 844; thêm `dai-thien-van` 9 (PHÒNG QUAN TRẮC của theme Đài thiên văn) → 853.
 Mốc trước là 842; gộp thêm 3 commit của `tester/main` ngày 30/11/2026 (sửa lint SQL, 20 bài ML, đóng lỗ bảo mật): +2 ca → 844.
 Mốc trước là 841; thêm một ca `giao-dien-trang-chu` (NÚT VÔ HÌNH Ở TRANG CHỦ THEME CHIÊM TINH: `html[data-theme] .btn` (0,2,1) đè `.note .btn`, `.namebox .btn`, `.btn.ghost` (0,2,0), chữ nâu đậm trên nền tối đo 1,09–1,23:1; sửa bằng `:where(.btn)`) → 842.
 Mốc trước là 818; `giao-dien` 7 → 24 và `giao-dien-chuyen-dong` 5 → 11 (gộp `tester/main` vào `chiem-tinh` ngày 30/11/2026: ca của theme "Đài thiên văn" B1–B8 và C1; bỏ một ca đọc trang khoá học cũ mà main đã xoá) → 841.

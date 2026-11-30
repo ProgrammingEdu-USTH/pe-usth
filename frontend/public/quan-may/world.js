@@ -250,7 +250,7 @@ function hub() {
   const nexts = QM.rank(QM.order.filter((id) => !S.done[id] && ready(id))).slice(0, 3);
   const flags = Object.keys(LEDGER).filter((k) => S.flags[k]);
   const first = !done && !won;
-  const epLink = (id) => h('a', { class: 'job', href: '#' + id }, h('span', { class: 'job-n' }, String(QM.order.indexOf(id) + 1)), h('span', {}, h('b', {}, T(QM.eps[id].title)), h('small', {}, `${T(QM.eps[id].subjectName)} · ${T(MECH[QM.eps[id].mech].name)}`)));
+  const epLink = (id) => h('a', { class: 'job', href: '#' + id }, h('span', { class: 'job-n' }, String(QM.order.indexOf(id) + 1)), h('span', {}, h('b', {}, T(QM.eps[id].title)), h('small', {}, `${T(QM.eps[id].subjectName)} · ${T(MECH[QM.eps[id].mech].name)}`), QM.journey.tag(id)));
   const caseCard = (id) => {
     const c = QM.cases[id], open = caseOpen(c), state = S.cases[id] || {};
     const need = c.needs.map((x) => h('span', { class: 'need' + (S.done[x] ? ' ok' : '') }, (S.done[x] ? '✓ ' : '') + `${T(QM.lib.UI.ep)} ${QM.order.indexOf(x) + 1}`));
@@ -260,9 +260,10 @@ function hub() {
   };
   $('#view').replaceChildren(...[
     h('div', { class: 'hub-head' },
-      h('div', {}, h('span', { class: 'eyebrow' }, T(O('10 tập · 3 vụ việc · chơi theo thứ tự nào cũng được', '10 episodes · 3 cases · play them in any order'))), h('h1', {}, T(O('Bạn là “đứa học ICT” mà cả quán trông cậy', 'You are the ICT friend the whole shop relies on')))),
+      h('div', {}, h('span', { class: 'eyebrow' }, T(O('10 tập · 3 vụ việc · chơi theo thứ tự nào cũng được', '10 episodes · 3 cases · play them in any order'))), h('h1', {}, T(O('Bạn là “đứa học ICT” mà cả quán trông cậy', 'You are the ICT friend the whole shop relies on'))), QM.journey.audience()),
       h('div', { class: 'tally' }, h('span', {}, h('b', {}, `${done}/10`), T(O('tập', 'episodes'))), h('span', {}, h('b', {}, `${won}/${QM.caseOrder.length}`), T(O('vụ việc', 'cases'))), h('span', {}, h('b', {}, `★ ${stars}`), T(O('sao', 'stars'))))),
     QM.profileCard(),
+    QM.journey.strip(),
     h('div', { class: 'hub' },
       h('section', { class: 'hub-map' }, h('div', { html: mapSvg() }),
         h('p', { class: 'legend map-legend' }, h('span', { class: 'key-dot open' }, T(O('Đang chờ bạn', 'Waiting for you'))), h('span', { class: 'key-dot later' }, T(O('Nên làm sau', 'Better later'))), h('span', { class: 'key-dot done' }, T(O('Đã xong', 'Done'))), h('span', { class: 'key-dot case' }, T(O('Vụ việc khó', 'Hard case'))))),
@@ -272,13 +273,14 @@ function hub() {
           first ? h('p', {}, T(O('Linh mở một quán nước nhỏ gần USTH. Mỗi góc quán là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh opens a small drink shop near USTH. Every corner is a subject: you solve it with your own hands, and the consequences stay with the shop.'))) : null,
           nexts.length ? nexts.map(epLink) : h('p', {}, T(O('Hết việc thường. Còn lại là các vụ việc và bản đồ môn.', 'No ordinary jobs left. What remains are the cases and the subject map.')))),
         h('section', { class: 'panel' }, h('h2', {}, T(O('Vụ việc: nhiều môn một lúc', 'Cases: several subjects at once'))), QM.caseOrder.map(caseCard)),
+        QM.journey.readiness(),
         h('section', { class: 'panel ledger-panel' }, h('h2', {}, T(O('Sổ quán', 'Shop ledger'))),
           flags.length ? h('ul', {}, flags.map((k) => h('li', {}, T(LEDGER[k])))) : h('p', {}, T(O('Chưa có chuyện gì để lại hậu quả. Quyết định của bạn sẽ được ghi ở đây.', 'Nothing has left a mark yet. Your decisions are written here.'))),
           done || won ? btn(T(O('Chơi lại từ đầu', 'Start over')), () => QM.lib.startOver(), 'ghost') : null))),
     h('section', { class: 'season-row' }, h('h2', {}, T(O('Tất cả các tập', 'All episodes'))),
       h('ol', { class: 'cards' }, QM.order.map((id, i) => { const e = QM.eps[id]; return enter(h('li', {}, h('a', { href: '#' + id, class: S.done[id] ? 'done' : '' },
         h('span', { class: 'card-n' }, S.done[id] ? '✓' : String(i + 1)), h('b', {}, T(e.title)), h('span', { class: 'sub' }, T(e.subjectName) + (S.stars[id] ? ` · ${starText(S.stars[id])}` : '')),
-        h('span', { class: 'mechline', html: mechIcon(e.mech) + QM.lib.esc(T(MECH[e.mech].name)) }))), i * 25); }))),
+        h('span', { class: 'mechline', html: mechIcon(e.mech) + QM.lib.esc(T(MECH[e.mech].name)) }), QM.journey.tag(id))), i * 25); }))),
     h('details', { class: 'why' }, h('summary', {}, T(O('Vì sao thiết kế như vậy', 'Why it is designed this way'))),
       h('div', { class: 'rules' }, RULES.map((r) => h('article', {}, h('h3', {}, T(r[0])), h('p', {}, T(r[1])), h('a', { href: r[3], target: '_blank', rel: 'noopener' }, r[2] + ' ↗'))))),
     h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho Quán Mây ↗', 'Send feedback on Quán Mây ↗'))))].filter(Boolean));

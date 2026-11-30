@@ -6985,6 +6985,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 842; quan-may 27 → 29 (QUÁN MÂY NÓI VỚI SINH VIÊN NĂM 2–3: sắp tới thực tập bao lâu, lộ trình ba chặng, và mới tự viết được những gì) — 30/11/2026.
 Mốc trước là 837; quan-may 22 → 27 (QUÁN MÂY ĐO ĐƯỢC KHI NGƯỜI HỌC ĐỒNG Ý: để thử nghiệm sau góp ý "cần minh chứng", dùng lại loại sự kiện và bản đồng ý sẵn có, không sửa máy chủ; thêm màn ôn sau 7 ngày) — 30/11/2026.
 Mốc trước là 824; thêm quan-may-themes 13 (QUÁN MÂY CÓ BA GÓI SỞ THÍCH Âm nhạc, Game, Bóng đá sau góp ý cá nhân hoá của cố vấn: thay chữ theo câu gốc, cùng bài cùng bộ chấm; người soát bắt được tên món đổi theo gói lọt sang quầy pha của vụ B, nay có ca canh) — 30/11/2026. Cùng ngày sửa câu truy vấn (i): nó lọc 'Quiz.Answer' trong khi loại thật là 'X-Quiz.Answer' nên trắc nghiệm chưa từng được đếm.
 Mốc trước là 820; quan-may 18 → 22 (QUÁN MÂY CÓ BƯỚC "VIẾT MÃ" cho tập 7: mã của người học chạy thành hình, rồi tự viết một đề lạ không hình; thêm cổng chạy Pyodide scripts/check-quan-may-solo.mjs. Luật "không gọi mạng" đổi thành "không gọi API, chỉ nạp tệp tĩnh cùng nguồn khi bấm chạy") — 30/11/2026.

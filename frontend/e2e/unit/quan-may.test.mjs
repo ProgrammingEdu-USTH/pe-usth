@@ -471,6 +471,39 @@ test('ôn sau 7 ngày: chỉ tập đã xong đủ một tuần và chưa ôn', 
   assert.doesNotThrow(() => QM.world.hub());
 });
 
+/* ---------- cho sinh viên năm 2–3 ---------- */
+test('lộ trình ba chặng: đủ mười tập, không đặt tập trước thứ nó cần, đổi theo mục tiêu', () => {
+  const QM = load();
+  const seen = new Set();
+  for (const goal of ['web', 'data', 'ai', 'systems', undefined]) {
+    QM.lib.S.profile = goal ? { interest: 'cafe', year: '2', goal } : null;
+    const legs = plain(QM.journey.legs());
+    assert.deepEqual(legs.map((l) => l.length), [3, 3, 4]);
+    const flat = legs.flat();
+    assert.deepEqual([...flat].sort(), [...QM.order].sort());
+    assert.equal(flat.at(-1), 'ep10');
+    flat.slice(0, -1).forEach((id, i) => assert.ok(QM.world.NEEDS[id].every((x) => flat.indexOf(x) < i), `${goal}: ${id} đứng trước thứ nó cần`));
+    seen.add(flat.join());
+  }
+  assert.ok(seen.size >= 3, 'mục tiêu khác nhau phải cho lộ trình khác nhau');
+  for (const id of QM.order) assert.ok(QM.journey.SKILL[id].vi && QM.journey.SKILL[id].en, id);
+});
+
+test('đếm tháng tới kỳ thực tập, và chỉ bài tự viết mới tính là sẵn sàng', () => {
+  const QM = load();
+  const { monthsToInternship, writable } = QM.journey;
+  const nov = new Date(2026, 10, 30), aug = new Date(2027, 7, 1);
+  assert.deepEqual(['1', '2', '3', '4'].map((y) => monthsToInternship(y, nov)), [31, 19, 7, 0]);
+  assert.equal(monthsToInternship('3', aug), 0);
+  assert.equal(monthsToInternship(undefined, nov), null);
+  assert.equal(monthsToInternship('9', nov), null);
+  QM.lib.S.done.ep1 = true; QM.lib.S.solo.ep7 = { done: true, clean: false };
+  assert.deepEqual(plain(writable().filter((x) => x.done)), [{ id: 'ep7', done: true, clean: false }]);
+  assert.equal(writable().length, 4);
+  QM.lib.S.profile = { interest: 'game', year: '3', goal: 'data' };
+  assert.doesNotThrow(() => QM.world.hub());
+});
+
 test('dữ liệu đã lưu bị hỏng không làm trang chết', () => {
   for (const bad of ['rác', 'null', '[]', '{"done":null,"fx":5,"lang":"constructor","flags":3,"cases":"x","slips":null}']) {
     assert.equal(load({ 'quanmay.v1': bad, 'quanmay.runs.v1': bad }).order.length, 10);

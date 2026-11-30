@@ -10,6 +10,7 @@ import CURRICULA_JSON from '@/lib/curricula.json';
 import { DAI_LA_TRANG_CHU, PHONG_CU } from '@/lib/dai-thien-van/cau-hinh';
 import type { BaiTrongKhoa } from '@/lib/dai-thien-van/quan-trac';
 import SO_BAI from '@/lib/dai-thien-van/so-bai.json';
+import { GOC_VU_TRU } from '@/lib/dai-thien-van/vu-tru';
 import { feedbackFormHref } from '@/lib/feedback-link';
 import { splitLessonTitle, type ModuleRow } from '@/lib/goc-hoc';
 
@@ -45,7 +46,7 @@ export default function DaiThienVanPage() {
       feedbackUrl={feedbackFormHref()}
       phongCu={PHONG_CU}
       duongDai={DAI_LA_TRANG_CHU ? '/' : '/dai-thien-van'}
-      vuTru="/bookshelf"
+      vuTru={GOC_VU_TRU}
     />
   );
 }

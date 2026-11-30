@@ -30,6 +30,7 @@ import {
   type BaiTrongKhoa,
 } from '@/lib/dai-thien-van/quan-trac';
 
+import './phong-chu.css';
 import css from './phong-quan-trac.module.css';
 
 export type PhongQuanTracProps = {

@@ -82,6 +82,8 @@ const TEP = [
   'src/components/auth/auth.module.css',
   // Phòng quan trắc (`/dai-thien-van`): `.nutDau` và `.chiDan button` khai min-height 44px.
   'src/components/dai-thien-van/phong-quan-trac.module.css',
+  // Vũ trụ khoá học: `.nutDau` cao tối thiểu 44px.
+  'src/components/dai-thien-van/vu-tru.module.css',
 ];
 
 /**

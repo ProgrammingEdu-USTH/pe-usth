@@ -113,7 +113,7 @@ test('ngân sách chuyển động: 6 hoạt ảnh vô hạn trên máy tính, �
 });
 
 test('tài sản: mọi ảnh và phông trang trỏ tới đều có, ảnh ≤ 400 KB, phông ≤ 260 KB', () => {
-  const duong = [...`${TSX}\n${CSS}`.matchAll(/['(`](\/dai-thien-van\/[\w./-]+\.(?:webp|woff2))/g)].map((m) => m[1]);
+  const duong = [...`${TSX}\n${CSS}\n${doc('src/components/dai-thien-van/phong-chu.css')}`.matchAll(/['(`](\/dai-thien-van\/[\w./-]+\.(?:webp|woff2))/g)].map((m) => m[1]);
   const anhTsx = [...TSX.matchAll(/\$\{A\}\/([\w-]+\.webp)/g)].map((m) => `/dai-thien-van/${m[1]}`);
   const tat = [...new Set([...duong, ...anhTsx])];
   assert.ok(tat.length >= 15, `chỉ bóc được ${tat.length} đường: bộ đọc hỏng`);

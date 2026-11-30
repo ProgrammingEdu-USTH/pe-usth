@@ -222,3 +222,38 @@ test('cờ bật: trang chủ là phòng quan trắc, sổ và đăng nhập tro
   await page.goto('/#practice');
   await expect(page).toHaveURL(/\/goc-hoc#practice$/);
 });
+
+// Vũ trụ khoá học: máy chủ dựng sẵn đúng tầng được hỏi; trong trang đổi tầng không tải lại, Back và Esc lùi một tầng.
+test('vũ trụ: HTML thô đủ bài, đi hệ → chặng → bài, Back và Esc lùi một tầng, khách không gọi API', async ({ page, request }) => {
+  const tho = await (await request.get('/dai-thien-van/vu-tru/python/3')).text();
+  expect(tho).toContain('href="/dai-thien-van/vu-tru/python/3/PD14"');
+  expect((await request.get('/dai-thien-van/vu-tru/python/99')).status()).toBe(404);
+
+  const goiApi: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/api/')) goiApi.push(r.url());
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/dai-thien-van/vu-tru', { waitUntil: 'networkidle' });
+  await page.evaluate(() => Object.assign(window, { khongTaiLai: true }));
+  const muc = page.getByRole('complementary', { name: 'Mục lục' });
+  await muc.getByRole('link', { name: /^Python/ }).click();
+  await expect(page).toHaveURL(/\/vu-tru\/python$/);
+  await muc.getByRole('link', { name: /pandas/ }).click();
+  await muc.getByRole('link', { name: /^PD14/ }).click();
+  await expect(page).toHaveURL(/\/vu-tru\/python\/3\/PD14$/);
+  await expect(muc.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(muc.getByRole('link', { name: 'Mở bài PD14' })).toHaveAttribute('href', /^\/lesson\/python_advanced\?lesson=\d+$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/vu-tru\/python\/3$/);
+  // Đợi cú bay hết (còn đúng một lớp máy quay): Esc GIỮA lúc bay chỉ đưa tới đích, không lùi tầng.
+  await expect(page.locator('[class*="__may"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/vu-tru\/python$/);
+  await expect(muc.getByRole('heading', { level: 2 })).toHaveText('Python');
+  expect(await page.evaluate(() => (window as unknown as { khongTaiLai?: boolean }).khongTaiLai)).toBe(true);
+  expect(goiApi, 'chưa có phiên mà gọi API là tự tạo tài khoản khách').toEqual([]);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expectNoHorizontalOverflow(page, 'vũ trụ');
+});

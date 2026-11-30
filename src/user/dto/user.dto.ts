@@ -26,6 +26,7 @@ export class UpdateProfileDto {
   @IsOptional()
   @Transform(emptyToUndefined)
   @IsString({ message: 'Họ tên không hợp lệ' })
+  @MaxLength(100, { message: 'Họ tên tối đa 100 ký tự' })
   name?: string;
 
   @IsOptional()

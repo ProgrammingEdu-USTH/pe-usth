@@ -73,6 +73,8 @@ const PYTHON_WORKERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Không quảng cáo máy chủ đang chạy gì.
+  poweredByHeader: false,
   turbopack: {
     // Ghim gốc dự án vào chính thư mục frontend/.
     // Turbopack tự dò gốc bằng cách đi ngược lên tìm lockfile; ở repo này thư
@@ -114,6 +116,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // Trang không dùng máy ảnh, micro, vị trí, thanh toán hay USB: khai tắt để mã chèn vào cũng không dùng được.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
         ],
       },
       // PHẢI nằm sau entry "/(.*)" ở trên: Next.js lấy giá trị của entry SAU khi

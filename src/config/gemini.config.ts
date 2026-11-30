@@ -42,4 +42,8 @@ export default registerAs('gemini', () => ({
 
   // Số lượt user gửi trong 1 giờ (throttle theo route, xem ChatbotController).
   hourLimit: Number(process.env.GEMINI_HOUR_LIMIT ?? 60),
+
+  // Trần TOÀN CỤC mỗi ngày. Hạn mức theo người dùng không đủ khi ai cũng tạo được tài khoản khách: một địa chỉ
+  // mạng tự sinh hàng trăm tài khoản là mỗi tài khoản lại có hạn mức riêng. Đây là cái phanh cho hoá đơn.
+  dailyLimit: Number(process.env.GEMINI_DAILY_LIMIT ?? 500),
 }));

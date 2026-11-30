@@ -408,11 +408,7 @@ async function verifyChatbotApiKey() {
         const res = await fetch(CHATBOT_CONFIG.statusEndpoint);
         if (!res.ok) return;
         const data = await res.json();
-        if (data?.enabled) {
-            console.log('✅ Chatbot: sẵn sàng (model ' + data.model + ').');
-        } else {
-            console.warn('⚠️ Chatbot: backend chưa cấu hình GEMINI_API_KEY trong .env');
-        }
+        if (!data?.enabled) console.warn('Trợ lý chat đang nghỉ.');
     } catch (e) {
         /* offline hoặc backend chưa chạy — bỏ qua, không làm phiền user */
     }

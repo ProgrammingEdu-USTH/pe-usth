@@ -629,6 +629,18 @@ div.tile { cursor: default; }
   .solo-data summary { min-height: 44px; display: flex; align-items: center; }
 }
 
+/* ---------- the intake: three questions that choose the learner's world ---------- */
+.intake { margin-bottom: 14px; display: grid; gap: 10px; }
+.pick-group { display: grid; gap: 6px; } .pick-group > b { font-size: 14px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { background: var(--surface); border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: 13.5px; }
+.pick[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--edge); color: var(--accent-ink); box-shadow: 2px 3px 0 var(--drop); }
+.profile-line { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 12px; font-size: 14px; }
+.profile-line .linkbtn { align-self: center; }
+@media (pointer: coarse) {
+  .pick { min-height: 44px; }
+}
+
 /* ================= the notebook look: ink edges, hard shadows, a faint isometric grid ================= */
 body { background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 0); background-size: 22px 22px; }
 .btn { border-color: var(--edge); box-shadow: 2px 3px 0 var(--drop); }

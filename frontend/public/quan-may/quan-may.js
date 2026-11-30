@@ -6,9 +6,10 @@
 /* The site's day/night choice, when the visitor has made one; otherwise the system's. */
 try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch { /* private window */ }
 /* Quán Mây — story-mode prototype. Core: helpers, i18n, state, shared pieces. */
-const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null };
+const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null, themed: (o) => o, interest: () => 'cafe' };
 const O = (vi, en) => ({ vi, en });
-const T = (o) => (o == null ? '' : typeof o === 'string' ? o : o[S.lang] ?? o.vi);
+/* an interest pack (themes.js) may re-tell a sentence before it is shown */
+const T = (o) => { if (o == null) return ''; if (typeof o === 'string') return o; const told = QM.themed(o); return told[S.lang] ?? told.vi; };
 
 /* ---------- saved state ---------- */
 const KEY = 'quanmay.v1';
@@ -187,7 +188,7 @@ function contextOf(ep, phase, goals) {
 /* The world picture (it changes as the story moves on) and the episode shell. */
 
 /* o: {tidy, queue, baristas, banner, money, phone, wifi, badge, shield, night, office, offer}; drawn in iso.js */
-function scene(o = {}) { return window.QuanMayIso.shop(o, T(o.office ? O('Phòng phỏng vấn', 'Interview room') : O('Quán Mây', 'Cloud Café'))); }
+function scene(o = {}) { return window.QuanMayIso.shop({ ...o, interest: QM.interest() }, T(o.office ? O('Phòng phỏng vấn', 'Interview room') : O('Quán Mây', 'Cloud Café'))); }
 
 /* ---------- episode shell ---------- */
 const PHASES = ['intro', 'play', 'choice', 'solo', 'debrief'];
@@ -584,7 +585,8 @@ QM.seasons = [
         h('span', { class: 'ostate' }), h('i', { class: 'patience' }, h('i')));
     });
     const cup = h('i', { class: 'fill' }), now = h('p', { class: 'now' });
-    const machine = h('div', { class: 'barista' }, h('span', { html: avatar('linh', 'happy') }), h('div', { class: 'cup' }, cup), now);
+    /* the filling cup belongs to the drink counter; in another world the turns are not drinks */
+    const machine = h('div', { class: 'barista' }, h('span', { html: avatar('linh', 'happy') }), h('div', { class: 'cup', hidden: QM.interest() !== 'cafe' }, cup), now);
     const g = gantt(orders, horizon);
     const result = h('div', { class: 'result', 'aria-live': 'polite' });
     ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(title)), h('span', { class: 'count' }, `${ui.run.level + 1}/2`)));

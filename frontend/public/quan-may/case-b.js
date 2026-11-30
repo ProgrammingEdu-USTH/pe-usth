@@ -7,7 +7,9 @@ const { S, h, btn, O, T, rich, money, avatar } = QM.lib;
 const { rng, head, sortable } = QM.caseKit;
 
 /* ---------- stage 1: run the counter ---------- */
-const NAMES = { tea: O('Trà đào', 'Peach tea'), salt: O('Cà phê muối', 'Salt coffee'), lemon: O('Nước chanh', 'Lemonade'), smoothie: O('Sinh tố', 'Smoothie'), milk: O('Trà sữa', 'Milk tea'), tray: O('Khay 6 ly', 'Tray of six') };
+/* this case stays at the drink counter in every world, so its drinks keep their names (see themes.js) */
+const drink = (vi, en) => ({ ...O(vi, en), plain: true });
+const NAMES = { tea: drink('Trà đào', 'Peach tea'), salt: drink('Cà phê muối', 'Salt coffee'), lemon: drink('Nước chanh', 'Lemonade'), smoothie: drink('Sinh tố', 'Smoothie'), milk: drink('Trà sữa', 'Milk tea'), tray: drink('Khay 6 ly', 'Tray of six') };
 const o = (id, kind, arrive, need, patience) => ({ id, kind, arrive, need, patience });
 /* Tuned so that "first come", "shortest first" and "most urgent first" all fail, while a planned order can still win. */
 const SHIFT = {

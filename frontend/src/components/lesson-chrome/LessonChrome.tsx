@@ -73,6 +73,8 @@ export interface LessonChromeProps {
    * cột 680px của Figma.
    */
   wide?: boolean;
+  /** Thông báo kiểu cookie đứng ngay trên thanh nút (hộp xin đồng ý); nằm TRONG thanh dưới để phép đo đáy màn tính cả nó. */
+  notice?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -97,6 +99,7 @@ export default function LessonChrome({
   seekMax,
   doneSteps,
   wide,
+  notice,
   children,
 }: LessonChromeProps) {
   const primaryClass =
@@ -225,6 +228,7 @@ export default function LessonChrome({
       {/* `data-thanh-duoi`: mép TRÊN của thanh này là đáy phần màn người học thấy được — màn bài
           tập chấm đo nó để biết ô kết quả vừa về có nằm sau thanh không (SandboxEditor). */}
       <footer className={styles.bottomBar} data-thanh-duoi="" data-gh-bar="">
+        {notice}
         {/* data-co-nut-phu: có nút phụ (Gợi ý / Chọn lại) thì ở khổ điện thoại nhãn
             "Tiến độ tự lưu" nhường chỗ — xem `.bottomBarInner[data-co-nut-phu]`. */}
         <div className={styles.bottomBarInner} data-co-nut-phu={secondaryLabel ? '1' : undefined}>

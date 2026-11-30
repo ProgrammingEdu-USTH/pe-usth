@@ -562,19 +562,14 @@ export default function StudioLesson({
           setHintOpen((o) => !o);
         }}
         {...over}
+        /* HỘP XIN ĐỒNG Ý kiểu thanh cookie, đứng ngay trên thanh nút (30/11/2026, chủ dự án yêu cầu): luôn thấy
+           mà không chiếm chỗ trong trang sách, và KHÔNG chặn bài (chặn bài để lấy sự đồng ý là cưỡng chế).
+           `consent?.shouldAsk` chứ không `!consent?.granted`: người đã TỪ CHỐI cũng là `granted: false` nhưng KHÔNG
+           được hỏi lại — xem `canHoiLai()` ở backend. `consent === null` (chưa đọc xong) cũng không hiện. */
+        notice={consent?.shouldAsk ? <ConsentBanner onDecide={decideConsent} /> : null}
       >
-        {/* HỘP XIN ĐỒNG Ý, đặt TRƯỚC nội dung bài có chủ đích: nó phải được
-            thấy, và một hộp dưới đáy một bài dài là một hộp không ai đọc. Nhưng
-            nó KHÔNG chặn bài — người học cuộn qua và học bình thường nếu chưa
-            muốn trả lời (chặn bài để lấy sự đồng ý là cưỡng chế).
-
-            `consent?.shouldAsk` chứ không `!consent?.granted`: người đã TỪ CHỐI
-            cũng là `granted: false` nhưng KHÔNG được hỏi lại — xem `canHoiLai()`
-            ở backend. Và `consent === null` (chưa đọc xong) cũng không hiện, nên
-            hộp không loé lên một nhịp ở mỗi lần mở bài. */}
-        {consent?.shouldAsk ? <ConsentBanner onDecide={decideConsent} /> : null}
         {/* Ô ÔN GIÃN CÁCH, chỉ ở MÀN ĐẦU của bài: hỏi giữa chừng là cắt ngang
-            mạch đang đọc. Đứng NGOÀI luồng màn (như ConsentBanner) nên nó không
+            mạch đang đọc. Đứng NGOÀI luồng màn nên nó không
             vào tiến độ, không vào XP, không vào điểm bài — câu này thuộc một bài
             khác, cộng nó vào bài đang mở là làm điểm nói về thứ không có ở đây. */}
         {d.step === 1 && cauOn ? (

@@ -484,7 +484,8 @@ button.segment::after {
 }
 
 .bottomBar {
-  height: var(--st-action-h);
+  /* min-height chứ không height: hộp xin đồng ý (prop `notice`) đứng trong thanh, ngay trên hàng nút. */
+  min-height: var(--st-action-h);
   position: sticky;
   bottom: 0;
   z-index: 50;
@@ -498,7 +499,7 @@ button.segment::after {
 /* Ba cột: trạng thái lưu | nút chính 480px đúng giữa (x=480–960 ở frame 1440) | nút phụ. */
 .bottomBarInner {
   max-width: 1440px;
-  height: 100%;
+  height: var(--st-action-h);
   margin: 0 auto;
   padding: 0 56px;
   display: grid;
@@ -724,6 +725,7 @@ button.segment:focus-visible,
     min-height: var(--st-action-h);
   }
   .bottomBarInner {
+    height: auto;
     min-height: var(--st-action-h);
     padding: 10px 16px;
     gap: 8px;

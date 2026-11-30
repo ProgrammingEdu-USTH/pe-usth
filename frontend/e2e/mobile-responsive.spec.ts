@@ -246,8 +246,8 @@ test('vũ trụ: HTML thô đủ bài, đi hệ → chặng → bài, Back và E
   await expect(muc.getByRole('link', { name: 'Mở bài PD14' })).toHaveAttribute('href', /^\/lesson\/python_advanced\?lesson=\d+$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/vu-tru\/python\/3$/);
-  // Đợi cú bay hết (còn đúng một lớp máy quay): Esc GIỮA lúc bay chỉ đưa tới đích, không lùi tầng.
-  await expect(page.locator('[class*="__may"]')).toHaveCount(1);
+  // Đợi cú bay hết: Esc GIỮA lúc bay chỉ đưa tới đích, không lùi tầng.
+  await expect(page.locator('main[data-bay]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/vu-tru\/python$/);
   await expect(muc.getByRole('heading', { level: 2 })).toHaveText('Python');

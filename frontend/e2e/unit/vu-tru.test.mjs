@@ -175,3 +175,51 @@ test('ngân sách chuyển động: 2 hoạt ảnh vô hạn, cú bay chỉ đ�
   assert.match(rm, /\.lap b \{ animation: none;/);
   assert.match(CSS, /\.vt\[data-tinh\] \.lap b \{ animation-play-state: paused; \}/);
 });
+
+/* ── bầu trời 3D ── */
+const BA = doc('src/lib/dai-thien-van/canh-3d.ts');
+
+test('bầu trời 3D chỉ được tải khi máy vẽ nổi: không import tĩnh, màn hẹp và máy không có WebGL 2 bị chặn trước đó', () => {
+  const tinh = [...TSX.matchAll(/^import (?!type )[^;]*canh-3d';/gm)];
+  assert.equal(tinh.length, 0, 'import tĩnh kéo three.js vào cả điện thoại');
+  const tai = TSX.indexOf("import('@/lib/dai-thien-van/canh-3d')");
+  assert.ok(tai > 0);
+  for (const chan of ['if (hep.matches) {', 'if (!veDuoc3d()) {']) {
+    const i = TSX.indexOf(chan);
+    assert.ok(i > 0 && i < tai, `thiếu phép chặn trước khi tải: ${chan}`);
+  }
+  assert.match(TSX, /getContext\('webgl2', \{ failIfMajorPerformanceCaveat: true \}\)/);
+  const loc = new RegExp(TSX.match(/return !\/(swiftshader[^/]+)\/i\.test\(ten\);/)[1], 'i');
+  for (const ten of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)']) assert.match(ten, loc);
+  for (const ten of ['ANGLE (Intel, Intel(R) UHD Graphics 630 Direct3D11)', 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11)', 'Apple M2', '']) assert.doesNotMatch(ten || 'khong ro', loc);
+  assert.match(json('package.json').dependencies.three, /^\d+\.\d+\.\d+$/, 'three ghim đúng một bản');
+});
+
+test('màn hẹp của mã và của CSS là một: ngưỡng lệch thì có bề rộng vừa không có bản đồ vừa không có danh sách', () => {
+  const hep = TSX.match(/const MAN_HEP = '([^']+)';/)[1];
+  assert.ok(CSS.includes(`@media ${hep}`), hep);
+  const phuKin = moiRule(CSS).filter((r) => r.sels.some((s) => s.startsWith(".vt:not([data-ba='khong'])")));
+  assert.equal(phuKin.length, 2);
+  for (const r of phuKin) assert.match(r.media ?? '', /min-width: 1100px\) and \(min-height: 560px/, 'phủ kín chỉ ở màn rộng');
+});
+
+test('bầu trời 3D đứng yên khi được bảo, ngừng khi tab ẩn, và trả card đồ hoạ khi rời trang', () => {
+  assert.match(BA, /if \(!song \|\| document\.hidden\) return;/);
+  assert.match(BA, /if \(!dungYen \|\| bay\) raf = requestAnimationFrame\(lap\);/, 'tạm dừng thì chỉ vẽ khi có thay đổi');
+  assert.match(BA, /bay = \{ tu, t0: performance\.now\(\), ms: dungYen \? 0 : ms \};/, 'giảm chuyển động: tới đích ngay');
+  assert.match(TSX, /window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
+  const huy = BA.slice(BA.indexOf('    huy() {\n      song = false;'));
+  const sau = huy.indexOf('void daDich.finally(');
+  assert.ok(sau > 0 && huy.indexOf('ve.forceContextLoss()') > sau, 'trả card SAU khi shader dịch xong');
+  assert.match(TSX, /onHong: \(\) => \{[\s\S]{0,120}setBa\('khong'\)/, 'mất ngữ cảnh WebGL thì về bản đồ phẳng');
+});
+
+test('vật trong cảnh 3D vẫn đi bằng liên kết ngoài thứ tự Tab, và chữ chỉ hiện khi máy quay tới nơi', () => {
+  const nhan = TSX.slice(TSX.indexOf('const nhan3d'), TSX.indexOf('const cacNhan'));
+  assert.equal(nhan.split('<Link').length - 1, 1);
+  assert.match(nhan, /tabIndex=\{-1\}/);
+  assert.match(CSS, /\.vt\[data-bay\] \.lopNhan \{ opacity: 0; transition: none; \}/);
+  const r = moiRule(CSS).filter((x) => x.media === null);
+  assert.ok(r.some((x) => x.sels.includes('.nhan3') && /min-height: 44px/.test(x.than)));
+  assert.ok(r.some((x) => x.sels.includes('.nhanMa::after') && /width: 48px; height: 48px/.test(x.than)));
+});

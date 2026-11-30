@@ -7000,6 +7000,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 857; thêm 1 ca `dai-thien-van` (cờ trang chủ) → 858.
 Mốc trước là 824; gộp `tester/main` de9a4877 (Quán Mây bước viết mã): +4 ca `quan-may` cộng vào 853 của nhánh → 857.
 Mốc trước là 844; thêm `dai-thien-van` 9 (PHÒNG QUAN TRẮC của theme Đài thiên văn) → 853.
 Mốc trước là 842; gộp thêm 3 commit của `tester/main` ngày 30/11/2026 (sửa lint SQL, 20 bài ML, đóng lỗ bảo mật): +2 ca → 844.

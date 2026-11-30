@@ -468,12 +468,20 @@ function dongBoMay(h){
 mayAnims.forEach((a) => { a.currentTime = ((TOD * 90) % MAY_CHU_KY) / MAY_TOC * 1000; if (RM) a.pause(); });
 
 /* ---------- layout ---------- */
-const L = {s:1, ox:0, oy:0, W:0, H:0, mobile:false, sideLeft:0};
+const L = {s:1, ox:0, oy:0, W:0, H:0, mobile:false, ngang:false, sideLeft:0};
 let C = {tx:0, ty:0, k:1};
 function layout(){
   const W = app.clientWidth, H = app.clientHeight; L.W=W; L.H=H; L.mobile = W <= 820;
-  if (!L.mobile){
-    const side = Math.min(380, Math.max(320, W*0.23)); document.documentElement.style.setProperty('--side', side+'px');
+  /* ĐIỆN THOẠI XOAY NGANG (thấp ≤ 500px, rộng hơn cao). Bố cục điện thoại là tấm
+     đáy cao 52% + phòng ở 60% trên: đo ở 667×375 thì tấm đáy cao 223px và phòng
+     gần như bị nó đè hết. Xoay ngang thì BỀ NGANG mới là thứ thừa, nên dùng bố
+     cục máy tính — phòng bên trái, cột điều khiển bên phải — với cột hẹp hơn
+     (260–320px). `L.mobile` GIỮ nghĩa "≤ 820px" (bảng lộ trình dọc và các khối
+     @media 820px của scene.css cùng ngưỡng); cột phải của khổ này nằm ở khối
+     `@media (orientation:landscape) and (max-height:500px)` cuối scene.css. */
+  L.ngang = W > H && H <= 500;
+  if (!L.mobile || L.ngang){
+    const side = !L.ngang ? Math.min(380, Math.max(320, W*0.23)) : Math.round(Math.min(320, Math.max(260, W*0.4))); document.documentElement.style.setProperty('--side', side+'px');
     L.sideLeft = W - side - 16;
     let s = H/IH; if (IW*s < W*0.86) s = W*0.86/IW;
     const cL = 495, cR = 2348, avail0 = 6, avail1 = L.sideLeft - 6;
@@ -528,7 +536,7 @@ const rankTag = document.createElement('div'); rankTag.className='tag'; rankTag.
 function placeUI(){
   GROUPS.forEach(G=>{ const [x,y]=w2s((G.box[0]+G.box[2])/2, G.box[1]); Object.assign(G.tag.style,{left:x+'px',top:y+'px'}); });
   const [px,py] = w2s(1765,1290); Object.assign(rankTag.style,{left:px+'px',top:py+'px'});
-  const demo = $('#demo'); demo.style.right = (L.mobile ? 16 : (L.W - L.sideLeft + 4))+'px'; demo.style.top = '64px';
+  const demo = $('#demo'); demo.style.right = (L.mobile && !L.ngang ? 16 : (L.W - L.sideLeft + 4))+'px'; demo.style.top = (L.ngang ? 12 : 64)+'px';
   const pop = $('#calPop'); const [cx,cy] = w2s(966,560); pop.style.left = Math.min(cx+22, (peeking?L.W-16:L.sideLeft)-(peeking?312:262))+'px'; pop.style.top = Math.max(12,cy)+'px';
   if (notePop.classList.contains('on') && popNote) placeNotePop(popNote);
 }
@@ -1455,6 +1463,14 @@ layout();
  * Bản gốc ĐỌC `location.hash` lúc mở trang nhưng không bao giờ GHI, nên mở một
  * màn không đổi URL và nút Back của trình duyệt rời luôn khỏi trang. Đây là
  * thứ người đi test kêu đầu tiên. Nay mỗi lần mở/đóng màn là một mục history,
+/* Điện thoại cắt hai bên cảnh: đo 30/11/2026 ở 390×844 thì 77/100 hoạt ảnh đang chạy nằm NGOÀI màn (đèn dây, quầng
+   sáng, sao) — 42/99 ở 667×375 — mà luồng chính vẫn tính lại style cho chúng mỗi khung. Tạm dừng cái ngoài màn; camera
+   lia tới thì observer tự cho chạy lại. Port từ main (cde5b81): cùng bệnh, cùng cách chữa. */
+if (window.IntersectionObserver){
+  const ngoaiMan = new IntersectionObserver(ds => ds.forEach(d => d.target.classList.toggle('khuat', !d.isIntersecting)));
+  host.querySelectorAll('.bulb i, .glowi, .star').forEach(el => ngoaiMan.observe(el));
+  offs.push(() => ngoaiMan.disconnect());
+}
  * và `hashchange` lái cảnh theo URL.
  * `pushState` KHÔNG bắn `hashchange`, nên không có vòng lặp: chỉ Back/Forward
  * của trình duyệt mới gọi `laiTheoHash`. */

@@ -788,6 +788,7 @@ export function OnboardingSurveyView() {
                 <LofiButton
                   variant="primary"
                   size="sm"
+                  className={styles.nextBtn}
                   onClick={handleNextOrSubmit}
                   disabled={!currentSelectionDone || submitting}
                   rightIcon={<span aria-hidden="true">→</span>}

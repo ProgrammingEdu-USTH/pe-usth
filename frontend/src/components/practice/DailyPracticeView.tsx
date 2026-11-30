@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import { useCodeRunner } from '@/components/python-studio/useCodeRunner';
 import {
@@ -45,6 +45,63 @@ export function DailyPracticeView({
   const [hintsOpen, setHintsOpen] = useState<Record<string, boolean>>({});
   const [solutionOpen, setSolutionOpen] = useState<Record<string, boolean>>({});
   const [reloadNonce, setReloadNonce] = useState(0);
+  const termRef = useRef<HTMLDivElement>(null);
+  const stepperRef = useRef<HTMLDivElement>(null);
+  const wasRunningRef = useRef(false);
+
+  // Trên điện thoại/máy tính bảng đứng, khung ôn tập là MỘT vùng cuộn (xem `.stage` trong
+  // daily-practice.module.css). Đổi câu mà không cuộn về đầu thì câu mới mở ra ở giữa
+  // chừng — người học thấy phương án của câu mới trước khi thấy đề. Ở máy tính khung
+  // không cuộn (cao vừa màn) nên lệnh này không làm gì.
+  useEffect(() => {
+    const el = shellRef?.current;
+    if (el && el.scrollHeight > el.clientHeight) el.scrollTo({ top: 0 });
+  }, [itemIdx, finished, shellRef]);
+
+  // Màn hẹp: thanh chọn câu là MỘT hàng cuộn ngang (daily-practice.module.css), nên câu
+  // đang làm có thể nằm ngoài mép — đo ở 844×390, nút "Tổng kết" bị cắt nửa và không có
+  // gì báo là còn. Đưa nút đang chọn vào tầm nhìn theo CHIỀU NGANG; tự tính scrollLeft
+  // thay vì scrollIntoView, vì scrollIntoView cuộn luôn cả khung theo chiều dọc.
+  useEffect(() => {
+    const bar = stepperRef.current;
+    const active = bar?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!bar || !active || bar.scrollWidth <= bar.clientWidth) return;
+    const left = active.offsetLeft - bar.offsetLeft;
+    const right = left + active.offsetWidth;
+    if (left < bar.scrollLeft) bar.scrollLeft = Math.max(0, left - 12);
+    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth + 12;
+  }, [itemIdx, finished]);
+
+  // Hàng cuộn ngang không tự báo là còn nút ở ngoài mép (thanh cuộn mỏng, trên cảm ứng còn
+  // ẩn hẳn khi không vuốt). Ghi hai cờ `data-more-left/right` để CSS làm mờ đúng mép còn
+  // nội dung; cuộn tới tận mép thì mép đó hết mờ. Chạy lại khi số câu đổi (thanh chỉ có
+  // nút sau khi tải xong) và khi khung đổi cỡ (xoay máy).
+  useEffect(() => {
+    const bar = stepperRef.current;
+    if (!bar) return;
+    const capNhat = () => {
+      bar.dataset.moreLeft = String(bar.scrollLeft > 2);
+      bar.dataset.moreRight = String(bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2);
+    };
+    capNhat();
+    bar.addEventListener('scroll', capNhat, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(capNhat);
+    ro?.observe(bar);
+    return () => {
+      bar.removeEventListener('scroll', capNhat);
+      ro?.disconnect();
+    };
+  }, [cells.length, loading]);
+
+  // Bấm "Chạy"/"Nộp" xong thì ô TERMINAL có thể nằm dưới mép màn (điện thoại nằm ngang:
+  // khung chỉ cao ~300px, ô soạn mã đã chiếm 185px) — kết quả về mà người học không thấy.
+  // Cuộn tới khi `running` đi true → false; `nearest` để không giật khi ô đã thấy sẵn.
+  useEffect(() => {
+    if (wasRunningRef.current && !runner.running) {
+      termRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    wasRunningRef.current = runner.running;
+  }, [runner.running]);
 
   useEffect(() => {
     let cancelled = false;
@@ -187,13 +244,13 @@ export function DailyPracticeView({
     const stickyBg = STICKY_BG_CLASSES[idx % STICKY_BG_CLASSES.length];
 
     return (
-      <div className={ws.openBookCover}>
+      <div className={`${ws.openBookCover} ${dp.cover}`}>
         <div
           key={`daily-quiz-${cell.id}`}
-          className={`${ws.openBookSpread} ${ws.flipNextAnim}`}
+          className={`${ws.openBookSpread} ${ws.flipNextAnim} ${dp.spread}`}
         >
           {/* Trang trái: Đề bài trắc nghiệm và phương án */}
-          <section className={`${ws.bookPage} ${ws.bookPageLeft}`}>
+          <section className={`${ws.bookPage} ${ws.bookPageLeft} ${dp.page}`}>
             <div className={ws.pageHeaderLine}>
               <span>SỔ TAY GIẤY NHỚ · ÔN TẬP HẰNG NGÀY</span>
               <span>
@@ -201,7 +258,7 @@ export function DailyPracticeView({
               </span>
             </div>
 
-            <div className={ws.pageBodyFlow}>
+            <div className={`${ws.pageBodyFlow} ${dp.pageBody}`}>
               <div className={`${ws.stickyQuestionNote} ${stickyBg}`}>
                 <div className={ws.washiTape} />
                 <div className={ws.stickyNoteMeta}>
@@ -228,7 +285,7 @@ export function DailyPracticeView({
                         key={oIdx}
                         type="button"
                         disabled={resolved || isLockedWrong}
-                        className={`${ws.stickyOptBtn} ${optStateClass} ${
+                        className={`${ws.stickyOptBtn} ${dp.optBtn} ${optStateClass} ${
                           isLockedWrong ? dp.optBtnLocked : ''
                         }`}
                         onClick={() => handleSelectQuiz(cell, oIdx)}
@@ -268,7 +325,7 @@ export function DailyPracticeView({
           </section>
 
           {/* Trang phải: Ghi chú lời giải */}
-          <section className={`${ws.bookPage} ${ws.bookPageRight}`}>
+          <section className={`${ws.bookPage} ${ws.bookPageRight} ${dp.page}`}>
             <div className={ws.pageHeaderLine}>
               <span>GHI CHÚ LỜI GIẢI &amp; PHÂN TÍCH</span>
               <span>
@@ -276,7 +333,7 @@ export function DailyPracticeView({
               </span>
             </div>
 
-            <div className={ws.pageBodyFlow}>
+            <div className={`${ws.pageBodyFlow} ${dp.pageBody}`}>
               <div
                 className={`${ws.stickyExplainNote} ${
                   resolved ? ws.stickyExplainNoteSolved : ''
@@ -319,7 +376,7 @@ export function DailyPracticeView({
                 {idx < cells.length - 1 ? (
                   <button
                     type="button"
-                    className={ws.freshDeckBtn}
+                    className={`${ws.freshDeckBtn} ${dp.deckBtn}`}
                     onClick={() => setItemIdx((i) => i + 1)}
                   >
                     Tiếp tục sang câu tiếp theo ➔
@@ -327,7 +384,7 @@ export function DailyPracticeView({
                 ) : (
                   <button
                     type="button"
-                    className={`${ws.freshDeckBtn} ${dp.primaryStepBtn}`}
+                    className={`${ws.freshDeckBtn} ${dp.deckBtn} ${dp.primaryStepBtn}`}
                     onClick={() => setFinished(true)}
                   >
                     Xem tổng kết lượt ôn 🏆
@@ -351,13 +408,13 @@ export function DailyPracticeView({
     const solutionVisible = Boolean(solutionOpen[cell.id]);
 
     return (
-      <div className={ws.openBookCover}>
+      <div className={`${ws.openBookCover} ${dp.cover}`}>
         <div
           key={`daily-code-${cell.id}`}
-          className={`${ws.openBookSpread} ${ws.flipNextAnim}`}
+          className={`${ws.openBookSpread} ${ws.flipNextAnim} ${dp.spread}`}
         >
           {/* Trang trái: Đề bài code, ví dụ, gợi ý & đáp án tham khảo sau lần nộp */}
-          <section className={`${ws.bookPage} ${ws.bookPageLeft}`}>
+          <section className={`${ws.bookPage} ${ws.bookPageLeft} ${dp.page}`}>
             <div className={ws.pageHeaderLine}>
               <span>SỔ TAY THỰC HÀNH · BÀI CODE HẰNG NGÀY</span>
               <span>
@@ -365,7 +422,7 @@ export function DailyPracticeView({
               </span>
             </div>
 
-            <div className={ws.pageBodyFlow}>
+            <div className={`${ws.pageBodyFlow} ${dp.pageBody}`}>
               <div className={dp.codePromptCard}>
                 <div className={dp.codeEyebrow}>{cell.item.lesson_title}</div>
                 <h2 className={dp.codeTitle}>{cell.item.title}</h2>
@@ -446,13 +503,13 @@ export function DailyPracticeView({
           </section>
 
           {/* Trang phải: Trình soạn thảo mã & kết quả Pyodide (giới hạn 5 giây) */}
-          <section className={`${ws.bookPage} ${ws.bookPageRight}`}>
+          <section className={`${ws.bookPage} ${ws.bookPageRight} ${dp.page}`}>
             <div className={ws.pageHeaderLine}>
               <span>BÀN GÕ MÃ VÀ KẾT QUẢ CHẠY (PYODIDE)</span>
               <span>{cell.passed ? '✓ ĐÃ ĐẠT (+25 XP)' : 'CHƯA ĐẠT'}</span>
             </div>
 
-            <div className={ws.pageBodyFlow}>
+            <div className={`${ws.pageBodyFlow} ${dp.pageBody}`}>
               <div className={dp.ideColWrap}>
                 <div className={dp.ideFrame}>
                   <div className={dp.ideToolbar}>
@@ -510,11 +567,19 @@ export function DailyPracticeView({
                       }
                     }}
                     spellCheck={false}
+                    // Bàn phím điện thoại mặc định viết hoa chữ đầu và tự sửa từ: `def` thành
+                    // `Def`, `elif` thành `elf` — mã hỏng mà người học không gõ sai chữ nào.
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    autoComplete="off"
+                    // Không ngắt dòng: mã Python ngắt giữa tên biến (`li` / `st[int]`, đo ở
+                    // 667×375) trông như hai dòng, mà thụt lề lại là cú pháp. Dòng dài thì cuộn ngang.
+                    wrap="off"
                     aria-label="Soạn thảo mã Python"
                     className={`${ws.ideTextarea} ${dp.codeEditorArea}`}
                   />
 
-                  <div className={dp.termWrap}>
+                  <div ref={termRef} className={dp.termWrap}>
                     <div className={dp.termHeader}>TERMINAL · OUTPUT (GIỚI HẠN 5 GIÂY)</div>
                     <div className={`${ws.terminalBox} ${dp.termScrollBox}`}>
                       <pre className={ws.terminalPre}>{cell.output}</pre>
@@ -553,7 +618,7 @@ export function DailyPracticeView({
                   {idx < cells.length - 1 ? (
                     <button
                       type="button"
-                      className={ws.freshDeckBtn}
+                      className={`${ws.freshDeckBtn} ${dp.deckBtn}`}
                       onClick={() => setItemIdx((i) => i + 1)}
                     >
                       Tiếp tục sang câu tiếp theo ➔
@@ -561,7 +626,7 @@ export function DailyPracticeView({
                   ) : (
                     <button
                       type="button"
-                      className={`${ws.freshDeckBtn} ${dp.primaryStepBtn}`}
+                      className={`${ws.freshDeckBtn} ${dp.deckBtn} ${dp.primaryStepBtn}`}
                       onClick={() => setFinished(true)}
                     >
                       Xem tổng kết lượt ôn 🏆
@@ -582,10 +647,10 @@ export function DailyPracticeView({
   };
 
   return (
-    <div ref={shellRef} className={ws.bookStageWrap}>
+    <div ref={shellRef} className={`${ws.bookStageWrap} ${dp.stage}`}>
       {/* Thanh Stepper tiến trình từng câu (Trắc nghiệm & Viết mã xen kẽ) */}
       <div className={dp.stepperOuter}>
-        <div className={dp.stepperBar}>
+        <div ref={stepperRef} className={dp.stepperBar}>
           {cells.map((cell, idx) => {
             const isCurrent = !finished && itemIdx === idx;
             let badgeText = `[${idx + 1}]`;
@@ -619,6 +684,7 @@ export function DailyPracticeView({
                 key={cell.id}
                 type="button"
                 className={`${dp.stepBtn} ${isCurrent ? dp.stepBtnActive : ''}`}
+                aria-current={isCurrent ? 'step' : undefined}
                 onClick={() => {
                   setFinished(false);
                   setItemIdx(idx);
@@ -636,6 +702,7 @@ export function DailyPracticeView({
           <button
             type="button"
             className={`${dp.stepBtn} ${finished ? dp.stepBtnActive : ''}`}
+            aria-current={finished ? 'step' : undefined}
             onClick={() => setFinished(true)}
           >
             <span aria-hidden="true">🏆</span>
@@ -652,20 +719,20 @@ export function DailyPracticeView({
         <div className={dp.centerStateBox}>
           <h2 className={dp.errorHeading}>Thông báo ôn tập hằng ngày</h2>
           <p className={dp.errorBody}>{error}</p>
-          <button type="button" className={ws.freshDeckBtn} onClick={handleRestartSession}>
+          <button type="button" className={`${ws.freshDeckBtn} ${dp.deckBtn}`} onClick={handleRestartSession}>
             ↻ Thử nạp lại
           </button>
         </div>
       ) : finished ? (
-        <div className={ws.openBookCover}>
-          <div className={`${ws.openBookSpread} ${ws.flipNextAnim}`}>
-            <section className={`${ws.bookPage} ${ws.bookPageLeft}`}>
+        <div className={`${ws.openBookCover} ${dp.cover}`}>
+          <div className={`${ws.openBookSpread} ${ws.flipNextAnim} ${dp.spread}`}>
+            <section className={`${ws.bookPage} ${ws.bookPageLeft} ${dp.page}`}>
               <div className={ws.pageHeaderLine}>
                 <span>{session?.title?.toUpperCase() ?? 'ÔN TẬP HẰNG NGÀY'} · TỔNG KẾT</span>
                 <span>{sourceKind === 'mock' ? 'DỮ LIỆU MẪU' : 'DỮ LIỆU TỪ MÁY CHỦ'}</span>
               </div>
 
-              <div className={ws.pageBodyFlow}>
+              <div className={`${ws.pageBodyFlow} ${dp.pageBody}`}>
                 <p className={ws.pageSectionLabel}>HOÀN THÀNH LƯỢT ÔN</p>
                 <h2 className={ws.pageMainTitle}>Tổng kết phiên học</h2>
                 <p className={ws.pageLeadParagraph}>
@@ -710,7 +777,7 @@ export function DailyPracticeView({
               </div>
             </section>
 
-            <section className={`${ws.bookPage} ${ws.bookPageRight}`}>
+            <section className={`${ws.bookPage} ${ws.bookPageRight} ${dp.page}`}>
               <div className={ws.pageHeaderLine}>
                 <span>DANH SÁCH BÀI LÀM</span>
                 <span>
@@ -718,7 +785,7 @@ export function DailyPracticeView({
                 </span>
               </div>
 
-              <div className={ws.pageBodyFlow}>
+              <div className={`${ws.pageBodyFlow} ${dp.pageBody}`}>
                 <div className={dp.summaryList}>
                   {cells.map((cell, idx) => {
                     let isPass = false;
@@ -764,14 +831,14 @@ export function DailyPracticeView({
                 <div className={dp.summaryActions}>
                   <button
                     type="button"
-                    className={`${ws.freshDeckBtn} ${dp.fullWidthBtn}`}
+                    className={`${ws.freshDeckBtn} ${dp.deckBtn} ${dp.fullWidthBtn}`}
                     onClick={handleRestartSession}
                   >
                     ↻ Làm lại lượt ôn từ đầu
                   </button>
                   <button
                     type="button"
-                    className={`${ws.freshDeckBtn} ${dp.fullWidthBtn} ${dp.secondaryBtn}`}
+                    className={`${ws.freshDeckBtn} ${dp.deckBtn} ${dp.fullWidthBtn} ${dp.secondaryBtn}`}
                     onClick={() => {
                       setFinished(false);
                       setItemIdx(0);
@@ -781,7 +848,7 @@ export function DailyPracticeView({
                   </button>
                   <button
                     type="button"
-                    className={`${ws.freshDeckBtn} ${dp.fullWidthBtn} ${dp.backRoomBtn}`}
+                    className={`${ws.freshDeckBtn} ${dp.deckBtn} ${dp.fullWidthBtn} ${dp.backRoomBtn}`}
                     onClick={onBackToLesson}
                   >
                     🛋️ Về Bàn học
@@ -803,10 +870,10 @@ export function DailyPracticeView({
       ) : null}
 
       {!finished && cells.length > 0 && (
-        <div className={ws.bookBottomNav}>
+        <div className={`${ws.bookBottomNav} ${dp.bottomNav}`}>
           <button
             type="button"
-            className={ws.bookNavPrevBtn}
+            className={`${ws.bookNavPrevBtn} ${dp.navBtn}`}
             disabled={itemIdx === 0}
             onClick={() => setItemIdx((i) => Math.max(0, i - 1))}
           >
@@ -820,7 +887,7 @@ export function DailyPracticeView({
                 type="button"
                 aria-label={`Câu ${idx + 1}`}
                 onClick={() => setItemIdx(idx)}
-                className={`${ws.bookNavDot} ${itemIdx === idx ? ws.bookNavDotActive : ''}`}
+                className={`${ws.bookNavDot} ${dp.navDot} ${itemIdx === idx ? ws.bookNavDotActive : ''}`}
               />
             ))}
             <span>
@@ -830,7 +897,7 @@ export function DailyPracticeView({
 
           <button
             type="button"
-            className={ws.bookNavNextBtn}
+            className={`${ws.bookNavNextBtn} ${dp.navBtn}`}
             onClick={() => {
               if (itemIdx < cells.length - 1) {
                 setItemIdx((i) => i + 1);

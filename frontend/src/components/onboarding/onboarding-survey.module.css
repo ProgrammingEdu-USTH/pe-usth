@@ -1,6 +1,9 @@
 .onboardingPageWrap {
   position: relative;
   min-height: 100vh;
+  /* dvh: trên điện thoại 100vh tính cả phần thanh địa chỉ đang che, nên khung cao hơn màn
+     thật và nút cuối bị đẩy xuống dưới mép. Trình duyệt cũ bỏ qua dòng này, dùng 100vh. */
+  min-height: 100dvh;
   width: 100%;
   display: flex;
   align-items: center;
@@ -46,9 +49,11 @@
   gap: 6px;
 }
 
-.skipBtn:hover {
-  background: #ffffff;
-  color: #1e293b;
+@media (hover: hover) {
+  .skipBtn:hover {
+    background: #ffffff;
+    color: #1e293b;
+  }
 }
 
 .surveyCard {
@@ -82,7 +87,7 @@
   background: #fdf5ea;
   border: 1px solid #f9d8a6;
   color: #b45309;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -99,7 +104,7 @@
 }
 
 .topicLabel {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #8b5cf6;
@@ -158,9 +163,11 @@
   box-sizing: border-box;
 }
 
-.optionBtn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+@media (hover: hover) {
+  .optionBtn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
 }
 
 .optionBtnSelected {
@@ -231,7 +238,7 @@
 }
 
 .recLabel {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #92400e;
@@ -276,9 +283,11 @@
   font-family: inherit;
 }
 
-.prevBtn:hover:not(:disabled) {
-  background: #ffe4e6;
-  border-color: #cf2338;
+@media (hover: hover) {
+  .prevBtn:hover:not(:disabled) {
+    background: #ffe4e6;
+    border-color: #cf2338;
+  }
 }
 
 .prevBtn:disabled {
@@ -307,10 +316,12 @@
   box-shadow: 0 2px 8px rgba(207, 35, 56, 0.08);
 }
 
-.retakeBtn:hover {
-  background: #ffe4e6;
-  border-color: #cf2338;
-  box-shadow: 0 4px 12px rgba(207, 35, 56, 0.15);
+@media (hover: hover) {
+  .retakeBtn:hover {
+    background: #ffe4e6;
+    border-color: #cf2338;
+    box-shadow: 0 4px 12px rgba(207, 35, 56, 0.15);
+  }
 }
 
 .rightActions {
@@ -332,9 +343,11 @@
   font-family: inherit;
 }
 
-.skipQuestionBtn:hover:not(:disabled) {
-  background: #e2e8f0;
-  color: #0f172a;
+@media (hover: hover) {
+  .skipQuestionBtn:hover:not(:disabled) {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
 }
 
 .errorAlert {
@@ -413,9 +426,11 @@
   font-family: inherit;
 }
 
-.pillBtn:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
+@media (hover: hover) {
+  .pillBtn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
 }
 
 .pillBtnActive {
@@ -461,7 +476,7 @@
 }
 
 .scoreChipStatus {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -496,9 +511,11 @@
   font-family: inherit;
 }
 
-.reviewToggleBtn:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+@media (hover: hover) {
+  .reviewToggleBtn:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
 }
 
 .reviewList {
@@ -527,7 +544,7 @@
 }
 
 .reviewItemMeta {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
@@ -539,7 +556,7 @@
 .reviewBadgeSkipped {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -640,3 +657,26 @@
   border: 0;
 }
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ĐÍCH CHẠM 44px TRÊN MÀN CẢM ỨNG (luật của repo). Đo ở 360×740 và 667×375: 21–23 nút
+   cao 32px — chip hồ sơ, "Bỏ qua khảo sát", "← Về Bàn học", nút ở hàng lỗi/kết quả.
+   Bản máy tính giữ kích thước cũ. `> button` nhắm LofiButton nằm trong Link (lớp của
+   nó ở components/ui, không sửa được từ đây).
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (pointer: coarse) {
+  .skipBtn,
+  .pillBtn,
+  .optionBtn,
+  .prevBtn,
+  .retakeBtn,
+  .skipQuestionBtn,
+  .reviewToggleBtn,
+  .backHomeLink > button,
+  .gateActions > button,
+  /* "Tiếp theo / Nộp bài" là nút đi tiếp DUY NHẤT của mỗi câu, mà size="sm" của
+     LofiButton cho nó 32px (đo 30/11/2026 ở 390×844, 360×740, 667×375). */
+  .nextBtn.nextBtn {
+    min-height: 44px;
+  }
+}

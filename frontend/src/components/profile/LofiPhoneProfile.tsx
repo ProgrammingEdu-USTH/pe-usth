@@ -233,6 +233,8 @@ export function LofiPhoneProfile({
 
   return (
     <LofiPhoneMockup
+      className={styles.phoneMock}
+      screenClassName={styles.phoneScreenFlat}
       header={
         <div className={styles.profileWrapper}>
           <div className={styles.statusBar}>
@@ -244,6 +246,7 @@ export function LofiPhoneProfile({
           </div>
 
           <LofiTabs
+            className={styles.tabs}
             activeTab={activeTab}
             onChange={(tab) => {
               setActiveTab(tab as 'me' | 'rank');
@@ -265,15 +268,7 @@ export function LofiPhoneProfile({
             <button
               type="button"
               onClick={() => setBannerMessage(null)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'inherit',
-                opacity: 0.7,
-                cursor: 'pointer',
-                fontSize: '12px',
-                padding: '2px 4px',
-              }}
+              className={styles.bannerCloseBtn}
               aria-label="Đóng thông báo"
             >
               ✕
@@ -311,6 +306,7 @@ export function LofiPhoneProfile({
                   <div className={styles.renameInputRow}>
                     <input
                       type="text"
+                      autoComplete="nickname"
                       className={styles.renameInput}
                       aria-label="Tên hiển thị"
                       placeholder="Nhập tên hiển thị..."

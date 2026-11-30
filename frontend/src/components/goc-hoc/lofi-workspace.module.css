@@ -1818,3 +1818,237 @@
     transition: none !important;
   }
 }
+
+/* ── SÂN KHẤU TRÊN ĐIỆN THOẠI VÀ MÁY TÍNH BẢNG — NHÚNG (Góc học) VÀ RIÊNG (/lesson, /ide)
+   Đo 30/11/2026, giả lập thiết bị thật (isMobile, hasTouch, DPR 2–3):
+   · Góc học "Ôn tập": "Câu trước"/"Câu tiếp theo" nằm DƯỚI mép màn ở 844×390,
+     667×375 và cả 360×740 (y = 770 trên màn cao 740), hàng chọn câu thò lên trên
+     mép (y = −18). Không cuộn tới được: sân khấu `overflow:hidden`.
+   · /lesson ở điện thoại xoay ngang: thân trang (.pageBodyFlow) còn 11–33px cho
+     180–920px chữ — chỉ thấy tiêu đề chạy và số trang. Điện thoại dọc: ~300px
+     trống trên quyển sách, thân trang là một vùng cuộn con bị cắt giữa dòng.
+   · /ide ở 390px: laptop 360×250 nằm nửa dưới, nửa trên trống.
+   Nguyên nhân chung: kích thước tính theo `100vh − N` (CỬA SỔ) thay vì theo vùng
+   sân khấu thật sự có, và sân khấu CẮT phần thừa thay vì cho cuộn.
+   Hai sân khấu (.embeddedStage của Góc học, .stageContainer của trang riêng) dùng
+   CHUNG các luật dưới đây. */
+.embeddedStage,
+.stageContainer {
+  /* Kích thước theo VÙNG THẬT (cqh/cqw) thay cho 100vh: vùng này đã trừ thanh
+     trên, 100vh thì không (và còn lệch theo thanh địa chỉ của trình duyệt điện
+     thoại). */
+  container-type: size;
+  /* Thừa thì CUỘN, không CẮT. overscroll-behavior: cuộn tới đáy không kéo theo
+     cả trang. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* .stageContainer mang pointer-events:none (chỉ con nhận chạm): vuốt vào khoảng
+     trống quanh quyển sách thì không cuộn được. */
+  pointer-events: auto;
+}
+/* Căn giữa AN TOÀN: margin auto căn giữa khi vừa, và về 0 khi tràn — nên phần
+   tràn nằm DƯỚI (cuộn tới được) thay vì chia đôi ra hai mép như
+   align-items:center (nửa trên mất hẳn: đó là hàng chọn câu ở y = −18). */
+.embeddedStage > *,
+.stageContainer > * {
+  margin-block: auto;
+  max-width: 100%;
+}
+/* Mọi luật dưới đây viết `:where(.embeddedStage, .stageContainer) .x` — độ đặc
+   hiệu (0,1,0), BẰNG luật gốc của .x nên thắng nó nhờ đứng sau, nhưng THUA
+   `.cover.cover`/`.page.page` của daily-practice.module.css: màn Ôn tập có bố cục
+   điện thoại riêng và hai tệp nạp theo thứ tự không cố định. */
+:where(.embeddedStage, .stageContainer) .bookStageWrap {
+  width: min(1080px, 100%);
+}
+/* 72px = khe 12px + thanh điều hướng dưới (44px nút + đệm + viền). */
+:where(.embeddedStage, .stageContainer) .openBookCover {
+  height: min(565px, calc(100cqh - 72px));
+  min-height: 220px;
+}
+/* Màn laptop: 16:10 theo chiều cao THẬT của vùng (40px = đệm, viền, chấm
+   camera); trước đây theo 100vh − 128px nên đáy máy bị cắt 6px ở 844×390. */
+:where(.embeddedStage, .stageContainer) .laptopScreenShell {
+  width: min(1040px, 100%, calc((100cqh - 40px) * 1.6 + 24px));
+}
+/* Trang sách tự cuộn bên trong nhưng thanh cuộn bị ẩn hẳn — trên cảm ứng không
+   có gì báo phần dưới còn chữ. Hiện thanh mỏng. */
+:where(.embeddedStage, .stageContainer) .pageBodyFlow {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 85, 60, 0.45) transparent;
+}
+:where(.embeddedStage, .stageContainer) .pageBodyFlow::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+}
+:where(.embeddedStage, .stageContainer) .pageBodyFlow::-webkit-scrollbar-thumb {
+  background: rgba(110, 85, 60, 0.45);
+  border-radius: 999px;
+}
+
+/* BẢNG VÀ KHỐI MÃ BẸP Ở MỌI KHỔ, cả máy tính. .pageBodyFlow là flex CỘT cao cố
+   định; một con mang overflow-x:auto thì cỡ tối thiểu tự động của nó về 0, nên
+   flex-shrink BÓP nó: đo ở 1180×820, bảng bài 9 còn 2px (chỉ còn viền) cho
+   118–319px nội dung; khối mã ở 390px còn 38/62px. Không co: phần thừa thành
+   cuộn của .pageBodyFlow (vốn đã overflow-y:auto). Chỉ ba lớp này, không phải
+   mọi con — vài thẻ của màn Ôn tập cố ý giãn/co theo trang. */
+.pageBodyFlow > .bookTableWrap,
+.pageBodyFlow > .bookCodeBox,
+.pageBodyFlow > .bookMcqCodeBox {
+  flex-shrink: 0;
+}
+
+/* MỘT CỘT (khối 900px phía trên) ở màn DỌC, ĐIỆN THOẠI XOAY NGANG (thấp ≤ 500px —
+   cùng điều kiện `L.ngang` của engine.js) và MỌI màn CẢM ỨNG: bìa cao cố định thì
+   mỗi trang còn một mẩu — 120px ở 844×390, 11–33px ở /lesson xoay ngang — và mỗi
+   trang lại tự cuộn: cuộn trong cuộn. Máy tính bảng ngang (1024×768) vẫn hai cột
+   nhưng thân trang giấu tới 463px sau một thanh cuộn mảnh mà ngón tay khó thấy
+   (db_design bài 1). Cho bìa cao theo nội dung; cả sân khấu cuộn MỘT lần; thanh
+   "Trang trước/Trang sau" DÍNH ĐÁY sân khấu để lúc nào cũng tới được. Máy tính có
+   chuột giữ quyển sách cao cố định như thiết kế. */
+@media (max-width: 900px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px), (pointer: coarse) {
+  :where(.embeddedStage, .stageContainer) .openBookCover {
+    height: auto;
+    min-height: 0;
+  }
+  :where(.embeddedStage, .stageContainer) .bookPage {
+    overflow: visible;
+  }
+  :where(.embeddedStage, .stageContainer) .pageBodyFlow {
+    flex: none;
+    overflow: visible;
+  }
+  :where(.embeddedStage, .stageContainer) .bookBottomNav {
+    position: sticky;
+    bottom: 0;
+    z-index: 8;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Điện thoại xoay ngang: bề ngang là thứ thừa, nên GIỮ hai trang cạnh nhau thay
+   vì để khối 900px xếp chồng chúng (hai cột ⇒ quyển sách cao bằng NỬA so với một
+   cột). Thanh trên mỏng lại để sân khấu có thêm chỗ. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :where(.embeddedStage, .stageContainer) .openBookSpread {
+    grid-template-columns: 1fr 1fr;
+  }
+  :where(.embeddedStage, .stageContainer) .openBookSpread::after {
+    display: block;
+  }
+  :where(.embeddedStage, .stageContainer) .bookStageWrap {
+    gap: 8px;
+  }
+  :where(.embeddedStage, .stageContainer) .bookPage {
+    padding: 12px 16px 10px;
+  }
+  .topBar {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+  .stageContainer {
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Điện thoại dọc hẹp: tiêu đề chạy "LÝ THUYẾT · PHẦN 1" xuống BỐN dòng vì bị ô
+   chọn bài 245px ép; "1 / 5" và nhãn nút trang cũng gãy dòng. Cho tiêu đề chạy
+   xuống hàng NGUYÊN CỤM, nút và số trang không gãy, thanh dưới gọn lại. Xoay
+   ngang cũng vậy: mỗi trang chỉ còn nửa bề ngang (~400px). */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .pageHeaderLine {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .bookBottomNav {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .bookNavPrevBtn,
+  .bookNavNextBtn {
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  .bookNavDotsWrap {
+    white-space: nowrap;
+  }
+}
+
+/* Bàn thí nghiệm trên ĐIỆN THOẠI và MÁY TÍNH BẢNG DỌC: màn 16:10 trong khung
+   laptop còn 358×224 ở 390×844 và 443×262 ở 844×390 — chữ trên máy macOS còn ~6px;
+   ở 768×1024 laptop 736×485 nằm giữa, trống ~230px trên và dưới. Bỏ viền laptop,
+   cho iframe ăn trọn vùng; trang máy tính (public/goc-hoc/may-tinh) tự co theo
+   khung của nó. */
+@media (max-width: 900px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  :where(.embeddedStage, .stageContainer) .laptopScreenShell {
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  :where(.embeddedStage, .stageContainer) .laptopCameraNotch {
+    display: none;
+  }
+  :where(.embeddedStage, .stageContainer) .macFrame {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: 10px;
+  }
+}
+
+/* CẢM ỨNG: đích bấm 44px; ô chọn bài và ô gõ 16px (dưới 16px iOS phóng to cả
+   trang khi chạm). Đo trước khi sửa: chọn bài 23px cao, chữ 11px; nút trang 36px;
+   "Thử lại" 33px; phương án trắc nghiệm 36–40px; "Tiếp tục" 30px; "Góc học" 40px;
+   tab trên 32px; ô tự luyện 12,5px. */
+@media (pointer: coarse) {
+  .bookNavPrevBtn,
+  .bookNavNextBtn,
+  .stickyOptBtn,
+  .freshDeckBtn,
+  .bookPrimaryBtn,
+  .topBack {
+    min-height: 44px;
+  }
+  /* Phương án trắc nghiệm trong trang sách 37px; "▶ Chạy thử ở Bàn thí nghiệm"
+     188×30 (đo 30/11/2026). Chip SQL 26–30px. */
+  .paperOptBtn,
+  .bookSecondaryBtn,
+  .sqlChipBtn,
+  .sqlLineBtn {
+    min-height: 44px;
+  }
+  .sqlMiniMoveBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .topTab {
+    height: 44px;
+  }
+  .bookLessonSelect {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .bookPracticeTextarea {
+    font-size: 16px;
+  }
+  /* Chấm trang 9×9px (chấm đang mở 24×9) cách nhau 8px: không nới tới 44px được
+     mà không chồng lên nhau. "Trang trước/sau" và dòng "1 / N" vẫn còn, nên trên
+     cảm ứng bỏ chấm. */
+  .bookNavDot {
+    display: none;
+  }
+  /* Thanh trên cao thêm (nút 44px, hàng tab 44 + đệm 4×2) — sân khấu lùi xuống
+     theo, nếu không nó nằm DƯỚI hàng tab. */
+  .stageContainer {
+    top: calc(72px + env(safe-area-inset-top, 0px));
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  /* Xoay ngang ≤ 900px không có hàng tab (khối 900px ẩn nó): chỉ còn nút 44px. */
+  .stageContainer {
+    top: calc(60px + env(safe-area-inset-top, 0px));
+  }
+}

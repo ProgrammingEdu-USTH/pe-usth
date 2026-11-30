@@ -38,10 +38,14 @@
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.stepBtn:hover {
-  background: var(--ds-card);
-  color: var(--ds-ink);
-  border-color: var(--ds-sketch);
+/* `:hover` chỉ cho thiết bị có con trỏ thật: trên cảm ứng, cú chạm để lại trạng thái hover
+   KẸT tới lần chạm kế tiếp, nên nút vừa bấm trông như vẫn đang được rê. */
+@media (hover: hover) {
+  .stepBtn:hover {
+    background: var(--ds-card);
+    color: var(--ds-ink);
+    border-color: var(--ds-sketch);
+  }
 }
 
 .stepBtnActive {
@@ -50,14 +54,16 @@
   border-color: var(--ds-code-bg);
 }
 
-.stepBtnActive:hover {
-  background: var(--ds-code-bg);
-  color: var(--ds-code-fg);
-  border-color: var(--ds-code-bg);
+@media (hover: hover) {
+  .stepBtnActive:hover {
+    background: var(--ds-code-bg);
+    color: var(--ds-code-fg);
+    border-color: var(--ds-code-bg);
+  }
 }
 
 .stepBadge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ds-soft);
 }
@@ -100,7 +106,7 @@
 }
 
 .optLockTag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ds-sanguine);
 }
@@ -200,9 +206,11 @@
   color: var(--ds-code-fg);
 }
 
-.primaryStepBtn:hover {
-  background: var(--ds-ink);
-  color: var(--ds-on-action);
+@media (hover: hover) {
+  .primaryStepBtn:hover {
+    background: var(--ds-ink);
+    color: var(--ds-on-action);
+  }
 }
 
 .centerStateBox {
@@ -244,7 +252,7 @@
 }
 
 .codeEyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--ds-violet);
@@ -276,7 +284,7 @@
 }
 
 .sampleTestsHeading {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ds-soft);
   margin-bottom: 6px;
@@ -382,7 +390,7 @@
 }
 
 .ideStatusTag {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ds-mark-ochre);
 }
 
@@ -448,12 +456,23 @@
   cursor: pointer;
 }
 
-.codeEditorArea {
+/* 16px là SÀN chứ không phải sở thích: Safari iOS tự phóng to cả trang khi chạm vào ô gõ
+   có chữ dưới 16px, rồi không thu lại — người học phải véo màn để thấy lại nút "Chạy".
+   Selector nhân đôi: `.ideTextarea` của lofi-workspace (13.5px, `pre-wrap` + `break-all`)
+   cùng độ đặc hiệu, và hai tệp CSS module nạp theo thứ tự không cố định.
+   Không ngắt dòng (đi cùng `wrap="off"` trong TSX): `break-all` cắt mã giữa tên biến. */
+.codeEditorArea.codeEditorArea {
   height: 185px;
   background: transparent;
   color: var(--ds-code-fg);
   border: none;
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  overflow-x: auto;
+  tab-size: 4;
 }
 
 .termWrap {
@@ -464,7 +483,7 @@
 .termHeader {
   padding: 5px 12px;
   background: rgba(0, 0, 0, 0.25);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ds-code-meta);
   letter-spacing: 0.06em;
@@ -482,7 +501,7 @@
 }
 
 .testResultTitle {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ds-soft);
   margin-bottom: 6px;
@@ -521,7 +540,7 @@
 }
 
 .testCaseDetail {
-  font-size: 11.5px;
+  font-size: 12px;
   opacity: 0.9;
   font-family: var(--edu-mono, var(--f-mono, ui-monospace, monospace));
 }
@@ -584,4 +603,190 @@
 .backRoomBtn {
   background: var(--ds-ochre-tint);
   color: var(--ds-ochre);
+}
+
+/* Bìa sách của lofi-workspace cao `min(565px, 100cqh - 72px)` — 72px chỉ chừa cho thanh
+   điều hướng dưới. Màn ôn tập còn THÊM thanh chọn câu (56px) và một khe 12px ở trên, nên
+   ở máy tính bảng nằm ngang (1024×768, vùng sân khấu 682px) tổng ra 715px: thanh "Câu
+   trước / Câu tiếp theo" thò 33px khỏi đáy, phải cuộn mới bấm được. Trừ thêm đúng phần đó:
+   56 (thanh chọn câu) + 3 × 12 (khe, gồm cả đệm trên của khung) + 58 (thanh điều
+   hướng) = 150px — đo lại sau khi sửa: vừa khít 682/682. `cqh` theo vùng sân khấu
+   (`container-type: size` ở lofi-workspace); không có vùng chứa thì là `svh`. */
+.cover.cover {
+  height: min(565px, calc(100cqh - 150px));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ĐIỆN THOẠI & MÁY TÍNH BẢNG
+   Khung "quyển sách" mượn từ lofi-workspace.module.css được dựng cho màn máy tính:
+   bìa cao cố định `min(565px, 100vh - 132px)`, mỗi trang `overflow: hidden`, thân trang tự
+   cuộn bên trong. Dưới 900px hai trang xếp chồng nên mỗi trang chỉ còn NỬA chiều cao đó:
+   đo ở 844×390 (điện thoại nằm ngang) bìa cao 258px, thân trang trái còn 0px — đề bài
+   biến mất, chỉ thấy tiêu đề chạy và số trang; ở 390×844 thanh chọn câu bị khung căn giữa
+   đẩy lên đè thanh trên, và thanh "Câu trước / Câu tiếp theo" rơi khỏi đáy màn.
+   Cách sửa: ở màn hẹp HOẶC thấp, quyển sách cao theo nội dung và CẢ KHUNG là một vùng
+   cuộn duy nhất (không còn cuộn lồng trong từng trang), thanh điều hướng dính đáy.
+   Selector nhân đôi (`.stage.stage`) để thắng lớp của lofi-workspace bất kể thứ tự nạp
+   hai tệp CSS module.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 900px), (max-height: 560px) {
+  .stage.stage {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    padding: 2px 0 0;
+    gap: 10px;
+  }
+
+  .cover.cover {
+    height: auto;
+    flex: none;
+    padding: 5px 6px 8px;
+  }
+
+  .page.page {
+    overflow: visible;
+    padding: 14px 16px 12px;
+  }
+
+  .pageBody.pageBody {
+    overflow: visible;
+    flex: none;
+  }
+
+  .bottomNav.bottomNav {
+    position: sticky;
+    bottom: 0;
+    z-index: 8;
+    flex: none;
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 10px;
+    padding: 6px 10px;
+  }
+
+  /* Thanh chọn câu: một hàng cuộn ngang thay vì xếp 3–4 dòng (ở 390px nó cao 150px,
+     đẩy đề bài xuống dưới nửa màn). */
+  .stepperOuter {
+    width: 100%;
+    margin-bottom: 0;
+    flex: none;
+  }
+
+  .stepperBar {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    box-sizing: border-box;
+  }
+
+  .stepBtn {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Mép nào còn nút bị khuất thì mờ dần ra (cờ do DailyPracticeView ghi theo vị trí cuộn):
+     đo ở 844×390, nút "Tổng kết" bị cắt ngang mà không có gì báo là kéo sang được. */
+  .stepperBar[data-more-right='true'] {
+    mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
+  }
+
+  .stepperBar[data-more-left='true'] {
+    mask-image: linear-gradient(to right, transparent, black 40px);
+  }
+
+  .stepperBar[data-more-left='true'][data-more-right='true'] {
+    mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent);
+  }
+
+  /* "Câu trước / Câu tiếp theo" gãy hai dòng ở 360px. */
+  .navBtn.navBtn {
+    white-space: nowrap;
+  }
+
+  /* Ô kết quả không bị thanh điều hướng dính đáy che khi được cuộn tới sau lượt chạy. */
+  .termWrap {
+    scroll-margin-bottom: 76px;
+  }
+
+  /* Ô kết quả cao theo nội dung (tới nửa màn) thay vì hộp 112px tự cuộn: cả khung đã là
+     một vùng cuộn, thêm một vùng cuộn lồng bên trong là bẫy ngón tay — vuốt trong ô thì
+     trang không đi, vuốt ngoài ô thì ô không đi. */
+  .termScrollBox {
+    height: auto;
+    min-height: 112px;
+    max-height: 50vh;
+  }
+}
+
+/* Điện thoại NẰM NGANG: rộng đủ cho hai trang cạnh nhau — đề bài bên trái, ô soạn mã +
+   kết quả bên phải — nên giữ hai cột thay vì xếp chồng (lofi-workspace ép một cột dưới
+   900px theo CHIỀU RỘNG, không biết màn này thấp). Cả khung vẫn cuộn chung một lần. */
+@media (max-height: 560px) and (min-width: 600px) and (orientation: landscape) {
+  .spread.spread {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Màn dọc hẹp nhất (360px): hai nút + dòng "Câu 1 / 4" không vừa với đệm 16px mỗi bên. */
+@media (max-width: 400px) {
+  .bottomNav.bottomNav {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .navBtn.navBtn {
+    padding: 0 12px;
+  }
+}
+
+/* Điện thoại NẰM NGANG (thấp): thanh "Câu trước / Câu tiếp theo" dính đáy cao 58px trong một
+   khung chỉ còn ~320px — đo ở 844×390 nó đè lên phương án 2–4 của câu trắc nghiệm, và ở
+   667×375 đè nút "Mở gợi ý". Ở đây để nó nằm cuối nội dung như một dòng bình thường:
+   câu trắc nghiệm đã có nút "Tiếp tục sang câu tiếp theo" ngay dưới lời giải, và thanh
+   chọn câu ở đầu khung vẫn chuyển được câu bất kỳ. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .bottomNav.bottomNav {
+    position: static;
+    margin: 2px auto 6px;
+  }
+
+  .termWrap {
+    scroll-margin-bottom: 8px;
+  }
+}
+
+/* Đích chạm 44px (luật của repo) trên màn cảm ứng. Bản máy tính giữ kích thước cũ. */
+@media (pointer: coarse) {
+  .stepBtn,
+  .optBtn.optBtn,
+  .deckBtn.deckBtn,
+  .ideToolBtn,
+  .ideSubmitBtn,
+  .ideStopBtn,
+  .hintToggleBtn {
+    min-height: 44px;
+  }
+
+  .ideToolBtn,
+  .ideSubmitBtn,
+  .ideStopBtn {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .navBtn.navBtn {
+    height: 44px;
+    min-width: 44px;
+  }
+
+  /* Chấm 9px không bấm trúng được bằng ngón tay, và thanh chọn câu phía trên đã làm
+     đúng việc của chúng; còn lại dòng "Câu 1 / 4". */
+  .navDot.navDot {
+    display: none;
+  }
 }

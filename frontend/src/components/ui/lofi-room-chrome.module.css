@@ -76,12 +76,22 @@
   flex: none;
 }
 
-.topBack:hover,
+/* :hover tách khỏi :focus-visible và nằm sau @media (hover: hover): trên cảm ứng
+   trình duyệt giữ :hover sau cú chạm, nên nút "Góc học" kẹt ở trạng thái nổi
+   lên cho tới khi chạm chỗ khác. Bàn phím vẫn có :focus-visible. */
 .topBack:focus-visible {
   background: var(--bs-glass-hi);
   border-color: var(--bs-glass-line-hi);
   transform: translateY(-1px);
   outline: none;
+}
+
+@media (hover: hover) {
+  .topBack:hover {
+    background: var(--bs-glass-hi);
+    border-color: var(--bs-glass-line-hi);
+    transform: translateY(-1px);
+  }
 }
 
 .topIcon {
@@ -130,11 +140,17 @@
   transition: color 0.18s ease, background 0.18s ease;
 }
 
-.topTab:hover,
 .topTab:focus-visible {
   color: var(--bs-ink);
   background: rgba(255, 255, 255, 0.08);
   outline: none;
+}
+
+@media (hover: hover) {
+  .topTab:hover {
+    color: var(--bs-ink);
+    background: rgba(255, 255, 255, 0.08);
+  }
 }
 
 .topTabActive {
@@ -143,10 +159,16 @@
   font-weight: 600;
 }
 
-.topTabActive:hover,
 .topTabActive:focus-visible {
   background: var(--bs-tab-active-bg);
   color: var(--bs-tab-active-ink);
+}
+
+@media (hover: hover) {
+  .topTabActive:hover {
+    background: var(--bs-tab-active-bg);
+    color: var(--bs-tab-active-ink);
+  }
 }
 
 .topRightPills {
@@ -203,5 +225,14 @@
     height: 30px;
     padding: 0 10px;
     font-size: 12px;
+  }
+}
+
+/* CẢM ỨNG: đích bấm 44px. Đo 30/11/2026 ở /bookshelf: tab 30–32px, "Góc học"
+   36–40px (khối 640px còn hạ thêm). Đứng SAU khối 640px để thắng nó. */
+@media (pointer: coarse) {
+  .topBack,
+  .topTab {
+    min-height: 44px;
   }
 }

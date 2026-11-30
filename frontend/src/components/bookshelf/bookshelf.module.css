@@ -327,13 +327,23 @@
   bottom: 11px;
 }
 
-.spineBtn:hover,
+/* `:hover` tách riêng vào `@media (hover: hover)` ở cuối khối này: trên cảm ứng cú chạm để lại
+   hover KẸT, gáy sách vừa chạm cứ nhấc lên 9px tới lần chạm kế tiếp. */
 .spineBtn:focus-visible,
 .spineBtnActive {
   transform: translateY(-9px);
   filter: brightness(1.09);
   outline: 2px solid var(--bs-accent);
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .spineBtn:hover {
+    transform: translateY(-9px);
+    filter: brightness(1.09);
+    outline: 2px solid var(--bs-accent);
+    outline-offset: 2px;
+  }
 }
 
 .spineBtnPulled,
@@ -938,11 +948,18 @@
   box-sizing: border-box;
 }
 
-.hardCoverBtn:hover,
 .hardCoverBtn:focus-visible {
   transform: translateY(-4px);
   outline: 2px solid var(--bs-accent);
   outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .hardCoverBtn:hover {
+    transform: translateY(-4px);
+    outline: 2px solid var(--bs-accent);
+    outline-offset: 4px;
+  }
 }
 
 .coverInnerFrame {
@@ -1323,11 +1340,18 @@
   box-sizing: border-box;
 }
 
-.stageCardBtn:hover,
 .stageCardBtn:focus-visible {
   background: var(--bs-paper-card-hover);
   border-color: var(--bs-primary);
   outline: none;
+}
+
+@media (hover: hover) {
+  .stageCardBtn:hover {
+    background: var(--bs-paper-card-hover);
+    border-color: var(--bs-primary);
+    outline: none;
+  }
 }
 
 .stageCardActive {
@@ -1456,11 +1480,18 @@
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.lessonRow:hover,
 .lessonRow:focus-visible {
   background: var(--bs-paper-card);
   border-color: var(--bs-paper-border);
   outline: none;
+}
+
+@media (hover: hover) {
+  .lessonRow:hover {
+    background: var(--bs-paper-card);
+    border-color: var(--bs-paper-border);
+    outline: none;
+  }
 }
 
 .lessonRowCur {
@@ -1717,6 +1748,13 @@
     max-width: 560px;
   }
 
+  /* Một cột thì bìa sách phải đứng TRƯỚC đồ trang trí: đo ở 390×844 nút "Mở sách" nằm ở
+     y = 825–915px (dưới mép màn), ở 844×390 là y = 690–775px — gần hai màn cuộn, sau một
+     terminal và con vịt. Đồ vật vẫn còn, chỉ xuống dưới. */
+  .coverCenterCol {
+    order: -1;
+  }
+
   .propsColumn {
     flex-direction: row;
     gap: 14px;
@@ -1780,5 +1818,45 @@
   .statTiles {
     grid-template-columns: 1fr 1fr 1fr;
     gap: 8px;
+  }
+}
+
+/* Điện thoại NẰM NGANG (màn thấp): bìa sách cao tối thiểu 448px không lọt khung 375–390px,
+   nên người học chỉ thấy nửa trên của bìa và phải cuộn qua bốn đồ trang trí mới tới nút mở.
+   Ở đây bỏ chiều cao tối thiểu của bìa và ẩn đồ trang trí (chúng không mang nội dung khoá học
+   — tên khoá, số bài, tiến độ đều nằm trên bìa). */
+@media (max-height: 560px) and (orientation: landscape) {
+  .coverStage > .propsColumn {
+    display: none;
+  }
+
+  .coverStage {
+    max-width: 520px;
+  }
+
+  .hardCoverBtn {
+    min-height: 0;
+    padding: 18px 22px 20px 32px;
+  }
+
+  .coverCenterCol {
+    gap: 12px;
+  }
+
+  .topBar {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+}
+
+/* Đích chạm 44px trên màn cảm ứng (luật của repo): "← Về tủ sách", "Mở sách", "Tiếp tục học",
+   "Chặng trước/sau" là LofiButton cỡ sm/md, đo 32–40px. Lớp của LofiButton nằm ở
+   components/ui nên nhắm qua khung chứa của trang này. Bản máy tính giữ kích thước cũ. */
+@media (pointer: coarse) {
+  .topLeft button,
+  .lessonStageControls button,
+  .coverCtaWrap button,
+  .paperPrimaryBtn.paperPrimaryBtn {
+    min-height: 44px;
   }
 }

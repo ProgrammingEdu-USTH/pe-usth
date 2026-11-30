@@ -189,6 +189,8 @@ function errorHeadingFor(kind: LessonLoadErrorKind): string {
       return 'Chưa ghi danh khoá học';
     case 'not_found':
       return 'Chưa tìm thấy nội dung bài';
+    case 'course_missing':
+      return 'Máy chủ chưa có khoá học này';
     case 'server':
       return 'Máy chủ đang gặp sự cố';
   }
@@ -2930,14 +2932,18 @@ export default function LofiWorkspace({
                           ⚠️ {lessonError.message}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setLessonReloadKey((k) => k + 1)}
-                        className={styles.bookPrimaryBtn}
-                        style={{ marginTop: 18, width: 'fit-content', padding: '8px 20px' }}
-                      >
-                        ↻ Thử lại
-                      </button>
+                      {/* Khoá không tồn tại trên máy chủ thì Thử lại chỉ lặp lại đúng lỗi ấy —
+                          câu báo lỗi đã nói "Thử lại sẽ không giúp được", nên không mời bấm. */}
+                      {lessonError.kind !== 'course_missing' && (
+                        <button
+                          type="button"
+                          onClick={() => setLessonReloadKey((k) => k + 1)}
+                          className={styles.bookPrimaryBtn}
+                          style={{ marginTop: 18, width: 'fit-content', padding: '8px 20px' }}
+                        >
+                          ↻ Thử lại
+                        </button>
+                      )}
                     </div>
                   ) : currentSpread ? (
                     renderBookPage(currentSpread.left, safeSpreadIdx === 0)
@@ -2996,7 +3002,9 @@ export default function LofiWorkspace({
                         <p className={styles.pageSectionLabel}>KIỂM TRA NHANH</p>
                         <h2 className={styles.pageMainTitle}>Chi tiết phản hồi máy chủ</h2>
                         <p className={styles.pageLeadParagraph}>
-                          {lessonError.kind === 'not_found'
+                          {lessonError.kind === 'course_missing'
+                            ? `Khoá ${activeCourseId} chưa có trên máy chủ: dữ liệu khoá chưa được nạp vào cơ sở dữ liệu. Thử lại không giúp được — hãy báo người quản trị.`
+                            : lessonError.kind === 'not_found'
                             ? `Bài học này chưa có trong khoá ${activeCourseId}. Vui lòng kiểm tra dữ liệu và bấm Thử lại.`
                             : lessonError.kind === 'unauthorized'
                               ? 'Trình duyệt chưa có hoặc đã hết phiên làm việc hợp lệ. Hãy tải lại trang để làm mới phiên.'
@@ -3071,28 +3079,28 @@ export default function LofiWorkspace({
             <iframe
               className={styles.macFrame}
               title="Máy tính Góc học"
-              src={
-                ideCustomCode === DEFAULT_IDE_CODE
-                  ? '/goc-hoc/may-tinh/index.html'
-                  : `/goc-hoc/may-tinh/index.html#code=${encodeURIComponent(ideCustomCode)}`
-              }
-            />
-          </div>
-        )}
               /* Nút toàn màn hình nằm TRONG máy tính (may-tinh tự ẩn nút khi
                  document.fullscreenEnabled = false). Iframe không khai quyền thì
                  requestFullscreen bị chặn — trên điện thoại đó là cách duy nhất để
                  máy tính ăn trọn màn, kể cả thanh trên của trang. */
               allow="fullscreen"
               allowFullScreen
+              src={
+                ideCustomCode === DEFAULT_IDE_CODE
+                  ? '/goc-hoc/may-tinh/index.html'
+                  : `/goc-hoc/may-tinh/index.html#code=${encodeURIComponent(ideCustomCode)}`
+              }
+            />
+            {/* Đấu trường mở ra NGOÀI màn laptop, phủ kín cửa sổ trình duyệt (giống PE-3d) */}
+            <ArenaOverlay originRef={shellRef} />
+          </div>
+        )}
 
         {activeScreen === 'practice' && (
           <DailyPracticeView
             shellRef={shellRef}
             onBackToLesson={() => switchScreen('lesson')}
             onEarnXp={(delta) => setXp((prev) => prev + delta)}
-            {/* Đấu trường mở ra NGOÀI màn laptop, phủ kín cửa sổ trình duyệt (giống PE-3d) */}
-            <ArenaOverlay originRef={shellRef} />
           />
         )}
     </>

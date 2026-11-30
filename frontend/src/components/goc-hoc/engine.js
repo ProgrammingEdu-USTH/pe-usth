@@ -1228,6 +1228,9 @@ function apDungSo(){
   T('pillDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL}`);
   T('pillXp', SO(USER.xp));
   T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
+  /* Hàng đăng nhập: người đã có tài khoản thật thì ẩn (họ đăng xuất trong hồ sơ). */
+  const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
+
 
   T('heroEyebrow', CUR ? CUR.m.name : CONTENT.course.name);
   T('heroTitle', USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');

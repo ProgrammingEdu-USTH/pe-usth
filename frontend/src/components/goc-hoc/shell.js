@@ -94,6 +94,7 @@ export const SHELL_HTML = /* html */ `
       <div class="sub" id="heroSub"></div>
       <div class="row"><div class="prog"><i id="heroProg"></i></div><span class="pct" id="heroPct">—</span><span class="play"><svg class="i"><use href="#i-play"/></svg></span></div>
     </button>
+    <div class="acc" id="accRow"><a class="glass" href="/login">Đăng nhập</a><a class="glass chinh" href="/register">Tạo tài khoản</a></div>
     <nav class="menu" aria-label="Điều hướng">
       <button class="mi glass" data-go="roadmap"><span class="ic c-map"><svg class="i"><use href="#i-map"/></svg></span><span><b>Lộ trình</b><small id="navRoadmap"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
       <button class="mi glass" data-go="courses"><span class="ic c-book"><svg class="i"><use href="#i-book"/></svg></span><span><b>Khoá học</b><small id="navCourses"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>

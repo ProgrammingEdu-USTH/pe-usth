@@ -80,6 +80,8 @@ const TEP = [
   'src/components/ui/lofi-ui.module.css',
   // Trang đăng nhập/đăng ký: `.gat button` và `.nutHien` đều min 44×44; nút gửi dùng LofiButton (sàn 44 ở lofi-ui).
   'src/components/auth/auth.module.css',
+  // Phòng quan trắc (`/dai-thien-van`): `.nutDau` và `.chiDan button` khai min-height 44px.
+  'src/components/dai-thien-van/phong-quan-trac.module.css',
 ];
 
 /**

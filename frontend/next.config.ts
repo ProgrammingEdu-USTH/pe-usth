@@ -204,6 +204,11 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),
+      // Ảnh và phông của Đài thiên văn (`/dai-thien-van`): cùng chính sách; chỉ khớp TỆP, không khớp trang cùng tên.
+      ...["/dai-thien-van/:name.webp", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       {
         // Ảnh của giáo trình (80 PNG, 2,3 MB) và bộ dữ liệu quán (1,44 MB, riêng
         // don_hang.csv là 1 289 915 byte). Trước bản này cả hai rơi về mặc định

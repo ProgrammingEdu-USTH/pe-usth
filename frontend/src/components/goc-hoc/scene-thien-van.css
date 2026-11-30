@@ -84,7 +84,10 @@ html[data-theme="thien-van"] .event {
 html[data-theme="thien-van"] .pill.st svg {
   stroke: var(--amber);
 }
-html[data-theme="thien-van"] .btn {
+/* `:where(.btn)` CỐ Ý hạ đặc hiệu còn (0,1,1): đủ thắng `.btn` gốc của scene.css, nhưng THUA mọi nút có màu riêng
+   (`.note .btn`, `.namebox .btn`, `.btn.ghost` — đều (0,2,0)). Viết `... .btn` trần thì nó đè cả ba và chữ nâu đậm
+   nằm trên nền tối: đo 30/11/2026 được 1,23 · 1,09 · 1,12 : 1 ("Xem bài", "Lưu", "Xem lại màn mở đầu" gần như vô hình). */
+html[data-theme="thien-van"] :where(.btn) {
   color: #2A1D0A;
 }
 html[data-theme="thien-van"] .c-map {

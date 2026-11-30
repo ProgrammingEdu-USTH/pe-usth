@@ -109,6 +109,38 @@ test('token có thật: mọi --x lớp khoác ghi đè đều được scene.cs
   }
 });
 
+/** Đặc hiệu của một selector đơn giản (đủ cho scene.css): id×10000 + (lớp, thuộc tính, pseudo)×100 + phần tử. `:where()` tính 0. */
+function dacHieu(sel) {
+  let s = sel.replace(/:where\([^()]*\)/g, ' ');
+  const dem = (re) => {
+    const n = (s.match(re) || []).length;
+    s = s.replace(re, ' ');
+    return n;
+  };
+  const id = dem(/#[\w-]+/g);
+  const tt = dem(/\[[^\]]*\]/g);
+  const lop = dem(/\.[\w-]+|:(?!:)[\w-]+/g);
+  dem(/::[\w-]+/g);
+  const pt = (s.match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length;
+  return id * 10000 + (tt + lop) * 100 + pt;
+}
+
+test('nút có màu riêng không bị lớp khoác đè: luật màu .btn của theme yếu hơn mọi luật .btn có ngữ cảnh', () => {
+  const cua = (css) => moiRule(css).filter((r) => r.media === null && /(^|[;{\s])color\s*:/.test(r.than));
+  const theme = cua(boChuThich(LOP_KHOAC)).flatMap((r) => r.sels.filter((s) => /\.btn\b/.test(s)));
+  assert.ok(theme.length >= 1, 'lớp khoác không còn luật màu cho .btn: ca này không canh gì');
+  // luật CÓ NGỮ CẢNH của scene.css: mạnh hơn một lớp trần (100) — `.note .btn`, `.namebox .btn`, `.btn.ghost`
+  const rieng = cua(SCENE).flatMap((r) => r.sels.filter((s) => /\.btn\b/.test(s) && dacHieu(s) > 100));
+  assert.ok(rieng.length >= 3, `phép đọc scene.css chỉ thấy ${rieng.length} nút có màu riêng (< 3): bộ đọc hỏng`);
+  for (const t of theme) {
+    for (const r of rieng) {
+      assert.ok(dacHieu(t) < dacHieu(r), `"${t}" (${dacHieu(t)}) đè màu của "${r}" (${dacHieu(r)}): chữ nút đó thành nâu đậm trên nền riêng của nó`);
+    }
+  }
+  // và vẫn phải thắng `.btn` trần, không thì lớp khoác thành code chết
+  for (const t of theme) assert.ok(dacHieu(t) > 100, `"${t}" không thắng nổi .btn gốc của scene.css`);
+});
+
 test('tương phản: chữ HUD và các màu icon trên kính hợp thành lên tường tối ≥ sàn', () => {
   const tuong = [0x1f, 0x11, 0x10];
   const ground = mauCua(TOKEN['--ground']).rgb;

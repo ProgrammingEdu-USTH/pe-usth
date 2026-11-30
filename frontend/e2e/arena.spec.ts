@@ -1,0 +1,178 @@
+// Đấu trường trong Máy tính Góc học (public/goc-hoc/may-tinh/arena/*) trên điện thoại và máy tính bảng.
+//
+// Đấu trường KHÔNG mở trong một cửa sổ của máy tính: như PE-3d, nó là trang arena.html phủ kín cửa sổ
+// trình duyệt. Mở thẳng /goc-hoc/may-tinh/ (không có trang cha) thì bấm biểu tượng là chuyển hẳn sang
+// arena.html — các ca dưới đi đường đó. Ca cuối đi đường thật của người học: /ide, máy tính nằm trong
+// iframe, trang cha dựng lớp phủ (components/goc-hoc/ArenaOverlay.tsx).
+//
+// VÌ SAO CÓ SPEC NÀY. Arena port từ PE-3d là ES module gốc nạp bằng import() trong một trang TĨNH, chấm
+// bài "đấu với máy" bằng worker MODULE + Pyodide 314 tự host. Ba thứ đó chỉ đo được trên trình duyệt thật:
+// CSP của trang có cho worker module + wasm không, CSS @container theo cửa sổ có vỡ ở khổ nhỏ không, và
+// người chơi có tới được màn "Bạn thắng!" khi KHÔNG có máy chủ (đấu với máy là chế độ duy nhất còn sống
+// lúc backend ngủ). Bộ unit arena-grader.test.mjs chạy cùng mã đó trong Node — không có CSP, không layout.
+//
+// KHÔNG CẦN BACKEND: mọi request tới cổng 5000 bị chặn (connection refused) — đúng tình huống "máy chủ
+// chưa chạy", và không request nào chạm DB dùng chung. Trình duyệt: PW_CHANNEL=chrome nếu máy không có
+// bản Chromium của Playwright.
+//
+// ARENA_ABLATE (chỉ để ablate, không đặt khi chạy thường): JSON [[đuôi-đường-dẫn, chuỗi-cũ, chuỗi-mới], …]
+// — spec phục vụ bản ĐÃ GIEO của tệp đó qua page.route, mã nguồn không bị sửa. Chuỗi cũ phải khớp ĐÚNG
+// một chỗ, không thì spec đỏ vì phép gieo hỏng chứ không vì sản phẩm.
+import { test, expect, Page, BrowserContext } from '@playwright/test';
+
+if (process.env.PW_CHANNEL) test.use({ channel: process.env.PW_CHANNEL });
+
+const URL_MAY = '/goc-hoc/may-tinh/index.html';
+const KHO: Array<[number, number]> = [[844, 390], [667, 375], [390, 844], [768, 1024], [1024, 768]];
+
+async function chuanBi(context: BrowserContext) {
+  await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, (r) => r.abort('connectionrefused'));
+  const gieo: Array<[string, string, string]> = JSON.parse(process.env.ARENA_ABLATE || '[]');
+  for (const [duoi, cu, moi] of gieo) {
+    await context.route((u) => u.pathname.endsWith(duoi), async (r) => {
+      const res = await r.fetch();
+      const s = (await res.text()).replace(/\r\n/g, '\n');
+      const n = s.split(cu).length - 1;
+      if (n !== 1) throw new Error(`ARENA_ABLATE: "${cu.slice(0, 40)}" khớp ${n} chỗ trong ${duoi}`);
+      await r.fulfill({ response: res, body: s.replace(cu, moi) });
+    });
+  }
+}
+
+async function moArena(page: Page) {
+  await page.goto(URL_MAY);
+  await page.locator('.ic[data-app="arena"]').tap();
+  await expect(page).toHaveURL(/\/goc-hoc\/may-tinh\/arena\.html$/);
+  await expect(page.locator('#arBot')).toBeVisible({ timeout: 20_000 });
+}
+
+/** Đo bằng offsetWidth/offsetHeight: màn kết quả có hoạt ảnh scale khi vào, getBoundingClientRect nói dối lúc đó. */
+const doKhung = (page: Page) => page.evaluate(() => {
+  const nho: string[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>('.arena button, .arena a[href], .arena input, .arena summary, #arBack')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || el.closest('[hidden]') || getComputedStyle(el).visibility === 'hidden') continue;
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    if (el.offsetWidth < 44 || el.offsetHeight < 44) nho.push(`${el.id || el.className} "${(el.textContent || '').trim().slice(0, 16)}" ${el.offsetWidth}×${el.offsetHeight}`);
+  }
+  const ar = document.querySelector<HTMLElement>('.arena');
+  return {
+    tranTrang: document.documentElement.scrollWidth - innerWidth,
+    tranArena: ar ? ar.scrollWidth - ar.clientWidth : -1,
+    nho,
+    goiYXoay: (document.getElementById('rotHint') as HTMLElement | null)?.hidden === false,
+  };
+});
+
+test.describe('Đấu trường · cảm ứng', () => {
+  for (const [w, h] of KHO) {
+    test(`sảnh ${w}×${h}: không tràn ngang, đích bấm ≥ 44px, máy chủ tắt thì khoá online nhưng vẫn đấu với máy`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+      await chuanBi(context);
+      const page = await context.newPage();
+      const loi: string[] = [];
+      page.on('pageerror', (e) => loi.push(e.message));
+      await page.goto(URL_MAY);
+      // dọc trên điện thoại: gợi ý xoay ngang hiện ở màn desktop trống…
+      const xoayTruoc = await page.evaluate(() => !(document.getElementById('rotHint') as HTMLElement).hidden);
+      expect(xoayTruoc).toBe(w < 600 && h > w);
+      await page.locator('.ic[data-app="arena"]').tap();
+      await expect(page).toHaveURL(/\/goc-hoc\/may-tinh\/arena\.html$/);
+      await expect(page.locator('#arBot')).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('.ar-conn')).toContainText('Offline', { timeout: 20_000 });
+      await expect(page.locator('#arQueue')).toBeDisabled();
+      await expect(page.locator('#arBot')).toBeEnabled();
+      // chưa có hồ sơ đấu thật thì không in Elo mặc định như thể là của người chơi
+      await expect(page.locator('.arena')).toContainText('Chưa có số liệu trận online');
+      await expect(page.locator('.arena')).not.toContainText('1000 Elo');
+      const d = await doKhung(page);
+      expect(d.tranTrang, 'trang tràn ngang').toBeLessThanOrEqual(0);
+      expect(d.tranArena, 'trang Đấu trường tràn ngang').toBeLessThanOrEqual(0);
+      expect(d.nho, 'đích bấm dưới 44px').toEqual([]);
+      // …và không đi theo sang trang Đấu trường (từng che 2/5 nút "Đấu online")
+      expect(d.goiYXoay).toBe(false);
+      expect(loi).toEqual([]);
+      await context.close();
+    });
+  }
+
+  test('đấu với máy khi máy chủ tắt (844×390): bài sai vẫn đấu tiếp, bài đúng → "Bạn thắng!"', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+    await chuanBi(context);
+    const page = await context.newPage();
+    const loi: string[] = [];
+    page.on('pageerror', (e) => loi.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/ERR_CONNECTION_REFUSED/.test(m.text())) loi.push(m.text()); });
+    await moArena(page);
+    await page.locator('#arBot').tap();
+    await expect(page.locator('#arCode')).toBeVisible({ timeout: 20_000 });
+    // Lời giải theo ĐỀ (đề với máy chọn ngẫu nhiên trong 5 đề của offline-problems.js)
+    const de = await page.locator('.ar-stmt').textContent();
+    const GIAI: Array<[string, string, string]> = [
+      ['tổng của hai số', 'def solve(a, b):\n    return a + b\n', 'def solve(a, b):\n    return a - b\n'],
+      ['là số chẵn', 'def solve(n):\n    return n % 2 == 0\n', 'def solve(n):\n    return n % 2\n'],
+      ['lớn hơn 0', 'def solve(nums):\n    return sum(1 for x in nums if x > 0)\n', 'def solve(nums):\n    return len(nums)\n'],
+      ['ký tự letter', 'def solve(text, letter):\n    return text.count(letter)\n', 'def solve(text, letter):\n    return 0\n'],
+      ['nhân 2', 'def solve(nums):\n    return [x * 2 for x in nums]\n', 'def solve(nums):\n    return nums\n'],
+    ];
+    const g = GIAI.find(([k]) => (de || '').includes(k));
+    expect(g, `đề lạ: ${de}`).toBeTruthy();
+    const [, dung, sai] = g!;
+    const ed = await page.evaluate(() => getComputedStyle(document.getElementById('arCode')!).fontSize);
+    expect(ed, 'ô soạn mã < 16px thì iOS tự phóng to trang').toBe('16px');
+    const d = await doKhung(page);
+    expect(d.tranTrang).toBeLessThanOrEqual(0);
+    expect(d.tranArena).toBeLessThanOrEqual(0);
+    expect(d.nho, 'đích bấm trong phòng thi').toEqual([]);
+
+    await page.locator('#arCode').fill(sai);
+    await page.locator('#arSubmit').tap();
+    await expect(page.locator('#arOut')).toContainText('Bài đã nộp', { timeout: 60_000 });
+    await expect(page.locator('.ar-me')).toContainText(/nộp 1\//);
+    await expect(page.locator('.ar-me')).not.toContainText('6/6');
+    await expect(page.locator('#arCode'), 'bài sai không kết thúc trận').toBeVisible();
+
+    await expect(page.locator('#arSubmit')).toBeEnabled({ timeout: 15_000 }); // khoảng cách 10 s giữa hai lần nộp
+    await page.locator('#arCode').fill(dung);
+    await page.locator('#arSubmit').tap();
+    await expect(page.locator('.ar-result h2')).toHaveText('Bạn thắng!', { timeout: 60_000 });
+    await expect(page.locator('.ar-result')).toContainText('6/6');
+    await expect(page.locator('.ar-result')).toContainText('không tính Elo');
+    expect(loi).toEqual([]);
+    await context.close();
+  });
+
+  for (const [w, h] of [[844, 390], [1024, 768]] as Array<[number, number]>) {
+    test(`/ide ${w}×${h}: Đấu trường phủ KÍN cửa sổ (ngoài màn laptop), "‹ Máy tính" thu về`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+      await chuanBi(context);
+      const page = await context.newPage();
+      const loi: string[] = [];
+      page.on('pageerror', (e) => loi.push(e.message));
+      await page.goto('/ide');
+      const may = page.frameLocator('iframe[title="Máy tính Góc học"]');
+      await may.locator('.ic[data-app="arena"]').tap();
+      const phu = page.locator('iframe[title="Đấu trường"]');
+      await expect(phu).toBeVisible({ timeout: 20_000 });
+      const arena = page.frameLocator('iframe[title="Đấu trường"]');
+      await expect(arena.locator('#arBot')).toBeVisible({ timeout: 20_000 });
+      // máy tính vẫn ở chỗ cũ, KHÔNG tự chuyển sang arena.html bên trong màn laptop
+      await expect(may.locator('#dock')).toBeAttached();
+      await page.waitForTimeout(600); // hết hoạt ảnh phóng ra
+      const r = await phu.boundingBox();
+      expect(r, 'lớp phủ').toBeTruthy();
+      expect([Math.round(r!.x), Math.round(r!.y), Math.round(r!.width), Math.round(r!.height)]).toEqual([0, 0, w, h]);
+      const tran = await phu.evaluate((f: HTMLIFrameElement) => {
+        const d = f.contentDocument!;
+        return d.documentElement.scrollWidth - f.contentWindow!.innerWidth;
+      });
+      expect(tran, 'trang Đấu trường tràn ngang').toBeLessThanOrEqual(0);
+      await arena.locator('#arBack').tap();
+      await expect(phu).toHaveCount(0, { timeout: 5_000 });
+      await expect(may.locator('.ic[data-app="arena"]')).toBeVisible();
+      expect(loi).toEqual([]);
+      await context.close();
+    });
+  }
+});

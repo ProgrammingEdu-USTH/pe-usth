@@ -10,19 +10,34 @@ let S={seen:false,best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function toastS(m){const t=$("#toastS");t.textContent=m;t.hidden=false;clearTimeout(toastS.h);toastS.h=setTimeout(()=>t.hidden=true,2200)}
-const os=$("#os"),screen=$("#screen");let K=1;
-const fit=()=>{K=screen.clientWidth/1280;os.style.transform=`scale(${K})`};
-new ResizeObserver(fit).observe(screen);fit();
+const os=$("#os"),screen=$("#screen");let K=1,CMP=false;
+// Máy tính vẽ ở khung 1280×800 rồi thu bằng transform cho vừa iframe. Trên điện thoại (iframe 844×390)
+// thu như vậy là chữ 13 px còn ~8 px và nút đèn giao thông còn 8 px — không bấm được. Nên khi màn
+// cảm ứng (pointer: coarse) hoặc khung quá nhỏ thì chuyển "chế độ gọn": KHÔNG thu, desktop trải theo
+// khung thật, cửa sổ mở toàn màn, không kéo, đích bấm ≥ 44 px (luật 44 px của repo). Giao diện bàn phím
+// + chuột trên máy tính giữ nguyên như cũ.
+const COARSE=matchMedia("(pointer: coarse)");
+const fit=()=>{
+  const w=innerWidth,h=innerHeight,c=COARSE.matches||w<760||h<470;
+  if(c!==CMP){CMP=c;document.documentElement.classList.toggle("cmp",c)}
+  document.documentElement.classList.toggle("touch",COARSE.matches);
+  // dọc trên điện thoại: vẫn dùng được, nhưng gợi ý xoay ngang (đề + ô soạn mã cần bề ngang)
+  rotSync();plistEdge();
+  if(CMP){K=1;os.style.transform="none"}else{K=screen.clientWidth/1280;os.style.transform=`scale(${K})`}
+};
+new ResizeObserver(fit).observe(screen);addEventListener("resize",fit);COARSE.addEventListener?.("change",fit);fit();
 // ── hình nền ──
 $("#stars").innerHTML=Array.from({length:44},(_,i)=>{const r=k=>((Math.sin(i*k)*9301)%1+1)%1;return `<span class="st" style="left:${(r(12.9)*100).toFixed(1)}%;top:${(r(78.2)*48).toFixed(1)}%;opacity:${(.25+r(3.3)*.6).toFixed(2)}"></span>`}).join("");
 (function(){const c=$("#city"),g=c.getContext("2d");let x=0,i=0;const rnd=()=>((Math.sin(++i*12.9898)*43758.5453)%1+1)%1;
   while(x<320){const w=14+Math.floor(rnd()*22),h=24+Math.floor(rnd()*60);g.fillStyle=rnd()>.5?"#1a1230":"#221838";g.fillRect(x,90-h,w,h);
     for(let yy=90-h+4;yy<86;yy+=6)for(let xx=x+3;xx<x+w-3;xx+=5)if(rnd()>.62){g.fillStyle=rnd()>.3?"#ffc97a":"#ff9db8";g.globalAlpha=.55+rnd()*.45;g.fillRect(xx,yy,2,2);g.globalAlpha=1}
     x+=w+1}})();
-const tick=()=>{const d=new Date();$("#clock").textContent=["CN","T2","T3","T4","T5","T6","T7"][d.getDay()]+" "+d.getDate()+" thg "+(d.getMonth()+1)+"  "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
+// Ngày và giờ là hai span: ở khung hẹp (iframe của /ide trên điện thoại dọc ~346 px) CSS bỏ phần ngày, giữ giờ —
+// trước đó cả chuỗi xuống hai dòng và tên app bị cắt còn "Fi…".
+const tick=()=>{const d=new Date();$("#clock").innerHTML='<span class="cl-d">'+["CN","T2","T3","T4","T5","T6","T7"][d.getDay()]+" "+d.getDate()+" thg "+(d.getMonth()+1)+'</span> '+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
 $("#apple").onclick=e=>{e.stopPropagation();const m=$("#appmenu");m.hidden=!m.hidden;$("#apple").classList.toggle("open",!m.hidden)};
 $("#appmenu").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;$("#appmenu").hidden=true;$("#apple").classList.remove("open");const m=b.dataset.m;
-  if(m==="off")return shutdown();if(m==="about")notify("learn","Máy tính Góc học","4 ứng dụng chạy trên laptop trong phòng của bạn.");else openApp(m)};
+  if(m==="off")return shutdown();if(m==="about")notify("learn","Máy tính Góc học","4 ứng dụng chạy trên laptop trong phòng của bạn: Sổ Học, Bàn thí nghiệm, Đấu trường, Pixel Quán.");else openApp(m)};
 os.addEventListener("click",e=>{if(!e.target.closest("#appmenu,#apple")){$("#appmenu").hidden=true;$("#apple").classList.remove("open")}});
 
 // ── biểu tượng ──
@@ -33,7 +48,7 @@ const ICON={
  project:`<svg viewBox="0 0 48 48"><defs><linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f5cf"/><stop offset="1" stop-color="#3fae73"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g5)"/><rect x="9" y="12" width="30" height="24" rx="4" fill="#12231a" opacity=".9"/><path d="M15 21l4 3-4 3M22 28h9" stroke="#b8f5cf" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
  arena:`<svg viewBox="0 0 48 48"><defs><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3a8"/><stop offset="1" stop-color="#e0483f"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g6)"/><path d="M13 13l13 13M35 13L22 26" stroke="#2a1a0e" stroke-width="3.2" stroke-linecap="round"/><path d="M16 30l-3 3 2 2 3-3M32 30l3 3-2 2-3-3M14 28l6 6M34 28l-6 6" stroke="#2a1a0e" stroke-width="2.6" stroke-linecap="round"/></svg>`,
  trash:`<svg viewBox="0 0 48 48"><rect x="11" y="10" width="26" height="4" rx="2" fill="#d9d4e6"/><path d="M13 16h22l-2 24a3 3 0 0 1-3 2H18a3 3 0 0 1-3-2z" fill="#bdb5d3" opacity=".9"/><path d="M19 20v18M24 20v18M29 20v18" stroke="#8a82a3" stroke-width="1.5"/></svg>`};
-const APPS={learn:"Sổ Học",project:"Bàn thí nghiệm",arena:"Arena",arcade:"Pixel Quán"};
+const APPS={learn:"Sổ Học",project:"Bàn thí nghiệm",arena:"Đấu trường",arcade:"Pixel Quán"};
 function renderIcons(){
   const unseen=0;
   $("#icons").innerHTML=Object.keys(APPS).map(k=>`<button class="ic" data-app="${k}"><span class="badge">${ICON[k]}${k==="tapes"&&unseen?`<span class="dot-new">${unseen}</span>`:""}</span>${APPS[k]}</button>`).join("");
@@ -49,11 +64,12 @@ dock.addEventListener("mouseleave",()=>dock.querySelectorAll("button").forEach(b
 
 // ── cửa sổ macOS ──
 const wins={};let zTop=10;
-const RECTS={learn:[40,40,1090,650],project:[30,34,1150,660],arena:[150,50,960,640],arcade:[170,70,900,600]};
+const RECTS={learn:[40,40,1090,650],project:[30,34,1150,660],arcade:[170,70,900,600]};
 const osXY=el=>{const o=os.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:(r.left-o.left)/K,y:(r.top-o.top)/K,w:r.width/K,h:r.height/K}};
 const dockIcon=k=>{const b=dock.querySelector(`[data-dock="${k}"]`);return b?osXY(b):{x:640,y:740,w:54,h:54}};
 function bounce(k){if(RM)return;const b=dock.querySelector(`[data-dock="${k}"] .badge`);b&&b.animate([{transform:"none"},{transform:"translateY(-20px)",offset:.25},{transform:"none",offset:.5},{transform:"translateY(-12px)",offset:.72},{transform:"none"}],{duration:900,easing:"ease-in-out"})}
 function openApp(k){
+  if(k==="arena")return openArena();
   const w0=wins[k];
   if(w0){if(w0.min)restore(k);else focusWin(k);return w0}
   const [x,y,w,h]=RECTS[k];
@@ -65,9 +81,9 @@ function openApp(k){
   el.querySelector(".c").onclick=e=>{e.stopPropagation();closeWin(k)};
   el.querySelector(".m").onclick=e=>{e.stopPropagation();minimize(k)};
   el.querySelector(".z").onclick=e=>{e.stopPropagation();zoom(k)};
-  el.querySelector(".tb").ondblclick=e=>{if(!e.target.closest(".lights"))zoom(k)};
+  el.querySelector(".tb").ondblclick=e=>{if(!CMP&&!e.target.closest(".lights"))zoom(k)};
   drag(el,el.querySelector(".tb"));
-  ({learn:mountDict,project:mountProject,arena:mountArena,arcade:mountArcade})[k](wins[k].body);
+  ({learn:mountDict,project:mountProject,arcade:mountArcade})[k](wins[k].body);
   renderIcons();focusWin(k);bounce(k);
   // mở: cửa sổ phóng ra từ biểu tượng trên Dock
   if(!RM){const d=dockIcon(k);el.animate([{transform:`translate(${d.x+d.w/2-(x+w/2)}px,${d.y+d.h/2-(y+h/2)}px) scale(.06)`,opacity:0},{opacity:1,offset:.35},{transform:"none",opacity:1}],{duration:480,easing:"cubic-bezier(.2,.9,.25,1)"})}
@@ -90,16 +106,28 @@ async function restore(k){const w=wins[k];if(w.busy)return;w.busy=true;w.min=fal
   if(!RM){w.el.style.transformOrigin="50% 0";w.el.style.willChange="transform,clip-path";await w.el.animate(genieFrames(k).reverse(),{duration:480,easing:"cubic-bezier(.25,.6,.35,1)"}).finished;w.el.style.transformOrigin="";w.el.style.willChange=""}
   w.busy=false}
 
-function closeWin(k,now){const w=wins[k];if(!w)return;if(k==="arena"&&A){clearTimeout(A.timer);clearTimeout(A.bt);A=null}w.el.querySelector("video")?.pause();if(k==="arcade")stopGame();delete wins[k];renderIcons();topName();
+function closeWin(k,now){const w=wins[k];if(!w)return;w.el.querySelector("video")?.pause();if(k==="arcade")stopGame();delete wins[k];renderIcons();topName();
   if(RM||now||w.min){w.el.remove();return}
   w.el.style.pointerEvents="none";w.el.animate([{transform:"none",opacity:1},{transform:"scale(.9)",opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"}).finished.then(()=>w.el.remove())}
 function zoom(k){const el=wins[k].el,a=osXY(el);el.classList.toggle("zoomed");const b=osXY(el);
   if(!RM)el.animate([{transform:`translate(${a.x-b.x}px,${a.y-b.y}px) scale(${a.w/b.w},${a.h/b.h})`,transformOrigin:"0 0"},{transform:"none",transformOrigin:"0 0"}],{duration:340,easing:"cubic-bezier(.2,.9,.25,1)"})}
 function topWin(){const v=Object.entries(wins).filter(([,w])=>!w.min).sort((a,b)=>b[1].el.style.zIndex-a[1].el.style.zIndex);return v.length?v[0][0]:null}
-function focusWin(k){Object.entries(wins).forEach(([n,w])=>w.el.classList.toggle("dim",n!==k));wins[k].el.style.zIndex=++zTop;$("#appName").textContent=APPS[k]}
-function topName(){const t=topWin();if(t)focusWin(t);else $("#appName").textContent="Finder"}
+function focusWin(k){Object.entries(wins).forEach(([n,w])=>w.el.classList.toggle("dim",n!==k));wins[k].el.style.zIndex=++zTop;$("#appName").textContent=APPS[k];syncWins()}
+function topName(){const t=topWin();if(t)focusWin(t);else $("#appName").textContent="Finder";syncWins()}
+// Chế độ gọn: có cửa sổ đang mở thì nhường luôn 44 px của thanh menu cho cửa sổ (điện thoại ngang chỉ
+// còn ~390 px chiều cao); đóng/thu nhỏ hết thì thanh menu quay lại.
+function syncWins(){os.classList.toggle("has-win",Object.values(wins).some(w=>!w.min));rotSync()}
+// Gợi ý xoay ngang chỉ hiện trên màn desktop trống. Khi có cửa sổ mở, nó nằm đè lên nội dung (kiểm điện
+// thoại 30/11/2026: che 2/5 nút "Đấu online" và cả hàng tab của Đấu trường) — mà màn desktop là màn mọi
+// người đi qua trước khi mở ứng dụng nào, nên vẫn thấy gợi ý ít nhất một lần.
+function rotSync(){const r=$("#rotHint");if(!r)return;const w=innerWidth,h=innerHeight;
+  r.hidden=!(CMP&&w<600&&h>w&&!S.rotSeen&&!os.classList.contains("has-win"))}
+// Dải dự án của Bàn thí nghiệm cuộn ngang ở chế độ gọn, mà thanh cuộn trên điện thoại thì ẩn: tab thứ 5 bị
+// cắt ngang mà không có dấu hiệu "còn nữa". Đánh dấu mép nào còn nội dung để CSS làm mờ mép đó.
+function plistEdge(){const l=$("#plist");if(!l)return;const x=l.scrollLeft;
+  l.classList.toggle("more-r",x+l.clientWidth<l.scrollWidth-4);l.classList.toggle("more-l",x>4)}
 // drag: bản gốc ghi left/top (ép layout) trên MỖI pointermove. Nay gom theo khung hình, dùng transform, chốt left/top khi nhả.
-function drag(el,h){h.addEventListener("pointerdown",e=>{if(e.target.closest(".lights")||el.classList.contains("zoomed"))return;
+function drag(el,h){h.addEventListener("pointerdown",e=>{if(CMP||e.target.closest(".lights")||el.classList.contains("zoomed"))return;
   const sx=e.clientX,sy=e.clientY,ox=parseFloat(el.style.left),oy=parseFloat(el.style.top);let dx=0,dy=0,raf=0;h.setPointerCapture(e.pointerId);
   el.classList.add("dragging");el.style.willChange="transform";
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -284,10 +312,13 @@ function pyRun(code,tests){return new Promise(res=>{const id=++PY.seq;PY.wait[id
 function pyPill(){const p=$("#pypill");if(!p)return;p.className="pill2 "+(PY.fatal?"bad":PY.ready?"ok":"warn");p.textContent=PY.fatal?"Python không chạy được ở đây":PY.ready?"● Python sẵn sàng":"Python đang khởi động…";p.title=PY.fatal||""}
 const pOpen=()=>true;
 function mountProject(body){body.innerHTML=`<div class="prj"><div class="plist" id="plist"></div><div class="pmain" id="pmain"></div></div>`;
-  $("#plist").onclick=e=>{const b=e.target.closest("[data-p]");if(b){pSel=+b.dataset.p;renderProject()}};renderProject();pyStart()}
+  $("#plist").onclick=e=>{const b=e.target.closest("[data-p]");if(b){pSel=+b.dataset.p;renderProject()}};
+  $("#plist").addEventListener("scroll",plistEdge,{passive:true});renderProject();pyStart()}
 function renderProject(){
   const list=$("#plist"),main=$("#pmain");if(!list)return;
   list.innerHTML=`<h4>Mini project theo học phần</h4>`+PROJECTS.map((p,i)=>`<button class="pitem ${i===pSel?"sel":""} ${pOpen(i)?"":"lock"}" data-p="${i}"><b>${pOpen(i)?"":"🔒 "}${esc(p.title)}</b><span>${p.sandbox?"Python thật, không chấm điểm":`${MODS[p.m][0]} · ${p.mins} phút · +${p.xp} XP${PS[i]&&PS[i].done?" · ✓ xong":""}`}</span></button>`).join("");
+  if(CMP){const s=list.querySelector(".pitem.sel");if(s)list.scrollLeft=Math.max(0,s.offsetLeft-12)}
+  requestAnimationFrame(plistEdge);
   const p=PROJECTS[pSel],st=PS[pSel]||(PS[pSel]={});
   const hd=`<div class="phd"><div style="flex:1;min-width:0"><small>${p.sandbox?"BÀN THÍ NGHIỆM":`${MODS[p.m][0]} · DỰA TRÊN ${esc(p.from)}`}</small><b>${esc(p.title)}</b></div>${p.runnable?'<span id="pypill" class="pill2 warn"></span>':""}${p.sandbox?"":`<span class="pill2">${p.mins} phút · +${p.xp} XP</span>`}</div>`;
   if(!p.runnable){main.innerHTML=hd+`<div class="dempty"><div><b>Đã mở · đề bài đang soạn</b>Bản dùng thử chỉ dựng xong dự án của M1. Dự án này cần gói NumPy/pandas, app thật tải gói cùng origin như bài học.</div></div>`;return}
@@ -325,77 +356,19 @@ async function runP(test){
   psave();con.innerHTML=html;
   document.querySelectorAll("#psteps li").forEach((li,i)=>{li.classList.toggle("done",!!st.steps[i]);li.querySelector("i").textContent=st.steps[i]?"✓":i+1});
 }
-// ── Arena: đấu nhanh 1v1 — đoán output của đoạn code (lấy từ ví dụ trong từ điển), 5 câu, 15 giây mỗi câu ──
-const AKEY="pe-laptop-arena-v1";
-let AR={elo:1180,win:0,loss:0,streak:0};try{Object.assign(AR,JSON.parse(localStorage.getItem(AKEY)||"{}"))}catch(e){}
-const asave=()=>{try{localStorage.setItem(AKEY,JSON.stringify(AR))}catch(e){}};
-const TIERS=[[0,"Đồng","#c98b5a"],[1100,"Bạc","#cfd3e0"],[1300,"Vàng","#ffc97a"],[1500,"Bạch kim","#9ad8ff"],[1700,"Kim cương","#c9b3ff"]];
-const tierOf=e=>{let t=TIERS[0];for(const x of TIERS)if(e>=x[0])t=x;const nx=TIERS[TIERS.indexOf(t)+1];return{name:t[1],col:t[2],sub:nx?["III","II","I"][Math.min(2,Math.floor((e-t[0])/((nx[0]-t[0])/3)))]:"",next:nx}};
-// bảng xếp hạng mẫu: tên giả, chỉ để xem bố cục
-const BOTS=[["mocha_dev",1205],["bug_san_bat",1342],["latte_lambda",1288],["tra_dao_tuple",1150],["pha_che_numpy",1410],["meo_ngu_trua",1096]];
-let A=null;
-function mountArena(body){body.innerHTML='<div class="arena" id="arena"></div>';arenaLobby()}
-function arenaLobby(){
-  const el=$("#arena");if(!el)return;A=null;const t=tierOf(AR.elo);
-  const board=[...BOTS.map(([n,e])=>({n,e})),{n:"Bạn",e:AR.elo,you:1}].sort((a,b)=>b.e-a.e);
-  el.innerHTML=`<div class="agrid"><div class="acard"><h3>HỒ SƠ ĐẤU</h3><div class="me"><div class="ava" style="background:${t.col}">K</div>
-      <div><div class="tier">${t.name} ${t.sub}</div><div class="elo">${AR.elo} điểm · ${AR.win} thắng · ${AR.loss} thua${AR.streak>1?" · chuỗi "+AR.streak:""}</div>
-      ${t.next?`<div class="timer" style="margin-top:8px;width:220px"><i style="transform:scaleX(${Math.min(1,(AR.elo-TIERS.find(x=>x[1]===t.name)[0])/(t.next[0]-TIERS.find(x=>x[1]===t.name)[0]))})"></i></div><div class="elo" style="margin-top:4px">còn ${t.next[0]-AR.elo} điểm lên ${t.next[1]}</div>`:""}</div></div></div>
-    <div class="acard"><h3>BẢNG XẾP HẠNG TUẦN · DỮ LIỆU MẪU</h3><div class="lb">${board.map((r,i)=>`<div class="${r.you?"you":""}"><span>${i+1}</span><span>${esc(r.n)}</span><span>${r.e}</span></div>`).join("")}</div></div></div>
-    <div class="acard"><h3>CHẾ ĐỘ</h3><div class="modes">
-      <button class="mode" id="aquick"><span class="ic2" style="background:rgba(255,95,87,.2)">⚔️</span><span><b>Đấu nhanh · Đoán output</b><span>1 chọi 1 · 5 câu · 15 giây mỗi câu · câu hỏi lấy từ các bài đã học</span></span><span class="btn amber" style="height:30px">Tìm trận</span></button>
-      <div class="mode soon"><span class="ic2" style="background:rgba(123,92,214,.25)">🧩</span><span><b>Sửa bug tính giờ</b><span>Ai sửa đoạn code lỗi nhanh hơn · sắp có</span></span><span></span></div>
-      <div class="mode soon"><span class="ic2" style="background:rgba(139,227,168,.2)">👥</span><span><b>Đấu theo lớp</b><span>Cả lớp chia đội trong buổi học · sắp có</span></span><span></span></div></div></div>`;
-  $("#aquick").onclick=arenaFind;
-}
-function arenaFind(){
-  const el=$("#arena");el.innerHTML='<div class="result"><div class="big2" style="font-size:20px">Đang tìm đối thủ cùng hạng…</div><div class="timer" style="width:260px"><i id="afind" style="transform:scaleX(0);transition:transform 1.6s linear"></i></div><button class="btn ghost" id="acancel">Huỷ</button></div>';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$("#afind");if(f)f.style.transform="scaleX(1)"}));
-  const tm=setTimeout(()=>{const near=BOTS.slice().sort((a,b)=>Math.abs(a[1]-AR.elo)-Math.abs(b[1]-AR.elo))[0];arenaStart(near)},1700);
-  $("#acancel").onclick=()=>{clearTimeout(tm);arenaLobby()};
-}
-function arenaStart(op){
-  const pool=DICT.python.filter(e=>e[5]!=null);const qs=[];const used=new Set();
-  while(qs.length<5){const e=pool[Math.floor(Math.random()*pool.length)];if(used.has(e[1]))continue;used.add(e[1]);
-    const wrong=pool.filter(x=>x[5]!==e[5]).sort(()=>Math.random()-.5).slice(0,3).map(x=>x[5]);
-    qs.push({code:e[4],ans:e[5],opts:[e[5],...wrong].sort(()=>Math.random()-.5),from:e[6]})}
-  A={op,qs,i:0,me:0,them:0,timer:0};arenaQ();
-}
-function arenaQ(){
-  const el=$("#arena");if(!el||!A)return;const q=A.qs[A.i],t=tierOf(AR.elo),to=tierOf(A.op[1]);
-  A.picked=null;A.botDone=false;A.t0=performance.now();
-  el.innerHTML=`<div class="acard vs"><div class="p"><div class="ava" style="background:${t.col};width:40px;height:40px;font-size:16px">K</div><div><b style="color:#fff">Bạn</b><div class="elo">${t.name} ${t.sub}</div></div></div>
-      <div><div class="sc">${A.me} : ${A.them}</div><div class="mid">Câu ${A.i+1}/5</div></div>
-      <div class="p r"><div class="ava" style="background:${to.col};width:40px;height:40px;font-size:16px">${A.op[0][0].toUpperCase()}</div><div><b style="color:#fff">${esc(A.op[0])}</b><div class="elo">${to.name} ${to.sub}</div></div></div></div>
-    <div class="timer"><i id="atime"></i></div>
-    <div class="acard"><h3>ĐOẠN CODE NÀY IN RA GÌ?</h3><pre class="qcode">${hlPy(q.code)}</pre></div>
-    <div class="opts" id="aopts">${q.opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>
-    <div class="status" id="astat">Chọn một đáp án. Trả lời nhanh được cộng thêm điểm.</div>`;
-  const bar=$("#atime");bar.animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:15000,easing:"linear",fill:"forwards"});
-  $("#aopts").onclick=e=>{const b=e.target.closest("[data-o]");if(!b||A.picked!=null)return;A.picked=+b.dataset.o;A.myT=(performance.now()-A.t0)/1000;b.classList.add("pick");
-    document.querySelectorAll(".opt").forEach(x=>x.disabled=true);$("#astat").textContent=A.botDone?"":"Đã chốt. Đang chờ "+A.op[0]+"…";maybeReveal()};
-  // đối thủ máy: trả lời sau 3–11 giây, đúng khoảng 65%
-  const bt=3000+Math.random()*8000;A.botRight=Math.random()<.65;A.botT=bt/1000;
-  clearTimeout(A.bt);A.bt=setTimeout(()=>{if(!A)return;A.botDone=true;if(A.picked==null)$("#astat").textContent=A.op[0]+" đã trả lời!";maybeReveal()},bt);
-  clearTimeout(A.timer);A.timer=setTimeout(()=>{if(!A)return;A.botDone=true;if(A.picked==null){A.picked=-1;A.myT=15}maybeReveal(true)},15000);
-}
-function maybeReveal(force){
-  if(!A||A.revealed===A.i)return;if(!force&&!(A.picked!=null&&A.botDone))return;A.revealed=A.i;clearTimeout(A.timer);clearTimeout(A.bt);
-  const q=A.qs[A.i],right=q.opts.indexOf(q.ans);
-  document.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(i===right)b.classList.add("right");else if(i===A.picked)b.classList.add("wrong")});
-  const meOk=A.picked===right,pts=s=>100+Math.round(Math.max(0,15-s)*10);
-  if(meOk)A.me+=pts(A.myT);if(A.botRight)A.them+=pts(A.botT);
-  $("#astat").innerHTML=`${meOk?'<b style="color:#8be3a8">Đúng!</b>':'<b style="color:#ff8a84">Chưa đúng.</b>'} ${esc(A.op[0])} ${A.botRight?"cũng đúng":"trả lời sai"}. Câu này lấy từ bài ${esc(q.from)}.`;
-  setTimeout(()=>{if(!A)return;A.i++;A.i<A.qs.length?arenaQ():arenaEnd()},2200);
-}
-function arenaEnd(){
-  const el=$("#arena");if(!el||!A)return;const won=A.me>A.them,draw=A.me===A.them,d=draw?0:won?18+Math.min(10,AR.streak*2):-12;
-  AR.elo=Math.max(0,AR.elo+d);if(won){AR.win++;AR.streak++}else if(!draw){AR.loss++;AR.streak=0}asave();
-  el.innerHTML=`<div class="result"><div style="font-size:44px">${won?"🏆":draw?"🤝":"💤"}</div><div class="big2">${won?"Thắng!":draw?"Hoà":"Thua sát nút"}</div>
-    <div class="elo" style="font-size:15px">${A.me} : ${A.them} với ${esc(A.op[0])}</div>
-    <div class="pill2 ${d>0?"ok":d<0?"bad":""}" style="font-size:13px">${d>0?"+":""}${d} điểm · giờ ${AR.elo} (${tierOf(AR.elo).name} ${tierOf(AR.elo).sub})</div>
-    <div class="row" style="justify-content:center;margin-top:6px"><button class="btn amber" id="aagain">Đấu tiếp</button><button class="btn ghost" id="alobby">Về sảnh</button></div></div>`;
-  $("#aagain").onclick=arenaFind;$("#alobby").onclick=arenaLobby;A=null;
+// ── Đấu trường (Arena): port từ PE-3d — đấu code 1v1 online (máy chấm arena-runner), đấu với máy
+// (chấm ngay trong trình duyệt bằng Pyodide), và Đoán output nhanh. Mã nằm ở arena/*.js (ES module gốc).
+// Arena KHÔNG mở trong một cửa sổ của máy tính này: giống PE-3d (màn laptop phóng ra thành trang Đấu
+// trường), nó là trang riêng arena.html phủ kín cửa sổ trình duyệt. Người dùng báo cửa sổ trong màn máy
+// tính quá chật cho đề + ô soạn mã. Trong Góc học (iframe), trang cha dựng lớp phủ: báo nó bằng
+// postMessage. Mở thẳng /goc-hoc/may-tinh/ thì không có trang cha: chuyển hẳn sang arena.html.
+// Đang toàn màn hình thì thoát trước: phần tử toàn màn hình là chính iframe này, lớp phủ của trang cha
+// nằm DƯỚI nó và người dùng sẽ không thấy gì xảy ra.
+function openArena(){
+  let host=null;try{host=parent!==window&&parent.location.origin===location.origin?parent:null}catch{host=null}
+  if(!host){location.href="arena.html";return}
+  const go=()=>host.postMessage({type:"pe-mac:arena"},location.origin);
+  if(document.fullscreenElement)document.exitFullscreen().then(go,go);else go();
 }
 
 renderIcons();
@@ -410,6 +383,7 @@ let isOff=false;
 async function shutdown(){
   if(isOff)return;isOff=true;$("#appmenu").hidden=true;$("#apple").classList.remove("open");
   Object.keys(wins).forEach(k=>closeWin(k,true));
+  // tắt máy giữa trận online: trận vẫn chạy trên server (đồng hồ của server) — mở lại Đấu trường là vào tiếp
   if(PY.w){PY.w.terminate();PY.w=null;PY.ready=false}
   os.style.setProperty("--k",K);os.classList.add("shutting");
   await new Promise(r=>setTimeout(r,RM?0:700));
@@ -420,7 +394,12 @@ async function shutdown(){
 }
 function powerOn(){
   if(!isOff)return;isOff=false;$("#offscr").hidden=true;
-  os.classList.remove("shutting","mac-boot");void os.offsetWidth;os.style.transform=`scale(${K})`;os.classList.add("mac-boot");
+  os.classList.remove("shutting","mac-boot");void os.offsetWidth;fit();os.classList.add("mac-boot");
   renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff)pyStart()},{timeout:4000});
 }
 $("#pwr").onclick=shutdown;$("#pwron").onclick=powerOn;
+// Toàn màn hình: trong /ide máy tính là iframe nhỏ (điện thoại ngang: ~415×260). Nút chỉ hiện khi trình
+// duyệt cho phép — iframe phải có allowfullscreen; iPhone Safari không hỗ trợ fullscreen phần tử nên ẩn.
+{const fsb=$("#fsb");if(fsb&&document.fullscreenEnabled&&parent!==window){fsb.hidden=false;
+  fsb.onclick=()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>toastS("Trình duyệt không cho mở toàn màn hình"))}}}
+$("#rotHint")&&($("#rotHint button").onclick=()=>{S.rotSeen=true;save();$("#rotHint").hidden=true});

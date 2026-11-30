@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đấu trường · Góc học</title>
+<link rel="icon" href="data:,">
+<style>
+/* Trang Đấu trường đứng riêng, phủ kín cửa sổ trình duyệt (giống PE-3d: màn laptop phóng ra thành trang).
+   Trong Góc học, LofiWorkspace nhúng trang này vào lớp phủ position:fixed; mở thẳng URL thì nó là cả trang.
+   Bố cục Arena theo @container của .arena-host (arena-base.css), nên ở đây chỉ cần cho .arena-host một
+   chiều cao xác định: thanh trên + vùng cuộn chiếm phần còn lại. */
+:root{color-scheme:dark;--ink:#fff6ee;--mute:#cdbfd6;--line:rgba(255,236,220,.14);--line-hi:rgba(255,236,220,.3);--amber:#ffc97a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#0d0b13 radial-gradient(120% 80% at 70% -10%,#3a2452 0%,#1b1328 45%,#0d0b13 100%) fixed;color:var(--ink);
+  font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;
+  height:100vh;height:100dvh;overflow:hidden}
+.top{flex:none;display:flex;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));
+  padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:rgba(20,14,30,.72);backdrop-filter:blur(10px)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line-hi);
+  background:rgba(255,255,255,.06);color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.back:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+@media (hover:hover){.back:hover{background:rgba(255,255,255,.12)}}
+.top .where{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+.toastS{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;max-width:calc(100% - 32px);
+  padding:10px 16px;border-radius:12px;background:rgba(31,22,56,.95);border:1px solid var(--line-hi);color:var(--ink);font-size:14px}
+.toastS[hidden]{display:none}
+</style>
+</head><body>
+<header class="top">
+  <button class="back" id="arBack" type="button" aria-label="Về máy tính"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Máy tính</button>
+  <span class="where">Góc học · Đấu trường</span>
+</header>
+<main class="stage" id="arStage"></main>
+<div class="toastS" id="toastS" hidden role="status"></div>
+<script type="module" src="arena-page.js"></script>
+</body></html>

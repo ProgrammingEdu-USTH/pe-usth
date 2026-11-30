@@ -14,6 +14,7 @@ import {
 import { shouldPrewarm } from '@/components/python-studio/prewarm-gate';
 import { PyodideRunner } from '@/components/python-studio/runner/pyodide-runner';
 import DailyPracticeView from '@/components/practice/DailyPracticeView';
+import ArenaOverlay from './ArenaOverlay';
 import {
   COURSE_ID as DEFAULT_COURSE_ID,
   ENROLLED_PATH,
@@ -3078,12 +3079,20 @@ export default function LofiWorkspace({
             />
           </div>
         )}
+              /* Nút toàn màn hình nằm TRONG máy tính (may-tinh tự ẩn nút khi
+                 document.fullscreenEnabled = false). Iframe không khai quyền thì
+                 requestFullscreen bị chặn — trên điện thoại đó là cách duy nhất để
+                 máy tính ăn trọn màn, kể cả thanh trên của trang. */
+              allow="fullscreen"
+              allowFullScreen
 
         {activeScreen === 'practice' && (
           <DailyPracticeView
             shellRef={shellRef}
             onBackToLesson={() => switchScreen('lesson')}
             onEarnXp={(delta) => setXp((prev) => prev + delta)}
+            {/* Đấu trường mở ra NGOÀI màn laptop, phủ kín cửa sổ trình duyệt (giống PE-3d) */}
+            <ArenaOverlay originRef={shellRef} />
           />
         )}
     </>

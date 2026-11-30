@@ -1,0 +1,286 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Ngưỡng, TPR và FPR",
+    "body": "Bộ phân loại thường trả một score; threshold t biến score thành nhãn: đoán dương khi score ≥ t. TPR = TP/(TP + FN) là phần mẫu dương được tìm thấy, chính là recall. FPR = FP/(FP + TN) là phần mẫu âm bị báo nhầm. Hạ t chỉ làm tập dự đoán dương nở ra, nên TP và FP không giảm: cả TPR lẫn FPR không giảm."
+   },
+   {
+    "title": "Đường ROC",
+    "body": "ROC vẽ TPR (trục dọc) theo FPR (trục ngang) khi t đi từ cao xuống thấp. Ngưỡng cao hơn mọi score cho điểm (0, 0); ngưỡng không lớn hơn score nhỏ nhất cho (1, 1). Giữa hai đầu, chỉ cần xét mỗi giá trị score khác nhau một lần. Điểm (0, 1) là lý tưởng.",
+    "bullets": [
+     "Các mẫu có cùng score vượt ngưỡng cùng lúc. Nếu chúng thuộc hai lớp, đường ROC đi một đoạn chéo.",
+     "ROC cần cả hai lớp: thiếu lớp âm thì FPR không xác định, thiếu lớp dương thì TPR không xác định."
+    ]
+   },
+   {
+    "title": "AUC",
+    "body": "AUC là diện tích dưới đường ROC, tính bằng tổng các hình thang: Σ (FPR_i − FPR_{i−1})·(TPR_i + TPR_{i−1})/2. Nó bằng xác suất một mẫu dương ngẫu nhiên có score cao hơn một mẫu âm ngẫu nhiên, cặp hoà tính nửa điểm. AUC = 1 là xếp hạng hoàn hảo, khoảng 0.5 như đoán mò, bằng 0 là xếp ngược hoàn toàn."
+   },
+   {
+    "title": "AUC không nói điều gì",
+    "body": "AUC chỉ phụ thuộc thứ hạng: mọi phép biến đổi tăng nghiêm ngặt của score giữ nguyên nó, vì vậy AUC cao không chứng minh xác suất được hiệu chuẩn. AUC cũng không chọn ngưỡng vận hành. Ngưỡng được chọn trên validation theo chi phí của FP và FN, rồi mới đánh giá trên test."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\ny = np.array([1, 0, 1, 0])\ns = np.array([0.9, 0.8, 0.4, 0.1])\nfor t in [0.85, 0.5, 0.3]:\n    pred = s >= t\n    print(t, float(pred[y == 1].mean()), float(pred[y == 0].mean()))",
+   "code": "import numpy as np\ny = np.array([1, 0, 1, 0])\ns = np.array([0.9, 0.8, 0.4, 0.1])\nfor t in [0.85, 0.5, 0.3]:\n    pred = s >= t\n    print(t, float(pred[y == 1].mean()), float(pred[y == 0].mean()))",
+   "expected": "0.85 0.5 0.0\n0.5 0.5 0.5\n0.3 1.0 0.5"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Một ngưỡng, một bộ nhãn",
+    "body": "pred là mảng boolean cho biết mẫu nào được báo dương tại ngưỡng t."
+   },
+   {
+    "n": 2,
+    "title": "Trung bình theo lớp",
+    "body": "Trung bình của pred trên các mẫu y = 1 là TPR, trên các mẫu y = 0 là FPR."
+   },
+   {
+    "n": 3,
+    "title": "Đi trên đường ROC",
+    "body": "Hạ ngưỡng từ 0.85 xuống 0.3, điểm (FPR, TPR) đi từ (0, 0.5) sang (0.5, 0.5) rồi lên (0.5, 1)."
+   }
+  ],
+  "misconception": {
+   "title": "AUC = 0.9 nghĩa là đoán đúng 90% số mẫu",
+   "body": "AUC nói về cặp một dương, một âm: khoảng 90% số cặp được xếp đúng thứ tự. Accuracy phụ thuộc ngưỡng và tỉ lệ lớp, có thể thấp hơn hay cao hơn con số đó nhiều."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\npos = np.array([0.7, 0.6, 0.2])\nneg = np.array([0.6, 0.1])\ndiff = pos[:, None] - neg[None, :]\nprint(round(float(np.mean((diff > 0) + 0.5 * (diff == 0))), 3))",
+   "options": [
+    {
+     "title": "0.75",
+     "correct": true,
+     "detail": "Trong 6 cặp có 4 cặp thắng, 1 cặp hoà, 1 cặp thua: (4 + 0.5)/6 = 0.75."
+    },
+    {
+     "title": "0.667",
+     "detail": "Đây là kết quả khi cặp hoà tính 0 điểm."
+    },
+    {
+     "title": "0.833",
+     "detail": "Đây là kết quả khi cặp hoà tính 1 điểm."
+    },
+    {
+     "title": "0.5",
+     "detail": "0.5 ứng với xếp hạng như đoán mò; ở đây phần lớn cặp được xếp đúng."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép một điểm ROC",
+   "body": "Điền quy tắc ngưỡng rồi tính TPR và FPR."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "y = [1, 1, 0, 0], score [0.9, 0.4, 0.6, 0.1]; ngưỡng trên mọi score cho (0, 0)."
+    },
+    {
+     "label": "2",
+     "text": "Hạ qua 0.9 và 0.6: lần lượt được (0, 0.5) và (0.5, 0.5)."
+    },
+    {
+     "label": "3",
+     "text": "Hạ qua 0.4 và 0.1: lần lượt được (0.5, 1) và (1, 1)."
+    },
+    {
+     "label": "4",
+     "text": "Diện tích: 0.5·0.5 + 0.5·1 = 0.75, bằng 3 cặp thắng trên 4 cặp."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def roc_point(y, s, t):\n    pred = {{slot1}}\n    tpr = {{slot2}}\n    fpr = {{slot3}}\n    return fpr, tpr",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "dự đoán",
+     "answer": "s >= t"
+    },
+    {
+     "n": 2,
+     "placeholder": "TPR",
+     "answer": "np.mean(pred[y == 1])"
+    },
+    {
+     "n": 3,
+     "placeholder": "FPR",
+     "answer": "np.mean(pred[y == 0])"
+    }
+   ],
+   "bank": [
+    {
+     "label": "s >= t",
+     "slot": 1
+    },
+    {
+     "label": "s > t",
+     "slot": 1,
+     "trap": "Score bằng đúng ngưỡng phải được tính là dương."
+    },
+    {
+     "label": "s <= t",
+     "slot": 1,
+     "trap": "Ngược chiều: score thấp lại thành dương."
+    },
+    {
+     "label": "np.mean(pred[y == 1])",
+     "slot": 2
+    },
+    {
+     "label": "np.mean(y[pred])",
+     "slot": 2,
+     "trap": "Đó là precision: tỉ lệ đúng trong các lần báo dương."
+    },
+    {
+     "label": "np.sum(pred & (y == 1)) / len(y)",
+     "slot": 2,
+     "trap": "Mẫu số phải là số mẫu dương thật."
+    },
+    {
+     "label": "np.mean(pred[y == 0])",
+     "slot": 3
+    },
+    {
+     "label": "np.sum(pred & (y == 0)) / np.sum(pred)",
+     "slot": 3,
+     "trap": "Mẫu số phải là số mẫu âm thật, không phải số lần báo dương."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Nhân mọi score của cả hai lớp với 10, giữ nguyên nhãn. AUC thay đổi thế nào?",
+   "options": [
+    "Tăng lên vì khoảng cách giữa các score rộng hơn",
+    "Không đổi vì thứ hạng giữ nguyên",
+    "Giảm đi vì nhiều score đã vượt quá 1"
+   ],
+   "correct": "Không đổi vì thứ hạng giữ nguyên"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Tính các điểm ROC và AUC",
+   "body": "Viết roc_points(y_true, scores). Hai đầu vào shape (m,); y_true gồm 0 và 1 và có cả hai lớp, scores là số thực hữu hạn. Quy tắc dự đoán dương: score ≥ ngưỡng. Điểm đầu tiên ứng với ngưỡng cao hơn mọi score, tức (0, 0); sau đó mỗi giá trị score khác nhau, từ lớn đến nhỏ, cho đúng một điểm. Trả về (fpr, tpr, auc): fpr và tpr là mảng 1D cùng độ dài (số score khác nhau + 1) theo thứ tự vừa nêu; auc là số thực, diện tích hình thang dưới đường đó. Báo ValueError khi shape sai hoặc rỗng, nhãn ngoài 0 và 1, thiếu một lớp, hoặc score là NaN hay vô cực."
+  },
+  "starterCode": "import numpy as np\n\ndef roc_points(y_true, scores):\n    # trả về (fpr, tpr, auc)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    if not (np.any(y == 1) and np.any(y == 0)):\n        raise ValueError(\"cần cả hai lớp\")\n    thresholds = np.unique(s)[::-1]\n    pred = s[None, :] >= thresholds[:, None]\n    tpr = np.concatenate([[0.0], pred[:, y == 1].mean(axis=1)])\n    fpr = np.concatenate([[0.0], pred[:, y == 0].mean(axis=1)])\n    auc = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)\n    return fpr, tpr, float(auc)\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "np.unique(s)[::-1] cho các ngưỡng khác nhau theo thứ tự giảm dần."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Với mỗi ngưỡng t, TPR là (s[y == 1] >= t).mean() và FPR là (s[y == 0] >= t).mean(). Thêm 0 vào đầu cả hai dãy."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "AUC = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)."
+   }
+  ],
+  "tests": [
+   {
+    "name": "bốn mẫu",
+    "call": "(lambda r: bool(np.shape(r[0]) == (5,) and np.shape(r[1]) == (5,) and np.allclose(r[0], [0, 0, 0.5, 0.5, 1]) and np.allclose(r[1], [0, 0.5, 0.5, 1, 1]) and np.isclose(r[2], 0.75)))(roc_points([1,0,1,0], [0.9,0.8,0.4,0.1]))",
+    "expect": "True"
+   },
+   {
+    "name": "chưa sắp xếp và lệch lớp",
+    "call": "(lambda r: bool(np.shape(r[0]) == (6,) and np.shape(r[1]) == (6,) and np.allclose(r[0], [0, 0, 1/3, 2/3, 2/3, 1]) and np.allclose(r[1], [0, 0.5, 0.5, 0.5, 1, 1]) and np.isclose(r[2], 2/3)))(roc_points([0,1,0,1,0], [0.3,0.7,0.6,0.2,0.1]))",
+    "expect": "True"
+   },
+   {
+    "name": "score hoà giữa hai lớp",
+    "call": "(lambda r: bool(np.shape(r[0]) == (4,) and np.shape(r[1]) == (4,) and np.allclose(r[0], [0, 0.5, 0.5, 1]) and np.allclose(r[1], [0, 0.5, 1, 1]) and np.isclose(r[2], 0.625)))(roc_points([1,0,1,0], [0.8,0.8,0.5,0.2]))",
+    "expect": "True"
+   },
+   {
+    "name": "mọi score bằng nhau",
+    "call": "(lambda r: bool(np.shape(r[0]) == (2,) and np.shape(r[1]) == (2,) and np.allclose(r[0], [0, 1]) and np.allclose(r[1], [0, 1]) and np.isclose(r[2], 0.5)))(roc_points([1,0,0], [0.5,0.5,0.5]))",
+    "expect": "True"
+   },
+   {
+    "name": "xếp hạng hoàn hảo, score ngoài 0 đến 1",
+    "call": "(lambda r: bool(np.shape(r[0]) == (5,) and np.shape(r[1]) == (5,) and np.allclose(r[0], [0, 0, 0, 0.5, 1]) and np.allclose(r[1], [0, 0.5, 1, 1, 1]) and np.isclose(r[2], 1.0)))(roc_points([0,0,1,1], [-3,-1,2,10]))",
+    "expect": "True"
+   },
+   {
+    "name": "xếp hạng ngược hoàn toàn",
+    "call": "(lambda r: bool(np.shape(r[0]) == (5,) and np.shape(r[1]) == (5,) and np.allclose(r[0], [0, 0.5, 1, 1, 1]) and np.allclose(r[1], [0, 0, 0, 0.5, 1]) and np.isclose(r[2], 0.0)))(roc_points([0,0,1,1], [10,2,-1,-3]))",
+    "expect": "True"
+   },
+   {
+    "name": "chỉ có lớp dương",
+    "call": "exec('try:\\n    roc_points([1,1], [0.2,0.4])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "chỉ có lớp âm",
+    "call": "exec('try:\\n    roc_points([0,0], [0.2,0.4])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "khác độ dài",
+    "call": "exec('try:\\n    roc_points([1,0,1], [0.2,0.4])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "nhãn lạ",
+    "call": "exec('try:\\n    roc_points([1,0,2], [0.2,0.4,0.6])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "score không hữu hạn",
+    "call": "exec('try:\\n    roc_points([1,0], [float(\"nan\"),0.4])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "np.allclose(roc_point(np.array([1,0,1,0,0,0]), np.array([0.9,0.8,0.5,0.2,0.1,0.05]), 0.5), [0.25, 1.0])",
+  "mutants": [
+   {
+    "why": "dùng > thay vì >=",
+    "code": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    if not (np.any(y == 1) and np.any(y == 0)):\n        raise ValueError(\"cần cả hai lớp\")\n    thresholds = np.unique(s)[::-1]\n    pred = s[None, :] > thresholds[:, None]\n    tpr = np.concatenate([[0.0], pred[:, y == 1].mean(axis=1)])\n    fpr = np.concatenate([[0.0], pred[:, y == 0].mean(axis=1)])\n    auc = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)\n    return fpr, tpr, float(auc)\n"
+   },
+   {
+    "why": "trả đảo TPR và FPR",
+    "code": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    if not (np.any(y == 1) and np.any(y == 0)):\n        raise ValueError(\"cần cả hai lớp\")\n    thresholds = np.unique(s)[::-1]\n    pred = s[None, :] >= thresholds[:, None]\n    tpr = np.concatenate([[0.0], pred[:, y == 1].mean(axis=1)])\n    fpr = np.concatenate([[0.0], pred[:, y == 0].mean(axis=1)])\n    auc = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)\n    return tpr, fpr, float(auc)\n"
+   },
+   {
+    "why": "mỗi mẫu một điểm, không gộp score hoà",
+    "code": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    if not (np.any(y == 1) and np.any(y == 0)):\n        raise ValueError(\"cần cả hai lớp\")\n    order = np.argsort(-s, kind=\"stable\")\n    pred = np.zeros((y.size, y.size), dtype=bool)\n    for i in range(y.size):\n        pred[i, order[:i + 1]] = True\n    tpr = np.concatenate([[0.0], pred[:, y == 1].mean(axis=1)])\n    fpr = np.concatenate([[0.0], pred[:, y == 0].mean(axis=1)])\n    auc = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)\n    return fpr, tpr, float(auc)\n"
+   },
+   {
+    "why": "thiếu điểm (0, 0)",
+    "code": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    if not (np.any(y == 1) and np.any(y == 0)):\n        raise ValueError(\"cần cả hai lớp\")\n    thresholds = np.unique(s)[::-1]\n    pred = s[None, :] >= thresholds[:, None]\n    tpr = pred[:, y == 1].mean(axis=1)\n    fpr = pred[:, y == 0].mean(axis=1)\n    auc = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)\n    return fpr, tpr, float(auc)\n"
+   },
+   {
+    "why": "AUC bằng hình chữ nhật thay vì hình thang",
+    "code": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    if not (np.any(y == 1) and np.any(y == 0)):\n        raise ValueError(\"cần cả hai lớp\")\n    thresholds = np.unique(s)[::-1]\n    pred = s[None, :] >= thresholds[:, None]\n    tpr = np.concatenate([[0.0], pred[:, y == 1].mean(axis=1)])\n    fpr = np.concatenate([[0.0], pred[:, y == 0].mean(axis=1)])\n    auc = np.sum(np.diff(fpr) * tpr[1:])\n    return fpr, tpr, float(auc)\n"
+   },
+   {
+    "why": "chia cho tổng số mẫu",
+    "code": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    if not (np.any(y == 1) and np.any(y == 0)):\n        raise ValueError(\"cần cả hai lớp\")\n    thresholds = np.unique(s)[::-1]\n    pred = s[None, :] >= thresholds[:, None]\n    tpr = np.concatenate([[0.0], pred[:, y == 1].sum(axis=1) / y.size])\n    fpr = np.concatenate([[0.0], pred[:, y == 0].sum(axis=1) / y.size])\n    auc = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)\n    return fpr, tpr, float(auc)\n"
+   },
+   {
+    "why": "không kiểm đủ hai lớp",
+    "code": "import numpy as np\n\ndef roc_points(y_true, scores):\n    y = np.asarray(y_true)\n    s = np.asarray(scores, dtype=float)\n    if y.ndim != 1 or y.shape != s.shape or y.size == 0:\n        raise ValueError(\"y_true và scores phải cùng shape (m,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if not np.all(np.isfinite(s)):\n        raise ValueError(\"score phải hữu hạn\")\n    thresholds = np.unique(s)[::-1]\n    pred = s[None, :] >= thresholds[:, None]\n    tpr = np.concatenate([[0.0], pred[:, y == 1].mean(axis=1)])\n    fpr = np.concatenate([[0.0], pred[:, y == 0].mean(axis=1)])\n    auc = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)\n    return fpr, tpr, float(auc)\n"
+   }
+  ]
+ }
+}

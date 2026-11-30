@@ -5,12 +5,18 @@ Sources under ``source/`` are copied unchanged from Giao_Trinh_PE at the commits
 ``source/SOURCE.json``. Content is authored there, not here. The output uses the same
 ``studio-lesson/v2`` shape as the Python course, so the one lesson screen renders it.
 
-    python3 scripts/pe-doc/build.py          # rebuild
-    python3 scripts/pe-doc/build.py --check  # fail when the committed output is stale
+    python3 scripts/pe-doc/build.py            # rebuild
+    python3 scripts/pe-doc/build.py --check    # fail when the committed output is stale
+    python3 scripts/pe-doc/build.py --dump-ml  # print the merged ML lessons (for check-ml-lessons.mjs)
+
+``overrides/machine_learning/MLxx.json`` replaces parts of a copied ML lesson without touching the
+copy: each ``step_N`` key in it is laid over the source step (``null`` removes a field). Its
+``check`` object feeds ``scripts/check-ml-lessons.mjs`` and is never published.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -23,6 +29,7 @@ SRC = HERE / "source"
 REPO = HERE.parents[1]
 PUBLIC = REPO / "frontend" / "public" / "static" / "courses"
 CATALOG = REPO / "frontend" / "src" / "lib" / "doc-courses.json"
+OVERRIDES = HERE / "overrides"
 
 SCHEMA = "studio-lesson/v2"
 # Roughly one two-page spread of prose and code.
@@ -358,21 +365,53 @@ def database_advanced(out: Path) -> dict:
     return result
 
 
-def machine_learning(out: Path) -> dict:
+def ml_content(row: dict) -> tuple[dict, dict]:
+    """The published content of one ML lesson and the private data used to test it."""
+    content = dict(row["content_json"])
+    path = OVERRIDES / "machine_learning" / f"{row['lesson_code']}.json"
+    if not path.exists():
+        return content, {}
+    override = json.loads(path.read_text(encoding="utf-8"))
+    check = override.pop("check", {})
+    for step, fields in override.items():
+        if not re.fullmatch(r"step_[1-4]", step):
+            raise ValueError(f"{path.name}: unknown key {step!r}")
+        merged = dict(content.get(step) or {})
+        for key, value in fields.items():
+            if value is None:
+                merged.pop(key, None)
+            else:
+                merged[key] = value
+        content[step] = merged
+    # Changes whenever the override does, so the lesson screen drops drafts saved against the old exercise.
+    stamp = json.dumps(override, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    content["revision"] = hashlib.sha256(stamp).hexdigest()[:12]
+    return content, {**check, "overridden": sorted(override)}
+
+
+def ml_rows() -> list[dict]:
     bundle = json.loads((SRC / "machine_learning" / "studio-lessons.json").read_text(encoding="utf-8"))
+    codes = {r["lesson_code"] for r in bundle["lessons"]}
+    stray = [p.name for p in sorted((OVERRIDES / "machine_learning").glob("*.json")) if p.stem not in codes]
+    if stray:
+        raise ValueError(f"overrides for lessons that do not exist: {stray}")
+    return sorted(bundle["lessons"], key=lambda r: r["sort_order"])
+
+
+def machine_learning(out: Path) -> dict:
     modules: list[dict] = []
     bodies = []
     # Module names come from the overview table of the course map: | M3 | name | ids |
     course_map = (SRC / "machine_learning" / "MAP_ML.md").read_text(encoding="utf-8")
     names = dict(re.findall(r"^\| (M\d) \| ([^|]+?) \| ML\d+–ML\d+ \|$", course_map, re.M))
-    for row in sorted(bundle["lessons"], key=lambda r: r["sort_order"]):
+    for row in ml_rows():
         key = row["module"].split(" ")[0]
         if not modules or modules[-1]["key"] != key:
             modules.append({"key": key, "title": names[key], "lessons": []})
         no, code = row["sort_order"], row["lesson_code"]
         title = row["title"].removeprefix(f"{code} · ").rstrip(".")
         modules[-1]["lessons"].append({"no": no, "code": code, "title": title, "minutes": row["estimated_minutes"]})
-        bodies.append({"no": no, "code": code, "title": title, "xpReward": 0, "contentJson": row["content_json"]})
+        bodies.append({"no": no, "code": code, "title": title, "xpReward": 0, "contentJson": ml_content(row)[0]})
     for m in modules:
         del m["key"]
     source = SRC / "machine_learning" / "interactive"
@@ -404,6 +443,16 @@ def snapshot(root: Path) -> dict[str, bytes]:
 
 
 def main() -> int:
+    if "--dump-ml" in sys.argv:
+        only = {a for a in sys.argv[sys.argv.index("--dump-ml") + 1:]}
+        out = []
+        for row in ml_rows():
+            if only and row["lesson_code"] not in only:
+                continue
+            content, check = ml_content(row)
+            out.append({"no": row["sort_order"], "code": row["lesson_code"], "contentJson": content, "check": check})
+        json.dump(out, sys.stdout, ensure_ascii=False)
+        return 0
     if "--check" in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
             out, catalog = Path(tmp) / "courses", Path(tmp) / "doc-courses.json"

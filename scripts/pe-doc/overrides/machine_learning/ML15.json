@@ -1,0 +1,290 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Confusion matrix: TP, FP, FN, TN",
+    "body": "Chọn một lớp làm lớp dương rồi đếm theo cặp (thật, đoán). TP: thật dương, đoán dương. FP: thật âm nhưng đoán dương (báo nhầm). FN: thật dương nhưng đoán âm (bỏ sót). TN: thật âm, đoán âm. Với hàng là nhãn thật và cột là nhãn đoán, cả hai theo thứ tự [âm, dương], ma trận là [[TN, FP], [FN, TP]]. Đổi lớp dương thì TP đổi vai với TN, FP đổi vai với FN."
+   },
+   {
+    "title": "Accuracy, precision và recall",
+    "body": "Accuracy = (TP + TN)/N là tỉ lệ đoán đúng trên toàn bộ. Precision = TP/(TP + FP) hỏi: trong những lần báo dương, bao nhiêu lần đúng. Recall = TP/(TP + FN) hỏi: trong những mẫu dương thật, tìm được bao nhiêu. Với 99 mẫu âm và 1 mẫu dương, luôn đoán âm đạt accuracy 99% nhưng recall bằng 0.",
+    "bullets": [
+     "TN không xuất hiện trong precision lẫn recall."
+    ]
+   },
+   {
+    "title": "F1 và mẫu số bằng 0",
+    "body": "F1 là trung bình điều hoà của precision P và recall R: F1 = 2PR/(P + R), viết theo số đếm là 2TP/(2TP + FP + FN). Nó thấp khi một trong hai thấp, khác với trung bình cộng. Nếu không có dự đoán dương thì precision không xác định; không có mẫu dương thật thì recall không xác định. Bài này trả None cho tỉ lệ có mẫu số 0. Dạng đếm của F1 vẫn tính được (bằng 0) khi TP = 0 mà có FP hoặc FN."
+   },
+   {
+    "title": "Chọn metric theo chi phí lỗi",
+    "body": "Khi bỏ sót đắt hơn báo nhầm, như sàng lọc bệnh, theo dõi recall và số FN. Khi báo nhầm đắt hơn, như chặn thư rác làm mất thư thật, theo dõi precision và số FP. Nếu ước lượng được giá c_FP và c_FN thì so tổng chi phí c_FP·FP + c_FN·FN. F1 coi hai loại lỗi ngang nhau nên không thay được phân tích chi phí."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "for name, fp, fn in [(\"A\", 2, 8), (\"B\", 15, 1)]:\n    tp = 20 - fn\n    precision = tp / (tp + fp)\n    recall = tp / 20\n    cost = 10 * fn + fp\n    print(name, round(precision, 3), round(recall, 3), cost)",
+   "code": "for name, fp, fn in [(\"A\", 2, 8), (\"B\", 15, 1)]:\n    tp = 20 - fn\n    precision = tp / (tp + fp)\n    recall = tp / 20\n    cost = 10 * fn + fp\n    print(name, round(precision, 3), round(recall, 3), cost)",
+   "expected": "A 0.857 0.6 82\nB 0.559 0.95 25"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Suy ra TP",
+    "body": "Tập có 20 mẫu dương thật nên TP = 20 − FN."
+   },
+   {
+    "n": 2,
+    "title": "Đánh đổi",
+    "body": "Mô hình A báo dương dè dặt nên precision cao; B báo rộng tay nên recall cao."
+   },
+   {
+    "n": 3,
+    "title": "Tính tiền cho lỗi",
+    "body": "Bỏ sót đắt gấp 10 báo nhầm: B tốn 25, A tốn 82. Đổi bảng giá thì thứ hạng có thể đổi theo."
+   }
+  ],
+  "misconception": {
+   "title": "Accuracy cao là mô hình phân loại tốt",
+   "body": "Khi một lớp chiếm áp đảo, đoán toàn lớp đó đã có accuracy cao mà không tìm được ca nào của lớp còn lại. Cần nhìn bốn số đếm, nhất là lỗi trên lớp mình quan tâm."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\ny = np.array([1, 1, 1, 0, 0, 0, 0, 0])\npred = np.array([1, 0, 0, 1, 0, 0, 0, 0])\ntp = np.sum((y == 1) & (pred == 1))\nprint(int(tp), float(np.mean(y == pred)), round(float(tp / np.sum(y == 1)), 3))",
+   "options": [
+    {
+     "title": "1 0.625 0.5",
+     "detail": "0.5 là precision: TP chia cho 2 lần đoán dương. Dòng lệnh chia cho số mẫu dương thật."
+    },
+    {
+     "title": "1 0.625 0.333",
+     "correct": true,
+     "detail": "Chỉ mẫu đầu là TP; 5 trong 8 dự đoán khớp nhãn; có 3 mẫu dương thật nên recall là 1/3."
+    },
+    {
+     "title": "5 0.625 0.333",
+     "detail": "5 là số dự đoán đúng gồm cả TN; biến tp chỉ đếm cặp (1, 1)."
+    },
+    {
+     "title": "1 0.375 0.333",
+     "detail": "0.375 là tỉ lệ đoán sai."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép precision, recall và F1",
+   "body": "Từ các số đếm, điền ba tỉ lệ."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "Đếm được TP = 3, FP = 1, FN = 2, TN = 4."
+    },
+    {
+     "label": "2",
+     "text": "Accuracy = (3 + 4)/10 = 0.7."
+    },
+    {
+     "label": "3",
+     "text": "Precision = 3/(3 + 1) = 0.75; recall = 3/(3 + 2) = 0.6."
+    },
+    {
+     "label": "4",
+     "text": "F1 = 6/(6 + 1 + 2) = 2/3, thấp hơn trung bình cộng 0.675."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def core_metrics(tp, fp, fn):\n    precision = {{slot1}}\n    recall = {{slot2}}\n    f1 = {{slot3}}\n    return precision, recall, f1",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "precision",
+     "answer": "tp / (tp + fp)"
+    },
+    {
+     "n": 2,
+     "placeholder": "recall",
+     "answer": "tp / (tp + fn)"
+    },
+    {
+     "n": 3,
+     "placeholder": "F1",
+     "answer": "2 * precision * recall / (precision + recall)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "tp / (tp + fp)",
+     "slot": 1
+    },
+    {
+     "label": "tp / (tp + fn + fp)",
+     "slot": 1,
+     "trap": "Mẫu số chỉ gồm các lần đoán dương."
+    },
+    {
+     "label": "tp / (tp + fn)",
+     "slot": 2
+    },
+    {
+     "label": "tp / (tp + fp + fn)",
+     "slot": 2,
+     "trap": "Mẫu số chỉ gồm các mẫu dương thật."
+    },
+    {
+     "label": "2 * precision * recall / (precision + recall)",
+     "slot": 3
+    },
+    {
+     "label": "(precision + recall) / 2",
+     "slot": 3,
+     "trap": "Trung bình cộng, không phải trung bình điều hoà."
+    },
+    {
+     "label": "precision * recall / (precision + recall)",
+     "slot": 3,
+     "trap": "Thiếu hệ số 2."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Sàng lọc một bệnh nặng, bỏ sót tốn kém hơn nhiều so với báo nhầm. Nên theo dõi trực tiếp metric nào?",
+   "options": [
+    "Accuracy trên toàn bộ tập",
+    "Precision của lớp dương",
+    "Recall của lớp dương"
+   ],
+   "correct": "Recall của lớp dương"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Tính metric từ confusion matrix",
+   "body": "Viết classification_metrics(y_true, y_pred, positive=1). Hai đầu vào cùng shape (m,), m ≥ 1, chỉ gồm 0 và 1; positive (0 hoặc 1) là lớp được coi là dương. Trả về dict có đúng các khoá \"tp\", \"fp\", \"fn\", \"tn\", \"accuracy\", \"precision\", \"recall\", \"f1\". Bốn khoá đầu là số đếm nguyên. precision = TP/(TP+FP), recall = TP/(TP+FN), f1 = 2TP/(2TP+FP+FN); tỉ lệ nào có mẫu số 0 thì giá trị là None. Báo ValueError khi đầu vào không phải 1D, khác độ dài, rỗng, chứa giá trị ngoài 0 và 1, hoặc positive không phải 0 hay 1."
+  },
+  "starterCode": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    # trả về dict các số đếm và tỉ lệ\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if not np.all((y == 0) | (y == 1)) or not np.all((p == 0) | (p == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == positive\n    guessed = p == positive\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(~actual & guessed))\n    fn = int(np.sum(actual & ~guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return None if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": (tp + tn) / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": ratio(2 * tp, 2 * tp + fp + fn),\n    }\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Tạo hai mảng boolean actual = y == positive và guessed = p == positive; mọi số đếm là tổng của một phép & giữa chúng."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Viết hàm nhỏ ratio(tử, mẫu) trả None khi mẫu bằng 0."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Tính f1 trực tiếp từ số đếm: nó vẫn xác định khi precision hoặc recall là None nhưng FP + FN > 0."
+   }
+  ],
+  "tests": [
+   {
+    "name": "bốn ô khác nhau",
+    "call": "(lambda r: bool([r[\"tp\"], r[\"fp\"], r[\"fn\"], r[\"tn\"]] == [3, 1, 2, 4] and r[\"accuracy\"] is not None and np.isclose(r[\"accuracy\"], 0.7) and r[\"precision\"] is not None and np.isclose(r[\"precision\"], 0.75) and r[\"recall\"] is not None and np.isclose(r[\"recall\"], 0.6) and r[\"f1\"] is not None and np.isclose(r[\"f1\"], 2/3)))(classification_metrics([1,1,1,1,1,0,0,0,0,0], [1,1,1,0,0,1,0,0,0,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "lớp dương là 0",
+    "call": "(lambda r: bool([r[\"tp\"], r[\"fp\"], r[\"fn\"], r[\"tn\"]] == [4, 2, 1, 3] and r[\"accuracy\"] is not None and np.isclose(r[\"accuracy\"], 0.7) and r[\"precision\"] is not None and np.isclose(r[\"precision\"], 2/3) and r[\"recall\"] is not None and np.isclose(r[\"recall\"], 0.8) and r[\"f1\"] is not None and np.isclose(r[\"f1\"], 8/11)))(classification_metrics([1,1,1,1,1,0,0,0,0,0], [1,1,1,0,0,1,0,0,0,0], positive=0))",
+    "expect": "True"
+   },
+   {
+    "name": "không đoán dương lần nào",
+    "call": "(lambda r: bool([r[\"tp\"], r[\"fp\"], r[\"fn\"], r[\"tn\"]] == [0, 0, 1, 2] and r[\"accuracy\"] is not None and np.isclose(r[\"accuracy\"], 2/3) and r[\"precision\"] is None and r[\"recall\"] is not None and np.isclose(r[\"recall\"], 0.0) and r[\"f1\"] is not None and np.isclose(r[\"f1\"], 0.0)))(classification_metrics([1,0,0], [0,0,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "không có nhãn dương thật",
+    "call": "(lambda r: bool([r[\"tp\"], r[\"fp\"], r[\"fn\"], r[\"tn\"]] == [0, 1, 0, 1] and r[\"accuracy\"] is not None and np.isclose(r[\"accuracy\"], 0.5) and r[\"precision\"] is not None and np.isclose(r[\"precision\"], 0.0) and r[\"recall\"] is None and r[\"f1\"] is not None and np.isclose(r[\"f1\"], 0.0)))(classification_metrics([0,0], [1,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "không có dương ở cả hai phía",
+    "call": "(lambda r: bool([r[\"tp\"], r[\"fp\"], r[\"fn\"], r[\"tn\"]] == [0, 0, 0, 2] and r[\"accuracy\"] is not None and np.isclose(r[\"accuracy\"], 1.0) and r[\"precision\"] is None and r[\"recall\"] is None and r[\"f1\"] is None))(classification_metrics([0,0], [0,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "dữ liệu lệch lớp",
+    "call": "(lambda r: bool([r[\"tp\"], r[\"fp\"], r[\"fn\"], r[\"tn\"]] == [0, 0, 1, 99] and r[\"accuracy\"] is not None and np.isclose(r[\"accuracy\"], 0.99) and r[\"precision\"] is None and r[\"recall\"] is not None and np.isclose(r[\"recall\"], 0.0) and r[\"f1\"] is not None and np.isclose(r[\"f1\"], 0.0)))(classification_metrics([1] + [0] * 99, [0] * 100))",
+    "expect": "True"
+   },
+   {
+    "name": "đủ tám khoá",
+    "call": "(lambda r: bool(set(r) == {\"tp\", \"fp\", \"fn\", \"tn\", \"accuracy\", \"precision\", \"recall\", \"f1\"}))(classification_metrics([1,0], [1,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "y_pred dạng cột",
+    "call": "exec('try:\\n    classification_metrics([1,0], [[1],[0]])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "khác độ dài",
+    "call": "exec('try:\\n    classification_metrics([1,0,1], [1,0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "không có mẫu",
+    "call": "exec('try:\\n    classification_metrics([], [])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "nhãn thật lạ",
+    "call": "exec('try:\\n    classification_metrics([2,0], [1,0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "nhãn dự đoán lạ",
+    "call": "exec('try:\\n    classification_metrics([1,0], [0.7,0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "positive lạ",
+    "call": "exec('try:\\n    classification_metrics([1,0], [1,0], positive=2)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "np.allclose(core_metrics(6, 2, 4), [0.75, 0.6, 2/3])",
+  "mutants": [
+   {
+    "why": "đổi chỗ FP và FN",
+    "code": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if not np.all((y == 0) | (y == 1)) or not np.all((p == 0) | (p == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == positive\n    guessed = p == positive\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(actual & ~guessed))\n    fn = int(np.sum(~actual & guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return None if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": (tp + tn) / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": ratio(2 * tp, 2 * tp + fp + fn),\n    }\n"
+   },
+   {
+    "why": "bỏ qua tham số positive",
+    "code": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if not np.all((y == 0) | (y == 1)) or not np.all((p == 0) | (p == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == 1\n    guessed = p == 1\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(~actual & guessed))\n    fn = int(np.sum(actual & ~guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return None if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": (tp + tn) / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": ratio(2 * tp, 2 * tp + fp + fn),\n    }\n"
+   },
+   {
+    "why": "accuracy chỉ đếm TP",
+    "code": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if not np.all((y == 0) | (y == 1)) or not np.all((p == 0) | (p == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == positive\n    guessed = p == positive\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(~actual & guessed))\n    fn = int(np.sum(actual & ~guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return None if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": tp / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": ratio(2 * tp, 2 * tp + fp + fn),\n    }\n"
+   },
+   {
+    "why": "mẫu số 0 trả 0",
+    "code": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if not np.all((y == 0) | (y == 1)) or not np.all((p == 0) | (p == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == positive\n    guessed = p == positive\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(~actual & guessed))\n    fn = int(np.sum(actual & ~guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return 0.0 if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": (tp + tn) / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": ratio(2 * tp, 2 * tp + fp + fn),\n    }\n"
+   },
+   {
+    "why": "F1 là trung bình cộng",
+    "code": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if not np.all((y == 0) | (y == 1)) or not np.all((p == 0) | (p == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == positive\n    guessed = p == positive\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(~actual & guessed))\n    fn = int(np.sum(actual & ~guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return None if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": (tp + tn) / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": None if tp + fp == 0 or tp + fn == 0 else (tp / (tp + fp) + tp / (tp + fn)) / 2,\n    }\n"
+   },
+   {
+    "why": "F1 qua P và R nên mất giá trị 0",
+    "code": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if not np.all((y == 0) | (y == 1)) or not np.all((p == 0) | (p == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == positive\n    guessed = p == positive\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(~actual & guessed))\n    fn = int(np.sum(actual & ~guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return None if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": (tp + tn) / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": None if tp == 0 else 2 * tp / (2 * tp + fp + fn),\n    }\n"
+   },
+   {
+    "why": "không kiểm nhãn",
+    "code": "import numpy as np\n\ndef classification_metrics(y_true, y_pred, positive=1):\n    y = np.asarray(y_true)\n    p = np.asarray(y_pred)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    if positive not in (0, 1):\n        raise ValueError(\"positive phải là 0 hoặc 1\")\n    actual = y == positive\n    guessed = p == positive\n    tp = int(np.sum(actual & guessed))\n    fp = int(np.sum(~actual & guessed))\n    fn = int(np.sum(actual & ~guessed))\n    tn = int(np.sum(~actual & ~guessed))\n\n    def ratio(top, bottom):\n        return None if bottom == 0 else top / bottom\n\n    return {\n        \"tp\": tp, \"fp\": fp, \"fn\": fn, \"tn\": tn,\n        \"accuracy\": (tp + tn) / y.size,\n        \"precision\": ratio(tp, tp + fp),\n        \"recall\": ratio(tp, tp + fn),\n        \"f1\": ratio(2 * tp, 2 * tp + fp + fn),\n    }\n"
+   }
+  ]
+ }
+}

@@ -1,0 +1,276 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Train, validation và test",
+    "body": "Train set dùng để học tham số. Validation set dùng để chọn: so mô hình, bậc đa thức, k, λ. Test set được cất riêng và chỉ dùng để ước lượng hiệu năng sau khi mọi lựa chọn đã chốt. Nếu nhìn điểm test rồi sửa mô hình thì tập đó đã tham gia chọn lựa, và con số báo cáo sẽ lạc quan hơn thực tế."
+   },
+   {
+    "title": "K-fold cross-validation",
+    "body": "Chia phần dữ liệu dành cho phát triển thành K fold. Ở lượt i, fold i làm validation, K − 1 fold còn lại gộp thành train, một mô hình mới được fit từ đầu. Mỗi mẫu làm validation đúng một lần trong một lượt CV. Điểm CV thường là trung bình điểm các fold. Khi n không chia hết cho K, n mod K fold nhận thêm một mẫu.",
+    "bullets": [
+     "Dữ liệu đang xếp theo nhãn hay theo nhóm cần được xáo trộn hoặc chia theo nhóm trước khi cắt fold.",
+     "Chuỗi thời gian cần giữ trật tự: không dùng tương lai để dự đoán quá khứ."
+    ]
+   },
+   {
+    "title": "Leave-one-out (LOOCV)",
+    "body": "LOOCV là trường hợp K = n: mỗi lượt giữ đúng một mẫu để đánh giá và fit trên n − 1 mẫu còn lại, tổng cộng n lần fit. Nó tận dụng gần hết dữ liệu cho mỗi lần học nhưng chi phí tăng theo n, và các tập train gần như giống hệt nhau."
+   },
+   {
+    "title": "Rò rỉ thông tin (leakage)",
+    "body": "Mọi bước học từ dữ liệu đều phải nằm bên trong train của từng fold: thống kê chuẩn hoá, điền giá trị thiếu, chọn đặc trưng, rồi mới tới mô hình. Cùng một người hay bản sao của một mẫu xuất hiện ở cả hai phía cũng là rò rỉ. Sau khi chọn xong cấu hình bằng CV, có thể fit lại trên toàn bộ phần phát triển rồi đánh giá một lần trên test."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\ny = np.array([1., 2., 3., 4., 5., 30.])\nscores = []\nfor val in ([0, 1], [2, 3], [4, 5]):\n    train = np.setdiff1d(np.arange(len(y)), val)\n    guess = y[train].mean()\n    scores.append(np.mean((y[val] - guess) ** 2))\n    print(float(guess), float(scores[-1]))\nprint(float(np.mean(scores)))",
+   "code": "import numpy as np\ny = np.array([1., 2., 3., 4., 5., 30.])\nscores = []\nfor val in ([0, 1], [2, 3], [4, 5]):\n    train = np.setdiff1d(np.arange(len(y)), val)\n    guess = y[train].mean()\n    scores.append(np.mean((y[val] - guess) ** 2))\n    print(float(guess), float(scores[-1]))\nprint(float(np.mean(scores)))",
+   "expected": "10.5 81.25\n9.5 36.25\n2.5 381.25\n166.25"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Train của từng lượt",
+    "body": "setdiff1d lấy mọi chỉ số không nằm trong validation, nên hai phần không giao nhau."
+   },
+   {
+    "n": 2,
+    "title": "Fit lại mỗi lượt",
+    "body": "Mô hình ở đây dự đoán trung bình nhãn train. Giá trị đó được tính lại ở mỗi fold: 10.5, 9.5 rồi 2.5."
+   },
+   {
+    "n": 3,
+    "title": "Tổng hợp",
+    "body": "Ba điểm chênh nhau nhiều vì giá trị 30 rơi vào một fold. Trung bình 166.25 phản ánh cả ba lượt, không chọn lượt đẹp nhất."
+   }
+  ],
+  "misconception": {
+   "title": "Cross-validation thay được tập test",
+   "body": "Cấu hình thắng CV được chọn chính vì có điểm CV tốt, nên điểm ấy không còn là đánh giá độc lập. Tập test riêng, chưa từng tham gia chọn lựa, mới cho ước lượng cuối."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nfolds = np.array_split(np.arange(11), 4)\nprint([len(f) for f in folds], 11 - len(folds[-1]))",
+   "options": [
+    {
+     "title": "[2, 2, 2, 5] 6",
+     "detail": "array_split không dồn phần dư vào fold cuối; các fold lệch nhau nhiều nhất một phần tử."
+    },
+    {
+     "title": "[3, 3, 3, 3] 8",
+     "detail": "Bốn fold cỡ 3 cần 12 phần tử, ở đây chỉ có 11."
+    },
+    {
+     "title": "[2, 3, 3, 3] 8",
+     "detail": "Các fold nhận thêm phần dư là những fold đầu, không phải những fold cuối."
+    },
+    {
+     "title": "[3, 3, 3, 2] 9",
+     "correct": true,
+     "detail": "11 = 4·2 + 3 nên ba fold đầu có 3 phần tử. Giữ fold cuối làm validation thì train còn 11 − 2 = 9."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép vòng chia K-fold",
+   "body": "Điền cách tạo các fold validation, tập train và cặp trả về."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "n = 7, K = 3: 7 = 3·2 + 1 nên kích thước các fold là 3, 2, 2."
+    },
+    {
+     "label": "2",
+     "text": "Lượt 1: validation [0, 1, 2], train [3, 4, 5, 6]."
+    },
+    {
+     "label": "3",
+     "text": "Lượt 2: validation [3, 4], train [0, 1, 2, 5, 6]."
+    },
+    {
+     "label": "4",
+     "text": "Lượt 3: validation [5, 6], train [0, 1, 2, 3, 4]. Mỗi chỉ số làm validation đúng một lần."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def folds_of(n, k):\n    idx = np.arange(n)\n    out = []\n    for val in {{slot1}}:\n        train = {{slot2}}\n        out.append({{slot3}})\n    return out",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "các fold",
+     "answer": "np.array_split(idx, k)"
+    },
+    {
+     "n": 2,
+     "placeholder": "train",
+     "answer": "np.setdiff1d(idx, val)"
+    },
+    {
+     "n": 3,
+     "placeholder": "cặp kết quả",
+     "answer": "(train, val)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "np.array_split(idx, k)",
+     "slot": 1
+    },
+    {
+     "label": "np.array_split(idx, n // k)",
+     "slot": 1,
+     "trap": "Tham số thứ hai là số fold, không phải kích thước fold."
+    },
+    {
+     "label": "np.setdiff1d(idx, val)",
+     "slot": 2
+    },
+    {
+     "label": "idx",
+     "slot": 2,
+     "trap": "Train chứa cả validation: rò rỉ."
+    },
+    {
+     "label": "idx[:val[0]]",
+     "slot": 2,
+     "trap": "Chỉ lấy phần đứng trước fold, bỏ mất dữ liệu phía sau."
+    },
+    {
+     "label": "(train, val)",
+     "slot": 3
+    },
+    {
+     "label": "(val, train)",
+     "slot": 3,
+     "trap": "Đảo vai hai tập."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Chọn 10 đặc trưng tương quan mạnh nhất với nhãn trên toàn bộ dữ liệu, sau đó mới chạy K-fold. Đánh giá này thế nào?",
+   "options": [
+    "Hợp lệ vì mô hình vẫn được fit lại ở từng fold",
+    "Rò rỉ vì nhãn validation đã được dùng",
+    "Hợp lệ nếu K đủ lớn, ví dụ dùng LOOCV"
+   ],
+   "correct": "Rò rỉ vì nhãn validation đã được dùng"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Sinh các cặp train/validation của K-fold",
+   "body": "Viết kfold_splits(n, k) chia các chỉ số 0..n−1 (không xáo trộn) thành k fold liền nhau theo thứ tự tăng dần. n % k fold đầu tiên có n // k + 1 phần tử, các fold còn lại có n // k phần tử. Trả về list gồm k cặp (train_idx, val_idx), cặp thứ i dùng fold thứ i làm validation; train_idx là mọi chỉ số còn lại, xếp tăng dần. Cả hai là mảng NumPy 1D kiểu nguyên, dùng được để cắt dữ liệu. k = n chính là LOOCV. Báo ValueError khi k < 2 hoặc k > n."
+  },
+  "starterCode": "import numpy as np\n\ndef kfold_splits(n, k):\n    # trả về list các cặp (train_idx, val_idx)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef kfold_splits(n, k):\n    if not 2 <= k <= n:\n        raise ValueError(\"cần 2 <= k <= n\")\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base + (1 if i < extra else 0)\n        val = indices[start:start + size]\n        train = np.concatenate([indices[:start], indices[start + size:]])\n        splits.append((train, val))\n        start += size\n    return splits\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Kiểm điều kiện 2 <= k <= n trước tiên."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "base, extra = divmod(n, k): fold thứ i có base + 1 phần tử nếu i < extra."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Giữ biến start chạy dọc dãy; train là ghép indices[:start] với phần từ cuối fold trở đi. np.array_split cũng chia đúng quy ước này."
+   }
+  ],
+  "tests": [
+   {
+    "name": "chia đều 12 mẫu 3 fold",
+    "call": "(lambda r: bool([np.asarray(v).tolist() for _, v in r] == [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]]))(kfold_splits(12, 3))",
+    "expect": "True"
+   },
+   {
+    "name": "dư một mẫu",
+    "call": "(lambda r: bool([np.asarray(v).tolist() for _, v in r] == [[0, 1, 2, 3], [4, 5, 6], [7, 8, 9]]))(kfold_splits(10, 3))",
+    "expect": "True"
+   },
+   {
+    "name": "dư hai mẫu chia cho hai fold đầu",
+    "call": "(lambda r: bool([np.asarray(v).tolist() for _, v in r] == [[0, 1, 2], [3, 4, 5], [6, 7], [8, 9]]))(kfold_splits(10, 4))",
+    "expect": "True"
+   },
+   {
+    "name": "train là phần còn lại",
+    "call": "(lambda r: bool([(np.asarray(a).tolist(), np.asarray(b).tolist()) for a, b in r] == [([2,3,4,5],[0,1]), ([0,1,4,5],[2,3]), ([0,1,2,3],[4,5])]))(kfold_splits(6, 3))",
+    "expect": "True"
+   },
+   {
+    "name": "LOOCV khi k bằng n",
+    "call": "(lambda r: bool([(np.asarray(a).tolist(), np.asarray(b).tolist()) for a, b in r] == [([1,2,3],[0]), ([0,2,3],[1]), ([0,1,3],[2]), ([0,1,2],[3])]))(kfold_splits(4, 4))",
+    "expect": "True"
+   },
+   {
+    "name": "phủ đủ và không giao nhau",
+    "call": "(lambda r: bool(len(r) == 5 and [len(v) for _, v in r] == [5,5,5,4,4] and np.concatenate([v for _, v in r]).tolist() == list(range(23)) and all(sorted(np.asarray(t).tolist() + np.asarray(v).tolist()) == list(range(23)) for t, v in r)))(kfold_splits(23, 5))",
+    "expect": "True"
+   },
+   {
+    "name": "chỉ số dùng được để cắt mảng",
+    "call": "(lambda r: bool(len(r) == 2 and [(np.arange(10, 15)[t].tolist(), np.arange(10, 15)[v].tolist()) for t, v in r] == [([13,14],[10,11,12]), ([10,11,12],[13,14])]))(kfold_splits(5, 2))",
+    "expect": "True"
+   },
+   {
+    "name": "k bằng 1",
+    "call": "exec('try:\\n    kfold_splits(5, 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "k lớn hơn n",
+    "call": "exec('try:\\n    kfold_splits(3, 4)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "không có mẫu",
+    "call": "exec('try:\\n    kfold_splits(0, 2)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "[(a.tolist(), b.tolist()) for a, b in folds_of(7, 3)] == [([3,4,5,6],[0,1,2]), ([0,1,2,5,6],[3,4]), ([0,1,2,3,4],[5,6])]",
+  "mutants": [
+   {
+    "why": "bỏ mất phần dư",
+    "code": "import numpy as np\n\ndef kfold_splits(n, k):\n    if not 2 <= k <= n:\n        raise ValueError(\"cần 2 <= k <= n\")\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base\n        val = indices[start:start + size]\n        train = np.concatenate([indices[:start], indices[start + size:]])\n        splits.append((train, val))\n        start += size\n    return splits\n"
+   },
+   {
+    "why": "dồn phần dư vào fold cuối",
+    "code": "import numpy as np\n\ndef kfold_splits(n, k):\n    if not 2 <= k <= n:\n        raise ValueError(\"cần 2 <= k <= n\")\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base + (extra if i == k - 1 else 0)\n        val = indices[start:start + size]\n        train = np.concatenate([indices[:start], indices[start + size:]])\n        splits.append((train, val))\n        start += size\n    return splits\n"
+   },
+   {
+    "why": "train chứa cả validation",
+    "code": "import numpy as np\n\ndef kfold_splits(n, k):\n    if not 2 <= k <= n:\n        raise ValueError(\"cần 2 <= k <= n\")\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base + (1 if i < extra else 0)\n        val = indices[start:start + size]\n        train = indices\n        splits.append((train, val))\n        start += size\n    return splits\n"
+   },
+   {
+    "why": "train chỉ lấy phần phía trước",
+    "code": "import numpy as np\n\ndef kfold_splits(n, k):\n    if not 2 <= k <= n:\n        raise ValueError(\"cần 2 <= k <= n\")\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base + (1 if i < extra else 0)\n        val = indices[start:start + size]\n        train = indices[:start]\n        splits.append((train, val))\n        start += size\n    return splits\n"
+   },
+   {
+    "why": "đảo vai train và validation",
+    "code": "import numpy as np\n\ndef kfold_splits(n, k):\n    if not 2 <= k <= n:\n        raise ValueError(\"cần 2 <= k <= n\")\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base + (1 if i < extra else 0)\n        val = indices[start:start + size]\n        train = np.concatenate([indices[:start], indices[start + size:]])\n        splits.append((val, train))\n        start += size\n    return splits\n"
+   },
+   {
+    "why": "không kiểm k",
+    "code": "import numpy as np\n\ndef kfold_splits(n, k):\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base + (1 if i < extra else 0)\n        val = indices[start:start + size]\n        train = np.concatenate([indices[:start], indices[start + size:]])\n        splits.append((train, val))\n        start += size\n    return splits\n"
+   },
+   {
+    "why": "cho phép k bằng 1",
+    "code": "import numpy as np\n\ndef kfold_splits(n, k):\n    if not 1 <= k <= n:\n        raise ValueError(\"cần 2 <= k <= n\")\n    indices = np.arange(n)\n    base, extra = divmod(n, k)\n    splits = []\n    start = 0\n    for i in range(k):\n        size = base + (1 if i < extra else 0)\n        val = indices[start:start + size]\n        train = np.concatenate([indices[:start], indices[start + size:]])\n        splits.append((train, val))\n        start += size\n    return splits\n"
+   }
+  ]
+ }
+}

@@ -556,11 +556,12 @@
 .editorHint {
   composes: srOnly;
 }
-.codeCard:focus-within + .editorHint {
+/* `~` chứ không `+`: mẹo đứng SAU hàng nút để lúc nó biến mất không nút nào xê dịch. */
+.codeCard:focus-within ~ .editorHint {
   position: static;
   width: auto;
   height: auto;
-  margin: -8px 0 12px;
+  margin: 0 0 12px;
   overflow: visible;
   clip: auto;
   white-space: normal;

@@ -78,3 +78,14 @@ test('LessonChrome: thanh dưới mang data-thanh-duoi (SandboxEditor đo nó)',
  * window.innerHeight trần → ca 5 đỏ · bỏ nhánh reduced-motion → ca 5 đỏ · gỡ data-thanh-duoi → ca 6
  * đỏ · `doCuonKetQua` trả `top - caoThay` (kéo cả ô) → ca 1 đỏ.
  */
+
+test('mẹo phím Tab đứng SAU hàng nút: nó biến mất lúc ô mất focus nên không được đẩy nút "Chạy thử"', () => {
+  const goc = join(GOC, 'src', 'components', 'lesson-chrome', 'exercises');
+  const tsx = readFileSync(join(goc, 'SandboxEditor.tsx'), 'utf8');
+  const css = readFileSync(join(goc, 'exercises.module.css'), 'utf8');
+  const nut = tsx.indexOf('className={styles.runRow}');
+  const meo = tsx.indexOf('className={styles.editorHint}');
+  assert.ok(nut > 0 && meo > nut, 'mẹo quay lại đứng trên hàng nút: cú bấm "Chạy thử" đầu tiên sẽ bị nuốt');
+  assert.match(css, /\.codeCard:focus-within ~ \.editorHint \{/);
+});
+

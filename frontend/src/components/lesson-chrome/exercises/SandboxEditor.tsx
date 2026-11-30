@@ -184,21 +184,6 @@ export default function SandboxEditor({
           }}
         />
       </div>
-      {/* Vừa là nội dung aria-describedby (đọc khi focus vào ô) vừa là vùng
-          sống: đổi câu lúc Escape được nhấn để người dùng biết mẹo đã ăn.
-
-          Nằm NGOÀI .codeCard (không phải trong như bản trước) để
-          `.codeCard:focus-within + .editorHint` hiện nó thành một dòng chữ
-          THẬT khi ô soạn mã đang được focus: người dùng bàn phím không dùng
-          trình đọc màn hình cũng cần biết mẹo Escape, nếu chỉ để srOnly thì
-          với họ đây vẫn là bẫy bàn phím (WCAG 2.1.2 đòi "phải CHỈ cho người
-          dùng cách thoát", không chỉ riêng người dùng trình đọc màn hình). */}
-      <p id={hintId} className={styles.editorHint} role="status">
-        {tabEscapes
-          ? 'Đã nhả Tab: nhấn Tab để chuyển ra khỏi trình soạn mã.'
-          : 'Tab thụt lề 4 dấu cách. Nhấn Escape rồi Tab để chuyển ra khỏi trình soạn mã; Shift+Tab lùi về điều khiển trước.'}
-      </p>
-
       <div className={styles.runRow}>
         <button
           type="button"
@@ -221,6 +206,25 @@ export default function SandboxEditor({
           {tests.length ? `${passed}/${tests.length} ca kiểm thử đạt` : noTestsHint}
         </span>
       </div>
+      {/* Vừa là nội dung aria-describedby (đọc khi focus vào ô) vừa là vùng
+          sống: đổi câu lúc Escape được nhấn để người dùng biết mẹo đã ăn.
+
+          Nằm SAU hàng nút (không phải giữa ô soạn mã và nút): dòng này biến mất khi ô mất focus, mà bấm
+          chuột vào "Chạy thử" làm ô mất focus ngay lúc nhấn. Đứng trên nút thì nút nhảy lên trước khi nhả
+          chuột và cú bấm đầu bị nuốt (đo 26/11/2026).
+
+          Nằm NGOÀI .codeCard để
+          `.codeCard:focus-within ~ .editorHint` hiện nó thành một dòng chữ
+          THẬT khi ô soạn mã đang được focus: người dùng bàn phím không dùng
+          trình đọc màn hình cũng cần biết mẹo Escape, nếu chỉ để srOnly thì
+          với họ đây vẫn là bẫy bàn phím (WCAG 2.1.2 đòi "phải CHỈ cho người
+          dùng cách thoát", không chỉ riêng người dùng trình đọc màn hình). */}
+      <p id={hintId} className={styles.editorHint} role="status">
+        {tabEscapes
+          ? 'Đã nhả Tab: nhấn Tab để chuyển ra khỏi trình soạn mã.'
+          : 'Tab thụt lề 4 dấu cách. Nhấn Escape rồi Tab để chuyển ra khỏi trình soạn mã; Shift+Tab lùi về điều khiển trước.'}
+      </p>
+
 
       {/* XUẤT XỨ của ô kết quả, và nó là trạng thái CHỨ KHÔNG phải một sơ đồ.
           Bài PY01 hỏi thẳng: "Nếu không bấm chạy lại, output đang nhìn thuộc

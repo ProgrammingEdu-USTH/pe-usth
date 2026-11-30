@@ -1,0 +1,492 @@
+{
+ "step_1": {
+  "brief": null,
+  "theory": [
+   {
+    "title": "Ma trận thiết kế và cột bias",
+    "body": "Với m mẫu và d đặc trưng, ghép một cột toàn 1 vào bên trái X được ma trận thiết kế A shape (m, d + 1). Dự đoán cho mọi mẫu là ŷ = Aθ, trong đó θ có d + 1 thành phần: θ[0] là hệ số chặn, các thành phần sau đi theo đúng thứ tự cột của X. Đổi thứ tự cột thì phải đổi thứ tự hệ số tương ứng."
+   },
+   {
+    "title": "Normal equations",
+    "body": "Hàm E(θ) = (1/(2m))·‖Aθ − y‖² đạt cực tiểu khi gradient bằng 0, tức AᵀAθ = Aᵀy. Khi A đủ hạng cột, ma trận Gram AᵀA shape (d + 1, d + 1) khả nghịch và nghiệm duy nhất là θ = (AᵀA)⁻¹Aᵀy. Trong code, giải hệ bằng np.linalg.solve(A.T @ A, A.T @ y) thay vì tạo nghịch đảo tường minh."
+   },
+   {
+    "title": "Khi cột phụ thuộc tuyến tính",
+    "body": "Hai cột trùng nhau, một cột là bội của cột khác, một cột hằng cùng với bias, hoặc số mẫu ít hơn số tham số đều làm A thiếu hạng cột. Khi đó AᵀA suy biến: công thức nghịch đảo không dùng được, nhưng bài toán bình phương tối thiểu vẫn có nghiệm, thậm chí vô số nghiệm. np.linalg.lstsq(A, y, rcond=None)[0] chọn nghiệm có chuẩn nhỏ nhất.",
+    "bullets": [
+     "Đủ hạng về toán học chưa bảo đảm ổn định số: AᵀA làm số điều kiện bị bình phương.",
+     "Kiểm số mẫu bằng len(X) == len(y), không so X.shape với y.shape."
+    ]
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nX = np.array([[1.], [2.], [3.]])\ny = np.array([3., 5., 7.])\nA = np.column_stack([np.ones(len(X)), X])\ntheta = np.linalg.solve(A.T @ A, A.T @ y)\nprint(A.shape)\nprint(np.round(theta, 4).tolist())",
+   "expected": "(3, 2)\n[1.0, 2.0]"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Thêm bias",
+    "body": "column_stack đặt cột toàn 1 trước cột đặc trưng: A có shape (3, 2)."
+   },
+   {
+    "n": 2,
+    "title": "Lập hệ phương trình",
+    "body": "A.T @ A là ma trận (2, 2), A.T @ y là vector (2,)."
+   },
+   {
+    "n": 3,
+    "title": "Giải hệ",
+    "body": "solve trả θ = [1, 2], nghĩa là ŷ = 1 + 2x, khớp cả ba mẫu."
+   }
+  ],
+  "misconception": {
+   "title": "AᵀA suy biến nghĩa là bài toán vô nghiệm",
+   "body": "Suy biến chỉ làm mất tính duy nhất của θ và làm công thức nghịch đảo không áp dụng được. Điểm cực tiểu của sai số bình phương vẫn tồn tại: với hai cột giống hệt nhau, mọi cách chia hệ số có cùng tổng cho cùng dự đoán."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nX = np.array([[1., 2.], [2., 4.], [3., 6.]])\nA = np.column_stack([np.ones(len(X)), X])\nprint(A.shape, int(np.linalg.matrix_rank(A)))",
+   "options": [
+    {
+     "title": "(3, 3) 3",
+     "detail": "A có ba cột nhưng cột thứ ba gấp đôi cột thứ hai nên không đóng góp thêm hạng."
+    },
+    {
+     "title": "(3, 3) 2",
+     "correct": true,
+     "detail": "Bias thêm một cột; chỉ bias và một trong hai cột còn lại độc lập tuyến tính."
+    },
+    {
+     "title": "(3, 2) 2",
+     "detail": "column_stack giữ cả hai cột của X rồi mới thêm bias, nên có 3 cột."
+    },
+    {
+     "title": "(4, 2) 2",
+     "detail": "Bias là thêm một cột, không thêm hàng; số mẫu vẫn là 3."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép lời giải normal equations",
+   "body": "Điền ba bước: dựng ma trận thiết kế có bias ở cột đầu, tính vế phải Aᵀy, rồi giải hệ."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "x = [0, 1, 2], y = [1, 3, 5] cho A = [[1, 0], [1, 1], [1, 2]]."
+    },
+    {
+     "label": "2",
+     "text": "AᵀA = [[3, 3], [3, 5]]."
+    },
+    {
+     "label": "3",
+     "text": "Aᵀy = [9, 13]."
+    },
+    {
+     "label": "4",
+     "text": "Giải [[3, 3], [3, 5]]·θ = [9, 13] được θ = [1, 2], tức ŷ = 1 + 2x."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def fit_theta(X, y):\n    A = {{slot1}}\n    rhs = {{slot2}}\n    theta = {{slot3}}\n    return theta",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "ma trận thiết kế",
+     "answer": "np.column_stack([np.ones(len(X)), X])"
+    },
+    {
+     "n": 2,
+     "placeholder": "vế phải",
+     "answer": "A.T @ y"
+    },
+    {
+     "n": 3,
+     "placeholder": "giải hệ",
+     "answer": "np.linalg.solve(A.T @ A, rhs)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "np.column_stack([np.ones(len(X)), X])",
+     "slot": 1
+    },
+    {
+     "label": "np.column_stack([X, np.ones(len(X))])",
+     "slot": 1,
+     "trap": "Bias nằm cuối nên theta[0] không còn là hệ số chặn."
+    },
+    {
+     "label": "X",
+     "slot": 1,
+     "trap": "Thiếu cột bias: đường thẳng bị ép đi qua gốc tọa độ."
+    },
+    {
+     "label": "A @ y",
+     "slot": 2,
+     "trap": "Shape không khớp: A là (m, d + 1), y là (m,)."
+    },
+    {
+     "label": "A.T @ y",
+     "slot": 2
+    },
+    {
+     "label": "y",
+     "slot": 2,
+     "trap": "Hệ cần Aᵀy có d + 1 phần tử."
+    },
+    {
+     "label": "np.linalg.solve(A.T @ A, rhs)",
+     "slot": 3
+    },
+    {
+     "label": "np.linalg.solve(A @ A.T, rhs)",
+     "slot": 3,
+     "trap": "A @ A.T là ma trận (m, m) theo mẫu."
+    },
+    {
+     "label": "rhs / np.diag(A.T @ A)",
+     "slot": 3,
+     "trap": "Chia theo đường chéo bỏ qua tương quan giữa các cột."
+    }
+   ]
+  },
+  "counter": {
+   "question": "X có shape (50, 4), chưa có bias. Sau khi thêm cột bias thành A, AᵀA có shape nào?",
+   "options": [
+    "(50, 50)",
+    "(5, 5)",
+    "(4, 4)"
+   ],
+   "correct": "(5, 5)"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Giải hồi quy đa biến",
+   "body": "Viết fit_normal_equation(X, y). X có shape (m, d) chưa có bias, y có shape (m,). Hàm tự thêm cột 1 vào bên trái và trả về theta shape (d + 1,) cực tiểu hóa sai số bình phương; theta[0] là hệ số chặn. Nếu ma trận thiết kế thiếu hạng cột, trả về một nghiệm bình phương tối thiểu bất kỳ thay vì báo lỗi. Báo ValueError khi X không phải 2 chiều, không có mẫu, hoặc y khác shape (m,)."
+  },
+  "starterCode": "import numpy as np\n\ndef fit_normal_equation(X, y):\n    # trả về theta, shape (d + 1,)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef fit_normal_equation(X, y):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or len(X) == 0 or y.shape != (len(X),):\n        raise ValueError(\"X phải có shape (m, d) với m >= 1, y phải có shape (m,)\")\n    A = np.column_stack([np.ones(len(X)), X])\n    if np.linalg.matrix_rank(A) == A.shape[1]:\n        return np.linalg.solve(A.T @ A, A.T @ y)\n    return np.linalg.lstsq(A, y, rcond=None)[0]\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Dựng A = np.column_stack([np.ones(len(X)), X]) sau khi đã kiểm shape."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Khi A đủ hạng cột, giải A.T @ A @ theta = A.T @ y bằng np.linalg.solve."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Với ma trận thiếu hạng, np.linalg.lstsq(A, y, rcond=None)[0] vẫn cho một nghiệm."
+   }
+  ],
+  "tests": [
+   {
+    "name": "đường thẳng khớp hoàn toàn",
+    "call": "(lambda r: bool(np.shape(r) == (2,) and np.allclose(r, [1,2])))(fit_normal_equation([[1],[2],[3]], [3,5,7]))",
+    "expect": "True"
+   },
+   {
+    "name": "dữ liệu có sai số",
+    "call": "(lambda r: bool(np.shape(r) == (2,) and np.allclose(r, [2.1,1.1])))(fit_normal_equation([[0],[1],[2],[3]], [2,4,3,6]))",
+    "expect": "True"
+   },
+   {
+    "name": "hai đặc trưng",
+    "call": "(lambda r: bool(np.shape(r) == (3,) and np.allclose(r, [2,3,-1])))(fit_normal_equation([[0,0],[1,0],[0,1],[2,3],[4,1]], [2,5,1,5,13]))",
+    "expect": "True"
+   },
+   {
+    "name": "hai cột trùng nhau",
+    "call": "(lambda r: bool(np.shape(r) == (3,) and np.allclose(np.array([[1,1,1],[1,2,2],[1,3,3]]) @ r, [2,4,6])))(fit_normal_equation([[1,1],[2,2],[3,3]], [2,4,6]))",
+    "expect": "True"
+   },
+   {
+    "name": "cột toàn 0 và dữ liệu có sai số",
+    "call": "(lambda r: bool(np.shape(r) == (3,) and np.allclose(np.array([[1,0,0],[1,1,0],[1,2,0],[1,3,0]]) @ r, [1.1,2.2,3.3,4.4])))(fit_normal_equation([[0,0],[1,0],[2,0],[3,0]], [1,3,2,5]))",
+    "expect": "True"
+   },
+   {
+    "name": "ít mẫu hơn tham số",
+    "call": "(lambda r: bool(np.shape(r) == (4,) and np.allclose(np.array([[1,1,0,2],[1,0,1,1]]) @ r, [3,5])))(fit_normal_equation([[1,0,2],[0,1,1]], [3,5]))",
+    "expect": "True"
+   },
+   {
+    "name": "y thiếu phần tử",
+    "call": "exec('try:\\n    fit_normal_equation([[1,2],[2,3]], [1])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "y dạng cột",
+    "call": "exec('try:\\n    fit_normal_equation([[1],[2]], [[1],[2]])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "X một chiều",
+    "call": "exec('try:\\n    fit_normal_equation([1,2,3], [1,2,3])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "không có mẫu",
+    "call": "exec('try:\\n    fit_normal_equation(np.empty((0, 2)), np.empty(0))\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.shape(r) == (2,) and np.allclose(r, [2.1, 1.1]))(fit_theta(np.array([[0.], [1.], [2.], [3.]]), np.array([2., 4., 3., 6.])))",
+  "mutants": [
+   {
+    "why": "quên cột bias",
+    "code": "import numpy as np\n\ndef fit_normal_equation(X, y):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or len(X) == 0 or y.shape != (len(X),):\n        raise ValueError(\"X phải có shape (m, d) với m >= 1, y phải có shape (m,)\")\n    A = X\n    if np.linalg.matrix_rank(A) == A.shape[1]:\n        return np.linalg.solve(A.T @ A, A.T @ y)\n    return np.linalg.lstsq(A, y, rcond=None)[0]\n"
+   },
+   {
+    "why": "đặt bias ở cột cuối",
+    "code": "import numpy as np\n\ndef fit_normal_equation(X, y):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or len(X) == 0 or y.shape != (len(X),):\n        raise ValueError(\"X phải có shape (m, d) với m >= 1, y phải có shape (m,)\")\n    A = np.column_stack([X, np.ones(len(X))])\n    if np.linalg.matrix_rank(A) == A.shape[1]:\n        return np.linalg.solve(A.T @ A, A.T @ y)\n    return np.linalg.lstsq(A, y, rcond=None)[0]\n"
+   },
+   {
+    "why": "luôn dùng solve nên hỏng khi suy biến",
+    "code": "import numpy as np\n\ndef fit_normal_equation(X, y):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or len(X) == 0 or y.shape != (len(X),):\n        raise ValueError(\"X phải có shape (m, d) với m >= 1, y phải có shape (m,)\")\n    A = np.column_stack([np.ones(len(X)), X])\n    if True:\n        return np.linalg.solve(A.T @ A, A.T @ y)\n    return np.linalg.lstsq(A, y, rcond=None)[0]\n"
+   },
+   {
+    "why": "chia theo đường chéo, bỏ qua tương quan giữa các cột",
+    "code": "import numpy as np\n\ndef fit_normal_equation(X, y):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or len(X) == 0 or y.shape != (len(X),):\n        raise ValueError(\"X phải có shape (m, d) với m >= 1, y phải có shape (m,)\")\n    A = np.column_stack([np.ones(len(X)), X])\n    if np.linalg.matrix_rank(A) == A.shape[1]:\n        return (A.T @ y) / np.diag(A.T @ A)\n    return np.linalg.lstsq(A, y, rcond=None)[0]\n"
+   },
+   {
+    "why": "không kiểm shape của y",
+    "code": "import numpy as np\n\ndef fit_normal_equation(X, y):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or len(X) == 0:\n        raise ValueError(\"X phải có shape (m, d) với m >= 1, y phải có shape (m,)\")\n    A = np.column_stack([np.ones(len(X)), X])\n    if np.linalg.matrix_rank(A) == A.shape[1]:\n        return np.linalg.solve(A.T @ A, A.T @ y)\n    return np.linalg.lstsq(A, y, rcond=None)[0]\n"
+   }
+  ]
+ },
+ "step_2": {
+  "mcq": [
+   {
+    "question": "X có shape (m, d) chưa có bias. Ma trận thiết kế sau khi thêm cột bias có shape nào?",
+    "options": [
+     {
+      "text": "(m + 1, d)",
+      "detail": "Đó là thêm một mẫu."
+     },
+     {
+      "text": "(m, d + 1)",
+      "detail": "Bias là thêm một cột.",
+      "correct": true
+     },
+     {
+      "text": "(d + 1, m)",
+      "detail": "Đây là dạng chuyển vị."
+     }
+    ],
+    "correct": 1,
+    "explanation": "Bias là thêm một cột."
+   },
+   {
+    "question": "Normal equations của hồi quy tuyến tính là hệ nào?",
+    "options": [
+     {
+      "text": "XᵀXθ = Xᵀy",
+      "detail": "Gradient của sai số bình phương bằng 0.",
+      "correct": true
+     },
+     {
+      "text": "XXᵀθ = Xy",
+      "detail": "Shape không khớp khi X là (m, d) với m khác d."
+     },
+     {
+      "text": "Xθ = Xᵀy",
+      "detail": "Hai vế khác số phần tử."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Gradient của sai số bình phương bằng 0."
+   },
+   {
+    "question": "Số mẫu ít hơn số cột của ma trận thiết kế. Điều nào đúng về XᵀX?",
+    "options": [
+     {
+      "text": "Luôn khả nghịch",
+      "detail": "Hạng không vượt số mẫu."
+     },
+     {
+      "text": "Có shape theo số mẫu",
+      "detail": "XᵀX có shape theo số cột."
+     },
+     {
+      "text": "Suy biến",
+      "detail": "Hạng nhỏ hơn số cột.",
+      "correct": true
+     }
+    ],
+    "correct": 2,
+    "explanation": "Hạng nhỏ hơn số cột."
+   },
+   {
+    "question": "X là ma trận thiết kế shape (10,3). X.T@X có shape nào?",
+    "options": [
+     {
+      "text": "(10,10)",
+      "correct": false,
+      "detail": "Đó là shape của X@X.T."
+     },
+     {
+      "text": "(3,3)",
+      "correct": true,
+      "detail": "(3,10) nhân (10,3) cho (3,3)."
+     },
+     {
+      "text": "(10,3)",
+      "correct": false,
+      "detail": "Đây là shape X, không phải Gram matrix."
+     }
+    ],
+    "correct": 1,
+    "explanation": "(3,10) nhân (10,3) cho (3,3)."
+   },
+   {
+    "question": "Công thức inverse của normal equations cho nghiệm duy nhất khi nào?",
+    "options": [
+     {
+      "text": "X đủ hạng cột",
+      "correct": true,
+      "detail": "Khi đó X.T@X khả nghịch trong số học chính xác."
+     },
+     {
+      "text": "Chỉ cần có nhiều số trong X",
+      "correct": false,
+      "detail": "Số phần tử không xác định tính độc lập cột."
+     },
+     {
+      "text": "Mọi nhãn phải khác nhau",
+      "correct": false,
+      "detail": "Nhãn trùng không tự gây suy biến ma trận thiết kế."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Khi đó X.T@X khả nghịch trong số học chính xác."
+   },
+   {
+    "question": "Nếu X có hai cột giống hệt nhau, điều gì xảy ra với công thức inverse chuẩn?",
+    "options": [
+     {
+      "text": "Luôn có inverse",
+      "correct": false,
+      "detail": "Hai cột trùng tạo phụ thuộc tuyến tính."
+     },
+     {
+      "text": "Đổi y sẽ làm X.T@X khả nghịch",
+      "correct": false,
+      "detail": "Gram matrix chỉ phụ thuộc X."
+     },
+     {
+      "text": "X không đủ hạng cột, Gram matrix suy biến",
+      "correct": true,
+      "detail": "Công thức inverse không áp dụng; least squares vẫn có thể có nhiều nghiệm."
+     }
+    ],
+    "correct": 2,
+    "explanation": "Công thức inverse không áp dụng; least squares vẫn có thể có nhiều nghiệm."
+   },
+   {
+    "question": "Với X đã có cột bias bên trái, theta[0] biểu diễn gì?",
+    "options": [
+     {
+      "text": "Hệ số chặn",
+      "correct": true,
+      "detail": "Cột toàn 1 nhân theta[0] tạo thành phần chặn."
+     },
+     {
+      "text": "Số mẫu",
+      "correct": false,
+      "detail": "Theta chứa hệ số mô hình, không chứa số mẫu."
+     },
+     {
+      "text": "Gradient đầu tiên",
+      "correct": false,
+      "detail": "Theta là tham số, không phải gradient."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Cột toàn 1 nhân theta[0] tạo thành phần chặn."
+   },
+   {
+    "question": "Vì sao dùng solve(A,b) thay inv(A)@b khi A khả nghịch?",
+    "options": [
+     {
+      "text": "Để mọi hệ suy biến tự có nghiệm duy nhất",
+      "correct": false,
+      "detail": "Solve vẫn cần hệ hợp lệ và có thể thất bại khi suy biến."
+     },
+     {
+      "text": "Giải trực tiếp hệ mà không cần tạo inverse tường minh",
+      "correct": true,
+      "detail": "Đây thường là lựa chọn tốt hơn về thực thi và số học; normal equations vẫn có hạn chế điều kiện số."
+     },
+     {
+      "text": "Để bỏ qua kiểm tra shape",
+      "correct": false,
+      "detail": "Shape vẫn phải khớp."
+     }
+    ],
+    "correct": 1,
+    "explanation": "Đây thường là lựa chọn tốt hơn về thực thi và số học; normal equations vẫn có hạn chế điều kiện số."
+   },
+   {
+    "question": "Nếu Gram matrix suy biến, có thể nói bài toán least squares không có nghiệm tối ưu không?",
+    "options": [
+     {
+      "text": "Có, mọi trường hợp đều vô nghiệm",
+      "correct": false,
+      "detail": "Least squares tuyến tính vẫn có nghiệm tối ưu."
+     },
+     {
+      "text": "Có, vì y luôn không hữu hạn",
+      "correct": false,
+      "detail": "Tính hữu hạn y là vấn đề khác."
+     },
+     {
+      "text": "Không; vấn đề là tính duy nhất và công thức inverse",
+      "correct": true,
+      "detail": "Có thể dùng lstsq/pseudoinverse để chọn nghiệm; không dùng inverse chuẩn."
+     }
+    ],
+    "correct": 2,
+    "explanation": "Có thể dùng lstsq/pseudoinverse để chọn nghiệm; không dùng inverse chuẩn."
+   },
+   {
+    "question": "X đủ hạng cột có đồng nghĩa normal equations luôn ổn định số hoàn hảo không?",
+    "options": [
+     {
+      "text": "Không",
+      "correct": true,
+      "detail": "Điều kiện khả nghịch toán học khác độ điều kiện số và sai số tính toán."
+     },
+     {
+      "text": "Có,mọi phép tính máy là chính xác",
+      "correct": false,
+      "detail": "Số thực máy có sai số."
+     },
+     {
+      "text": "Có nếu dùng inv thay solve",
+      "correct": false,
+      "detail": "Tạo inverse không bảo đảm ổn định hơn."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Điều kiện khả nghịch toán học khác độ điều kiện số và sai số tính toán."
+   }
+  ]
+ }
+}

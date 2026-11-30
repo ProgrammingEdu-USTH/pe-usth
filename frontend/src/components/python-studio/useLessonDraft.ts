@@ -52,7 +52,8 @@ export function useLessonDraft({
         const stored = JSON.parse(
           localStorage.getItem(khoaNhap(user, courseId, lessonNo)) || 'null',
         );
-        if (stored && typeof stored.code === 'string') {
+        // Đề đổi thì nháp cũ không còn dùng được: mã mang tên hàm cũ, thẻ ghép của khung cũ.
+        if (stored && typeof stored.code === 'string' && stored.revision === lesson.revision) {
           restored = {
             ...restored,
             ...stored,

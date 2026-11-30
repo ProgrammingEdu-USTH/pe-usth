@@ -292,8 +292,10 @@ function setTOD(h, animate){
   const t0 = performance.now(), d = 1600;
   (function f(n){ const t=Math.min(1,(n-t0)/d), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; TOD = from+(to-from)*e; applyTOD(TOD); if (t<1) todAnim=requestAnimationFrame(f); else TOD=((to%24)+24)%24; })(t0);
 }
-function setReal(v){ realTime = v; $('#tReal').setAttribute('aria-pressed',String(v)); $('#clockS').textContent = v ? 'theo giờ thật' : 'đang chỉnh tay';
-  if (v) setTOD(nowH(), true); }
+/* Sáng nút mốc giờ đang chọn; chỉnh tay hay theo giờ thật thì không mốc nào sáng. */
+const sangMoc = h => host.querySelectorAll('#demo [data-h]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === h)));
+function setReal(v){ realTime = v; $('#tReal').setAttribute('aria-pressed',String(v));
+  if (v){ sangMoc(null); setTOD(nowH(), true); } }
 setInterval(()=>{ if (realTime && !todAnim) { TOD = nowH(); applyTOD(TOD); } }, 30000);
 
 /* clouds drift: position follows the clock, plus a slow live drift.
@@ -618,6 +620,7 @@ function onEscape(e){
   if (e.key!=='Escape' || e.defaultPrevented) return;
   const t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
   if (tag==='input' || tag==='textarea' || tag==='select' || (t && t.isContentEditable)) return;
+  if (!$('#demo').hidden){ closeDemo(); $('#demoBtn').focus(); return; }
   if (app.classList.contains('intro')){ finishIntro(); countUp(); drawCal(); }
   else if (route) back();
   else if (peeking) unpeek();
@@ -1195,8 +1198,9 @@ function closeDemo(){ demo.hidden = true; demoBtn.setAttribute('aria-expanded','
 demoBtn.addEventListener('click',e=>{ e.stopPropagation(); demo.hidden = !demo.hidden; demoBtn.setAttribute('aria-expanded', String(!demo.hidden)); placeUI(); });
 on(document,'click',e=>{ if (!demo.hidden && !demo.contains(e.target) && !demoBtn.contains(e.target)) closeDemo(); });
 function tog(btn, fn){ btn.addEventListener('click',()=>{ const v = btn.getAttribute('aria-pressed')!=='true'; btn.setAttribute('aria-pressed',String(v)); fn(v); }); }
-$('#tod').addEventListener('input',e=>{ if (realTime) setReal(false); cancelAnimationFrame(todAnim); TOD = +e.target.value; applyTOD(TOD); });
-demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ setReal(false); setTOD(+b.dataset.h, true); }));
+$('#demoX').addEventListener('click',()=>{ closeDemo(); demoBtn.focus(); });
+$('#tod').addEventListener('input',e=>{ if (realTime) setReal(false); sangMoc(null); cancelAnimationFrame(todAnim); TOD = +e.target.value; applyTOD(TOD); });
+demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ setReal(false); sangMoc(+b.dataset.h); setTOD(+b.dataset.h, true); }));
 $('#tReal').addEventListener('click',()=>setReal(!realTime));
 $('#tWin').addEventListener('click',()=>toggleWindow());
 tog($('#tRain'), v=>app.classList.toggle('rain',v));
@@ -1228,6 +1232,8 @@ function apDungSo(){
   T('pillDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL}`);
   T('pillXp', SO(USER.xp));
   T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
+  /* Hàng đăng nhập: người đã có tài khoản thật thì ẩn (họ đăng xuất trong hồ sơ). */
+  const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
 
   T('heroEyebrow', CUR ? CUR.m.name : CONTENT.course.name);
   T('heroTitle', USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');

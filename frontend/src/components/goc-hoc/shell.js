@@ -94,6 +94,7 @@ export const SHELL_HTML = /* html */ `
       <div class="sub" id="heroSub"></div>
       <div class="row"><div class="prog"><i id="heroProg"></i></div><span class="pct" id="heroPct">—</span><span class="play"><svg class="i"><use href="#i-play"/></svg></span></div>
     </button>
+    <div class="acc" id="accRow"><a class="glass" href="/login">Đăng nhập</a><a class="glass chinh" href="/register">Tạo tài khoản</a></div>
     <nav class="menu" aria-label="Điều hướng">
       <button class="mi glass" data-go="roadmap"><span class="ic c-map"><svg class="i"><use href="#i-map"/></svg></span><span><b>Lộ trình</b><small id="navRoadmap"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
       <button class="mi glass" data-go="courses"><span class="ic c-book"><svg class="i"><use href="#i-book"/></svg></span><span><b>Khoá học</b><small id="navCourses"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
@@ -128,21 +129,19 @@ export const SHELL_HTML = /* html */ `
     <div class="row"><button class="btn" id="npGo"></button><button class="btn ghost" id="npDel">Gỡ ghi chú</button></div>
   </div>
 
-  <div id="demo" class="glass" hidden>
+  <div id="demo" class="glass" role="dialog" aria-labelledby="demoTitle" hidden>
+    <div class="dhead"><b id="demoTitle">Tùy chỉnh</b><button class="dx" id="demoX" aria-label="Đóng bảng tùy chỉnh">✕</button></div>
     <h4>Giờ trong ngày</h4>
-    <div class="clock"><b id="clockT">18:00</b><small id="clockS">theo giờ thật</small></div>
+    <div class="clock"><b id="clockT">18:00</b><button class="tg" id="tReal" aria-pressed="true">Theo giờ thật<span class="sw"></span></button></div>
     <input type="range" id="tod" min="0" max="24" step="0.25" value="18" aria-label="Giờ trong ngày">
-    <div class="chips2"><button data-h="7">Sáng</button><button data-h="12.5">Trưa</button><button data-h="18">Hoàng hôn</button><button data-h="22">Đêm</button></div>
-    <button class="tg" id="tReal" aria-pressed="true">Theo giờ thật<span class="sw"></span></button>
+    <div class="chips2"><button data-h="7" aria-pressed="false">Sáng</button><button data-h="12.5" aria-pressed="false">Trưa</button><button data-h="18" aria-pressed="false">Hoàng hôn</button><button data-h="22" aria-pressed="false">Đêm</button></div>
     <h4>Khung cảnh</h4>
     <button class="tg" id="tWin" aria-pressed="false">Mở cửa sổ<span class="sw"></span></button>
     <button class="tg" id="tRain" aria-pressed="false">Mưa ngoài cửa sổ<span class="sw"></span></button>
     <button class="tg" id="tRm" aria-pressed="false">Giảm chuyển động<span class="sw"></span></button>
-    <h4>Giao diện bài học</h4>
-    <button class="tg" id="tTv" aria-pressed="false">Đài thiên văn<span class="sw"></span></button>
-    <p>Áp cho trang chủ này, trang khoá học và màn bài học.</p>
-    <button class="tg" id="tIntro">Xem lại màn mở đầu<svg class="i"><use href="#i-play"/></svg></button>
-    <p>Bản thử nghiệm của khung cảnh. Bầu trời đổi theo giờ, còn căn phòng chỉ đổi màu ánh sáng trên một ảnh hoàng hôn; bản sau sẽ có ảnh riêng cho từng buổi. Giáo trình và tiến độ là dữ liệu thật — chỗ nào chưa nối được thì để trống, không điền số mẫu.</p>
+    <h4>Giao diện</h4>
+    <button class="tg" id="tTv" aria-pressed="false"><span>Đài thiên văn<small>Trang chủ, khoá học và bài học</small></span><span class="sw"></span></button>
+    <button class="btn ghost" id="tIntro">Xem lại màn mở đầu</button>
   </div>
 
   <div id="toast" class="glass" role="status"></div>

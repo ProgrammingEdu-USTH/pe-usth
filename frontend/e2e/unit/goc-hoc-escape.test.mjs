@@ -34,7 +34,7 @@ function hamTen(src, ten) {
 }
 
 /** Dựng `onEscape` với cảnh giả; trả về hàm + nhật ký các lời gọi. */
-function dung({ intro = false, route = null, peeking = false } = {}) {
+function dung({ intro = false, route = null, peeking = false, bangMo = false } = {}) {
   const src = hamTen(JS, 'onEscape');
   assert.ok(src, 'không bóc được `onEscape` khỏi engine.js — đổi tên hàm thì sửa ca này; '
     + 'im lặng xanh ở đây là bỏ mất phép đo.');
@@ -43,7 +43,7 @@ function dung({ intro = false, route = null, peeking = false } = {}) {
   const f = new Function('deps', `
     const app = deps.app, finishIntro = deps.finishIntro, countUp = deps.countUp,
           drawCal = deps.drawCal, back = deps.back, unpeek = deps.unpeek,
-          hidePop = deps.hidePop, $ = deps.$;
+          hidePop = deps.hidePop, closeDemo = deps.closeDemo, $ = deps.$;
     const route = deps.route, peeking = deps.peeking;
     ${src}
     return onEscape;
@@ -56,7 +56,8 @@ function dung({ intro = false, route = null, peeking = false } = {}) {
     back: () => log.push('back'),
     unpeek: () => log.push('unpeek'),
     hidePop: (force) => log.push(`hidePop(${force})`),
-    $: () => calPop,
+    closeDemo: () => log.push('closeDemo'),
+    $: (sel) => (sel === '#demo' ? { hidden: !bangMo } : sel === '#demoBtn' ? { focus: () => log.push('focus') } : calPop),
     route, peeking,
   });
   return { onEscape, log, calPop };
@@ -108,6 +109,14 @@ test('Esc ngoài ô gõ vẫn thoát đúng như cũ — intro, màn con, xem s�
   c.onEscape(phim(body));
   assert.deepEqual(c.log, ['hidePop(true)'], 'Esc ở cảnh chính phải đóng popup');
   assert.equal(c.calPop.hidden, true, 'Esc ở cảnh chính phải ẩn lịch');
+});
+
+test('Esc khi bảng "Tùy chỉnh" đang mở thì CHỈ đóng bảng và trả tiêu điểm về nút mở', () => {
+  for (const canh of [{ intro: true }, { route: 'learn' }, { peeking: true }, {}]) {
+    const c = dung({ ...canh, bangMo: true });
+    c.onEscape(phim(gõ('BODY')));
+    assert.deepEqual(c.log, ['closeDemo', 'focus'], `bảng mở mà Esc còn chạy thêm ở cảnh ${JSON.stringify(canh)}`);
+  }
 });
 
 test('phím khác Esc, hoặc sự kiện đã bị chặn, thì bỏ qua', () => {

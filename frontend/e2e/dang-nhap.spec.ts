@@ -90,6 +90,28 @@ test('mở /login và /register KHÔNG gọi API; ô nhập đủ nhãn và đ�
   }
 });
 
+// 30/11/2026: người dùng không tìm thấy đăng nhập — lối vào chỉ nằm trong hồ sơ. Trang chủ phải HIỆN hai nút ngay,
+// không cần bấm hay cuộn (máy tính và điện thoại); tài khoản thật thì ẩn.
+test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần bấm; đã đăng nhập thì ẩn', async ({ page }) => {
+  await giaApi(page, () => ({ status: 200, body: { ok: true } }));
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+    [360, 740],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    for (const ten of ['Đăng nhập', 'Tạo tài khoản']) {
+      const lk = page.locator('#accRow').getByRole('link', { name: ten });
+      await expect(lk, `${ten} không nằm trong màn ${width}px`).toBeInViewport({ ratio: 1, timeout: 10_000 });
+      expect(await lk.evaluate((el: HTMLElement) => el.offsetHeight)).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await coPhien(page, THAT);
+  await page.goto('/');
+  await expect(page.locator('#accRow')).toBeHidden({ timeout: 10_000 });
+});
+
 test('đăng nhập SAI: hiện câu của backend và KHÔNG lưu phiên', async ({ page }) => {
   await giaApi(page, () => ({ status: 401, body: { error: { message: 'Email/số điện thoại hoặc mật khẩu không đúng' } } }));
   await page.goto('/login');

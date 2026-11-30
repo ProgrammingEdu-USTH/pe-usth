@@ -151,6 +151,35 @@ test('điện thoại: thanh trên không cuộn ngang, mục nào cũng trong m
   }
 });
 
+// 30/11/2026: bảng "Tùy chỉnh khung cảnh" làm lại (bỏ đoạn "Bản thử nghiệm", thêm nút đóng, hàng ≥ 44px).
+test('bảng Tùy chỉnh: trong màn, nút ≥ 44px, mốc giờ sáng lên, đóng bằng nút và Esc', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+  for (const [width, height] of [
+    [1440, 900],
+    [375, 812],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const bang = page.locator('#demo');
+    await page.locator('#demoBtn').click();
+    await expect(bang).toBeInViewport({ ratio: 1 });
+    await expect(bang).not.toContainText('thử nghiệm');
+    for (const b of await bang.locator('button').all()) {
+      const cao = await b.evaluate((el: HTMLElement) => el.offsetHeight);
+      expect(cao, `"${(await b.innerText()).trim()}" thấp hơn 44px`).toBeGreaterThanOrEqual(44);
+    }
+    const dem = bang.getByRole('button', { name: 'Đêm' });
+    await dem.click();
+    await expect(dem).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#tReal')).toHaveAttribute('aria-pressed', 'false');
+    await bang.getByRole('button', { name: 'Đóng bảng tùy chỉnh' }).click();
+    await expect(bang).toBeHidden();
+    await page.locator('#demoBtn').click();
+    await page.keyboard.press('Escape');
+    await expect(bang).toBeHidden();
+  }
+});
+
 // 23/11/2026: cảnh Góc học là DOM do engine.js dựng ở CLIENT, nên HTML thô máy chủ trả cho `/` từng có 0 liên kết,
 // 0 tiêu đề, 0 chữ (đo trên bản build) — trình thu thập và trình đọc màn hình chỉ thấy <title>. Ca này đọc HTML THÔ
 // (không chạy JS, không hydrate) và đòi khối <nav> có đủ: tên khoá, tên MỌI học phần (lấy từ curricula.json chứ không

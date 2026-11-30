@@ -29,10 +29,10 @@ function stub() {
   return self;
 }
 
-function load(storage = {}) {
+function load(storage = {}, extra = {}) {
   const memory = new Map(Object.entries(storage));
   const ready = [];
-  const window = { addEventListener() {}, scrollTo() {} };
+  const window = { addEventListener() {}, scrollTo() {}, ...extra.window };
   const context = {
     window,
     document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => name === 'DOMContentLoaded' && ready.push(fn) },
@@ -43,9 +43,12 @@ function load(storage = {}) {
     requestAnimationFrame: () => 0, cancelAnimationFrame() {},
   };
   window.matchMedia = context.matchMedia;
+  if (extra.fetch) context.fetch = extra.fetch;
+  context.localStorage.removeItem = (k) => void memory.delete(k);
   vm.createContext(context);
   for (const [filename, source] of SOURCES) vm.runInContext(source, context, { filename });
   ready.forEach((fn) => fn());
+  window.QuanMay.memory = memory;
   return window.QuanMay;
 }
 
@@ -378,6 +381,96 @@ test('Python và SQL chỉ nạp từ chính site này và chỉ khi người h�
   assert.doesNotThrow(() => load({ 'quanmay.runs.v1': JSON.stringify({ ep2: { phase: 'play', beat: 0 } }) }));
 });
 
+/* ---------- đo lường có đồng ý ---------- */
+const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+const reply = (status, body = {}) => ({ ok: status < 300, status, json: async () => body });
+/** Trang đã có (hoặc chưa có) phiên, với một máy chủ giả ghi lại mọi lượt gọi. */
+async function visit({ access = 'tok', consent = { granted: true, shouldAsk: false }, answer } = {}) {
+  const calls = [];
+  const fetch = async (url, options = {}) => {
+    calls.push({ url, ...options });
+    if (answer) { const own = answer(url, options, calls); if (own) return own; }
+    return url.endsWith('/consent') ? reply(200, consent) : reply(202);
+  };
+  let n = 0;
+  const QM = load(access ? { pe_access: access } : {}, { fetch, window: { __PE_API_ORIGIN: 'https://api.test', crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` } } });
+  await settle();
+  return { QM, calls, sent: () => calls.filter((c) => c.url.endsWith('/api/events')).flatMap((c) => JSON.parse(c.body).events) };
+}
+
+test('chưa đăng nhập, chưa đồng ý hay đã từ chối thì không một sự kiện nào rời máy', async () => {
+  const anonymous = await visit({ access: null });
+  anonymous.QM.log('X-Screen.View', 'ep7/play');
+  anonymous.QM.logKit.flush();
+  assert.deepEqual(anonymous.calls, [], 'không có phiên thì không gọi gì, kể cả hỏi đồng ý');
+  for (const consent of [{ granted: false, shouldAsk: false }, { granted: false, shouldAsk: true }, { granted: 'true' }]) {
+    const page = await visit({ consent });
+    page.QM.log('Submit', 'ep7/alone', { passed: true });
+    page.QM.logKit.flush();
+    await settle();
+    assert.deepEqual(page.calls.map((c) => [c.url, c.method]), [['https://api.test/api/events/consent', undefined]]);
+  }
+});
+
+test('đã đồng ý: sự kiện đúng hợp đồng của máy chủ, không mang mã, chữ gõ, năm học hay mục tiêu', async () => {
+  const { LEARNING_EVENT_KINDS, KHOA_CAM_PAYLOAD } = await import('../../src/lib/learning-event-kinds.ts');
+  const page = await visit();
+  page.QM.lib.S.profile = { interest: 'game', year: '3', goal: 'data' };
+  page.QM.log('X-Screen.View', 'ep7/play');
+  page.QM.log('X-Screen.View', 'ep7/play');
+  page.QM.log('X-Screen.View', 'ep7/solo');
+  page.QM.logKit.flush();
+  await settle();
+  const events = page.sent();
+  assert.deepEqual(events.map((e) => [e.kind, e.screenKey]), [['X-Lesson.Open', 'ep7'], ['X-Screen.View', 'ep7/play'], ['X-Screen.View', 'ep7/solo']], 'mở tập một lần, mỗi lần đổi màn một lần');
+  for (const e of events) {
+    assert.equal(e.courseId, 'quan_may');
+    assert.deepEqual(plain(e.payload), { pack: 'game' });
+    assert.ok(e.eid && e.clientAt);
+  }
+  assert.equal(page.calls.at(-1).headers.Authorization, 'Bearer tok');
+  /* mọi loại và mọi khoá mà mã trang ghi: nằm trong danh sách máy chủ nhận */
+  const kinds = [...JS.matchAll(/QM\.log\(([^,]+),/g)].flatMap((m) => [...m[1].matchAll(/'([\w.-]+)'/g)].map((k) => k[1]));
+  assert.ok(kinds.length >= 9);
+  for (const kind of kinds) assert.ok(LEARNING_EVENT_KINDS.includes(kind), kind);
+  const payloads = [...JS.matchAll(/QM\.log\([^;]*?\{([^{}]*)\}\);/g)].flatMap((m) => [...m[1].matchAll(/(?:^|,)\s*(\w+)(?=\s*(?::|,|$))/g)].map((k) => k[1]));
+  assert.ok(payloads.includes('passed') && payloads.includes('fromKey'));
+  for (const key of payloads) assert.ok(!KHOA_CAM_PAYLOAD.includes(key) && !['year', 'goal', 'profile', 'text', 'name', 'msg', 'errorMessage'].includes(key), key);
+});
+
+test('token hết hạn thì làm mới đúng một lần; làm mới hỏng thì thôi ghi và giữ nguyên phiên', async () => {
+  let refreshed = 0;
+  const ok = await visit({ answer: (url, options) => (url.endsWith('/auth/refresh') ? (refreshed++, reply(200, { access: 'new' })) : options.headers.Authorization === 'Bearer tok' ? reply(401) : null) });
+  assert.equal(refreshed, 1);
+  assert.equal(ok.QM.memory.get('pe_access'), 'new');
+  const dead = await visit({ answer: (url) => (url.endsWith('/auth/refresh') ? reply(401) : reply(401)) });
+  const before = dead.calls.length;
+  dead.QM.log('X-Screen.View', 'ep1/intro');
+  dead.QM.logKit.flush();
+  await settle();
+  assert.equal(dead.calls.length, before);
+  assert.equal(dead.QM.memory.get('pe_access'), 'tok', 'không xoá phiên của site');
+});
+
+test('lời xin đồng ý giống từng chữ lời mà bản ghi đồng ý dẫn tới', async () => {
+  const source = text('src/lib/log-consent.ts');
+  const body = source.slice(source.indexOf('export const MO_TA_PHAM_VI = ') + 'export const MO_TA_PHAM_VI = '.length, source.indexOf('} as const;') + 1);
+  const site = vm.runInNewContext(`(${body})`);
+  const { QM } = await visit({ access: null });
+  assert.deepEqual(plain(QM.logKit.CONSENT), plain(site));
+});
+
+test('ôn sau 7 ngày: chỉ tập đã xong đủ một tuần và chưa ôn', () => {
+  const QM = load();
+  const { S } = QM.lib;
+  const day = 24 * 3600 * 1000, now = Date.now();
+  Object.assign(S.done, { ep1: true, ep2: true, ep3: true, ep4: true });
+  Object.assign(S.doneAt, { ep1: now - 8 * day, ep2: now - 6 * day, ep3: now - 30 * day });
+  S.review.ep3 = false;
+  assert.deepEqual([...QM.world.due(now)], ['ep1'], 'ep2 chưa đủ ngày, ep3 đã ôn, ep4 không rõ xong khi nào');
+  assert.doesNotThrow(() => QM.world.hub());
+});
+
 test('dữ liệu đã lưu bị hỏng không làm trang chết', () => {
   for (const bad of ['rác', 'null', '[]', '{"done":null,"fx":5,"lang":"constructor","flags":3,"cases":"x","slips":null}']) {
     assert.equal(load({ 'quanmay.v1': bad, 'quanmay.runs.v1': bad }).order.length, 10);
@@ -386,9 +479,13 @@ test('dữ liệu đã lưu bị hỏng không làm trang chết', () => {
   assert.deepEqual(Object.keys(restored.runs).sort(), ['case-a', 'ep2']);
 });
 
-test('trang không gọi mạng, không dẫn ra bản nháp ngoài site, và có đường tới nó', () => {
+test('chỉ tệp ghi nhật ký gọi mạng; không dẫn ra bản nháp ngoài site, và có đường tới trang', () => {
   assert.ok(FILES.length >= 7);
-  assert.doesNotMatch(JS, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\beval\(|new Function|document\.cookie/);
+  assert.doesNotMatch(JS, /XMLHttpRequest|sendBeacon|WebSocket|\beval\(|new Function|document\.cookie/);
+  assert.deepEqual(SOURCES.filter(([, source]) => /\bfetch\(/.test(source)).map(([file]) => file), ['log.js']);
+  const log = SOURCES.find(([f]) => f === 'log.js')[1];
+  assert.deepEqual([...new Set([...log.matchAll(/'(\/(?:api|auth)\/[\w/]*)'/g)].map((m) => m[1]))].sort(), ['/api/events', '/api/events/consent', '/auth/refresh']);
+  assert.doesNotMatch(log, /auth\/guest/, 'Quán Mây không tự tạo tài khoản');
   assert.doesNotMatch(JS, /claude\.ai\/artifact\/(?!f3d755bb)[A-Za-z0-9]{8,}/);
   const config = text('next.config.ts');
   assert.match(config, /source: "\/quan-may", destination: "\/quan-may\/index\.html"/);

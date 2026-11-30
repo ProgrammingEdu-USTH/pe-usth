@@ -88,6 +88,7 @@ function starNote(id, n) {
 /* only the first guess on an episode says something about the learner; it steers the suggestions */
 function lock(ep, g, ui) {
   if (!(ep.id in S.bets)) { S.bets[ep.id] = ui.run.bet === g.answer; save(); }
+  QM.log('X-Predict.Submit', `${ep.id}/guess`, { gate: 'guess', correct: ui.run.bet === g.answer });
   ui.go('play');
 }
 function predict(ep, ui) {
@@ -176,6 +177,31 @@ const LEDGER = {
   attackedBack: O('Từng định tấn công ngược. Nhà mạng đã nhắc nhở.', 'Striking back was tried once. The provider sent a warning.'),
 };
 
+/* ---------- a week later ---------- */
+/* The opening guess of an episode, asked again seven days after it was finished: what stayed. */
+const WEEK = 7 * 24 * 3600 * 1000;
+const due = (now = Date.now()) => QM.order.filter((id) => S.done[id] && S.doneAt[id] && !(id in S.review) && now - S.doneAt[id] >= WEEK);
+function reviewCard() {
+  const id = due()[0];
+  if (!id) return null;
+  const g = PREDICT[id], days = Math.floor((Date.now() - S.doneAt[id]) / (24 * 3600 * 1000));
+  const card = h('section', { class: 'panel review', 'aria-live': 'polite' });
+  const options = shuffle(g.options.length).map((i) => h('button', { type: 'button', class: 'option', 'data-i': String(i), onclick: () => answer(i) }, h('span', { html: rich(T(g.options[i])) })));
+  function answer(i) {
+    if (id in S.review) return;
+    const right = i === g.answer;
+    S.review[id] = right; save();
+    QM.log('X-Review.Answer', id, { fromKey: id, correct: right, days, miss: 0 });
+    options.forEach((b) => { b.disabled = true; const n = Number(b.dataset ? b.dataset.i : -1); if (n === g.answer) b.classList.add('good'); else if (n === i) b.classList.add('bad'); });
+    card.append(h('p', { class: 'guess ' + (right ? 'ok' : 'no') }, h('b', {}, T(right ? O('Bạn vẫn nhớ', 'Still there') : O('Quên mất rồi', 'It slipped'))), h('span', { html: rich(T(g.why)) })),
+      btn(T(due().length ? O('Câu tiếp', 'Next one') : O('Xong', 'Done')), () => QM.lib.route()));
+  }
+  card.append(h('h2', {}, T(O(`Ôn lại sau ${days} ngày`, `${days} days later`))),
+    h('p', {}, `${T(QM.lib.UI.ep)} ${QM.order.indexOf(id) + 1}: ${T(QM.eps[id].title)}`),
+    h('p', { html: rich(T(g.q)) }), h('div', { class: 'options' }, options));
+  return card;
+}
+
 /* ---------- the shop map ---------- */
 const SPOTS = [
   ['ep1', 8.0, 5.4, 1.9, O('Bố trí quán', 'Floor plan')], ['ep2', 3.6, 1.4, 2.45, O('Quầy pha', 'The counter')], ['ep3', 7.3, 1.3, 2.15, O('Két tiền', 'The till')],
@@ -241,6 +267,7 @@ function hub() {
       h('section', { class: 'hub-map' }, h('div', { html: mapSvg() }),
         h('p', { class: 'legend map-legend' }, h('span', { class: 'key-dot open' }, T(O('Đang chờ bạn', 'Waiting for you'))), h('span', { class: 'key-dot later' }, T(O('Nên làm sau', 'Better later'))), h('span', { class: 'key-dot done' }, T(O('Đã xong', 'Done'))), h('span', { class: 'key-dot case' }, T(O('Vụ việc khó', 'Hard case'))))),
       h('aside', { class: 'hub-side' },
+        reviewCard(),
         h('section', { class: 'panel' }, h('h2', {}, T(first ? O('Bắt đầu ở đây', 'Start here') : O('Việc đang chờ', 'Waiting jobs'))),
           first ? h('p', {}, T(O('Linh mở một quán nước nhỏ gần USTH. Mỗi góc quán là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh opens a small drink shop near USTH. Every corner is a subject: you solve it with your own hands, and the consequences stay with the shop.'))) : null,
           nexts.length ? nexts.map(epLink) : h('p', {}, T(O('Hết việc thường. Còn lại là các vụ việc và bản đồ môn.', 'No ordinary jobs left. What remains are the cases and the subject map.')))),
@@ -257,5 +284,5 @@ function hub() {
     h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho Quán Mây ↗', 'Send feedback on Quán Mây ↗'))))].filter(Boolean));
 }
 
-QM.world = { order, slip, rate, regrade, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
+QM.world = { due, order, slip, rate, regrade, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
 })();

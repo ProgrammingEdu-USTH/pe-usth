@@ -1,12 +1,13 @@
 /* Quán Mây. Taken from the team prototype (claude.ai artifact f3d755bb, version 1795568344-61d5); edit here from now on.
-   Everything runs in the page: no API call, no account. Only static files of this site are loaded
-   (the Python runtime, on the first run). Progress stays in this browser. */
+   Everything runs in the page and progress stays in this browser. Only static files of this site are
+   loaded (the Python runtime, on the first run). The one exception is log.js: for a signed-in
+   visitor who has agreed, it records which job was open and whether answers and runs were right. */
 (() => {
 'use strict';
 /* The site's day/night choice, when the visitor has made one; otherwise the system's. */
 try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch { /* private window */ }
 /* Quán Mây — story-mode prototype. Core: helpers, i18n, state, shared pieces. */
-const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null, themed: (o) => o, interest: () => 'cafe' };
+const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null, themed: (o) => o, interest: () => 'cafe', log: () => {}, seen: () => {} };
 const O = (vi, en) => ({ vi, en });
 /* an interest pack (themes.js) may re-tell a sentence before it is shown */
 const T = (o) => { if (o == null) return ''; if (typeof o === 'string') return o; const told = QM.themed(o); return told[S.lang] ?? told.vi; };
@@ -19,8 +20,9 @@ if (S.lang !== 'en') S.lang = 'vi';
 if (!S.done || typeof S.done !== 'object') S.done = {};
 if (!S.fx || typeof S.fx !== 'object') S.fx = {};
 /* What the shop remembers: wrong turns, stars, lasting consequences, cases, code written alone
-   (and the hints asked for it), the last story finished. */
-['slips', 'stars', 'base', 'solo', 'hinted', 'flags', 'cases'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
+   (and the hints asked for it), when each episode was finished and how its review went, the last
+   story finished. */
+['slips', 'stars', 'base', 'solo', 'hinted', 'flags', 'cases', 'doneAt', 'review'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
 if (typeof S.last !== 'string') S.last = null;
 const SLIP = { money: -60000, rating: -0.05 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ } };
@@ -257,6 +259,7 @@ function renderEpisode(ep) {
     return;
   }
   persist();
+  QM.log('X-Screen.View', `${ep.id}/${run.phase}`);
 }
 
 function playIntro(ep, ui) {
@@ -290,6 +293,8 @@ function playChoice(ep, ui) {
       b.disabled = false;
       b.setAttribute('aria-pressed', 'true');
       const good = o.good !== false;
+      QM.log('X-Quiz.Answer', `${ep.id}/choice`, { screenKind: 'choice', picked: index, correct: good && o.tone !== 'bad', firstTry: !ui.run.chosen });
+      ui.run.chosen = true;
       b.classList.add(o.tone || (good ? 'good' : 'bad'));
       o.run();
       ui.say(o.who || 'linh', o.reply, o.mood || (good ? 'happy' : 'worry'));
@@ -309,7 +314,7 @@ function playChoice(ep, ui) {
 
 function playDebrief(ep, ui) {
   /* reading the answer is not enough: the episode ends when the ideas are matched back */
-  if (!S.done[ep.id]) { QM.world.recall(ep, ui, () => { S.done[ep.id] = true; S.last = ep.id; QM.world.rate(ep.id, ui.run); save(); renderChrome(ep.id); playDebrief(ep, ui); }); return; }
+  if (!S.done[ep.id]) { QM.world.recall(ep, ui, () => { S.done[ep.id] = true; S.doneAt[ep.id] = Date.now(); S.last = ep.id; QM.world.rate(ep.id, ui.run); save(); renderChrome(ep.id); playDebrief(ep, ui); }); return; }
   const d = ep.debrief, fx = S.fx[ep.id];
   const delta = [];
   if (fx) {
@@ -2204,10 +2209,16 @@ function route() {
   else if (key === 'map') { renderChrome(key); renderMap(); }
   else { renderChrome('home'); runCleanups(); QM.world.hub(); }
 }
+/* the screen on show, said again once the visitor has agreed to be recorded */
+QM.seen = () => {
+  const key = location.hash.slice(1);
+  if (QM.eps[key]) QM.log('X-Screen.View', `${key}/${runOf(QM.eps[key]).phase}`);
+  else if (QM.cases[key]) QM.log('X-Screen.View', `${key}/case`);
+};
 window.addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 function startOver() {
-  S.done = {}; S.fx = {}; S.slips = {}; S.stars = {}; S.base = {}; S.solo = {}; S.hinted = {}; S.flags = {}; S.cases = {}; S.last = null; QM.runs = {};
+  S.done = {}; S.fx = {}; S.slips = {}; S.stars = {}; S.base = {}; S.solo = {}; S.hinted = {}; S.doneAt = {}; S.review = {}; S.flags = {}; S.cases = {}; S.last = null; QM.runs = {};
   Object.keys(hudShown).forEach((k) => delete hudShown[k]);
   save(); persist(); route();
 }

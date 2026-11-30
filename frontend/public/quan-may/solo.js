@@ -269,6 +269,7 @@ function view(ep, ui) {
   const tabText = (t, i) => `${i + 1} · ${T(t.tab)}${passedTab(i) ? ' ✓' : ''}`;
   const exit = ui.exit || { label: QM.lib.UI.wrap, go: () => ui.go('debrief') };
   let alive = true, timers = 0;
+  const started = Date.now();
   onLeave(() => { alive = false; });
 
   const goals = () => ui.goals(pack.tasks.map((t, i) => ({ ok: passedTab(i), label: t.goal })));
@@ -302,6 +303,7 @@ function view(ep, ui) {
     if (shownHints() >= task.hints.length) return;
     run.draft[task.id + ':hints'] = shownHints() + 1;
     if (alone) S.hinted[ep.id] = (Number(S.hinted[ep.id]) || 0) + 1;
+    QM.log('Resource.View', `${ep.id}/${task.id}`, { resource: 'hint', level: shownHints(), task: task.id });
     QM.world.slip(ep.id);
     persist();
     drawHints();
@@ -353,7 +355,21 @@ function view(ep, ui) {
     }));
   }
 
+  /* what a run tells the record: which cases failed and what kind of failure, never the code or its messages */
+  const tell = (ok, failed, errorType) => {
+    const attempts = (Number(run.draft[task.id + ':tries']) || 0) + 1;
+    run.draft[task.id + ':tries'] = attempts;
+    if (!run.draft[task.id + ':since']) run.draft[task.id + ':since'] = started;
+    QM.log(alone ? 'Submit' : 'Run.Test', `${ep.id}/${task.id}`, {
+      passed: ok, total: task.cases.length, failed: failed.slice(0, 12), errorType, attemptNo: attempts,
+      hints: alone ? Number(S.hinted[ep.id]) || 0 : shownHints(), sinceStartMs: Date.now() - run.draft[task.id + ':since'],
+    });
+  };
+
   function done(ok, report) {
+    const wrong = report.cases.filter((c) => !c.ok);
+    const first = wrong[0];
+    tell(ok, wrong.map((c) => c.id), first ? (first.error ? first.error.type || first.error.kind : first.right ? 'reads' : 'wrong') : null);
     if (!alone) {
       if (ok) {
         run.watched = true;
@@ -387,7 +403,7 @@ function view(ep, ui) {
       if (!alive) return;
       runButton.disabled = false; status.textContent = '';
       if (!report) { printed.hidden = false; printed.textContent = raw; status.textContent = T(O('Chương trình dừng trước khi chấm xong.', 'The program stopped before grading finished.')); return; }
-      if (report.error) { showLines(); mark(report.error.line, 'err'); ui.say('ban', topError(report.error), 'think'); status.innerHTML = rich(T(topError(report.error))); return; }
+      if (report.error) { tell(false, [], report.error.kind); showLines(); mark(report.error.line, 'err'); ui.say('ban', topError(report.error), 'think'); status.innerHTML = rich(T(topError(report.error))); return; }
       const out = report.cases.map((c) => c.out).find(Boolean);
       printed.hidden = !out; printed.textContent = out || '';
       const ok = passed(task, report);
@@ -403,6 +419,8 @@ function view(ep, ui) {
     }, (error) => {
       if (!alive) return;
       runButton.disabled = false;
+      if (error.message === 'timeout') QM.log('X-Run.Interrupted', `${ep.id}/${task.id}`, { reason: 'timeout', submit: alone });
+      else QM.log('X-Runtime.Failure', `${ep.id}/${task.id}`, { reason: 'load' });
       status.textContent = T(error.message === 'timeout' ? lang.timeout : O(`Chưa nạp được ${lang.name}. Kiểm tra mạng rồi bấm lại.`, `${lang.name} did not load. Check the connection and try again.`));
     });
   }

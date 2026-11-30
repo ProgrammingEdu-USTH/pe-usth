@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -39,6 +40,20 @@ export class UserService {
     // lowercase thì 'Victim@Gmail.com' lách được kiểm tra trùng.
     if (dto.email !== undefined) {
       dto = { ...dto, email: dto.email?.trim().toLowerCase() };
+    }
+    // Tài khoản khách được tạo không cần xác minh gì. Cho nó tự nhận một email là mở đường chiếm tài khoản:
+    // kẻ xấu gắn email nạn nhân vào phiên khách của mình rồi chờ nạn nhân đăng nhập Google. Khách muốn có email
+    // thì đi đường nâng cấp (POST /auth/upgrade), đường đó đặt cả mật khẩu.
+    if (dto.email || dto.phone) {
+      const me = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+      if (me?.email?.endsWith('@guest.local')) {
+        throw new ForbiddenException(
+          'Tài khoản khách không đổi được email hay số điện thoại. Hãy tạo tài khoản.',
+        );
+      }
     }
     // Chỉ chặn khi email/phone thuộc về NGƯỜI KHÁC — loại trừ chính mình,
     // nếu không user submit lại chính email của mình cũng bị 400.

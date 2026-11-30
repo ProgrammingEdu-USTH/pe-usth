@@ -1,0 +1,291 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "PCA tìm hướng giữ nhiều phương sai",
+    "body": "Principal Component Analysis chọn các hướng trực chuẩn sao cho dữ liệu chiếu lên đó có phương sai lớn nhất. Thành phần thứ nhất giữ nhiều phương sai nhất; mỗi thành phần sau giữ nhiều nhất trong phần còn lại, vuông góc với các hướng trước. PCA chỉ dùng X, không dùng nhãn y, nên hướng phương sai lớn chưa chắc là hướng dự báo tốt."
+   },
+   {
+    "title": "Bốn bước",
+    "body": "Với X shape (n, d): trừ trung bình từng cột được Xc; tính covariance C = Xcᵀ Xc / (n − 1), shape (d, d); phân tích C v = λ v; chọn k vector riêng ứng với k trị riêng lớn nhất làm các cột của V_k rồi chiếu Z = Xc V_k, shape (n, k).",
+    "bullets": [
+     "C đối xứng nên dùng np.linalg.eigh. Hàm này trả trị riêng tăng dần, vector riêng nằm theo cột.",
+     "Phải sắp giảm dần và hoán vị các cột vector riêng theo cùng thứ tự."
+    ]
+   },
+   {
+    "title": "Explained variance và tái tạo",
+    "body": "Trị riêng λᵢ bằng phương sai của dữ liệu chiếu lên vᵢ. Explained variance ratio là λᵢ / Σλ, với tổng lấy trên tất cả d trị riêng, không chỉ k trị đã giữ. Tái tạo xấp xỉ là X̂ = Z V_kᵀ + mean; giữ đủ d hướng thì khôi phục chính xác. Muốn giữ ít nhất 90% phương sai, lấy k nhỏ nhất có tổng tỷ lệ tích lũy đạt 0.9. Nếu mọi cột là hằng, tổng phương sai bằng 0 và tỷ lệ không xác định."
+   },
+   {
+    "title": "Dấu, thang đo và dữ liệu mới",
+    "body": "v và −v cùng thỏa phương trình trị riêng; đổi dấu v thì cột tọa độ tương ứng đổi dấu, tái tạo không đổi. Khi hai trị riêng bằng nhau còn có vô số cơ sở hợp lệ. PCA trên covariance nhạy với đơn vị đo, nên cân nhắc chuẩn hóa trước. Dữ liệu validation hay test phải dùng mean và V_k đã học từ train, không fit lại."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nX = np.array([[2.0, 0.0], [0.0, 2.0], [3.0, 3.0], [-1.0, -1.0]])\nXc = X - X.mean(axis=0)\nC = Xc.T @ Xc / (len(X) - 1)\nvals, vecs = np.linalg.eigh(C)\nprint(np.round(C, 4).tolist())\nprint(np.round(vals, 4).tolist())\nprint(np.round(vals[::-1] / vals.sum(), 2).tolist())\nprint(np.round(np.abs(vecs[:, -1]), 4).tolist())",
+   "expected": "[[3.3333, 2.0], [2.0, 3.3333]]\n[1.3333, 5.3333]\n[0.8, 0.2]\n[0.7071, 0.7071]"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Covariance",
+    "body": "Hai đặc trưng cùng phương sai 3.33 và có tương quan dương nên phần tử ngoài đường chéo là 2."
+   },
+   {
+    "n": 2,
+    "title": "Thứ tự của eigh",
+    "body": "Trị riêng được trả tăng dần: hướng quan trọng nhất nằm ở cuối."
+   },
+   {
+    "n": 3,
+    "title": "Tỷ lệ phương sai",
+    "body": "Sau khi đảo thứ tự, thành phần đầu giữ 80%."
+   },
+   {
+    "n": 4,
+    "title": "Hướng chính",
+    "body": "Cột cuối của vecs là đường chéo (1, 1)/√2. In trị tuyệt đối vì dấu của vector riêng không cố định."
+   }
+  ],
+  "misconception": {
+   "title": "Kết quả phải trùng dấu với đáp án mẫu",
+   "body": "Hai thư viện có thể trả v và −v cho cùng một thành phần. Cả hai đúng. Muốn so sánh, hãy so trị tuyệt đối của tích vô hướng giữa các hướng (khi trị riêng phân biệt) hoặc so dữ liệu tái tạo."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nX = np.array([[1.0, 1.0], [3.0, 3.0], [5.0, 5.0]])\nXc = X - X.mean(axis=0)\nvals = np.linalg.eigvalsh(Xc.T @ Xc / (len(X) - 1))\nprint((np.round(vals, 1) + 0.0).tolist())",
+   "options": [
+    {
+     "title": "[8.0, 0.0]",
+     "detail": "eigvalsh trả trị riêng theo thứ tự tăng dần."
+    },
+    {
+     "title": "[4.0, 4.0]",
+     "detail": "4 là phương sai của từng cột. Trị riêng khác đường chéo vì hai cột tương quan hoàn toàn."
+    },
+    {
+     "title": "[0.0, 16.0]",
+     "detail": "16 xuất hiện nếu chia cho 1; với ba mẫu phải chia n − 1 = 2."
+    },
+    {
+     "title": "[0.0, 8.0]",
+     "correct": true,
+     "detail": "Covariance là [[4, 4], [4, 4]]: toàn bộ phương sai 8 nằm trên đường chéo (1, 1), hướng vuông góc có 0."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép pipeline PCA",
+   "body": "Điền bước trừ tâm, thứ tự chọn thành phần và phép chiếu."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "X = [[1, 2], [3, 4]] có mean [2, 3] và Xc = [[−1, −1], [1, 1]]."
+    },
+    {
+     "label": "2",
+     "text": "C = Xcᵀ Xc / 1 = [[2, 2], [2, 2]]."
+    },
+    {
+     "label": "3",
+     "text": "Trị riêng 4 và 0; hướng chính là (1, 1)/√2, tỷ lệ phương sai [1, 0]."
+    },
+    {
+     "label": "4",
+     "text": "Chiếu lên hướng chính: tọa độ ∓√2, dấu phụ thuộc dấu của vector riêng."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def pca(X, k):\n    Xc = {{slot1}}\n    C = Xc.T @ Xc / (len(X) - 1)\n    vals, vecs = np.linalg.eigh(C)\n    order = {{slot2}}\n    V = vecs[:, order]\n    return {{slot3}}, vals[order]",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "trừ tâm",
+     "answer": "X - X.mean(axis=0)"
+    },
+    {
+     "n": 2,
+     "placeholder": "k thành phần lớn nhất",
+     "answer": "np.argsort(vals)[::-1][:k]"
+    },
+    {
+     "n": 3,
+     "placeholder": "tọa độ mới",
+     "answer": "Xc @ V"
+    }
+   ],
+   "bank": [
+    {
+     "label": "X - X.mean(axis=1, keepdims=True)",
+     "slot": 1,
+     "trap": "Trừ trung bình theo từng hàng."
+    },
+    {
+     "label": "X - X.mean()",
+     "slot": 1,
+     "trap": "Một trung bình chung không tâm hóa từng cột."
+    },
+    {
+     "label": "X - X.mean(axis=0)",
+     "slot": 1
+    },
+    {
+     "label": "np.argsort(vals)[::-1][:k]",
+     "slot": 2
+    },
+    {
+     "label": "np.argsort(vals)[:k]",
+     "slot": 2,
+     "trap": "Chọn các hướng phương sai nhỏ nhất."
+    },
+    {
+     "label": "np.arange(k)",
+     "slot": 2,
+     "trap": "eigh trả tăng dần nên các cột đầu là nhỏ nhất."
+    },
+    {
+     "label": "X @ V",
+     "slot": 3,
+     "trap": "Chiếu dữ liệu chưa trừ tâm."
+    },
+    {
+     "label": "Xc @ V",
+     "slot": 3
+    },
+    {
+     "label": "V.T @ Xc",
+     "slot": 3,
+     "trap": "Sai thứ tự nhân so với quy ước hàng là mẫu."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Mô hình đã được huấn luyện trên tọa độ PCA của tập train. Xử lý tập test thế nào?",
+   "options": [
+    "Fit một PCA mới trên test để các hướng bám sát hơn phân bố của test",
+    "Trừ mean của train rồi chiếu lên đúng các hướng đã học từ train",
+    "Gộp train với test, fit lại PCA rồi chỉ lấy phần của tập test"
+   ],
+   "correct": "Trừ mean của train rồi chiếu lên đúng các hướng đã học từ train"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "PCA bằng covariance",
+   "body": "Viết pca_project(X, k). X có shape (n, d) với n ≥ 2, d ≥ 1; k là số nguyên trong 1..d. Trừ trung bình theo cột, tính covariance chia n − 1, lấy k thành phần có trị riêng lớn nhất theo thứ tự giảm dần. Trả về (mean, components, Z, variances, ratio): mean shape (d,); components shape (d, k), mỗi cột là một vector riêng đơn vị (dấu tùy ý); Z shape (n, k) là dữ liệu đã trừ tâm chiếu lên components; variances shape (k,) là các trị riêng; ratio shape (k,) là mỗi trị riêng chia tổng phương sai của cả d chiều. Báo ValueError khi X không phải 2D, n < 2, d = 0, k ngoài 1..d, hoặc tổng phương sai bằng 0."
+  },
+  "starterCode": "import numpy as np\n\ndef pca_project(X, k):\n    # trả về (mean, components, Z, variances, ratio)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef pca_project(X, k):\n    X = np.asarray(X, dtype=float)\n    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất hai mẫu\")\n    n, d = X.shape\n    if not 1 <= k <= d:\n        raise ValueError(\"k phải nằm trong 1..d\")\n    mean = X.mean(axis=0)\n    Xc = X - mean\n    C = Xc.T @ Xc / (n - 1)\n    total = np.trace(C)\n    if total <= 0:\n        raise ValueError(\"tổng phương sai bằng 0\")\n    vals, vecs = np.linalg.eigh(C)\n    order = np.argsort(vals)[::-1][:k]\n    V = vecs[:, order]\n    variances = vals[order]\n    return mean, V, Xc @ V, variances, variances / total\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "mean = X.mean(axis=0), Xc = X - mean, C = Xc.T @ Xc / (n - 1)."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "vals, vecs = np.linalg.eigh(C); order = np.argsort(vals)[::-1][:k]; chọn cột bằng vecs[:, order]."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Tổng phương sai là np.trace(C) (bằng tổng mọi trị riêng). Kiểm nó trước khi chia."
+   }
+  ],
+  "tests": [
+   {
+    "name": "hướng và phương sai trong mặt phẳng",
+    "call": "(lambda r: bool(len(r) == 5 and np.allclose(r[0], [10,-5]) and np.shape(r[1]) == (2,2) and np.allclose(np.abs(np.asarray(r[1]).T @ np.array([[0.6,-0.8],[0.8,0.6]])), np.eye(2)) and np.allclose(r[3], [50/3, 2/3]) and np.allclose(r[4], [25/26, 1/26])))(pca_project([[13,-1],[7,-9],[9.2,-4.4],[10.8,-5.6]], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "tọa độ chiếu",
+    "call": "(lambda r: bool(np.shape(r[2]) == (4,2) and np.allclose(np.abs(r[2]), [[5,0],[5,0],[0,1],[0,1]]) and np.allclose(r[2], (np.array([[13,-1],[7,-9],[9.2,-4.4],[10.8,-5.6]]) - [10,-5]) @ r[1])))(pca_project([[13,-1],[7,-9],[9.2,-4.4],[10.8,-5.6]], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "k bằng 1 giữ shape",
+    "call": "(lambda r: bool(np.shape(r[1]) == (2,1) and np.shape(r[2]) == (4,1) and np.shape(r[3]) == (1,) and np.shape(r[4]) == (1,) and np.allclose(r[4], [25/26])))(pca_project([[13,-1],[7,-9],[9.2,-4.4],[10.8,-5.6]], 1))",
+    "expect": "True"
+   },
+   {
+    "name": "chọn hai trục lớn nhất",
+    "call": "(lambda r: bool(np.allclose(r[0], [1,2,3]) and np.allclose(np.abs(r[1]), [[0,0],[1,0],[0,1]]) and np.allclose(r[3], [3.6,1.6]) and np.allclose(r[4], [18/28, 8/28])))(pca_project([[2,2,3],[0,2,3],[1,5,3],[1,-1,3],[1,2,5],[1,2,1]], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "hướng nghiêng ba chiều",
+    "call": "(lambda r: bool(np.allclose(np.abs(np.asarray(r[1]).T @ (np.array([[2,6],[3,2],[6,-3]])/7)), np.eye(2)) and np.allclose(r[3], [176.4,78.4]) and np.allclose(r[4], [9/14, 2/7]) and np.allclose(np.abs(r[2]), [[21,0],[21,0],[0,14],[0,14],[0,0],[0,0]])))(pca_project([[7,11,21],[-5,-7,-15],[13,6,-3],[-11,-2,9],[4,-4,5],[-2,8,1]], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "giữ đủ chiều thì tái tạo được",
+    "call": "(lambda r: bool(np.allclose(np.asarray(r[1]).T @ r[1], np.eye(3)) and np.allclose(r[2] @ np.asarray(r[1]).T + r[0], [[7,11,21],[-5,-7,-15],[13,6,-3],[-11,-2,9],[4,-4,5],[-2,8,1]]) and np.isclose(np.sum(r[4]), 1)))(pca_project([[7,11,21],[-5,-7,-15],[13,6,-3],[-11,-2,9],[4,-4,5],[-2,8,1]], 3))",
+    "expect": "True"
+   },
+   {
+    "name": "k bằng 0 bị từ chối",
+    "call": "exec('try:\\n    pca_project([[1,2],[3,5]], 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "k lớn hơn số đặc trưng",
+    "call": "exec('try:\\n    pca_project([[1,2],[3,5]], 3)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "một mẫu bị từ chối",
+    "call": "exec('try:\\n    pca_project([[1,2]], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "dữ liệu hằng bị từ chối",
+    "call": "exec('try:\\n    pca_project([[2,7],[2,7],[2,7]], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "X một chiều bị từ chối",
+    "call": "exec('try:\\n    pca_project([1,2,3], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.shape(r[0]) == (6,2) and np.allclose(np.abs(r[0]), [[21,0],[21,0],[0,14],[0,14],[0,0],[0,0]]) and np.allclose(r[1], [176.4,78.4]))(pca(np.array([[7,11,21],[-5,-7,-15],[13,6,-3],[-11,-2,9],[4,-4,5],[-2,8,1]], dtype=float), 2))",
+  "mutants": [
+   {
+    "why": "lấy trị riêng nhỏ nhất",
+    "code": "import numpy as np\n\ndef pca_project(X, k):\n    X = np.asarray(X, dtype=float)\n    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất hai mẫu\")\n    n, d = X.shape\n    if not 1 <= k <= d:\n        raise ValueError(\"k phải nằm trong 1..d\")\n    mean = X.mean(axis=0)\n    Xc = X - mean\n    C = Xc.T @ Xc / (n - 1)\n    total = np.trace(C)\n    if total <= 0:\n        raise ValueError(\"tổng phương sai bằng 0\")\n    vals, vecs = np.linalg.eigh(C)\n    order = np.argsort(vals)[:k]\n    V = vecs[:, order]\n    variances = vals[order]\n    return mean, V, Xc @ V, variances, variances / total\n"
+   },
+   {
+    "why": "covariance chia n",
+    "code": "import numpy as np\n\ndef pca_project(X, k):\n    X = np.asarray(X, dtype=float)\n    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất hai mẫu\")\n    n, d = X.shape\n    if not 1 <= k <= d:\n        raise ValueError(\"k phải nằm trong 1..d\")\n    mean = X.mean(axis=0)\n    Xc = X - mean\n    C = Xc.T @ Xc / n\n    total = np.trace(C)\n    if total <= 0:\n        raise ValueError(\"tổng phương sai bằng 0\")\n    vals, vecs = np.linalg.eigh(C)\n    order = np.argsort(vals)[::-1][:k]\n    V = vecs[:, order]\n    variances = vals[order]\n    return mean, V, Xc @ V, variances, variances / total\n"
+   },
+   {
+    "why": "chiếu dữ liệu chưa trừ tâm",
+    "code": "import numpy as np\n\ndef pca_project(X, k):\n    X = np.asarray(X, dtype=float)\n    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất hai mẫu\")\n    n, d = X.shape\n    if not 1 <= k <= d:\n        raise ValueError(\"k phải nằm trong 1..d\")\n    mean = X.mean(axis=0)\n    Xc = X - mean\n    C = Xc.T @ Xc / (n - 1)\n    total = np.trace(C)\n    if total <= 0:\n        raise ValueError(\"tổng phương sai bằng 0\")\n    vals, vecs = np.linalg.eigh(C)\n    order = np.argsort(vals)[::-1][:k]\n    V = vecs[:, order]\n    variances = vals[order]\n    return mean, V, X @ V, variances, variances / total\n"
+   },
+   {
+    "why": "tỷ lệ chỉ chia cho phần đã giữ",
+    "code": "import numpy as np\n\ndef pca_project(X, k):\n    X = np.asarray(X, dtype=float)\n    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất hai mẫu\")\n    n, d = X.shape\n    if not 1 <= k <= d:\n        raise ValueError(\"k phải nằm trong 1..d\")\n    mean = X.mean(axis=0)\n    Xc = X - mean\n    C = Xc.T @ Xc / (n - 1)\n    total = np.trace(C)\n    if total <= 0:\n        raise ValueError(\"tổng phương sai bằng 0\")\n    vals, vecs = np.linalg.eigh(C)\n    order = np.argsort(vals)[::-1][:k]\n    V = vecs[:, order]\n    variances = vals[order]\n    return mean, V, Xc @ V, variances, variances / variances.sum()\n"
+   },
+   {
+    "why": "lấy vector riêng theo hàng",
+    "code": "import numpy as np\n\ndef pca_project(X, k):\n    X = np.asarray(X, dtype=float)\n    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất hai mẫu\")\n    n, d = X.shape\n    if not 1 <= k <= d:\n        raise ValueError(\"k phải nằm trong 1..d\")\n    mean = X.mean(axis=0)\n    Xc = X - mean\n    C = Xc.T @ Xc / (n - 1)\n    total = np.trace(C)\n    if total <= 0:\n        raise ValueError(\"tổng phương sai bằng 0\")\n    vals, vecs = np.linalg.eigh(C)\n    order = np.argsort(vals)[::-1][:k]\n    V = vecs[order, :].T\n    variances = vals[order]\n    return mean, V, Xc @ V, variances, variances / total\n"
+   },
+   {
+    "why": "không kiểm tổng phương sai",
+    "code": "import numpy as np\n\ndef pca_project(X, k):\n    X = np.asarray(X, dtype=float)\n    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 1:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất hai mẫu\")\n    n, d = X.shape\n    if not 1 <= k <= d:\n        raise ValueError(\"k phải nằm trong 1..d\")\n    mean = X.mean(axis=0)\n    Xc = X - mean\n    C = Xc.T @ Xc / (n - 1)\n    total = np.trace(C)\n    vals, vecs = np.linalg.eigh(C)\n    order = np.argsort(vals)[::-1][:k]\n    V = vecs[:, order]\n    variances = vals[order]\n    return mean, V, Xc @ V, variances, variances / total\n"
+   }
+  ]
+ }
+}

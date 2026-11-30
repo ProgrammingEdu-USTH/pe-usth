@@ -1,0 +1,283 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Internal và external validation",
+    "body": "Đánh giá nội tại (internal validation) chỉ dùng dữ liệu và chính các cụm: ví dụ SSE hay silhouette đo độ gọn và độ tách. Đánh giá ngoại tại (external validation) so kết quả phân cụm với một phân hoạch tham chiếu có sẵn. Hai nhóm trả lời hai câu hỏi khác nhau: cụm khớp tham chiếu tốt chưa chắc gọn trong không gian đặc trưng, và ngược lại."
+   },
+   {
+    "title": "Vì sao so theo cặp",
+    "body": "Mã cụm chỉ là tên: [0, 0, 1] và [5, 5, 7] mô tả cùng một cách chia. So nhãn từng mẫu bằng == sẽ phạt việc đổi tên. Thay vào đó, xét mọi cặp không thứ tự (i, j) với i < j, tổng cộng n(n − 1)/2 cặp, và hỏi hai mẫu có cùng cụm hay không trong mỗi phân hoạch.",
+    "bullets": [
+     "a: cùng cụm ở cả tham chiếu lẫn dự đoán.",
+     "b: cùng cụm ở tham chiếu, khác cụm ở dự đoán (bị tách).",
+     "c: khác cụm ở tham chiếu, cùng cụm ở dự đoán (bị gộp).",
+     "d: khác cụm ở cả hai."
+    ]
+   },
+   {
+    "title": "Rand Index và Jaccard",
+    "body": "Rand Index = (a + d) / (a + b + c + d): tỷ lệ cặp mà hai phân hoạch đồng thuận, kể cả đồng thuận khác cụm. Jaccard theo cặp = a / (a + b + c): bỏ d khỏi cả tử lẫn mẫu, chỉ quan tâm các cặp được ít nhất một bên xếp chung. Cả hai nằm trong [0, 1] và bằng 1 khi hai cách chia trùng nhau (Jaccard phải xác định)."
+   },
+   {
+    "title": "Ca biên và giới hạn",
+    "body": "Với một mẫu không có cặp nào nên cả hai chỉ số không xác định. Nếu cả hai phân hoạch đều tách riêng mọi mẫu thì a + b + c = 0, Jaccard không xác định; bài này trả None thay vì tự cho 1. Khi có nhiều cụm nhỏ, d chiếm đa số và Rand có thể cao dù kết quả kém, vì vậy người ta còn dùng Adjusted Rand Index hiệu chỉnh theo mức đồng thuận ngẫu nhiên."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "from itertools import combinations\ntrue = [0, 0, 1, 1]\npred = [0, 0, 0, 1]\nfor i, j in combinations(range(4), 2):\n    st, sp = true[i] == true[j], pred[i] == pred[j]\n    if st or sp:\n        print((i, j), st, sp)",
+   "expected": "(0, 1) True True\n(0, 2) False True\n(1, 2) False True\n(2, 3) True False"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Liệt kê cặp",
+    "body": "Bốn mẫu cho sáu cặp; đoạn code chỉ in những cặp được ít nhất một bên xếp chung."
+   },
+   {
+    "n": 2,
+    "title": "Đếm a, b, c",
+    "body": "Cặp (0, 1) góp vào a. Hai cặp (0, 2), (1, 2) bị gộp nên là c = 2. Cặp (2, 3) bị tách nên b = 1."
+   },
+   {
+    "n": 3,
+    "title": "Phần còn lại",
+    "body": "Hai cặp không in ra là d = 2. Rand = (1 + 2) / 6 = 0.5, còn Jaccard = 1 / 4 = 0.25."
+   }
+  ],
+  "misconception": {
+   "title": "Nhãn số khác nhau nghĩa là phân cụm sai",
+   "body": "Thuật toán phân cụm đánh số cụm tùy ý. Đổi cụm 0 thành 1 và ngược lại không đổi quan hệ cùng hay khác cụm của bất kỳ cặp nào, nên Rand và Jaccard giữ nguyên."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nt = np.array([0, 0, 1, 1])\np = np.array([1, 1, 0, 0])\ni, j = np.triu_indices(4, 1)\nagree = (t[i] == t[j]) == (p[i] == p[j])\nprint(float(np.mean(t == p)), float(agree.mean()))",
+   "options": [
+    {
+     "title": "0.0 0.0",
+     "detail": "So theo cặp không nhìn tên cụm, và ở đây hai cách chia giống hệt nhau."
+    },
+    {
+     "title": "1.0 1.0",
+     "detail": "So trực tiếp từng nhãn thì không vị trí nào bằng nhau."
+    },
+    {
+     "title": "0.0 1.0",
+     "correct": true,
+     "detail": "Mọi nhãn bị đổi tên nên so trực tiếp được 0, trong khi cả sáu cặp đều đồng thuận."
+    },
+    {
+     "title": "0.5 1.0",
+     "detail": "Không có vị trí nào t và p bằng nhau, nên số đầu không thể là 0.5."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép bộ đếm cặp",
+   "body": "Điền số cặp khác cụm ở cả hai, Rand Index và Jaccard."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "Tham chiếu [0,0,0,1,1,1], dự đoán [0,0,1,1,2,2]: 15 cặp."
+    },
+    {
+     "label": "2",
+     "text": "Tham chiếu xếp chung 6 cặp, dự đoán xếp chung 3 cặp, trong đó (0,1) và (4,5) là chung: a = 2."
+    },
+    {
+     "label": "3",
+     "text": "b = 6 − 2 = 4, c = 3 − 2 = 1, d = 15 − 2 − 4 − 1 = 8."
+    },
+    {
+     "label": "4",
+     "text": "Rand = (2 + 8) / 15 ≈ 0.667; Jaccard = 2 / 7 ≈ 0.286."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def scores(t, p):\n    i, j = np.triu_indices(len(t), k=1)\n    st = t[i] == t[j]\n    sp = p[i] == p[j]\n    a = np.sum(st & sp)\n    d = {{slot1}}\n    rand = {{slot2}}\n    jaccard = {{slot3}}\n    return rand, jaccard",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "cặp khác cụm ở cả hai",
+     "answer": "np.sum(~st & ~sp)"
+    },
+    {
+     "n": 2,
+     "placeholder": "Rand Index",
+     "answer": "(a + d) / len(i)"
+    },
+    {
+     "n": 3,
+     "placeholder": "Jaccard",
+     "answer": "a / np.sum(st | sp)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "np.sum(~st & ~sp)",
+     "slot": 1
+    },
+    {
+     "label": "np.sum(st != sp)",
+     "slot": 1,
+     "trap": "Đây là số cặp bất đồng b + c."
+    },
+    {
+     "label": "len(i) - a",
+     "slot": 1,
+     "trap": "Gộp cả b và c vào d."
+    },
+    {
+     "label": "a / len(i)",
+     "slot": 2,
+     "trap": "Bỏ các cặp đồng thuận khác cụm."
+    },
+    {
+     "label": "(a + d) / len(i)",
+     "slot": 2
+    },
+    {
+     "label": "(a + d) / len(t)",
+     "slot": 2,
+     "trap": "Mẫu số phải là số cặp, không phải số mẫu."
+    },
+    {
+     "label": "a / np.sum(st)",
+     "slot": 3,
+     "trap": "Bỏ sót các cặp chỉ dự đoán xếp chung."
+    },
+    {
+     "label": "(a + d) / np.sum(st | sp)",
+     "slot": 3,
+     "trap": "Jaccard không tính d."
+    },
+    {
+     "label": "a / np.sum(st | sp)",
+     "slot": 3
+    }
+   ]
+  },
+  "counter": {
+   "question": "Một thuật toán tách mỗi mẫu thành một cụm riêng, còn tham chiếu có 10 cụm đều nhau. Vì sao Rand vẫn cao?",
+   "options": [
+    "Đa số cặp khác cụm ở cả hai bên nên d lớn và được tính là đồng thuận",
+    "Rand chỉ đếm các cặp cùng cụm, mà cụm đơn lẻ thì luôn khớp với tham chiếu",
+    "Tách riêng từng mẫu là lời giải tối ưu của mọi chỉ số đánh giá cụm"
+   ],
+   "correct": "Đa số cặp khác cụm ở cả hai bên nên d lớn và được tính là đồng thuận"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Đếm cặp, Rand Index và Jaccard",
+   "body": "Viết pair_scores(labels_true, labels_pred). Hai đầu vào là mảng 1D (hoặc list) số nguyên cùng độ dài n ≥ 2, theo cùng thứ tự mẫu; giá trị chỉ là tên cụm. Xét mỗi cặp không thứ tự i < j đúng một lần. Trả về bộ (a, b, c, d, rand, jaccard): a cặp cùng cụm ở cả hai; b cùng cụm chỉ ở labels_true; c cùng cụm chỉ ở labels_pred; d khác cụm ở cả hai. rand = (a + d) / (a + b + c + d); jaccard = a / (a + b + c), trả None khi mẫu số này bằng 0. Báo ValueError khi mảng không phải 1D, khác độ dài hoặc n < 2."
+  },
+  "starterCode": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    # trả về (a, b, c, d, rand, jaccard)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    t = np.asarray(labels_true)\n    p = np.asarray(labels_pred)\n    if t.ndim != 1 or p.ndim != 1 or t.shape != p.shape:\n        raise ValueError(\"hai mảng nhãn phải 1D và cùng độ dài\")\n    n = len(t)\n    if n < 2:\n        raise ValueError(\"cần ít nhất hai mẫu để có một cặp\")\n    i, j = np.triu_indices(n, k=1)\n    same_t = t[i] == t[j]\n    same_p = p[i] == p[j]\n    a = int(np.sum(same_t & same_p))\n    b = int(np.sum(same_t & ~same_p))\n    c = int(np.sum(~same_t & same_p))\n    d = int(np.sum(~same_t & ~same_p))\n    rand = (a + d) / (a + b + c + d)\n    jaccard = a / (a + b + c) if a + b + c else None\n    return a, b, c, d, rand, jaccard\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "np.triu_indices(n, k=1) cho chỉ số của mọi cặp i < j. Vòng lặp hai tầng cũng được."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Tạo hai mảng bool same_t và same_p; b là same_t & ~same_p, c là ~same_t & same_p."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Kiểm a + b + c trước khi chia để trả None thay vì NaN."
+   }
+  ],
+  "tests": [
+   {
+    "name": "ba mẫu",
+    "call": "(lambda r, n, ra, ja: bool(len(r) == 6 and list(r[:4]) == n and np.isclose(r[4], ra) and (r[5] is None if ja is None else (r[5] is not None and np.isclose(r[5], ja)))))(pair_scores([0,0,1], [0,1,1]), [0,1,1,1], 1/3, 0.0)",
+    "expect": "True"
+   },
+   {
+    "name": "sáu mẫu",
+    "call": "(lambda r, n, ra, ja: bool(len(r) == 6 and list(r[:4]) == n and np.isclose(r[4], ra) and (r[5] is None if ja is None else (r[5] is not None and np.isclose(r[5], ja)))))(pair_scores([0,0,0,1,1,1], [0,0,1,1,2,2]), [2,4,1,8], 2/3, 2/7)",
+    "expect": "True"
+   },
+   {
+    "name": "đảo hai phân hoạch đổi b và c",
+    "call": "(lambda r, n, ra, ja: bool(len(r) == 6 and list(r[:4]) == n and np.isclose(r[4], ra) and (r[5] is None if ja is None else (r[5] is not None and np.isclose(r[5], ja)))))(pair_scores([0,0,1,1,2,2], [0,0,0,1,1,1]), [2,1,4,8], 2/3, 2/7)",
+    "expect": "True"
+   },
+   {
+    "name": "đổi tên cụm",
+    "call": "(lambda r, n, ra, ja: bool(len(r) == 6 and list(r[:4]) == n and np.isclose(r[4], ra) and (r[5] is None if ja is None else (r[5] is not None and np.isclose(r[5], ja)))))(pair_scores([0,0,1,1,2], [7,7,3,3,-1]), [2,0,0,8], 1.0, 1.0)",
+    "expect": "True"
+   },
+   {
+    "name": "mọi mẫu tách riêng",
+    "call": "(lambda r, n, ra, ja: bool(len(r) == 6 and list(r[:4]) == n and np.isclose(r[4], ra) and (r[5] is None if ja is None else (r[5] is not None and np.isclose(r[5], ja)))))(pair_scores([0,1,2], [5,6,7]), [0,0,0,3], 1.0, None)",
+    "expect": "True"
+   },
+   {
+    "name": "gộp tất cả vào một cụm",
+    "call": "(lambda r, n, ra, ja: bool(len(r) == 6 and list(r[:4]) == n and np.isclose(r[4], ra) and (r[5] is None if ja is None else (r[5] is not None and np.isclose(r[5], ja)))))(pair_scores([0,1,2], [1,1,1]), [0,0,3,0], 0.0, 0.0)",
+    "expect": "True"
+   },
+   {
+    "name": "hai mẫu bị tách",
+    "call": "(lambda r, n, ra, ja: bool(len(r) == 6 and list(r[:4]) == n and np.isclose(r[4], ra) and (r[5] is None if ja is None else (r[5] is not None and np.isclose(r[5], ja)))))(pair_scores(np.array([4,4]), np.array([0,1])), [0,1,0,0], 0.0, 0.0)",
+    "expect": "True"
+   },
+   {
+    "name": "một mẫu bị từ chối",
+    "call": "exec('try:\\n    pair_scores([0], [0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "khác độ dài",
+    "call": "exec('try:\\n    pair_scores([0,0,1], [0,1])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "mảng 2D bị từ chối",
+    "call": "exec('try:\\n    pair_scores([[0,0],[1,1]], [[0,0],[1,1]])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.isclose(r[0], 2/3) and np.isclose(r[1], 2/7))(scores(np.array([0,0,0,1,1,1]), np.array([0,0,1,1,2,2])))",
+  "mutants": [
+   {
+    "why": "Rand bỏ d",
+    "code": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    t = np.asarray(labels_true)\n    p = np.asarray(labels_pred)\n    if t.ndim != 1 or p.ndim != 1 or t.shape != p.shape:\n        raise ValueError(\"hai mảng nhãn phải 1D và cùng độ dài\")\n    n = len(t)\n    if n < 2:\n        raise ValueError(\"cần ít nhất hai mẫu để có một cặp\")\n    i, j = np.triu_indices(n, k=1)\n    same_t = t[i] == t[j]\n    same_p = p[i] == p[j]\n    a = int(np.sum(same_t & same_p))\n    b = int(np.sum(same_t & ~same_p))\n    c = int(np.sum(~same_t & same_p))\n    d = int(np.sum(~same_t & ~same_p))\n    rand = a / (a + b + c + d)\n    jaccard = a / (a + b + c) if a + b + c else None\n    return a, b, c, d, rand, jaccard\n"
+   },
+   {
+    "why": "đếm cặp có thứ tự",
+    "code": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    t = np.asarray(labels_true)\n    p = np.asarray(labels_pred)\n    if t.ndim != 1 or p.ndim != 1 or t.shape != p.shape:\n        raise ValueError(\"hai mảng nhãn phải 1D và cùng độ dài\")\n    n = len(t)\n    if n < 2:\n        raise ValueError(\"cần ít nhất hai mẫu để có một cặp\")\n    i, j = np.nonzero(~np.eye(n, dtype=bool))\n    same_t = t[i] == t[j]\n    same_p = p[i] == p[j]\n    a = int(np.sum(same_t & same_p))\n    b = int(np.sum(same_t & ~same_p))\n    c = int(np.sum(~same_t & same_p))\n    d = int(np.sum(~same_t & ~same_p))\n    rand = (a + d) / (a + b + c + d)\n    jaccard = a / (a + b + c) if a + b + c else None\n    return a, b, c, d, rand, jaccard\n"
+   },
+   {
+    "why": "đếm cả cặp của một mẫu với chính nó",
+    "code": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    t = np.asarray(labels_true)\n    p = np.asarray(labels_pred)\n    if t.ndim != 1 or p.ndim != 1 or t.shape != p.shape:\n        raise ValueError(\"hai mảng nhãn phải 1D và cùng độ dài\")\n    n = len(t)\n    if n < 2:\n        raise ValueError(\"cần ít nhất hai mẫu để có một cặp\")\n    i, j = np.triu_indices(n, k=0)\n    same_t = t[i] == t[j]\n    same_p = p[i] == p[j]\n    a = int(np.sum(same_t & same_p))\n    b = int(np.sum(same_t & ~same_p))\n    c = int(np.sum(~same_t & same_p))\n    d = int(np.sum(~same_t & ~same_p))\n    rand = (a + d) / (a + b + c + d)\n    jaccard = a / (a + b + c) if a + b + c else None\n    return a, b, c, d, rand, jaccard\n"
+   },
+   {
+    "why": "đảo b và c",
+    "code": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    t = np.asarray(labels_true)\n    p = np.asarray(labels_pred)\n    if t.ndim != 1 or p.ndim != 1 or t.shape != p.shape:\n        raise ValueError(\"hai mảng nhãn phải 1D và cùng độ dài\")\n    n = len(t)\n    if n < 2:\n        raise ValueError(\"cần ít nhất hai mẫu để có một cặp\")\n    i, j = np.triu_indices(n, k=1)\n    same_t = t[i] == t[j]\n    same_p = p[i] == p[j]\n    a = int(np.sum(same_t & same_p))\n    b = int(np.sum(same_t & ~same_p))\n    c = int(np.sum(~same_t & same_p))\n    d = int(np.sum(~same_t & ~same_p))\n    rand = (a + d) / (a + b + c + d)\n    jaccard = a / (a + b + c) if a + b + c else None\n    return a, c, b, d, rand, jaccard\n"
+   },
+   {
+    "why": "tự cho Jaccard bằng 1 khi mẫu số 0",
+    "code": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    t = np.asarray(labels_true)\n    p = np.asarray(labels_pred)\n    if t.ndim != 1 or p.ndim != 1 or t.shape != p.shape:\n        raise ValueError(\"hai mảng nhãn phải 1D và cùng độ dài\")\n    n = len(t)\n    if n < 2:\n        raise ValueError(\"cần ít nhất hai mẫu để có một cặp\")\n    i, j = np.triu_indices(n, k=1)\n    same_t = t[i] == t[j]\n    same_p = p[i] == p[j]\n    a = int(np.sum(same_t & same_p))\n    b = int(np.sum(same_t & ~same_p))\n    c = int(np.sum(~same_t & same_p))\n    d = int(np.sum(~same_t & ~same_p))\n    rand = (a + d) / (a + b + c + d)\n    jaccard = a / (a + b + c) if a + b + c else 1.0\n    return a, b, c, d, rand, jaccard\n"
+   },
+   {
+    "why": "Jaccard tính cả d",
+    "code": "import numpy as np\n\ndef pair_scores(labels_true, labels_pred):\n    t = np.asarray(labels_true)\n    p = np.asarray(labels_pred)\n    if t.ndim != 1 or p.ndim != 1 or t.shape != p.shape:\n        raise ValueError(\"hai mảng nhãn phải 1D và cùng độ dài\")\n    n = len(t)\n    if n < 2:\n        raise ValueError(\"cần ít nhất hai mẫu để có một cặp\")\n    i, j = np.triu_indices(n, k=1)\n    same_t = t[i] == t[j]\n    same_p = p[i] == p[j]\n    a = int(np.sum(same_t & same_p))\n    b = int(np.sum(same_t & ~same_p))\n    c = int(np.sum(~same_t & same_p))\n    d = int(np.sum(~same_t & ~same_p))\n    rand = (a + d) / (a + b + c + d)\n    jaccard = (a + d) / (a + b + c + d) if a + b + c else None\n    return a, b, c, d, rand, jaccard\n"
+   }
+  ]
+ }
+}

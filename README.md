@@ -121,7 +121,6 @@ test và build cho cả hai phần trên mỗi pull request.
 ## Tài liệu khác
 
 - [LESSON-IMPORT-FORMAT.md](LESSON-IMPORT-FORMAT.md): định dạng nhập bài học từ PDF/Markdown
-- [PYTHON-STUDIO-TEST.md](PYTHON-STUDIO-TEST.md): kiểm thử Python Studio
 - [scripts/pe-v3/README.md](scripts/pe-v3/README.md): dựng và nạp giáo trình Python v3
 - Khoá **Python Advanced** (cùng 40 bài, học bằng mini-game): mục cuối của [scripts/pe-v3/README.md](scripts/pe-v3/README.md)
 - [src/api-gateway/README.md](src/api-gateway/README.md): ranh giới gateway ↔ module nghiệp vụ

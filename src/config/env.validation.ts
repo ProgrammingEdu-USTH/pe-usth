@@ -170,4 +170,5 @@ export const envValidationSchema = Joi.object({
   GEMINI_TIMEOUT_MS: Joi.number().integer().min(1000).max(120000).optional(),
   GEMINI_MAX_CHARS: Joi.number().integer().min(100).max(20000).optional(),
   GEMINI_HOUR_LIMIT: Joi.number().integer().min(1).optional(),
+  GEMINI_DAILY_LIMIT: Joi.number().integer().min(1).optional(),
 });

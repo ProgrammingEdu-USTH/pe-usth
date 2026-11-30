@@ -1,0 +1,290 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Mục tiêu Ridge với L2 regularization",
+    "body": "Ridge thêm phạt L2 vào loss dữ liệu: J(θ) = Σe_i²/(2m) + (λ/2)·Σ_{j≥1} θ_j², với e = Xθ − y. λ (lambda) ≥ 0 điều khiển độ mạnh của phạt. θ_0 là bias ứng với cột toàn 1 và không bị phạt: nó chỉ dịch mức trung bình của dự đoán. Nhiều tài liệu dùng cách chia khác (tổng thay vì trung bình, hoặc phạt chia m); cùng một λ khi đó mang ý nghĩa khác, nên phải nêu công thức đi kèm."
+   },
+   {
+    "title": "Gradient và nghiệm đóng",
+    "body": "Đặt R là ma trận đơn vị (d, d) với R[0,0] = 0. Gradient là Xᵀ(Xθ − y)/m + λRθ. Cho bằng 0 được (XᵀX/m + λR)θ = Xᵀy/m, giải bằng np.linalg.solve. Trong gradient descent, phần phạt kéo mỗi hệ số (trừ bias) về 0 một lượng α·λ·θ_j ở mỗi bước.",
+    "bullets": [
+     "Khi cột đầu toàn 1 và λ > 0, ma trận hệ số khả nghịch kể cả khi có hai đặc trưng trùng nhau.",
+     "λ đổi bài toán cần tối ưu; learning rate α chỉ đổi cách đi tới nghiệm."
+    ]
+   },
+   {
+    "title": "Shrinkage",
+    "body": "Tăng λ làm tổng bình phương các hệ số đặc trưng không tăng: đó là shrinkage. Với một đặc trưng đã canh giữa, w = mean(x·y)/(mean(x²) + λ), còn bias bằng trung bình y. Hệ số tiến về 0 nhưng thường không bằng đúng 0, nên L2 không tự loại đặc trưng. Vì phạt tính trên độ lớn hệ số, mà độ lớn phụ thuộc đơn vị đo, đặc trưng nên được chuẩn hoá bằng thống kê train."
+   },
+   {
+    "title": "Chọn lambda",
+    "body": "λ = 0 trở về bình phương tối thiểu. λ vừa phải giảm variance; λ quá lớn ép mô hình về gần hằng số và gây underfitting. Training loss thường tăng khi λ tăng, nên không thể chọn λ bằng train. Chọn theo validation hoặc cross-validation, giữ test cho đánh giá cuối, và báo riêng loss dữ liệu với phần phạt."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nX = np.array([[1., -1.], [1., 0.], [1., 1.]])\ny = np.array([0., 1., 5.])\nR = np.diag([0., 1.])\nfor lam in [0.0, 0.5, 2.0]:\n    theta = np.linalg.solve(X.T @ X / 3 + lam * R, X.T @ y / 3)\n    print(lam, np.round(theta, 3).tolist())",
+   "code": "import numpy as np\nX = np.array([[1., -1.], [1., 0.], [1., 1.]])\ny = np.array([0., 1., 5.])\nR = np.diag([0., 1.])\nfor lam in [0.0, 0.5, 2.0]:\n    theta = np.linalg.solve(X.T @ X / 3 + lam * R, X.T @ y / 3)\n    print(lam, np.round(theta, 3).tolist())",
+   "expected": "0.0 [2.0, 2.5]\n0.5 [2.0, 1.429]\n2.0 [2.0, 0.625]"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Ma trận chọn phần bị phạt",
+    "body": "R có 0 ở vị trí bias nên λ chỉ cộng vào phương trình của hệ số đặc trưng."
+   },
+   {
+    "n": 2,
+    "title": "Giải một hệ",
+    "body": "Hai vế đều chia m = 3, khớp với loss trung bình."
+   },
+   {
+    "n": 3,
+    "title": "Co dần",
+    "body": "Hệ số đặc trưng giảm 2.5, 1.429, 0.625. Bias giữ 2.0, đúng bằng trung bình y vì đặc trưng đã canh giữa."
+   }
+  ],
+  "misconception": {
+   "title": "Phạt L2 luôn làm mô hình tốt hơn",
+   "body": "L2 đánh đổi độ khớp train lấy độ ổn định. Nó giúp khi mô hình đang overfit; nếu mô hình đã underfit, tăng λ còn làm tệ hơn. Chỉ dữ liệu validation cho biết λ nào có ích."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\ntheta = np.array([5.0, 3.0, -4.0])\nw = theta.copy()\nw[0] = 0\nlam = 0.5\nprint(float(lam * np.sum(w ** 2) / 2), (lam * w).tolist())",
+   "options": [
+    {
+     "title": "12.5 [0.0, 1.5, -2.0]",
+     "detail": "Gradient đã bỏ bias nhưng 12.5 là phạt tính cả 5². w[0] đã bị đặt bằng 0 trước khi lấy tổng."
+    },
+    {
+     "title": "12.5 [2.5, 1.5, -2.0]",
+     "detail": "Đây là kết quả khi phạt cả bias."
+    },
+    {
+     "title": "6.25 [0.0, 3.0, -4.0]",
+     "detail": "Gradient của phần phạt là λw, còn thiếu thừa số λ = 0.5."
+    },
+    {
+     "title": "6.25 [0.0, 1.5, -2.0]",
+     "correct": true,
+     "detail": "Phạt = 0.5·(9 + 16)/2 = 6.25; gradient λw bằng 0 ở vị trí bias."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép nghiệm đóng của Ridge",
+   "body": "Điền phần tử bias của R, ma trận hệ số và lệnh giải."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "x = [−1, 1], y = [2, 8]: XᵀX/m là ma trận đơn vị, Xᵀy/m = [5, 3]."
+    },
+    {
+     "label": "2",
+     "text": "Với λ = 0.5: bias θ_0 = 5/1 = 5, hệ số θ_1 = 3/(1 + 0.5) = 2."
+    },
+    {
+     "label": "3",
+     "text": "Dự đoán [3, 7], e = [1, −1], loss dữ liệu = 1/2 = 0.5."
+    },
+    {
+     "label": "4",
+     "text": "Phạt = 0.5·2²/2 = 1; mục tiêu tổng là 1.5."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def ridge_closed(X, y, lam):\n    m, d = X.shape\n    R = np.eye(d)\n    R[0, 0] = {{slot1}}\n    A = {{slot2}}\n    b = X.T @ y / m\n    return {{slot3}}",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "phạt cho bias",
+     "answer": "0.0"
+    },
+    {
+     "n": 2,
+     "placeholder": "ma trận hệ số",
+     "answer": "X.T @ X / m + lam * R"
+    },
+    {
+     "n": 3,
+     "placeholder": "nghiệm",
+     "answer": "np.linalg.solve(A, b)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "0.0",
+     "slot": 1
+    },
+    {
+     "label": "1.0",
+     "slot": 1,
+     "trap": "Bias bị phạt như một hệ số đặc trưng."
+    },
+    {
+     "label": "lam",
+     "slot": 1,
+     "trap": "Bias vẫn bị phạt, còn theo λ bình phương."
+    },
+    {
+     "label": "X.T @ X / m + lam * R",
+     "slot": 2
+    },
+    {
+     "label": "X.T @ X + lam * R",
+     "slot": 2,
+     "trap": "Vế này không chia m trong khi b đã chia."
+    },
+    {
+     "label": "X.T @ X / m - lam * R",
+     "slot": 2,
+     "trap": "Trừ phạt sẽ đẩy hệ số ra xa 0."
+    },
+    {
+     "label": "np.linalg.solve(A, b)",
+     "slot": 3
+    },
+    {
+     "label": "A @ b",
+     "slot": 3,
+     "trap": "Nhân A với b không giải được Aθ = b."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Tăng λ làm training MSE tăng lên. Kết luận nào đúng?",
+   "options": [
+    "Regularization đã hỏng vì mô hình khớp dữ liệu kém hơn",
+    "Chưa đủ kết luận, cần xem lỗi validation",
+    "Test MSE chắc chắn cũng tăng theo training MSE"
+   ],
+   "correct": "Chưa đủ kết luận, cần xem lỗi validation"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Fit Ridge bằng nghiệm đóng",
+   "body": "Viết ridge_fit(X, y, lam). X có shape (m, d), cột đầu toàn 1 (bias); y shape (m,); lam ≥ 0. Tìm θ cực tiểu J = Σe²/(2m) + (lam/2)·Σ_{j≥1} θ_j², với e = Xθ − y; θ_0 không bị phạt. Trả về (theta, data_loss, penalty): theta shape (d,), data_loss = Σe²/(2m) và penalty = lam·Σ_{j≥1} θ_j²/2 là số thực, tính tại θ tìm được. Báo ValueError khi X không phải 2D hoặc rỗng, y khác shape (m,), lam âm, hoặc ma trận XᵀX/m + lam·R suy biến (hạng nhỏ hơn d), trong đó R là ma trận đơn vị với R[0,0] = 0."
+  },
+  "starterCode": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    # trả về (theta, data_loss, penalty)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X / m + lam * R\n    b = X.T @ y / m\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta[1:] ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Tạo R = np.eye(d) rồi đặt R[0, 0] = 0."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Giải (X.T @ X / m + lam * R) θ = X.T @ y / m; kiểm hạng của ma trận vế trái trước."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "data_loss dùng np.mean(e ** 2) / 2; penalty chỉ cộng theta[1:] ** 2."
+   }
+  ],
+  "tests": [
+   {
+    "name": "lam bằng 0 khớp đúng đường thẳng",
+    "call": "(lambda r: bool(np.shape(r[0]) == (2,) and np.allclose(r[0], [1, 2]) and np.isclose(r[1], 0) and np.isclose(r[2], 0)))(ridge_fit([[1,0],[1,1],[1,2]], [1,3,5], 0))",
+    "expect": "True"
+   },
+   {
+    "name": "co hệ số, giữ bias",
+    "call": "(lambda r: bool(np.shape(r[0]) == (2,) and np.allclose(r[0], [3, 1]) and np.isclose(r[1], 0.5) and np.isclose(r[2], 0.5)))(ridge_fit([[1,-1],[1,1]], [1,5], 1.0))",
+    "expect": "True"
+   },
+   {
+    "name": "đặc trưng chưa canh giữa",
+    "call": "(lambda r: bool(np.shape(r[0]) == (2,) and np.allclose(r[0], [0.75, 0.5]) and np.isclose(r[1], 0.28125) and np.isclose(r[2], 0.09375)))(ridge_fit([[1,0],[1,1],[1,2],[1,3]], [0,2,1,3], 0.75))",
+    "expect": "True"
+   },
+   {
+    "name": "ba tham số",
+    "call": "(lambda r: bool(np.shape(r[0]) == (3,) and np.allclose(r[0], [4, 1.25, 0.8]) and np.isclose(r[1], 1.98625) and np.isclose(r[2], 1.10125)))(ridge_fit([[1,-1,-2],[1,-1,2],[1,1,-2],[1,1,2]], [1,2,3,10], 1.0))",
+    "expect": "True"
+   },
+   {
+    "name": "hai cột trùng vẫn giải được khi lam dương",
+    "call": "(lambda r: bool(np.shape(r[0]) == (3,) and np.allclose(r[0], [12/7, 4/7, 4/7]) and np.isclose(r[1], 12/49) and np.isclose(r[2], 16/49)))(ridge_fit([[1,1,1],[1,2,2],[1,3,3]], [2,4,6], 1.0))",
+    "expect": "True"
+   },
+   {
+    "name": "lam rất lớn đưa hệ số về gần 0",
+    "call": "(lambda r: bool(np.allclose(r[0], [3, 0], atol=1e-6)))(ridge_fit([[1,-1],[1,1]], [1,5], 1e8))",
+    "expect": "True"
+   },
+   {
+    "name": "lam âm",
+    "call": "exec('try:\\n    ridge_fit([[1,-1],[1,1]], [1,5], -0.1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "suy biến khi lam bằng 0",
+    "call": "exec('try:\\n    ridge_fit([[1,1],[1,1]], [1,2], 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "y dạng cột",
+    "call": "exec('try:\\n    ridge_fit([[1,-1],[1,1]], [[1],[5]], 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "X một chiều",
+    "call": "exec('try:\\n    ridge_fit([1,1], [1,5], 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "không có mẫu",
+    "call": "exec('try:\\n    ridge_fit(np.empty((0, 2)), [], 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "np.allclose(ridge_closed(np.array([[1.,0.],[1.,1.],[1.,2.],[1.,3.]]), np.array([0.,2.,1.,3.]), 0.75), [0.75, 0.5])",
+  "mutants": [
+   {
+    "why": "phạt cả bias",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    A = X.T @ X / m + lam * R\n    b = X.T @ y / m\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n"
+   },
+   {
+    "why": "chỉ penalty tính cả bias",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X / m + lam * R\n    b = X.T @ y / m\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n"
+   },
+   {
+    "why": "quên chia m trong hệ phương trình",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X + lam * R\n    b = X.T @ y\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta[1:] ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n"
+   },
+   {
+    "why": "trừ phần phạt",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X / m - lam * R\n    b = X.T @ y / m\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta[1:] ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n"
+   },
+   {
+    "why": "data_loss quên chia 2",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X / m + lam * R\n    b = X.T @ y / m\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2)\n    penalty = lam * np.sum(theta[1:] ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n"
+   },
+   {
+    "why": "penalty quên chia 2",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X / m + lam * R\n    b = X.T @ y / m\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta[1:] ** 2)\n    return theta, float(data_loss), float(penalty)\n"
+   },
+   {
+    "why": "không kiểm lam âm",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X / m + lam * R\n    b = X.T @ y / m\n    if np.linalg.matrix_rank(A) < d:\n        raise ValueError(\"hệ phương trình suy biến\")\n    theta = np.linalg.solve(A, b)\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta[1:] ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n"
+   },
+   {
+    "why": "dùng lstsq che hệ suy biến",
+    "code": "import numpy as np\n\ndef ridge_fit(X, y, lam):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    m, d = X.shape\n    if y.shape != (m,):\n        raise ValueError(\"y phải có shape (m,)\")\n    if lam < 0:\n        raise ValueError(\"lam không được âm\")\n    R = np.eye(d)\n    R[0, 0] = 0.0\n    A = X.T @ X / m + lam * R\n    b = X.T @ y / m\n    theta = np.linalg.lstsq(A, b, rcond=None)[0]\n    e = X @ theta - y\n    data_loss = np.mean(e ** 2) / 2\n    penalty = lam * np.sum(theta[1:] ** 2) / 2\n    return theta, float(data_loss), float(penalty)\n"
+   }
+  ]
+ }
+}

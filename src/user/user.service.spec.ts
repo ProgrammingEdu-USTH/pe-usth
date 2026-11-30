@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { CachedUserService } from 'src/auth/cached-user.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UserService } from './user.service';
@@ -59,6 +59,20 @@ describe('UserService', () => {
     // Điều kiện loại trừ chính mình phải có mặt, nếu không user tự submit lại
     // email của chính mình cũng bị chặn nhầm.
     expect(prisma.user.findFirst.mock.calls[0][0].where.id).toEqual({ not: 1 });
+  });
+
+  it('tài khoản KHÁCH không tự nhận được email hay số điện thoại', async () => {
+    const { user } = prisma as { user: Record<string, jest.Mock> };
+    user.findUnique.mockResolvedValue({
+      email: 'guest_abc@guest.local',
+    });
+
+    for (const dto of [{ email: 'victim@x.com' }, { phone: '0900000000' }]) {
+      await expect(service.updateProfile(1, dto)).rejects.toThrow(
+        ForbiddenException,
+      );
+    }
+    expect(user.update).not.toHaveBeenCalled();
   });
 
   it('followUser từ chối tự theo dõi chính mình', async () => {

@@ -123,3 +123,13 @@ export const SCODE = [
   [['kw','print'],['','(ket_qua.stdout.strip())']],
   [['cm','# mã thoát 0 là xong; stderr mới là chỗ đọc lỗi']],
 ];
+
+/* Cả tủ sách (kệ treo và tủ đứng) là một đồ vật: hộp của ảnh viền sáng
+   `items/bookcase-g.webp` và đường viền dùng làm vùng bấm, trong toạ độ ảnh. */
+export const TU_SACH = {
+  box: [1912, 466, 486, 1070],
+  hits: [
+    [[1934, 505], [1969, 489], [2336, 490], [2335, 740], [1934, 741]],
+    [[1948, 942], [2300, 944], [2374, 959], [2374, 1534], [2035, 1534], [2035, 1445], [2072, 1438], [2074, 1402], [1948, 1272]],
+  ],
+};

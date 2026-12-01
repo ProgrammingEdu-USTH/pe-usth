@@ -51,6 +51,11 @@ const phoneTaken = () =>
     'Số điện thoại đã được sử dụng. Hãy đăng nhập bằng tài khoản đó.',
   );
 
+export const OAUTH_EMAIL_HAS_PASSWORD =
+  'Email này đã được đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng mật khẩu của bạn.';
+export const OAUTH_EMAIL_UNVERIFIED =
+  'Email này đã được dùng ở một tài khoản chưa xác minh. Vui lòng liên hệ nhóm phát triển.';
+
 export interface OAuthProfile {
   provider: string;
   providerId: string;
@@ -282,7 +287,16 @@ export class AuthService {
 
   // ---------- Task 55-57: OAuth ----------
 
-  async validateOAuthLogin(profile: OAuthProfile): Promise<User> {
+  /** Chủ của refresh token còn hiệu lực (cookie đi kèm lượt callback OAuth) — dùng để nhận ra khách đang học. */
+  async guestIdFromRefresh(token?: string): Promise<number | undefined> {
+    if (!token) return undefined;
+    return (await this.refreshTokenService.peekUserId(token)) ?? undefined;
+  }
+
+  async validateOAuthLogin(
+    profile: OAuthProfile,
+    currentUserId?: number,
+  ): Promise<User> {
     // Bước 1: đã liên kết trước đó -> đăng nhập luôn.
     const linked = await this.prisma.user.findFirst({
       where: {
@@ -308,16 +322,12 @@ export class AuthService {
         // vào tài khoản kẻ tấn công kiểm soát). Chỉ auto-link khi password
         // rỗng — quy ước của tài khoản tạo qua OAuth (bước 3 bên dưới).
         if (sameEmail.password !== '') {
-          throw new UnauthorizedException(
-            'Email này đã được đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng mật khẩu của bạn.',
-          );
+          throw new UnauthorizedException(OAUTH_EMAIL_HAS_PASSWORD);
         }
         // Mật khẩu rỗng chưa đủ: tài khoản KHÁCH cũng rỗng mật khẩu. Chỉ tự liên kết khi email của tài khoản
         // đó đã từng được xác minh.
         if (!sameEmail.isVerified) {
-          throw new UnauthorizedException(
-            'Email này đã được dùng ở một tài khoản chưa xác minh. Vui lòng liên hệ nhóm phát triển.',
-          );
+          throw new UnauthorizedException(OAUTH_EMAIL_UNVERIFIED);
         }
         const updated = await this.prisma.user.update({
           where: { id: sameEmail.id },
@@ -332,20 +342,48 @@ export class AuthService {
       }
     }
 
-    // Bước 3: chưa có gì -> tạo user mới.
+    const data = {
+      name: profile.name?.trim() || 'Người dùng',
+      email:
+        profile.email ??
+        `${profile.provider}_${profile.providerId}@oauth.local`,
+      oauthProvider: profile.provider,
+      oauthProviderId: profile.providerId,
+      avatar: profile.avatar ?? null,
+      isVerified: true,
+    };
+
+    // Bước 3: khách đang học đăng nhập mạng xã hội lần đầu -> NÂNG chính tài khoản khách (giữ user_id nên tiến độ và
+    // XP đi theo), như /api/auth/upgrade với email. Chuỗi phiên của khách bị thu hồi hết trước khi cấp phiên mới.
+    if (currentUserId !== undefined) {
+      const guest = await this.prisma.user.findUnique({
+        where: { id: currentUserId },
+      });
+      if (guest && isGuestUser(guest)) {
+        const res = await this.createOr409(() =>
+          this.prisma.user.updateMany({
+            where: {
+              id: guest.id,
+              password: '',
+              email: guest.email,
+              oauthProvider: null,
+            },
+            data,
+          }),
+        );
+        if (res.count === 1) {
+          this.cachedUsers.invalidate(guest.id);
+          await this.refreshTokenService.revokeAllForUser(guest.id);
+          return this.prisma.user.findUniqueOrThrow({
+            where: { id: guest.id },
+          });
+        }
+      }
+    }
+
+    // Bước 4: chưa có gì -> tạo user mới.
     return this.prisma.user.create({
-      data: {
-        name: profile.name?.trim() || 'Người dùng',
-        email:
-          profile.email ??
-          `${profile.provider}_${profile.providerId}@oauth.local`,
-        password: '',
-        role: DEFAULT_ROLE,
-        oauthProvider: profile.provider,
-        oauthProviderId: profile.providerId,
-        avatar: profile.avatar ?? null,
-        isVerified: true,
-      },
+      data: { ...data, password: '', role: DEFAULT_ROLE },
     });
   }
 

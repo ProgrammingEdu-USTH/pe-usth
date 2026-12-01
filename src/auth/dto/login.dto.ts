@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
 import { emptyToUndefined } from './register.dto';
 import { RequireAtLeastOne } from './email-or-phone.validator';
 
@@ -24,4 +24,9 @@ export class LoginDto {
   @MinLength(1, { message: 'Mật khẩu không được để trống' })
   @RequireAtLeastOne(['email', 'phone'])
   password!: string;
+
+  // false = chỉ nhớ phiên tới khi đóng trình duyệt. Bỏ trống = nhớ như cũ.
+  @IsOptional()
+  @IsBoolean({ message: 'remember phải là true hoặc false' })
+  remember?: boolean;
 }

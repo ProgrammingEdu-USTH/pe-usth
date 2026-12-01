@@ -2,9 +2,12 @@ import { Module, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FacebookStrategy } from 'src/common/guards/jwt-auth/facebook.strategy';
 import { GoogleStrategy } from 'src/common/guards/jwt-auth/google.strategy';
+import { AccountController } from './account.controller';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { CachedUserService } from './cached-user.service';
+import { MailService } from './mail.service';
+import { PasswordResetService } from './password-reset.service';
 import { RefreshTokenService } from './refresh-token.service';
 
 /**
@@ -52,11 +55,13 @@ const facebookStrategyProvider = {
 };
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, AccountController],
   providers: [
     AuthService,
     RefreshTokenService,
     CachedUserService,
+    MailService,
+    PasswordResetService,
     googleStrategyProvider,
     facebookStrategyProvider,
   ],

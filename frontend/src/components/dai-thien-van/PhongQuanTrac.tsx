@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 
+import ThemePicker from '@/components/ThemePicker';
 import { apiFetch, asList, findEnrollment } from '@/lib/api';
 import { dangXuat, loaiTaiKhoan, type LoaiTaiKhoan } from '@/lib/auth-session';
 import { completedLessonSet, hasStoredSession, LS_ACCESS, LS_LEGACY_REFRESH } from '@/lib/course-progress';
@@ -208,6 +209,15 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             <Link className={`${css.nutDau} ${css.chiRong}`} href={phongCu}>
               Góc học
             </Link>
+            {/* Đổi giao diện ngay trong đài (cùng công tắc với bảng "Tùy chỉnh" của Góc học); tải lại `/` để máy chủ
+                chọn đúng phòng theo cookie. */}
+            <ThemePicker
+              cheDo={false}
+              nhan="Cài đặt"
+              lopNut={css.nutDau}
+              lopBang={css.bangGiaoDien}
+              onDoi={() => window.location.assign('/')}
+            />
             {taiKhoan === 'that' ? (
               <button
                 type="button"

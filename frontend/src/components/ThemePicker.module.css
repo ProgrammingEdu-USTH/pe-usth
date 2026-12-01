@@ -56,6 +56,19 @@
   }
 }
 
+/* Nút chữ nằm trong hàng đầu trang tự xuống dòng, nên ở màn hẹp không biết nó đứng bên nào: bảng thành tấm
+   dưới đáy màn, luôn trọn trong khung (đo 390 px: bảng neo mép phải của nút thò ra ngoài 160 px). */
+@media (max-width: 560px) {
+  .panelChu {
+    position: fixed;
+    top: auto;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: auto;
+  }
+}
+
 .group {
   margin: 0;
   padding: 0;

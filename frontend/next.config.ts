@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { DAI_LA_TRANG_CHU } from "./src/lib/dai-thien-van/cau-hinh";
+import { KHOA_GIAO_DIEN } from "./src/lib/giao-dien";
 
 const isDev = process.env.NODE_ENV === "development";
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -107,7 +108,16 @@ const nextConfig: NextConfig = {
     return {
       // Cờ ở lib/dai-thien-van/cau-hinh.ts: bật thì `/` hiện phòng quan trắc (URL vẫn là `/`). PHẢI ở beforeFiles,
       // không thì trang app/page.tsx thắng.
-      beforeFiles: DAI_LA_TRANG_CHU ? [{ source: "/", destination: "/dai-thien-van" }] : [],
+      // Người học chọn "Đài thiên văn" trong cài đặt (cookie do lib/giao-dien.ts ghi) thì `/` là phòng quan trắc.
+      beforeFiles: [
+        DAI_LA_TRANG_CHU
+          ? { source: "/", destination: "/dai-thien-van" }
+          : {
+              source: "/",
+              has: [{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" }],
+              destination: "/dai-thien-van",
+            },
+      ],
       afterFiles: [
       // Trình duyệt vẫn tự xin /favicon.ico dù trang đã khai icon.svg: trả cùng hình thay vì 404.
       { source: "/favicon.ico", destination: "/icon.svg" },{ source: "/quan-may", destination: "/quan-may/index.html" }],

@@ -28,6 +28,14 @@ export const KHOA_CHE_DO = 'theme';
 /** Thuộc tính trên <html>. */
 export const THUOC_TINH = 'data-theme';
 
+/**
+ * Bản chép của lựa chọn trong cookie (tên = `KHOA_GIAO_DIEN`), CHỈ khi khác mặc định. Máy chủ không đọc được
+ * localStorage, mà nó phải biết trang `/` là phòng nào (rewrite trong next.config.ts) trước khi gửi HTML.
+ * localStorage vẫn là bản gốc: script trước-paint sửa cookie theo nó.
+ */
+const COOKIE_DUOI = ';path=/;samesite=lax;max-age=';
+const MOT_NAM = 31536000;
+
 export const NHAN_GIAO_DIEN: Record<GiaoDien, string> = {
   lofi: 'Lofi chill',
   'thien-van': 'Đài thiên văn',
@@ -55,6 +63,10 @@ export const SCRIPT_TRUOC_PAINT =
   `var t=localStorage.getItem(${JSON.stringify(KHOA_GIAO_DIEN)});` +
   `var w=${JSON.stringify(GIAO_DIEN.filter((g) => g !== GIAO_DIEN_MAC_DINH))};` +
   `if(w.indexOf(t)>-1)document.documentElement.setAttribute(${JSON.stringify(THUOC_TINH)},t);` +
+  // cookie đi theo localStorage (người đã chọn trước khi có cookie, hoặc đã xoá một trong hai)
+  `var k=${JSON.stringify(`${KHOA_GIAO_DIEN}=`)},c=('; '+(document.cookie||'')).indexOf('; '+k)>-1;` +
+  `if(w.indexOf(t)>-1)document.cookie=k+t+${JSON.stringify(COOKIE_DUOI + MOT_NAM)};` +
+  `else if(c)document.cookie=k+${JSON.stringify(COOKIE_DUOI + 0)};` +
   '}catch(e){}})();';
 
 /** Giao diện đang áp lên <html>. Ngoài trình duyệt (SSR) trả về mặc định. */
@@ -75,6 +87,10 @@ export function datGiaoDien(g: GiaoDien): void {
   } catch {
     /* không nhớ được cũng không sao: lần tải sau về mặc định */
   }
+  document.cookie =
+    g === GIAO_DIEN_MAC_DINH
+      ? `${KHOA_GIAO_DIEN}=${COOKIE_DUOI}0`
+      : `${KHOA_GIAO_DIEN}=${g}${COOKIE_DUOI}${MOT_NAM}`;
 }
 
 /** Sáng/tối hiện tại. */

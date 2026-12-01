@@ -7,7 +7,7 @@ import { BOOKSHELF_COURSES } from '@/components/bookshelf/bookshelf-catalog';
 import PhongQuanTrac from '@/components/dai-thien-van/PhongQuanTrac';
 import { COURSES } from '@/lib/catalog';
 import CURRICULA_JSON from '@/lib/curricula.json';
-import { DAI_LA_TRANG_CHU, PHONG_CU } from '@/lib/dai-thien-van/cau-hinh';
+import { DAI_LA_TRANG_CHU, PHONG_LOFI } from '@/lib/dai-thien-van/cau-hinh';
 import type { BaiTrongKhoa } from '@/lib/dai-thien-van/quan-trac';
 import SO_BAI from '@/lib/dai-thien-van/so-bai.json';
 import { GOC_VU_TRU } from '@/lib/dai-thien-van/vu-tru';
@@ -44,7 +44,7 @@ export default function DaiThienVanPage() {
       soKhoa={BOOKSHELF_COURSES.length}
       tongBai={BOOKSHELF_COURSES.reduce((s, c) => s + c.lessonCount, 0)}
       feedbackUrl={feedbackFormHref()}
-      phongCu={PHONG_CU}
+      phongCu={PHONG_LOFI}
       duongDai={DAI_LA_TRANG_CHU ? '/' : '/dai-thien-van'}
       vuTru={GOC_VU_TRU}
     />

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 
 import { demBai, docNguon, ghiChuoi } from '../../../scripts/dai-thien-van/dem-bai.mjs';
 import {
@@ -17,6 +18,7 @@ import {
   thoiGianDay,
   trangThaiOn,
 } from '../../src/lib/dai-thien-van/quan-trac.ts';
+import { KHOA_GIAO_DIEN, SCRIPT_TRUOC_PAINT, datGiaoDien } from '../../src/lib/giao-dien.ts';
 import { boChuThich, moiRule } from './_css-rule.mjs';
 
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -132,9 +134,76 @@ test('tài sản: mọi ảnh và phông trang trỏ tới đều có, ảnh ≤
 test('một cờ đổi trang chủ: rewrite ở beforeFiles theo DAI_LA_TRANG_CHU, /goc-hoc dùng lại trang phòng lofi', () => {
   const cfg = doc('next.config.ts');
   assert.match(cfg, /import \{ DAI_LA_TRANG_CHU \} from "\.\/src\/lib\/dai-thien-van\/cau-hinh";/);
-  assert.match(cfg, /beforeFiles: DAI_LA_TRANG_CHU \? \[\{ source: "\/", destination: "\/dai-thien-van" \}\] : \[\],/);
+  assert.match(cfg, /DAI_LA_TRANG_CHU\s*\? \{ source: "\/", destination: "\/dai-thien-van" \}/);
   assert.match(doc('src/app/goc-hoc/page.tsx'), /export \{ default \} from '\.\.\/page';/);
   const co = doc('src/lib/dai-thien-van/cau-hinh.ts');
   assert.match(co, /export const PHONG_CU: string = DAI_LA_TRANG_CHU \? '\/goc-hoc' : '\/';/);
+});
+
+/* ── nút đổi giao diện (yêu cầu chủ dự án 01/12: người học tự đổi trong cài đặt) ── */
+
+/** Chạy `goi` với document + localStorage giả; trả mọi lần ghi cookie và trạng thái kho. */
+function voiTrinhDuyet(kho, cookie, goi) {
+  const ghiCookie = [];
+  const doc_ = {
+    body: { classList: { toggle() {} } },
+    documentElement: { setAttribute() {}, removeAttribute() {} },
+    get cookie() {
+      return cookie;
+    },
+    set cookie(v) {
+      ghiCookie.push(v);
+    },
+  };
+  const ls = {
+    getItem: (k) => (k in kho ? kho[k] : null),
+    setItem: (k, v) => (kho[k] = String(v)),
+    removeItem: (k) => delete kho[k],
+  };
+  goi(doc_, ls);
+  return ghiCookie;
+}
+
+test('chọn giao diện thì máy chủ cũng biết: bật Đài thiên văn ghi cookie, về lofi thì xoá', () => {
+  const kho = {};
+  const ghi = voiTrinhDuyet(kho, '', (d, ls) => {
+    const cu = { d: globalThis.document, ls: globalThis.localStorage };
+    Object.assign(globalThis, { document: d, localStorage: ls });
+    try {
+      datGiaoDien('thien-van');
+      assert.equal(kho[KHOA_GIAO_DIEN], 'thien-van');
+      datGiaoDien('lofi');
+      assert.ok(!(KHOA_GIAO_DIEN in kho));
+    } finally {
+      Object.assign(globalThis, { document: cu.d, localStorage: cu.ls });
+    }
+  });
+  assert.deepEqual(ghi, ['pe-giao-dien=thien-van;path=/;samesite=lax;max-age=31536000', 'pe-giao-dien=;path=/;samesite=lax;max-age=0']);
+});
+
+test('script trước-paint giữ cookie khớp lựa chọn đã nhớ, và không ghi cookie cho giá trị lạ', () => {
+  const chay = (kho, cookie) =>
+    voiTrinhDuyet(kho, cookie, (d, ls) => vm.runInNewContext(SCRIPT_TRUOC_PAINT, { document: d, localStorage: ls }));
+  // chọn từ trước khi có cookie
+  assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: 'thien-van' }, ''), ['pe-giao-dien=thien-van;path=/;samesite=lax;max-age=31536000']);
+  // đã bỏ lựa chọn mà cookie còn
+  assert.deepEqual(chay({}, 'a=1; pe-giao-dien=thien-van'), ['pe-giao-dien=;path=/;samesite=lax;max-age=0']);
+  // người dùng mặc định: không một cookie nào
+  assert.deepEqual(chay({}, 'xpe-giao-dien=1'), []);
+  assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: 'x;domain=evil' }, ''), []);
+});
+
+test('đường đi của nút: `/` theo cookie, đài có mục Cài đặt, công tắc ở Góc học sang đài ngay, đài không quay vòng', () => {
+  const cfg = doc('next.config.ts');
+  assert.match(cfg, /import \{ KHOA_GIAO_DIEN \} from "\.\/src\/lib\/giao-dien";/);
+  assert.match(cfg, /has: \[\{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" \}\],\s*destination: "\/dai-thien-van",/);
+  assert.match(TSX, /<ThemePicker\s+cheDo=\{false\}\s+nhan="Cài đặt"\s+lopNut=\{css\.nutDau\}\s+lopBang=\{css\.bangGiaoDien\}\s+onDoi=\{\(\) => window\.location\.assign\('\/'\)\}\s+\/>/);
+  const bang = moiRule(CSS).find((r) => r.sels.includes('.dau .bangGiaoDien'));
+  assert.match(bang?.than ?? '', /--edu-panel-bg-solid: #[0-9A-F]{6}/, 'bảng cài đặt phải có nền đặc');
+  assert.match(doc('src/components/goc-hoc/engine.js'), /datGiaoDien\(v\?'thien-van':'lofi'\); if\(v\) location\.assign\('\/'\);/);
+  assert.match(doc('src/components/ThemePicker.tsx'), /if \(onDoi\) onDoi\(g\);\s*else router\.refresh\(\);/);
+  assert.match(doc('src/app/dai-thien-van/page.tsx'), /phongCu=\{PHONG_LOFI\}/);
+  assert.match(doc('src/lib/dai-thien-van/cau-hinh.ts'), /export const PHONG_LOFI = '\/goc-hoc';/);
+  assert.equal(chuyenNeoCu('#practice', '/goc-hoc', '/dai-thien-van'), '/goc-hoc#practice');
 });
 

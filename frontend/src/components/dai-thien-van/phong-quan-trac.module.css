@@ -71,6 +71,19 @@
   cursor: pointer;
 }
 .nutVang { background: #D8B65A; border-color: #D8B65A; color: #15100B; }
+/* Bảng "Cài đặt" dùng chung với trang khoá; đài không nạp bộ token của trang ấy nên khai ngay tại bảng (soi 01/12:
+   thiếu token thì bảng trong suốt, chữ chìm vào tranh). Hai lớp để thắng lớp `.panel` bất kể thứ tự nạp CSS. */
+.dau .bangGiaoDien {
+  --edu-panel-bg-solid: #101828;
+  --edu-card-line: rgba(230, 199, 101, .55);
+  --edu-panel-shadow: 0 18px 40px -16px rgba(0, 0, 0, .9);
+  --edu-t1: #F2F6FC;
+  --edu-t3: #CFBD9C;
+  --edu-t4: #9AA9C2;
+  --ds-violet: #E6C765;
+  --ds-violet-tint: rgba(255, 255, 255, .08);
+  --tv-brass: #E6C765;
+}
 
 /* ── sổ quan trắc (cột kính bên phải; nền đặc thay cho backdrop-filter để rẻ trên GPU yếu) ── */
 .so {

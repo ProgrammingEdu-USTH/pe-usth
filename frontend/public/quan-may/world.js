@@ -79,8 +79,11 @@ function starsEl(id) {
     h('span', {}, T(starNote(id, n))));
 }
 function starNote(id, n) {
-  if (n === 3) return QM.solo[id] ? O('Không sai lần nào, và tự viết được', 'No wrong turns, and written alone') : O('Không sai lần nào', 'No wrong turns');
-  if (QM.solo[id] && !soloDone(id)) return O('Sao thứ ba: tự viết mã mà không xin gợi ý', 'Third star: write the code alone, without hints');
+  const alone = QM.solo[id] && S.solo[id];
+  if (n === 3) return alone && alone.clean ? O('Không sai lần nào, và tự viết được', 'No wrong turns, and written alone') : O('Không sai lần nào', 'No wrong turns');
+  /* the third star is promised only when writing the code can still give it */
+  if (QM.solo[id] && S.base[id] === 3 && !soloDone(id)) return O('Sao thứ ba: tự viết mã mà không xin gợi ý', 'Third star: write the code alone, without hints');
+  if (S.base[id] === 3 && alone && !alone.clean) return O('Tự viết được, nhưng có xin gợi ý nên dừng ở hai sao', 'Written alone, but with hints, so two stars');
   return O('Chơi lại chỉ đổi cảnh, sổ quán vẫn nhớ lần sai', 'Replaying resets the scene; the ledger still remembers the mistakes');
 }
 
@@ -286,5 +289,5 @@ function hub() {
     h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho Quán Mây ↗', 'Send feedback on Quán Mây ↗'))))].filter(Boolean));
 }
 
-QM.world = { due, order, slip, rate, regrade, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
+QM.world = { due, order, slip, rate, regrade, mistakes, starText, starNote, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
 })();

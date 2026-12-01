@@ -161,6 +161,10 @@ export const envValidationSchema = Joi.object({
   FACEBOOK_CLIENT_SECRET: Joi.string().optional().allow(''),
   FACEBOOK_CALLBACK_URL: Joi.string().uri().optional(),
 
+  // Quên mật khẩu (thư qua Resend): thiếu một trong hai thì chức năng tắt, frontend ẩn nút.
+  RESEND_API_KEY: Joi.string().optional().allow(''),
+  MAIL_FROM: Joi.string().optional().allow(''),
+
   // Chatbot Gemini: optional() giống OAuth — thiếu key thì chỉ tắt trợ lý AI
   // (route trả 503), KHÔNG chặn app khởi động.
   GEMINI_API_KEY: Joi.string().optional().allow(''),

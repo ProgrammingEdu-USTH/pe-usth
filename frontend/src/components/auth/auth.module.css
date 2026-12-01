@@ -203,6 +203,99 @@
   font-family: var(--f-display, sans-serif);
 }
 
+.xong {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #a7d7b8;
+  border-radius: 14px;
+  background: #eefaf2;
+  color: #14532d;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.hangPhu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.ghiNho {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  color: #4a5a80;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ghiNho input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #b45309;
+}
+
+.nutChu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #4a5a80;
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ngan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #5b6890;
+  font-size: 12px;
+}
+
+.ngan::before,
+.ngan::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.mangXaHoi {
+  display: flex;
+  gap: 10px;
+}
+
+.nutMang {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid #d6e2f4;
+  border-radius: 12px;
+  background: #f8fafd;
+  color: #1c2540;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .khach {
   padding-top: 8px;
   border-top: 1px solid #edf2f9;
@@ -226,7 +319,10 @@
 .gat button:focus-visible,
 .nutHien:focus-visible,
 .the .nutGui:focus-visible,
-.lienKhach:focus-visible {
+.lienKhach:focus-visible,
+.ghiNho input:focus-visible,
+.nutChu:focus-visible,
+.nutMang:focus-visible {
   outline: 2px solid #1c2540;
   outline-offset: 2px;
 }
@@ -239,6 +335,15 @@
   .lienKhach:hover {
     color: #1c2540;
     text-decoration: underline;
+  }
+
+  .nutChu:hover {
+    color: #1c2540;
+  }
+
+  .nutMang:hover {
+    border-color: #b8cde8;
+    background: #ffffff;
   }
 }
 

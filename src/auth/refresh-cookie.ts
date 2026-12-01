@@ -29,16 +29,36 @@ function baseOptions(): CookieOptions {
   };
 }
 
+/**
+ * Cờ "chỉ nhớ tới khi đóng trình duyệt" (bỏ chọn "Ghi nhớ phiên học" lúc đăng nhập). Cookie PHIÊN, cùng path: lần
+ * `/auth/refresh` đọc nó để cấp tiếp cookie refresh dạng phiên — không có cờ thì lần xoay token đầu tiên (sau 30
+ * phút) biến phiên tạm thành phiên nhớ lâu.
+ */
+export const SESSION_ONLY_COOKIE = 'pe_phien_tam';
+
+/** `maxAgeMs = null` → cookie phiên, trình duyệt xoá khi đóng. */
 export function setRefreshCookie(
   res: Response,
   token: string,
-  maxAgeMs: number,
+  maxAgeMs: number | null,
 ): void {
-  res.cookie(REFRESH_COOKIE, token, { ...baseOptions(), maxAge: maxAgeMs });
+  const options =
+    maxAgeMs === null ? baseOptions() : { ...baseOptions(), maxAge: maxAgeMs };
+  res.cookie(REFRESH_COOKIE, token, options);
+}
+
+export function setSessionOnlyFlag(res: Response, on: boolean): void {
+  if (on) res.cookie(SESSION_ONLY_COOKIE, '1', baseOptions());
+  else res.clearCookie(SESSION_ONLY_COOKIE, baseOptions());
+}
+
+export function isSessionOnly(req: Request): boolean {
+  return readCookie(req, SESSION_ONLY_COOKIE) === '1';
 }
 
 export function clearRefreshCookie(res: Response): void {
   res.clearCookie(REFRESH_COOKIE, baseOptions());
+  res.clearCookie(SESSION_ONLY_COOKIE, baseOptions());
 }
 
 /**

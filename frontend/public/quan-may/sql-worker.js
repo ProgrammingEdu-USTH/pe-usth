@@ -6,11 +6,24 @@ importScripts('/lab-sql/vendor/sql-wasm.js', '/lab-sql/grade.js');
 
 const ready = initSqlJs({ locateFile: (file) => '/lab-sql/vendor/' + file });
 
+/* The answer of the last query. Statements are stepped one by one because a query that finds
+   no row still has columns, and the learner must be told "no rows", not "no columns". */
+function answer(db, sql) {
+  let last = null;
+  for (const statement of db.iterateStatements(sql)) {
+    const columns = statement.getColumnNames(), values = [];
+    while (statement.step()) values.push(statement.get());
+    if (columns.length) last = { columns, values };
+  }
+  return last;
+}
+
 function grade(SQL, spec, sql, ordered) {
   const db = new SQL.Database();
   try {
     db.exec(spec.setup);
-    const got = LabSql.chay(db, sql);
+    const got = answer(db, sql);
+    if (!got) return { id: spec.id, ok: false, error: { kind: 'empty' }, trace: [] };
     const diff = LabSql.soSanh(spec.want, got, ordered);
     return { id: spec.id, ok: !diff, diff, got: { columns: got.columns, values: got.values.slice(0, 40) }, trace: [] };
   } catch (error) {

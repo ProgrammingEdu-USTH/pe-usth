@@ -10,7 +10,7 @@
  * Đăng NHẬP một tài khoản có sẵn thì KHÔNG gộp tiến độ khách vào — backend cố ý không gộp (trùng dữ liệu thì không
  * biết giữ bên nào). Trang phải nói điều đó ra (AuthView), không im lặng.
  */
-import { accessDangLuu, apiFetch, apiOrigin, luuPhienMoi, xoaPhien } from './api.ts';
+import { accessDangLuu, apiFetch, apiOrigin, datPhienTam, luuPhienMoi, xoaPhien } from './api.ts';
 
 /** Chép NGUYÊN từ `src/auth/dto/register.dto.ts` (backend). Test đọc cả hai tệp và đòi bằng nhau. */
 export const PHONE_REGEX = /^(0\d{9}|\+\d{1,3}\d{9})$/;
@@ -99,22 +99,104 @@ const JSON_POST = {
   headers: { 'Content-Type': 'application/json' },
 };
 
-async function xuLy(res: Response, nangCap: boolean): Promise<KetQua> {
+async function xuLy(res: Response, nangCap: boolean, phienTam = false): Promise<KetQua> {
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) return { ok: false, loi: loiTuPhanHoi(res.status, body) };
+  datPhienTam(phienTam); // trước khi lưu: cookie mốc đặt theo loại phiên
   return luuPhienMoi(body) ? { ok: true, nangCap } : { ok: false, loi: KHONG_PHIEN };
 }
 
-export async function dangNhap(dinhDanh: string, matKhau: string): Promise<KetQua> {
+/**
+ * `nhoPhien = false` (bỏ chọn "Ghi nhớ phiên học"): chỉ gửi `remember: false` khi đã bỏ chọn — máy chủ bản cũ từ
+ * chối field lạ, mà ô này chỉ hiện khi máy chủ báo `ghiNho` (congDangBat).
+ */
+export async function dangNhap(dinhDanh: string, matKhau: string, nhoPhien = true): Promise<KetQua> {
   const d = dinhDanh.trim();
   if (!d || !matKhau) return { ok: false, loi: 'Nhập email hoặc số điện thoại và mật khẩu.' };
   try {
     // Backend nhận MỘT định danh ở field `email` rồi tự phân biệt email/số điện thoại (AuthService.login).
     const res = await fetch(`${apiOrigin()}/auth/login`, {
       ...JSON_POST,
-      body: JSON.stringify({ email: d, password: matKhau }),
+      body: JSON.stringify({ email: d, password: matKhau, ...(nhoPhien ? {} : { remember: false }) }),
     });
-    return await xuLy(res, false);
+    return await xuLy(res, false, !nhoPhien);
+  } catch {
+    return { ok: false, loi: MANG };
+  }
+}
+
+/** Máy chủ đang bật được gì. Máy chủ bản cũ (404), lỗi mạng hay phản hồi lạ ⇒ tắt hết: không bao giờ có nút chết. */
+export type Cong = { google: boolean; facebook: boolean; ghiNho: boolean; quenMatKhau: boolean };
+export const CONG_TAT: Cong = { google: false, facebook: false, ghiNho: false, quenMatKhau: false };
+
+export async function congDangBat(): Promise<Cong> {
+  try {
+    // fetch TRẦN, không token: không bao giờ kéo theo việc tạo tài khoản khách.
+    const res = await fetch(`${apiOrigin()}/api/auth/providers`);
+    if (!res.ok) return CONG_TAT;
+    const b = (await res.json()) as Record<string, unknown>;
+    return {
+      google: b.google === true,
+      facebook: b.facebook === true,
+      ghiNho: b.ghiNho === true,
+      quenMatKhau: b.quenMatKhau === true,
+    };
+  } catch {
+    return CONG_TAT;
+  }
+}
+
+/** Trang bắt đầu của máy chủ — đi bằng điều hướng cả trang (OAuth redirect). */
+export function diaChiMangXaHoi(p: 'google' | 'facebook'): string {
+  return p === 'google' ? `${apiOrigin()}/auth/google` : `${apiOrigin()}/auth/facebook`;
+}
+
+/** Câu cho từng mã `reason` máy chủ gửi về khi đăng nhập mạng xã hội hỏng — KHÔNG hiện chữ lấy từ URL. */
+export const LY_DO_MANG_XA_HOI: Record<string, string> = {
+  het_han: 'Phiên đăng nhập mạng xã hội đã hết hạn. Bấm thử lại.',
+  co_mat_khau: 'Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng mật khẩu.',
+  chua_xac_minh: 'Email này đang gắn với một tài khoản chưa xác minh. Liên hệ nhóm phát triển.',
+  khac: 'Đăng nhập mạng xã hội không thành công. Thử lại hoặc dùng mật khẩu.',
+};
+
+/**
+ * Sau khi Google/Facebook trả về: máy chủ ĐÃ đặt cookie refresh, nên lấy phiên bằng /auth/refresh. Cố ý KHÔNG tin
+ * `access` trong fragment — ai cũng dựng được link mang token của họ để người khác dùng chung tài khoản.
+ */
+export async function nhanPhienMangXaHoi(): Promise<KetQua> {
+  try {
+    const res = await fetch(`${apiOrigin()}/auth/refresh`, { ...JSON_POST, body: '{}' });
+    return await xuLy(res, false, false);
+  } catch {
+    return { ok: false, loi: MANG };
+  }
+}
+
+export async function quenMatKhau(email: string): Promise<{ ok: boolean; loi: string }> {
+  const e = email.trim();
+  if (!e.includes('@')) return { ok: false, loi: 'Nhập email đã đăng ký.' };
+  try {
+    const res = await fetch(`${apiOrigin()}/api/auth/forgot-password`, { ...JSON_POST, body: JSON.stringify({ email: e }) });
+    const body: unknown = await res.json().catch(() => null);
+    return res.ok
+      ? { ok: true, loi: String((body as { message?: unknown } | null)?.message ?? 'Đã gửi. Xem hộp thư.') }
+      : { ok: false, loi: loiTuPhanHoi(res.status, body) };
+  } catch {
+    return { ok: false, loi: MANG };
+  }
+}
+
+export async function datLaiMatKhau(token: string, matKhau: string, nhapLai: string): Promise<{ ok: boolean; loi: string }> {
+  if (matKhau.length < MAT_KHAU_TOI_THIEU) return { ok: false, loi: `Mật khẩu phải có ít nhất ${MAT_KHAU_TOI_THIEU} ký tự.` };
+  if (matKhau.length > MAT_KHAU_TOI_DA) return { ok: false, loi: `Mật khẩu tối đa ${MAT_KHAU_TOI_DA} ký tự.` };
+  if (matKhau !== nhapLai) return { ok: false, loi: 'Hai mật khẩu chưa giống nhau.' };
+  try {
+    const res = await fetch(`${apiOrigin()}/api/auth/reset-password`, {
+      ...JSON_POST,
+      body: JSON.stringify({ token, password: matKhau }),
+    });
+    const body: unknown = await res.json().catch(() => null);
+    return res.ok ? { ok: true, loi: '' } : { ok: false, loi: loiTuPhanHoi(res.status, body) };
   } catch {
     return { ok: false, loi: MANG };
   }

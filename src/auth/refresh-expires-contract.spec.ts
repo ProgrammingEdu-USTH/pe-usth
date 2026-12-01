@@ -32,6 +32,8 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
       cookie(ten: string, gtri: string, opts: Record<string, unknown>) {
         cookies.push({ ten, gtri, opts });
       },
+      // Cờ "phiên tạm" (bỏ chọn ghi nhớ) được xoá ở mọi lần cấp phiên thường.
+      clearCookie() {},
     };
   }
 

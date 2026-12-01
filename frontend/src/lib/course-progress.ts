@@ -46,6 +46,34 @@ export function hasStoredSession(input: {
   return typeof input.cookie === 'string' && input.cookie.includes('pe_has_session=1');
 }
 
+/** localStorage + cookie PHIÊN cùng tên: người học bỏ chọn "Ghi nhớ phiên học" (api.ts `datPhienTam`). */
+export const PHIEN_TAM = 'pe_tam';
+
+/**
+ * Phiên tạm của một trình duyệt ĐÃ ĐÓNG: cookie phiên `pe_tam` mất mà cờ trong localStorage còn. Token trong
+ * localStorage không tự hết khi đóng trình duyệt, nên phải dọn trước khi ai đọc nó — không dọn thì máy dùng chung
+ * mở lại vẫn thấy mình đang đăng nhập. Trả `true` nếu vừa dọn.
+ */
+export function donPhienTam(
+  kho: Pick<Storage, 'getItem' | 'removeItem'>,
+  doc: { cookie: string },
+): boolean {
+  if (kho.getItem(PHIEN_TAM) !== '1') return false;
+  if (doc.cookie.split(';').some((c) => c.trim() === `${PHIEN_TAM}=1`)) return false;
+  for (const k of [LS_ACCESS, LS_LEGACY_REFRESH, PHIEN_TAM]) kho.removeItem(k);
+  doc.cookie = 'pe_has_session=; path=/; max-age=0; SameSite=Lax';
+  return true;
+}
+
+// Chạy MỘT lần khi gói này được nạp — api.ts, StudyRoom và tủ sách đều import nó trước khi đọc phiên.
+try {
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    donPhienTam(window.localStorage, document);
+  }
+} catch {
+  /* chế độ riêng tư: không có gì lưu lại để dọn */
+}
+
 /**
  * Lọc danh sách bài đã xong về tập số bài (1-based, khớp `lessons.sort_order`).
  *

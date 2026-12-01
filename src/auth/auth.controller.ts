@@ -22,16 +22,32 @@ import {
   type OAuthErrorRequest,
 } from 'src/common/guards/jwt-auth/oauth-callback.guard';
 import type { User } from 'src/generated/prisma';
-import { AuthService, type TokenPair } from './auth.service';
+import {
+  AuthService,
+  OAUTH_EMAIL_HAS_PASSWORD,
+  OAUTH_EMAIL_UNVERIFIED,
+  type TokenPair,
+} from './auth.service';
+import { OAUTH_STATE_ERROR } from './oauth-state';
 import {
   clearRefreshCookie,
+  isSessionOnly,
   readRefreshCookie,
   setRefreshCookie,
+  setSessionOnlyFlag,
 } from './refresh-cookie';
 import { RefreshTokenService } from './refresh-token.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { LogoutDto, RefreshDto } from './dto/token.dto';
+
+/** Mã lý do đăng nhập mạng xã hội thất bại — frontend giữ câu chữ cho từng mã. */
+export function oauthReason(message?: string): string {
+  if (message === OAUTH_STATE_ERROR) return 'het_han';
+  if (message === OAUTH_EMAIL_HAS_PASSWORD) return 'co_mat_khau';
+  if (message === OAUTH_EMAIL_UNVERIFIED) return 'chua_xac_minh';
+  return 'khac';
+}
 
 // Toàn bộ route auth phải @Public(): JwtAuthGuard là APP_GUARD toàn cục, không
 // loại trừ thì không ai đăng nhập được (chicken-and-egg).
@@ -61,13 +77,15 @@ export class AuthController {
   private moveRefreshToCookie<T extends TokenPair>(
     res: Response,
     result: T,
+    sessionOnly = false,
   ): Omit<T, 'refresh' | 'refreshExpiresInMs'> & { refreshExpiresIn: number } {
     const { refresh, refreshExpiresInMs, ...rest } = result;
     // CẢ HAI lấy từ `refreshExpiresInMs` của chính lần cấp này, không từ một
     // hằng toàn cục: hạn nay khác nhau giữa khách (30 ngày) và tài khoản thật
     // (8 giờ). Đọc hằng ở đây là tái tạo đúng lỗi lệch 8h/24h đã sửa 25/10,
     // chỉ khác là lần này lệch theo LOẠI TÀI KHOẢN nên còn khó thấy hơn.
-    setRefreshCookie(res, refresh, refreshExpiresInMs);
+    setRefreshCookie(res, refresh, sessionOnly ? null : refreshExpiresInMs);
+    setSessionOnlyFlag(res, sessionOnly);
     return {
       ...rest,
       refreshExpiresIn: Math.floor(refreshExpiresInMs / 1000),
@@ -91,7 +109,11 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.moveRefreshToCookie(res, await this.authService.login(dto));
+    return this.moveRefreshToCookie(
+      res,
+      await this.authService.login(dto),
+      dto.remember === false,
+    );
   }
 
   @Post('register')
@@ -183,6 +205,7 @@ export class AuthController {
       return this.moveRefreshToCookie(
         res,
         await this.authService.refresh(token),
+        isSessionOnly(req),
       );
     } catch (err) {
       // Cookie chết (hết hạn/đã thu hồi) -> xoá để trình duyệt khỏi gửi lại.
@@ -218,6 +241,8 @@ export class AuthController {
       const params = new URLSearchParams({ error: 'oauth_failed' });
       const message = (req as OAuthErrorRequest).oauthError;
       if (message) params.set('message', message);
+      // Frontend hiện câu theo MÃ `reason`, không hiện `message` lấy từ URL (ai cũng dựng được link mang chữ tuỳ ý).
+      params.set('reason', oauthReason(message));
       res.redirect(`${frontendUrl}/auth/callback#${params.toString()}`);
       return;
     }
@@ -259,6 +284,7 @@ export class AuthController {
       const params = new URLSearchParams({ error: 'facebook_failed' });
       const message = (req as OAuthErrorRequest).oauthError;
       if (message) params.set('message', message);
+      params.set('reason', oauthReason(message));
       res.redirect(`${frontendUrl}/login?${params.toString()}`);
       return;
     }

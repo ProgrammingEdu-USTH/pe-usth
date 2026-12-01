@@ -1,9 +1,10 @@
+import { GIAO_DIEN_KHI_CHUA_CHON } from '../giao-dien';
+
 /**
- * MỘT CỜ quyết trang chủ là gì. Bật = `/` hiện phòng quan trắc (rewrite trong next.config.ts), phòng lofi "Góc học"
- * dọn sang `/goc-hoc` và đài trỏ tới đó cho ôn tập, thành tựu. Tắt (mặc định, như trên main) = `/` vẫn là Góc học và đài ở
- * `/dai-thien-van`. Muốn đổi trang chủ trên nhánh nào chỉ sửa đúng dòng dưới; e2e đọc cờ này nên không phải sửa test.
+ * Trang chủ của người CHƯA chọn giao diện. Đúng = `/` là phòng quan trắc (rewrite trong next.config.ts), phòng lofi
+ * "Góc học" ở `/goc-hoc`. Sai (main) = `/` là Góc học và đài ở `/dai-thien-van`. Đi theo `GIAO_DIEN_KHI_CHUA_CHON`.
  */
-export const DAI_LA_TRANG_CHU: boolean = true;
+export const DAI_LA_TRANG_CHU: boolean = GIAO_DIEN_KHI_CHUA_CHON === 'thien-van';
 
 /** Đường của phòng lofi với người dùng MẶC ĐỊNH, theo cờ trên (e2e dùng). */
 export const PHONG_CU: string = DAI_LA_TRANG_CHU ? '/goc-hoc' : '/';

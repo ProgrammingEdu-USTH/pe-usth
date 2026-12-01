@@ -18,7 +18,7 @@ import {
   thoiGianDay,
   trangThaiOn,
 } from '../../src/lib/dai-thien-van/quan-trac.ts';
-import { KHOA_GIAO_DIEN, SCRIPT_TRUOC_PAINT, datGiaoDien } from '../../src/lib/giao-dien.ts';
+import { GIAO_DIEN_KHI_CHUA_CHON, KHOA_GIAO_DIEN, SCRIPT_TRUOC_PAINT, datGiaoDien } from '../../src/lib/giao-dien.ts';
 import { boChuThich, moiRule } from './_css-rule.mjs';
 
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -133,10 +133,11 @@ test('tài sản: mọi ảnh và phông trang trỏ tới đều có, ảnh ≤
 
 test('một cờ đổi trang chủ: rewrite ở beforeFiles theo DAI_LA_TRANG_CHU, /goc-hoc dùng lại trang phòng lofi', () => {
   const cfg = doc('next.config.ts');
-  assert.match(cfg, /import \{ DAI_LA_TRANG_CHU \} from "\.\/src\/lib\/dai-thien-van\/cau-hinh";/);
-  assert.match(cfg, /DAI_LA_TRANG_CHU\s*\? \{ source: "\/", destination: "\/dai-thien-van" \}/);
-  assert.match(doc('src/app/goc-hoc/page.tsx'), /export \{ default \} from '\.\.\/page';/);
   const co = doc('src/lib/dai-thien-van/cau-hinh.ts');
+  assert.match(cfg, /import \{ DAI_LA_TRANG_CHU \} from "\.\/src\/lib\/dai-thien-van\/cau-hinh";/);
+  assert.match(cfg, /DAI_LA_TRANG_CHU\s*\? \{\s*source: "\/",\s*missing: \[\{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "lofi" \}\],\s*destination: "\/dai-thien-van",/);
+  assert.match(co, /export const DAI_LA_TRANG_CHU: boolean = GIAO_DIEN_KHI_CHUA_CHON === 'thien-van';/);
+  assert.match(doc('src/app/goc-hoc/page.tsx'), /export \{ default \} from '\.\.\/page';/);
   assert.match(co, /export const PHONG_CU: string = DAI_LA_TRANG_CHU \? '\/goc-hoc' : '\/';/);
 });
 
@@ -164,31 +165,36 @@ function voiTrinhDuyet(kho, cookie, goi) {
   return ghiCookie;
 }
 
-test('chọn giao diện thì máy chủ cũng biết: bật Đài thiên văn ghi cookie, về lofi thì xoá', () => {
+const KHI = GIAO_DIEN_KHI_CHUA_CHON;
+const KHAC = KHI === 'lofi' ? 'thien-van' : 'lofi';
+const DAT = `pe-giao-dien=${KHAC};path=/;samesite=lax;max-age=31536000`;
+const XOA = 'pe-giao-dien=;path=/;samesite=lax;max-age=0';
+
+test('chọn giao diện thì máy chủ cũng biết: chọn khác lúc chưa chọn thì ghi cookie, chọn lại thì xoá', () => {
   const kho = {};
   const ghi = voiTrinhDuyet(kho, '', (d, ls) => {
     const cu = { d: globalThis.document, ls: globalThis.localStorage };
     Object.assign(globalThis, { document: d, localStorage: ls });
     try {
-      datGiaoDien('thien-van');
-      assert.equal(kho[KHOA_GIAO_DIEN], 'thien-van');
-      datGiaoDien('lofi');
+      datGiaoDien(KHAC);
+      assert.equal(kho[KHOA_GIAO_DIEN], KHAC);
+      datGiaoDien(KHI);
       assert.ok(!(KHOA_GIAO_DIEN in kho));
     } finally {
       Object.assign(globalThis, { document: cu.d, localStorage: cu.ls });
     }
   });
-  assert.deepEqual(ghi, ['pe-giao-dien=thien-van;path=/;samesite=lax;max-age=31536000', 'pe-giao-dien=;path=/;samesite=lax;max-age=0']);
+  assert.deepEqual(ghi, [DAT, XOA]);
 });
 
 test('script trước-paint giữ cookie khớp lựa chọn đã nhớ, và không ghi cookie cho giá trị lạ', () => {
   const chay = (kho, cookie) =>
     voiTrinhDuyet(kho, cookie, (d, ls) => vm.runInNewContext(SCRIPT_TRUOC_PAINT, { document: d, localStorage: ls }));
   // chọn từ trước khi có cookie
-  assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: 'thien-van' }, ''), ['pe-giao-dien=thien-van;path=/;samesite=lax;max-age=31536000']);
+  assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: KHAC }, ''), [DAT]);
   // đã bỏ lựa chọn mà cookie còn
-  assert.deepEqual(chay({}, 'a=1; pe-giao-dien=thien-van'), ['pe-giao-dien=;path=/;samesite=lax;max-age=0']);
-  // người dùng mặc định: không một cookie nào
+  assert.deepEqual(chay({}, `a=1; pe-giao-dien=${KHAC}`), [XOA]);
+  // người chưa chọn gì: không một cookie nào
   assert.deepEqual(chay({}, 'xpe-giao-dien=1'), []);
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: 'x;domain=evil' }, ''), []);
 });
@@ -197,6 +203,7 @@ test('đường đi của nút: `/` theo cookie, đài có mục Cài đặt, c�
   const cfg = doc('next.config.ts');
   assert.match(cfg, /import \{ KHOA_GIAO_DIEN \} from "\.\/src\/lib\/giao-dien";/);
   assert.match(cfg, /has: \[\{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" \}\],\s*destination: "\/dai-thien-van",/);
+  assert.equal(GIAO_DIEN_KHI_CHUA_CHON === 'lofi' || GIAO_DIEN_KHI_CHUA_CHON === 'thien-van', true);
   assert.match(TSX, /<ThemePicker\s+cheDo=\{false\}\s+nhan="Cài đặt"\s+lopNut=\{css\.nutDau\}\s+lopBang=\{css\.bangGiaoDien\}\s+onDoi=\{\(\) => window\.location\.assign\('\/'\)\}\s+\/>/);
   const bang = moiRule(CSS).find((r) => r.sels.includes('.dau .bangGiaoDien'));
   assert.match(bang?.than ?? '', /--edu-panel-bg-solid: #[0-9A-F]{6}/, 'bảng cài đặt phải có nền đặc');

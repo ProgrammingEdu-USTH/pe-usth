@@ -37,6 +37,7 @@ import {
   KHOA_GIAO_DIEN,
   NHAN_GIAO_DIEN,
   SCRIPT_TRUOC_PAINT,
+  GIAO_DIEN_KHI_CHUA_CHON,
   THUOC_TINH,
   laGiaoDien,
 } from '../../src/lib/giao-dien.ts';
@@ -159,13 +160,16 @@ test('script trước-paint: chỉ nhận id trong whitelist, kể cả khi loca
     return { thuocTinh, lop };
   };
 
+  // giá trị lạ rơi về đúng giao diện lúc chưa chọn (main: lofi = không thuộc tính)
+  const CHUA_CHON = GIAO_DIEN_KHI_CHUA_CHON === GIAO_DIEN_MAC_DINH ? [] : [[THUOC_TINH, GIAO_DIEN_KHI_CHUA_CHON]];
   // đúng: giao diện hợp lệ khác mặc định → đặt thuộc tính
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: TV }).thuocTinh, [[THUOC_TINH, TV]]);
 
   // sai: mọi giá trị khác KHÔNG được thành thuộc tính
   const LA = [GIAO_DIEN_MAC_DINH, '', 'THIEN-VAN', 'thien-van ', '"><script>alert(1)</script>', '__proto__', 'constructor', 'thien-van,lofi', undefined, null];
   for (const v of LA) {
-    assert.deepEqual(chay(v === undefined ? {} : { [KHOA_GIAO_DIEN]: v }).thuocTinh, [], `giá trị ${JSON.stringify(v)} lọt qua whitelist`);
+    const mongDoi = v === GIAO_DIEN_MAC_DINH ? [] : CHUA_CHON;
+    assert.deepEqual(chay(v === undefined ? {} : { [KHOA_GIAO_DIEN]: v }).thuocTinh, mongDoi, `giá trị ${JSON.stringify(v)} lọt qua whitelist`);
   }
 
   // hành vi cũ của script không được mất: sáng/tối

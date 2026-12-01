@@ -106,12 +106,15 @@ const nextConfig: NextConfig = {
   // Quán Mây là một trang tĩnh tự chứa ở public/quan-may.
   async rewrites() {
     return {
-      // Cờ ở lib/dai-thien-van/cau-hinh.ts: bật thì `/` hiện phòng quan trắc (URL vẫn là `/`). PHẢI ở beforeFiles,
-      // không thì trang app/page.tsx thắng.
-      // Người học chọn "Đài thiên văn" trong cài đặt (cookie do lib/giao-dien.ts ghi) thì `/` là phòng quan trắc.
+      // `/` là phòng nào do lựa chọn giao diện của người học (cookie do lib/giao-dien.ts ghi, CHỈ khi họ chọn khác lúc
+      // chưa chọn). PHẢI ở beforeFiles, không thì trang app/page.tsx thắng.
       beforeFiles: [
         DAI_LA_TRANG_CHU
-          ? { source: "/", destination: "/dai-thien-van" }
+          ? {
+              source: "/",
+              missing: [{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "lofi" }],
+              destination: "/dai-thien-van",
+            }
           : {
               source: "/",
               has: [{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" }],

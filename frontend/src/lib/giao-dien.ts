@@ -21,6 +21,12 @@ export type GiaoDien = (typeof GIAO_DIEN)[number];
 
 export const GIAO_DIEN_MAC_DINH: GiaoDien = 'lofi';
 
+/**
+ * Giao diện khi người học CHƯA chọn gì — khác `GIAO_DIEN_MAC_DINH` (giá trị viết bằng cách KHÔNG đặt thuộc tính).
+ * Trên main là lofi. Nhánh xem thử đổi đúng dòng này thành 'thien-van'; trang chủ, cookie và e2e đi theo.
+ */
+export const GIAO_DIEN_KHI_CHUA_CHON: GiaoDien = 'lofi';
+
 /** Khoá localStorage của giao diện. Khoá sáng/tối vẫn là `theme` (cũ, nhiều chỗ đọc). */
 export const KHOA_GIAO_DIEN = 'pe-giao-dien';
 export const KHOA_CHE_DO = 'theme';
@@ -61,11 +67,11 @@ export const SCRIPT_TRUOC_PAINT =
   "document.body.classList.toggle('dark',d);" +
   "document.body.classList.toggle('light',!d);" +
   `var t=localStorage.getItem(${JSON.stringify(KHOA_GIAO_DIEN)});` +
-  `var w=${JSON.stringify(GIAO_DIEN.filter((g) => g !== GIAO_DIEN_MAC_DINH))};` +
-  `if(w.indexOf(t)>-1)document.documentElement.setAttribute(${JSON.stringify(THUOC_TINH)},t);` +
+  `var w=${JSON.stringify(GIAO_DIEN)},n=${JSON.stringify(GIAO_DIEN_KHI_CHUA_CHON)},g=w.indexOf(t)>-1?t:n;` +
+  `if(g!==${JSON.stringify(GIAO_DIEN_MAC_DINH)})document.documentElement.setAttribute(${JSON.stringify(THUOC_TINH)},g);` +
   // cookie đi theo localStorage (người đã chọn trước khi có cookie, hoặc đã xoá một trong hai)
   `var k=${JSON.stringify(`${KHOA_GIAO_DIEN}=`)},c=('; '+(document.cookie||'')).indexOf('; '+k)>-1;` +
-  `if(w.indexOf(t)>-1)document.cookie=k+t+${JSON.stringify(COOKIE_DUOI + MOT_NAM)};` +
+  `if(g!==n)document.cookie=k+g+${JSON.stringify(COOKIE_DUOI + MOT_NAM)};` +
   `else if(c)document.cookie=k+${JSON.stringify(COOKIE_DUOI + 0)};` +
   '}catch(e){}})();';
 
@@ -81,16 +87,17 @@ export function datGiaoDien(g: GiaoDien): void {
   if (typeof document === 'undefined') return;
   if (g === GIAO_DIEN_MAC_DINH) document.documentElement.removeAttribute(THUOC_TINH);
   else document.documentElement.setAttribute(THUOC_TINH, g);
+  // Chỉ nhớ điều KHÁC với lúc chưa chọn: người không đổi gì thì không có gì trong kho lẫn cookie.
+  const nhuChuaChon = g === GIAO_DIEN_KHI_CHUA_CHON;
   try {
-    if (g === GIAO_DIEN_MAC_DINH) localStorage.removeItem(KHOA_GIAO_DIEN);
+    if (nhuChuaChon) localStorage.removeItem(KHOA_GIAO_DIEN);
     else localStorage.setItem(KHOA_GIAO_DIEN, g);
   } catch {
-    /* không nhớ được cũng không sao: lần tải sau về mặc định */
+    /* không nhớ được cũng không sao: lần tải sau về lúc chưa chọn */
   }
-  document.cookie =
-    g === GIAO_DIEN_MAC_DINH
-      ? `${KHOA_GIAO_DIEN}=${COOKIE_DUOI}0`
-      : `${KHOA_GIAO_DIEN}=${g}${COOKIE_DUOI}${MOT_NAM}`;
+  document.cookie = nhuChuaChon
+    ? `${KHOA_GIAO_DIEN}=${COOKIE_DUOI}0`
+    : `${KHOA_GIAO_DIEN}=${g}${COOKIE_DUOI}${MOT_NAM}`;
 }
 
 /** Sáng/tối hiện tại. */

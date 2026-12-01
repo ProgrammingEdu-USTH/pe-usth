@@ -2,13 +2,31 @@
 
 ## Nhánh này có gì khác `main`
 
-- Chỉ có một giao diện: Đài thiên văn.
-- Phòng quan trắc ở `/dai-thien-van`. Trên nhánh này cờ trang chủ BẬT nên `/` hiện phòng quan trắc, còn phòng lofi
-  "Góc học" ở `/goc-hoc`.
-- Cờ nằm ở một dòng: `frontend/src/lib/dai-thien-van/cau-hinh.ts` → `DAI_LA_TRANG_CHU`. Giá trị tắt (`false`) giữ
-  trang chủ như `main`.
+- Hai giao diện, người học đổi bằng nút trong Cài đặt: lofi (như `main`) và Đài thiên văn.
+- Chưa chọn gì thì nhánh này vào Đài thiên văn, `main` vào lofi. Khác biệt nằm ở một dòng của
+  `frontend/src/lib/giao-dien.ts`:
+
+  ```ts
+  export const GIAO_DIEN_KHI_CHUA_CHON: GiaoDien = 'thien-van'; // main: 'lofi'
+  ```
+
+  Trang chủ đi theo hằng số này (`lib/dai-thien-van/cau-hinh.ts` và `next.config.ts` đọc lại nó). Cookie
+  `pe-giao-dien` chỉ giữ lựa chọn KHÁC mặc định.
+- Phòng quan trắc ở `/dai-thien-van` (trên nhánh này `/` cũng là nó), phòng lofi "Góc học" ở `/goc-hoc`.
+- Quán Mây giữ giao diện riêng ở cả hai giao diện.
+
+## Viết giao diện thiên văn cho một màn
+
+- Gốc của màn mang `data-tv-surface`; luật CSS mở bằng `html[data-theme="thien-van"]:has([data-tv-surface])`.
+  Thiếu một trong hai là người dùng lofi bị đổi theo, hoặc màn không đổi gì.
+- Luật viết ở tệp CSS riêng của theme, không sửa `auth.module.css`, `bookshelf.module.css`, `scene.css`.
 
 ## Đưa lên `main`
+
+**Chủ dự án quyết 01/12: đủ màn rồi mới đưa trọn bộ.** Chưa đủ thì nhánh này là bản xem thử. Danh sách màn còn
+thiếu: Kanzo `pe-usth#397`.
+
+Công cụ xếp thử chuỗi commit lên `main` (dùng cả khi lấy commit từ nhánh của thành viên):
 
 ```bash
 git fetch tester
@@ -22,6 +40,10 @@ Công cụ không đổi thư mục làm việc, không đổi nhánh, không pu
 
 Lấy từ nhánh của thành viên: thêm `--tu <commit mốc>` và chạy khi đang đứng ở nhánh đó, hoặc nêu đích danh các SHA.
 
+Lịch sử nhánh này có một lần bỏ lofi (`ee48196b`) và một lần trả lại, nên chuỗi pick của riêng phần theme sẽ xung
+đột nhiều. Lúc đưa trọn bộ, gộp nhánh vào một nhánh thử rồi đặt lại `GIAO_DIEN_KHI_CHUA_CHON` theo quyết định của
+chủ dự án cho `main`.
+
 Sau khi `main` nhận commit, chạy ở `main`:
 
 ```bash
@@ -31,11 +53,6 @@ cd frontend && npm run typecheck && npm run lint -- --max-warnings 90 && npm run
 ```
 
 Ghi số mới vào `AGENTS.md`, `BAY-DA-GAP.md` và `scripts/nguong-mot-chieu.json` trong một commit riêng.
-
-## Muốn đưa trang chủ mới lên `main`
-
-Pick các commit sạch sẽ mang phòng quan trắc vào `/dai-thien-van` với cờ TẮT. Người học không thấy đổi gì ở `/`.
-Khi quyết đổi trang chủ, pick thêm đích danh commit `[chi-chiem-tinh] feat(dai-thien-van): bat co`.
 
 ## Quy ước viết commit ở nhánh này
 

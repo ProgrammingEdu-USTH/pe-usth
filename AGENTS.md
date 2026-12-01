@@ -520,7 +520,7 @@ Bẫy mới: thêm vào cuối phần 1 của BAY-DA-GAP.md và thêm MỘT dòn
 - `/auth/upgrade` NẰM DƯỚI `/api`, VÀ CẢ BỘ KIỂM LẪN NHÁNH `test` ĐỀU KHÔNG NHÌN THẤY — frontend gọi ở gốc là 404 trên production, và một phép thăm dò 404 chưa được kiểm bằng route chắc chắn có đã làm tôi báo sai "backend chưa dựng lại". → L6942
 - REFRESH LỖI TẠM LÀ TẠO KHÁCH MỚI VÀ GHI ĐÈ PHIÊN ĐANG HỌC — `null` "phiên chết" và `null` "thử lại sau" bị người gọi gộp làm một; khách mất tiến độ khi `/auth/refresh` trả 503/429. → L6959
 - ĐO TỐC ĐỘ ĐIỆN THOẠI (28/11): chặn Pyodide không đổi LCP bài học; /bookshelf 5,4 s là lượt lạc; trang chủ có 93/127 hoạt ảnh chạy ngoài màn; /ide chờ Monaco 14,6 s; bộ đo phải có hạn giờ mỗi lượt. → L6971
-- NHÁNH `chiem-tinh`: LOFI ĐÃ BỎ, "ĐÀI THIÊN VĂN" LÀ GIAO DIỆN DUY NHẤT (vòng C1, 12/11/2026). → L6984
+- NHÁNH `chiem-tinh`: LOFI ĐÃ BỎ, "ĐÀI THIÊN VĂN" LÀ GIAO DIỆN DUY NHẤT (vòng C1, 12/11/2026; ĐẢO NGƯỢC 01/12/2026, xem NHANH-CHIEM-TINH.md). → L6984
 
 ## Nạp dữ liệu vào DB — đừng mặc định dùng seed
 

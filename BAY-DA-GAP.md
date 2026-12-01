@@ -6995,6 +6995,9 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   giữ bản `immutable` cũ — tôi thấy trang khoá học vẫn xanh xám lofi dù mã đã đúng, bump `-12d` rồi mới ra giấy kem. Ba ca
   của `giao-dien.test.mjs` viết lại (script không còn chạm `data-theme`; thuộc tính tĩnh; đường tới) và một ca MỚI quét
   `src/` đòi KHÔNG còn marker nào — một marker sót là một chỗ đọc ra "theme chưa áp" trong khi nó đã áp.
+  **ĐÃ ĐẢO NGƯỢC 01/12/2026.** Chủ dự án cần người học đổi được giao diện: nhánh nay lại có hai giao diện, mốc theme
+  là `html[data-theme="thien-van"]:has([data-tv-surface])`, mặc định của nhánh nằm ở `GIAO_DIEN_KHI_CHUA_CHON`.
+  Cách viết một màn: [NHANH-CHIEM-TINH.md](NHANH-CHIEM-TINH.md).
 
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 

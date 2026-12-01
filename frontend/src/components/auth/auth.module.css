@@ -347,6 +347,27 @@
   }
 }
 
+/* Điện thoại nằm ngang: thẻ gọn lại để nút gửi gần mép màn (đo 844×390: nút nằm dưới màn). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cua {
+    justify-content: flex-start;
+    padding: 10px 16px;
+  }
+
+  .the {
+    gap: 10px;
+    padding: 14px 22px;
+  }
+
+  .tieuDe {
+    font-size: 20px;
+  }
+
+  .form {
+    gap: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gat button,
   .oNhap {

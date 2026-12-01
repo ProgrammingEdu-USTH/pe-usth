@@ -7003,6 +7003,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 910; giao dien Dai thien van cho Tu sach, +4 `bookshelf-thien-van` → 914.
 Mốc trước là 905; giao dien Dai thien van cho cac man dang nhap, +5 `auth-thien-van` → 910.
 Mốc trước là 900; chiem-tinh trả hai giao diện (+3 `dai-thien-van`) và gộp tester/main c8949168 (+4 `goc-hoc-lofi`, `goc-hoc-man-con` -2) → 905.
 Mốc trước là 892; gộp tester/main 1958d771 (đăng nhập) → 900.

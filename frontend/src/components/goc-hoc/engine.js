@@ -1,4 +1,5 @@
-import { DATA, CAL, KEYS, ROAD, ROAD_DOC, SCODE, nhanLoTrinh } from './scene-data';
+import { DATA, CAL, KEYS, ROAD, ROAD_DOC, SCODE, TU_SACH, QUAN_MAY, nhanLoTrinh } from './scene-data';
+import { lofi } from './lofi';
 import { datGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 
 /*
@@ -33,10 +34,6 @@ const USER = state.user;
    engine chỉ gọi doc()/ghi() — xem StudyRoom.tsx. */
 const TEN = state.ten || { doc: () => null, ghi: () => {} };
 const MODULES = CONTENT.modules;
-/* Ba học phần đầu có kệ sách trong phòng; năm học phần sau chỉ hiện ở màn
-   "Khoá học" (bức ảnh chỉ có ba kệ — xem SHELF_SLOTS trong lib/goc-hoc.ts). */
-const SHELVES = MODULES.map((m, i) => ({ mi: i,
-  key: m.shelfKey, focus: m.focus, name: m.name, short: m.short, lessons: m.lessons })).filter((S) => S.key);
 const SO = (v) => (typeof v === 'number' && isFinite(v) ? v.toLocaleString('vi-VN') : '—');
 const DONE_COUNT = MODULES.reduce((s, m) => s + m.lessons.filter((l) => l.state === 'done').length, 0);
 const TOTAL = CONTENT.course.total;
@@ -59,7 +56,7 @@ const QS = ['Thử kể lại bằng lời: bài vừa đọc giải quyết vi�
 
 /* ---- lifecycle helpers: everything the engine starts is tracked so it can be torn down ---- */
 let dead = false;
-const offs = [], timers = new Set(), rafs = new Set(), spines = new Set();
+const offs = [], timers = new Set(), rafs = new Set();
 const on = (target, ev, fn, opts) => { target.addEventListener(ev, fn, opts); offs.push(() => target.removeEventListener(ev, fn, opts)); };
 const setTimeout = (fn, ms, ...a) => { const id = window.setTimeout(() => { timers.delete(id); if (!dead) fn(...a); }, ms); timers.add(id); return id; };
 const setInterval = (fn, ms, ...a) => { const id = window.setInterval(() => { if (!dead) fn(...a); }, ms); timers.add(id); return id; };
@@ -78,42 +75,26 @@ if (RM) app.classList.add('rm');
 const NS = 'http://www.w3.org/2000/svg';
 const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
 
-/* ---------- lessons (one book = one lesson) ---------- */
-/* each shelf is a course; each book on it is one lesson */
-const BOOKCOL = k => DATA.cols[k] || '#3a3040';
-const lighten = (hex,t) => { const v=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)); return '#'+v.map(c=>Math.round(c+(235-c)*t).toString(16).padStart(2,'0')).join(''); };
-const COVER = k => lighten(BOOKCOL(k), .38);
-
 /* ---------- cut-out objects ---------- */
 const isBook = k => /^(book|pb|tb)\d+$/.test(k);
-const KIND = {laptop:'laptop',notebook:'notebook',phone:'phone',mug:'mug',calendar:'calendar',corkboard:'corkboard',bookcase:'bookcase',
+const KIND = {speaker:'speaker',laptop:'laptop',notebook:'notebook',phone:'phone',mug:'mug',calendar:'calendar',corkboard:'corkboard',
   cupTop:'trophy',cupLow:'trophy',medalTop:'medal',medalLow:'medal',medalHang:'medal'};
 const ORIGIN = {calendar:'126px 38px',mug:'50% 85%',medalTop:'50% 22%',medalLow:'50% 20%',medalHang:'50% 14%',corkboard:'50% 0',phone:'50% 50%',notebook:'50% 80%'};
 const GROUPS = [
-  {g:'learn', route:'learn', label:'Laptop · ' + (CUR ? 'Học tiếp bài ' + CUR.l.no : 'Mở bài học'), keys:['laptop']},
+  {g:'computer', route:'computer', label:'Laptop · Mở máy tính', keys:['laptop']},
   {g:'roadmap', route:'roadmap', label:'Bảng ghim · Lộ trình ' + MODULES.length + ' học phần', keys:['corkboard']},
   {g:'calendar', route:'calendar', label:'Lịch · Hôm nay', keys:['calendar']},
   {g:'practice', route:'practice', label:'Cuốn sổ · Ôn tập', keys:['notebook']},
   {g:'phone', route:'phone', label:'Điện thoại · Hồ sơ và xếp hạng', keys:['phone']},
   {g:'mug', route:'mug', label:'Cốc cà phê · Nghỉ 5 phút', keys:['mug']},
+  {g:'speaker', route:'speaker', label:'Loa · Bật nhạc lofi', keys:['speaker']},
   {g:'achievements', route:'achievements', label:'Kệ cúp · Thành tựu', keys:['cupTop','medalTop','medalHang','cupLow','medalLow']},
   {g:'window', route:'window', label:'Cửa sổ · Mở để hóng gió', keys:[], poly:[[[1036,158],[1842,158],[1842,1088],[1036,1088]]]},
-  /* Một cuốn sách trên kệ = một bài THẬT. `DATA.hits[k]` là phép lọc quan
-     trọng: học phần có nhiều bài hơn số chỗ trên kệ (M6 có 9 bài, kệ `tb` chỉ
-     8 chỗ) thì bài dư không có cuốn nào trỏ vào — bỏ phép lọc này là
-     `DATA.hits[undefined]` và cả cảnh ném lỗi lúc dựng vùng bấm. */
-  ...SHELVES.flatMap((S,s)=>S.lessons.map((l,i)=>({g:S.key+i, route:'book', s:S.mi, i, state:l.state,
-    label:`${S.short} · Bài ${l.no}: ${l.title}`, keys:[S.key+i]})).filter(G=>DATA.hits[G.keys[0]]))
+  /* Cả tủ sách là MỘT đồ vật: bấm vào là sang Tủ sách khoá học, nơi mỗi cuốn là một khoá. */
+  {g:'courses', route:'courses', label:'Tủ sách · Khoá học', keys:[], poly:TU_SACH.hits},
+  /* Quán Mây là ngôi nhà ngoài cửa sổ: nằm trên vùng bấm của cửa sổ nên bấm vào nhà là vào quán. */
+  {g:'quanmay', route:'quanmay', label:'Quán Mây · Ghé quán', keys:[], poly:QUAN_MAY.hits}
 ];
-/* Khoá của cuốn sách ứng với bài đang học — để trỏ chuột vào nút "Học tiếp" là
-   đúng cuốn đó sáng lên. Bản gốc viết cứng 'book3'. */
-const KEY_CUR = (() => {
-  if (!CUR) return null;
-  const s = SHELVES.findIndex((S) => S.lessons.includes(CUR.l));
-  if (s < 0) return null;
-  const k = SHELVES[s].key + SHELVES[s].lessons.indexOf(CUR.l);
-  return DATA.hits[k] ? k : null;
-})();
 const itemsEl = $('#items'), glowsEl = $('#glows');
 const EL = {}, GEL = {};
 Object.entries(DATA.meta).forEach(([k,[x,y,w,h]])=>{
@@ -122,18 +103,32 @@ Object.entries(DATA.meta).forEach(([k,[x,y,w,h]])=>{
   Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',transformOrigin:ORIGIN[k]||'50% 100%'});
   d.innerHTML = `<img src="/goc-hoc/items/${k}.webp" alt="">` + (kind==='trophy' ? `<div class="shine" style="-webkit-mask-image:url(/goc-hoc/items/${k}.webp);mask-image:url(/goc-hoc/items/${k}.webp)"></div>` : '');
   itemsEl.appendChild(d); EL[k] = d;
+  if (kind==='book') return; /* sách là một phần của tủ: tủ sáng chung một viền */
   const g = document.createElement('div'); g.className = `glowi k-${kind}`; g.dataset.k = k;
   Object.assign(g.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',transformOrigin:ORIGIN[k]||'50% 100%'});
   /* Ảnh quầng sáng chỉ lộ khi rê/chạm, sau màn mở đầu: `data-src` giữ ~415 KB lại tới lúc đó. */
   g.innerHTML = `<img data-src="/goc-hoc/items/${k}-g.webp" alt="">`; glowsEl.appendChild(g); GEL[k] = g;
 });
+/* Hai vật liền với phòng (không có hình cắt rời) chỉ cần lớp viền sáng. */
+[['courses','bookcase',TU_SACH.box],['quanmay','quanmay',QUAN_MAY.box]].forEach(([nhom,tep,[x,y,w,h]])=>{
+  const g = document.createElement('div'); g.className = `glowi k-${tep}`; g.dataset.g = nhom;
+  Object.assign(g.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  g.innerHTML = `<img data-src="/goc-hoc/items/${tep}-g.webp" alt="">`; glowsEl.appendChild(g); });
+{ const [x,y,w,h] = QUAN_MAY.sign; Object.assign($('#quanSign').style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'}); }
 // laptop screen life lives inside the laptop layer so it lifts with it
 /* the laptop stands in front of the window glass, so it lives above the sash layer and carries its own light tint */
 $('#itemsTop').appendChild(EL.laptop);
 { const [fx,fy,fw,fh] = [910, 810, 1166, 637]; Object.assign($('#front').style,{left:fx+'px',top:fy+'px',width:fw+'px',height:fh+'px'}); }
 EL.laptop.insertAdjacentHTML('beforeend','<i class="tl m"></i><i class="tl d"></i><i class="tl s"></i>');
 EL.laptop.querySelectorAll('.tl').forEach(t=>{ t.style.webkitMaskImage=t.style.maskImage='url(/goc-hoc/items/laptop.webp)'; });
-EL.laptop.insertAdjacentHTML('beforeend','<div id="screenWrap" aria-hidden="true"><div id="screenGlow"></div><div id="screen"><div class="sbar"><i></i><i></i><i></i><b>bai_hoc.py</b><span>Python</span></div><div class="sed"><div class="sgut" id="sgut"></div><pre id="scode"></pre></div></div></div>');
+/* Loa đứng trên bệ cửa, cũng nằm trước kính nên mang lớp ánh sáng riêng như laptop; ba nốt nhạc bay lên khi đang phát. */
+$('#itemsTop').appendChild(EL.speaker);
+EL.speaker.insertAdjacentHTML('beforeend','<i class="tl m"></i><i class="tl d"></i><i class="tl s"></i><b class="not">♪</b><b class="not">♫</b><b class="not">♪</b>');
+EL.speaker.querySelectorAll('.tl').forEach(t=>{ t.style.webkitMaskImage=t.style.maskImage='url(/goc-hoc/items/speaker.webp)'; });
+EL.laptop.insertAdjacentHTML('beforeend','<div id="screenWrap" aria-hidden="true"><div id="screenGlow"></div><div id="screen">'
+  + '<div class="mbar"><b></b><i></i><i></i><i></i><em></em></div><div class="mmoon"></div><div class="mcity"></div>'
+  + '<div class="mwin"><div class="sbar"><i></i><i></i><i></i><b>bai_hoc.py</b><span>Python</span></div><div class="sed"><div class="sgut" id="sgut"></div><pre id="scode"></pre></div></div>'
+  + '<div class="mdock"><i></i><i></i><i></i></div></div></div>');
 /* ---------- lịch tường ----------
  * Các ngày của tháng này, HÔM NAY được khoanh bằng một vòng vẽ tay.
  *
@@ -209,13 +204,12 @@ GROUPS.forEach(G=>{
   const xs=[],ys=[]; polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1]);}));
   G.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
 });
-// window first in DOM so books/objects sit above it for hit-testing
-hotHit.prepend(GROUPS.find(G=>G.g==='window').hit);
+// window and bookcase first in DOM so the objects in front of them (medals, laptop) win the hit test
+['courses','window'].forEach(g=>hotHit.prepend(GROUPS.find(G=>G.g===g).hit));
 
 const FOCUS = {
-  learn:[806,1050,1126,1300], roadmap:[462,388,725,1040], book:[1955,495,2335,716],
-  practice:[1280,1265,1625,1385], achievements:[1920,360,2170,950], phone:[1683,1300,1845,1386],
-  pb:[1990,990,2350,1230], tb:[1990,1255,2350,1505], courses:[1945,480,2400,1520], calendar:[745,520,960,800]
+  computer:[800,1035,1180,1290], quanmay:[1590,700,1840,1090], roadmap:[462,388,725,1040],
+  practice:[1280,1265,1625,1385], achievements:[1920,360,2170,950], phone:[1683,1300,1845,1386], calendar:[745,520,960,800]
 };
 const ROUTES = ['learn','roadmap','courses','practice','achievements','phone'];
 const NAMES = {learn:'Học tiếp',roadmap:'Lộ trình',courses:'Khoá học',practice:'Ôn tập',achievements:'Thành tựu',phone:'Điện thoại'};
@@ -355,7 +349,7 @@ function rectS(r,c=C){ const [a,b]=w2s(r[0],r[1],c), [d,e]=w2s(r[2],r[3],c); ret
 function focusCam(name){
   const [x0,y0,x1,y1] = FOCUS[name]; const cx=(x0+x1)/2, cy=(y0+y1)/2;
   const rw=(x1-x0)*L.s, rh=(y1-y0)*L.s;
-  let k = Math.min(L.W*0.42/rw, L.H*0.5/rh); k = Math.max(1.6, Math.min(name==='learn'?3.8:3.4, k));
+  let k = Math.min(L.W*0.42/rw, L.H*0.5/rh); k = Math.max(1.6, Math.min(3.4, k));
   const px = L.ox + L.s*cx, py = L.oy + L.s*cy;
   let tx = L.W/2 - k*px, ty = L.H*0.5 - k*py;
   tx = Math.min(-k*L.ox, Math.max(L.W - k*(L.ox + L.s*IW), tx));
@@ -390,70 +384,44 @@ function placeUI(){
 }
 
 /* ---------- hover: lift the object, light its outline, link the menu ---------- */
-/* `nhan=false`: sáng ĐỒ VẬT mà KHÔNG hiện nhãn. Chỉ `lightRoute` dùng — xem lý
-   do ở đó. Cờ này chỉ chặn chiều BẬT: `on===false` vẫn luôn tắt nhãn, nếu không
-   thì một nhãn do nhánh khác bật lên sẽ không có ai tắt. */
-function setOn(G, on, nhan=true){
+function setOn(G, on){
   G.keys.forEach(k=>{ EL[k].classList.toggle('on',on); GEL[k].classList.toggle('on',on); });
-  if (G.g==='window') host.querySelectorAll('[data-g="window"]').forEach(g=>g.classList.toggle('on',on));
-  G.tag.classList.toggle('on', on && nhan && !route && !busy);
+  /* Cửa sổ và tủ sách không có hình cắt rời: lớp sáng của chúng mang `data-g`. */
+  if (!G.keys.length) host.querySelectorAll(`[data-g="${G.g}"]`).forEach(g=>g.classList.toggle('on',on));
+  G.tag.classList.toggle('on', on && !route && !busy);
   if (G.g==='mug' && on){ steamG.classList.add('puff'); setTimeout(()=>steamG.classList.remove('puff'),2400); }
 }
 function clearHover(){ GROUPS.forEach(G=>setOn(G,false)); host.querySelectorAll('.hl').forEach(m=>m.classList.remove('hl')); }
-const menuKey = G => G.route==='book' ? 'courses' : G.route;
 function menuHL(r, on){ host.querySelectorAll(`[data-go="${r}"]`).forEach(m=>m.classList.toggle('hl',on)); }
 GROUPS.forEach(G=>{
   const h=G.hit;
-  h.addEventListener('pointerenter',()=>{ if (app.classList.contains('intro') || route || busy || peeking) return; setOn(G,true); menuHL(menuKey(G),true); });
-  h.addEventListener('pointerleave',()=>{ setOn(G,false); menuHL(menuKey(G),false); });
+  h.addEventListener('pointerenter',()=>{ if (app.classList.contains('intro') || route || busy || peeking) return; setOn(G,true); menuHL(G.route,true); });
+  h.addEventListener('pointerleave',()=>{ setOn(G,false); menuHL(G.route,false); });
   h.addEventListener('focus',()=>{ if (h.matches(':focus-visible')) setOn(G,true); });
   h.addEventListener('blur',()=>setOn(G,false));
   const act = (e)=>{ setOn(G,false); activate(G, e && e.target && e.target.dataset ? e.target.dataset.k : null); };
   h.addEventListener('click',act); h.addEventListener('keydown',e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); act(); } });
 });
-/* Rê vào một mục menu thì SÁNG CẢ NHÓM ĐỒ VẬT nhưng chỉ hiện MỘT nhãn.
-   Người thử `will` báo 07/11 kèm ảnh các nhãn đè lên nhau. Đo trên production:
-   rê vào "Khoá học" ⇒ **28 nhãn** cùng hiện, **116 cặp chồng nhau** — 28 cuốn
-   sách trên kệ đều mang `route:'book'` nên `setOn` bật nhãn cho tất cả, và
-   chúng đứng sát nhau nên nhãn chất thành một đống không đọc được.
-   Dòng `main` dưới đây ĐÃ nói ra ý định "một nhãn thôi" từ đầu, nhưng `setOn` ở
-   trên bật nhãn cho MỌI nhóm nên nó bị vô hiệu — nay `setOn(..., false)` để nó
-   có hiệu lực thật. Sáng cả nhóm đồ vật thì GIỮ: đó mới là thứ nói cho người
-   dùng biết mục menu này trỏ vào đâu trong cảnh. */
+/* Mỗi mục bên phải trỏ vào đúng một đồ vật trong phòng. "Học tiếp" trỏ vào tủ
+   sách: bài đang học nằm trong cuốn của khoá ấy. */
 function lightRoute(r, on){
-  GROUPS.forEach(G=>{ if (G.route===r || (r==='learn' && KEY_CUR && G.g===KEY_CUR) || (r==='courses' && G.route==='book')) setOn(G,on,false); });
-  /* `courses` KHÔNG có nhóm nào mang route ấy — sách mang `route:'book'` — nên
-     `find` trả undefined và mục "Khoá học" trước nay KHÔNG có nhãn chính nào.
-     Lấy cuốn của bài ĐANG HỌC, không có thì cuốn đầu kệ. */
-  const main = GROUPS.find(G=>G.route===r)
-    || (r==='courses'
-      ? (KEY_CUR && GROUPS.find(G=>G.g===KEY_CUR)) || GROUPS.find(G=>G.route==='book')
-      : null);
-  if (main) main.tag.classList.toggle('on', on && !route && !busy);
+  const G = GROUPS.find(G=>G.route===(r==='learn'?'courses':r));
+  if (G) setOn(G,on);
 }
 host.querySelectorAll('[data-go]').forEach(b=>{ const r=b.dataset.go;
   b.addEventListener('pointerenter',()=>lightRoute(r,true)); b.addEventListener('pointerleave',()=>lightRoute(r,false));
-  b.addEventListener('click',()=>{ lightRoute(r,false); go(r, r==='phone'?{tab:b.dataset.tab||'rank', pick:'phone'} : r==='practice'?{pick:'notebook'}:{}); }); });
+  /* Mục là liên kết thật (Máy tính, Quán Mây) để trình duyệt tự đi, giữ được mở tab mới. */
+  if (b.tagName!=='A') b.addEventListener('click',()=>{ lightRoute(r,false); go(r, r==='phone'?{tab:b.dataset.tab||'rank', pick:'phone'} : r==='practice'?{pick:'notebook'}:{}); }); });
 $('#profile').addEventListener('click',()=>go('phone',{tab:'me', pick:'phone'}));
 function activate(G, key){
   if (app.classList.contains('intro')) return;
   if (G.route==='window') return toggleWindow();
   if (G.route==='calendar') return peekCal();
   if (G.route==='mug') return sipMug();
-  /* Không còn nhánh "bài bị khoá": khoá này không khoá bài nào, mọi bài đều mở
-     được từ trang khoá học. G.s là chỉ số HỌC PHẦN (S.mi), không phải chỉ số kệ. */
-  if (G.route==='book') return go('learn',{shelf:G.s, lesson:G.i, from:'book', pick:G.keys[0]});
+  if (G.route==='speaker') return batNhac(!lofi.playing);
   const pk = {phone:'phone', practice:'notebook', achievements: key || G.keys[0]}[G.route];
   go(G.route, Object.assign(G.route==='phone'?{tab:'me'}:{}, pk?{pick:pk}:{}));
 }
-function hideBook(i, hide){
-  if (hide){ const el=EL[i], g=GEL[i]; el.style.transition='transform .5s cubic-bezier(.5,0,.75,0),opacity .3s .4s'; el.style.transform='translateY(-120px)'; el.style.opacity=0; g.style.opacity=0; el.dataset.out='1'; return; }
-  Object.values(EL).forEach(el=>{ if (el.dataset.out){ delete el.dataset.out; const k=el.dataset.k;
-    el.style.transition='none'; el.style.transform='translateY(-60px)'; el.style.opacity=0; el.offsetWidth;
-    el.style.transition='transform .7s var(--ease),opacity .3s'; el.style.transform=''; el.style.opacity=''; GEL[k].style.opacity='';
-    setTimeout(()=>{ el.style.transition=''; }, 800); } });
-}
-
 /* ---------- toast & calendar ---------- */
 let toastT;
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2600); }
@@ -634,18 +602,6 @@ on(window,'keydown',onEscape);
  * dùng nhập được, không phải chữ của mình. */
 const page = $('#page');
 
-/** Cuốn sách trên kệ ứng với (học phần, bài) — null nếu bài đó không có chỗ. */
-const bookKeyOf = (mi, li) => { const m = MODULES[mi];
-  const k = m && m.shelfKey ? m.shelfKey + li : null; return k && DATA.hits[k] ? k : null; };
-const lessonAt = (mi, li) => (MODULES[mi] ? MODULES[mi].lessons[li] : null);
-/** Bài mở ra khi bấm "Học tiếp" / tab "Bài học": bài được gợi ý. */
-const CUR_OPTS = (() => {
-  if (!CUR) return { shelf: 0, lesson: 0 };
-  const mi = MODULES.indexOf(CUR.m);
-  return { shelf: Math.max(0, mi), lesson: Math.max(0, CUR.m.lessons.indexOf(CUR.l)) };
-})();
-/** Màu gáy cho sách KHÔNG có cuốn tương ứng trong phòng (năm học phần cuối). */
-const COL_PHU = ['#4f56a3','#5f66b3','#3f4693','#6c2d3b','#51392e','#292349','#572447','#232d42'];
 const modStats = (m) => { const d = m.lessons.filter((l) => l.state === 'done').length, n = m.lessons.length;
   return { d, n, pct: n ? Math.round((d / n) * 100) : 0,
     sub: USER.lessonsDone == null ? `${n} bài` : `${d}/${n} bài đã xong` }; };
@@ -662,12 +618,6 @@ function trong(tieu, cau){
 }
 
 function body(r){
-  if (r==='courses') return `<div class="pg"><div class="pghead"><div><h1>Khoá học</h1><p>${esc(CONTENT.course.name)} · ${MODULES.length} học phần · ${TOTAL} bài. Ba học phần đầu là ba kệ sách trong phòng; mỗi cuốn sách là một bài.</p></div></div>
-    <div class="lib">${MODULES.map((m,mi)=>{ const st=modStats(m);
-      const books = m.lessons.map((l,i)=>{ const k=bookKeyOf(mi,i); const col = k ? COVER(k) : COL_PHU[(mi+i)%COL_PHU.length];
-        return `<button class="bk ${l.state==='cur'?'cur':''}" data-mi="${mi}" data-li="${i}" ${k?`data-k="${k}"`:''} style="--w:${[44,48,42,46,48,44,52,44,48,42,46][i%11]}px;--h:${[176,162,154,170,160,166,180,158,172,164,168][i%11]}px;background:${col}" aria-label="Bài ${l.no}: ${esc(l.title)}${l.state==='done'?' · đã học':''}"><span class="no">${l.no}</span><span class="tt">${esc(l.title)}</span></button>`; }).join('');
-      return `<section class="course${m.shelfKey?' room-course':''}"><div class="meta"><h3>${esc(m.name)}</h3><p>${st.sub}${m.shelfKey?'':' · chưa có kệ trong phòng'}</p><div class="bar"><i style="width:${st.pct}%"></i></div></div><div class="shelfrow">${books}</div></section>`; }).join('')}</div></div>`;
-
   if (r==='roadmap'){
     /* Điện thoại (L.mobile — cùng ngưỡng 820px với khối @media của scene.css)
        dùng BẢNG DỌC 600×1000 (ROAD_DOC): khung ngang nhét vào màn dọc co còn
@@ -707,28 +657,6 @@ function body(r){
           <circle cx="${cx}" cy="${p.at[1]}" r="${ban}" fill="${fill}"/><text class="num" x="${cx}" y="${p.at[1]+soY}" text-anchor="middle">${i+1}</text>
           <text class="lbl" x="${x}" y="${y0}" text-anchor="${neo}">${dong.map((d,k)=>`<tspan x="${x}"${k?` dy="${cao}"`:''}>${esc(d)}</tspan>`).join('')}</text></g>`; }).join('')}
     </svg><div class="note" id="note">${CUR?`<b>${esc(CUR.m.short)}</b>${esc(CUR.l.title)}<br>${modStats(CUR.m).sub}<br><button class="btn" data-tab="learn">Xem bài</button>`:'Giáo trình chưa có học phần nào'}</div></div></div></div></div>`;
-  }
-
-  if (r==='learn'){
-    const mi = opts.shelf ?? CUR_OPTS.shelf, li = opts.lesson ?? CUR_OPTS.lesson;
-    const m = MODULES[mi], l = lessonAt(mi, li);
-    if (!m || !l) return `<div class="pg">${trong('Không tìm thấy bài', 'Giáo trình không có bài ở vị trí này.')}</div>`;
-    /* Khung bên phải KHÔNG dựng lại nội dung bài: nội dung thật (lý thuyết, mã
-       chạy được, các màn luyện) nằm ở /lesson/python_advanced và chỉ có ở đó.
-       Bản gốc gõ sẵn một đoạn C++ cho mỗi "bài" — tức một bài học bịa nằm ngay
-       trong trang chủ. Thay bằng MỤC LỤC thật của học phần, và một nút mở bài
-       thật. */
-    const muc = m.lessons.map((x)=>`${String(x.no).padStart(2,' ')}  ${x.state==='done'?'✓':x.state==='cur'?'→':'·'} ${x.title}`).join('\n');
-    return `<div class="pg"><div class="lesson" id="lesson">
-    <div class="lx"><div class="eyebrow">${esc(m.name)} · Bài ${l.no}/${TOTAL}</div><h2>${esc(l.title)}</h2>
-      ${l.state==='done'?'<p><span class="done-chip"><svg class="i"><use href="#i-check"/></svg>Đã học</span></p>':''}
-      <p class="facts">${l.minutes?`${l.minutes} phút`:''}${l.minutes&&l.xp?' · ':''}${l.xp?`+${l.xp} XP`:''}${l.code?` · mã bài ${esc(l.code)}`:''}</p>
-      <p>Bài học thật mở ở màn học: lý thuyết ngắn, ví dụ chạy được trong trình duyệt, rồi các màn luyện. Căn phòng này là lối vào, không phải nơi chứa bài.</p>
-      <p><a class="btn" href="${lessonHref(l.no)}">Mở bài ${l.no}</a></p>
-      <div class="dots">${m.lessons.map(x=>`<i class="${x.state==='done'?'d':x.state==='cur'?'c':''}"></i>`).join('')}<span>${esc(m.short)} · ${m.lessons.length} bài</span></div></div>
-    <div class="edx"><div class="bar"><b>${esc(m.short)}</b><span>mục lục học phần</span></div>
-      <div class="code"><div class="gut">${m.lessons.map((_,i)=>i+1).join('\n')}</div><pre>${esc(muc)}</pre></div>
-      <div class="out"><small>Dấu</small><pre>✓ đã xong   → đang gợi ý học   · chưa học</pre></div></div></div></div>`;
   }
 
   if (r==='practice'){
@@ -803,12 +731,8 @@ function body(r){
 
 function wirePage(r, fresh){
   if (fresh) $('#backBtn').addEventListener('click', back);
-  (fresh ? page : page.querySelector('.stagearea')).querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>{ const n=t.dataset.tab; if (n!==route || n==='learn') sibling(n, n==='learn'?{...CUR_OPTS}:{}); }));
+  (fresh ? page : page.querySelector('.stagearea')).querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>{ const n=t.dataset.tab; if (n!==route) sibling(n); }));
   const sa = page.querySelector('.stagearea');
-  if (r==='courses'){
-    sa.querySelectorAll('.bk[data-mi]').forEach(b=>b.addEventListener('click',()=>
-      sibling('learn',{shelf:+b.dataset.mi, lesson:+b.dataset.li})));
-  }
   if (r==='phone'){
     sa.querySelectorAll('[data-pt]').forEach(b=>b.addEventListener('click',()=>{ const t=b.dataset.pt;
       sa.querySelectorAll('[data-pt]').forEach(x=>x.setAttribute('aria-selected', String(x===b)));
@@ -842,9 +766,6 @@ function uiOut(){ const d = RM?1:380;
     anim(tagsEl,[{opacity:1},{opacity:0}],{duration:d*0.6})]); }
 function uiIn(){ const d = RM?1:700; [$('#side'),$('#profile'),$('#hint')].forEach((el,i)=>anim(el,[{opacity:0,transform:i===0?'translateX(30px)':i===1?'translateY(-12px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:d,delay:RM?0:i*90}));
   anim(tagsEl,[{opacity:0},{opacity:1}],{duration:d,delay:RM?0:300}); }
-const focusKey = (r,o) => (r==='learn' && o.from==='book' && MODULES[o.shelf||0] && MODULES[o.shelf||0].focus)
-  ? MODULES[o.shelf||0].focus : r;
-
 /* "Khoá học" là Tủ sách (/bookshelf), không còn màn kệ riêng trong phòng. Cả hai
    đường mở màn (`go` từ phòng, `sibling` từ tab bên trong một màn) đi qua đây.
    Mở bằng `#courses` thì THAY mục history, nếu không nút Back quay lại đúng chỗ
@@ -852,20 +773,38 @@ const focusKey = (r,o) => (r==='learn' && o.from==='book' && MODULES[o.shelf||0]
 function veTuSach(){
   if (location.hash === '#courses') location.replace('/bookshelf'); else location.assign('/bookshelf');
 }
+/* "Học tiếp" mở thẳng bài đang gợi ý ở trang bài học. */
+function vaoBai(){
+  const url = CUR ? lessonHref(CUR.l.no) : CONTENT.course.lessonUrl;
+  if (location.hash === '#learn') location.replace(url); else location.assign(url);
+}
+/* Máy tính và Quán Mây là trang riêng: lia máy quay tới đồ vật rồi mới chuyển trang. */
+const TRANG = { computer: '/may-tinh', quanmay: '/quan-may?ds=1' };
+async function sangTrang(r){
+  if (busy || route || peeking || app.classList.contains('intro')) return; busy = true;
+  closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); room.style.translate='0px 0px';
+  uiOut(); await tweenCam(focusCam(r), RM?0:700);
+  if (!dead) location.assign(TRANG[r]);
+}
+/* Bấm Back từ trang vừa mở, trình duyệt có thể trả lại đúng cảnh đang phóng to: đưa phòng về như cũ. */
+on(window,'pageshow',e=>{ if (!e.persisted || !busy || route) return;
+  setCam({tx:0,ty:0,k:1}); uiIn(); app.classList.remove('away'); busy = false; });
 async function go(r, o={}){
   if (r==='courses') return veTuSach();
+  if (r==='learn') return vaoBai();
+  if (TRANG[r]) return sangTrang(r);
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; route = r; opts = o; ghiHash(r);
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); HITEL.forEach(h=>h.setAttribute('tabindex','-1')); notesEl.style.pointerEvents='none';
   host.querySelectorAll('.hl').forEach(m=>m.classList.remove('hl')); room.style.translate='0px 0px';
   if (o.pick){
-    const lift = pickStart(o.pick); uiOut(); FOCUS._cur = focusKey(r,o);
+    const lift = pickStart(o.pick); uiOut(); FOCUS._cur = r;
     const p = itemRect(o.pick); const kk = 1.06;
     tweenCam({k:kk, tx:(p.cx)*(1-kk), ty:(p.cy)*(1-kk)}, RM?0:1100);
     anim(blurFull,[{opacity:0},{opacity:1}],{duration:RM?1:700}); anim(scrim,[{opacity:0},{opacity:1}],{duration:RM?1:700});
     await lift; await reveal(r, true); busy = false; return;
   }
-  const fk = focusKey(r,o); setHole(fk); await uiOut();
-  const target = focusCam(fk); FOCUS._cur = fk;
+  setHole(r); await uiOut();
+  const target = focusCam(r); FOCUS._cur = r;
   const p1 = tweenCam(target, RM?0:1000);
   anim(blurHole,[{opacity:0},{opacity:1}],{duration:RM?1:900});
   await p1;
@@ -877,7 +816,7 @@ async function back(){
   if (busy || !route) return; busy = true; const r = route; ghiHash(null);
   if (opts.pick && PK.k){
     const camBack = tweenCam({tx:0,ty:0,k:1}, RM?0:900);
-    const bd = RM?0:(r==='learn'?950:r==='achievements'?500:250);
+    const bd = RM?0:(r==='achievements'?500:250);
     anim(blurFull,[{opacity:1},{opacity:0}],{duration:RM?1:700, delay:bd}); anim(scrim,[{opacity:1},{opacity:0}],{duration:RM?1:700, delay:bd});
     if (RM){ page.innerHTML=''; } else { await pickConceal(r); }
     page.innerHTML=''; page.classList.remove('live'); await camBack; pickEnd();
@@ -888,25 +827,25 @@ async function back(){
   page.innerHTML=''; page.classList.remove('live');
   anim(blurFull,[{opacity:1},{opacity:0}],{duration:RM?1:500}); anim(scrim,[{opacity:1},{opacity:0}],{duration:RM?1:600});
   const p = tweenCam({tx:0,ty:0,k:1}, RM?0:950); anim(blurHole,[{opacity:1},{opacity:0}],{duration:RM?1:900,delay:RM?0:150});
-  await p; route = null; placeUI(); uiIn(); app.classList.remove('away'); HITEL.forEach(h=>h.setAttribute('tabindex','0')); notesEl.style.pointerEvents=''; hideBook(null,false);
+  await p; route = null; placeUI(); uiIn(); app.classList.remove('away'); HITEL.forEach(h=>h.setAttribute('tabindex','0')); notesEl.style.pointerEvents='';
   busy = false;
 }
 async function sibling(r, o={}){
   if (r==='courses') return veTuSach();
+  if (r==='learn') return vaoBai();
   if (busy) return; busy = true;
   const dir = ROUTES.indexOf(r) >= ROUTES.indexOf(route) ? -1 : 1;
   const content = page.querySelector('.stagearea');
   await anim(content,[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${dir*60}px)`}],{duration:RM?1:320});
   if (opts.pick) pickEnd();
-  route = r; opts = o; ghiHash(r); const fk = focusKey(r,o); setHole(fk); FOCUS._cur = fk;
+  route = r; opts = o; ghiHash(r); setHole(r); FOCUS._cur = r;
   content.remove();
   page.querySelectorAll('.tab').forEach(t=>{ if (t.dataset.tab===r) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
-  await tweenCam(focusCam(fk), RM?0:850);
+  await tweenCam(focusCam(r), RM?0:850);
   await reveal(r, false);
   busy = false;
 }
 
-function bookRect(k){ const ps=DATA.hits[k].flat(); const xs=ps.map(p=>p[0]), ys=ps.map(p=>p[1]); return rectS([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]); }
 async function reveal(r, fresh){
   if (fresh){ page.innerHTML = topBar(r) + `<div class="stagearea">${body(r)}</div>`; }
   else { const sa = document.createElement('div'); sa.className='stagearea'; sa.innerHTML = body(r); page.appendChild(sa); }
@@ -926,34 +865,7 @@ async function reveal(r, fresh){
         m.animate([{filter:'brightness(.32) saturate(.3)'},{filter:'brightness(1.5) saturate(1.1)',offset:.4},{filter:'brightness(1) saturate(1)'}],{duration:700,delay:1300*(0.12+x*0.78),fill:'forwards',easing:'ease-out'}); }); }
     return;
   }
-  if (r==='courses'){
-    const books = [...sa.querySelectorAll('.bk[data-k]')];
-    sa.querySelectorAll('.course:not(.room-course)').forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:700,delay:1100+i*120,easing:EASE,fill:'backwards'}));
-    sa.querySelectorAll('.room-course .meta').forEach((m,i)=>m.animate([{opacity:0},{opacity:1}],{duration:500,delay:500+i*200,fill:'backwards'}));
-    await Promise.all(books.map((b,j)=>{ const k=b.dataset.k, i=j*0.55; const s=bookRect(k); const br=b.getBoundingClientRect();
-      const kx=s.w/br.width, ky=s.h/br.height, dx=s.x-br.left, dy=s.y-br.top;
-      [...b.children].forEach(ch=>ch.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:1100,delay:i*70,fill:'backwards'}));
-      return b.animate([
-        {transform:`translate(${dx}px,${dy}px) scale(${kx},${ky})`, backgroundColor:BOOKCOL(k), offset:0},
-        {transform:`translate(${dx}px,${dy-28}px) scale(${kx},${ky})`, backgroundColor:BOOKCOL(k), offset:.24},
-        {transform:'none', backgroundColor:COVER(k), offset:1}],{duration:1100,delay:i*70,easing:EASE,fill:'backwards'}).finished; }));
-  } else if (r==='learn'){
-    const les = $('#lesson'); const lr = les.getBoundingClientRect();
-    if (opts.from==='book' && bookKeyOf(opts.shelf||0, opts.lesson)){
-      const k = bookKeyOf(opts.shelf||0, opts.lesson); const s = bookRect(k);
-      const sp = document.createElement('div'); sp.className='spine'; Object.assign(sp.style,{width:lr.width+'px',height:lr.height+'px',background:COVER(k)}); document.body.appendChild(sp); spines.add(sp);
-      les.style.opacity = 0;
-      await sp.animate([{transform:`translate(${s.x}px,${s.y}px) scale(${s.w/lr.width},${s.h/lr.height})`,backgroundColor:BOOKCOL(k)},
-        {transform:`translate(${s.x}px,${s.y-40}px) scale(${s.w/lr.width*1.1},${s.h/lr.height})`,backgroundColor:BOOKCOL(k),offset:.3},
-        {transform:`translate(${lr.left}px,${lr.top}px) scale(1,1)`,backgroundColor:'#121725',borderRadius:'18px'}],{duration:1050,easing:EASE,fill:'forwards'}).finished;
-      les.style.opacity = ''; les.animate([{opacity:0},{opacity:1}],{duration:300}); sp.animate([{opacity:1},{opacity:0}],{duration:300}).finished.then(()=>{ sp.remove(); spines.delete(sp); });
-    } else {
-      const s = rectS([806,1066,1110,1262]);
-      $('#flash').animate([{opacity:0},{opacity:.85,offset:.35},{opacity:0}],{duration:800,easing:'ease-out'});
-      await les.animate([{transform:`translate(${s.x-lr.left}px,${s.y-lr.top}px) scale(${s.w/lr.width},${s.h/lr.height})`,opacity:.3,filter:'brightness(2)'},
-        {transform:'none',opacity:1,filter:'brightness(1)'}],{duration:900,easing:EASE,fill:'backwards'}).finished;
-    }
-  } else if (r==='roadmap'){
+  if (r==='roadmap'){
     const board = $('#board'), paper = $('#paper'); const s = rectS([456,354,721,1057]); const br = board.getBoundingClientRect();
     paper.style.opacity = 0;
     await board.animate([{transform:`translate(${s.x-br.left}px,${s.y-br.top}px) scale(${s.w/br.width},${s.h/br.height}) perspective(900px) rotateY(-24deg)`,transformOrigin:'0 0',opacity:.7},
@@ -997,17 +909,8 @@ async function conceal(r){
   const sa = page.querySelector('.stagearea'); const top = $('#topbar');
   if (RM){ page.style.opacity=0; await new Promise(res=>setTimeout(res,120)); page.style.opacity=''; return; }
   anim(top,[{opacity:1},{opacity:0}],{duration:300});
-  if (r==='courses'){
-    const books=[...sa.querySelectorAll('.bk[data-k]')];
-    sa.querySelectorAll('.pghead,.course:not(.room-course),.room-course .meta').forEach(h=>anim(h,[{opacity:1},{opacity:0}],{duration:250}));
-    await Promise.all(books.map((b,i)=>{ const k=b.dataset.k; const s=bookRect(k); const br=b.getBoundingClientRect(); [...b.children].forEach(c=>c.style.opacity=0);
-      return b.animate([{transform:'none',backgroundColor:COVER(k)},{transform:`translate(${s.x-br.left}px,${s.y-br.top}px) scale(${s.w/br.width},${s.h/br.height})`,backgroundColor:BOOKCOL(k),opacity:.9}],
-        {duration:750,delay:(books.length-1-i)*22,easing:'cubic-bezier(.6,0,.3,1)',fill:'forwards'}).finished; }));
-    await anim(sa,[{opacity:1},{opacity:0}],{duration:200});
-  } else {
-    const f = rectS(FOCUS[FOCUS._cur || r]); const box = sa.getBoundingClientRect();
-    await anim(sa,[{opacity:1,transform:'none'},{opacity:0,transform:`translate(${f.cx-box.left-box.width/2}px,${f.cy-box.top-box.height/2}px) scale(.25)`}],{duration:520,easing:'cubic-bezier(.6,0,.4,1)'});
-  }
+  const f = rectS(FOCUS[FOCUS._cur || r]); const box = sa.getBoundingClientRect();
+  await anim(sa,[{opacity:1,transform:'none'},{opacity:0,transform:`translate(${f.cx-box.left-box.width/2}px,${f.cy-box.top-box.height/2}px) scale(.25)`}],{duration:520,easing:'cubic-bezier(.6,0,.4,1)'});
 }
 
 /* ---------- hint ---------- */
@@ -1021,7 +924,7 @@ $('#hintForm').addEventListener('submit',e=>{ e.preventDefault(); const r=$('#re
 const heldEl = $('#held');
 const HELD_IMG = {mug:'mug', cupTop:'cupTop', cupLow:'cupLow', medalTop:'medalTop', medalLow:'medalTop', medalHang:'medalHang'};
 const PK = {clone:null, k:null, extra:[]};
-const LIFT = k => /^(book|pb|tb)\d+$/.test(k) ? `translateY(${-Math.round(itemRect(k).h*0.42)}px) rotate(-3deg)` : 'translateY(-14px) scale(1.05)';
+const LIFT = 'translateY(-14px) scale(1.05)';
 function itemRect(k, c=C){ const [x,y,w,h] = DATA.meta[k]; return rectS([x,y,x+w,y+h], c); }
 function makeClone(k, c=C){
   const r = itemRect(k, c); const d = document.createElement('div'); d.className = 'pclone';
@@ -1032,8 +935,8 @@ function hideItem(k, on){ [EL[k],GEL[k]].forEach(e=>{ if (e) e.style.visibility 
 function pickStart(k){
   PK.k = k; PK.clone = makeClone(k); hideItem(k, true);
   if (RM) return Promise.resolve();
-  return PK.clone.animate([{transform:'none', filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'},{transform:LIFT(k), filter:'drop-shadow(0 18px 14px rgba(10,5,20,.45))'}],
-    {duration:/^(book|pb|tb)/.test(k)?520:320, easing:EASE, fill:'forwards'}).finished;
+  return PK.clone.animate([{transform:'none', filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'},{transform:LIFT, filter:'drop-shadow(0 18px 14px rgba(10,5,20,.45))'}],
+    {duration:320, easing:EASE, fill:'forwards'}).finished;
 }
 /* clone flies into a page element; the element grows out of it */
 async function flyInto(target, rot, dur=950){
@@ -1041,7 +944,7 @@ async function flyInto(target, rot, dur=950){
   const s = cl.getBoundingClientRect(), t = target.getBoundingClientRect();
   const dx = t.left+t.width/2-(s.left+s.width/2), dy = t.top+t.height/2-(s.top+s.height/2);
   const sc = Math.min(t.width/s.width, t.height/s.height);
-  const lift = LIFT(PK.k);
+  const lift = LIFT;
   const prevO = target.style.transformOrigin; target.style.transformOrigin = '50% 50%';
   const a1 = cl.animate([{transform:lift, opacity:1},{opacity:1, offset:.28},{transform:`translate(${dx}px,${dy}px) ${lift} scale(${sc*.85})`, opacity:0, offset:.6},{transform:`translate(${dx}px,${dy}px) ${lift} scale(${sc})`, opacity:0}],
     {duration:dur, easing:EASE, fill:'forwards'});
@@ -1055,7 +958,7 @@ async function flyBack(target, rot, dur=800){
   const cl = makeClone(k, {tx:0,ty:0,k:1}); PK.clone?.remove(); PK.clone = cl;
   const t = target ? target.getBoundingClientRect() : {left:L.W/2-home.w,top:L.H/2-home.h,width:home.w*2,height:home.h*2};
   const dx = t.left+t.width/2-(home.x+home.w/2), dy = t.top+t.height/2-(home.y+home.h/2);
-  const sc = Math.min(t.width/home.w, t.height/home.h); const lift = LIFT(k);
+  const sc = Math.min(t.width/home.w, t.height/home.h); const lift = LIFT;
   if (target){ target.style.transformOrigin = '50% 50%';
     target.animate([{transform:'none', opacity:1},{opacity:1, offset:.35},{transform:`translate(${-dx}px,${-dy}px) scale(${1/sc}) ${rot}`, opacity:0}],{duration:dur, easing:'cubic-bezier(.55,0,.25,1)', fill:'forwards'}); }
   await cl.animate([{transform:`translate(${dx}px,${dy}px) ${lift} scale(${sc})`, opacity:0},{opacity:0, offset:.35},{opacity:1, offset:.6},{transform:lift, opacity:1, offset:.82},{transform:'none', opacity:1}],
@@ -1068,38 +971,10 @@ function heldImg(k, h){
   const w = h*nw/nh; Object.assign(im.style,{left:(L.W/2-w/2)+'px',top:(L.H*0.47-h/2)+'px',width:w+'px',height:h+'px'});
   heldEl.appendChild(im); PK.extra.push(im); return im;
 }
-/* pull a book out, turn its cover to the viewer, open it into the lesson */
-function coverEl(k, title, num){
-  const h = Math.min(L.H*0.58, 460), w = h*651/900; const d = document.createElement('div'); d.className='pcover';
-  Object.assign(d.style,{left:(L.W/2-w*0.15)+'px',top:(L.H*0.48-h/2)+'px',width:w+'px',height:h+'px'}); d.style.setProperty('--c', COVER(k));
-  d.innerHTML = `<img src="/goc-hoc/items/page/book-cover.webp" alt=""><i class="tint"></i><i class="tint m"></i><div class="txt"><span class="n">Bài ${num}</span><b>${title}</b><span class="s">${(MODULES[opts.shelf||0]||{}).name||''}</span></div>`;
-  heldEl.appendChild(d); PK.extra.push(d); return d;
-}
-function openBookEl(cv){
-  const c = cv.getBoundingClientRect(); const h = c.height*1.02, w = h*1300/940; const d = document.createElement('img'); d.className='pheld popen';
-  d.src = '/goc-hoc/items/page/book-open.webp'; d.alt = '';
-  Object.assign(d.style,{left:(c.left - w*0.5)+'px', top:(c.top + c.height/2 - h/2)+'px', width:w+'px', height:h+'px'});
-  heldEl.insertBefore(d, cv); PK.extra.push(d); return d;
-}
 async function pickHandoff(r, sa){
   const k = PK.k;
   if (r==='phone'){ await flyInto($('#phone'), 'rotateX(55deg) rotateZ(-28deg)'); PK.clone.remove(); PK.clone=null; return; }
   if (r==='practice'){ await flyInto($('#spread'), 'rotateX(60deg) rotateZ(-3deg)'); PK.clone.remove(); PK.clone=null; return; }
-  if (r==='learn'){
-    const l = lessonAt(opts.shelf||0, opts.lesson); const cv = coverEl(k, l ? l.title : '', l ? l.no : 0);
-    $('#lesson').style.opacity = 0;
-    await flyInto(cv, 'rotateY(80deg)', 900); PK.clone.remove(); PK.clone=null;
-    await new Promise(res=>setTimeout(res,260));
-    const les = $('#lesson'); const c = cv.getBoundingClientRect(), t = les.getBoundingClientRect();
-    const ob = openBookEl(cv); ob.animate([{opacity:0},{opacity:1}],{duration:260, fill:'both'});
-    cv.style.transformOrigin = '0 50%';
-    await cv.animate([{transform:'perspective(1600px) rotateY(0)'},{transform:'perspective(1600px) rotateY(-150deg)', opacity:1, offset:.8},{transform:'perspective(1600px) rotateY(-178deg)', opacity:0}],{duration:900, easing:'cubic-bezier(.45,0,.2,1)', fill:'forwards'}).finished;
-    cv.remove(); await new Promise(res=>setTimeout(res,180));
-    const o = ob.getBoundingClientRect();
-    les.style.opacity = '';
-    les.animate([{transform:`translate(${o.left-t.left}px,${o.top-t.top}px) scale(${o.width/t.width},${o.height/t.height})`, opacity:0, transformOrigin:'0 0'},{opacity:1, offset:.5},{transform:'none', opacity:1, transformOrigin:'0 0'}],{duration:780, easing:EASE, fill:'backwards'});
-    await ob.animate([{opacity:1, transform:'none'},{opacity:0, transform:'scale(1.15)'}],{duration:620, easing:EASE, fill:'forwards'}).finished; return;
-  }
   if (r==='achievements'){
     const h = Math.min(L.H*0.5, 400); const im = heldImg(k, h);
     sa.querySelectorAll('.pghead,#trophy').forEach(e=>e.style.opacity=0);
@@ -1115,17 +990,6 @@ async function pickConceal(r){
   const sa = page.querySelector('.stagearea'); const top = $('#topbar'); anim(top,[{opacity:1},{opacity:0}],{duration:300});
   if (r==='phone'){ sa.querySelectorAll('.pghead').forEach(h=>h.style.opacity=0); await flyBack($('#phone'), 'rotateX(55deg) rotateZ(-28deg)'); return; }
   if (r==='practice'){ sa.querySelectorAll('.pghead').forEach(h=>anim(h,[{opacity:1},{opacity:0}],{duration:250})); await flyBack($('#spread'), 'rotateX(60deg) rotateZ(-3deg)'); return; }
-  if (r==='learn'){
-    const l = lessonAt(opts.shelf||0, opts.lesson); const cv = coverEl(PK.k, l ? l.title : '', l ? l.no : 0);
-    const les = $('#lesson'); const t = les.getBoundingClientRect(); cv.style.opacity = 0;
-    const ob = openBookEl(cv); const o = ob.getBoundingClientRect();
-    ob.animate([{opacity:0, transform:'scale(1.15)'},{opacity:1, transform:'none'}],{duration:560, easing:EASE, fill:'both'});
-    await les.animate([{transform:'none', opacity:1, transformOrigin:'0 0'},{transform:`translate(${o.left-t.left}px,${o.top-t.top}px) scale(${o.width/t.width},${o.height/t.height})`, opacity:0, transformOrigin:'0 0'}],{duration:560, easing:EASE, fill:'forwards'}).finished;
-    cv.style.opacity = ''; cv.style.transformOrigin = '0 50%';
-    ob.animate([{opacity:1},{opacity:1, offset:.6},{opacity:0}],{duration:700, fill:'forwards'});
-    await cv.animate([{transform:'perspective(1600px) rotateY(-170deg)', opacity:0},{transform:'perspective(1600px) rotateY(-150deg)', opacity:1, offset:.25},{transform:'perspective(1600px) rotateY(0)', opacity:1}],{duration:700, easing:'cubic-bezier(.45,0,.2,1)', fill:'forwards'}).finished;
-    cv.style.transformOrigin = '50% 50%'; await flyBack(cv, 'rotateY(80deg)'); return;
-  }
   if (r==='achievements'){
     anim(sa,[{opacity:1},{opacity:0}],{duration:300});
     const h = Math.min(L.H*0.5, 400); const im = heldImg(PK.k, h);
@@ -1133,9 +997,13 @@ async function pickConceal(r){
     await flyBack(im, ''); return;
   }
 }
-/* the mug is picked up for a sip, then put back */
+/* the mug is picked up for a sip, then put back. The break comes with the lofi music
+   and a reminder after the five minutes its label promises. */
+let henNghi;
 async function sipMug(){
   if (busy || route || app.classList.contains('intro')) return; busy = true;
+  batNhac(true); /* phải gọi ngay trong cú bấm, trước mọi `await` */
+  clearTimeout(henNghi); henNghi = setTimeout(()=>toast('Hết 5 phút nghỉ. Học tiếp nhé!'), 5*60*1000);
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo();
   await pickStart('mug');
   anim(blurFull,[{opacity:0},{opacity:.85}],{duration:RM?1:600}); anim(scrim,[{opacity:0},{opacity:.55}],{duration:RM?1:600});
@@ -1147,7 +1015,7 @@ async function sipMug(){
     im.style.transformOrigin = '30% 80%';
     await im.animate([{transform:'none'},{transform:'translate(-10px,-34px) rotate(-17deg)', offset:.35},{transform:'translate(-10px,-34px) rotate(-19deg)', offset:.6},{transform:'none'}],{duration:1500, easing:'ease-in-out'}).finished;
   }
-  toast('Đã nghỉ một ngụm cà phê. Học tiếp nhé!');
+  toast(lofi.playing ? 'Nghỉ 5 phút nhé. Nhạc lofi đang phát.' : 'Nghỉ 5 phút nhé.');
   anim(blurFull,[{opacity:.85},{opacity:0}],{duration:RM?1:700, delay:RM?0:200}); anim(scrim,[{opacity:.55},{opacity:0}],{duration:RM?1:700, delay:RM?0:200});
   if (RM){ pickEnd(); } else { await flyBack(im, 'rotateX(25deg)', 700); pickEnd(); }
   app.classList.remove('away'); busy = false;
@@ -1209,9 +1077,25 @@ const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>
 // học đọc nó khi mở. Nguồn sự thật là `lib/giao-dien.ts` — cùng nơi script trước-paint đọc.
 const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>{ datGiaoDien(v?'thien-van':'lofi'); if(v) location.assign('/'); });
 $('#tIntro').addEventListener('click',()=>{ closeDemo(); runIntro(); });
-let playing=false; $('#musicBtn').addEventListener('click',()=>{ playing=!playing; $('#music').classList.toggle('playing',playing);
-  $('#musicBtn').innerHTML = `<svg class="i"><use href="#i-${playing?'pause':'play'}"/></svg>`; $('#musicBtn').setAttribute('aria-label', playing?'Tắt nhạc lofi':'Phát nhạc lofi');
-  $('#musicTxt').textContent = playing ? 'Nhạc lofi · bản mẫu, chưa có âm thanh' : 'Nhạc lofi · đang tắt'; });
+/* ---------- nhạc lofi: loa trên bệ cửa và nút ở cột phải cùng điều khiển một bản ---------- */
+const LOA = GROUPS.find(G=>G.g==='speaker');
+function veNhac(){
+  const dang = lofi.playing;
+  $('#music').classList.toggle('playing', dang); app.classList.toggle('coNhac', dang);
+  $('#musicBtn').innerHTML = `<svg class="i"><use href="#i-${dang?'pause':'play'}"/></svg>`;
+  $('#musicBtn').setAttribute('aria-label', dang?'Tắt nhạc lofi':'Phát nhạc lofi');
+  $('#musicTxt').textContent = dang ? 'Nhạc lofi · đang phát' : 'Nhạc lofi · đang tắt';
+  LOA.label = dang ? 'Loa · Tắt nhạc lofi' : 'Loa · Bật nhạc lofi'; LOA.tag.textContent = LOA.label; LOA.hit.setAttribute('aria-label', LOA.label);
+}
+function batNhac(bat){
+  if (bat && !lofi.start()) toast('Trình duyệt này không phát được nhạc.');
+  if (!bat) lofi.stop();
+  veNhac();
+}
+$('#musicBtn').addEventListener('click',()=>batNhac(!lofi.playing));
+$('#music').addEventListener('pointerenter',()=>lightRoute('speaker',true));
+$('#music').addEventListener('pointerleave',()=>lightRoute('speaker',false));
+veNhac();
 on(document,'visibilitychange',()=>app.classList.toggle('away', document.hidden || !!route));
 
 
@@ -1282,7 +1166,7 @@ const GHI_CHU = (() => {
   if (CUR) ra.push({ ic: 'Bài ' + CUR.l.no, sh: CUR.m.short, l3: CUR.l.minutes ? CUR.l.minutes + ' phút' : '',
     k: 'Bài tiếp theo', t: CUR.l.title,
     b: `${CUR.m.name}. ${CUR.l.minutes ? CUR.l.minutes + ' phút' : ''}${CUR.l.xp ? ` · +${CUR.l.xp} XP` : ''}.`,
-    act: 'Xem bài', go: ['learn', { ...CUR_OPTS }], c: '--note-y' });
+    act: 'Xem bài', go: ['learn', {}], c: '--note-y' });
   ra.push(USER.lessonsDone == null
     ? { ic: '—', sh: 'Tiến độ', l3: 'chưa rõ', k: 'Tiến độ', t: 'Chưa đọc được tiến độ',
         b: CO_PHIEN ? 'Máy chủ chưa trả số của bạn, có thể nó đang thức dậy. Tải lại trang sau ít giây.' : 'Máy này chưa có phiên học, nên không con số nào về bạn được hiện ra. Mở một bài học là có.',
@@ -1336,8 +1220,7 @@ function laiTheoHash(){
   if (busy){ if (hashThu++ < 12) setTimeout(laiTheoHash, 350); return; }
   hashThu = 0;
   const h = hashRoute();
-  if (h && h !== route){ const o = h === 'learn' ? { ...CUR_OPTS } : {};
-    if (route) sibling(h, o); else go(h, o); }
+  if (h && h !== route){ if (route) sibling(h); else go(h); }
   else if (!h && route) back();
 }
 on(window,'hashchange', laiTheoHash);
@@ -1351,7 +1234,7 @@ const start = () => {
   if (dead) return;
   layout();
   const h = hashRoute();
-  if (h){ finishIntro(); countUp(); drawCal(); go(h, h === 'learn' ? { ...CUR_OPTS } : {}); }
+  if (h){ finishIntro(); countUp(); drawCal(); go(h); }
   /* Dựng LẠI vì số thật về sau mốc chờ (StudyRoom.tsx, lib/goc-hoc-cho-so.ts):
      người học đã xem màn mở đầu — có khi nó còn đang chạy dở — nên vào thẳng
      trạng thái cuối, không bật đèn lần hai. */
@@ -1364,7 +1247,6 @@ return function dispose(){
   timers.forEach(id => window.clearTimeout(id)); timers.clear();
   rafs.forEach(id => window.cancelAnimationFrame(id)); rafs.clear();
   offs.forEach(off => off()); offs.length = 0;
-  spines.forEach(el => el.remove()); spines.clear();
   document.documentElement.style.removeProperty('--side');
 };
 }

@@ -7000,6 +7000,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 900; chiem-tinh trả hai giao diện (+3 `dai-thien-van`) và gộp tester/main c8949168 (+4 `goc-hoc-lofi`, `goc-hoc-man-con` -2) → 905.
 Mốc trước là 892; gộp tester/main 1958d771 (đăng nhập) → 900.
 Mốc trước là 888; bầu trời 3D cho Vũ trụ (+4 vu-tru) → 892.
 Mốc trước là 879; Vũ trụ khoá học bốn tầng (+9 vu-tru) → 888.
@@ -7012,6 +7013,8 @@ Mốc trước là 844; thêm `dai-thien-van` 9 (PHÒNG QUAN TRẮC của theme 
 Mốc trước là 842; gộp thêm 3 commit của `tester/main` ngày 30/11/2026 (sửa lint SQL, 20 bài ML, đóng lỗ bảo mật): +2 ca → 844.
 Mốc trước là 841; thêm một ca `giao-dien-trang-chu` (NÚT VÔ HÌNH Ở TRANG CHỦ THEME CHIÊM TINH: `html[data-theme] .btn` (0,2,1) đè `.note .btn`, `.namebox .btn`, `.btn.ghost` (0,2,0), chữ nâu đậm trên nền tối đo 1,09–1,23:1; sửa bằng `:where(.btn)`) → 842.
 Mốc trước là 818; `giao-dien` 7 → 24 và `giao-dien-chuyen-dong` 5 → 11 (gộp `tester/main` vào `chiem-tinh` ngày 30/11/2026: ca của theme "Đài thiên văn" B1–B8 và C1; bỏ một ca đọc trang khoá học cũ mà main đã xoá) → 841.
+Mốc trước là 849; thêm goc-hoc-lofi 4, goc-hoc-nhan-mot 5 → 6 (CỐC CÀ PHÊ TRỞ LẠI LÀ CHỖ NGHỈ: người dùng chỉ ra lượt trước đã lấy mất việc của nó; Quán Mây chuyển sang ngôi nhà ngoài cửa sổ, thêm loa trên bệ cửa và nhạc lofi tự sinh — nút cũ chỉ đổi chữ "bản mẫu, chưa có âm thanh") — 01/12/2026.
+Mốc trước là 852; goc-hoc-man-con 3 → 1, goc-hoc-nhan-mot 6 → 5 (GÓC HỌC SÁNG ĐÚNG VẬT: laptop mở máy tính mới, cả tủ sách là một vật dẫn tới Tủ sách, cốc cà phê dẫn tới Quán Mây; gỡ màn "Học tiếp" và kệ sách theo từng bài trong phòng, nên hai ca canh lưới của màn đó đi theo) — 01/12/2026.
 Mốc trước là 844; quan-may 29 → 32 (LƯỢT SOÁT ĐỘC LẬP 01/12/2026 BẮT SÁU LỖI Ở QUÁN MÂY: người đã đồng ý bị mất sự kiện mở tập và màn đầu vì trang vẽ trước khi máy chủ trả lời — đúng mẫu số của đợt thử; câu SQL ra 0 hàng bị báo "0 cột"; ghi chú sao hứa sao thứ ba cả khi không còn lấy được; bấm Sửa mã giữa hoạt cảnh làm mất kết quả; "Về mã ban đầu" giữa lúc chạy cho chạy chồng; tên lớp lỗi người học tự đặt bị gửi đi. Còn để lại: trần chatbot 500 lượt/ngày của cả hệ thống có thể bị vài tài khoản khách dùng hết) — 01/12/2026.
 Mốc trước là 842; quan-may 27 → 29 (QUÁN MÂY NÓI VỚI SINH VIÊN NĂM 2–3: sắp tới thực tập bao lâu, lộ trình ba chặng, và mới tự viết được những gì) — 30/11/2026.
 Mốc trước là 837; quan-may 22 → 27 (QUÁN MÂY ĐO ĐƯỢC KHI NGƯỜI HỌC ĐỒNG Ý: để thử nghiệm sau góp ý "cần minh chứng", dùng lại loại sự kiện và bản đồng ý sẵn có, không sửa máy chủ; thêm màn ôn sau 7 ngày) — 30/11/2026.

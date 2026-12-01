@@ -1,0 +1,222 @@
+/* GIAO DIỆN "ĐÀI THIÊN VĂN" của đăng nhập, đăng ký, quên/đặt lại mật khẩu và bước nhận phiên mạng xã hội.
+ *
+ * Cảnh: phòng quan trắc (ảnh làm mờ SẴN, 15 KB) và một tờ giấy dưới đèn. Màu đi theo token của
+ * theme-thien-van.css nên ngày/đêm tự đổi. `auth.module.css` không sửa gì: giao diện lofi giữ nguyên.
+ *
+ * Mọi selector mở bằng cổng theme + bề mặt, trừ đúng `.chiDai` (chữ riêng của theme, mặc định ẩn).
+ * `auth-thien-van.test.mjs` canh luật đó. Sàn của auth.module.css (ô nhập 16px, đích bấm 44px) vẫn giữ.
+ */
+
+.chiDai {
+  display: none;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .chiLofi {
+  display: none;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .chiDai {
+  display: inline;
+}
+
+/* ── cảnh ── */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .cua {
+  background-color: #070C17;
+  background-image:
+    radial-gradient(90% 80% at 50% 48%, rgba(7, 12, 23, 0.18) 0%, rgba(7, 12, 23, 0.74) 100%),
+    url(/dai-thien-van/phong-mo.webp);
+  background-position: center, 62% center;
+  /* cùng phông với phòng quan trắc; auth.module.css đọc hai biến này */
+  --f-sans: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-display: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ── tờ giấy ── */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the {
+  position: relative;
+  background: radial-gradient(420px 260px at 0% 0%, var(--tv-lamp), transparent 70%), var(--ds-card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--edu-t1);
+  border: 1px solid var(--ds-line);
+  border-radius: 6px;
+  box-shadow: var(--ds-shadow-open), 0 36px 70px -24px rgba(0, 0, 0, 0.7);
+}
+
+/* khung kẻ đồng bên trong mép giấy */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid var(--tv-brass);
+  border-radius: 2px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the h1 {
+  color: var(--edu-t1);
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-size: 29px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the header::after {
+  content: '✦';
+  margin-top: 6px;
+  color: var(--tv-brass);
+  font-size: 13px;
+  line-height: 1;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the header p {
+  color: var(--edu-t3);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the header strong {
+  color: var(--edu-t1);
+}
+
+/* ── thanh gạt ── */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the [role='group'] {
+  background: var(--ds-tint);
+  border: 1px solid var(--ds-line);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the [role='group'] button {
+  color: var(--edu-t2);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the [role='group'] button[aria-pressed='true'] {
+  background: var(--ds-card);
+  color: var(--edu-t1);
+  box-shadow: inset 0 0 0 1px var(--tv-brass);
+}
+
+/* ── ô nhập: nét mực trên giấy, bỏ emoji đầu ô ── */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the label {
+  color: var(--edu-t2);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the label + div > span:first-child {
+  display: none;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the label + div > input {
+  padding-left: 14px;
+  background: var(--ds-paper);
+  color: var(--edu-t1);
+  border: 1px solid var(--ds-sketch);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the label + div > input::placeholder {
+  color: var(--edu-t5);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the label + div > input:focus {
+  border-color: var(--tv-brass);
+  outline: 2px solid var(--tv-brass);
+  outline-offset: 1px;
+}
+
+/* nút hiện/ẩn mật khẩu: chữ "Hiện"/"Ẩn" thay cho emoji */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the label + div > button {
+  color: var(--edu-t2);
+  font-family: var(--f-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the input[type='checkbox'] {
+  accent-color: var(--tv-brass);
+}
+
+/* ── nút chính: giữ xanh của theme, bo viên như phòng quan trắc ── */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .nutChinh {
+  background: var(--ds-action);
+  color: var(--ds-on-action);
+  border: 1px solid var(--ds-action);
+  border-radius: 999px;
+  box-shadow: 0 12px 22px -12px rgba(21, 51, 122, 0.7);
+  font-family: var(--f-sans, system-ui, sans-serif);
+}
+
+/* hình 🔑 / ✨ trên nút là của lofi; ẩn cả khung để chữ nằm giữa */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .nutChinh > span:has(> .chiLofi) {
+  display: none;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .nutPhu {
+  color: var(--edu-t2);
+}
+
+/* ── câu báo ── */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the [role='alert'] p {
+  background: var(--ds-sanguine-tint);
+  color: var(--edu-t1);
+  border-color: var(--ds-sanguine);
+  border-radius: 4px;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the p[role='status'] {
+  background: var(--ds-ochre-tint);
+  color: var(--edu-t1);
+  border-color: var(--ds-ochre);
+  border-radius: 4px;
+}
+
+/* ── ngăn "hoặc", mạng xã hội, lối khách ── */
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .ngan {
+  color: var(--edu-t3);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .ngan::before,
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .ngan::after {
+  background: var(--ds-line);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .nutMang {
+  background: var(--ds-paper);
+  color: var(--edu-t1);
+  border-color: var(--ds-sketch);
+  border-radius: 999px;
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .khach {
+  border-top-color: var(--ds-line);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .khach a {
+  color: var(--edu-t2);
+}
+
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the button:focus-visible,
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the a:focus-visible,
+:global(html[data-theme="thien-van"]:has([data-tv-surface])) .the input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--edu-t1);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-theme="thien-van"]:has([data-tv-surface])) .the [role='group'] button[aria-pressed='false']:hover {
+    color: var(--edu-t1);
+  }
+
+  :global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .nutChinh:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow: 0 14px 26px -12px rgba(21, 51, 122, 0.8);
+  }
+
+  :global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .nutPhu:hover,
+  :global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .khach a:hover {
+    color: var(--edu-t1);
+  }
+
+  :global(html[data-theme="thien-van"]:has([data-tv-surface])) .the .nutMang:hover {
+    background: var(--ds-card);
+    border-color: var(--tv-brass);
+  }
+}

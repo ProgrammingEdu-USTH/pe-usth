@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 
+import '@/components/dai-thien-van/phong-chu.css';
 import { LofiButton } from '@/components/ui/LofiButton';
 import { accessDangLuu } from '@/lib/api';
 import {
@@ -28,6 +29,7 @@ import {
   quenMatKhau,
 } from '@/lib/auth-session';
 
+import tv from './auth-thien-van.module.css';
 import styles from './auth.module.css';
 import { CanhBao, O, OMatKhau } from './truong-nhap';
 
@@ -126,10 +128,12 @@ export default function AuthView({ mode }: { mode: Mode }) {
   const coMangXaHoi = cong.google || cong.facebook;
 
   return (
-    <main className={styles.cua}>
-      <div className={styles.the}>
+    <main className={`${styles.cua} ${tv.cua}`} data-tv-surface="">
+      <div className={`${styles.the} ${tv.the}`}>
         <header className={styles.dau}>
-          <h1 className={styles.tieuDe}>{that ? 'Bạn đang đăng nhập' : quen ? 'Quên mật khẩu' : 'Mở cửa vào Bàn học'}</h1>
+          <h1 className={styles.tieuDe}>
+            {that ? 'Bạn đang đăng nhập' : quen ? 'Quên mật khẩu' : <ChuTheoNen lofi="Mở cửa vào Bàn học" dai="Mở cửa Đài thiên văn" />}
+          </h1>
           {that && (
             <p className={styles.moTa}>
               Tài khoản: <strong>{nhanTaiKhoan(email)}</strong>
@@ -138,17 +142,17 @@ export default function AuthView({ mode }: { mode: Mode }) {
         </header>
 
         {that ? (
-          <LofiButton type="button" variant="primary" size="lg" className={styles.nutGui} loading={dangGui} onClick={thoat}>
+          <LofiButton type="button" variant="primary" size="lg" className={`${styles.nutGui} ${tv.nutChinh}`} loading={dangGui} onClick={thoat}>
             {dangGui ? 'Đang thoát…' : 'Đăng xuất'}
           </LofiButton>
         ) : quen ? (
           <form key="quen" className={styles.form} onSubmit={guiDi} noValidate aria-busy={dangGui}>
             <O nhan="Email đã đăng ký" hinh="✉️" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} />
             <CanhBao loi={loiHien} xong={xong} />
-            <LofiButton type="submit" variant="primary" size="lg" className={styles.nutGui} loading={dangGui}>
+            <LofiButton type="submit" variant="primary" size="lg" className={`${styles.nutGui} ${tv.nutChinh}`} loading={dangGui}>
               {dangGui ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
             </LofiButton>
-            <button type="button" className={styles.nutChu} onClick={() => moQuen(false)}>
+            <button type="button" className={`${styles.nutChu} ${tv.nutPhu}`} onClick={() => moQuen(false)}>
               ← Quay lại đăng nhập
             </button>
           </form>
@@ -195,7 +199,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
                     </label>
                   )}
                   {cong.quenMatKhau && (
-                    <button type="button" className={styles.nutChu} onClick={() => moQuen(true)}>
+                    <button type="button" className={`${styles.nutChu} ${tv.nutPhu}`} onClick={() => moQuen(true)}>
                       Quên mật khẩu?
                     </button>
                   )}
@@ -204,23 +208,23 @@ export default function AuthView({ mode }: { mode: Mode }) {
 
               <CanhBao loi={loiHien} />
 
-              <LofiButton type="submit" variant="primary" size="lg" className={styles.nutGui} loading={dangGui} rightIcon={chu.hinh}>
+              <LofiButton type="submit" variant="primary" size="lg" className={`${styles.nutGui} ${tv.nutChinh}`} loading={dangGui} rightIcon={<span className={tv.chiLofi}>{chu.hinh}</span>}>
                 {dangGui ? 'Đang gửi…' : chu.nut}
               </LofiButton>
             </form>
 
             {coMangXaHoi && (
               <>
-                <div className={styles.ngan}>hoặc</div>
+                <div className={`${styles.ngan} ${tv.ngan}`}>hoặc</div>
                 <div className={styles.mangXaHoi}>
                   {cong.google && (
-                    <a className={styles.nutMang} href={diaChiMangXaHoi('google')}>
+                    <a className={`${styles.nutMang} ${tv.nutMang}`} href={diaChiMangXaHoi('google')}>
                       <HinhGoogle />
                       <span>Google</span>
                     </a>
                   )}
                   {cong.facebook && (
-                    <a className={styles.nutMang} href={diaChiMangXaHoi('facebook')}>
+                    <a className={`${styles.nutMang} ${tv.nutMang}`} href={diaChiMangXaHoi('facebook')}>
                       <HinhFacebook />
                       <span>Facebook</span>
                     </a>
@@ -231,14 +235,25 @@ export default function AuthView({ mode }: { mode: Mode }) {
           </>
         )}
 
-        <div className={styles.khach}>
+        <div className={`${styles.khach} ${tv.khach}`}>
           <Link href="/" className={styles.lienKhach}>
-            <span>{that ? 'Về Góc học' : 'Học không cần tài khoản'}</span>
+            <span>{that ? <ChuTheoNen lofi="Về Góc học" dai="Về Đài thiên văn" /> : 'Học không cần tài khoản'}</span>
             <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>
     </main>
+  );
+}
+
+// Hai giao diện gọi nơi đến bằng hai tên. Cả hai chữ cùng nằm trong HTML, CSS ẩn một (không nháy sau hydrate;
+// `display: none` thì trình đọc màn hình cũng bỏ qua).
+function ChuTheoNen({ lofi, dai }: { lofi: string; dai: string }) {
+  return (
+    <>
+      <span className={tv.chiLofi}>{lofi}</span>
+      <span className={tv.chiDai}>{dai}</span>
+    </>
   );
 }
 

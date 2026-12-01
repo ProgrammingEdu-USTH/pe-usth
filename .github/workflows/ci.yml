@@ -443,6 +443,14 @@ jobs:
       # mà không đỏ dòng nào, và học viên lại mất hình như trước.
       - run: node scripts/check-figures.mjs
 
+      # BÀI MACHINE LEARNING — chấm thử bằng bộ chấm thật. Ngày 26/11/2026 đo trên web: 20 bài chấp nhận
+      # `return X` và đánh trượt lời giải đúng, mà không cổng nào đỏ vì không cổng nào chạy chúng.
+      - run: node scripts/check-ml-lessons.mjs
+
+      # BƯỚC "VIẾT MÃ" CỦA QUÁN MÂY — cùng lý do: chỉ chạy thật mới biết lời giải đúng có đạt, và khung để trống
+      # có trượt. Chạy đúng chương trình Python mà trang gửi cho worker.
+      - run: node scripts/check-quan-may-solo.mjs
+
       # CỔNG TÀI NGUYÊN CHẾT — câu hỏi NGƯỢC với check-duong-toi.mjs. Cái kia
       # hỏi "tính năng này có ai đi qua không"; cái này hỏi "tệp này có ai tới
       # được không". Cùng là lỗi IM LẶNG: một tệp trong public/ mà không trang

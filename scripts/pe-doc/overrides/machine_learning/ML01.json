@@ -1,0 +1,199 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Mỗi mẫu là một điểm trong không gian",
+    "body": "Một căn nhà có thể được mô tả bởi vector x = [diện_tích, số_phòng]. Nếu có n mẫu và d thuộc tính, ma trận dữ liệu X có shape (n, d); hàng là mẫu, cột là thuộc tính."
+   },
+   {
+    "title": "Shape là hợp đồng dữ liệu",
+    "bullets": [
+     "X[i] là mẫu thứ i; X[:, j] là toàn bộ thuộc tính j.",
+     "Không được đảo trục: X.shape[0] là số mẫu, X.shape[1] là số đặc trưng.",
+     "Một cột bias thêm vào mô hình thường tạo ma trận (n, d+1)."
+    ]
+   },
+   {
+    "title": "Chọn một chỉ số hay cắt một lát",
+    "body": "Chọn bằng một chỉ số làm mất trục đó, còn cắt lát thì giữ trục lại. Với X có shape (n, d), X[0] là vector (d,) còn X[0:1] là ma trận (1, d); X[:, 0] là vector (n,) còn X[:, 0:1] là ma trận (n, 1). Hai cặp này chứa cùng các số nhưng shape khác nhau, nên phép toán phía sau có thể cho kết quả khác.",
+    "bullets": [
+     "Ghép cột bias bằng np.column_stack([np.ones(len(X)), X]) cho shape (n, d+1).",
+     "Một bảng có 0 hàng nhưng vẫn 2 cột có shape (0, 2): chưa có mẫu, schema vẫn còn. Mảng rỗng 1 chiều shape (0,) thì không phải bảng dữ liệu."
+    ]
+   }
+  ],
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nX = np.arange(12).reshape(4, 3)\nprint(X[2].shape, X[:, 1:].shape)",
+   "options": [
+    {
+     "title": "(3,) (4, 2)",
+     "correct": true,
+     "detail": "X[2] chọn một hàng nên còn vector 3 thuộc tính; X[:, 1:] giữ cả 4 hàng và 2 cột cuối."
+    },
+    {
+     "title": "(4,) (4, 2)",
+     "detail": "(4,) là độ dài một cột. X[2] có một chỉ số duy nhất nên chọn hàng, không chọn cột."
+    },
+    {
+     "title": "(1, 3) (4, 2)",
+     "detail": "Chọn bằng một chỉ số làm mất trục hàng. Muốn (1, 3) phải viết X[2:3]."
+    },
+    {
+     "title": "(3,) (3, 3)",
+     "detail": "Lát cắt 1: đứng sau dấu phẩy nên bỏ cột đầu, còn cả 4 hàng vẫn được giữ."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "X = [[40, 2], [55, 3], [70, 4]] có hai trục, shape (3, 2)."
+    },
+    {
+     "label": "2",
+     "text": "X.shape[0] = 3: ba hàng, tức ba mẫu."
+    },
+    {
+     "label": "3",
+     "text": "X.shape[1] = 2: mỗi mẫu có hai thuộc tính."
+    },
+    {
+     "label": "4",
+     "text": "X[:, 0] lấy cột đầu ở mọi hàng: [40, 55, 70], shape (3,)."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def inspect(X):\n    n = {{slot1}}\n    d = {{slot2}}\n    first_feature = {{slot3}}\n    return n, d, first_feature",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "số mẫu",
+     "answer": "X.shape[0]"
+    },
+    {
+     "n": 2,
+     "placeholder": "số đặc trưng",
+     "answer": "X.shape[1]"
+    },
+    {
+     "n": 3,
+     "placeholder": "cột đầu dạng vector",
+     "answer": "X[:, 0]"
+    }
+   ],
+   "bank": [
+    {
+     "label": "X.shape[0]",
+     "slot": 1
+    },
+    {
+     "label": "len(X[0])",
+     "slot": 1,
+     "trap": "Đây là độ dài một hàng, tức số thuộc tính."
+    },
+    {
+     "label": "X.size",
+     "slot": 2,
+     "trap": "size là tổng số phần tử n × d."
+    },
+    {
+     "label": "X.shape[1]",
+     "slot": 2
+    },
+    {
+     "label": "X[:, 0]",
+     "slot": 3
+    },
+    {
+     "label": "X[0, :]",
+     "slot": 3,
+     "trap": "Đây là mẫu đầu tiên, không phải cột đầu."
+    },
+    {
+     "label": "X[:, 0:1]",
+     "slot": 3,
+     "trap": "Lát cắt giữ trục cột, cho shape (n, 1) thay vì (n,)."
+    }
+   ]
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Viết hàm đọc shape",
+   "body": "Viết solve(X) nhận bảng dữ liệu (list lồng nhau hoặc mảng NumPy) theo quy ước hàng là mẫu, cột là đặc trưng. Trả về tuple (số_mẫu, số_đặc_trưng, tổng_số_phần_tử). Bảng có 0 hàng nhưng vẫn đủ hai trục, ví dụ shape (0, 2), là hợp lệ. Báo ValueError khi X không có đúng 2 chiều: một số đơn, vector 1 chiều (kể cả list rỗng []) hoặc mảng 3 chiều."
+  },
+  "tests": [
+   {
+    "name": "ma trận 3x2",
+    "call": "(lambda r: bool(isinstance(r, tuple) and r == (3, 2, 6)))(solve([[40,2],[55,3],[70,4]]))",
+    "expect": "True"
+   },
+   {
+    "name": "ma trận 1x1",
+    "call": "(lambda r: bool(r == (1, 1, 1)))(solve([[7]]))",
+    "expect": "True"
+   },
+   {
+    "name": "nhiều cột hơn hàng",
+    "call": "(lambda r: bool(r == (2, 3, 6)))(solve([[1,2,3],[4,5,6]]))",
+    "expect": "True"
+   },
+   {
+    "name": "mảng NumPy một cột",
+    "call": "(lambda r: bool(r == (4, 1, 4)))(solve(np.zeros((4, 1))))",
+    "expect": "True"
+   },
+   {
+    "name": "một mẫu số thực",
+    "call": "(lambda r: bool(r == (1, 2, 2)))(solve([[0.5,1.5]]))",
+    "expect": "True"
+   },
+   {
+    "name": "0 hàng, 2 cột",
+    "call": "(lambda r: bool(r == (0, 2, 0)))(solve(np.empty((0, 2))))",
+    "expect": "True"
+   },
+   {
+    "name": "list rỗng chỉ có một chiều",
+    "call": "exec('try:\\n    solve([])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "vector 1 chiều",
+    "call": "exec('try:\\n    solve([1,2,3])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "mảng 3 chiều",
+    "call": "exec('try:\\n    solve(np.zeros((2, 2, 2)))\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: r[0] == 3 and r[1] == 2 and np.shape(r[2]) == (3,) and np.allclose(r[2], [40, 55, 70]))(inspect(np.array([[40, 2], [55, 3], [70, 4]])))",
+  "mutants": [
+   {
+    "why": "đảo số mẫu và số đặc trưng",
+    "code": "import numpy as np\ndef solve(X):\n    X = np.asarray(X)\n    if X.ndim != 2:\n        raise ValueError(\"X phải là ma trận 2D\")\n    return X.shape[1], X.shape[0], X.size\n"
+   },
+   {
+    "why": "không kiểm số chiều, tự biến vector thành một hàng",
+    "code": "import numpy as np\ndef solve(X):\n    X = np.atleast_2d(np.asarray(X))\n    if X.ndim != 2:\n        raise ValueError(\"X phải là ma trận 2D\")\n    return X.shape[0], X.shape[1], X.size\n"
+   },
+   {
+    "why": "từ chối luôn bảng 0 hàng",
+    "code": "import numpy as np\ndef solve(X):\n    X = np.asarray(X)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D\")\n    return X.shape[0], X.shape[1], X.size\n"
+   },
+   {
+    "why": "tổng phần tử thành n + d",
+    "code": "import numpy as np\ndef solve(X):\n    X = np.asarray(X)\n    if X.ndim != 2:\n        raise ValueError(\"X phải là ma trận 2D\")\n    return X.shape[0], X.shape[1], X.shape[0] + X.shape[1]\n"
+   }
+  ]
+ }
+}

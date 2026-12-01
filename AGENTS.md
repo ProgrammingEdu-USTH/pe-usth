@@ -36,6 +36,8 @@ node scripts/pe-da/check-phu-van-phong.mjs  # chữ màn đọc nào bộ VĂN P
 # 516 câu trắc nghiệm: check.py đối chiếu với nguồn (kiem_trac_nghiem), không có bộ riêng
 node scripts/check-perf.mjs            # kiểm BỘ ĐO ĐỘ HIỆU QUẢ trong studio-harness.py
 node scripts/check-figures.mjs         # kiểm việc XUẤT HÌNH của studio-harness.py
+node scripts/check-ml-lessons.mjs      # CHẤM THỬ 28 bài ML: lời giải đạt, làm cho có và lời giải sai đều trượt
+node scripts/check-quan-may-solo.mjs   # CHẤM THỬ bước "Viết mã" của Quán Mây bằng đúng chương trình trang gửi cho Python
 node scripts/check-duong-toi.mjs       # BẢN ĐỒ TÍNH NĂNG: tính năng nào có người đi qua
 node scripts/check-duong-toi.mjs --json  # bản máy đọc
 node scripts/check-tai-nguyen-chet.mjs  # TỆP/COMPONENT nào KHÔNG ai tới được
@@ -105,6 +107,10 @@ và bản nháp nằm ở `localStorage`. Chỗ rẽ nhánh duy nhất là `useL
 - **Nội dung soạn ở Giao_Trinh_PE.** `scripts/pe-doc/source/` là bản chép tại các commit ghi ở `source/SOURCE.json`
   (`chinook_advanced.sql` cố ý không chép: không bài nào trỏ tới). Đừng sửa tay; chép lại rồi chạy
   `python3 scripts/pe-doc/build.py`. Chưa có cổng nào đối chiếu bản chép với repo nguồn như `giao-trinh.mjs` làm cho pe-da.
+- **Lớp phủ cho bài ML** (`scripts/pe-doc/overrides/machine_learning/MLxx.json`, từ 26/11/2026). Bản chép của nhóm giữ
+  nguyên; phần thay thế nằm ở đây, theo từng trường của `step_N`. Khối `check` (lời giải sai, phép thử khung ghép)
+  chỉ để chấm thử, không phát hành. Sửa bài ML nào cũng phải chạy `node scripts/check-ml-lessons.mjs MLxx`.
+  Khi nội dung được đưa về Giao_Trinh_PE và chép lại, xoá lớp phủ tương ứng.
 - Bản dựng bỏ hai mục viết cho người dựng runner ("Học trên web", "Biến thể và cách kiểm"). Bài SQL là bài đọc kèm
   câu tự luyện: **không chấm SQL trong trình duyệt**; fixture `.sql` được phát để chạy trên máy.
 - Machine Learning có ca chấm: cả 28 lời giải mẫu đạt 6/6 trong Pyodide trên trình duyệt thật (25/11/2026, đo tay,
@@ -121,7 +127,9 @@ Một trang tĩnh tự chứa ở `frontend/public/quan-may/`, gốc là bản t
 `#ep2`, `#ep3`. **Sửa ở repo này**; sửa artifact không tự sang web.
 
 Tệp, theo thứ tự nạp: `iso.js` (hình khối đẳng trục dựng bằng SVG) · `quan-may.js` (khung và 10 tập) · `world.js` (sơ đồ
-quán, câu đoán, bài ghép, sao, sổ quán) · `cases.js` + `case-a.js` · `case-b.js` · `case-c.js` (ba vụ việc nhiều chặng).
+quán, câu đoán, bài ghép, sao, sổ quán) · `cases.js` + `case-a.js` · `case-b.js` · `case-c.js` (ba vụ việc nhiều chặng)
+· `solo.js` (bước "Viết mã": mã của người học điều khiển cảnh) + `solo-ep2.js`, `solo-ep3.js`, `solo-ep7.js`, `solo-case-a.js` (đề của từng tập và vụ việc) · `sql-worker.js` (chạy SQL
+  của người học, mỗi ca một CSDL mới).
 
 Luật chơi, sinh ra từ phản hồi người thử ngày 26/11 ("đáp án cứ câu nào dài nhất thì chọn", "chỉ bấm bấm rồi trôi qua"):
 
@@ -131,7 +139,28 @@ Luật chơi, sinh ra từ phản hồi người thử ngày 26/11 ("đáp án c
   dòng trong `LEDGER`.
 - Không đi một đường: `NEEDS` chỉ gợi ý thứ tự tập; vụ việc mới khoá, tới khi xong các tập nó cần.
 - Màn đoán và bài ghép dùng chung `run` với tập: đừng đặt trùng tên trường (tập 4 từng hỏng vì `run.guess`).
-- Không gọi mạng, không tài khoản; tiến độ ở `localStorage` (`quanmay.v1`, `quanmay.runs.v1`). Phông tải từ Google Fonts.
+- Không tự tạo tài khoản; ngoài `log.js` không tệp nào gọi API; chỉ nạp tệp tĩnh cùng nguồn (Python qua `/static/js/ide.worker.js`, khoảng 6 MB;
+  SQL qua `sql-worker.js` dùng sql.js của `lab-sql/vendor`), CHỈ khi người học bấm chạy lần đầu. Mã và chữ người học gõ không rời trình duyệt. Tiến độ ở `localStorage`
+  (`quanmay.v1`, `quanmay.runs.v1`). Phông tải từ Google Fonts.
+- **Cho sinh viên năm 2–3** (`journey.js`): dòng "dành cho ai", số tháng ước tính tới kỳ thực tập theo năm học đã khai
+  (giả định thực tập hè sau năm 3, ghi rõ trên trang), lộ trình ba chặng vẽ hình, thẻ "Sẵn sàng thực tập" chỉ đếm bài
+  TỰ VIẾT đã qua, và nhãn "có phần tự viết mã" ở tập có bước đó.
+- **Đo lường** (`log.js`, 30/11/2026): CHỈ khi trình duyệt đã có phiên của site VÀ máy chủ báo tài khoản đã đồng ý
+  (cùng bản đồng ý, cùng lời, hạn 90 ngày như bài học). Dùng lại các loại sự kiện có sẵn với `courseId` `quan_may`;
+  không gửi mã, chữ gõ, thông báo lỗi, năm học hay mục tiêu, chỉ gói câu chuyện đang xem. Lời xin đồng ý trong
+  `log.js` phải khớp từng chữ `MO_TA_PHAM_VI` (có ca canh). `/pe-config.js` (route Next) cho trang tĩnh biết địa chỉ
+  API. Màn ôn sau 7 ngày hỏi lại câu đoán của tập đã xong. Truy vấn (j)–(n) ở `scripts/learning-events/truy-van.sql`.
+- **Gói sở thích** (30/11/2026): khảo sát ba câu (sở thích, năm học, mục tiêu thực tập) ở sơ đồ quán, lưu
+  `S.profile` tại máy, đổi lại được; `?goi=music|game|football|cafe` để xem thử mà không ghi. Gói chỉ **thay chữ theo
+  nguyên câu gốc tiếng Việt** (`themes.js` + `theme-*.js`): số liệu, mã lệnh, bộ chấm giữ nguyên. Sửa một câu gốc là
+  khoá của ba gói gãy và ca test đỏ; danh sách câu: `node scripts/quan-may-strings.mjs ep7`. Câu thuộc phần không đổi
+  chuyện (vụ B, C) mang cờ `plain` nếu trùng chữ với phần có đổi. Gợi ý tập tiếp theo xếp theo mục tiêu thực tập,
+  mảng nào đoán sai thì lên trước (`QM.rank`).
+- **Bước "Viết mã"** (30/11/2026, sau góp ý "trực quan hoá có phải mì ăn liền không"): tập nào đăng ký `QM.solo[id]`
+  thì có thêm bước giữa "Quyết định" và "Đúc kết", gồm hai bài: (1) mã thật chạy thành hình, dòng đang chạy sáng
+  lên; (2) tự viết đề LẠ, không hình, chấm bằng ca ẩn, đạt rồi hình mới hiện. Luôn bỏ qua được. Tập có bước này chỉ
+  cho sao thứ ba khi bài (2) đạt mà không xin gợi ý. **Lời giải mẫu để ở `scripts/check-quan-may-solo.mjs`, không để
+  trong `public/`**; thêm hay sửa đề nào cũng phải chạy cổng đó.
 - `e2e/unit/quan-may.test.mjs` chạy mọi script với DOM giả: nhiệm vụ và chặng nào cũng thắng được, cách làm theo phản
   xạ thì thua. Đổi luật chơi thì ca đó đổi theo. Chưa có e2e trình duyệt trong repo.
 
@@ -153,11 +182,11 @@ học nó.
 | Hạng mục | Mốc |
 |---|---|
 | Backend typecheck | sạch — nay phủ **cả `scripts/**/*.ts`** (10 script, 0 lỗi) |
-| Backend test | **45 bộ, 644 ca**, tất cả đạt (chạy RIÊNG — xem bẫy tranh CPU). Đo lại 23/11/2026 sau khi port từ `tester/test`: +4 ca `lessons.service.spec.ts` (BE3, d0ede61), +1 bộ / +26 ca `forum.service.spec.ts` (BE7, 047ad35) +5 ca `courses.service.spec.ts` (BE5, 846eea1 + 2e5d04d) +1 bộ / +2 ca `pending-migrations.spec.ts` (71d3337) +1 bộ / +3 ca `redact-url.spec.ts` (che URL ở log 5xx, port tay từ 736a82a) +1 bộ / +25 ca `guest-cleanup.spec.ts` (83e1cf1) và +1 bộ / +20 ca (`forum.controller.spec.ts` + 4 khoá `THROTTLE_FORUM_*` ở `env.validation.spec.ts`, 8a7af2e) và +1 bộ / +5 ca (`course-lesson-count.spec.ts` + 2 ca biên `completeLesson`, 41b5096) và +1 bộ / +6 ca (`db-overload.spec.ts`: phân loại lỗi DB + đọc lại GET, 736a82a) và +1 bộ / +5 ca (`semaphore.spec.ts` 4 ca + 1 ca `completeGate` ở `lessons.service.spec.ts`, 736a82a) và +1 bộ / +11 ca (`auth.be12.spec.ts`: nâng khách giữ `user_id`, 409 theo trường, khoá đoán mật khẩu, 736a82a) |
+| Backend test | **47 bộ, 650 ca**, tất cả đạt (chạy RIÊNG — xem bẫy tranh CPU). Đo lại 23/11/2026 sau khi port từ `tester/test`: +4 ca `lessons.service.spec.ts` (BE3, d0ede61), +1 bộ / +26 ca `forum.service.spec.ts` (BE7, 047ad35) +5 ca `courses.service.spec.ts` (BE5, 846eea1 + 2e5d04d) +1 bộ / +2 ca `pending-migrations.spec.ts` (71d3337) +1 bộ / +3 ca `redact-url.spec.ts` (che URL ở log 5xx, port tay từ 736a82a) +1 bộ / +25 ca `guest-cleanup.spec.ts` (83e1cf1) và +1 bộ / +20 ca (`forum.controller.spec.ts` + 4 khoá `THROTTLE_FORUM_*` ở `env.validation.spec.ts`, 8a7af2e) và +1 bộ / +5 ca (`course-lesson-count.spec.ts` + 2 ca biên `completeLesson`, 41b5096) và +1 bộ / +6 ca (`db-overload.spec.ts`: phân loại lỗi DB + đọc lại GET, 736a82a) và +1 bộ / +5 ca (`semaphore.spec.ts` 4 ca + 1 ca `completeGate` ở `lessons.service.spec.ts`, 736a82a) và +1 bộ / +11 ca (`auth.be12.spec.ts`: nâng khách giữ `user_id`, 409 theo trường, khoá đoán mật khẩu, 736a82a) |
 | Backend lint | 92 lỗi, 2 cảnh báo — **mốc trần trong CI là 100, chỉ được hạ** |
 | Frontend typecheck | sạch |
 | Frontend lint | 0 lỗi, **90 cảnh báo** (hạ từ 146 ngày 25/11/2026 khi xoá engine bài SQL cũ). CI chạy `npm run lint -- --max-warnings 90` — **trần, CHỈ ĐƯỢC HẠ**, và sổ ngưỡng canh chiều (`ci-lint-frontend`). Trước 08/11/2026 con số này không cổng nào canh: `eslint` thoát 0 khi chỉ có cảnh báo. Phân rã: 80 `no-unused-vars` (75 ở JS di sản) · 4 `no-unused-expressions` · 4 `no-page-custom-font` · 1 `no-img-element` · 1 chỉ thị `eslint-disable` thừa |
-| Frontend unit test | `cd frontend && npm run test:unit` → **818 ca** / 77 tệp, tất cả đạt. 30/11/2026: +1 ca `goc-hoc-escape.test.mjs` (bảng Tùy chỉnh đang mở thì Esc chỉ đóng bảng; gỡ dòng đó → 1 đỏ). 28/11/2026 (gộp `tester/main` vào nhánh đăng nhập): +18 ca `dang-nhap.test.mjs` (lõi đăng nhập/đăng ký: khách đi `/auth/upgrade`, PHONE_REGEX và độ dài mật khẩu bằng backend; 3 ca cuối: lối vào từ Góc học và trang chủ, nút Đăng xuất xoá phiên ở máy; ablate: đăng xuất không gọi server → 1 đỏ, `dangXuat` không xoá phiên ở máy → 2 đỏ, `loaiTaiKhoan` coi mọi token là thật → 3 đỏ; số đủ ở đầu tệp test; ca thứ 16: mọi `/auth/*` frontend gọi ở gốc phải nằm trong `PREFIX_EXCLUDED` của gateway, đổi lại `/auth/upgrade` → 2 đỏ; 2 ca cuối: refresh lỗi tạm KHÔNG tạo khách, 401 mới tạo — gỡ điều kiện → 1 đỏ, đảo → 2 đỏ) và +2 ca `goc-hoc-lo-trinh.test.mjs` (LESSON_META phủ 179 bài). 26/11/2026: +23 ca `lab-sql-ad01.test.mjs` (3 ca cuối: ba bảng người học nhìn thấy khớp từng ô với dữ liệu SQL thật chạy trên đó, đơn 101 có đúng 5 dòng để bấm tìm, lỗi sql.js thật được dịch ra tiếng Việt; ablate sửa một ô bảng hiện → 1 đỏ, đổi câu dịch lỗi → 1 đỏ) (3 ca cuối: tòa nhà truy vấn đếm hàng bằng chính SQL 3·4·6 → 3·3·3, "két thật" 150 khớp dữ liệu, dữ liệu ngày mai có đủ hai ca; ablate sửa 150→140 → 1 đỏ, bỏ phép nối ở tầng 3 → 1 đỏ) (5 ca cuối: câu SQL do ba núm vặn sinh ra đúng ở cả 8 tổ hợp, chạy sql.js thật; bước Đoán gõ số chứ không chọn phương án; ablate bỏ gom dòng hàng → 3 đỏ, ép LEFT JOIN → 1 đỏ, đưa lại phương án → 1 đỏ) (gồm 2 ca canh phụ thuộc vào CSS và bộ vẽ của Quán Mây: đổi tên lớp hay bỏ một hàm ở Quán Mây thì đỏ; ablate bỏ export windowAt → 1 đỏ, đổi tên lớp .bubble → 1 đỏ) (chấm SQL ở trình duyệt bằng sql.js THẬT trong node: đáp án mẫu đạt, cách viết khác đạt, SUM(DISTINCT) đúng ở dữ liệu của quán nhưng sai ở dữ liệu thử thêm, INNER JOIN/COALESCE/sai số cột/lỗi cú pháp bị bắt; ablate: bỏ bộ dữ liệu thử thêm → 2 đỏ / 10, tắt so giá trị → 3 đỏ / 10). 26/11/2026: +2 ca ở `consent-banner.test.mjs` (danh sách "ghi lại" gập trong `details` đóng sẵn; cột "KHÔNG ghi" không bị gập; ablate 2 phép gieo → 1 đỏ / 17 ca mỗi phép) |
+| Frontend unit test | `cd frontend && npm run test:unit` → **844 ca** / 78 tệp, tất cả đạt. 30/11/2026: +2 ca `quan-may.test.mjs` cho lộ trình ba chặng (không đặt tập trước thứ nó cần) và thẻ sẵn sàng thực tập. +5 ca `quan-may.test.mjs` cho đo lường (chưa đăng nhập hay chưa đồng ý thì không sự kiện nào rời máy; đúng loại và khoá máy chủ nhận, không mã không năm học; token làm mới một lần; lời xin đồng ý khớp từng chữ với site; ôn sau 7 ngày). +13 ca `quan-may-themes.test.mjs` (gói sở thích chỉ đổi câu chuyện: khoá thay nào cũng còn câu gốc, giữ mã trong dấu `; kể đủ ba tập sâu và vụ A; đáp án đúng không thành dài nhất; vụ B và C giữ chuyện quán). +4 ca `quan-may.test.mjs` cho bước "Viết mã" (đề tự viết khác đề xem hình; mã người học vào Python nguyên vẹn; thiếu một ca là trượt; sao thứ ba cần tự viết không gợi ý; Python không nạp khi dựng trang). +1 ca `goc-hoc-escape.test.mjs` (bảng Tùy chỉnh đang mở thì Esc chỉ đóng bảng; gỡ dòng đó → 1 đỏ). 28/11/2026 (gộp `tester/main` vào nhánh đăng nhập): +18 ca `dang-nhap.test.mjs` (lõi đăng nhập/đăng ký: khách đi `/auth/upgrade`, PHONE_REGEX và độ dài mật khẩu bằng backend; 3 ca cuối: lối vào từ Góc học và trang chủ, nút Đăng xuất xoá phiên ở máy; ablate: đăng xuất không gọi server → 1 đỏ, `dangXuat` không xoá phiên ở máy → 2 đỏ, `loaiTaiKhoan` coi mọi token là thật → 3 đỏ; số đủ ở đầu tệp test; ca thứ 16: mọi `/auth/*` frontend gọi ở gốc phải nằm trong `PREFIX_EXCLUDED` của gateway, đổi lại `/auth/upgrade` → 2 đỏ; 2 ca cuối: refresh lỗi tạm KHÔNG tạo khách, 401 mới tạo — gỡ điều kiện → 1 đỏ, đảo → 2 đỏ) và +2 ca `goc-hoc-lo-trinh.test.mjs` (LESSON_META phủ 179 bài). 26/11/2026: +23 ca `lab-sql-ad01.test.mjs` (3 ca cuối: ba bảng người học nhìn thấy khớp từng ô với dữ liệu SQL thật chạy trên đó, đơn 101 có đúng 5 dòng để bấm tìm, lỗi sql.js thật được dịch ra tiếng Việt; ablate sửa một ô bảng hiện → 1 đỏ, đổi câu dịch lỗi → 1 đỏ) (3 ca cuối: tòa nhà truy vấn đếm hàng bằng chính SQL 3·4·6 → 3·3·3, "két thật" 150 khớp dữ liệu, dữ liệu ngày mai có đủ hai ca; ablate sửa 150→140 → 1 đỏ, bỏ phép nối ở tầng 3 → 1 đỏ) (5 ca cuối: câu SQL do ba núm vặn sinh ra đúng ở cả 8 tổ hợp, chạy sql.js thật; bước Đoán gõ số chứ không chọn phương án; ablate bỏ gom dòng hàng → 3 đỏ, ép LEFT JOIN → 1 đỏ, đưa lại phương án → 1 đỏ) (gồm 2 ca canh phụ thuộc vào CSS và bộ vẽ của Quán Mây: đổi tên lớp hay bỏ một hàm ở Quán Mây thì đỏ; ablate bỏ export windowAt → 1 đỏ, đổi tên lớp .bubble → 1 đỏ) (chấm SQL ở trình duyệt bằng sql.js THẬT trong node: đáp án mẫu đạt, cách viết khác đạt, SUM(DISTINCT) đúng ở dữ liệu của quán nhưng sai ở dữ liệu thử thêm, INNER JOIN/COALESCE/sai số cột/lỗi cú pháp bị bắt; ablate: bỏ bộ dữ liệu thử thêm → 2 đỏ / 10, tắt so giá trị → 3 đỏ / 10). 26/11/2026: +2 ca ở `consent-banner.test.mjs` (danh sách "ghi lại" gập trong `details` đóng sẵn; cột "KHÔNG ghi" không bị gập; ablate 2 phép gieo → 1 đỏ / 17 ca mỗi phép) |
 | Frontend e2e | `cd frontend && npm run test:e2e` → **26 ca** / 4 tệp spec, tất cả đạt (+1 ca `dang-nhap.spec.ts` 30/11/2026 (giao diện thẻ cửa của `test`): đổi tab giữ thứ đã gõ và đổi địa chỉ, không gọi API, khách không thấy dòng "tài khoản khách", nút mắt hiện mật khẩu — bỏ `chuyenTab` đổi địa chỉ hoặc trả lại dòng ghi chú → đỏ; +2 ca `dong-y.spec.ts` 30/11/2026: thanh xin đồng ý kiểu cookie 390/1440 — thấy trọn, không che nút chính, hai nút bằng nhau, từ chối gửi `granted:false`; trả về hộp cũ → 2 đỏ; +1 ca `mobile-responsive.spec.ts`: bảng Tùy chỉnh trong màn, nút ≥ 44px, đóng bằng nút và Esc, không còn đoạn "thử nghiệm" — trả về bảng cũ → 1 đỏ; +1 ca `dang-nhap.spec.ts` 30/11/2026: trang chủ HIỆN "Đăng nhập" và "Tạo tài khoản" không cần bấm ở 1440/390/360, đã đăng nhập thì ẩn — bỏ hàng nút → đỏ, bỏ dòng ẩn → đỏ; +3 ca `mobile-responsive.spec.ts` 28/11/2026: hoạt ảnh Góc học ngoài màn tạm dừng, /ide thấy mã và bấm Chạy được khi Monaco còn tải, thanh trên không cuộn ngang và mục nào cũng ≥ 44px — cất cả ba bản sửa thì đúng 3 ca đỏ; +1 ca 23/11/2026: HTML thô của `/` có nav SSR; +6 ca `dang-nhap.spec.ts` 28/11/2026: trang công khai mở ra KHÔNG gọi API, khách đăng ký đi `/auth/upgrade` kèm Bearer, đăng nhập sai không lưu phiên, 409 không thay phiên khách, người đã đăng nhập thấy Đăng xuất; đo lại sau khi gộp `tester/main`) (Playwright 1.63 + Chromium; `webServer` tự build, ~2,5 phút). Hàng này MỚI có 08/11/2026 — xem bẫy "bộ e2e chưa bao giờ nằm trong bậc thang" |
 | Bộ ghi vết | `py -I scripts/tracer/pe_tracer_test.py` → **69 phép kiểm**, trượt 0 |
 | Giáo trình pe-v4 (ẩn) | 48 bài, 427 ca chấm, 176 biến thể sai + 48 khung trống đều trượt |
@@ -169,6 +198,8 @@ học nó.
 | pe-da bảng từng bước | `py scripts/pe-da/gen_traces.py` → **56 vết / 359 khối đủ điều kiện** (303 bỏ qua — bảng từng ghi 356/300, đã CŨ từ trước 04/11: dựng lại từ HEAD cũng ra 359/303, và `check-moc-nen` không đối chiếu hàng này; phần lớn vì không ra được câu dự đoán nào ĐÁNG hỏi); build.py `return 1` nếu lệch |
 | Bộ đo độ hiệu quả | `node scripts/check-perf.mjs` → 9 ca, **0 hỏng** |
 | Xuất hình cho người học | `node scripts/check-figures.mjs` → 16 ca, **0 hỏng** |
+| Bài Machine Learning | `node scripts/check-ml-lessons.mjs` → 28 bài, **0 lỗi** (lời giải đạt, làm cho có và lời giải sai trượt, khung ghép làm được) |
+| Quán Mây, bước "Viết mã" | `node scripts/check-quan-may-solo.mjs` → 7 bài, **0 lỗi** (lời giải mẫu đạt; khung để trống và lời giải sai trượt đúng lý do) |
 | Bản đồ tính năng | `node scripts/check-duong-toi.mjs` → **19 mục, 15 có đường tới, 4 còn tối (đã khai lý do)**, 0 lỗi |
 | Tài nguyên chết | `node scripts/check-tai-nguyen-chet.mjs` → **3 mục chết, 3 khai giữ, 0 chưa khai**, 0 lỗi; quét JS/CSS tĩnh + component + **22 CSS module trong `src/`** |
 | Export chết | `node scripts/check-export-chet.mjs` → **4 mục chết, 3 khai giữ, 0 chưa khai**, 0 lỗi; quét 105 tệp khai, 3 338 tệp tìm người dùng. **17 "export thừa"** khai NGOÀI TẦM có chủ đích — xem bẫy |
@@ -177,7 +208,7 @@ học nó.
 | Ngưỡng một chiều | `node scripts/check-nguong.mjs` → **47 ngưỡng**, 0 nới ngược chiều, 0 lỗi |
 | Đã deploy chưa | `node scripts/check-da-deploy.mjs` → cảnh báo nếu production lệch `tester/main`; đỏ khi gọi kèm `--doi-hoi-moi-nhat` |
 | Wheel vendored | `node scripts/check-wheel.mjs` → **16 wheel · 5 gói bài khai · 16 sau đóng bao phụ thuộc**, 0 lỗi |
-| Mốc phải CHẠY mới biết | `node scripts/check-moc-chay.mjs` → **8 mục** (frontend 818 · backend 45 bộ/644 · tracer 69 · e2e 26 · pyodide 154/420 · practice 143/480/773 · vanphong 68/364 · duongToi 19/15/4), 0 trượt, 0 lỗi; nó CHẠY chính tám lệnh đó nên THAY cả tám bước trong CI; mục `frontend` nay gọi `dem-ca-test.mjs` nên nó đối chiếu CẢ dòng phân rã, không chỉ con số tổng — MỘT THAM SỐ mỗi job, vì chúng ở bốn job chạy song song. Hai con số LINT cố ý ngoài tầm: chúng phải đi XUỐNG |
+| Mốc phải CHẠY mới biết | `node scripts/check-moc-chay.mjs` → **8 mục** (frontend 844 · backend 47 bộ/650 · tracer 69 · e2e 26 · pyodide 154/420 · practice 143/480/773 · vanphong 68/364 · duongToi 19/15/4), 0 trượt, 0 lỗi; nó CHẠY chính tám lệnh đó nên THAY cả tám bước trong CI; mục `frontend` nay gọi `dem-ca-test.mjs` nên nó đối chiếu CẢ dòng phân rã, không chỉ con số tổng — MỘT THAM SỐ mỗi job, vì chúng ở bốn job chạy song song. Hai con số LINT cố ý ngoài tầm: chúng phải đi XUỐNG |
 | Bảng mốc nền | `node scripts/check-moc-nen.mjs` → **20 mục đối chiếu được** (thêm `caDat` — BẢN SAO của số ca chấm ở hàng "pe-da chấm BÀI TẬP" — và `mucDoiChieu`, tức chính con số này), 0 lỗi; 3 nhóm khai NGOÀI TẦM |
 | Runtime | Pyodide **314.0.7** (Python 3.14.2 · numpy 2.4.6 · pandas 3.0.2 · matplotlib 3.10.8), 30 MB |
 
@@ -208,11 +239,11 @@ ide-thanh-cong-cu 4 · ide-trace 38 · ide-trace-nap-goi 5 · inline-code 7 · i
 khoa-roi-giao-trinh 5 · lab-sql-ad01 23 · label-version 3 · learning-events 50 · lesson-back 19 ·
 lesson-chrome-sticky 4 · lesson-load 7 · lien-ket-noi-bo 3 · loi-mang 3 · loi-python 6 ·
 mcq-code 12 · mcq-next-after-wrong 23 · o-go-16px 10 · o-nhap-nhieu-dong 2 · phan-bai 8 ·
-practice-contract 15 · practice-run 9 · prewarm-gate 7 · quan-may 18 · read-diagram 12 ·
-read-guess 19 · read-trace 17 · read-try-it 23 · recap-recall 7 · review-quiz 34 · run-stale 15 ·
-sandbox-cuon-ket-qua 6 · session-marker 5 · spaced-review 18 · static-courses 8 ·
-studio-lesson 44 · tracer-limits 7 · tracer-web-sync 5 · trang-404 6 · trang-loi 12 ·
-trap-leak 3 · worker-csp 7 = 818.
+practice-contract 15 · practice-run 9 · prewarm-gate 7 · quan-may 29 · quan-may-themes 13 ·
+read-diagram 12 · read-guess 19 · read-trace 17 · read-try-it 23 · recap-recall 7 ·
+review-quiz 34 · run-stale 15 · sandbox-cuon-ket-qua 7 · session-marker 5 · spaced-review 18 ·
+static-courses 9 · studio-lesson 44 · tracer-limits 7 · tracer-web-sync 5 · trang-404 6 ·
+trang-loi 12 · trap-leak 3 · worker-csp 7 = 844.
 Lịch sử các lần số ca đổi ("Mốc trước là 736; …") nằm ở [BAY-DA-GAP.md](BAY-DA-GAP.md), phần 2 — mỗi dòng ghi VÌ SAO con số đổi. Khối phân rã ở trên là số HIỆN TẠI; thêm/bớt một tệp test thì sửa CẢ hàng mốc nền LẪN khối này (`node scripts/dem-ca-test.mjs` in đúng khuôn).
 
 **Đếm phân rã bằng `sed`, đừng bằng `grep -E "^. pass"`** — dòng tổng kết của

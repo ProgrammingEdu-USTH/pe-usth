@@ -24,12 +24,10 @@ const scryptAsync = promisify(scrypt);
 const COUNT = Number(process.argv[2] || 20);
 // Mật khẩu đọc từ env, KHÔNG viết cứng.
 //
-// Vì sao: hằng cũ `'LoadTest#2026'` nằm trong file được git theo dõi, mà repo
-// này có một remote CÔNG KHAI. Cộng với quy luật email ngay bên dưới
-// (`loadtest-001@pe-loadtest.local` … `-020`), ai đọc repo cũng dựng lại được
-// đủ 20 thông tin đăng nhập vào DB production — DB dùng chung với bản Django.
-// Vai trò chỉ là 'Học viên' nên không leo thang được, nhưng vẫn là 20 lối vào
-// không mời.
+// Vì sao: một hằng viết cứng từng nằm trong file được git theo dõi, mà repo này CÔNG KHAI. Cộng với quy luật
+// email ngay bên dưới, ai đọc repo cũng dựng lại được trọn bộ thông tin đăng nhập vào DB production. Vai trò chỉ
+// là 'Học viên' nên không leo thang được, nhưng vẫn là những lối vào không mời. Giá trị cũ coi như đã lộ: đừng
+// dùng lại nó ở đâu.
 //
 // Chạy: PE_LOADTEST_PASSWORD='<chuỗi>' node scripts/loadtest-prepare.js
 // Dọn sau khi đo xong: DELETE FROM users WHERE email LIKE '%@pe-loadtest.local';

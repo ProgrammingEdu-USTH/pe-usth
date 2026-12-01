@@ -65,6 +65,7 @@ function view(c) {
   drawHints();
   if (run.passed[i]) { api.actions(nextButton()); stage.classList.add('passed'); }
   persist();
+  QM.log('X-Screen.View', `${c.id}/s${i + 1}`);
   return null;
 }
 
@@ -97,8 +98,21 @@ function outro(c, api) {
     h('div', { class: 'deltas' }, h('span', { class: 'up' }, h('small', {}, T(QM.lib.UI.money)), h('b', {}, '+' + money(500000 * best))), h('span', { class: 'up' }, h('small', {}, T(QM.lib.UI.guests)), h('b', {}, '+' + 15 * best)))));
   api.say('linh', c.closing, 'wow');
   api.ctl.replaceChildren(h('div', { class: 'scene-mini', html: scene(c.after) }));
-  api.actions(btn(T(O('Về sơ đồ quán', 'Back to the shop map')) + ' →', () => { location.hash = 'home'; }, 'primary'),
+  const extra = QM.solo[c.id] ? btn(T(O('Thử thách thêm: tự viết truy vấn', 'Extra: write a query yourself')) + (S.solo[c.id] && S.solo[c.id].done ? ' ✓' : ' →'), () => bonus(c, api)) : null;
+  api.actions(btn(T(O('Về sơ đồ quán', 'Back to the shop map')) + ' →', () => { location.hash = 'home'; }, 'primary'), extra,
     btn(T(O('Phá lại vụ này', 'Run the case again')), () => { delete QM.runs[c.id]; persist(); view(c); }, 'ghost'));
+}
+
+/* Optional after the file is closed: the same kind of reasoning on data nobody has shown. */
+function bonus(c, api) {
+  const run = api.run.bonus && typeof api.run.bonus === 'object' ? api.run.bonus : (api.run.bonus = {});
+  const grid = api.stage.closest('.ep-grid');
+  if (grid) grid.classList.add('ph-solo');
+  api.ctl.replaceChildren();
+  QM.soloView({ id: c.id }, {
+    stage: api.stage, ctl: api.ctl, run, say: api.say, actions: api.actions, goals() {},
+    go: () => bonus(c, api), exit: { label: O('Về hồ sơ', 'Back to the file'), go: () => view(c) },
+  });
 }
 
 /* ---------- shared pieces for stages ---------- */

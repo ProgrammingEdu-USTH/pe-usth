@@ -331,7 +331,3 @@ mình. Sinh lại khi đổi phép bóc:
 npx ts-node scripts/import-lesson.ts --file=samples/lesson-fstring.pdf \
   --offline --chup=src/course-admin/__fixtures__
 ```
-
-`scripts/test-lesson-import.cjs` (Playwright, cần cả hai server) là bộ cũ: nó nhập
-`samples/lesson-fstring.pdf` qua API và kỳ vọng thành công — nay điều đó lại ĐÚNG, nhưng
-bộ ấy chưa được chạy lại từ đợt này.

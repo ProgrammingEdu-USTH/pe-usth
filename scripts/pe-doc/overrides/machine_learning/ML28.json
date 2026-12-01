@@ -1,0 +1,307 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Định nghĩa bài toán trước khi code",
+    "body": "Capstone dự đoán giá nhà (hồi quy) và gắn nhãn nhà giá cao (phân loại). Ghi rõ đơn vị của giá, vì MAE và RMSE mang cùng đơn vị đó. Quy tắc nhãn, ở đây là giá ≥ ngưỡng, phải chốt trước khi đánh giá và không được chỉnh theo kết quả test. Trong bài này nhãn dự đoán suy từ giá dự đoán; huấn luyện riêng một bộ phân loại là một thiết kế khác."
+   },
+   {
+    "title": "Hợp đồng đầu vào",
+    "body": "Trước khi tính, kiểm X là 2D, số cột train và test bằng nhau, mỗi hàng có đúng một nhãn, không có giá trị vô cực và nhãn không thiếu. Đầu vào sai phải bị từ chối bằng thông báo rõ ràng; tự cắt bớt hàng cho khớp shape sẽ ghép nhầm mẫu với nhãn."
+   },
+   {
+    "title": "Tiền xử lý chỉ học từ train",
+    "body": "Giá trị thiếu (NaN) được điền bằng trung bình cột của train. Sau đó chuẩn hóa z = (x − mean) / std bằng mean và std của train, rồi áp đúng các số này lên test. Tính thống kê trên cả train và test, hoặc riêng trên test, là rò rỉ dữ liệu hay đổi phép biến đổi mà mô hình đã học. Cột hằng có std = 0 thì thay bằng 1 để không chia cho 0.",
+    "bullets": [
+     "Trong K-fold, mỗi fold phải tính lại fill, mean, std và huấn luyện lại mô hình trên phần train của fold đó."
+    ]
+   },
+   {
+    "title": "Mô hình và thước đo",
+    "body": "Hồi quy tuyến tính có bias được giải bằng np.linalg.lstsq. Trên test: MAE = mean|pred − y|, RMSE = √mean((pred − y)²). Với nhãn: F1 = 2TP / (2TP + FP + FN). Nếu mẫu số bằng 0, tức không có nhãn dương thật lẫn dự đoán, F1 không xác định; trả None thay vì gán 1."
+   },
+   {
+    "title": "Kiểm thử và giới hạn kết luận",
+    "body": "Kiểm từng bước bằng dữ liệu nhỏ tính tay được, rồi kiểm các ca lỗi. Ghi dữ liệu, seed, cách chia tập và quy tắc metric để người khác chạy lại. Dữ liệu tự sinh phải được ghi là mô phỏng: kết quả trên đó chỉ nói về quy trình, không phải về thị trường nhà thật."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\ntrain = np.array([[50.0], [np.nan], [70.0]])\ntest = np.array([[np.nan], [200.0]])\nfill = np.nanmean(train, axis=0)\nprint(fill.tolist())\nprint(np.where(np.isnan(test), fill, test).tolist())\nleaked = np.nanmean(np.vstack([train, test]), axis=0)\nprint(np.round(leaked, 2).tolist())",
+   "expected": "[60.0]\n[[60.0], [200.0]]\n[106.67]"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Học từ train",
+    "body": "Giá trị điền là trung bình của 50 và 70; hàng NaN không được tính."
+   },
+   {
+    "n": 2,
+    "title": "Áp lên test",
+    "body": "Ô thiếu của test nhận 60, ô có dữ liệu giữ nguyên."
+   },
+   {
+    "n": 3,
+    "title": "Rò rỉ",
+    "body": "Gộp thêm test làm giá trị điền nhảy lên 106.67: thông tin test đã chảy vào phép biến đổi."
+   }
+  ],
+  "misconception": {
+   "title": "Chuẩn hóa test bằng thống kê của chính nó cho công bằng",
+   "body": "Mô hình học trọng số theo thang của train. Nếu test dùng mean và std khác, cùng một căn nhà có thể nhận đặc trưng khác tùy những nhà nào nằm cùng tập test."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\ntrain = np.array([10.0, 20.0, 30.0])\ntest = np.array([40.0, 60.0])\nz = (test - train.mean()) / train.std()\nprint(np.round(z, 2).tolist())",
+   "options": [
+    {
+     "title": "[-1.0, 1.0]",
+     "detail": "Kết quả này đến từ mean và std của chính test, không phải của train."
+    },
+    {
+     "title": "[2.0, 4.0]",
+     "detail": "Đó là khi std dùng ddof=1 (bằng 10); np.std mặc định chia n."
+    },
+    {
+     "title": "[20.0, 40.0]",
+     "detail": "Mới trừ mean, chưa chia std."
+    },
+    {
+     "title": "[2.45, 4.9]",
+     "correct": true,
+     "detail": "mean = 20, std = √(200/3) ≈ 8.165 nên 20/8.165 ≈ 2.45 và 40/8.165 ≈ 4.9."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép bước chuẩn bị dữ liệu",
+   "body": "Điền giá trị điền khuyết, chuẩn hóa test và ma trận thiết kế có bias."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "Train một cột [1, 3, NaN]: giá trị điền là 2, được [1, 3, 2]."
+    },
+    {
+     "label": "2",
+     "text": "mean = 2, std = √(2/3) ≈ 0.8165."
+    },
+    {
+     "label": "3",
+     "text": "Test [NaN, 10] thành [2, 10] rồi chuẩn hóa được [0, 9.798]."
+    },
+    {
+     "label": "4",
+     "text": "Thêm cột 1 để mô hình có bias: [[1, 0], [1, 9.798]]."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def prepare(X_train, X_test):\n    fill = {{slot1}}\n    Xtr = np.where(np.isnan(X_train), fill, X_train)\n    Xte = np.where(np.isnan(X_test), fill, X_test)\n    mean, std = Xtr.mean(axis=0), Xtr.std(axis=0)\n    Zte = {{slot2}}\n    A = {{slot3}}\n    return Zte, A",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "giá trị điền",
+     "answer": "np.nanmean(X_train, axis=0)"
+    },
+    {
+     "n": 2,
+     "placeholder": "chuẩn hóa test",
+     "answer": "(Xte - mean) / std"
+    },
+    {
+     "n": 3,
+     "placeholder": "ma trận thiết kế",
+     "answer": "np.column_stack([np.ones(len(Zte)), Zte])"
+    }
+   ],
+   "bank": [
+    {
+     "label": "np.nanmean(X_train, axis=0)",
+     "slot": 1
+    },
+    {
+     "label": "np.nanmean(np.vstack([X_train, X_test]), axis=0)",
+     "slot": 1,
+     "trap": "Dùng cả test: rò rỉ dữ liệu."
+    },
+    {
+     "label": "np.mean(X_train, axis=0)",
+     "slot": 1,
+     "trap": "np.mean trả NaN ở cột có ô thiếu."
+    },
+    {
+     "label": "(Xte - Xte.mean(axis=0)) / Xte.std(axis=0)",
+     "slot": 2,
+     "trap": "Dùng thống kê của test."
+    },
+    {
+     "label": "(Xte - mean) / std",
+     "slot": 2
+    },
+    {
+     "label": "Xte - mean",
+     "slot": 2,
+     "trap": "Chưa chia std."
+    },
+    {
+     "label": "Zte",
+     "slot": 3,
+     "trap": "Thiếu cột bias."
+    },
+    {
+     "label": "np.column_stack([np.zeros(len(Zte)), Zte])",
+     "slot": 3,
+     "trap": "Cột toàn 0 không tạo được bias."
+    },
+    {
+     "label": "np.column_stack([np.ones(len(Zte)), Zte])",
+     "slot": 3
+    }
+   ]
+  },
+  "counter": {
+   "question": "Bạn thử năm bộ đặc trưng, chọn bộ có RMSE test thấp nhất rồi báo đúng con số đó. Vấn đề là gì?",
+   "options": [
+    "Không có vấn đề, vì mô hình chưa từng được fit trực tiếp trên test",
+    "Test đã tham gia lựa chọn nên con số không còn là đánh giá độc lập",
+    "RMSE không được phép dùng khi so sánh nhiều bộ đặc trưng với nhau"
+   ],
+   "correct": "Test đã tham gia lựa chọn nên con số không còn là đánh giá độc lập"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Pipeline giá nhà từ đầu đến cuối",
+   "body": "Viết house_pipeline(X_train, y_train, X_test, y_test, threshold). X_train (n, d), X_test (m, d), n, m, d ≥ 1; NaN trong X là giá trị thiếu; y_train (n,), y_test (m,) là giá. Điền NaN bằng trung bình cột train; chuẩn hóa cả hai tập bằng mean và std (ddof=0) của train đã điền, std bằng 0 thì thay bằng 1; fit hồi quy tuyến tính có bias bằng np.linalg.lstsq trên train. Trả dict gồm mean, std (shape (d,)), pred (shape (m,)), mae, rmse trên test, labels (0/1, pred ≥ threshold) và f1 so với y_test ≥ threshold; f1 là None khi 2TP + FP + FN = 0. Không sửa đầu vào. Báo ValueError khi shape sai hoặc rỗng, X có vô cực, y không hữu hạn, hoặc một cột train toàn NaN."
+  },
+  "starterCode": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    # trả về dict: mean, std, pred, mae, rmse, labels, f1\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.array(X_train, dtype=float)\n    Xte = np.array(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(Xtr, axis=0)\n    Xtr = np.where(np.isnan(Xtr), fill, Xtr)\n    Xte = np.where(np.isnan(Xte), fill, Xte)\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - mean) / std\n    A = np.column_stack([np.ones(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else None\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.sqrt(np.mean(error ** 2))),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Kiểm hợp đồng đầu vào trước: np.isinf cho X, np.isfinite cho y, np.isnan(X).all(axis=0) cho cột trống."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "fill = np.nanmean(Xtr, axis=0); dùng np.where(np.isnan(X), fill, X) để tạo mảng mới cho cả train và test."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Thêm cột 1 bằng np.column_stack rồi giải np.linalg.lstsq(A, y, rcond=None)[0]."
+   },
+   {
+    "title": "Gợi ý 4",
+    "body": "Đếm TP và số nhãn sai (FP + FN); mẫu số F1 là 2TP cộng số nhãn sai."
+   }
+  ],
+  "tests": [
+   {
+    "name": "thống kê train và dự đoán",
+    "call": "(lambda r: bool(np.allclose(r['mean'], [60,2]) and np.allclose(r['std'], [10,1]) and np.shape(r['pred']) == (3,) and np.allclose(r['pred'], [3.2,3.6,3.8])))(house_pipeline([[50,1],[70,1],[50,3],[70,3]], [2.7,3.3,3.1,3.7], [[60,2],[np.nan,4],[80,np.nan]], [3.6,3.9,3.2], 3.5))",
+    "expect": "True"
+   },
+   {
+    "name": "MAE, RMSE, nhãn và F1",
+    "call": "(lambda r: bool(np.isclose(r['mae'], 1.3/3) and np.isclose(r['rmse'], 0.4509249752822894) and np.array_equal(r['labels'], [0,1,1]) and np.isclose(r['f1'], 0.5)))(house_pipeline([[50,1],[70,1],[50,3],[70,3]], [2.7,3.3,3.1,3.7], [[60,2],[np.nan,4],[80,np.nan]], [3.6,3.9,3.2], 3.5))",
+    "expect": "True"
+   },
+   {
+    "name": "điền khuyết bằng trung bình train",
+    "call": "(lambda r: bool(np.allclose(r['mean'], [2]) and np.allclose(r['std'], [0.816496580927726]) and np.allclose(r['pred'], [4,20]) and np.isclose(r['mae'], 1) and np.isclose(r['rmse'], np.sqrt(2)) and np.isclose(r['f1'], 1)))(house_pipeline([[1],[3],[np.nan]], [2,6,4], [[np.nan],[10]], [4,18], 5))",
+    "expect": "True"
+   },
+   {
+    "name": "bình phương tối thiểu có bias",
+    "call": "(lambda r: bool(np.allclose(r['pred'], [9.5]) and np.isclose(r['mae'], 0.5) and np.isclose(r['rmse'], 0.5)))(house_pipeline([[0],[1],[2]], [0,1,5], [[4]], [9], 100))",
+    "expect": "True"
+   },
+   {
+    "name": "F1 không xác định là None",
+    "call": "(lambda r: bool(np.array_equal(r['labels'], [0]) and r['f1'] is None))(house_pipeline([[0],[1],[2]], [0,1,5], [[4]], [9], 100))",
+    "expect": "True"
+   },
+   {
+    "name": "chỉ có dương giả thì F1 bằng 0",
+    "call": "(lambda r: bool(np.array_equal(r['labels'], [1]) and r['f1'] is not None and r['f1'] == 0))(house_pipeline([[0],[1],[2]], [0,1,5], [[4]], [1], 8))",
+    "expect": "True"
+   },
+   {
+    "name": "cột train hằng",
+    "call": "(lambda r: bool(np.allclose(r['mean'], [2,7]) and np.allclose(r['std'], [0.816496580927726,1]) and np.allclose(r['pred'], [4])))(house_pipeline([[1,7],[2,7],[3,7]], [1,2,3], [[4,100]], [4], 2.5))",
+    "expect": "True"
+   },
+   {
+    "name": "không sửa mảng đầu vào",
+    "call": "(lambda a, b: (lambda r: bool(np.allclose(r['pred'], [4,20]) and np.isnan(a[2,0]) and np.isnan(b[0,0])))(house_pipeline(a, np.array([2.,6.,4.]), b, np.array([4.,18.]), 5)))(np.array([[1.],[3.],[np.nan]]), np.array([[np.nan],[10.]]))",
+    "expect": "True"
+   },
+   {
+    "name": "số cột không khớp",
+    "call": "exec('try:\\n    house_pipeline([[1,2],[3,4]], [1,2], [[1]], [1], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "y dạng cột bị từ chối",
+    "call": "exec('try:\\n    house_pipeline([[1],[2]], [[1],[2]], [[1]], [1], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "cột train thiếu toàn bộ",
+    "call": "exec('try:\\n    house_pipeline([[1,np.nan],[2,np.nan]], [1,2], [[1,1]], [1], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "giá trị vô cực",
+    "call": "exec('try:\\n    house_pipeline([[1],[np.inf]], [1,2], [[1]], [1], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "nhãn thiếu bị từ chối",
+    "call": "exec('try:\\n    house_pipeline([[1],[2]], [1,np.nan], [[1]], [1], 1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.allclose(r[0], [[0],[9.79795897]]) and np.shape(r[1]) == (2,2) and np.allclose(r[1], [[1,0],[1,9.79795897]]))(prepare(np.array([[1.],[3.],[np.nan]]), np.array([[np.nan],[10.]])))",
+  "mutants": [
+   {
+    "why": "chuẩn hóa test bằng thống kê test",
+    "code": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.array(X_train, dtype=float)\n    Xte = np.array(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(Xtr, axis=0)\n    Xtr = np.where(np.isnan(Xtr), fill, Xtr)\n    Xte = np.where(np.isnan(Xte), fill, Xte)\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - Xte.mean(axis=0)) / np.where(Xte.std(axis=0) == 0, 1.0, Xte.std(axis=0))\n    A = np.column_stack([np.ones(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else None\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.sqrt(np.mean(error ** 2))),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n"
+   },
+   {
+    "why": "điền khuyết bằng dữ liệu gộp",
+    "code": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.array(X_train, dtype=float)\n    Xte = np.array(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(np.vstack([Xtr, Xte]), axis=0)\n    Xtr = np.where(np.isnan(Xtr), fill, Xtr)\n    Xte = np.where(np.isnan(Xte), fill, Xte)\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - mean) / std\n    A = np.column_stack([np.ones(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else None\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.sqrt(np.mean(error ** 2))),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n"
+   },
+   {
+    "why": "std dùng ddof 1",
+    "code": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.array(X_train, dtype=float)\n    Xte = np.array(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(Xtr, axis=0)\n    Xtr = np.where(np.isnan(Xtr), fill, Xtr)\n    Xte = np.where(np.isnan(Xte), fill, Xte)\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0, ddof=1)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - mean) / std\n    A = np.column_stack([np.ones(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else None\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.sqrt(np.mean(error ** 2))),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n"
+   },
+   {
+    "why": "RMSE quên căn",
+    "code": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.array(X_train, dtype=float)\n    Xte = np.array(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(Xtr, axis=0)\n    Xtr = np.where(np.isnan(Xtr), fill, Xtr)\n    Xte = np.where(np.isnan(Xte), fill, Xte)\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - mean) / std\n    A = np.column_stack([np.ones(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else None\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.mean(error ** 2)),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n"
+   },
+   {
+    "why": "quên bias",
+    "code": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.array(X_train, dtype=float)\n    Xte = np.array(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(Xtr, axis=0)\n    Xtr = np.where(np.isnan(Xtr), fill, Xtr)\n    Xte = np.where(np.isnan(Xte), fill, Xte)\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - mean) / std\n    A = np.column_stack([np.zeros(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else None\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.sqrt(np.mean(error ** 2))),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n"
+   },
+   {
+    "why": "F1 bằng 1 khi mẫu số 0",
+    "code": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.array(X_train, dtype=float)\n    Xte = np.array(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(Xtr, axis=0)\n    Xtr = np.where(np.isnan(Xtr), fill, Xtr)\n    Xte = np.where(np.isnan(Xte), fill, Xte)\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - mean) / std\n    A = np.column_stack([np.ones(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else 1.0\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.sqrt(np.mean(error ** 2))),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n"
+   },
+   {
+    "why": "sửa tại chỗ đầu vào",
+    "code": "import numpy as np\n\ndef house_pipeline(X_train, y_train, X_test, y_test, threshold):\n    Xtr = np.asarray(X_train, dtype=float)\n    Xte = np.asarray(X_test, dtype=float)\n    ytr = np.asarray(y_train, dtype=float)\n    yte = np.asarray(y_test, dtype=float)\n    if Xtr.ndim != 2 or Xte.ndim != 2 or Xtr.size == 0 or Xte.size == 0 or Xtr.shape[1] != Xte.shape[1]:\n        raise ValueError(\"X phải 2D, không rỗng, cùng số cột\")\n    if ytr.shape != (len(Xtr),) or yte.shape != (len(Xte),):\n        raise ValueError(\"y sai shape\")\n    if np.isinf(Xtr).any() or np.isinf(Xte).any() or not np.isfinite(ytr).all() or not np.isfinite(yte).all():\n        raise ValueError(\"có giá trị không hợp lệ\")\n    if np.isnan(Xtr).all(axis=0).any():\n        raise ValueError(\"cột train thiếu toàn bộ\")\n    fill = np.nanmean(Xtr, axis=0)\n    for M in (Xtr, Xte):\n        r, c = np.nonzero(np.isnan(M))\n        M[r, c] = fill[c]\n    mean = Xtr.mean(axis=0)\n    std = Xtr.std(axis=0)\n    std = np.where(std == 0, 1.0, std)\n    Ztr = (Xtr - mean) / std\n    Zte = (Xte - mean) / std\n    A = np.column_stack([np.ones(len(Ztr)), Ztr])\n    w = np.linalg.lstsq(A, ytr, rcond=None)[0]\n    pred = np.column_stack([np.ones(len(Zte)), Zte]) @ w\n    error = pred - yte\n    labels = (pred >= threshold).astype(int)\n    truth = (yte >= threshold).astype(int)\n    tp = np.sum((truth == 1) & (labels == 1))\n    wrong = np.sum(truth != labels)\n    f1 = float(2 * tp / (2 * tp + wrong)) if 2 * tp + wrong else None\n    return {\n        \"mean\": mean,\n        \"std\": std,\n        \"pred\": pred,\n        \"mae\": float(np.mean(np.abs(error))),\n        \"rmse\": float(np.sqrt(np.mean(error ** 2))),\n        \"labels\": labels,\n        \"f1\": f1,\n    }\n"
+   }
+  ]
+ }
+}

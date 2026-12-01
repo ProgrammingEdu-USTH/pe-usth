@@ -1,0 +1,264 @@
+{
+ "step_1": {
+  "brief": null,
+  "theory": [
+   {
+    "title": "Mô hình và residual",
+    "body": "Hồi quy một biến dự đoán ŷ = a·x + b, trong đó a là hệ số góc và b là hệ số chặn. Residual của mẫu i trong bài này là eᵢ = ŷᵢ − yᵢ: dương khi dự đoán cao hơn nhãn, âm khi thấp hơn. Với x và y là hai vector shape (m,), cả vector residual tính được bằng một dòng a*x + b - y."
+   },
+   {
+    "title": "Hàm mất mát bình phương",
+    "body": "E(a, b) = (1/(2m))·Σeᵢ². Bình phương làm mọi sai lệch thành số không âm và phạt sai lệch lớn nặng hơn. Chia cho m để lặp lại cả tập dữ liệu không làm đổi E. Hệ số 1/2 triệt tiêu số 2 sinh ra khi đạo hàm; E bằng đúng một nửa MSE nên hai hàm đạt cực tiểu tại cùng (a, b).",
+    "bullets": [
+     "Residual [0, 2] cho E = 1, còn [1, 1] cho E = 0.5 dù tổng residual bằng nhau.",
+     "E = 0 chỉ nói mô hình khớp các mẫu đang xét, chưa nói gì về dữ liệu mới.",
+     "y phải cùng shape với x. Lệch kích thước mà để NumPy broadcast sẽ ra một con số vô nghĩa."
+    ]
+   },
+   {
+    "title": "Tính lồi và tính duy nhất",
+    "body": "E là hàm lồi theo (a, b) vì Hessian của nó nửa xác định dương, nên mọi cực tiểu địa phương đều là cực tiểu toàn cục. Lồi chưa đủ để nghiệm duy nhất: cần ma trận thiết kế [x, 1] đủ hạng cột. Nếu mọi x bằng cùng một giá trị c thì chỉ tổng a·c + b được xác định, và vô số cặp (a, b) cho cùng dự đoán."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nx=np.array([20.,40.]); y=np.array([1.6,3.2]); a=.08; b=0.\nprint(np.mean((a*x+b-y)**2)/2)",
+   "expected": "0.0"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Dữ liệu và tham số",
+    "body": "x và y là hai vector shape (2,). Tham số a = 0.08, b = 0 cho dự đoán [1.6, 3.2]."
+   },
+   {
+    "n": 2,
+    "title": "Residual",
+    "body": "a*x+b-y so từng dự đoán với nhãn của chính mẫu đó. Ở đây cả hai sai lệch bằng 0."
+   },
+   {
+    "n": 3,
+    "title": "Gộp thành một số",
+    "body": "np.mean(e**2)/2 chính là Σe²/(2m). In ra 0.0 vì đường thẳng đi qua cả hai điểm."
+   }
+  ],
+  "misconception": {
+   "title": "Residual trung bình bằng 0 thì mô hình đã khớp",
+   "body": "Hai residual −1 và +1 có trung bình 0 nhưng cả hai mẫu đều bị dự đoán sai; E = (1 + 1)/(2·2) = 0.5. Phải bình phương từng residual trước rồi mới lấy trung bình, nếu không sai lệch trái dấu sẽ triệt tiêu nhau."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nx = np.array([1., 2., 3., 4.])\ny = np.array([2., 2., 6., 3.])\ne = 1.0 * x + 1.0 - y\nprint(e.tolist(), float(np.sum(e**2) / (2 * len(x))))",
+   "options": [
+    {
+     "title": "[0.0, -1.0, 2.0, -2.0] 1.125",
+     "detail": "Dấu này là y − ŷ. Code tính ŷ − y; E thì không đổi."
+    },
+    {
+     "title": "[0.0, 1.0, -2.0, 2.0] 2.25",
+     "detail": "2.25 là MSE = 9/4. Code còn chia thêm 2."
+    },
+    {
+     "title": "[0.0, 1.0, -2.0, 2.0] 0.125",
+     "detail": "0.125 là tổng residual chia 8, tức quên bình phương."
+    },
+    {
+     "title": "[0.0, 1.0, -2.0, 2.0] 1.125",
+     "correct": true,
+     "detail": "Dự đoán [2, 3, 4, 5] trừ nhãn; tổng bình phương 9, chia 2·4 = 8."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép hàm cost",
+   "body": "Điền ba bước: residual theo quy ước ŷ − y, bình phương từng phần tử, rồi gộp theo mẫu số 2m."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "x = [1, 2], y = [3, 4], a = 1, b = 1 cho dự đoán ŷ = [2, 3]."
+    },
+    {
+     "label": "2",
+     "text": "Residual ŷ − y = [−1, −1]."
+    },
+    {
+     "label": "3",
+     "text": "Bình phương từng phần tử: [1, 1], tổng bằng 2."
+    },
+    {
+     "label": "4",
+     "text": "E = 2 / (2·2) = 0.5; MSE tương ứng là 1."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def cost(x, y, a, b):\n    residual = {{slot1}}\n    squared = {{slot2}}\n    return {{slot3}}",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "residual",
+     "answer": "a * x + b - y"
+    },
+    {
+     "n": 2,
+     "placeholder": "phạt từng mẫu",
+     "answer": "residual ** 2"
+    },
+    {
+     "n": 3,
+     "placeholder": "E theo 2m",
+     "answer": "squared.sum() / (2 * len(x))"
+    }
+   ],
+   "bank": [
+    {
+     "label": "a * x + b - y",
+     "slot": 1
+    },
+    {
+     "label": "a * x - y",
+     "slot": 1,
+     "trap": "Bỏ mất hệ số chặn b."
+    },
+    {
+     "label": "np.abs(residual)",
+     "slot": 2,
+     "trap": "Đó là sai số tuyệt đối, không phải bình phương."
+    },
+    {
+     "label": "residual ** 2",
+     "slot": 2
+    },
+    {
+     "label": "squared.sum() / (2 * len(x))",
+     "slot": 3
+    },
+    {
+     "label": "squared.mean()",
+     "slot": 3,
+     "trap": "Đây là MSE, thiếu hệ số 1/2."
+    },
+    {
+     "label": "squared.sum() / 2 * len(x)",
+     "slot": 3,
+     "trap": "Thiếu ngoặc nên biểu thức nhân với m thay vì chia."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Mọi giá trị x trong tập train đều bằng 5. Điều gì đúng về E(a, b)?",
+   "options": [
+    "E không còn là hàm lồi theo a và b",
+    "Nhiều cặp (a, b) cùng đạt cực tiểu",
+    "Chỉ đúng một cặp (a, b) đạt cực tiểu của E"
+   ],
+   "correct": "Nhiều cặp (a, b) cùng đạt cực tiểu"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Tính cost hồi quy tuyến tính",
+   "body": "Viết squared_cost(x, y, a, b). x và y là hai vector 1 chiều cùng độ dài m ≥ 1; a, b là hai số thực. Trả về một số float E = (1/(2m))·Σ(a·xᵢ + b − yᵢ)². Báo ValueError khi x không phải 1 chiều, x rỗng, hoặc y khác shape với x (kể cả y dạng cột (m, 1)): không để broadcasting che lỗi dữ liệu."
+  },
+  "starterCode": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    # trả về E (float)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if x.ndim != 1 or x.size == 0 or y.shape != x.shape:\n        raise ValueError(\"x và y phải là hai vector khác rỗng cùng shape\")\n    residual = a * x + b - y\n    return float(np.sum(residual ** 2) / (2 * x.size))\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Đổi x và y sang mảng float rồi kiểm x.ndim, x.size và y.shape trước khi tính."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Residual là một biểu thức vector: a * x + b - y."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Tổng bình phương chia cho (2 * x.size); nhớ đặt ngoặc quanh mẫu số và đổi kết quả sang float."
+   }
+  ],
+  "tests": [
+   {
+    "name": "khớp hoàn toàn",
+    "call": "(lambda r: bool(np.isclose(r, 0.0)))(squared_cost([20,40], [1.6,3.2], 0.08, 0))",
+    "expect": "True"
+   },
+   {
+    "name": "bốn mẫu lệch hai phía",
+    "call": "(lambda r: bool(np.isclose(r, 1.125)))(squared_cost([1,2,3,4], [2,2,6,3], 1, 1))",
+    "expect": "True"
+   },
+   {
+    "name": "tham số bằng 0",
+    "call": "(lambda r: bool(np.isclose(r, 3.2)))(squared_cost([20,40], [1.6,3.2], 0, 0))",
+    "expect": "True"
+   },
+   {
+    "name": "một mẫu",
+    "call": "(lambda r: bool(np.isclose(r, 0.5)))(squared_cost([1], [0], 0, 1))",
+    "expect": "True"
+   },
+   {
+    "name": "residual trái dấu không triệt tiêu",
+    "call": "(lambda r: bool(np.isclose(r, 0.5)))(squared_cost([1,2], [2,0], 0, 1))",
+    "expect": "True"
+   },
+   {
+    "name": "hệ số chặn âm, trả float",
+    "call": "(lambda r: bool(isinstance(r, float) and np.isclose(r, 0.125)))(squared_cost([0.5,-1.5,2.0], [1.0,-4.0,3.0], 2, -0.5))",
+    "expect": "True"
+   },
+   {
+    "name": "y ngắn hơn x",
+    "call": "exec('try:\\n    squared_cost([1,2], [1], 1, 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "y dạng cột",
+    "call": "exec('try:\\n    squared_cost([1,2], [[1],[2]], 1, 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "dữ liệu rỗng",
+    "call": "exec('try:\\n    squared_cost([], [], 1, 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "np.isclose(cost(np.array([1., 2., 3., 4.]), np.array([2., 2., 6., 3.]), 1.0, 1.0), 1.125)",
+  "mutants": [
+   {
+    "why": "quên hệ số 1/2",
+    "code": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if x.ndim != 1 or x.size == 0 or y.shape != x.shape:\n        raise ValueError(\"x và y phải là hai vector khác rỗng cùng shape\")\n    residual = a * x + b - y\n    return float(np.sum(residual ** 2) / x.size)\n"
+   },
+   {
+    "why": "quên chia cho số mẫu",
+    "code": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if x.ndim != 1 or x.size == 0 or y.shape != x.shape:\n        raise ValueError(\"x và y phải là hai vector khác rỗng cùng shape\")\n    residual = a * x + b - y\n    return float(np.sum(residual ** 2) / 2)\n"
+   },
+   {
+    "why": "thứ tự toán tử: nhân m thay vì chia",
+    "code": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if x.ndim != 1 or x.size == 0 or y.shape != x.shape:\n        raise ValueError(\"x và y phải là hai vector khác rỗng cùng shape\")\n    residual = a * x + b - y\n    return float(np.sum(residual ** 2) / 2 * x.size)\n"
+   },
+   {
+    "why": "dùng sai số tuyệt đối",
+    "code": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if x.ndim != 1 or x.size == 0 or y.shape != x.shape:\n        raise ValueError(\"x và y phải là hai vector khác rỗng cùng shape\")\n    residual = a * x + b - y\n    return float(np.sum(np.abs(residual)) / (2 * x.size))\n"
+   },
+   {
+    "why": "không kiểm shape của y",
+    "code": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if x.ndim != 1 or x.size == 0:\n        raise ValueError(\"x và y phải là hai vector khác rỗng cùng shape\")\n    residual = a * x + b - y\n    return float(np.sum(residual ** 2) / (2 * x.size))\n"
+   },
+   {
+    "why": "sai dấu hệ số chặn",
+    "code": "import numpy as np\n\ndef squared_cost(x, y, a, b):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    if x.ndim != 1 or x.size == 0 or y.shape != x.shape:\n        raise ValueError(\"x và y phải là hai vector khác rỗng cùng shape\")\n    residual = a * x - b - y\n    return float(np.sum(residual ** 2) / (2 * x.size))\n"
+   }
+  ]
+ }
+}

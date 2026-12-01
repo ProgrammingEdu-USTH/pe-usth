@@ -312,6 +312,13 @@ export class AuthService {
             'Email này đã được đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng mật khẩu của bạn.',
           );
         }
+        // Mật khẩu rỗng chưa đủ: tài khoản KHÁCH cũng rỗng mật khẩu. Chỉ tự liên kết khi email của tài khoản
+        // đó đã từng được xác minh.
+        if (!sameEmail.isVerified) {
+          throw new UnauthorizedException(
+            'Email này đã được dùng ở một tài khoản chưa xác minh. Vui lòng liên hệ nhóm phát triển.',
+          );
+        }
         const updated = await this.prisma.user.update({
           where: { id: sameEmail.id },
           data: {

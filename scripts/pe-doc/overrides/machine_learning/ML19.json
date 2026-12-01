@@ -1,0 +1,356 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Perceptron: net input và step function",
+    "body": "Perceptron nhận vector x có d thành phần, tính net input z = w·x + b = Σ_j w_j x_j + b, rồi đưa qua step function: đầu ra 1 nếu z ≥ 0, ngược lại 0. Khoá học này xếp z = 0 vào lớp 1; nơi khác có thể dùng >, nên quy ước phải được nêu rõ. Net là số thực bất kỳ, đầu ra chỉ có 0 hoặc 1."
+   },
+   {
+    "title": "Trọng số, bias và biên quyết định",
+    "body": "Trọng số cho biết mỗi đầu vào đẩy net lên hay xuống và mạnh đến đâu. Bias dịch ngưỡng: điều kiện kích hoạt tương đương w·x ≥ −b. Tập điểm w·x + b = 0 là biên quyết định, với hai đầu vào là một đường thẳng vuông góc với vector w. Không có bias thì biên buộc đi qua gốc toạ độ. Nhân cả w và b với cùng một số dương không đổi nhãn nào."
+   },
+   {
+    "title": "Thiết kế cổng logic",
+    "body": "Muốn tạo một cổng, viết điều kiện cho bốn đầu vào rồi chọn w, b thoả cả bốn. Cổng AND cần b < 0, w1 + b < 0, w2 + b < 0 và w1 + w2 + b ≥ 0: w = [1, 1], b = −1.5 đạt. Cổng OR giữ w và đặt b = −0.5. Cổng NOT một đầu vào dùng w = −1, b = 0.5.",
+    "bullets": [
+     "Với một lô m mẫu: net = X @ w + b, X shape (m, d), w shape (d,), kết quả shape (m,)."
+    ]
+   },
+   {
+    "title": "Giới hạn: XOR",
+    "body": "XOR cần b < 0, w1 + b ≥ 0, w2 + b ≥ 0 và w1 + w2 + b < 0. Cộng hai bất đẳng thức giữa được w1 + w2 + b ≥ −b > 0, mâu thuẫn với điều kiện cuối. Hai lớp của XOR không phân tách được bằng một đường thẳng, nên một perceptron đơn không biểu diễn được nó; cần thêm đặc trưng hoặc thêm một lớp ẩn."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])\nw = np.array([1.0, 1.0])\nnet = X @ w - 1.5\nprint(net.tolist())\nprint((net >= 0).astype(int).tolist())",
+   "code": "import numpy as np\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])\nw = np.array([1.0, 1.0])\nnet = X @ w - 1.5\nprint(net.tolist())\nprint((net >= 0).astype(int).tolist())",
+   "expected": "[-1.5, -0.5, -0.5, 0.5]\n[0, 0, 0, 1]"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Mỗi hàng một đầu vào",
+    "body": "Bốn hàng của X là bảng chân trị; X @ w cộng trọng số cho từng hàng."
+   },
+   {
+    "n": 2,
+    "title": "Bias dịch ngưỡng",
+    "body": "Trừ 1.5 khiến chỉ tổng bằng 2 mới đưa net lên không âm."
+   },
+   {
+    "n": 3,
+    "title": "Qua hàm bước",
+    "body": "Phép so sánh cho mảng boolean, astype(int) đổi thành 0 và 1: đúng bảng AND."
+   }
+  ],
+  "misconception": {
+   "title": "Mỗi cổng logic chỉ có một bộ trọng số đúng",
+   "body": "Có vô số bộ cùng cho một bảng chân trị: w = [1, 1], b = −1.5 và w = [2, 2], b = −3 đều là AND, b = −1.2 với w = [1, 1] cũng vậy. Yêu cầu là thoả mọi bất đẳng thức của bảng."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])\nnet = X @ np.array([-1, -1]) + 1\nprint((net >= 0).astype(int).tolist(), (net > 0).astype(int).tolist())",
+   "options": [
+    {
+     "title": "[1, 0, 0, 0] [1, 0, 0, 0]",
+     "detail": "Hai điểm giữa có net bằng 0, nên phép >= cho chúng đầu ra 1."
+    },
+    {
+     "title": "[1, 1, 1, 0] [1, 0, 0, 0]",
+     "correct": true,
+     "detail": "net = [1, 0, 0, −1]. Hai giá trị 0 đổi nhãn theo việc dấu bằng có được tính hay không."
+    },
+    {
+     "title": "[0, 0, 0, 1] [0, 0, 0, 1]",
+     "detail": "Đó là bảng AND; trọng số âm ở đây đảo chiều phản ứng."
+    },
+    {
+     "title": "[1, 1, 1, 0] [1, 1, 1, 0]",
+     "detail": "Với phép >, net bằng 0 không được kích hoạt."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép lượt truyền tới của perceptron",
+   "body": "Điền net input, điều kiện kích hoạt và đầu ra."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "w = [1, 1], b = −1.5, bốn đầu vào (0,0), (0,1), (1,0), (1,1)."
+    },
+    {
+     "label": "2",
+     "text": "Tổng có trọng số: [0, 1, 1, 2]."
+    },
+    {
+     "label": "3",
+     "text": "Cộng bias: net = [−1.5, −0.5, −0.5, 0.5]."
+    },
+    {
+     "label": "4",
+     "text": "So với 0: đầu ra [0, 0, 0, 1], đúng cổng AND."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def forward(X, w, b):\n    net = {{slot1}}\n    fire = {{slot2}}\n    return net, {{slot3}}",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "net input",
+     "answer": "X @ w + b"
+    },
+    {
+     "n": 2,
+     "placeholder": "kích hoạt",
+     "answer": "net >= 0"
+    },
+    {
+     "n": 3,
+     "placeholder": "đầu ra",
+     "answer": "fire.astype(int)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "X @ w + b",
+     "slot": 1
+    },
+    {
+     "label": "X @ w - b",
+     "slot": 1,
+     "trap": "Bias bị đổi dấu."
+    },
+    {
+     "label": "X @ w",
+     "slot": 1,
+     "trap": "Thiếu bias."
+    },
+    {
+     "label": "net >= 0",
+     "slot": 2
+    },
+    {
+     "label": "net > 0",
+     "slot": 2,
+     "trap": "Net bằng 0 phải thuộc lớp 1."
+    },
+    {
+     "label": "net >= b",
+     "slot": 2,
+     "trap": "Bias đã nằm trong net; ngưỡng là 0."
+    },
+    {
+     "label": "fire.astype(int)",
+     "slot": 3
+    },
+    {
+     "label": "np.sign(net)",
+     "slot": 3,
+     "trap": "sign cho −1, 0, 1 chứ không phải 0 và 1."
+    },
+    {
+     "label": "net * fire",
+     "slot": 3,
+     "trap": "Trả giá trị net thay vì nhãn."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Bỏ bias khỏi perceptron AND, tức giữ w = [1, 1] và đặt b = 0, thì điều gì xảy ra?",
+   "options": [
+    "Bảng AND giữ nguyên vì trọng số không đổi",
+    "Mọi đầu vào nhị phân đều cho đầu ra 1",
+    "Chỉ đầu vào (1, 1) đổi đầu ra thành 0"
+   ],
+   "correct": "Mọi đầu vào nhị phân đều cho đầu ra 1"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Lượt truyền tới của perceptron",
+   "body": "Viết perceptron_forward(X, w, b). X có shape (m, d) với m, d ≥ 1, w shape (d,), b là một số. Trả về (net, out), cả hai shape (m,): net = Xw + b, out[i] = 1 nếu net[i] ≥ 0, ngược lại 0. Báo ValueError khi X không phải 2D hoặc rỗng, w khác shape (d,), hoặc b không phải một số vô hướng. Hàm phải chạy đúng cho mọi bộ trọng số, ví dụ các bộ tạo cổng AND, OR và NOT."
+  },
+  "starterCode": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    # trả về (net, out)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if w.shape != (X.shape[1],):\n        raise ValueError(\"w phải có shape (d,)\")\n    if np.ndim(b) != 0:\n        raise ValueError(\"b phải là một số\")\n    net = X @ w + b\n    out = (net >= 0).astype(int)\n    return net, out\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Kiểm X.ndim, X.size, w.shape == (X.shape[1],) và np.ndim(b) == 0."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "net = X @ w + b cho một số trên mỗi hàng."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "(net >= 0).astype(int) là đầu ra; chú ý dấu bằng."
+   }
+  ],
+  "tests": [
+   {
+    "name": "cổng AND",
+    "call": "(lambda r: bool(np.shape(r[0]) == (4,) and np.shape(r[1]) == (4,) and np.allclose(r[0], [-1.5, -0.5, -0.5, 0.5]) and np.asarray(r[1]).tolist() == [0, 0, 0, 1]))(perceptron_forward([[0,0],[0,1],[1,0],[1,1]], [1,1], -1.5))",
+    "expect": "True"
+   },
+   {
+    "name": "cổng OR",
+    "call": "(lambda r: bool(np.shape(r[0]) == (4,) and np.shape(r[1]) == (4,) and np.allclose(r[0], [-0.5, 0.5, 0.5, 1.5]) and np.asarray(r[1]).tolist() == [0, 1, 1, 1]))(perceptron_forward([[0,0],[0,1],[1,0],[1,1]], [1,1], -0.5))",
+    "expect": "True"
+   },
+   {
+    "name": "cổng NOT một đầu vào",
+    "call": "(lambda r: bool(np.shape(r[0]) == (2,) and np.shape(r[1]) == (2,) and np.allclose(r[0], [0.5, -0.5]) and np.asarray(r[1]).tolist() == [1, 0]))(perceptron_forward([[0],[1]], [-1], 0.5))",
+    "expect": "True"
+   },
+   {
+    "name": "net bằng 0 cho đầu ra 1",
+    "call": "(lambda r: bool(np.shape(r[0]) == (1,) and np.shape(r[1]) == (1,) and np.allclose(r[0], [0.0]) and np.asarray(r[1]).tolist() == [1]))(perceptron_forward([[1,3]], [2,-1], 1))",
+    "expect": "True"
+   },
+   {
+    "name": "ba đặc trưng, ba mẫu",
+    "call": "(lambda r: bool(np.shape(r[0]) == (3,) and np.shape(r[1]) == (3,) and np.allclose(r[0], [1.5, 5.0, -3.0]) and np.asarray(r[1]).tolist() == [1, 1, 0]))(perceptron_forward([[2,3,1],[0,-1,4],[-5,0,0]], [1,-1,0.5], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "net lớn vẫn cho 0 và 1",
+    "call": "(lambda r: bool(np.shape(r[0]) == (2,) and np.shape(r[1]) == (2,) and np.allclose(r[0], [-100.0, 100.0]) and np.asarray(r[1]).tolist() == [0, 1]))(perceptron_forward([[-10],[10]], [10], 0))",
+    "expect": "True"
+   },
+   {
+    "name": "w sai độ dài",
+    "call": "exec('try:\\n    perceptron_forward([[1,2]], [1,1,1], 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "w dạng cột",
+    "call": "exec('try:\\n    perceptron_forward([[1,2]], [[1],[1]], 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "X một chiều",
+    "call": "exec('try:\\n    perceptron_forward([1,2], [1,1], 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "không có mẫu",
+    "call": "exec('try:\\n    perceptron_forward(np.empty((0, 2)), [1,1], 0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "b không phải một số",
+    "call": "exec('try:\\n    perceptron_forward([[1,2],[3,4]], [1,1], [0,1])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.array_equal(r[0], [-1, 0, 0, 1]) and np.array_equal(r[1], [0, 1, 1, 1]))(forward(np.array([[0,0],[0,1],[1,0],[1,1]]), np.array([1,1]), -1))",
+  "mutants": [
+   {
+    "why": "dùng > thay vì >=",
+    "code": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if w.shape != (X.shape[1],):\n        raise ValueError(\"w phải có shape (d,)\")\n    if np.ndim(b) != 0:\n        raise ValueError(\"b phải là một số\")\n    net = X @ w + b\n    out = (net > 0).astype(int)\n    return net, out\n"
+   },
+   {
+    "why": "trừ bias",
+    "code": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if w.shape != (X.shape[1],):\n        raise ValueError(\"w phải có shape (d,)\")\n    if np.ndim(b) != 0:\n        raise ValueError(\"b phải là một số\")\n    net = X @ w - b\n    out = (net >= 0).astype(int)\n    return net, out\n"
+   },
+   {
+    "why": "bỏ bias",
+    "code": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if w.shape != (X.shape[1],):\n        raise ValueError(\"w phải có shape (d,)\")\n    if np.ndim(b) != 0:\n        raise ValueError(\"b phải là một số\")\n    net = X @ w\n    out = (net >= 0).astype(int)\n    return net, out\n"
+   },
+   {
+    "why": "đầu ra -1 và 1",
+    "code": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if w.shape != (X.shape[1],):\n        raise ValueError(\"w phải có shape (d,)\")\n    if np.ndim(b) != 0:\n        raise ValueError(\"b phải là một số\")\n    net = X @ w + b\n    out = np.where(net >= 0, 1, -1)\n    return net, out\n"
+   },
+   {
+    "why": "so net với b",
+    "code": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if w.shape != (X.shape[1],):\n        raise ValueError(\"w phải có shape (d,)\")\n    if np.ndim(b) != 0:\n        raise ValueError(\"b phải là một số\")\n    net = X @ w + b\n    out = (net >= b).astype(int)\n    return net, out\n"
+   },
+   {
+    "why": "không kiểm shape của w",
+    "code": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if np.ndim(b) != 0:\n        raise ValueError(\"b phải là một số\")\n    net = X @ w + b\n    out = (net >= 0).astype(int)\n    return net, out\n"
+   },
+   {
+    "why": "không kiểm b vô hướng",
+    "code": "import numpy as np\n\ndef perceptron_forward(X, w, b):\n    X = np.asarray(X, dtype=float)\n    w = np.asarray(w, dtype=float)\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    if w.shape != (X.shape[1],):\n        raise ValueError(\"w phải có shape (d,)\")\n    net = X @ w + b\n    out = (net >= 0).astype(int)\n    return net, out\n"
+   }
+  ]
+ },
+ "step_2": {
+  "practice": [
+   {
+    "prompt": "Tính net với x=[2,3],w=[1,−1],b=2.",
+    "answer": "Net=1.",
+    "answerCode": "import numpy as np\nprint(float(np.array([1.,-1.])@np.array([2.,3.])+2))",
+    "answerExpected": "1.0"
+   },
+   {
+    "prompt": "Lập bảng AND với w=[1,1],b=−1.5,step>=0.",
+    "answer": "Output theo (0,0),(0,1),(1,0),(1,1) là [0,0,0,1].",
+    "answerCode": "inputs=[(0,0),(0,1),(1,0),(1,1)]\nprint([int(x+y-1.5>=0) for x,y in inputs])",
+    "answerExpected": "[0, 0, 0, 1]"
+   },
+   {
+    "prompt": "Tạo OR bằng w=[1,1],b=−0.5.",
+    "answer": "Output [0,1,1,1].",
+    "answerCode": "inputs=[(0,0),(0,1),(1,0),(1,1)]\nprint([int(x+y-.5>=0) for x,y in inputs])",
+    "answerExpected": "[0, 1, 1, 1]"
+   },
+   {
+    "prompt": "Với net=[−0.1,0,0.1],step>=0 trả gì?",
+    "answer": "[0,1,1].",
+    "answerCode": "print([int(z>=0) for z in [-.1,0.,.1]])",
+    "answerExpected": "[0, 1, 1]"
+   },
+   {
+    "prompt": "Một bạn bỏ bias của perceptron AND nói trên. Input (0,0) sẽ được dự đoán gì?",
+    "answer": "Net=0 nên ra 1 theo >=0,không đúng bảng AND.",
+    "answerCode": "print(int(0+0>=0))",
+    "answerExpected": "1"
+   },
+   {
+    "prompt": "Viết đường biên với w=[2,−1],b=1.",
+    "answer": "2x1−x2+1=0,hay x2=2x1+1."
+   },
+   {
+    "prompt": "Kiểm tra x=(1,3) nằm trên biên 2x1−x2+1=0.",
+    "answer": "Net=0,thuộc lớp 1 nếu step>=0.",
+    "answerCode": "z=2*1-3+1\nprint(z)\nprint(int(z>=0))",
+    "answerExpected": "0\n1"
+   },
+   {
+    "prompt": "Vì sao phải công bố cách xử lý net=0?",
+    "answer": "Hai implementation dùng >0 và >=0 cho nhãn khác nhau tại biên; test cần khớp quy ước."
+   },
+   {
+    "prompt": "Phân biệt net input với output của perceptron.",
+    "answer": "Net là tổng có trọng số cộng bias,có thể là số thực bất kỳ; output step là nhãn theo ngưỡng."
+   },
+   {
+    "prompt": "Nếu w dài 3 nhưng x dài 2,nên xử lý ra sao?",
+    "answer": "Báo lỗi shape; không tự bỏ trọng số hay thêm thuộc tính giả."
+   },
+   {
+    "prompt": "Giải thích vì sao không thêm XOR thành nhãn test đúng rồi gọi perceptron đã học được.",
+    "answer": "Phải có một bộ tham số và quy tắc dự đoán tạo đúng output; gán cứng nhãn theo test không chứng minh mô hình tuyến tính biểu diễn được XOR."
+   },
+   {
+    "prompt": "Nhân w=[1,1],b=−1.5 với 2. Kiểm bảng AND.",
+    "answer": "Bộ mới [2,2],b=−3 vẫn cho [0,0,0,1].",
+    "answerCode": "print([int(2*x+2*y-3>=0) for x,y in [(0,0),(0,1),(1,0),(1,1)]])",
+    "answerExpected": "[0, 0, 0, 1]"
+   }
+  ]
+ }
+}

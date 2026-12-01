@@ -1,0 +1,285 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Residual và MAE",
+    "body": "Residual là sai lệch của từng mẫu; khoá học này lấy e_i = dự đoán − nhãn thật. Dấu cho biết đoán cao hay thấp, nên trung bình residual có thể bằng 0 dù sai rất nhiều. MAE (mean absolute error) bỏ dấu rồi lấy trung bình: MAE = Σ|e_i|/m. Nó cùng đơn vị với y và mỗi đơn vị sai lệch được tính ngang nhau."
+   },
+   {
+    "title": "MSE và RMSE",
+    "body": "MSE = Σe_i²/m. Bình phương khiến sai lệch gấp đôi đóng góp gấp bốn, nên vài lỗi lớn chi phối kết quả. Đơn vị của MSE là đơn vị y bình phương; lấy căn được RMSE, quay về đơn vị của y.",
+    "bullets": [
+     "Luôn có RMSE ≥ MAE, bằng nhau khi mọi |e_i| bằng nhau.",
+     "Loss huấn luyện E = Σe²/(2m) bằng một nửa MSE: cùng cực tiểu nhưng khác giá trị, không báo cáo lẫn."
+    ]
+   },
+   {
+    "title": "Hệ số xác định R²",
+    "body": "R² = 1 − SSE/SST, với SSE = Σe_i² và SST = Σ(y_i − ȳ)², trong đó ȳ là trung bình nhãn thật của chính tập đang đánh giá. SST là sai số của cách đoán hằng ȳ. R² = 1 khi đoán đúng hoàn toàn, bằng 0 khi ngang với đoán hằng ȳ, và âm khi tệ hơn cách đó. Dù ký hiệu có số mũ 2, nhìn chung R² không phải bình phương của một số nào nên có thể âm."
+   },
+   {
+    "title": "Diễn giải và trường hợp suy biến",
+    "body": "Khi mọi nhãn thật bằng nhau, SST = 0 và R² không xác định; bài này trả None thay vì bịa một giá trị. Tập rỗng không có gì để lấy trung bình nên phải từ chối. Đổi đơn vị y bằng cách nhân c làm MAE, RMSE nhân |c|, MSE nhân c², còn R² giữ nguyên. Luôn ghi rõ số đo được tính trên train, validation hay test."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\ny = np.array([10., 12., 14., 16.])\nfor pred in ([11, 11, 15, 15], [10, 12, 14, 20]):\n    e = np.array(pred) - y\n    print(float(np.mean(np.abs(e))), float(np.sqrt(np.mean(e ** 2))))",
+   "code": "import numpy as np\ny = np.array([10., 12., 14., 16.])\nfor pred in ([11, 11, 15, 15], [10, 12, 14, 20]):\n    e = np.array(pred) - y\n    print(float(np.mean(np.abs(e))), float(np.sqrt(np.mean(e ** 2))))",
+   "expected": "1.0 1.0\n1.0 2.0"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Hai kiểu sai",
+    "body": "Bộ dự đoán đầu sai 1 đơn vị ở cả bốn mẫu; bộ thứ hai đúng ba mẫu và sai 4 đơn vị ở một mẫu."
+   },
+   {
+    "n": 2,
+    "title": "MAE không phân biệt",
+    "body": "Tổng trị tuyệt đối đều bằng 4 nên MAE cùng bằng 1."
+   },
+   {
+    "n": 3,
+    "title": "RMSE phạt lỗi lớn",
+    "body": "Bộ thứ hai có MSE = 16/4 = 4 nên RMSE = 2, gấp đôi bộ đầu."
+   }
+  ],
+  "misconception": {
+   "title": "R² luôn nằm trong đoạn từ 0 đến 1",
+   "body": "Điều đó đúng với bình phương tối thiểu có hệ số chặn khi đánh giá ngay trên dữ liệu đã fit. Trên dữ liệu mới, hoặc với dự đoán bất kỳ, SSE có thể lớn hơn SST và R² âm. Ví dụ y = [1, 2, 3] mà đoán toàn 0 cho R² = −6."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\ny = np.array([2., 4., 6.])\npred = np.array([6., 4., 2.])\nr2 = 1 - np.sum((pred - y) ** 2) / np.sum((y - y.mean()) ** 2)\nprint(float(np.mean(pred - y)), float(r2))",
+   "options": [
+    {
+     "title": "0.0 1.0",
+     "detail": "Residual trung bình bằng 0 không có nghĩa là đoán đúng: các sai lệch +4 và −4 triệt tiêu nhau."
+    },
+    {
+     "title": "2.6666666666666665 -3.0",
+     "detail": "2.67 là MAE. Câu lệnh lấy trung bình sai lệch có dấu."
+    },
+    {
+     "title": "0.0 -3.0",
+     "correct": true,
+     "detail": "Residual [4, 0, −4] có trung bình 0; SSE = 32, SST = 8 nên R² = 1 − 4 = −3."
+    },
+    {
+     "title": "0.0 0.0",
+     "detail": "R² = 0 chỉ khi SSE bằng SST, còn ở đây SSE lớn gấp bốn."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép ba số đo hồi quy",
+   "body": "Điền MAE, RMSE và mẫu số của R²."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "y = [1, 3], dự đoán [2, 1] nên e = [1, −2]."
+    },
+    {
+     "label": "2",
+     "text": "MAE = (1 + 2)/2 = 1.5."
+    },
+    {
+     "label": "3",
+     "text": "MSE = (1 + 4)/2 = 2.5, RMSE = √2.5 ≈ 1.581."
+    },
+    {
+     "label": "4",
+     "text": "ȳ = 2, SST = 2, SSE = 5, vậy R² = 1 − 5/2 = −1.5."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def three_metrics(y, pred):\n    e = pred - y\n    mae = {{slot1}}\n    rmse = {{slot2}}\n    r2 = 1 - np.sum(e ** 2) / {{slot3}}\n    return mae, rmse, r2",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "MAE",
+     "answer": "np.mean(np.abs(e))"
+    },
+    {
+     "n": 2,
+     "placeholder": "RMSE",
+     "answer": "np.sqrt(np.mean(e ** 2))"
+    },
+    {
+     "n": 3,
+     "placeholder": "SST",
+     "answer": "np.sum((y - y.mean()) ** 2)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "np.mean(np.abs(e))",
+     "slot": 1
+    },
+    {
+     "label": "np.mean(e)",
+     "slot": 1,
+     "trap": "Còn dấu nên sai lệch dương và âm triệt tiêu."
+    },
+    {
+     "label": "np.sqrt(np.mean(e ** 2))",
+     "slot": 2
+    },
+    {
+     "label": "np.mean(e ** 2)",
+     "slot": 2,
+     "trap": "Đó là MSE, chưa lấy căn."
+    },
+    {
+     "label": "np.mean(np.sqrt(e ** 2))",
+     "slot": 2,
+     "trap": "Căn trước trung bình thì lại ra MAE."
+    },
+    {
+     "label": "np.sum((y - y.mean()) ** 2)",
+     "slot": 3
+    },
+    {
+     "label": "np.sum((pred - pred.mean()) ** 2)",
+     "slot": 3,
+     "trap": "SST đo biến thiên của nhãn thật, không phải của dự đoán."
+    },
+    {
+     "label": "np.sum(y ** 2)",
+     "slot": 3,
+     "trap": "Quên trừ trung bình của y."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Một mô hình có R² = −0.4 trên tập test. Kết luận nào đúng?",
+   "options": [
+    "Công thức đã bị tính sai vì đại lượng bình phương không âm",
+    "Mô hình kém hơn cách đoán hằng bằng trung bình y",
+    "Mô hình giải thích được 40% biến thiên theo chiều ngược lại"
+   ],
+   "correct": "Mô hình kém hơn cách đoán hằng bằng trung bình y"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Tính MAE, MSE, RMSE và R²",
+   "body": "Viết regression_metrics(y_true, y_pred) với hai đầu vào cùng shape (m,), m ≥ 1. Trả về dict có đúng bốn khoá \"mae\", \"mse\", \"rmse\", \"r2\". Ba sai số là số thực tính trên residual y_pred − y_true. r2 = 1 − SSE/SST với SST tính quanh trung bình của y_true; nếu mọi phần tử y_true bằng nhau thì r2 là None. Báo ValueError khi một đầu vào không phải 1D, hai độ dài khác nhau, hoặc không có mẫu nào."
+  },
+  "starterCode": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    # trả về dict gồm mae, mse, rmse, r2\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.mean(e ** 2)\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Kiểm y.ndim == 1, hai shape bằng nhau và y.size > 0: shape (m, 1) trừ (m,) sẽ broadcast thành ma trận."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Tính e một lần, rồi mae, mse từ e; rmse là căn của mse."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "np.all(y == y[0]) phát hiện nhãn hằng; chỉ chia cho SST khi trường hợp đó không xảy ra."
+   }
+  ],
+  "tests": [
+   {
+    "name": "hai mẫu",
+    "call": "(lambda r: bool(np.isclose(r[\"mae\"], 1.5) and np.isclose(r[\"mse\"], 2.5) and np.isclose(r[\"rmse\"], 1.5811388300841898) and r[\"r2\"] is not None and np.isclose(r[\"r2\"], -1.5)))(regression_metrics([1,3], [2,1]))",
+    "expect": "True"
+   },
+   {
+    "name": "bốn mẫu số lẻ",
+    "call": "(lambda r: bool(np.isclose(r[\"mae\"], 0.875) and np.isclose(r[\"mse\"], 0.8125) and np.isclose(r[\"rmse\"], 0.9013878188659973) and r[\"r2\"] is not None and np.isclose(r[\"r2\"], 0.8785046728971962)))(regression_metrics([2,4,6,9], [2.5,3,7,8]))",
+    "expect": "True"
+   },
+   {
+    "name": "dự đoán hoàn hảo",
+    "call": "(lambda r: bool(np.isclose(r[\"mae\"], 0) and np.isclose(r[\"mse\"], 0) and np.isclose(r[\"rmse\"], 0) and r[\"r2\"] is not None and np.isclose(r[\"r2\"], 1.0)))(regression_metrics([1,2,3], [1,2,3]))",
+    "expect": "True"
+   },
+   {
+    "name": "đoán bằng trung bình",
+    "call": "(lambda r: bool(np.isclose(r[\"mae\"], 2/3) and np.isclose(r[\"mse\"], 2/3) and np.isclose(r[\"rmse\"], 0.816496580927726) and r[\"r2\"] is not None and np.isclose(r[\"r2\"], 0.0)))(regression_metrics([1,2,3], [2,2,2]))",
+    "expect": "True"
+   },
+   {
+    "name": "R2 âm",
+    "call": "(lambda r: bool(np.isclose(r[\"mae\"], 2.0) and np.isclose(r[\"mse\"], 14/3) and np.isclose(r[\"rmse\"], 2.160246899469287) and r[\"r2\"] is not None and np.isclose(r[\"r2\"], -6.0)))(regression_metrics([1,2,3], [0,0,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "nhãn hằng thì R2 là None",
+    "call": "(lambda r: bool(np.isclose(r[\"mae\"], 1.5) and np.isclose(r[\"mse\"], 2.5) and np.isclose(r[\"rmse\"], 1.5811388300841898) and r[\"r2\"] is None))(regression_metrics([5,5], [4,7]))",
+    "expect": "True"
+   },
+   {
+    "name": "đúng bốn khoá",
+    "call": "(lambda r: bool(set(r) == {\"mae\", \"mse\", \"rmse\", \"r2\"}))(regression_metrics([1,2], [1,3]))",
+    "expect": "True"
+   },
+   {
+    "name": "y_pred dạng cột",
+    "call": "exec('try:\\n    regression_metrics([1,2], [[1],[2]])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "khác độ dài",
+    "call": "exec('try:\\n    regression_metrics([1,2,3], [1,2])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "không có mẫu",
+    "call": "exec('try:\\n    regression_metrics([], [])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "np.allclose(three_metrics(np.array([1.,3.,8.]), np.array([2.,1.,8.])), [1.0, 1.2909944487358056, 0.8076923076923077])",
+  "mutants": [
+   {
+    "why": "MAE quên trị tuyệt đối",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(e)\n    mse = np.mean(e ** 2)\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   },
+   {
+    "why": "MSE quên chia m",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.sum(e ** 2)\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   },
+   {
+    "why": "MSE chia 2m như loss huấn luyện",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.mean(e ** 2) / 2\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   },
+   {
+    "why": "quên lấy căn cho RMSE",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.mean(e ** 2)\n    rmse = mse\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   },
+   {
+    "why": "SST dùng trung bình dự đoán",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.mean(e ** 2)\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - p.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   },
+   {
+    "why": "R2 trả tỉ số SSE/SST",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.mean(e ** 2)\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   },
+   {
+    "why": "SST bằng 0 vẫn trả 0",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.ndim != 1 or y.shape != p.shape or y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.mean(e ** 2)\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = 0.0\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   },
+   {
+    "why": "không kiểm shape",
+    "code": "import numpy as np\n\ndef regression_metrics(y_true, y_pred):\n    y = np.asarray(y_true, dtype=float)\n    p = np.asarray(y_pred, dtype=float)\n    if y.size == 0:\n        raise ValueError(\"y_true và y_pred phải cùng shape (m,) với m >= 1\")\n    e = p - y\n    mae = np.mean(np.abs(e))\n    mse = np.mean(e ** 2)\n    rmse = np.sqrt(mse)\n    if np.all(y == y[0]):\n        r2 = None\n    else:\n        sse = np.sum(e ** 2)\n        sst = np.sum((y - y.mean()) ** 2)\n        r2 = float(1 - sse / sst)\n    return {\"mae\": float(mae), \"mse\": float(mse), \"rmse\": float(rmse), \"r2\": r2}\n"
+   }
+  ]
+ }
+}

@@ -1,0 +1,496 @@
+{
+ "step_1": {
+  "brief": null,
+  "theory": [
+   {
+    "title": "Mở rộng đặc trưng",
+    "body": "Từ một biến x ta tạo các cột 1, x, x², …, x^p. Với n mẫu và bậc p, ma trận Φ có shape (n, p + 1): hàng thứ i là [1, xᵢ, xᵢ², …, xᵢ^p]. Bậc 0 chỉ có cột toàn 1, tức mô hình dự đoán một hằng số. Train và test phải dùng đúng cùng bậc và cùng thứ tự cột để mỗi hệ số gắn với đúng đặc trưng."
+   },
+   {
+    "title": "Phi tuyến theo x, tuyến tính theo tham số",
+    "body": "Mô hình ŷ = θ₀ + θ₁x + θ₂x² là một đường cong theo x nhưng vẫn là tích ma trận Φθ, mỗi θ xuất hiện bậc nhất. Vì vậy các công cụ của hồi quy tuyến tính (hàm mất mát bình phương, gradient descent, normal equations, lstsq) dùng lại được nguyên vẹn sau khi đã tính Φ."
+   },
+   {
+    "title": "Bậc cao và quá khớp",
+    "body": "Tăng bậc chỉ thêm cột nên sai số bình phương tối ưu trên train không tăng. Điều đó không nói gì về dữ liệu mới: đường cong bậc cao có thể đi sát từng điểm train rồi dao động mạnh giữa các điểm, và sai số test tăng. Chọn bậc phải dựa trên dữ liệu không dùng để học.",
+    "bullets": [
+     "Với x = 10, cột x⁴ bằng 10000: thang đo chênh lệch lớn gây khó cho tối ưu và tính toán số.",
+     "Các cột không tự động độc lập: nếu mọi x = 1 thì ba cột 1, x, x² giống hệt nhau."
+    ]
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nx = np.array([-1., 0., 2.])\nPhi = np.column_stack([x**k for k in range(3)])\ntheta = np.array([1., 0., 2.])\nprint(Phi.tolist())\nprint((Phi @ theta).tolist())",
+   "expected": "[[1.0, -1.0, 1.0], [1.0, 0.0, 0.0], [1.0, 2.0, 4.0]]\n[3.0, 1.0, 9.0]"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Ba cột lũy thừa",
+    "body": "range(3) cho k = 0, 1, 2. Cột đầu x⁰ toàn 1, kể cả tại x = 0."
+   },
+   {
+    "n": 2,
+    "title": "Mỗi hàng một mẫu",
+    "body": "Hàng của x = −1 là [1, −1, 1]: lũy thừa chẵn mất dấu âm."
+   },
+   {
+    "n": 3,
+    "title": "Dự đoán",
+    "body": "Φθ với θ = [1, 0, 2] là 1 + 2x², cho [3, 1, 9]."
+   }
+  ],
+  "misconception": {
+   "title": "Sai số train thấp hơn nghĩa là mô hình tốt hơn",
+   "body": "Mô hình bậc 6 chứa mọi mô hình bậc 1 nên trên train nó không thể kém hơn. Train error 0 so với 2 chưa cho biết mô hình nào dự đoán dữ liệu mới tốt hơn; phải đo trên dữ liệu chưa dùng huấn luyện."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nx = np.array([2., 3.])\nPhi = np.column_stack([x**k for k in range(1, 3)])\nprint(Phi.shape, Phi[1].tolist())",
+   "options": [
+    {
+     "title": "(2, 3) [1.0, 3.0, 9.0]",
+     "detail": "range(1, 3) bắt đầu từ k = 1 nên không có cột bias."
+    },
+    {
+     "title": "(2, 2) [4.0, 9.0]",
+     "detail": "[4, 9] là cột x² (Phi[:, 1]); Phi[1] là hàng của mẫu thứ hai."
+    },
+    {
+     "title": "(2, 2) [2.0, 4.0]",
+     "detail": "Đây là hàng Phi[0]; chỉ số 1 trỏ tới mẫu thứ hai."
+    },
+    {
+     "title": "(2, 2) [3.0, 9.0]",
+     "correct": true,
+     "detail": "Hai cột x và x²; hàng chỉ số 1 ứng với x = 3."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép bộ tạo đặc trưng đa thức",
+   "body": "Đổi x sang số thực, tạo một cột cho mỗi bậc từ 0 đến degree, rồi ghép các cột lại."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "x = [1, 2, 3], degree = 2: k chạy qua 0, 1, 2."
+    },
+    {
+     "label": "2",
+     "text": "Ba cột lần lượt là [1, 1, 1], [1, 2, 3], [1, 4, 9]."
+    },
+    {
+     "label": "3",
+     "text": "column_stack xếp chúng thành các cột: Φ = [[1, 1, 1], [1, 2, 4], [1, 3, 9]]."
+    },
+    {
+     "label": "4",
+     "text": "Với θ = [1, 0, 1], dự đoán Φθ = [2, 5, 10]."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def polynomial_features(x, degree):\n    x = {{slot1}}\n    columns = [{{slot2}}\n               for k in range({{slot3}})]\n    return np.column_stack(columns)",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "mảng số thực",
+     "answer": "np.asarray(x, dtype=float)"
+    },
+    {
+     "n": 2,
+     "placeholder": "một cột bậc k",
+     "answer": "x ** k"
+    },
+    {
+     "n": 3,
+     "placeholder": "số bậc cần duyệt",
+     "answer": "degree + 1"
+    }
+   ],
+   "bank": [
+    {
+     "label": "np.asarray(x, dtype=float)",
+     "slot": 1
+    },
+    {
+     "label": "np.asarray(x, dtype=int)",
+     "slot": 1,
+     "trap": "Ép sang int cắt mất phần thập phân."
+    },
+    {
+     "label": "x",
+     "slot": 1,
+     "trap": "List Python không lũy thừa theo từng phần tử được."
+    },
+    {
+     "label": "x * k",
+     "slot": 2,
+     "trap": "Nhân với k khác lũy thừa bậc k."
+    },
+    {
+     "label": "x ** k",
+     "slot": 2
+    },
+    {
+     "label": "x ** (k + 1)",
+     "slot": 2,
+     "trap": "Lệch bậc: mất cột toàn 1."
+    },
+    {
+     "label": "degree + 1",
+     "slot": 3
+    },
+    {
+     "label": "degree",
+     "slot": 3,
+     "trap": "range(degree) bỏ mất bậc cuối."
+    },
+    {
+     "label": "len(x)",
+     "slot": 3,
+     "trap": "Số cột phụ thuộc bậc, không phụ thuộc số mẫu."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Train có 4 giá trị x khác nhau. Mở rộng đến bậc 3 có bias rồi giải bình phương tối thiểu. Điều gì xảy ra?",
+   "options": [
+    "Sai số test chắc chắn cũng bằng 0",
+    "Đường cong đi qua cả 4 điểm train",
+    "Không giải được vì mô hình phi tuyến theo x"
+   ],
+   "correct": "Đường cong đi qua cả 4 điểm train"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Tạo ma trận đặc trưng đa thức",
+   "body": "Viết polynomial_features(x, degree). x là vector 1 chiều n giá trị, degree là số nguyên không âm. Trả về mảng float shape (n, degree + 1) với cột k bằng x**k, k tăng từ 0 đến degree (cột đầu là bias). n = 0 cho shape (0, degree + 1). Báo ValueError khi x không phải 1 chiều, hoặc degree âm hay không phải số nguyên (int hoặc np.integer)."
+  },
+  "starterCode": "import numpy as np\n\ndef polynomial_features(x, degree):\n    # trả về ma trận shape (n, degree + 1)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef polynomial_features(x, degree):\n    x = np.asarray(x, dtype=float)\n    if x.ndim != 1:\n        raise ValueError(\"x phải là vector 1 chiều\")\n    if not isinstance(degree, (int, np.integer)) or degree < 0:\n        raise ValueError(\"degree phải là số nguyên không âm\")\n    return np.column_stack([x ** k for k in range(degree + 1)])\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Kiểm x.ndim và kiểu của degree trước khi tính."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "k phải chạy từ 0 đến degree, tính cả hai đầu: range(degree + 1)."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "np.column_stack xếp mỗi mảng x ** k thành một cột."
+   }
+  ],
+  "tests": [
+   {
+    "name": "bậc hai",
+    "call": "(lambda r: bool(np.shape(r) == (2, 3) and np.allclose(r, [[1,1,1],[1,2,4]])))(polynomial_features([1,2], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "bậc 0",
+    "call": "(lambda r: bool(np.shape(r) == (2, 1) and np.allclose(r, [[1],[1]])))(polynomial_features([3,4], 0))",
+    "expect": "True"
+   },
+   {
+    "name": "giá trị âm",
+    "call": "(lambda r: bool(np.shape(r) == (2, 4) and np.allclose(r, [[1,-2,4,-8],[1,3,9,27]])))(polynomial_features([-2,3], 3))",
+    "expect": "True"
+   },
+   {
+    "name": "giá trị thập phân",
+    "call": "(lambda r: bool(np.allclose(r, [[1,0.5,0.25,0.125,0.0625],[1,1.5,2.25,3.375,5.0625]])))(polynomial_features([0.5,1.5], 4))",
+    "expect": "True"
+   },
+   {
+    "name": "tại x = 0",
+    "call": "(lambda r: bool(np.shape(r) == (1, 3) and np.allclose(r, [[1,0,0]])))(polynomial_features([0], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "kết quả là float, degree kiểu NumPy",
+    "call": "(lambda r: bool(np.asarray(r).dtype.kind == \"f\" and np.allclose(r, [[1,2,4]])))(polynomial_features([2], np.int64(2)))",
+    "expect": "True"
+   },
+   {
+    "name": "không có mẫu",
+    "call": "(lambda r: bool(np.shape(r) == (0, 3)))(polynomial_features([], 2))",
+    "expect": "True"
+   },
+   {
+    "name": "degree âm",
+    "call": "exec('try:\\n    polynomial_features([1], -1)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "degree không nguyên",
+    "call": "exec('try:\\n    polynomial_features([1], 1.5)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "x hai chiều",
+    "call": "exec('try:\\n    polynomial_features([[1,2]], 2)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.shape(r) == (2, 4) and np.allclose(r, [[1, 0.5, 0.25, 0.125], [1, -2, 4, -8]]))(polynomial_features([0.5, -2.0], 3))",
+  "mutants": [
+   {
+    "why": "bỏ bậc cuối",
+    "code": "import numpy as np\n\ndef polynomial_features(x, degree):\n    x = np.asarray(x, dtype=float)\n    if x.ndim != 1:\n        raise ValueError(\"x phải là vector 1 chiều\")\n    if not isinstance(degree, (int, np.integer)) or degree < 0:\n        raise ValueError(\"degree phải là số nguyên không âm\")\n    return np.column_stack([x ** k for k in range(degree)])\n"
+   },
+   {
+    "why": "thiếu cột bias",
+    "code": "import numpy as np\n\ndef polynomial_features(x, degree):\n    x = np.asarray(x, dtype=float)\n    if x.ndim != 1:\n        raise ValueError(\"x phải là vector 1 chiều\")\n    if not isinstance(degree, (int, np.integer)) or degree < 0:\n        raise ValueError(\"degree phải là số nguyên không âm\")\n    return np.column_stack([x ** k for k in range(1, degree + 1)])\n"
+   },
+   {
+    "why": "xếp theo hàng",
+    "code": "import numpy as np\n\ndef polynomial_features(x, degree):\n    x = np.asarray(x, dtype=float)\n    if x.ndim != 1:\n        raise ValueError(\"x phải là vector 1 chiều\")\n    if not isinstance(degree, (int, np.integer)) or degree < 0:\n        raise ValueError(\"degree phải là số nguyên không âm\")\n    return np.vstack([x ** k for k in range(degree + 1)])\n"
+   },
+   {
+    "why": "bậc giảm dần",
+    "code": "import numpy as np\n\ndef polynomial_features(x, degree):\n    x = np.asarray(x, dtype=float)\n    if x.ndim != 1:\n        raise ValueError(\"x phải là vector 1 chiều\")\n    if not isinstance(degree, (int, np.integer)) or degree < 0:\n        raise ValueError(\"degree phải là số nguyên không âm\")\n    return np.column_stack([x ** k for k in range(degree, -1, -1)])\n"
+   },
+   {
+    "why": "giữ kiểu số nguyên",
+    "code": "import numpy as np\n\ndef polynomial_features(x, degree):\n    x = np.asarray(x)\n    if x.ndim != 1:\n        raise ValueError(\"x phải là vector 1 chiều\")\n    if not isinstance(degree, (int, np.integer)) or degree < 0:\n        raise ValueError(\"degree phải là số nguyên không âm\")\n    return np.column_stack([x ** k for k in range(degree + 1)])\n"
+   },
+   {
+    "why": "không kiểm số chiều của x",
+    "code": "import numpy as np\n\ndef polynomial_features(x, degree):\n    x = np.asarray(x, dtype=float)\n    if False:\n        raise ValueError(\"x phải là vector 1 chiều\")\n    if not isinstance(degree, (int, np.integer)) or degree < 0:\n        raise ValueError(\"degree phải là số nguyên không âm\")\n    return np.column_stack([x ** k for k in range(degree + 1)])\n"
+   }
+  ]
+ },
+ "step_2": {
+  "mcq": [
+   {
+    "question": "Với degree = 3 và có cột bias, mỗi mẫu một biến cho bao nhiêu cột?",
+    "options": [
+     {
+      "text": "3",
+      "detail": "Thiếu cột bias."
+     },
+     {
+      "text": "2",
+      "detail": "Thiếu hai cột."
+     },
+     {
+      "text": "4",
+      "detail": "Các bậc 0, 1, 2, 3.",
+      "correct": true
+     }
+    ],
+    "correct": 2,
+    "explanation": "Các bậc 0, 1, 2, 3."
+   },
+   {
+    "question": "Hàng đặc trưng [1, x, x²] tại x = −3 là gì?",
+    "options": [
+     {
+      "text": "[1, −3, 9]",
+      "detail": "Bình phương của số âm là số dương.",
+      "correct": true
+     },
+     {
+      "text": "[1, −3, −9]",
+      "detail": "(−3)² = 9."
+     },
+     {
+      "text": "[1, −3, −6]",
+      "detail": "x² không phải 2x."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Bình phương của số âm là số dương."
+   },
+   {
+    "question": "Dấu hiệu nào gợi ý mô hình đa thức đang quá khớp?",
+    "options": [
+     {
+      "text": "Sai số train và test đều cao",
+      "detail": "Đó thường là chưa khớp đủ."
+     },
+     {
+      "text": "Sai số train rất thấp nhưng sai số test cao",
+      "detail": "Khớp sát train mà không tổng quát hóa.",
+      "correct": true
+     },
+     {
+      "text": "Sai số train và test đều thấp",
+      "detail": "Chưa có dấu hiệu quá khớp."
+     }
+    ],
+    "correct": 1,
+    "explanation": "Khớp sát train mà không tổng quát hóa."
+   },
+   {
+    "question": "Một biến x được mở rộng thành [1,x,x²]. Với n mẫu, ma trận thiết kế có shape nào?",
+    "options": [
+     {
+      "text": "(n,3)",
+      "correct": true,
+      "detail": "Ba cột gồm bias và hai lũy thừa."
+     },
+     {
+      "text": "(3,n)",
+      "correct": false,
+      "detail": "Đảo hai trục mẫu/đặc trưng."
+     },
+     {
+      "text": "(n,2)",
+      "correct": false,
+      "detail": "Đã bỏ qua cột bias."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Ba cột gồm bias và hai lũy thừa."
+   },
+   {
+    "question": "Mô hình theta0+theta1*x+theta2*x² có tuyến tính theo tham số không?",
+    "options": [
+     {
+      "text": "Không vì có x²",
+      "correct": false,
+      "detail": "Phi tuyến theo x khác phi tuyến theo theta."
+     },
+     {
+      "text": "Có vì mỗi theta chỉ xuất hiện bậc nhất",
+      "correct": true,
+      "detail": "Các cột 1,x,x² cố định; dự đoán là tích ma trận với theta."
+     },
+     {
+      "text": "Chỉ khi theta2=0",
+      "correct": false,
+      "detail": "Không cần ép hệ số bậc hai bằng 0."
+     }
+    ],
+    "correct": 1,
+    "explanation": "Các cột 1,x,x² cố định; dự đoán là tích ma trận với theta."
+   },
+   {
+    "question": "Tăng bậc đa thức bảo đảm điều gì về sai số trên test?",
+    "options": [
+     {
+      "text": "Luôn giảm",
+      "correct": false,
+      "detail": "Mô hình phức tạp có thể overfit."
+     },
+     {
+      "text": "Luôn bằng 0",
+      "correct": false,
+      "detail": "Khớp train không bảo đảm khớp test."
+     },
+     {
+      "text": "Không bảo đảm giảm",
+      "correct": true,
+      "detail": "Cần đánh giá trên dữ liệu chưa dùng huấn luyện."
+     }
+    ],
+    "correct": 2,
+    "explanation": "Cần đánh giá trên dữ liệu chưa dùng huấn luyện."
+   },
+   {
+    "question": "Với x=2, hàng đặc trưng bậc ba gồm bias là gì?",
+    "options": [
+     {
+      "text": "[1,2,4,8]",
+      "correct": true,
+      "detail": "Lần lượt x⁰,x¹,x²,x³."
+     },
+     {
+      "text": "[2,4,6]",
+      "correct": false,
+      "detail": "Nhân x với số mũ không phải lấy lũy thừa."
+     },
+     {
+      "text": "[1,2,3,4]",
+      "correct": false,
+      "detail": "Đây không phải các lũy thừa của 2."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Lần lượt x⁰,x¹,x²,x³."
+   },
+   {
+    "question": "Vì sao phải giữ cùng quy tắc mở rộng cột cho train và test?",
+    "options": [
+     {
+      "text": "Để test có cùng số hàng với train",
+      "correct": false,
+      "detail": "Số mẫu hai tập có thể khác nhau."
+     },
+     {
+      "text": "Để mỗi hệ số gắn đúng cùng đặc trưng khi dự đoán",
+      "correct": true,
+      "detail": "Thứ tự và định nghĩa cột tạo hợp đồng với theta."
+     },
+     {
+      "text": "Để mọi giá trị test bằng train",
+      "correct": false,
+      "detail": "Không cần và không nên ép dữ liệu hai tập giống nhau."
+     }
+    ],
+    "correct": 1,
+    "explanation": "Thứ tự và định nghĩa cột tạo hợp đồng với theta."
+   },
+   {
+    "question": "Tạo hai cột bias giống nhau trong ma trận thiết kế gây vấn đề gì?",
+    "options": [
+     {
+      "text": "Tăng gấp đôi số mẫu",
+      "correct": false,
+      "detail": "Thêm cột không thêm hàng."
+     },
+     {
+      "text": "Tự giảm overfitting",
+      "correct": false,
+      "detail": "Không có bảo đảm giảm overfitting."
+     },
+     {
+      "text": "Tạo cột phụ thuộc tuyến tính",
+      "correct": true,
+      "detail": "Hai cột giống nhau làm mất đủ hạng cột; inverse chuẩn có thể không dùng được."
+     }
+    ],
+    "correct": 2,
+    "explanation": "Hai cột giống nhau làm mất đủ hạng cột; inverse chuẩn có thể không dùng được."
+   },
+   {
+    "question": "Hai cột x và x² có luôn độc lập tuyến tính trên mọi tập mẫu không?",
+    "options": [
+     {
+      "text": "Không",
+      "correct": true,
+      "detail": "Cần kiểm dữ liệu thực tế,chẳng hạn toàn x=1 tạo hai cột giống nhau."
+     },
+     {
+      "text": "Có vì ký hiệu khác nhau",
+      "correct": false,
+      "detail": "Trên dữ liệu đặc biệt như x toàn 1 chúng trùng nhau."
+     },
+     {
+      "text": "Chỉ cần số mẫu chẵn",
+      "correct": false,
+      "detail": "Chẵn lẻ không quyết định rank."
+     }
+    ],
+    "correct": 0,
+    "explanation": "Cần kiểm dữ liệu thực tế,chẳng hạn toàn x=1 tạo hai cột giống nhau."
+   }
+  ]
+ }
+}

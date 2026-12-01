@@ -1,0 +1,276 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "MLP gồm những gì",
+    "body": "Multi-layer perceptron (MLP) xếp các tầng nối tiếp: đầu vào, một hay nhiều tầng ẩn (hidden layer), rồi tầng ra. Mỗi tầng làm hai việc: phép biến đổi affine (nhân trọng số, cộng bias) và hàm kích hoạt áp dụng từng phần tử. Bài này xét một tầng ẩn dùng ReLU và tầng ra dùng sigmoid."
+   },
+   {
+    "title": "Quy ước shape: hàng là mẫu",
+    "body": "X có shape (n, d): n mẫu, d đặc trưng. Tầng ẩn có h neuron nên W1 là (d, h) và b1 là (h,). Tầng ra có o neuron nên W2 là (h, o) và b2 là (o,). Hai chiều kề nhau trong tích ma trận phải khớp, còn bias được broadcast cho mọi hàng.",
+    "bullets": [
+     "Z1 = X @ W1 + b1 có shape (n, h); H = ReLU(Z1).",
+     "Z2 = H @ W2 + b2 có shape (n, o); A2 = σ(Z2).",
+     "Số tham số có bias: d·h + h + h·o + o."
+    ]
+   },
+   {
+    "title": "Feed-forward chỉ tính, không học",
+    "body": "Lan truyền tiến đi từ đầu vào đến đầu ra với trọng số hiện tại và không thay đổi chúng. Nên giữ lại Z1, H, Z2, A2 (gọi là cache) vì backpropagation cần đúng những giá trị của lượt forward này. Với nhãn nhị phân, ngưỡng quyết định áp lên xác suất A2, ví dụ A2 ≥ 0.5."
+   },
+   {
+    "title": "Từng hàng độc lập, phi tuyến là bắt buộc",
+    "body": "Mỗi hàng đầu ra chỉ phụ thuộc hàng đầu vào tương ứng: hai mẫu giống nhau cho đầu ra giống nhau, đảo thứ tự mẫu thì đầu ra đảo theo. Nếu bỏ ReLU, hai tầng affine gộp lại thành một affine và một ngưỡng trên nó không tách được XOR.",
+    "bullets": [
+     "Phép nhân chạy được chưa chắc đúng: đổi W1 thành W1.T khi d = h vẫn chạy nhưng là một mạng khác."
+    ]
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nX = np.array([[1.0, 2.0], [3.0, 0.0]])\nW1 = np.array([[1.0, 0.0, -1.0], [0.0, 1.0, 1.0]])\nb1 = np.array([-2.0, 0.0, 0.0])\nZ1 = X @ W1 + b1\nH = np.maximum(Z1, 0)\nprint(Z1.shape)\nprint(Z1.tolist())\nprint(H.tolist())",
+   "expected": "(2, 3)\n[[-1.0, 2.0, 1.0], [1.0, 0.0, -3.0]]\n[[0.0, 2.0, 1.0], [1.0, 0.0, 0.0]]"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Đọc shape",
+    "body": "X là (2, 2), W1 là (2, 3), nên Z1 là (2, 3): mỗi mẫu nhận ba net input."
+   },
+   {
+    "n": 2,
+    "title": "Bias cộng theo hàng",
+    "body": "b1 dài 3 được cộng giống nhau vào cả hai mẫu. Ở đây chỉ neuron đầu bị trừ 2."
+   },
+   {
+    "n": 3,
+    "title": "ReLU cắt phần âm",
+    "body": "H cùng shape với Z1; các số âm thành 0, phần còn lại giữ nguyên."
+   }
+  ],
+  "misconception": {
+   "title": "Vector một chiều và batch một mẫu là như nhau",
+   "body": "Đầu vào shape (2,) nhân với W (2, 3) cho kết quả shape (3,), mất trục mẫu. Đầu vào shape (1, 2) cho (1, 3). Hàm nên quy định rõ nhận batch 2D để mọi tầng sau luôn thấy cùng một dạng."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nX = np.ones((5, 4))\nW1, W2 = np.ones((4, 3)), np.ones((3, 2))\nH = X @ W1\nout = H @ W2\nprint(out.shape, float(out[0, 0]))",
+   "options": [
+    {
+     "title": "(5, 2) 12.0",
+     "correct": true,
+     "detail": "Mỗi phần tử H bằng 4, rồi mỗi đầu ra cộng ba phần tử đó: 12. Shape là (n, o) = (5, 2)."
+    },
+    {
+     "title": "(5, 2) 4.0",
+     "detail": "4 là giá trị ở tầng ẩn; tầng ra còn cộng ba neuron ẩn lại."
+    },
+    {
+     "title": "(2, 5) 12.0",
+     "detail": "Giá trị đúng nhưng trục bị đảo: số hàng luôn là số mẫu."
+    },
+    {
+     "title": "(5, 3) 4.0",
+     "detail": "Đó là shape và giá trị của H, chưa qua W2."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép một lượt forward",
+   "body": "Điền ba bước: net tầng ẩn, kích hoạt ẩn và net tầng ra."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "x = [[1, 2]], W1 là ma trận đơn vị, b1 = [−2, 1]: z1 = [[−1, 3]]."
+    },
+    {
+     "label": "2",
+     "text": "ReLU cho h = [[0, 3]]."
+    },
+    {
+     "label": "3",
+     "text": "W2 = [[2], [1]], b2 = [−1]: z2 = [[0·2 + 3·1 − 1]] = [[2]]."
+    },
+    {
+     "label": "4",
+     "text": "Sigmoid cho xác suất σ(2) ≈ 0.8808, shape (1, 1)."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def forward(X, W1, b1, W2, b2):\n    z1 = {{slot1}}\n    h = {{slot2}}\n    z2 = {{slot3}}\n    return 1 / (1 + np.exp(-z2))",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "net tầng ẩn",
+     "answer": "X @ W1 + b1"
+    },
+    {
+     "n": 2,
+     "placeholder": "kích hoạt ẩn",
+     "answer": "np.maximum(z1, 0)"
+    },
+    {
+     "n": 3,
+     "placeholder": "net tầng ra",
+     "answer": "h @ W2 + b2"
+    }
+   ],
+   "bank": [
+    {
+     "label": "X @ W1.T + b1",
+     "slot": 1,
+     "trap": "Chuyển vị tùy tiện đổi ý nghĩa các trọng số."
+    },
+    {
+     "label": "X @ W1",
+     "slot": 1,
+     "trap": "Thiếu bias của tầng ẩn."
+    },
+    {
+     "label": "X @ W1 + b1",
+     "slot": 1
+    },
+    {
+     "label": "np.maximum(z1, 0)",
+     "slot": 2
+    },
+    {
+     "label": "z1",
+     "slot": 2,
+     "trap": "Bỏ phi tuyến thì hai tầng gộp thành một affine."
+    },
+    {
+     "label": "np.abs(z1)",
+     "slot": 2,
+     "trap": "ReLU đưa số âm về 0, không lấy trị tuyệt đối."
+    },
+    {
+     "label": "z1 @ W2 + b2",
+     "slot": 3,
+     "trap": "Dùng net chưa qua ReLU."
+    },
+    {
+     "label": "h @ W2 + b2",
+     "slot": 3
+    },
+    {
+     "label": "h @ W2",
+     "slot": 3,
+     "trap": "Thiếu bias của tầng ra."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Với d = 3, h = 3, một bạn viết X @ W1.T thay cho X @ W1 và chương trình vẫn chạy. Kết luận nào đúng?",
+   "options": [
+    "Chạy được nghĩa là shape khớp, nên hai cách viết cho cùng một mạng",
+    "Chỉ cần đổi lại thứ tự các mẫu trong X là hai kết quả trùng nhau",
+    "Đây là mạng khác, trừ khi W1 đối xứng: shape khớp chưa đủ"
+   ],
+   "correct": "Đây là mạng khác, trừ khi W1 đối xứng: shape khớp chưa đủ"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Lan truyền tiến qua hai tầng",
+   "body": "Viết feed_forward(X, W1, b1, W2, b2). X có shape (n, d), W1 (d, h), b1 (h,), W2 (h, o), b2 (o,), với n, d, h, o đều ít nhất 1. Tính Z1 = X W1 + b1, H = ReLU(Z1), Z2 = H W2 + b2, A2 = sigmoid(Z2) và trả về đúng bộ (Z1, H, Z2, A2). Z1, H có shape (n, h); Z2, A2 có shape (n, o), kể cả khi n = 1 hoặc o = 1. Đầu vào có thể là list. Báo ValueError khi X không phải 2D hoặc rỗng, hoặc khi bất kỳ trọng số hay bias nào không đúng shape nêu trên."
+  },
+  "starterCode": "import numpy as np\n\ndef feed_forward(X, W1, b1, W2, b2):\n    # trả về (Z1, H, Z2, A2)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef feed_forward(X, W1, b1, W2, b2):\n    X, W1, b1, W2, b2 = (np.asarray(v, dtype=float) for v in (X, W1, b1, W2, b2))\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    d = X.shape[1]\n    if W1.ndim != 2 or W1.shape[0] != d:\n        raise ValueError(\"W1 phải có shape (d, h)\")\n    h = W1.shape[1]\n    if W2.ndim != 2 or W2.shape[0] != h:\n        raise ValueError(\"W2 phải có shape (h, o)\")\n    o = W2.shape[1]\n    if b1.shape != (h,) or b2.shape != (o,):\n        raise ValueError(\"b1 phải có shape (h,), b2 phải có shape (o,)\")\n    Z1 = X @ W1 + b1\n    H = np.maximum(Z1, 0.0)\n    Z2 = H @ W2 + b2\n    A2 = 1 / (1 + np.exp(-Z2))\n    return Z1, H, Z2, A2\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Đổi cả năm đầu vào sang mảng float, rồi lấy d từ X, h từ W1 và o từ W2 để kiểm shape."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Kiểm b1.shape == (h,) trước khi cộng: một b1 dạng cột có thể broadcast mà không báo lỗi."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "ReLU là np.maximum(Z1, 0.0); sigmoid là 1 / (1 + np.exp(-Z2))."
+   }
+  ],
+  "tests": [
+   {
+    "name": "một mẫu tính tay",
+    "call": "(lambda r, e: bool(len(r) == 4 and all(np.shape(a) == np.shape(b) and np.allclose(a, b) for a, b in zip(r, e))))(feed_forward([[1,2]], [[1,0],[0,1]], [-2,1], [[2],[1]], [-1]), ([[-1,3]], [[0,3]], [[2]], [[0.88079708]]))",
+    "expect": "True"
+   },
+   {
+    "name": "net và kích hoạt ẩn của batch",
+    "call": "(lambda r: bool(np.shape(r[0]) == (3,3) and np.allclose(r[0], [[1,2,-1.5],[0,0,1],[2,-1,1]]) and np.allclose(r[1], [[1,2,0],[0,0,1],[2,0,1]])))(feed_forward([[1,2],[0,-1],[2,0]], [[1,-1,0.5],[0,1,-1]], [0,1,0], [[1,0],[-1,1],[2,-1]], [0.5,-0.5]))",
+    "expect": "True"
+   },
+   {
+    "name": "net tầng ra của batch",
+    "call": "(lambda r: bool(np.shape(r[2]) == (3,2) and np.allclose(r[2], [[-0.5,1.5],[2.5,-1.5],[4.5,-1.5]])))(feed_forward([[1,2],[0,-1],[2,0]], [[1,-1,0.5],[0,1,-1]], [0,1,0], [[1,0],[-1,1],[2,-1]], [0.5,-0.5]))",
+    "expect": "True"
+   },
+   {
+    "name": "xác suất đầu ra của batch",
+    "call": "(lambda r: bool(np.shape(r[3]) == (3,2) and np.allclose(r[3], [[0.37754067,0.81757448],[0.92414182,0.18242552],[0.98901306,0.18242552]])))(feed_forward([[1,2],[0,-1],[2,0]], [[1,-1,0.5],[0,1,-1]], [0,1,0], [[1,0],[-1,1],[2,-1]], [0.5,-0.5]))",
+    "expect": "True"
+   },
+   {
+    "name": "batch một mẫu giữ trục",
+    "call": "(lambda r: bool([np.shape(a) for a in r] == [(1,4),(1,4),(1,1),(1,1)] and np.allclose(r[3], 0.5)))(feed_forward(np.ones((1,2)), np.zeros((2,4)), np.zeros(4), np.zeros((4,1)), np.zeros(1)))",
+    "expect": "True"
+   },
+   {
+    "name": "X một chiều bị từ chối",
+    "call": "exec('try:\\n    feed_forward([1,2], [[1,0],[0,1]], [0,0], [[1],[1]], [0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "số neuron ẩn không khớp",
+    "call": "exec('try:\\n    feed_forward([[1,2]], [[1,0,0],[0,1,0]], [0,0,0], [[1],[1],[1],[1]], [0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "b1 dạng cột bị từ chối",
+    "call": "exec('try:\\n    feed_forward([[1,2],[3,4]], [[1,0],[0,1]], [[0],[0]], [[1],[1]], [0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "X không có mẫu bị từ chối",
+    "call": "exec('try:\\n    feed_forward(np.empty((0,2)), np.eye(2), np.zeros(2), np.ones((2,1)), np.zeros(1))\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.shape(r) == (1,1) and np.isclose(r[0,0], 0.95257413))(forward(np.array([[1.,2.]]), np.array([[1.,1.],[0.,1.]]), np.array([-2.,1.]), np.array([[2.],[1.]]), np.array([-1.])))",
+  "mutants": [
+   {
+    "why": "quên ReLU ở tầng ẩn",
+    "code": "import numpy as np\n\ndef feed_forward(X, W1, b1, W2, b2):\n    X, W1, b1, W2, b2 = (np.asarray(v, dtype=float) for v in (X, W1, b1, W2, b2))\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    d = X.shape[1]\n    if W1.ndim != 2 or W1.shape[0] != d:\n        raise ValueError(\"W1 phải có shape (d, h)\")\n    h = W1.shape[1]\n    if W2.ndim != 2 or W2.shape[0] != h:\n        raise ValueError(\"W2 phải có shape (h, o)\")\n    o = W2.shape[1]\n    if b1.shape != (h,) or b2.shape != (o,):\n        raise ValueError(\"b1 phải có shape (h,), b2 phải có shape (o,)\")\n    Z1 = X @ W1 + b1\n    H = Z1\n    Z2 = H @ W2 + b2\n    A2 = 1 / (1 + np.exp(-Z2))\n    return Z1, H, Z2, A2\n"
+   },
+   {
+    "why": "dùng sigmoid ở tầng ẩn",
+    "code": "import numpy as np\n\ndef feed_forward(X, W1, b1, W2, b2):\n    X, W1, b1, W2, b2 = (np.asarray(v, dtype=float) for v in (X, W1, b1, W2, b2))\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    d = X.shape[1]\n    if W1.ndim != 2 or W1.shape[0] != d:\n        raise ValueError(\"W1 phải có shape (d, h)\")\n    h = W1.shape[1]\n    if W2.ndim != 2 or W2.shape[0] != h:\n        raise ValueError(\"W2 phải có shape (h, o)\")\n    o = W2.shape[1]\n    if b1.shape != (h,) or b2.shape != (o,):\n        raise ValueError(\"b1 phải có shape (h,), b2 phải có shape (o,)\")\n    Z1 = X @ W1 + b1\n    H = 1 / (1 + np.exp(-Z1))\n    Z2 = H @ W2 + b2\n    A2 = 1 / (1 + np.exp(-Z2))\n    return Z1, H, Z2, A2\n"
+   },
+   {
+    "why": "quên bias tầng ra",
+    "code": "import numpy as np\n\ndef feed_forward(X, W1, b1, W2, b2):\n    X, W1, b1, W2, b2 = (np.asarray(v, dtype=float) for v in (X, W1, b1, W2, b2))\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    d = X.shape[1]\n    if W1.ndim != 2 or W1.shape[0] != d:\n        raise ValueError(\"W1 phải có shape (d, h)\")\n    h = W1.shape[1]\n    if W2.ndim != 2 or W2.shape[0] != h:\n        raise ValueError(\"W2 phải có shape (h, o)\")\n    o = W2.shape[1]\n    if b1.shape != (h,) or b2.shape != (o,):\n        raise ValueError(\"b1 phải có shape (h,), b2 phải có shape (o,)\")\n    Z1 = X @ W1 + b1\n    H = np.maximum(Z1, 0.0)\n    Z2 = H @ W2\n    A2 = 1 / (1 + np.exp(-Z2))\n    return Z1, H, Z2, A2\n"
+   },
+   {
+    "why": "quên sigmoid ở tầng ra",
+    "code": "import numpy as np\n\ndef feed_forward(X, W1, b1, W2, b2):\n    X, W1, b1, W2, b2 = (np.asarray(v, dtype=float) for v in (X, W1, b1, W2, b2))\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    d = X.shape[1]\n    if W1.ndim != 2 or W1.shape[0] != d:\n        raise ValueError(\"W1 phải có shape (d, h)\")\n    h = W1.shape[1]\n    if W2.ndim != 2 or W2.shape[0] != h:\n        raise ValueError(\"W2 phải có shape (h, o)\")\n    o = W2.shape[1]\n    if b1.shape != (h,) or b2.shape != (o,):\n        raise ValueError(\"b1 phải có shape (h,), b2 phải có shape (o,)\")\n    Z1 = X @ W1 + b1\n    H = np.maximum(Z1, 0.0)\n    Z2 = H @ W2 + b2\n    A2 = Z2\n    return Z1, H, Z2, A2\n"
+   },
+   {
+    "why": "không kiểm shape bias",
+    "code": "import numpy as np\n\ndef feed_forward(X, W1, b1, W2, b2):\n    X, W1, b1, W2, b2 = (np.asarray(v, dtype=float) for v in (X, W1, b1, W2, b2))\n    if X.ndim != 2 or X.size == 0:\n        raise ValueError(\"X phải là ma trận 2D không rỗng\")\n    d = X.shape[1]\n    if W1.ndim != 2 or W1.shape[0] != d:\n        raise ValueError(\"W1 phải có shape (d, h)\")\n    h = W1.shape[1]\n    if W2.ndim != 2 or W2.shape[0] != h:\n        raise ValueError(\"W2 phải có shape (h, o)\")\n    o = W2.shape[1]\n    Z1 = X @ W1 + b1\n    H = np.maximum(Z1, 0.0)\n    Z2 = H @ W2 + b2\n    A2 = 1 / (1 + np.exp(-Z2))\n    return Z1, H, Z2, A2\n"
+   }
+  ]
+ }
+}

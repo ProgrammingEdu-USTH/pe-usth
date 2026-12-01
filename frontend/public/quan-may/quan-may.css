@@ -558,6 +558,129 @@ div.tile { cursor: default; }
   .slider input { min-height: 44px; }
 }
 
+/* ---------- the coding step: the learner's code beside the picture it drives ---------- */
+.ep-grid.ph-solo { grid-template-columns: minmax(0, 1fr); }
+.ph-solo .main-col, .ph-solo .side { display: contents; }
+.ph-solo .talk { order: 1; } .ph-solo .stage { order: 2; min-height: 0; } .ph-solo .goals { order: 3; } .ph-solo .acts { order: 4; }
+.ph-solo .acts .btn.primary { flex: 0 1 280px; }
+.solo-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.solo-tabs button { background: var(--surface); border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: 13.5px; }
+.solo-tabs button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--edge); color: var(--accent-ink); }
+.solo-brief { font-size: 14.5px; max-width: 86ch; }
+.solo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; scroll-margin-top: 12px; }
+.solo-code, .solo-view { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.editor, .solo-lines { width: 100%; margin: 0; background: var(--code-bg); color: var(--code-ink); border: 1.5px solid var(--edge); border-radius: 12px; font: 500 13px/1.7 var(--mono); tab-size: 4; }
+.editor { padding: 12px 14px; resize: vertical; white-space: pre; overflow: auto; }
+.editor.wraps { white-space: pre-wrap; }
+.solo-lines { list-style: none; padding: 12px 0; overflow-x: auto; counter-reset: line; }
+.solo-lines li { counter-increment: line; white-space: pre; padding-right: 14px; width: max-content; min-width: 100%; }
+.solo-lines li::before { content: counter(line); display: inline-block; width: 2.4em; margin-right: 1em; text-align: right; opacity: .5; }
+.solo-lines li.on { background: color-mix(in srgb, #ff9a5f 28%, transparent); box-shadow: inset 3px 0 0 #ff9a5f; }
+.solo-lines li.err { background: color-mix(in srgb, #ff6b6b 34%, transparent); box-shadow: inset 3px 0 0 #ff6b6b; }
+.solo-hints { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.solo-hints:empty, .solo-cases:empty, .solo-status:empty { display: none; }
+.solo-out { margin: 0; max-height: 130px; overflow: auto; border: 1.5px dashed var(--ink-3); border-radius: 10px; padding: 8px 10px; font: 500 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.solo-status { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.solo-goal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+.solo-goal span { font-size: 12.5px; color: var(--ink-2); }
+.solo-deck { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+.solo-deck .card7 .ptr { min-height: 11px; text-decoration: none; font: 700 9px/1.2 var(--mono); color: var(--accent-ink); text-align: center; }
+.solo-deck .card7 b { font-size: 12px; }
+.card7.miss { opacity: 1; background: var(--bad-soft); border-color: var(--bad); border-style: solid; box-shadow: 0 0 0 4px var(--bad-soft); }
+.solo-table .tr.picked { background: var(--ok-soft); box-shadow: inset 4px 0 0 var(--ok); }
+.solo-table .tr.wrongpick { background: var(--bad-soft); box-shadow: inset 4px 0 0 var(--bad); }
+.solo-table .tr.missed { outline: 2px dashed var(--bad); outline-offset: -2px; }
+.solo-data { min-width: 0; } .solo-data summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px 0; }
+.solo-data .table { overflow-x: auto; }
+.solo-pair { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; } .solo-pair .table { flex: 1 1 220px; }
+.solo-pair caption { text-align: left; font: 700 12px/1.6 var(--mono); }
+.solo-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.solo-bars li { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13.5px; }
+.solo-bars i { height: 18px; border-radius: 5px; background: var(--brand); min-width: 4px; }
+.solo-bars b { font: 700 12.5px/1 var(--mono); }
+.solo-shift { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.solo-veil { display: grid; place-items: center; align-content: center; gap: 6px; min-height: 130px; padding: 16px; text-align: center; border: 2px dashed var(--ink-3); border-radius: 14px; color: var(--ink-2); }
+.solo-veil b { font: 700 17px/1.2 var(--display); color: var(--ink); }
+.solo-cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.solo-cases li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 10px; border: 1.5px solid var(--line); font-size: 13.5px; }
+.solo-cases li.ok { border-color: var(--ok); background: var(--ok-soft); } .solo-cases li.no { border-color: var(--bad); background: var(--bad-soft); }
+.solo-cases li i { font: 700 13px/1.5 var(--mono); font-style: normal; }
+.solo-cases li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.solo-cases b { font-weight: 600; } .solo-cases small { display: block; font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 900px) {
+  .solo { grid-template-columns: minmax(0, 1fr); }
+  /* while it plays: picture, then code, then the list of cases */
+  .solo.running .solo-view { display: contents; }
+  .solo.running .solo-picture { order: -1; }
+  .solo.running .solo-cases { order: 1; }
+  .solo-deck { gap: 4px; }
+  .solo-deck .card7 { min-height: 46px; }
+  /* a bar stuck to the bottom would cover the last lines of the code */
+  .ph-solo .acts { position: static; }
+}
+/* on a phone the ledger keeps the columns the question is about */
+@media (max-width: 620px) {
+  .solo-table .tr { min-width: 0; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; }
+  .solo-table .c-gio, .solo-table .c-mon { display: none; }
+}
+@media (pointer: coarse) {
+  .editor { font-size: 16px; }
+  .solo-tabs button { min-height: 44px; }
+  .solo-data summary { min-height: 44px; display: flex; align-items: center; }
+}
+
+/* ---------- who the shop is for, the route and readiness ---------- */
+.for-whom { display: grid; gap: 6px; margin-top: 6px; max-width: 68ch; font-size: 15px; }
+.countdown { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.countdown b { font: 800 20px/1.2 var(--display); color: var(--accent-ink); }
+.countdown span { font-size: 12.5px; color: var(--ink-2); }
+.journey { display: grid; gap: 8px; margin-bottom: 14px; }
+.journey h2 { font-size: 18px; }
+.legs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.leg { display: grid; align-content: start; gap: 6px; padding: 10px 12px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; }
+.leg.now { border-color: var(--edge); box-shadow: 3px 4px 0 color-mix(in srgb, var(--drop) 22%, transparent); }
+.leg.done { border-color: var(--ok); }
+.leg-head { display: flex; gap: 10px; align-items: center; }
+.leg-head > span { width: 86px; flex: none; }
+.leg-art { display: block; width: 100%; height: auto; }
+.leg-head b { display: block; font: 700 15px/1.25 var(--display); } .leg-head small { font-size: 12px; color: var(--ink-2); }
+.leg ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.leg a { display: flex; gap: 9px; align-items: center; min-height: 32px; color: var(--ink); text-decoration: none; font-size: 13.5px; }
+.leg a i { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 700 11px/1 var(--mono); font-style: normal; }
+.leg a.ok i { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.leg a.next { font-weight: 700; } .leg a.next i { background: var(--accent-soft); border-color: var(--edge); }
+.meter { display: flex; gap: 4px; } .meter i { flex: 1; height: 9px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); } .meter i.ok { background: var(--ok); border-color: var(--ok); }
+.readiness a { color: var(--brand); font-weight: 600; } .readiness small { font-size: 12px; }
+.code-tag { justify-self: start; align-self: flex-start; display: inline-block; margin-top: 4px; font: 700 11px/1 var(--mono); padding: 4px 7px; border-radius: 6px; border: 1.5px solid var(--brand); color: var(--brand); }
+@media (max-width: 800px) { .legs { grid-template-columns: minmax(0, 1fr); } }
+@media (pointer: coarse) {
+  .leg a, .readiness a { min-height: 44px; }
+  .readiness li a { display: inline-flex; align-items: center; }
+}
+
+/* ---------- the week-later question and the consent box ---------- */
+.review { border-color: var(--edge); }
+.consent { position: fixed; z-index: 20; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 620px; margin: 0 auto; max-height: 70vh; overflow: auto; display: grid; gap: 8px; padding: 14px 16px; background: var(--surface); border: 1.5px solid var(--edge); border-radius: 16px; box-shadow: 4px 5px 0 var(--drop); font-size: 13.5px; }
+.consent b { font: 700 16px/1.3 var(--display); }
+.consent summary { cursor: pointer; font-weight: 600; }
+.consent ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.consent .no { color: var(--ink-2); }
+@media (pointer: coarse) {
+  .consent summary { min-height: 44px; display: flex; align-items: center; }
+}
+
+/* ---------- the intake: three questions that choose the learner's world ---------- */
+.intake { margin-bottom: 14px; display: grid; gap: 10px; }
+.pick-group { display: grid; gap: 6px; } .pick-group > b { font-size: 14px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { background: var(--surface); border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: 13.5px; }
+.pick[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--edge); color: var(--accent-ink); box-shadow: 2px 3px 0 var(--drop); }
+.profile-line { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 12px; font-size: 14px; }
+.profile-line .linkbtn { align-self: center; }
+@media (pointer: coarse) {
+  .pick { min-height: 44px; }
+}
+
 /* ================= the notebook look: ink edges, hard shadows, a faint isometric grid ================= */
 body { background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 0); background-size: 22px 22px; }
 .btn { border-color: var(--edge); box-shadow: 2px 3px 0 var(--drop); }

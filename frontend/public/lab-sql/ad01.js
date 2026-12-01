@@ -36,7 +36,7 @@
       const m = e.data;
       if (m.loai === 'san-sang') return;
       const p = cho.get(m.id);
-      if (p) { cho.delete(m.id); clearTimeout(p.timer); m.ok ? p.ok(m) : p.no(new Error(m.loi)); }
+      if (p) { cho.delete(m.id); clearTimeout(p.timer); if (m.ok) p.ok(m); else p.no(new Error(m.loi)); }
     };
     worker.onerror = () => { for (const [, p] of cho) { clearTimeout(p.timer); p.no(new Error('Không nạp được bộ chạy SQL.')); } cho.clear(); };
   }
@@ -46,7 +46,7 @@
     return new Promise((ok, no) => {
       const timer = setTimeout(() => {
         cho.delete(id);
-        try { worker.terminate(); } catch (_) { /* đã chết */ }
+        try { worker.terminate(); } catch { /* đã chết */ }
         worker = null;
         no(new Error('Câu SQL chạy quá 5 giây nên bị dừng (có vòng lặp không dừng?).'));
       }, 5000);

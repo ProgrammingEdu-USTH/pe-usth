@@ -768,6 +768,8 @@ export type Play = {
 
 export type StudioLesson = {
   schema?: string;
+  /** Đổi khi đề bài đổi: bản nháp lưu theo đề cũ bị bỏ (xem useLessonDraft). Khoá nào không khai thì không đổi gì. */
+  revision?: string;
   play?: Play;
   title?: string;
   subtitle?: string;
@@ -867,6 +869,8 @@ export function assembleScaffold(
 
 export type LessonDraft = {
   step: number;
+  /** `lesson.revision` lúc bản nháp được tạo. */
+  revision?: string;
   predict: string;
   mcq: Record<number, string>;
   bins: Record<string, string>;
@@ -967,6 +971,7 @@ export const EMPTY_SCORE: LessonScore = {
 export function initialLessonDraft(lesson: StudioLesson): LessonDraft {
   return {
     step: 1,
+    revision: lesson.revision,
     predict: '',
     mcq: {},
     bins: {},

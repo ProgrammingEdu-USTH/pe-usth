@@ -1,0 +1,287 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Mục tiêu của K-Means",
+    "body": "K-Means chia n mẫu thành K cụm, mỗi cụm có một tâm (centroid) μ. Đại lượng cần làm nhỏ là SSE nội cụm: tổng bình phương khoảng cách Euclid từ mỗi mẫu đến tâm của cụm được gán, SSE = Σᵢ ‖xᵢ − μ_{cᵢ}‖². Không cần nhãn thật: đây là học không giám sát."
+   },
+   {
+    "title": "Một vòng Lloyd có hai bước",
+    "body": "Bước gán (assignment) giữ nguyên các tâm và đưa mỗi mẫu về tâm gần nhất. Bước cập nhật (update) giữ nguyên phép gán và đặt mỗi tâm bằng trung bình vector các mẫu trong cụm, vì trung bình là điểm làm tổng bình phương khoảng cách trong cụm nhỏ nhất.",
+    "bullets": [
+     "Với X (n, d) và tâm C (K, d), X[:, None, :] − C[None, :, :] có shape (n, K, d); bình phương rồi cộng theo trục cuối được ma trận (n, K).",
+     "Hai tâm cách đều: bài này chọn tâm có chỉ số nhỏ hơn, đúng như np.argmin.",
+     "Cụm rỗng: bài này giữ tâm cũ. Lấy trung bình của tập rỗng sẽ sinh NaN."
+    ]
+   },
+   {
+    "title": "SSE không tăng, nhưng chưa chắc tối ưu",
+    "body": "Khi gán lại, mỗi mẫu chọn tâm gần nhất nên SSE không tăng so với phép gán cũ. Khi cập nhật, tâm trung bình lại làm SSE không tăng. Vì vậy qua các vòng lặp SSE không tăng và thuật toán hội tụ, nhưng chỉ tới một nghiệm tối ưu cục bộ, không bảo đảm là cực tiểu toàn cục. Khởi tạo khác nhau có thể cho kết quả khác nhau, nên thường chạy nhiều seed rồi giữ lần có SSE thấp nhất."
+   },
+   {
+    "title": "Dừng và chuẩn bị dữ liệu",
+    "body": "Điều kiện dừng thường dùng: nhãn không đổi, tâm dịch chuyển ít hơn một ngưỡng, hoặc đạt số vòng tối đa. Vì dựa trên khoảng cách, đặc trưng có thang đo lớn sẽ chi phối kết quả; nên chuẩn hóa khi các đơn vị khác nhau. SSE luôn có xu hướng giảm khi tăng K, nên không dùng riêng SSE để chọn K."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nx = np.array([[0.0], [1.0], [5.0], [6.0]])\nc = np.array([[0.0], [1.0]])\nd2 = ((x[:, None, :] - c[None, :, :]) ** 2).sum(axis=2)\nlabels = d2.argmin(axis=1)\nprint(labels.tolist(), float(d2.min(axis=1).sum()))\nnew = np.array([x[labels == j].mean(axis=0) for j in range(2)])\nprint(new.tolist())\nprint(float(((x - new[labels]) ** 2).sum()))",
+   "expected": "[0, 1, 1, 1] 41.0\n[[0.0], [4.0]]\n14.0"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Ma trận khoảng cách",
+    "body": "d2 có bốn hàng (mẫu) và hai cột (tâm), chứa bình phương khoảng cách."
+   },
+   {
+    "n": 2,
+    "title": "Gán",
+    "body": "argmin theo trục 1 chọn cột nhỏ nhất của mỗi hàng; min tương ứng cộng lại là SSE trước cập nhật."
+   },
+   {
+    "n": 3,
+    "title": "Cập nhật",
+    "body": "Tâm thứ hai nhảy từ 1 lên 4, trung bình của 1, 5 và 6."
+   },
+   {
+    "n": 4,
+    "title": "SSE giảm",
+    "body": "Cùng phép gán, tâm mới đưa SSE từ 41 xuống 14. Vòng sau mẫu x = 1 sẽ đổi sang cụm 0."
+   }
+  ],
+  "misconception": {
+   "title": "Hết một vòng là cụm đã ổn định",
+   "body": "Sau khi tâm di chuyển, tâm gần nhất của một số mẫu có thể đã khác. Phải gán lại và cập nhật tiếp cho đến khi không còn thay đổi, và kể cả khi đó kết quả vẫn chỉ là cực tiểu địa phương."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\nx = np.array([1.0, 2.0, 3.0, 10.0])\nc = np.array([1.0, 2.0])\nlab = np.argmin((x[:, None] - c) ** 2, axis=1)\nprint(lab.tolist(), float(x[lab == 1].mean()))",
+   "options": [
+    {
+     "title": "[0, 0, 1, 1] 6.5",
+     "detail": "Mẫu x = 2 trùng tâm thứ hai nên phải thuộc cụm 1, không phải cụm 0."
+    },
+    {
+     "title": "[0, 1, 1, 1] 5.0",
+     "correct": true,
+     "detail": "Chỉ x = 1 gần tâm 1.0; ba mẫu còn lại thuộc cụm 1 với trung bình (2 + 3 + 10) / 3 = 5."
+    },
+    {
+     "title": "[0, 1, 1, 1] 3.0",
+     "detail": "Nhãn đúng, nhưng 3 là trung vị; tâm mới là trung bình."
+    },
+    {
+     "title": "[1, 0, 0, 0] 1.0",
+     "detail": "argmin trả chỉ số của tâm gần nhất; ở đây các chỉ số đã bị đảo."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép một vòng Lloyd",
+   "body": "Điền ma trận khoảng cách, phép gán và tâm mới."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "Mẫu (0,0), (0,2), (4,4), (6,4), (5,7) với hai tâm (0,0) và (4,3)."
+    },
+    {
+     "label": "2",
+     "text": "Gán theo tâm gần nhất: nhãn [0, 0, 1, 1, 1], SSE = 0 + 4 + 1 + 5 + 17 = 27."
+    },
+    {
+     "label": "3",
+     "text": "Trung bình từng cụm cho tâm mới (0,1) và (5,5)."
+    },
+    {
+     "label": "4",
+     "text": "Với cùng nhãn, SSE mới = 1 + 1 + 2 + 2 + 4 = 10."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def one_step(X, C):\n    d2 = {{slot1}}\n    labels = {{slot2}}\n    new_C = np.array([{{slot3}} for j in range(len(C))])\n    return labels, new_C",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "khoảng cách (n, K)",
+     "answer": "((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)"
+    },
+    {
+     "n": 2,
+     "placeholder": "gán nhãn",
+     "answer": "d2.argmin(axis=1)"
+    },
+    {
+     "n": 3,
+     "placeholder": "tâm mới",
+     "answer": "X[labels == j].mean(axis=0)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=1)",
+     "slot": 1,
+     "trap": "Cộng theo trục tâm, làm mất trục cần so sánh."
+    },
+    {
+     "label": "((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)",
+     "slot": 1
+    },
+    {
+     "label": "(X[:, None, :] - C[None, :, :]).sum(axis=2)",
+     "slot": 1,
+     "trap": "Thiếu bình phương nên hiệu âm và dương triệt tiêu nhau."
+    },
+    {
+     "label": "d2.argmin(axis=0)",
+     "slot": 2,
+     "trap": "Đây là mẫu gần nhất của mỗi tâm."
+    },
+    {
+     "label": "d2.argmax(axis=1)",
+     "slot": 2,
+     "trap": "Chọn tâm xa nhất."
+    },
+    {
+     "label": "d2.argmin(axis=1)",
+     "slot": 2
+    },
+    {
+     "label": "X[labels == j].mean(axis=0)",
+     "slot": 3
+    },
+    {
+     "label": "X[labels == j].sum(axis=0)",
+     "slot": 3,
+     "trap": "Tổng chưa chia cho số mẫu trong cụm."
+    },
+    {
+     "label": "X[labels == j].mean(axis=1)",
+     "slot": 3,
+     "trap": "Trung bình theo đặc trưng của từng mẫu, không phải tâm cụm."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Hai lần chạy K-Means trên cùng dữ liệu, cùng K, đều hội tụ nhưng SSE khác nhau. Kết luận nào đúng?",
+   "options": [
+    "Lần có SSE lớn hơn chắc chắn đã bị lỗi ở bước cập nhật tâm cụm",
+    "Cả hai phải bằng nhau, nên cần tăng số vòng lặp đến khi trùng",
+    "Khởi tạo khác nhau dẫn đến những cực tiểu địa phương khác nhau"
+   ],
+   "correct": "Khởi tạo khác nhau dẫn đến những cực tiểu địa phương khác nhau"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Một vòng Lloyd và SSE",
+   "body": "Viết kmeans_step(X, centers). X có shape (n, d), centers có shape (K, d), với n, K, d ít nhất 1. Gán mỗi mẫu cho tâm có khoảng cách Euclid nhỏ nhất (cách đều thì chọn chỉ số tâm nhỏ hơn), rồi đặt mỗi tâm mới bằng trung bình các mẫu được gán; cụm rỗng giữ tâm cũ. Trả về (labels, new_centers, sse_before, sse_after): labels là mảng số nguyên shape (n,); new_centers shape (K, d); sse_before và sse_after là tổng bình phương khoảng cách từ mỗi mẫu đến tâm của cụm theo cùng labels, lần lượt với tâm cũ và tâm mới. Không sửa mảng đầu vào. Báo ValueError khi X hoặc centers không phải 2D, rỗng, hoặc khác số đặc trưng."
+  },
+  "starterCode": "import numpy as np\n\ndef kmeans_step(X, centers):\n    # trả về (labels, new_centers, sse_before, sse_after)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef kmeans_step(X, centers):\n    X = np.asarray(X, dtype=float)\n    C = np.asarray(centers, dtype=float)\n    if X.ndim != 2 or C.ndim != 2 or X.size == 0 or C.size == 0:\n        raise ValueError(\"X và centers phải là ma trận 2D không rỗng\")\n    if X.shape[1] != C.shape[1]:\n        raise ValueError(\"số đặc trưng không khớp\")\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d2.argmin(axis=1)\n    new = C.copy()\n    for j in range(len(C)):\n        members = X[labels == j]\n        if len(members):\n            new[j] = members.mean(axis=0)\n    sse_before = float(((X - C[labels]) ** 2).sum())\n    sse_after = float(((X - new[labels]) ** 2).sum())\n    return labels, new, sse_before, sse_after\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Dùng broadcasting X[:, None, :] - C[None, :, :] để được hiệu shape (n, K, d), rồi bình phương và cộng theo axis=2."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Tạo new = C.copy() và chỉ ghi đè những cụm có ít nhất một mẫu. Mảng tâm phải là kiểu float."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "C[labels] cho tâm tương ứng của từng mẫu, nên SSE là ((X - C[labels]) ** 2).sum()."
+   }
+  ],
+  "tests": [
+   {
+    "name": "ví dụ một chiều",
+    "call": "(lambda r, l, c, b, a: bool(len(r) == 4 and np.shape(r[0]) == np.shape(l) and np.array_equal(r[0], l) and np.shape(r[1]) == np.shape(c) and np.allclose(r[1], c) and np.isclose(r[2], b) and np.isclose(r[3], a)))(kmeans_step([[0],[2],[8],[10]], [[0],[10]]), [0,0,1,1], [[1],[9]], 8, 4)",
+    "expect": "True"
+   },
+   {
+    "name": "hai chiều ba mẫu một cụm",
+    "call": "(lambda r, l, c, b, a: bool(len(r) == 4 and np.shape(r[0]) == np.shape(l) and np.array_equal(r[0], l) and np.shape(r[1]) == np.shape(c) and np.allclose(r[1], c) and np.isclose(r[2], b) and np.isclose(r[3], a)))(kmeans_step([[0,0],[0,2],[4,4],[6,4],[5,7]], [[0,0],[4,3]]), [0,0,1,1,1], [[0,1],[5,5]], 27, 10)",
+    "expect": "True"
+   },
+   {
+    "name": "cụm rỗng ở cuối giữ tâm cũ",
+    "call": "(lambda r, l, c, b, a: bool(len(r) == 4 and np.shape(r[0]) == np.shape(l) and np.array_equal(r[0], l) and np.shape(r[1]) == np.shape(c) and np.allclose(r[1], c) and np.isclose(r[2], b) and np.isclose(r[3], a)))(kmeans_step([[0],[2],[8],[10]], [[0],[10],[100]]), [0,0,1,1], [[1],[9],[100]], 8, 4)",
+    "expect": "True"
+   },
+   {
+    "name": "cụm rỗng ở giữa giữ tâm cũ",
+    "call": "(lambda r, l, c, b, a: bool(len(r) == 4 and np.shape(r[0]) == np.shape(l) and np.array_equal(r[0], l) and np.shape(r[1]) == np.shape(c) and np.allclose(r[1], c) and np.isclose(r[2], b) and np.isclose(r[3], a)))(kmeans_step([[0],[2],[8],[10]], [[0],[100],[10]]), [0,0,2,2], [[1],[100],[9]], 8, 4)",
+    "expect": "True"
+   },
+   {
+    "name": "cách đều chọn chỉ số nhỏ",
+    "call": "(lambda r, l, c, b, a: bool(len(r) == 4 and np.shape(r[0]) == np.shape(l) and np.array_equal(r[0], l) and np.shape(r[1]) == np.shape(c) and np.allclose(r[1], c) and np.isclose(r[2], b) and np.isclose(r[3], a)))(kmeans_step([[5],[1]], [[0],[10]]), [0,0], [[3],[10]], 26, 8)",
+    "expect": "True"
+   },
+   {
+    "name": "tâm nguyên không bị cắt phần lẻ",
+    "call": "(lambda r, l, c, b, a: bool(len(r) == 4 and np.shape(r[0]) == np.shape(l) and np.array_equal(r[0], l) and np.shape(r[1]) == np.shape(c) and np.allclose(r[1], c) and np.isclose(r[2], b) and np.isclose(r[3], a)))(kmeans_step(np.array([[0],[1]]), np.array([[0]])), [0,0], [[0.5]], 1, 0.5)",
+    "expect": "True"
+   },
+   {
+    "name": "không sửa tâm đầu vào",
+    "call": "(lambda c: (lambda r: bool(np.allclose(r[1], [[1],[9]]) and np.allclose(c, [[0],[10]])))(kmeans_step(np.array([[0.],[2.],[8.],[10.]]), c)))(np.array([[0.],[10.]]))",
+    "expect": "True"
+   },
+   {
+    "name": "số đặc trưng không khớp",
+    "call": "exec('try:\\n    kmeans_step([[1,2]], [[1,2,3]])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "X một chiều bị từ chối",
+    "call": "exec('try:\\n    kmeans_step([1,2,3], [[1]])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "không có tâm bị từ chối",
+    "call": "exec('try:\\n    kmeans_step([[1,2]], np.empty((0,2)))\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.array_equal(r[0], [0,0,1,1,1]) and np.shape(r[1]) == (2,2) and np.allclose(r[1], [[0,1],[5,5]]))(one_step(np.array([[0.,0.],[0.,2.],[4.,4.],[6.,4.],[5.,7.]]), np.array([[0.,0.],[4.,3.]])))",
+  "mutants": [
+   {
+    "why": "tâm mới dùng tổng",
+    "code": "import numpy as np\n\ndef kmeans_step(X, centers):\n    X = np.asarray(X, dtype=float)\n    C = np.asarray(centers, dtype=float)\n    if X.ndim != 2 or C.ndim != 2 or X.size == 0 or C.size == 0:\n        raise ValueError(\"X và centers phải là ma trận 2D không rỗng\")\n    if X.shape[1] != C.shape[1]:\n        raise ValueError(\"số đặc trưng không khớp\")\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d2.argmin(axis=1)\n    new = C.copy()\n    for j in range(len(C)):\n        members = X[labels == j]\n        if len(members):\n            new[j] = members.sum(axis=0)\n    sse_before = float(((X - C[labels]) ** 2).sum())\n    sse_after = float(((X - new[labels]) ** 2).sum())\n    return labels, new, sse_before, sse_after\n"
+   },
+   {
+    "why": "cụm rỗng đưa tâm về 0",
+    "code": "import numpy as np\n\ndef kmeans_step(X, centers):\n    X = np.asarray(X, dtype=float)\n    C = np.asarray(centers, dtype=float)\n    if X.ndim != 2 or C.ndim != 2 or X.size == 0 or C.size == 0:\n        raise ValueError(\"X và centers phải là ma trận 2D không rỗng\")\n    if X.shape[1] != C.shape[1]:\n        raise ValueError(\"số đặc trưng không khớp\")\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d2.argmin(axis=1)\n    new = np.zeros_like(C)\n    for j in range(len(C)):\n        members = X[labels == j]\n        if len(members):\n            new[j] = members.mean(axis=0)\n    sse_before = float(((X - C[labels]) ** 2).sum())\n    sse_after = float(((X - new[labels]) ** 2).sum())\n    return labels, new, sse_before, sse_after\n"
+   },
+   {
+    "why": "SSE dùng khoảng cách chưa bình phương",
+    "code": "import numpy as np\n\ndef kmeans_step(X, centers):\n    X = np.asarray(X, dtype=float)\n    C = np.asarray(centers, dtype=float)\n    if X.ndim != 2 or C.ndim != 2 or X.size == 0 or C.size == 0:\n        raise ValueError(\"X và centers phải là ma trận 2D không rỗng\")\n    if X.shape[1] != C.shape[1]:\n        raise ValueError(\"số đặc trưng không khớp\")\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d2.argmin(axis=1)\n    new = C.copy()\n    for j in range(len(C)):\n        members = X[labels == j]\n        if len(members):\n            new[j] = members.mean(axis=0)\n    sse_before = float(np.sqrt(((X - C[labels]) ** 2).sum(axis=1)).sum())\n    sse_after = float(((X - new[labels]) ** 2).sum())\n    return labels, new, sse_before, sse_after\n"
+   },
+   {
+    "why": "SSE sau cập nhật vẫn dùng tâm cũ",
+    "code": "import numpy as np\n\ndef kmeans_step(X, centers):\n    X = np.asarray(X, dtype=float)\n    C = np.asarray(centers, dtype=float)\n    if X.ndim != 2 or C.ndim != 2 or X.size == 0 or C.size == 0:\n        raise ValueError(\"X và centers phải là ma trận 2D không rỗng\")\n    if X.shape[1] != C.shape[1]:\n        raise ValueError(\"số đặc trưng không khớp\")\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d2.argmin(axis=1)\n    new = C.copy()\n    for j in range(len(C)):\n        members = X[labels == j]\n        if len(members):\n            new[j] = members.mean(axis=0)\n    sse_before = float(((X - C[labels]) ** 2).sum())\n    sse_after = float(((X - C[labels]) ** 2).sum())\n    return labels, new, sse_before, sse_after\n"
+   },
+   {
+    "why": "cách đều chọn chỉ số lớn",
+    "code": "import numpy as np\n\ndef kmeans_step(X, centers):\n    X = np.asarray(X, dtype=float)\n    C = np.asarray(centers, dtype=float)\n    if X.ndim != 2 or C.ndim != 2 or X.size == 0 or C.size == 0:\n        raise ValueError(\"X và centers phải là ma trận 2D không rỗng\")\n    if X.shape[1] != C.shape[1]:\n        raise ValueError(\"số đặc trưng không khớp\")\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = len(C) - 1 - d2[:, ::-1].argmin(axis=1)\n    new = C.copy()\n    for j in range(len(C)):\n        members = X[labels == j]\n        if len(members):\n            new[j] = members.mean(axis=0)\n    sse_before = float(((X - C[labels]) ** 2).sum())\n    sse_after = float(((X - new[labels]) ** 2).sum())\n    return labels, new, sse_before, sse_after\n"
+   },
+   {
+    "why": "sửa tại chỗ tâm đầu vào",
+    "code": "import numpy as np\n\ndef kmeans_step(X, centers):\n    X = np.asarray(X, dtype=float)\n    C = np.asarray(centers, dtype=float)\n    if X.ndim != 2 or C.ndim != 2 or X.size == 0 or C.size == 0:\n        raise ValueError(\"X và centers phải là ma trận 2D không rỗng\")\n    if X.shape[1] != C.shape[1]:\n        raise ValueError(\"số đặc trưng không khớp\")\n    d2 = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d2.argmin(axis=1)\n    new = C\n    for j in range(len(C)):\n        members = X[labels == j]\n        if len(members):\n            new[j] = members.mean(axis=0)\n    sse_before = float(((X - C[labels]) ** 2).sum())\n    sse_after = float(((X - new[labels]) ** 2).sum())\n    return labels, new, sse_before, sse_after\n"
+   }
+  ]
+ }
+}

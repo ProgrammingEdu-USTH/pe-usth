@@ -1,0 +1,243 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Vì sao dùng cross-entropy",
+    "body": "Hồi quy logistic cho xác suất p = σ(Xθ) rằng mẫu thuộc lớp 1. Với một mẫu, binary cross-entropy là ℓ = −[y·ln p + (1−y)·ln(1−p)]. Khi y = 1 chỉ còn −ln p, khi y = 0 chỉ còn −ln(1−p): mô hình bị phạt theo xác suất nó dành cho nhãn thật. Đoán sai mà tự tin bị phạt rất nặng: với y = 1, p = 0.9 cho 0.105, còn p = 0.1 cho 2.303."
+   },
+   {
+    "title": "Loss trung bình và gradient",
+    "body": "Trên m mẫu, J(θ) là trung bình của ℓ. Đạo hàm gọn lại thành ∇J = Xᵀ(p − y) / m. Với X có shape (m, d), p và y có shape (m,), gradient có shape (d,): mỗi tham số một thành phần. Nếu X có cột 1 làm bias thì thành phần đầu của gradient chính là trung bình sai lệch p − y.",
+    "bullets": [
+     "Dấu là p − y; đổi thành y − p thì gradient descent đi lên dốc.",
+     "Quên chia m làm bước cập nhật phụ thuộc kích thước tập dữ liệu."
+    ]
+   },
+   {
+    "title": "Chặn xác suất trước khi lấy log",
+    "body": "Khi Xθ rất lớn, p làm tròn đúng bằng 1 và ln(1 − p) là âm vô cùng. Cắt p vào đoạn [eps, 1 − eps] trước khi lấy log giữ loss hữu hạn. Chỉ cắt cho phần log: công thức gradient không có log nên dùng p gốc.",
+    "bullets": [
+     "y phải có shape (m,). Để (m, 1) trừ (m,) sẽ broadcast thành ma trận (m, m) mà không báo lỗi."
+    ]
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\ny = np.array([1.0, 0.0])\np = np.array([0.8, 0.3])\nloss = -(y * np.log(p) + (1 - y) * np.log(1 - p))\nprint(np.round(loss, 4).tolist())\nprint(round(float(loss.mean()), 4))",
+   "expected": "[0.2231, 0.3567]\n0.2899"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Hai nhánh trong một công thức",
+    "body": "y và 1 − y đóng vai công tắc: mỗi mẫu chỉ giữ lại một trong hai số hạng log."
+   },
+   {
+    "n": 2,
+    "title": "Loss từng mẫu",
+    "body": "Mẫu một: −ln 0.8. Mẫu hai có y = 0 nên là −ln(1 − 0.3) = −ln 0.7, lớn hơn vì mô hình kém chắc hơn."
+   },
+   {
+    "n": 3,
+    "title": "Gộp về một số",
+    "body": "Lấy trung bình để so được giữa các tập có kích thước khác nhau."
+   }
+  ],
+  "misconception": {
+   "title": "Đoán đúng nhãn là loss không đổi được nữa",
+   "body": "Accuracy chỉ nhìn p ở phía nào của ngưỡng. Loss nhìn cả độ chắc: p đi từ 0.51 lên 0.99 trên một mẫu y = 1 không đổi accuracy, nhưng loss giảm từ 0.673 xuống 0.010."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\np = np.array([0.9, 0.1])\ny = np.array([1.0, 1.0])\nloss = -np.log(p) * y\nprint(int(loss.argmax()), round(float(loss.max()), 2))",
+   "options": [
+    {
+     "title": "0 0.11",
+     "detail": "0.11 là loss nhỏ nhất, còn argmax tìm mẫu bị phạt nặng nhất."
+    },
+    {
+     "title": "1 2.3",
+     "correct": true,
+     "detail": "Mẫu thứ hai có nhãn 1 nhưng p chỉ 0.1: −ln 0.1 ≈ 2.30."
+    },
+    {
+     "title": "1 0.1",
+     "detail": "0.1 là xác suất của mẫu đó, chưa phải loss."
+    },
+    {
+     "title": "0 0.9",
+     "detail": "0.9 là xác suất của mẫu đầu, và mẫu đầu lại là mẫu bị phạt ít nhất."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép loss và gradient",
+   "body": "Điền ba bước: từ điểm số ra xác suất, từ xác suất ra loss, từ sai lệch ra gradient."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "θ = [0, 0] nên Xθ = [0, 0] và p = [0.5, 0.5]."
+    },
+    {
+     "label": "2",
+     "text": "Với y = [0, 1], mỗi mẫu đều chịu −ln 0.5 nên loss trung bình là 0.6931."
+    },
+    {
+     "label": "3",
+     "text": "Sai lệch p − y = [0.5, −0.5]."
+    },
+    {
+     "label": "4",
+     "text": "Với X = [[1, 0], [1, 1]], Xᵀ(p − y) / 2 = [0, −0.25]: bước đi xuống sẽ tăng θ thứ hai."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def loss_and_grad(X, y, theta):\n    p = {{slot1}}\n    loss = {{slot2}}\n    grad = {{slot3}}\n    return loss, grad",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "xác suất",
+     "answer": "1 / (1 + np.exp(-(X @ theta)))"
+    },
+    {
+     "n": 2,
+     "placeholder": "loss trung bình",
+     "answer": "-np.mean(y*np.log(p) + (1-y)*np.log(1-p))"
+    },
+    {
+     "n": 3,
+     "placeholder": "gradient",
+     "answer": "X.T @ (p - y) / len(y)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "1 / (1 + np.exp(-(X @ theta)))",
+     "slot": 1
+    },
+    {
+     "label": "X @ theta",
+     "slot": 1,
+     "trap": "Đây là điểm số, chưa qua sigmoid nên không phải xác suất."
+    },
+    {
+     "label": "-np.mean(y*np.log(p) + (1-y)*np.log(1-p))",
+     "slot": 2
+    },
+    {
+     "label": "np.mean((p - y)**2)",
+     "slot": 2,
+     "trap": "Đó là sai số bình phương, không phải cross-entropy."
+    },
+    {
+     "label": "X.T @ (p - y) / len(y)",
+     "slot": 3
+    },
+    {
+     "label": "X.T @ (y - p) / len(y)",
+     "slot": 3,
+     "trap": "Ngược dấu: cập nhật theo hướng này làm loss tăng."
+    },
+    {
+     "label": "X.T @ (p - y)",
+     "slot": 3,
+     "trap": "Quên chia cho số mẫu."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Trên một mẫu y = 1, mô hình A cho p = 0.51, mô hình B cho p = 0.99. Điều nào đúng?",
+   "options": [
+    "Loss hai mô hình bằng nhau vì cả hai cùng đoán đúng nhãn",
+    "B đoán đúng như A nhưng có loss thấp hơn",
+    "B có loss cao hơn A vì nó tự tin hơn mức cần thiết"
+   ],
+   "correct": "B đoán đúng như A nhưng có loss thấp hơn"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Tính cross-entropy và gradient",
+   "body": "Viết binary_cross_entropy(X, y, theta, eps=1e-12). X có shape (m, d), y có shape (m,) gồm 0 và 1, theta có shape (d,). Tính p = σ(Xθ). Trả về (loss, grad): loss là số float, trung bình cross-entropy với p đã cắt vào [eps, 1 − eps]; grad có shape (d,), bằng Xᵀ(p − y) / m với p chưa cắt. Báo ValueError khi X không phải 2D hoặc rỗng, y hay theta sai shape, hoặc nhãn khác 0 và 1."
+  },
+  "starterCode": "import numpy as np\n\ndef binary_cross_entropy(X, y, theta, eps=1e-12):\n    # trả về (loss, grad)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef binary_cross_entropy(X, y, theta, eps=1e-12):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    theta = np.asarray(theta, dtype=float)\n    if X.ndim != 2 or len(X) == 0:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất một mẫu\")\n    m, d = X.shape\n    if y.shape != (m,) or theta.shape != (d,):\n        raise ValueError(\"y phải có shape (m,), theta phải có shape (d,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    p = 1 / (1 + np.exp(-(X @ theta)))\n    q = np.clip(p, eps, 1 - eps)\n    loss = -np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))\n    grad = X.T @ (p - y) / m\n    return float(loss), grad\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Đổi cả ba đầu vào sang mảng float rồi kiểm shape trước khi tính: m, d = X.shape."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "np.clip(p, eps, 1 - eps) chỉ dùng cho hai lệnh log."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Gradient là một phép nhân ma trận: X.T @ (p - y), rồi chia m."
+   }
+  ],
+  "tests": [
+   {
+    "name": "theta bằng 0",
+    "call": "(lambda r: bool(np.isclose(r[0], 0.6931471805599453) and np.allclose(r[1], [0.0, -0.25])))(binary_cross_entropy([[1,0],[1,1]], [0,1], [0,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "theta khác 0",
+    "call": "(lambda r: bool(np.isclose(r[0], 1.36532458) and np.allclose(r[1], [-0.16666667, -0.90090781])))(binary_cross_entropy([[1,2],[1,-1],[1,0.5]], [1,0,1], [0.5,-1]))",
+    "expect": "True"
+   },
+   {
+    "name": "gradient theo số tham số",
+    "call": "(lambda r: bool(np.asarray(r[1]).shape == (3,) and np.allclose(r[1], [-0.5, 0.0, 0.0])))(binary_cross_entropy([[1,0,0]], [1], [0,0,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "p bằng 1 vẫn hữu hạn",
+    "call": "(lambda r: bool(np.isfinite(r[0]) and 27 < r[0] < 28 and np.allclose(r[1], [100.0])))(binary_cross_entropy([[100.0]], [0], [1.0]))",
+    "expect": "True"
+   },
+   {
+    "name": "loss là float",
+    "call": "(lambda r: bool(isinstance(r[0], float)))(binary_cross_entropy([[1.0]], [1], [0.0]))",
+    "expect": "True"
+   },
+   {
+    "name": "y dạng cột bị từ chối",
+    "call": "exec('try:\\n    binary_cross_entropy([[1,0],[1,1]], [[0],[1]], [0,0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "nhãn lạ bị từ chối",
+    "call": "exec('try:\\n    binary_cross_entropy([[1,0]], [2], [0,0])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "(lambda r: np.isclose(r[0], 0.6931471805599453) and np.allclose(r[1], [0.0, -0.25]))(loss_and_grad(np.array([[1.,0.],[1.,1.]]), np.array([0.,1.]), np.array([0.,0.])))",
+  "mutants": [
+   {
+    "why": "quên chia m",
+    "code": "import numpy as np\n\ndef binary_cross_entropy(X, y, theta, eps=1e-12):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    theta = np.asarray(theta, dtype=float)\n    if X.ndim != 2 or len(X) == 0:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất một mẫu\")\n    m, d = X.shape\n    if y.shape != (m,) or theta.shape != (d,):\n        raise ValueError(\"y phải có shape (m,), theta phải có shape (d,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    p = 1 / (1 + np.exp(-(X @ theta)))\n    q = np.clip(p, eps, 1 - eps)\n    loss = -np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))\n    grad = X.T @ (p - y)\n    return float(loss), grad\n"
+   },
+   {
+    "why": "ngược dấu gradient",
+    "code": "import numpy as np\n\ndef binary_cross_entropy(X, y, theta, eps=1e-12):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    theta = np.asarray(theta, dtype=float)\n    if X.ndim != 2 or len(X) == 0:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất một mẫu\")\n    m, d = X.shape\n    if y.shape != (m,) or theta.shape != (d,):\n        raise ValueError(\"y phải có shape (m,), theta phải có shape (d,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    p = 1 / (1 + np.exp(-(X @ theta)))\n    q = np.clip(p, eps, 1 - eps)\n    loss = -np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))\n    grad = X.T @ (y - p) / m\n    return float(loss), grad\n"
+   },
+   {
+    "why": "không cắt xác suất",
+    "code": "import numpy as np\n\ndef binary_cross_entropy(X, y, theta, eps=1e-12):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y, dtype=float)\n    theta = np.asarray(theta, dtype=float)\n    if X.ndim != 2 or len(X) == 0:\n        raise ValueError(\"X phải là ma trận 2D có ít nhất một mẫu\")\n    m, d = X.shape\n    if y.shape != (m,) or theta.shape != (d,):\n        raise ValueError(\"y phải có shape (m,), theta phải có shape (d,)\")\n    if not np.all((y == 0) | (y == 1)):\n        raise ValueError(\"nhãn chỉ nhận 0 hoặc 1\")\n    p = 1 / (1 + np.exp(-(X @ theta)))\n    q = p\n    loss = -np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))\n    grad = X.T @ (p - y) / m\n    return float(loss), grad\n"
+   }
+  ]
+ }
+}

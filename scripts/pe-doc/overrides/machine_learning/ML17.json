@@ -1,0 +1,294 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Tổng quát hoá",
+    "body": "Mục tiêu của mô hình là generalization: dự đoán tốt dữ liệu chưa dùng để học. Training error chỉ đo mức khớp với dữ liệu đã thấy; validation error, đo trên dữ liệu không tham gia fit, ước lượng khả năng tổng quát hoá. Train MSE bằng 0 có thể chỉ là ghi nhớ."
+   },
+   {
+    "title": "Underfitting và overfitting",
+    "body": "Train và validation cùng cao gợi ý underfitting: mô hình quá cứng để theo được quy luật. Train rất thấp nhưng validation cao hơn hẳn gợi ý overfitting: mô hình khớp cả nhiễu. Đây là dấu hiệu để điều tra, không phải kết luận chắc chắn: tối ưu chưa hội tụ, đặc trưng hay nhãn sai, phân bố train và validation khác nhau, hoặc rò rỉ đều làm hai con số lệch đi. Ngưỡng cao và khoảng cách lớn phải đặt theo từng bài toán."
+   },
+   {
+    "title": "Bias và variance",
+    "body": "Bias là sai lệch có hệ thống do mô hình quá giới hạn: đổi tập train bao nhiêu lần, đường thẳng vẫn không uốn thành parabol. Variance là độ dao động của mô hình khi tập train thay đổi. Với loss bình phương, sai số kỳ vọng tách thành bias² + variance + nhiễu không giảm được. Thêm dữ liệu chủ yếu giảm variance.",
+    "bullets": [
+     "Bias ở đây không phải hệ số chặn hay cột toàn 1 của ma trận thiết kế."
+    ]
+   },
+   {
+    "title": "Độ phức tạp và chọn đặc trưng",
+    "body": "Tăng model complexity, ví dụ bậc đa thức, không làm train MSE tối ưu tăng vì mô hình bậc cao chứa mô hình bậc thấp. Validation error thường giảm rồi tăng, và ta chọn mức có validation nhỏ nhất. Feature selection cũng đổi độ phức tạp: đặc trưng có tín hiệu giúp giảm bias, đặc trưng nhiễu tăng variance, đặc trưng chỉ biết được sau thời điểm dự đoán gây rò rỉ. Việc chọn đặc trưng phải làm bên trong train."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\nx = np.array([-2., -1., 0., 1., 2.])\ny = np.array([4.6, 0.4, 0.8, 0.3, 4.3])\nx_new = np.array([-1.5, 0.5, 1.5])\ny_new = np.array([2.3, 0.2, 2.2])\nfor degree in [0, 1, 2, 4]:\n    c = np.polyfit(x, y, degree)\n    train = np.mean((np.polyval(c, x) - y) ** 2)\n    new = np.mean((np.polyval(c, x_new) - y_new) ** 2)\n    print(degree, f\"{train:.3f}\", f\"{new:.3f}\")",
+   "code": "import numpy as np\nx = np.array([-2., -1., 0., 1., 2.])\ny = np.array([4.6, 0.4, 0.8, 0.3, 4.3])\nx_new = np.array([-1.5, 0.5, 1.5])\ny_new = np.array([2.3, 0.2, 2.2])\nfor degree in [0, 1, 2, 4]:\n    c = np.polyfit(x, y, degree)\n    train = np.mean((np.polyval(c, x) - y) ** 2)\n    new = np.mean((np.polyval(c, x_new) - y_new) ** 2)\n    print(degree, f\"{train:.3f}\", f\"{new:.3f}\")",
+   "expected": "0 3.782 1.199\n1 3.772 1.156\n2 0.340 0.012\n4 0.000 0.986"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Chỉ fit trên train",
+    "body": "polyfit nhận x, y của train; hai mảng mới chỉ dùng để chấm."
+   },
+   {
+    "n": 2,
+    "title": "Bậc thấp",
+    "body": "Bậc 0 và 1 không uốn được theo dạng chữ U nên train MSE còn trên 3."
+   },
+   {
+    "n": 3,
+    "title": "Vừa và quá",
+    "body": "Bậc 2 giảm mạnh cả hai sai số. Bậc 4 đi qua cả 5 điểm train (MSE 0) nhưng sai trên dữ liệu mới gấp hàng chục lần bậc 2."
+   }
+  ],
+  "misconception": {
+   "title": "Train và validation sát nhau là mô hình tốt",
+   "body": "Khoảng cách nhỏ cũng xảy ra khi cả hai đều tệ, ví dụ mô hình hằng trước dữ liệu cong rõ. Phải xem mức sai số so với yêu cầu trước, rồi mới xem khoảng cách."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\ntrain = np.array([4.0, 1.5, 0.2, 0.0])\nval = np.array([4.3, 1.9, 0.9, 6.5])\ndegrees = [0, 1, 2, 6]\ni, j = np.argmin(train), np.argmin(val)\nprint(degrees[i], degrees[j], round(float(val[i] - train[i]), 1))",
+   "options": [
+    {
+     "title": "2 6 0.7",
+     "detail": "Đảo vai: bậc 6 có train nhỏ nhất, bậc 2 có validation nhỏ nhất."
+    },
+    {
+     "title": "3 2 6.5",
+     "detail": "argmin trả vị trí 3, nhưng code in degrees tại vị trí đó, tức bậc 6."
+    },
+    {
+     "title": "6 2 6.5",
+     "correct": true,
+     "detail": "Train nhỏ nhất ở bậc 6, validation nhỏ nhất ở bậc 2; khoảng cách của bậc 6 là 6.5 − 0.0."
+    },
+    {
+     "title": "6 6 6.5",
+     "detail": "Bậc có train tốt nhất không phải bậc có validation tốt nhất."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép quy tắc chẩn đoán",
+   "body": "Điền hai điều kiện gắn nhãn và cách chọn mô hình."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "Ngưỡng bài tập: train trên 2 là cao, validation hơn train quá 1 là khoảng cách lớn."
+    },
+    {
+     "label": "2",
+     "text": "Mô hình A: train 6.0, validation 6.4. Train cao nên là underfit."
+    },
+    {
+     "label": "3",
+     "text": "Mô hình B: train 1.0, validation 1.3. Không cao, khoảng cách 0.3 nên là good."
+    },
+    {
+     "label": "4",
+     "text": "Mô hình C: train 0.05, validation 4.2. Khoảng cách 4.15 nên là overfit. Chọn B vì validation nhỏ nhất."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def diagnose(train, val, high, max_gap):\n    labels = []\n    for tr, va in zip(train, val):\n        if {{slot1}}:\n            labels.append(\"underfit\")\n        elif {{slot2}}:\n            labels.append(\"overfit\")\n        else:\n            labels.append(\"good\")\n    return labels, int({{slot3}})",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "train cao",
+     "answer": "tr > high"
+    },
+    {
+     "n": 2,
+     "placeholder": "khoảng cách lớn",
+     "answer": "va - tr > max_gap"
+    },
+    {
+     "n": 3,
+     "placeholder": "mô hình chọn",
+     "answer": "np.argmin(val)"
+    }
+   ],
+   "bank": [
+    {
+     "label": "tr > high",
+     "slot": 1
+    },
+    {
+     "label": "va > high",
+     "slot": 1,
+     "trap": "Validation cao cũng xảy ra khi overfit, chưa chứng tỏ underfit."
+    },
+    {
+     "label": "tr < high",
+     "slot": 1,
+     "trap": "Ngược chiều so sánh."
+    },
+    {
+     "label": "va - tr > max_gap",
+     "slot": 2
+    },
+    {
+     "label": "tr - va > max_gap",
+     "slot": 2,
+     "trap": "Lấy hiệu ngược chiều."
+    },
+    {
+     "label": "va > max_gap",
+     "slot": 2,
+     "trap": "Chỉ xét mức validation, chưa phải khoảng cách."
+    },
+    {
+     "label": "np.argmin(val)",
+     "slot": 3
+    },
+    {
+     "label": "np.argmin(train)",
+     "slot": 3,
+     "trap": "Chọn theo train sẽ thiên về mô hình phức tạp nhất."
+    },
+    {
+     "label": "np.argmax(val)",
+     "slot": 3,
+     "trap": "Chọn mô hình tệ nhất."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Nhiễu của dữ liệu cho MSE cỡ 1, nhưng train MSE = 9.8 và validation MSE = 10.0. Chẩn đoán hợp lý nhất là gì?",
+   "options": [
+    "Mô hình tốt vì hai sai số gần như bằng nhau",
+    "Nghi underfit vì cả hai sai số đều cao",
+    "Overfit vì sai số validation vẫn lớn hơn sai số train"
+   ],
+   "correct": "Nghi underfit vì cả hai sai số đều cao"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Chẩn đoán mô hình đa thức theo bậc",
+   "body": "Viết diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap). x và y là mảng 1D, train có n mẫu (các x_train khác nhau), validation có ít nhất 1 mẫu. Với mỗi bậc p trong degrees: fit đa thức bậc p bằng bình phương tối thiểu chỉ trên train, rồi tính MSE (trung bình bình phương sai lệch) trên train và validation. Nhãn là \"underfit\" nếu train MSE > high_error; ngược lại là \"overfit\" nếu val MSE − train MSE > max_gap; còn lại \"good\". Trả về dict: \"train_mse\", \"val_mse\" (mảng shape (len(degrees),)), \"labels\" (list), cả ba theo thứ tự degrees, và \"best_degree\" là bậc (không phải vị trí) có val MSE nhỏ nhất. Báo ValueError khi x, y của một tập không phải 1D, khác độ dài hoặc rỗng, degrees rỗng, hoặc có bậc ngoài đoạn 0..n−1."
+  },
+  "starterCode": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    # trả về dict train_mse, val_mse, labels, best_degree\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2)\n        if tr > high_error:\n            label = \"underfit\"\n        elif va - tr > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(val_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "np.vander(x, p + 1) tạo ma trận thiết kế đa thức bậc p; np.linalg.lstsq trả hệ số ở phần tử đầu của kết quả."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "Dùng đúng bộ hệ số học từ train để dự đoán validation."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Xét điều kiện underfit trước, rồi mới tới khoảng cách; best_degree là degrees[np.argmin(val_mse)]."
+   }
+  ],
+  "tests": [
+   {
+    "name": "dữ liệu parabol",
+    "call": "(lambda r: bool(np.shape(r[\"train_mse\"]) == (3,) and np.shape(r[\"val_mse\"]) == (3,) and np.allclose(r[\"train_mse\"], [2/9, 2/9, 0]) and np.allclose(r[\"val_mse\"], [3225/432, 3225/432, 0]) and list(r[\"labels\"]) == [\"underfit\", \"underfit\", \"good\"] and r[\"best_degree\"] == 2))(diagnose_fit([-1,0,1], [1,0,1], [-2,0.5,2], [4,0.25,4], [0,1,2], 0.1, 1.0))",
+    "expect": "True"
+   },
+   {
+    "name": "đủ ba chẩn đoán",
+    "call": "(lambda r: bool(np.shape(r[\"train_mse\"]) == (3,) and np.shape(r[\"val_mse\"]) == (3,) and np.allclose(r[\"train_mse\"], [1.25, 0.45, 0]) and np.allclose(r[\"val_mse\"], [9.25, 0.37, 662.5]) and list(r[\"labels\"]) == [\"underfit\", \"good\", \"overfit\"] and r[\"best_degree\"] == 1))(diagnose_fit([0,1,2,3], [0,2,1,3], [4,5], [4,5], [0,1,3], 1.0, 1.0))",
+    "expect": "True"
+   },
+   {
+    "name": "thứ tự degrees tuỳ ý",
+    "call": "(lambda r: bool(np.shape(r[\"train_mse\"]) == (3,) and np.shape(r[\"val_mse\"]) == (3,) and np.allclose(r[\"train_mse\"], [0, 1.25, 0.45]) and np.allclose(r[\"val_mse\"], [662.5, 9.25, 0.37]) and list(r[\"labels\"]) == [\"overfit\", \"underfit\", \"good\"] and r[\"best_degree\"] == 1))(diagnose_fit([0,1,2,3], [0,2,1,3], [4,5], [4,5], [3,0,1], 1.0, 1.0))",
+    "expect": "True"
+   },
+   {
+    "name": "ngưỡng rộng thì đều good",
+    "call": "(lambda r: bool(np.shape(r[\"train_mse\"]) == (3,) and np.shape(r[\"val_mse\"]) == (3,) and np.allclose(r[\"train_mse\"], [1.25, 0.45, 0]) and np.allclose(r[\"val_mse\"], [9.25, 0.37, 662.5]) and list(r[\"labels\"]) == [\"good\", \"good\", \"good\"] and r[\"best_degree\"] == 1))(diagnose_fit([0,1,2,3], [0,2,1,3], [4,5], [4,5], [0,1,3], 2.0, 1000.0))",
+    "expect": "True"
+   },
+   {
+    "name": "ngưỡng chặt",
+    "call": "(lambda r: bool(np.shape(r[\"train_mse\"]) == (2,) and np.shape(r[\"val_mse\"]) == (2,) and np.allclose(r[\"train_mse\"], [0.45, 0]) and np.allclose(r[\"val_mse\"], [0.37, 662.5]) and list(r[\"labels\"]) == [\"underfit\", \"overfit\"] and r[\"best_degree\"] == 1))(diagnose_fit([0,1,2,3], [0,2,1,3], [4,5], [4,5], [1,3], 0.2, 0.1))",
+    "expect": "True"
+   },
+   {
+    "name": "một mẫu validation",
+    "call": "(lambda r: bool(np.shape(r[\"train_mse\"]) == (2,) and np.shape(r[\"val_mse\"]) == (2,) and np.allclose(r[\"train_mse\"], [1.25, 0.45]) and np.allclose(r[\"val_mse\"], [6.25, 0.25]) and list(r[\"labels\"]) == [\"underfit\", \"good\"] and r[\"best_degree\"] == 1))(diagnose_fit([0,1,2,3], [0,2,1,3], [4], [4], [0,1], 1.0, 1.0))",
+    "expect": "True"
+   },
+   {
+    "name": "bậc quá lớn",
+    "call": "exec('try:\\n    diagnose_fit([-1,0,1], [1,0,1], [-2,0.5,2], [4,0.25,4], [3], 1.0, 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "bậc âm",
+    "call": "exec('try:\\n    diagnose_fit([-1,0,1], [1,0,1], [-2,0.5,2], [4,0.25,4], [-1], 1.0, 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "degrees rỗng",
+    "call": "exec('try:\\n    diagnose_fit([-1,0,1], [1,0,1], [-2,0.5,2], [4,0.25,4], [], 1.0, 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "train lệch độ dài",
+    "call": "exec('try:\\n    diagnose_fit([0,1,2], [0,1], [0], [0], [1], 1.0, 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "validation rỗng",
+    "call": "exec('try:\\n    diagnose_fit([0,1,2], [0,1,2], [], [], [1], 1.0, 1.0)\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "diagnose([5.0, 1.0, 0.1], [5.5, 1.2, 4.0], 2.0, 1.0) == (['underfit', 'good', 'overfit'], 1)",
+  "mutants": [
+   {
+    "why": "fit trên cả train và validation",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(np.vander(np.concatenate([xt, xv]), p + 1), np.concatenate([yt, yv]), rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2)\n        if tr > high_error:\n            label = \"underfit\"\n        elif va - tr > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(val_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   },
+   {
+    "why": "bậc đa thức lệch một",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, max(p, 1))\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, max(p, 1)) @ coef - yv) ** 2)\n        if tr > high_error:\n            label = \"underfit\"\n        elif va - tr > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(val_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   },
+   {
+    "why": "chia 2m như loss huấn luyện",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2) / 2\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2) / 2\n        if tr > high_error:\n            label = \"underfit\"\n        elif va - tr > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(val_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   },
+   {
+    "why": "khoảng cách lấy ngược",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2)\n        if tr > high_error:\n            label = \"underfit\"\n        elif tr - va > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(val_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   },
+   {
+    "why": "xét overfit trước underfit",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2)\n        if va - tr > max_gap:\n            label = \"overfit\"\n        elif tr > high_error:\n            label = \"underfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(val_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   },
+   {
+    "why": "chọn bậc theo train",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2)\n        if tr > high_error:\n            label = \"underfit\"\n        elif va - tr > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(train_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   },
+   {
+    "why": "trả vị trí thay vì bậc",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 or p > xt.size - 1 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2)\n        if tr > high_error:\n            label = \"underfit\"\n        elif va - tr > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = np.argmin(val_mse)\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   },
+   {
+    "why": "không kiểm bậc quá lớn",
+    "code": "import numpy as np\n\ndef diagnose_fit(x_train, y_train, x_val, y_val, degrees, high_error, max_gap):\n    xt = np.asarray(x_train, dtype=float)\n    yt = np.asarray(y_train, dtype=float)\n    xv = np.asarray(x_val, dtype=float)\n    yv = np.asarray(y_val, dtype=float)\n    if xt.ndim != 1 or xt.shape != yt.shape or xt.size == 0:\n        raise ValueError(\"x_train và y_train phải cùng shape (n,)\")\n    if xv.ndim != 1 or xv.shape != yv.shape or xv.size == 0:\n        raise ValueError(\"x_val và y_val phải cùng shape (v,)\")\n    degrees = list(degrees)\n    if not degrees or any(p < 0 for p in degrees):\n        raise ValueError(\"degrees phải không rỗng, mỗi bậc nằm trong 0..n-1\")\n    train_mse, val_mse, labels = [], [], []\n    for p in degrees:\n        A = np.vander(xt, p + 1)\n        coef = np.linalg.lstsq(A, yt, rcond=None)[0]\n        tr = np.mean((A @ coef - yt) ** 2)\n        va = np.mean((np.vander(xv, p + 1) @ coef - yv) ** 2)\n        if tr > high_error:\n            label = \"underfit\"\n        elif va - tr > max_gap:\n            label = \"overfit\"\n        else:\n            label = \"good\"\n        train_mse.append(tr)\n        val_mse.append(va)\n        labels.append(label)\n    best = degrees[int(np.argmin(val_mse))]\n    return {\n        \"train_mse\": np.array(train_mse),\n        \"val_mse\": np.array(val_mse),\n        \"labels\": labels,\n        \"best_degree\": int(best),\n    }\n"
+   }
+  ]
+ }
+}

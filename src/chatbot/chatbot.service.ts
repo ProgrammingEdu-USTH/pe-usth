@@ -5,6 +5,8 @@ import {
   BadGatewayException,
   BadRequestException,
   ServiceUnavailableException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import geminiConfig from 'src/config/gemini.config';
@@ -27,6 +29,9 @@ interface GeminiResponse {
 @Injectable()
 export class ChatbotService {
   private readonly logger = new Logger(ChatbotService.name);
+
+  /** Số lượt đã gọi Google trong ngày (UTC). Một tiến trình, nên đếm trong bộ nhớ là đủ làm phanh. */
+  private spent = { day: '', calls: 0 };
 
   constructor(
     @Inject(geminiConfig.KEY)
@@ -96,6 +101,16 @@ export class ChatbotService {
       systemInstruction: { parts: [{ text: this.config.systemPrompt }] },
       generationConfig: { maxOutputTokens: 2048, temperature: 0.7 },
     };
+
+    const day = new Date().toISOString().slice(0, 10);
+    if (this.spent.day !== day) this.spent = { day, calls: 0 };
+    if (this.spent.calls >= this.config.dailyLimit) {
+      throw new HttpException(
+        'Trợ lý AI đã dùng hết lượt hôm nay. Vui lòng quay lại vào ngày mai.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    this.spent.calls += 1;
 
     let res: Response;
     try {

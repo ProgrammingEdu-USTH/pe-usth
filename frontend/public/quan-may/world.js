@@ -65,22 +65,38 @@ function order(run, key, n) {
 }
 function slip(id) { S.slips[id] = (Number(S.slips[id]) || 0) + 1; save(); updateHud(true); }
 const mistakes = (id) => Number(S.slips[id]) || 0;
-function rate(id, run) { const n = mistakes(id) + (Number(run.recallMiss) || 0); S.stars[id] = n === 0 ? 3 : n <= 2 ? 2 : 1; }
+/* An episode with a coding step gives its third star only for code written alone, without hints. */
+const soloDone = (id) => !!(S.solo[id] && S.solo[id].done);
+const capped = (id, n) => (QM.solo[id] && !(S.solo[id] && S.solo[id].clean) ? Math.min(2, n) : n);
+function rate(id, run) { const n = mistakes(id) + (Number(run.recallMiss) || 0); S.base[id] = n === 0 ? 3 : n <= 2 ? 2 : 1; S.stars[id] = capped(id, S.base[id]); }
+/* Code passed after the episode was finished: the mistakes of that play still count, the cap lifts. */
+function regrade(id) { if (S.done[id] && S.base[id]) S.stars[id] = Math.max(Number(S.stars[id]) || 0, capped(id, S.base[id])); }
 const starText = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
 function starsEl(id) {
   if (!S.stars[id]) return null; /* finished before stars existed: nothing to claim */
   const n = Math.max(1, Math.min(3, Number(S.stars[id]) || 1));
   return h('p', { class: 'stars', 'aria-label': T(O(`${n} trên 3 sao`, `${n} of 3 stars`)) }, h('b', { 'aria-hidden': 'true' }, starText(n)),
-    h('span', {}, n === 3 ? T(O('Không sai lần nào', 'No wrong turns')) : T(O('Chơi lại chỉ đổi cảnh, sổ quán vẫn nhớ lần sai', 'Replaying resets the scene; the ledger still remembers the mistakes'))));
+    h('span', {}, T(starNote(id, n))));
+}
+function starNote(id, n) {
+  if (n === 3) return QM.solo[id] ? O('Không sai lần nào, và tự viết được', 'No wrong turns, and written alone') : O('Không sai lần nào', 'No wrong turns');
+  if (QM.solo[id] && !soloDone(id)) return O('Sao thứ ba: tự viết mã mà không xin gợi ý', 'Third star: write the code alone, without hints');
+  return O('Chơi lại chỉ đổi cảnh, sổ quán vẫn nhớ lần sai', 'Replaying resets the scene; the ledger still remembers the mistakes');
 }
 
 /* ---------- the guess before the work ---------- */
+/* only the first guess on an episode says something about the learner; it steers the suggestions */
+function lock(ep, g, ui) {
+  if (!(ep.id in S.bets)) { S.bets[ep.id] = ui.run.bet === g.answer; save(); }
+  QM.log('X-Predict.Submit', `${ep.id}/guess`, { gate: 'guess', correct: ui.run.bet === g.answer });
+  ui.go('play');
+}
 function predict(ep, ui) {
   const g = PREDICT[ep.id], run = ui.run;
   ui.say('linh', g.q, 'think');
   const list = h('div', { class: 'options guess-list', role: 'radiogroup', 'aria-label': T(O('Câu đoán', 'Your guess')) });
   const actions = () => ui.actions(
-    run.bet == null ? null : btn(T(O('Chốt câu đoán, vào việc', 'Lock it in and start')) + ' →', () => ui.go('play'), 'primary'),
+    run.bet == null ? null : btn(T(O('Chốt câu đoán, vào việc', 'Lock it in and start')) + ' →', () => lock(ep, g, ui), 'primary'),
     btn(T(O('Nghe lại chuyện', 'Hear the story again')), () => ui.go('intro'), 'ghost'));
   order(run, 'guessOrder', g.options.length).forEach((i, n) => {
     const b = h('button', { type: 'button', class: 'option', role: 'radio', 'aria-checked': String(run.bet === i), 'data-i': String(i), onclick: () => {
@@ -146,7 +162,7 @@ const caseOpen = (c) => c.needs.every((x) => S.done[x]);
 function suggest(after) {
   const openCase = QM.caseOrder.map((id) => QM.cases[id]).find((c) => c.needs.includes(after) && caseOpen(c) && !(S.cases[c.id] && S.cases[c.id].done));
   if (openCase) return { hash: openCase.id, label: `⚠ ${T(O('Vụ việc mới', 'New case'))}: ${T(openCase.title)}` };
-  const next = QM.order.filter((id) => !S.done[id] && ready(id)).sort((a, b) => NEEDS[b].includes(after) - NEEDS[a].includes(after))[0];
+  const next = QM.rank(QM.order.filter((id) => !S.done[id] && ready(id))).sort((a, b) => NEEDS[b].includes(after) - NEEDS[a].includes(after))[0];
   return next ? { hash: next, label: `${T(O('Gợi ý', 'Suggested'))}: ${T(QM.eps[next].title)}` } : null;
 }
 
@@ -160,6 +176,31 @@ const LEDGER = {
   unreported: O('Một sự cố từng bị giấu. Vụ C: nhật ký thiếu ghi chép.', 'An incident was hidden once. Case C: the log lacks notes.'),
   attackedBack: O('Từng định tấn công ngược. Nhà mạng đã nhắc nhở.', 'Striking back was tried once. The provider sent a warning.'),
 };
+
+/* ---------- a week later ---------- */
+/* The opening guess of an episode, asked again seven days after it was finished: what stayed. */
+const WEEK = 7 * 24 * 3600 * 1000;
+const due = (now = Date.now()) => QM.order.filter((id) => S.done[id] && S.doneAt[id] && !(id in S.review) && now - S.doneAt[id] >= WEEK);
+function reviewCard() {
+  const id = due()[0];
+  if (!id) return null;
+  const g = PREDICT[id], days = Math.floor((Date.now() - S.doneAt[id]) / (24 * 3600 * 1000));
+  const card = h('section', { class: 'panel review', 'aria-live': 'polite' });
+  const options = shuffle(g.options.length).map((i) => h('button', { type: 'button', class: 'option', 'data-i': String(i), onclick: () => answer(i) }, h('span', { html: rich(T(g.options[i])) })));
+  function answer(i) {
+    if (id in S.review) return;
+    const right = i === g.answer;
+    S.review[id] = right; save();
+    QM.log('X-Review.Answer', id, { fromKey: id, correct: right, days, miss: 0 });
+    options.forEach((b) => { b.disabled = true; const n = Number(b.dataset ? b.dataset.i : -1); if (n === g.answer) b.classList.add('good'); else if (n === i) b.classList.add('bad'); });
+    card.append(h('p', { class: 'guess ' + (right ? 'ok' : 'no') }, h('b', {}, T(right ? O('Bạn vẫn nhớ', 'Still there') : O('Quên mất rồi', 'It slipped'))), h('span', { html: rich(T(g.why)) })),
+      btn(T(due().length ? O('Câu tiếp', 'Next one') : O('Xong', 'Done')), () => QM.lib.route()));
+  }
+  card.append(h('h2', {}, T(O(`Ôn lại sau ${days} ngày`, `${days} days later`))),
+    h('p', {}, `${T(QM.lib.UI.ep)} ${QM.order.indexOf(id) + 1}: ${T(QM.eps[id].title)}`),
+    h('p', { html: rich(T(g.q)) }), h('div', { class: 'options' }, options));
+  return card;
+}
 
 /* ---------- the shop map ---------- */
 const SPOTS = [
@@ -179,6 +220,7 @@ function mapSvg() {
   s += p.counter(6.8, 0.9, 1) + p.register(6.95, 1.0, 1.08);
   s += p.easel(9.3, 2.1, done('ep4') ? '−20%' : '', 'coral') + p.kiosk(10.0, 4.1);
   s += done('ep1') ? p.stool(6.9, 4.4) + p.table(7.8, 4.8) + p.table(8.9, 6.4) + p.stool(9.8, 6.5, 'yellow') + p.plant(10.4, 0.7) : p.boxes(7.0, 4.4) + p.boxes(8.3, 6.0);
+  s += p.interest(QM.interest(), 4.6, 4.5);
   s += p.pad(3.0, 4.6) + p.desk(5.3, 7.0) + p.stool(6.3, 8.4, 'steel') + p.rack(0.35, 7.6) + p.camera(0.0, 8.2, 2.0) + p.plant(10.4, 8.3);
   const queue = done('ep2') ? 2 : 5;
   for (let i = 0; i < queue; i++) s += k.pawn(2.6 + i * 0.75, 3.0 + (i % 2) * 0.35, 0, ['blue', 'violet', 'green', 'yellow'][i % 4], i * 0.2, { mood: done('ep2') ? '' : 'cross' });
@@ -205,10 +247,10 @@ function mapSvg() {
 function hub() {
   const done = QM.order.filter((id) => S.done[id]).length, won = QM.caseOrder.filter((id) => S.cases[id] && S.cases[id].done).length;
   const stars = Object.values(S.stars).reduce((a, n) => a + (Number(n) || 0), 0);
-  const nexts = QM.order.filter((id) => !S.done[id] && ready(id)).slice(0, 3);
+  const nexts = QM.rank(QM.order.filter((id) => !S.done[id] && ready(id))).slice(0, 3);
   const flags = Object.keys(LEDGER).filter((k) => S.flags[k]);
   const first = !done && !won;
-  const epLink = (id) => h('a', { class: 'job', href: '#' + id }, h('span', { class: 'job-n' }, String(QM.order.indexOf(id) + 1)), h('span', {}, h('b', {}, T(QM.eps[id].title)), h('small', {}, `${T(QM.eps[id].subjectName)} · ${T(MECH[QM.eps[id].mech].name)}`)));
+  const epLink = (id) => h('a', { class: 'job', href: '#' + id }, h('span', { class: 'job-n' }, String(QM.order.indexOf(id) + 1)), h('span', {}, h('b', {}, T(QM.eps[id].title)), h('small', {}, `${T(QM.eps[id].subjectName)} · ${T(MECH[QM.eps[id].mech].name)}`), QM.journey.tag(id)));
   const caseCard = (id) => {
     const c = QM.cases[id], open = caseOpen(c), state = S.cases[id] || {};
     const need = c.needs.map((x) => h('span', { class: 'need' + (S.done[x] ? ' ok' : '') }, (S.done[x] ? '✓ ' : '') + `${T(QM.lib.UI.ep)} ${QM.order.indexOf(x) + 1}`));
@@ -216,29 +258,33 @@ function hub() {
       h('span', { class: 'job-n' }, state.done ? '✓' : c.letter),
       h('span', {}, h('b', {}, T(c.title)), h('small', {}, state.done ? `${starText(state.stars || 1)} · ${T(O('đã phá', 'solved'))}` : open ? T(c.tag) : T(O('Cần xong trước:', 'Finish first:'))), open ? null : h('span', { class: 'needs' }, need)));
   };
-  $('#view').replaceChildren(
+  $('#view').replaceChildren(...[
     h('div', { class: 'hub-head' },
-      h('div', {}, h('span', { class: 'eyebrow' }, T(O('10 tập · 3 vụ việc · chơi theo thứ tự nào cũng được', '10 episodes · 3 cases · play them in any order'))), h('h1', {}, T(O('Bạn là “đứa học ICT” mà cả quán trông cậy', 'You are the ICT friend the whole shop relies on')))),
+      h('div', {}, h('span', { class: 'eyebrow' }, T(O('10 tập · 3 vụ việc · chơi theo thứ tự nào cũng được', '10 episodes · 3 cases · play them in any order'))), h('h1', {}, T(O('Bạn là “đứa học ICT” mà cả quán trông cậy', 'You are the ICT friend the whole shop relies on'))), QM.journey.audience()),
       h('div', { class: 'tally' }, h('span', {}, h('b', {}, `${done}/10`), T(O('tập', 'episodes'))), h('span', {}, h('b', {}, `${won}/${QM.caseOrder.length}`), T(O('vụ việc', 'cases'))), h('span', {}, h('b', {}, `★ ${stars}`), T(O('sao', 'stars'))))),
+    QM.profileCard(),
+    QM.journey.strip(),
     h('div', { class: 'hub' },
       h('section', { class: 'hub-map' }, h('div', { html: mapSvg() }),
         h('p', { class: 'legend map-legend' }, h('span', { class: 'key-dot open' }, T(O('Đang chờ bạn', 'Waiting for you'))), h('span', { class: 'key-dot later' }, T(O('Nên làm sau', 'Better later'))), h('span', { class: 'key-dot done' }, T(O('Đã xong', 'Done'))), h('span', { class: 'key-dot case' }, T(O('Vụ việc khó', 'Hard case'))))),
       h('aside', { class: 'hub-side' },
+        reviewCard(),
         h('section', { class: 'panel' }, h('h2', {}, T(first ? O('Bắt đầu ở đây', 'Start here') : O('Việc đang chờ', 'Waiting jobs'))),
           first ? h('p', {}, T(O('Linh mở một quán nước nhỏ gần USTH. Mỗi góc quán là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh opens a small drink shop near USTH. Every corner is a subject: you solve it with your own hands, and the consequences stay with the shop.'))) : null,
           nexts.length ? nexts.map(epLink) : h('p', {}, T(O('Hết việc thường. Còn lại là các vụ việc và bản đồ môn.', 'No ordinary jobs left. What remains are the cases and the subject map.')))),
         h('section', { class: 'panel' }, h('h2', {}, T(O('Vụ việc: nhiều môn một lúc', 'Cases: several subjects at once'))), QM.caseOrder.map(caseCard)),
+        QM.journey.readiness(),
         h('section', { class: 'panel ledger-panel' }, h('h2', {}, T(O('Sổ quán', 'Shop ledger'))),
           flags.length ? h('ul', {}, flags.map((k) => h('li', {}, T(LEDGER[k])))) : h('p', {}, T(O('Chưa có chuyện gì để lại hậu quả. Quyết định của bạn sẽ được ghi ở đây.', 'Nothing has left a mark yet. Your decisions are written here.'))),
           done || won ? btn(T(O('Chơi lại từ đầu', 'Start over')), () => QM.lib.startOver(), 'ghost') : null))),
     h('section', { class: 'season-row' }, h('h2', {}, T(O('Tất cả các tập', 'All episodes'))),
       h('ol', { class: 'cards' }, QM.order.map((id, i) => { const e = QM.eps[id]; return enter(h('li', {}, h('a', { href: '#' + id, class: S.done[id] ? 'done' : '' },
         h('span', { class: 'card-n' }, S.done[id] ? '✓' : String(i + 1)), h('b', {}, T(e.title)), h('span', { class: 'sub' }, T(e.subjectName) + (S.stars[id] ? ` · ${starText(S.stars[id])}` : '')),
-        h('span', { class: 'mechline', html: mechIcon(e.mech) + QM.lib.esc(T(MECH[e.mech].name)) }))), i * 25); }))),
+        h('span', { class: 'mechline', html: mechIcon(e.mech) + QM.lib.esc(T(MECH[e.mech].name)) }), QM.journey.tag(id))), i * 25); }))),
     h('details', { class: 'why' }, h('summary', {}, T(O('Vì sao thiết kế như vậy', 'Why it is designed this way'))),
       h('div', { class: 'rules' }, RULES.map((r) => h('article', {}, h('h3', {}, T(r[0])), h('p', {}, T(r[1])), h('a', { href: r[3], target: '_blank', rel: 'noopener' }, r[2] + ' ↗'))))),
-    h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho Quán Mây ↗', 'Send feedback on Quán Mây ↗')))));
+    h('p', { class: 'feedback-line' }, h('a', { href: FEEDBACK, target: '_blank', rel: 'noopener' }, T(O('Góp ý cho Quán Mây ↗', 'Send feedback on Quán Mây ↗'))))].filter(Boolean));
 }
 
-QM.world = { order, slip, rate, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
+QM.world = { due, order, slip, rate, regrade, mistakes, starText, starsEl, predict, verdict, recall, suggest, hub, NEEDS, PREDICT, RECALL, LEDGER };
 })();

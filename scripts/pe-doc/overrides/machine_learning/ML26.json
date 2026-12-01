@@ -1,0 +1,352 @@
+{
+ "step_1": {
+  "theory": [
+   {
+    "title": "Cây quyết định chia dữ liệu",
+    "body": "Mỗi node trong của cây đặt một câu hỏi dạng x ≤ t. Mẫu thỏa đi sang trái, còn lại sang phải. Lá dự đoán lớp chiếm đa số trong các mẫu train rơi vào nó. Cây được xây tham lam: tại mỗi node chọn phép chia làm các node con thuần nhất nhất, rồi lặp lại trên từng node con."
+   },
+   {
+    "title": "Gini và entropy",
+    "body": "Gọi pⱼ là tỷ lệ lớp j trong node. Gini = 1 − Σ pⱼ². Entropy = −Σ pⱼ log₂ pⱼ, với quy ước 0·log 0 = 0. Cả hai bằng 0 khi node thuần một lớp và lớn nhất khi các lớp cân bằng: với hai lớp là 0.5 cho Gini và 1 bit cho entropy. Đổi cơ số log chỉ nhân entropy với một hằng số dương nên không đổi thứ tự các phép chia, miễn dùng nhất quán."
+   },
+   {
+    "title": "Mức giảm impurity",
+    "body": "Impurity sau khi chia là trung bình có trọng số theo số mẫu: (n_trái/n)·I_trái + (n_phải/n)·I_phải. Mức giảm là impurity cha trừ đại lượng đó; khi I là entropy, mức giảm được gọi là information gain. Chọn phép chia có mức giảm lớn nhất.",
+    "bullets": [
+     "Lấy trung bình không trọng số sẽ cho nhánh một mẫu thuần ảnh hưởng ngang nhánh hàng trăm mẫu.",
+     "Hai nhánh giữ nguyên tỷ lệ lớp của cha thì mức giảm bằng 0."
+    ]
+   },
+   {
+    "title": "Ngưỡng ứng viên và dừng chia",
+    "body": "Với đặc trưng số, chỉ cần thử trung điểm giữa các giá trị phân biệt liền kề sau khi sắp xếp: mọi ngưỡng trong cùng một khoảng cho cùng cách chia, và không nhánh nào rỗng. Cây chia đến khi mọi lá thuần dễ ghi nhớ nhiễu (overfitting), nên giới hạn độ sâu, số mẫu tối thiểu ở lá hoặc cắt tỉa. Ngưỡng là tham số học được, chỉ chọn trên train."
+   }
+  ],
+  "code": {
+   "language": "python",
+   "version": "python",
+   "source": "import numpy as np\ny = np.array([0, 0, 0, 1])\np = np.bincount(y) / len(y)\nprint(p.tolist())\nprint(float(1 - np.sum(p ** 2)))\nprint(round(float(-np.sum(p * np.log2(p))), 4))",
+   "expected": "[0.75, 0.25]\n0.375\n0.8113"
+  },
+  "explain": [
+   {
+    "n": 1,
+    "title": "Đếm thành tỷ lệ",
+    "body": "np.bincount đếm mỗi lớp; chia cho số mẫu được p."
+   },
+   {
+    "n": 2,
+    "title": "Gini",
+    "body": "1 − (0.75² + 0.25²) = 0.375."
+   },
+   {
+    "n": 3,
+    "title": "Entropy",
+    "body": "Dùng log cơ số 2 nên đơn vị là bit. Hàm bincount có thể trả số đếm 0; khi đó phải bỏ lớp ấy trước khi lấy log."
+   }
+  ],
+  "misconception": {
+   "title": "Impurity con là trung bình cộng của hai nhánh",
+   "body": "Nhánh trái 99 mẫu và nhánh phải 1 mẫu không đóng góp ngang nhau. Mỗi nhánh được nhân với tỷ lệ số mẫu của nó, nếu không cây sẽ ưa những phép chia chỉ tách ra vài mẫu lẻ."
+  },
+  "predict": {
+   "question": "Đoạn này in gì?",
+   "code": "import numpy as np\ndef gini(counts):\n    p = np.array(counts) / np.sum(counts)\n    return 1 - np.sum(p ** 2)\nleft, right = [8, 0], [1, 1]\nw = (8 * gini(left) + 2 * gini(right)) / 10\nm = (gini(left) + gini(right)) / 2\nprint(round(float(w), 3), round(float(m), 3))",
+   "options": [
+    {
+     "title": "0.1 0.25",
+     "correct": true,
+     "detail": "Nhánh phải chỉ chiếm 2/10 nên đóng góp 0.2 · 0.5 = 0.1; trung bình không trọng số lại cho 0.25."
+    },
+    {
+     "title": "0.25 0.1",
+     "detail": "Hai số bị đổi chỗ: w nhân theo số mẫu nên nhỏ hơn."
+    },
+    {
+     "title": "0.5 0.25",
+     "detail": "0.5 là Gini riêng của nhánh phải, chưa nhân trọng số."
+    },
+    {
+     "title": "0.1 0.5",
+     "detail": "m chia tổng 0 + 0.5 cho 2."
+    }
+   ]
+  }
+ },
+ "step_3": {
+  "task": {
+   "title": "Ghép mức giảm Gini",
+   "body": "Điền Gini của một node, impurity có trọng số và mức giảm."
+  },
+  "trace": {
+   "steps": [
+    {
+     "label": "1",
+     "text": "y = [0, 0, 0, 1, 0, 1] theo x = 1..6: Gini cha = 1 − (4/6)² − (2/6)² = 4/9."
+    },
+    {
+     "label": "2",
+     "text": "Ngưỡng 3.5: trái toàn lớp 0 (Gini 0), phải [1, 0, 1] (Gini 4/9)."
+    },
+    {
+     "label": "3",
+     "text": "Impurity con = 3/6 · 0 + 3/6 · 4/9 = 2/9, mức giảm 2/9 ≈ 0.222."
+    },
+    {
+     "label": "4",
+     "text": "Ngưỡng 5.5 chỉ giảm khoảng 0.178 nên 3.5 được chọn."
+    }
+   ]
+  },
+  "scaffold": {
+   "template": "def split_gain(y, left):\n    def gini(v):\n        p = np.bincount(v) / len(v)\n        return {{slot1}}\n    yl, yr = y[left], y[~left]\n    child = {{slot2}}\n    return {{slot3}}",
+   "slots": [
+    {
+     "n": 1,
+     "placeholder": "Gini",
+     "answer": "1 - np.sum(p ** 2)"
+    },
+    {
+     "n": 2,
+     "placeholder": "impurity con",
+     "answer": "(len(yl) * gini(yl) + len(yr) * gini(yr)) / len(y)"
+    },
+    {
+     "n": 3,
+     "placeholder": "mức giảm",
+     "answer": "gini(y) - child"
+    }
+   ],
+   "bank": [
+    {
+     "label": "np.sum(p ** 2)",
+     "slot": 1,
+     "trap": "Đây là phần bù: node thuần sẽ ra 1."
+    },
+    {
+     "label": "1 - np.sum(p ** 2)",
+     "slot": 1
+    },
+    {
+     "label": "1 - np.sum(p)",
+     "slot": 1,
+     "trap": "Tổng tỷ lệ bằng 1 nên kết quả luôn 0."
+    },
+    {
+     "label": "(gini(yl) + gini(yr)) / 2",
+     "slot": 2,
+     "trap": "Bỏ trọng số theo số mẫu."
+    },
+    {
+     "label": "gini(yl) + gini(yr)",
+     "slot": 2,
+     "trap": "Tổng hai impurity không phải trung bình có trọng số."
+    },
+    {
+     "label": "(len(yl) * gini(yl) + len(yr) * gini(yr)) / len(y)",
+     "slot": 2
+    },
+    {
+     "label": "gini(y) - child",
+     "slot": 3
+    },
+    {
+     "label": "child - gini(y)",
+     "slot": 3,
+     "trap": "Ngược dấu."
+    },
+    {
+     "label": "child",
+     "slot": 3,
+     "trap": "Đây là impurity sau chia, chưa phải mức giảm."
+    }
+   ]
+  },
+  "counter": {
+   "question": "Phép chia A giảm Gini 0.20 trên train, phép chia B giảm 0.12 trên train nhưng tốt hơn trên test. Quy trình đúng khi xây cây?",
+   "options": [
+    "Chọn B vì chỉ kết quả trên test mới phản ánh được khả năng tổng quát hóa",
+    "Chọn A theo train; muốn so cách chia thì dùng thêm tập validation",
+    "Lấy trung bình hai ngưỡng rồi kiểm lại mức giảm trên tập test"
+   ],
+   "correct": "Chọn A theo train; muốn so cách chia thì dùng thêm tập validation"
+  }
+ },
+ "step_4": {
+  "task": {
+   "title": "Tìm ngưỡng chia tốt nhất",
+   "body": "Viết best_split(x, y, criterion=\"gini\"). x là mảng 1D số thực của một đặc trưng, y là mảng 1D nhãn lớp số nguyên cùng độ dài n ≥ 1; criterion là \"gini\" hoặc \"entropy\" (log cơ số 2). Ngưỡng ứng viên là trung điểm hai giá trị phân biệt liền kề của x đã sắp; trái gồm x ≤ t. Trả về (threshold, decrease): ngưỡng có mức giảm impurity (cha trừ trung bình có trọng số của hai con) lớn nhất, kể cả khi mức lớn nhất bằng 0; các mức chênh nhau không quá 1e-12 coi là hòa, chọn ngưỡng nhỏ nhất. Nếu mọi x bằng nhau, trả (None, 0.0). Báo ValueError khi đầu vào không 1D, rỗng, khác độ dài hoặc criterion lạ."
+  },
+  "starterCode": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    # trả về (threshold, decrease)\n    pass\n",
+  "solutionCode": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y)\n    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size == 0:\n        raise ValueError(\"x và y phải 1D, cùng độ dài, không rỗng\")\n    if criterion not in (\"gini\", \"entropy\"):\n        raise ValueError(\"criterion phải là gini hoặc entropy\")\n\n    def impurity(labels):\n        _, counts = np.unique(labels, return_counts=True)\n        p = counts / counts.sum()\n        if criterion == \"gini\":\n            return 1 - np.sum(p ** 2)\n        return -np.sum(p * np.log2(p))\n\n    values = np.unique(x)\n    parent = impurity(y)\n    best_t, best_gain = None, 0.0\n    for t in (values[:-1] + values[1:]) / 2:\n        left = x <= t\n        child = (left.sum() * impurity(y[left]) + (~left).sum() * impurity(y[~left])) / len(y)\n        gain = parent - child\n        if best_t is None or gain > best_gain + 1e-12:\n            best_t, best_gain = float(t), float(gain)\n    return best_t, best_gain\n",
+  "hints": [
+   {
+    "title": "Gợi ý 1",
+    "body": "Viết hàm con tính impurity từ np.unique(labels, return_counts=True): mọi số đếm đều dương nên log2 an toàn."
+   },
+   {
+    "title": "Gợi ý 2",
+    "body": "values = np.unique(x) đã sắp sẵn; ứng viên là (values[:-1] + values[1:]) / 2."
+   },
+   {
+    "title": "Gợi ý 3",
+    "body": "Duyệt ngưỡng từ nhỏ đến lớn và chỉ thay khi mức giảm mới lớn hơn mức tốt nhất cộng 1e-12."
+   }
+  ],
+  "tests": [
+   {
+    "name": "tách hoàn toàn",
+    "call": "(lambda r, t, g: bool(len(r) == 2 and r[0] is not None and np.isclose(r[0], t) and np.isclose(r[1], g)))(best_split([1,2,3,4], [0,0,1,1]), 2.5, 0.5)",
+    "expect": "True"
+   },
+   {
+    "name": "x chưa sắp, Gini",
+    "call": "(lambda r, t, g: bool(len(r) == 2 and r[0] is not None and np.isclose(r[0], t) and np.isclose(r[1], g)))(best_split([3,1,4,2,5,6], [0,0,1,0,0,1]), 3.5, 2/9)",
+    "expect": "True"
+   },
+   {
+    "name": "x chưa sắp, entropy",
+    "call": "(lambda r, t, g: bool(len(r) == 2 and r[0] is not None and np.isclose(r[0], t) and np.isclose(r[1], g)))(best_split([3,1,4,2,5,6], [0,0,1,0,0,1], criterion='entropy'), 3.5, 0.45914791702724)",
+    "expect": "True"
+   },
+   {
+    "name": "hòa thì chọn ngưỡng nhỏ",
+    "call": "(lambda r, t, g: bool(len(r) == 2 and r[0] is not None and np.isclose(r[0], t) and np.isclose(r[1], g)))(best_split([1,2,3,4], [0,1,1,0]), 1.5, 1/6)",
+    "expect": "True"
+   },
+   {
+    "name": "giá trị lặp và trọng số",
+    "call": "(lambda r, t, g: bool(len(r) == 2 and r[0] is not None and np.isclose(r[0], t) and np.isclose(r[1], g)))(best_split([1,1,2,2,2], [0,1,1,1,1]), 1.5, 0.12)",
+    "expect": "True"
+   },
+   {
+    "name": "ba lớp",
+    "call": "(lambda r, t, g: bool(len(r) == 2 and r[0] is not None and np.isclose(r[0], t) and np.isclose(r[1], g)))(best_split([10,20,30], [2,0,1]), 15.0, 1/3)",
+    "expect": "True"
+   },
+   {
+    "name": "node đã thuần",
+    "call": "(lambda r, t, g: bool(len(r) == 2 and r[0] is not None and np.isclose(r[0], t) and np.isclose(r[1], g)))(best_split([1,2,3], [1,1,1]), 1.5, 0.0)",
+    "expect": "True"
+   },
+   {
+    "name": "x hằng không chia được",
+    "call": "(lambda r: bool(len(r) == 2 and r[0] is None and r[1] == 0))(best_split([5,5,5], [0,1,0]))",
+    "expect": "True"
+   },
+   {
+    "name": "khác độ dài",
+    "call": "exec('try:\\n    best_split([1,2,3], [0,1])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "rỗng bị từ chối",
+    "call": "exec('try:\\n    best_split([], [])\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   },
+   {
+    "name": "tiêu chí lạ",
+    "call": "exec('try:\\n    best_split([1,2], [0,1], criterion=\\'mse\\')\\nexcept ValueError:\\n    pass\\nelse:\\n    raise AssertionError(\"Cần báo ValueError\")', globals())",
+    "expect": "None"
+   }
+  ],
+  "packages": [
+   "numpy"
+  ]
+ },
+ "check": {
+  "scaffold": "np.isclose(split_gain(np.array([0,0,0,1,0,1]), np.array([True,True,True,True,True,False])), 4/9 - (5/6)*0.32)",
+  "mutants": [
+   {
+    "why": "trung bình không trọng số",
+    "code": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y)\n    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size == 0:\n        raise ValueError(\"x và y phải 1D, cùng độ dài, không rỗng\")\n    if criterion not in (\"gini\", \"entropy\"):\n        raise ValueError(\"criterion phải là gini hoặc entropy\")\n\n    def impurity(labels):\n        _, counts = np.unique(labels, return_counts=True)\n        p = counts / counts.sum()\n        if criterion == \"gini\":\n            return 1 - np.sum(p ** 2)\n        return -np.sum(p * np.log2(p))\n\n    values = np.unique(x)\n    parent = impurity(y)\n    best_t, best_gain = None, 0.0\n    for t in (values[:-1] + values[1:]) / 2:\n        left = x <= t\n        child = (impurity(y[left]) + impurity(y[~left])) / 2\n        gain = parent - child\n        if best_t is None or gain > best_gain + 1e-12:\n            best_t, best_gain = float(t), float(gain)\n    return best_t, best_gain\n"
+   },
+   {
+    "why": "entropy dùng log tự nhiên",
+    "code": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y)\n    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size == 0:\n        raise ValueError(\"x và y phải 1D, cùng độ dài, không rỗng\")\n    if criterion not in (\"gini\", \"entropy\"):\n        raise ValueError(\"criterion phải là gini hoặc entropy\")\n\n    def impurity(labels):\n        _, counts = np.unique(labels, return_counts=True)\n        p = counts / counts.sum()\n        if criterion == \"gini\":\n            return 1 - np.sum(p ** 2)\n        return -np.sum(p * np.log(p))\n\n    values = np.unique(x)\n    parent = impurity(y)\n    best_t, best_gain = None, 0.0\n    for t in (values[:-1] + values[1:]) / 2:\n        left = x <= t\n        child = (left.sum() * impurity(y[left]) + (~left).sum() * impurity(y[~left])) / len(y)\n        gain = parent - child\n        if best_t is None or gain > best_gain + 1e-12:\n            best_t, best_gain = float(t), float(gain)\n    return best_t, best_gain\n"
+   },
+   {
+    "why": "ngưỡng lấy tại giá trị dữ liệu",
+    "code": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y)\n    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size == 0:\n        raise ValueError(\"x và y phải 1D, cùng độ dài, không rỗng\")\n    if criterion not in (\"gini\", \"entropy\"):\n        raise ValueError(\"criterion phải là gini hoặc entropy\")\n\n    def impurity(labels):\n        _, counts = np.unique(labels, return_counts=True)\n        p = counts / counts.sum()\n        if criterion == \"gini\":\n            return 1 - np.sum(p ** 2)\n        return -np.sum(p * np.log2(p))\n\n    values = np.unique(x)\n    parent = impurity(y)\n    best_t, best_gain = None, 0.0\n    for t in values[:-1]:\n        left = x <= t\n        child = (left.sum() * impurity(y[left]) + (~left).sum() * impurity(y[~left])) / len(y)\n        gain = parent - child\n        if best_t is None or gain > best_gain + 1e-12:\n            best_t, best_gain = float(t), float(gain)\n    return best_t, best_gain\n"
+   },
+   {
+    "why": "quên sắp x",
+    "code": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y)\n    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size == 0:\n        raise ValueError(\"x và y phải 1D, cùng độ dài, không rỗng\")\n    if criterion not in (\"gini\", \"entropy\"):\n        raise ValueError(\"criterion phải là gini hoặc entropy\")\n\n    def impurity(labels):\n        _, counts = np.unique(labels, return_counts=True)\n        p = counts / counts.sum()\n        if criterion == \"gini\":\n            return 1 - np.sum(p ** 2)\n        return -np.sum(p * np.log2(p))\n\n    values = x\n    parent = impurity(y)\n    best_t, best_gain = None, 0.0\n    for t in (values[:-1] + values[1:]) / 2:\n        left = x <= t\n        child = (left.sum() * impurity(y[left]) + (~left).sum() * impurity(y[~left])) / len(y)\n        gain = parent - child\n        if best_t is None or gain > best_gain + 1e-12:\n            best_t, best_gain = float(t), float(gain)\n    return best_t, best_gain\n"
+   },
+   {
+    "why": "hòa chọn ngưỡng lớn",
+    "code": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y)\n    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size == 0:\n        raise ValueError(\"x và y phải 1D, cùng độ dài, không rỗng\")\n    if criterion not in (\"gini\", \"entropy\"):\n        raise ValueError(\"criterion phải là gini hoặc entropy\")\n\n    def impurity(labels):\n        _, counts = np.unique(labels, return_counts=True)\n        p = counts / counts.sum()\n        if criterion == \"gini\":\n            return 1 - np.sum(p ** 2)\n        return -np.sum(p * np.log2(p))\n\n    values = np.unique(x)\n    parent = impurity(y)\n    best_t, best_gain = None, 0.0\n    for t in (values[:-1] + values[1:]) / 2:\n        left = x <= t\n        child = (left.sum() * impurity(y[left]) + (~left).sum() * impurity(y[~left])) / len(y)\n        gain = parent - child\n        if best_t is None or gain >= best_gain - 1e-12:\n            best_t, best_gain = float(t), float(gain)\n    return best_t, best_gain\n"
+   },
+   {
+    "why": "trả impurity con thay vì mức giảm",
+    "code": "import numpy as np\n\ndef best_split(x, y, criterion=\"gini\"):\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y)\n    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size == 0:\n        raise ValueError(\"x và y phải 1D, cùng độ dài, không rỗng\")\n    if criterion not in (\"gini\", \"entropy\"):\n        raise ValueError(\"criterion phải là gini hoặc entropy\")\n\n    def impurity(labels):\n        _, counts = np.unique(labels, return_counts=True)\n        p = counts / counts.sum()\n        if criterion == \"gini\":\n            return 1 - np.sum(p ** 2)\n        return -np.sum(p * np.log2(p))\n\n    values = np.unique(x)\n    parent = impurity(y)\n    best_t, best_gain = None, 0.0\n    for t in (values[:-1] + values[1:]) / 2:\n        left = x <= t\n        child = (left.sum() * impurity(y[left]) + (~left).sum() * impurity(y[~left])) / len(y)\n        gain = child\n        if best_t is None or gain > best_gain + 1e-12:\n            best_t, best_gain = float(t), float(gain)\n    return best_t, best_gain\n"
+   }
+  ]
+ },
+ "step_2": {
+  "practice": [
+   {
+    "prompt": "Node thuần một lớp có Gini và entropy bao nhiêu?",
+    "answer": "Cả hai bằng 0;hạng 0 log0 lấy giới hạn bằng 0."
+   },
+   {
+    "prompt": "Tính Gini với tỷ lệ [0.5,0.5].",
+    "answer": "0.5.",
+    "answerCode": "p=[.5,.5]\nprint(1-sum(x*x for x in p))",
+    "answerExpected": "0.5"
+   },
+   {
+    "prompt": "Tính Gini với tỷ lệ [0.75,0.25].",
+    "answer": "1−0.5625−0.0625=0.375.",
+    "answerCode": "p=[.75,.25]\nprint(1-sum(x*x for x in p))",
+    "answerExpected": "0.375"
+   },
+   {
+    "prompt": "Nhánh trái 6 mẫu Gini=0, phải 2 mẫu Gini=0.5. Tính impurity sau split.",
+    "answer": "6/8×0+2/8×0.5=0.125.",
+    "answerCode": "print(6/8*0+2/8*.5)",
+    "answerExpected": "0.125"
+   },
+   {
+    "prompt": "Cha Gini=0.5,con weighted Gini=0.125. Tính giảm impurity.",
+    "answer": "0.375.",
+    "answerCode": "print(.5-.125)",
+    "answerExpected": "0.375"
+   },
+   {
+    "prompt": "Entropy log2 của hai lớp cân bằng là bao nhiêu?",
+    "answer": "1 bit.",
+    "answerCode": "import math\nprint(-sum(p*math.log2(p) for p in [.5,.5]))",
+    "answerExpected": "1.0"
+   },
+   {
+    "prompt": "Split A weighted Gini=0.2,B=0.3,cùng cha. Chọn theo giảm Gini.",
+    "answer": "Chọn A vì impurity con thấp hơn,cùng impurity cha nên gain cao hơn."
+   },
+   {
+    "prompt": "Feature x=[1,2,3,4],ngưỡng 2.5. Liệt kê chỉ số trái với <= và phải với >.",
+    "answer": "Trái [0,1],phải [2,3].",
+    "answerCode": "x=[1,2,3,4]\nprint([i for i,v in enumerate(x) if v<=2.5])\nprint([i for i,v in enumerate(x) if v>2.5])",
+    "answerExpected": "[0, 1]\n[2, 3]"
+   },
+   {
+    "prompt": "Vì sao tên lớp 0 và 1 đổi chỗ không làm Gini đổi?",
+    "answer": "Gini dùng bình phương tỷ lệ lớp;hoán vị các tỷ lệ không đổi tổng."
+   },
+   {
+    "prompt": "Nếu split tạo hai nhánh nhưng giữ nguyên tỷ lệ lớp như cha,impurity giảm thế nào?",
+    "answer": "Bằng 0 vì weighted impurity con bằng impurity cha."
+   },
+   {
+    "prompt": "Tại sao không chọn ngưỡng theo test label?",
+    "answer": "Ngưỡng là phần model đã học;test phải giữ ngoài fitting và lựa chọn để đánh giá độc lập."
+   },
+   {
+    "prompt": "Một node có counts [1,3]. Tính tỷ lệ và Gini.",
+    "answer": "Tỷ lệ [0.25,0.75],Gini=0.375.",
+    "answerCode": "c=[1,3];p=[x/sum(c) for x in c]\nprint(p)\nprint(1-sum(x*x for x in p))",
+    "answerExpected": "[0.25, 0.75]\n0.375"
+   }
+  ]
+ }
+}

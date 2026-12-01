@@ -1758,6 +1758,11 @@
     flex: 1 1 220px;
   }
 
+  /* Một cột thì bìa sách đứng TRƯỚC đồ trang trí: đo 390×844 nút "Mở sách" nằm dưới mép màn. */
+  .coverCenterCol {
+    order: -1;
+  }
+
   .bookSpread {
     grid-template-columns: 1fr;
   }
@@ -1825,4 +1830,40 @@
 .lessonRow,
 .stageCardBtn {
   flex-shrink: 0;
+}
+
+/* Điện thoại NẰM NGANG (port từ `test` c2d3c704): bìa cao tối thiểu không lọt khung 375–390px. Bỏ chiều cao tối
+   thiểu và ẩn đồ trang trí (không mang nội dung khoá học — tên, số bài, tiến độ đều ở trên bìa). */
+@media (max-height: 560px) and (orientation: landscape) {
+  .coverStage > .propsColumn {
+    display: none;
+  }
+
+  .coverStage {
+    max-width: 520px;
+  }
+
+  .hardCoverBtn {
+    min-height: 44px;
+    padding: 14px 22px 16px 32px;
+  }
+
+  .coverCenterCol {
+    gap: 12px;
+  }
+
+  .topBar {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+}
+
+/* Cảm ứng: "← Về tủ sách", "Mở sách", "Chặng trước/sau" là LofiButton cỡ sm/md (32–40px). */
+@media (pointer: coarse) {
+  .topLeft button,
+  .lessonStageControls button,
+  .coverCtaWrap button,
+  .paperPrimaryBtn.paperPrimaryBtn {
+    min-height: 44px;
+  }
 }

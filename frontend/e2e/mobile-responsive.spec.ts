@@ -180,6 +180,36 @@ test('bảng Tùy chỉnh: trong màn, nút ≥ 44px, mốc giờ sáng lên, đ
   }
 });
 
+// 01/12/2026 (port quyết định từ `test`): điện thoại xoay ngang từng bị tấm đáy 52% đè hết phòng (667×375), cột phải
+// bị cắt ở mép (844×390) và điện thoại Hồ sơ còn 104px bề ngang. Máy tính bảng 1024×768: nút Tùy chỉnh thò ra mép.
+for (const [width, height] of [
+  [844, 390],
+  [667, 375],
+  [1024, 768],
+]) {
+  test(`cảm ứng ${width}×${height}: cột phải nằm trọn trong màn, Hồ sơ rộng, nút ≥ 44px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const nut = page.locator('#demoBtn');
+    await expect(nut).toBeInViewport({ ratio: 1, timeout: 10_000 });
+    const cot = await page.locator('#side').boundingBox();
+    expect(cot!.x + cot!.width, 'cột phải thò ra mép').toBeLessThanOrEqual(width + 0.5);
+    if (height <= 500) {
+      expect(cot!.x, 'cột phải đè cả phòng (tấm đáy thay vì cột)').toBeGreaterThan(width * 0.4);
+    }
+    expect(await nut.evaluate((el: HTMLElement) => el.offsetHeight)).toBeGreaterThanOrEqual(44);
+    await page.goto('/#phone', { waitUntil: 'domcontentloaded' });
+    const man = page.locator('.phone .scr');
+    await expect(man).toBeVisible();
+    if (height <= 500) {
+      await expect.poll(() => man.evaluate((el: HTMLElement) => el.offsetWidth)).toBeGreaterThan(width * 0.6);
+    }
+    await context.close();
+  });
+}
+
 // 23/11/2026: cảnh Góc học là DOM do engine.js dựng ở CLIENT, nên HTML thô máy chủ trả cho `/` từng có 0 liên kết,
 // 0 tiêu đề, 0 chữ (đo trên bản build) — trình thu thập và trình đọc màn hình chỉ thấy <title>. Ca này đọc HTML THÔ
 // (không chạy JS, không hydrate) và đòi khối <nav> có đủ: tên khoá, tên MỌI học phần (lấy từ curricula.json chứ không

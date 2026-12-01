@@ -4,7 +4,8 @@
 // rê vào "Khoá học" hiện 28 nhãn chồng nhau. 01/12/2026: khoá học đã chuyển sang Tủ
 // sách mới mà sách trong phòng vẫn mang từng bài; laptop vẫn mở màn học cũ; rê vào
 // "Máy tính" và "Quán Mây" thì không vật nào sáng. Nay cả tủ là một đồ vật, laptop
-// là lối vào máy tính, cốc cà phê là lối vào Quán Mây.
+// là lối vào máy tính, ngôi nhà ngoài cửa sổ là Quán Mây. Cốc cà phê giữ việc của
+// nó (nghỉ 5 phút, kèm nhạc) và nhạc lofi có đồ vật riêng là cái loa trên bệ cửa.
 //
 // CỔNG NÀY CHẠY THẬT danh sách `GROUPS` cùng `setOn`/`lightRoute` bóc khỏi
 // `engine.js`, và đọc mục menu từ `shell.js` — không chép tay hai thứ đó vào đây.
@@ -14,7 +15,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { TU_SACH } from '../../src/components/goc-hoc/scene-data.js';
+import { DATA, QUAN_MAY, TU_SACH } from '../../src/components/goc-hoc/scene-data.js';
 import { SHELL_HTML } from '../../src/components/goc-hoc/shell.js';
 
 const GOC = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -56,8 +57,8 @@ function el() {
 
 /** Cảnh giả dựng từ chính `GROUPS` của engine. */
 function dungCanh() {
-  const GROUPS = new Function('MODULES', 'TU_SACH', `${khaiBao('GROUPS', '\n];')} return GROUPS;`)(
-    new Array(11).fill({}), TU_SACH);
+  const GROUPS = new Function('MODULES', 'TU_SACH', 'QUAN_MAY', `${khaiBao('GROUPS', '\n];')} return GROUPS;`)(
+    new Array(11).fill({}), TU_SACH, QUAN_MAY);
   GROUPS.forEach((G) => { G.tag = el(); });
   const vat = {}; const lop = {};
   const lay = new Proxy(vat, { get: (_, k) => (vat[k] ||= el()) });
@@ -83,7 +84,7 @@ const VAT = {
   learn: ['lớp:courses'],
   courses: ['lớp:courses'],
   computer: ['laptop'],
-  quanmay: ['mug'],
+  quanmay: ['lớp:quanmay'],
   roadmap: ['corkboard'],
   practice: ['notebook'],
   achievements: ['cupLow', 'cupTop', 'medalHang', 'medalLow', 'medalTop'],
@@ -115,20 +116,48 @@ test('cả tủ sách là một đồ vật, không còn vùng bấm theo từng
   assert.deepEqual(GROUPS.flatMap((G) => G.keys).filter((k) => /^(book|pb|tb)\d/.test(k)), []);
 });
 
-test('laptop và cốc cà phê mở đúng trang mà mục menu cùng tên mở', () => {
+test('cốc cà phê là chỗ nghỉ, loa là chỗ bật nhạc — không đồ nào trong hai dẫn đi trang khác', () => {
+  const { GROUPS } = dungCanh();
+  const theo = (g) => GROUPS.filter((G) => G.g === g);
+  assert.equal(theo('mug').length, 1);
+  assert.match(theo('mug')[0].label, /Nghỉ 5 phút/);
+  assert.deepEqual(theo('mug')[0].keys, ['mug']);
+  assert.equal(theo('speaker').length, 1);
+  assert.deepEqual(theo('speaker')[0].keys, ['speaker']);
+  assert.ok(DATA.meta.speaker && DATA.hits.speaker, 'loa chưa có hộp ảnh hay vùng bấm');
+  assert.match(hamTen(JS, 'activate'), /'mug'\) return sipMug\(\)/);
+  assert.match(hamTen(JS, 'activate'), /'speaker'\) return batNhac\(!lofi\.playing\)/);
+  const nghi = hamTen(JS, 'sipMug');
+  assert.ok(nghi.indexOf('batNhac(true)') >= 0 && nghi.indexOf('batNhac(true)') < nghi.indexOf('await'),
+    'bật nhạc sau `await` là ra khỏi cú bấm, trình duyệt sẽ chặn tiếng');
+});
+
+test('laptop và ngôi nhà Quán Mây mở đúng trang mà mục menu cùng tên mở', () => {
   const TRANG = new Function(`${khaiBao('TRANG', '};')} return TRANG;`)();
   const lienKet = Object.fromEntries(MUC.filter((m) => m.the === 'a').map((m) => [m.go, m.href]));
   assert.deepEqual(TRANG, lienKet);
   assert.deepEqual(TRANG, { computer: '/may-tinh', quanmay: '/quan-may?ds=1' });
 });
 
-test('viền sáng và vùng bấm của tủ nằm trong hộp ảnh `bookcase-g.webp`', () => {
-  const [x, y, w, h] = TU_SACH.box;
-  for (const [px, py] of TU_SACH.hits.flat()) {
-    assert.ok(px > x && px < x + w && py > y && py < y + h, `điểm ${px},${py} ngoài hộp`);
+/** Cỡ ảnh WebP có kênh trong suốt: khối VP8X ghi (rộng − 1) ở byte 24, (cao − 1) ở byte 27. */
+function coAnh(tep) {
+  const anh = readFileSync(join(GOC, 'public', 'goc-hoc', 'items', tep));
+  assert.equal(anh.toString('ascii', 12, 16), 'VP8X', tep);
+  return [anh.readUIntLE(24, 3) + 1, anh.readUIntLE(27, 3) + 1];
+}
+
+test('viền sáng, biển và vùng bấm khớp cỡ ảnh của tủ sách, Quán Mây và loa', () => {
+  for (const [ten, vat, tep] of [['tủ sách', TU_SACH, 'bookcase-g.webp'], ['Quán Mây', QUAN_MAY, 'quanmay-g.webp']]) {
+    const [x, y, w, h] = vat.box;
+    for (const [px, py] of vat.hits.flat()) {
+      assert.ok(px > x && px < x + w && py > y && py < y + h, `${ten}: điểm ${px},${py} ngoài hộp`);
+    }
+    assert.deepEqual(coAnh(tep), [w, h], ten);
   }
-  const anh = readFileSync(join(GOC, 'public', 'goc-hoc', 'items', 'bookcase-g.webp'));
-  /* WebP có kênh trong suốt: khối VP8X ghi (rộng − 1) ở byte 24, (cao − 1) ở byte 27, mỗi số 3 byte. */
-  assert.equal(anh.toString('ascii', 12, 16), 'VP8X');
-  assert.deepEqual([anh.readUIntLE(24, 3) + 1, anh.readUIntLE(27, 3) + 1], [w, h]);
+  /* biển có chữ nên vẽ gấp đôi hộp của nó, để phóng vào vẫn nét */
+  assert.deepEqual(coAnh('quanmay.webp'), QUAN_MAY.sign.slice(2).map((v) => v * 2));
+  const [x, y, w, h] = DATA.meta.speaker;
+  assert.deepEqual(coAnh('speaker.webp'), [w, h]);
+  assert.deepEqual(coAnh('speaker-g.webp'), [w, h]);
+  for (const [px, py] of DATA.hits.speaker.flat()) assert.ok(px > x && px < x + w && py > y && py < y + h);
 });

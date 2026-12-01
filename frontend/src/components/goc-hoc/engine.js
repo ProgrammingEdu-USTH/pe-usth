@@ -1,4 +1,5 @@
-import { DATA, CAL, KEYS, ROAD, ROAD_DOC, SCODE, TU_SACH, nhanLoTrinh } from './scene-data';
+import { DATA, CAL, KEYS, ROAD, ROAD_DOC, SCODE, TU_SACH, QUAN_MAY, nhanLoTrinh } from './scene-data';
+import { lofi } from './lofi';
 import { datGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 
 /*
@@ -76,7 +77,7 @@ const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag)
 
 /* ---------- cut-out objects ---------- */
 const isBook = k => /^(book|pb|tb)\d+$/.test(k);
-const KIND = {laptop:'laptop',notebook:'notebook',phone:'phone',mug:'mug',calendar:'calendar',corkboard:'corkboard',
+const KIND = {speaker:'speaker',laptop:'laptop',notebook:'notebook',phone:'phone',mug:'mug',calendar:'calendar',corkboard:'corkboard',
   cupTop:'trophy',cupLow:'trophy',medalTop:'medal',medalLow:'medal',medalHang:'medal'};
 const ORIGIN = {calendar:'126px 38px',mug:'50% 85%',medalTop:'50% 22%',medalLow:'50% 20%',medalHang:'50% 14%',corkboard:'50% 0',phone:'50% 50%',notebook:'50% 80%'};
 const GROUPS = [
@@ -85,11 +86,14 @@ const GROUPS = [
   {g:'calendar', route:'calendar', label:'Lịch · Hôm nay', keys:['calendar']},
   {g:'practice', route:'practice', label:'Cuốn sổ · Ôn tập', keys:['notebook']},
   {g:'phone', route:'phone', label:'Điện thoại · Hồ sơ và xếp hạng', keys:['phone']},
-  {g:'quanmay', route:'quanmay', label:'Cốc cà phê · Ghé Quán Mây', keys:['mug']},
+  {g:'mug', route:'mug', label:'Cốc cà phê · Nghỉ 5 phút', keys:['mug']},
+  {g:'speaker', route:'speaker', label:'Loa · Bật nhạc lofi', keys:['speaker']},
   {g:'achievements', route:'achievements', label:'Kệ cúp · Thành tựu', keys:['cupTop','medalTop','medalHang','cupLow','medalLow']},
   {g:'window', route:'window', label:'Cửa sổ · Mở để hóng gió', keys:[], poly:[[[1036,158],[1842,158],[1842,1088],[1036,1088]]]},
   /* Cả tủ sách là MỘT đồ vật: bấm vào là sang Tủ sách khoá học, nơi mỗi cuốn là một khoá. */
-  {g:'courses', route:'courses', label:'Tủ sách · Khoá học', keys:[], poly:TU_SACH.hits}
+  {g:'courses', route:'courses', label:'Tủ sách · Khoá học', keys:[], poly:TU_SACH.hits},
+  /* Quán Mây là ngôi nhà ngoài cửa sổ: nằm trên vùng bấm của cửa sổ nên bấm vào nhà là vào quán. */
+  {g:'quanmay', route:'quanmay', label:'Quán Mây · Ghé quán', keys:[], poly:QUAN_MAY.hits}
 ];
 const itemsEl = $('#items'), glowsEl = $('#glows');
 const EL = {}, GEL = {};
@@ -105,15 +109,22 @@ Object.entries(DATA.meta).forEach(([k,[x,y,w,h]])=>{
   /* Ảnh quầng sáng chỉ lộ khi rê/chạm, sau màn mở đầu: `data-src` giữ ~415 KB lại tới lúc đó. */
   g.innerHTML = `<img data-src="/goc-hoc/items/${k}-g.webp" alt="">`; glowsEl.appendChild(g); GEL[k] = g;
 });
-{ const [x,y,w,h] = TU_SACH.box; const g = document.createElement('div'); g.className = 'glowi k-bookcase'; g.dataset.g = 'courses';
+/* Hai vật liền với phòng (không có hình cắt rời) chỉ cần lớp viền sáng. */
+[['courses','bookcase',TU_SACH.box],['quanmay','quanmay',QUAN_MAY.box]].forEach(([nhom,tep,[x,y,w,h]])=>{
+  const g = document.createElement('div'); g.className = `glowi k-${tep}`; g.dataset.g = nhom;
   Object.assign(g.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  g.innerHTML = '<img data-src="/goc-hoc/items/bookcase-g.webp" alt="">'; glowsEl.appendChild(g); }
+  g.innerHTML = `<img data-src="/goc-hoc/items/${tep}-g.webp" alt="">`; glowsEl.appendChild(g); });
+{ const [x,y,w,h] = QUAN_MAY.sign; Object.assign($('#quanSign').style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'}); }
 // laptop screen life lives inside the laptop layer so it lifts with it
 /* the laptop stands in front of the window glass, so it lives above the sash layer and carries its own light tint */
 $('#itemsTop').appendChild(EL.laptop);
 { const [fx,fy,fw,fh] = [910, 810, 1166, 637]; Object.assign($('#front').style,{left:fx+'px',top:fy+'px',width:fw+'px',height:fh+'px'}); }
 EL.laptop.insertAdjacentHTML('beforeend','<i class="tl m"></i><i class="tl d"></i><i class="tl s"></i>');
 EL.laptop.querySelectorAll('.tl').forEach(t=>{ t.style.webkitMaskImage=t.style.maskImage='url(/goc-hoc/items/laptop.webp)'; });
+/* Loa đứng trên bệ cửa, cũng nằm trước kính nên mang lớp ánh sáng riêng như laptop; ba nốt nhạc bay lên khi đang phát. */
+$('#itemsTop').appendChild(EL.speaker);
+EL.speaker.insertAdjacentHTML('beforeend','<i class="tl m"></i><i class="tl d"></i><i class="tl s"></i><b class="not">♪</b><b class="not">♫</b><b class="not">♪</b>');
+EL.speaker.querySelectorAll('.tl').forEach(t=>{ t.style.webkitMaskImage=t.style.maskImage='url(/goc-hoc/items/speaker.webp)'; });
 EL.laptop.insertAdjacentHTML('beforeend','<div id="screenWrap" aria-hidden="true"><div id="screenGlow"></div><div id="screen">'
   + '<div class="mbar"><b></b><i></i><i></i><i></i><em></em></div><div class="mmoon"></div><div class="mcity"></div>'
   + '<div class="mwin"><div class="sbar"><i></i><i></i><i></i><b>bai_hoc.py</b><span>Python</span></div><div class="sed"><div class="sgut" id="sgut"></div><pre id="scode"></pre></div></div>'
@@ -197,7 +208,7 @@ GROUPS.forEach(G=>{
 ['courses','window'].forEach(g=>hotHit.prepend(GROUPS.find(G=>G.g===g).hit));
 
 const FOCUS = {
-  computer:[800,1035,1180,1290], quanmay:[1216,1154,1390,1330], roadmap:[462,388,725,1040],
+  computer:[800,1035,1180,1290], quanmay:[1590,700,1840,1090], roadmap:[462,388,725,1040],
   practice:[1280,1265,1625,1385], achievements:[1920,360,2170,950], phone:[1683,1300,1845,1386], calendar:[745,520,960,800]
 };
 const ROUTES = ['learn','roadmap','courses','practice','achievements','phone'];
@@ -378,7 +389,7 @@ function setOn(G, on){
   /* Cửa sổ và tủ sách không có hình cắt rời: lớp sáng của chúng mang `data-g`. */
   if (!G.keys.length) host.querySelectorAll(`[data-g="${G.g}"]`).forEach(g=>g.classList.toggle('on',on));
   G.tag.classList.toggle('on', on && !route && !busy);
-  if (G.g==='quanmay' && on){ steamG.classList.add('puff'); setTimeout(()=>steamG.classList.remove('puff'),2400); }
+  if (G.g==='mug' && on){ steamG.classList.add('puff'); setTimeout(()=>steamG.classList.remove('puff'),2400); }
 }
 function clearHover(){ GROUPS.forEach(G=>setOn(G,false)); host.querySelectorAll('.hl').forEach(m=>m.classList.remove('hl')); }
 function menuHL(r, on){ host.querySelectorAll(`[data-go="${r}"]`).forEach(m=>m.classList.toggle('hl',on)); }
@@ -406,6 +417,8 @@ function activate(G, key){
   if (app.classList.contains('intro')) return;
   if (G.route==='window') return toggleWindow();
   if (G.route==='calendar') return peekCal();
+  if (G.route==='mug') return sipMug();
+  if (G.route==='speaker') return batNhac(!lofi.playing);
   const pk = {phone:'phone', practice:'notebook', achievements: key || G.keys[0]}[G.route];
   go(G.route, Object.assign(G.route==='phone'?{tab:'me'}:{}, pk?{pick:pk}:{}));
 }
@@ -909,7 +922,7 @@ $('#hintForm').addEventListener('submit',e=>{ e.preventDefault(); const r=$('#re
 
 /* ---------- pick up (light objects) ---------- */
 const heldEl = $('#held');
-const HELD_IMG = {cupTop:'cupTop', cupLow:'cupLow', medalTop:'medalTop', medalLow:'medalTop', medalHang:'medalHang'};
+const HELD_IMG = {mug:'mug', cupTop:'cupTop', cupLow:'cupLow', medalTop:'medalTop', medalLow:'medalTop', medalHang:'medalHang'};
 const PK = {clone:null, k:null, extra:[]};
 const LIFT = 'translateY(-14px) scale(1.05)';
 function itemRect(k, c=C){ const [x,y,w,h] = DATA.meta[k]; return rectS([x,y,x+w,y+h], c); }
@@ -954,7 +967,7 @@ async function flyBack(target, rot, dur=800){
 function pickEnd(){ if (PK.k) hideItem(PK.k, false); PK.clone?.remove(); PK.extra.forEach(e=>e.remove()); PK.clone=null; PK.extra=[]; PK.k=null; }
 function heldImg(k, h){
   const im = document.createElement('img'); im.className='pheld'; im.src = `/goc-hoc/items/held/${HELD_IMG[k]}.webp`; im.alt='';
-  const [nw,nh] = {cupTop:[607,720],cupLow:[547,720],medalTop:[438,720],medalHang:[333,720]}[HELD_IMG[k]];
+  const [nw,nh] = {mug:[700,720],cupTop:[607,720],cupLow:[547,720],medalTop:[438,720],medalHang:[333,720]}[HELD_IMG[k]];
   const w = h*nw/nh; Object.assign(im.style,{left:(L.W/2-w/2)+'px',top:(L.H*0.47-h/2)+'px',width:w+'px',height:h+'px'});
   heldEl.appendChild(im); PK.extra.push(im); return im;
 }
@@ -984,6 +997,30 @@ async function pickConceal(r){
     await flyBack(im, ''); return;
   }
 }
+/* the mug is picked up for a sip, then put back. The break comes with the lofi music
+   and a reminder after the five minutes its label promises. */
+let henNghi;
+async function sipMug(){
+  if (busy || route || app.classList.contains('intro')) return; busy = true;
+  batNhac(true); /* phải gọi ngay trong cú bấm, trước mọi `await` */
+  clearTimeout(henNghi); henNghi = setTimeout(()=>toast('Hết 5 phút nghỉ. Học tiếp nhé!'), 5*60*1000);
+  app.classList.add('away'); clearHover(); hidePop(true); closeDemo();
+  await pickStart('mug');
+  anim(blurFull,[{opacity:0},{opacity:.85}],{duration:RM?1:600}); anim(scrim,[{opacity:0},{opacity:.55}],{duration:RM?1:600});
+  const im = heldImg('mug', Math.min(L.H*0.42, 340)); im.style.top = (L.H*0.56 - Math.min(L.H*0.42,340)/2)+'px';
+  await flyInto(im, 'rotateX(25deg)', RM?1:850); PK.clone.remove(); PK.clone=null;
+  if (!RM){
+    const st = document.createElement('div'); st.className='psteam'; const r = im.getBoundingClientRect();
+    Object.assign(st.style,{left:(r.left+r.width*0.42)+'px', top:(r.top-30)+'px'}); st.innerHTML='<i></i><i></i><i></i>'; heldEl.appendChild(st); PK.extra.push(st);
+    im.style.transformOrigin = '30% 80%';
+    await im.animate([{transform:'none'},{transform:'translate(-10px,-34px) rotate(-17deg)', offset:.35},{transform:'translate(-10px,-34px) rotate(-19deg)', offset:.6},{transform:'none'}],{duration:1500, easing:'ease-in-out'}).finished;
+  }
+  toast(lofi.playing ? 'Nghỉ 5 phút nhé. Nhạc lofi đang phát.' : 'Nghỉ 5 phút nhé.');
+  anim(blurFull,[{opacity:.85},{opacity:0}],{duration:RM?1:700, delay:RM?0:200}); anim(scrim,[{opacity:.55},{opacity:0}],{duration:RM?1:700, delay:RM?0:200});
+  if (RM){ pickEnd(); } else { await flyBack(im, 'rotateX(25deg)', 700); pickEnd(); }
+  app.classList.remove('away'); busy = false;
+}
+
 /* ---------- zoom in (wall / bulky objects): the calendar ---------- */
 function bigCal(){
   const h = Math.min(L.H*0.8, 660), w = h*CAL.src.w/CAL.src.h; const d = document.createElement('div'); d.className='pcal';
@@ -1040,9 +1077,25 @@ const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>
 // học đọc nó khi mở. Nguồn sự thật là `lib/giao-dien.ts` — cùng nơi script trước-paint đọc.
 const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>datGiaoDien(v?'thien-van':'lofi'));
 $('#tIntro').addEventListener('click',()=>{ closeDemo(); runIntro(); });
-let playing=false; $('#musicBtn').addEventListener('click',()=>{ playing=!playing; $('#music').classList.toggle('playing',playing);
-  $('#musicBtn').innerHTML = `<svg class="i"><use href="#i-${playing?'pause':'play'}"/></svg>`; $('#musicBtn').setAttribute('aria-label', playing?'Tắt nhạc lofi':'Phát nhạc lofi');
-  $('#musicTxt').textContent = playing ? 'Nhạc lofi · bản mẫu, chưa có âm thanh' : 'Nhạc lofi · đang tắt'; });
+/* ---------- nhạc lofi: loa trên bệ cửa và nút ở cột phải cùng điều khiển một bản ---------- */
+const LOA = GROUPS.find(G=>G.g==='speaker');
+function veNhac(){
+  const dang = lofi.playing;
+  $('#music').classList.toggle('playing', dang); app.classList.toggle('coNhac', dang);
+  $('#musicBtn').innerHTML = `<svg class="i"><use href="#i-${dang?'pause':'play'}"/></svg>`;
+  $('#musicBtn').setAttribute('aria-label', dang?'Tắt nhạc lofi':'Phát nhạc lofi');
+  $('#musicTxt').textContent = dang ? 'Nhạc lofi · đang phát' : 'Nhạc lofi · đang tắt';
+  LOA.label = dang ? 'Loa · Tắt nhạc lofi' : 'Loa · Bật nhạc lofi'; LOA.tag.textContent = LOA.label; LOA.hit.setAttribute('aria-label', LOA.label);
+}
+function batNhac(bat){
+  if (bat && !lofi.start()) toast('Trình duyệt này không phát được nhạc.');
+  if (!bat) lofi.stop();
+  veNhac();
+}
+$('#musicBtn').addEventListener('click',()=>batNhac(!lofi.playing));
+$('#music').addEventListener('pointerenter',()=>lightRoute('speaker',true));
+$('#music').addEventListener('pointerleave',()=>lightRoute('speaker',false));
+veNhac();
 on(document,'visibilitychange',()=>app.classList.toggle('away', document.hidden || !!route));
 
 

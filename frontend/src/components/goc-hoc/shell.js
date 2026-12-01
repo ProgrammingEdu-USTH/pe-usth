@@ -42,6 +42,7 @@ export const SHELL_HTML = /* html */ `
       <div id="items"></div>
       <div id="tMul"></div><div id="tDim"></div><div id="tScr"></div>
       <div id="skyWrap" aria-hidden="true"><div id="sgrad"></div><div id="sun"></div><div id="stars"></div><div id="moon"></div><div class="cl" id="clB"></div><div class="cl" id="clR"></div></div>
+      <img id="quanSign" src="/goc-hoc/items/quanmay.webp" alt="" aria-hidden="true">
       <svg id="rainSvg" viewBox="0 0 2752 1536" aria-hidden="true">
         <defs><clipPath id="clipOpen"><rect x="1046" y="160" width="788" height="926"/></clipPath></defs>
         <g clip-path="url(#clipOpen)"><rect x="1040" y="150" width="800" height="950" fill="#27305e" opacity=".22"/><g id="dropG"></g></g>

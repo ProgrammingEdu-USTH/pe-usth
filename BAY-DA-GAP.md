@@ -6985,6 +6985,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 849; thêm goc-hoc-lofi 4, goc-hoc-nhan-mot 5 → 6 (CỐC CÀ PHÊ TRỞ LẠI LÀ CHỖ NGHỈ: người dùng chỉ ra lượt trước đã lấy mất việc của nó; Quán Mây chuyển sang ngôi nhà ngoài cửa sổ, thêm loa trên bệ cửa và nhạc lofi tự sinh — nút cũ chỉ đổi chữ "bản mẫu, chưa có âm thanh") — 01/12/2026.
 Mốc trước là 852; goc-hoc-man-con 3 → 1, goc-hoc-nhan-mot 6 → 5 (GÓC HỌC SÁNG ĐÚNG VẬT: laptop mở máy tính mới, cả tủ sách là một vật dẫn tới Tủ sách, cốc cà phê dẫn tới Quán Mây; gỡ màn "Học tiếp" và kệ sách theo từng bài trong phòng, nên hai ca canh lưới của màn đó đi theo) — 01/12/2026.
 Mốc trước là 844; quan-may 29 → 32 (LƯỢT SOÁT ĐỘC LẬP 01/12/2026 BẮT SÁU LỖI Ở QUÁN MÂY: người đã đồng ý bị mất sự kiện mở tập và màn đầu vì trang vẽ trước khi máy chủ trả lời — đúng mẫu số của đợt thử; câu SQL ra 0 hàng bị báo "0 cột"; ghi chú sao hứa sao thứ ba cả khi không còn lấy được; bấm Sửa mã giữa hoạt cảnh làm mất kết quả; "Về mã ban đầu" giữa lúc chạy cho chạy chồng; tên lớp lỗi người học tự đặt bị gửi đi. Còn để lại: trần chatbot 500 lượt/ngày của cả hệ thống có thể bị vài tài khoản khách dùng hết) — 01/12/2026.
 Mốc trước là 842; quan-may 27 → 29 (QUÁN MÂY NÓI VỚI SINH VIÊN NĂM 2–3: sắp tới thực tập bao lâu, lộ trình ba chặng, và mới tự viết được những gì) — 30/11/2026.

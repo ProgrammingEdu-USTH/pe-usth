@@ -53,6 +53,7 @@ import { loaiTaiKhoan } from '@/lib/auth-session';
 import { choSoCoTran } from '@/lib/goc-hoc-cho-so';
 
 import { initStudyRoom } from './engine';
+import { lofi } from './lofi';
 import { SHELL_HTML } from './shell';
 import './scene.css';
 import './scene-thien-van.css';
@@ -271,6 +272,7 @@ export default function StudyRoom(props: StudyRoomProps) {
       huy = true;
       huyCho();
       if (dispose) dispose();
+      lofi.stop(); /* rời trang chủ thì nhạc dừng; dựng lại cảnh thì không */
       host.innerHTML = '';
     };
   }, [props.courseId, props.courseName, props.lessonUrl, props.modules, props.meta, props.feedbackUrl]);

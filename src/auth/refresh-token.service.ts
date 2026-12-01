@@ -209,6 +209,27 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
     if (session) await this.revokeFamily(session.id, session.familyId);
   }
 
+  /** Chủ của token CÒN hiệu lực, KHÔNG xoay token — chỉ để biết trình duyệt này đang là ai. */
+  async peekUserId(rawToken: string): Promise<number | null> {
+    const session = await this.prisma.authSession.findFirst({
+      where: {
+        token: hashToken(rawToken),
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { userId: true },
+    });
+    return session?.userId ?? null;
+  }
+
+  /** Thu hồi MỌI phiên của một người: đổi mật khẩu, hoặc tài khoản khách đổi chủ danh tính. */
+  async revokeAllForUser(userId: number): Promise<void> {
+    await this.prisma.authSession.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
   /**
    * Thu hồi mọi token còn hiệu lực cùng family. Phiên cũ (tạo trước khi có
    * cột family_id) không có family -> chỉ thu hồi chính nó.

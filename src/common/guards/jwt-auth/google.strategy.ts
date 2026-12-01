@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
+import type { Request } from 'express';
 import { Profile, Strategy, VerifyCallback } from 'passport-google-oauth20';
 import { AuthService, OAuthProfile } from 'src/auth/auth.service';
 import { createOAuthStateStore } from 'src/auth/oauth-state';
+import { readRefreshCookie } from 'src/auth/refresh-cookie';
 
 /** Task 58 — GoogleStrategy, scope openid/email/profile. */
 @Injectable()
@@ -19,6 +21,8 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       ),
       callbackURL: configService.getOrThrow<string>('oauth.google.callbackUrl'),
       scope: ['openid', 'email', 'profile'],
+      // Cần request để đọc cookie refresh: khách đang học thì nâng chính tài khoản khách (giữ tiến độ).
+      passReqToCallback: true,
       // `state` BẮT BUỘC (RFC 6749 §10.12): không có nó thì callback nhận bất
       // kỳ ?code= nào, kể cả code của kẻ tấn công dụ trình duyệt nạn nhân gọi
       // vào -> nạn nhân bị đăng nhập bằng danh tính kẻ tấn công (login CSRF).
@@ -36,6 +40,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
    * Ở đây chỉ còn việc map profile -> user trong DB (3 bước ở validateOAuthLogin).
    */
   async validate(
+    req: Request,
     _accessToken: string,
     _refreshToken: string,
     profile: Profile,
@@ -68,7 +73,10 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         avatar: profile.photos?.[0]?.value,
       };
 
-      const user = await this.authService.validateOAuthLogin(mapped);
+      const user = await this.authService.validateOAuthLogin(
+        mapped,
+        await this.authService.guestIdFromRefresh(readRefreshCookie(req)),
+      );
       done(null, user);
     } catch (err) {
       done(err as Error, undefined);

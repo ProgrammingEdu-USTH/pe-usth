@@ -42,8 +42,9 @@ globalThis.document = { cookie: '' };
 
 const {
   PHONE_REGEX, MAT_KHAU_TOI_THIEU, laKhach, loaiTaiKhoan, emailTuToken, nhanTaiKhoan, loiTuPhanHoi, kiemTraDangKy, soanDangKy,
-  dangNhap, dangKy, dangXuat,
+  dangNhap, dangKy, dangXuat, congDangBat, CONG_TAT, diaChiMangXaHoi, nhanPhienMangXaHoi, quenMatKhau, datLaiMatKhau,
 } = await import('../../src/lib/auth-session.ts');
+const { donPhienTam } = await import('../../src/lib/course-progress.ts');
 const { apiFetch } = await import('../../src/lib/api.ts');
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -264,4 +265,73 @@ test('dangXuat: MẤT MẠNG vẫn xoá phiên ở máy (người bấm Đăng x
   kho.set('pe_access', THAT);
   await dangXuat();
   assert.equal(kho.has('pe_access'), false);
+});
+
+// ── 01/12/2026: ghi nhớ phiên, quên mật khẩu, Google/Facebook ──
+
+test('congDangBat: máy chủ cũ (404) / lỗi mạng ⇒ tắt hết; cờ lạ không bật; không đính token', async () => {
+  gia(() => json(404, {}));
+  assert.deepEqual(await congDangBat(), CONG_TAT);
+  globalThis.fetch = async () => { throw new TypeError('mat mang'); };
+  assert.deepEqual(await congDangBat(), CONG_TAT);
+  kho.set('pe_access', KHACH);
+  const goi = gia(() => json(200, { google: true, facebook: 'true', ghiNho: true }));
+  assert.deepEqual(await congDangBat(), { google: true, facebook: false, ghiNho: true, quenMatKhau: false });
+  assert.equal(goi[0].url, 'http://api.test/api/auth/providers');
+  assert.equal(goi[0].auth, null);
+  assert.equal(diaChiMangXaHoi('google'), 'http://api.test/auth/google');
+  assert.equal(diaChiMangXaHoi('facebook'), 'http://api.test/auth/facebook');
+});
+
+test('bỏ "Ghi nhớ": gửi remember:false, cờ phiên tạm được đặt, cookie mốc KHÔNG có max-age; chọn thì như cũ', async () => {
+  const goi = gia(() => json(200, { ok: true, access: THAT, refreshExpiresIn: 3600 }));
+  await dangNhap('a@b.vn', 'x1234567', false);
+  assert.equal(JSON.parse(goi[0].opts.body).remember, false);
+  assert.equal(kho.get('pe_tam'), '1');
+  assert.match(globalThis.document.cookie, /pe_has_session=1/);
+  assert.doesNotMatch(globalThis.document.cookie, /max-age/);
+  await dangNhap('a@b.vn', 'x1234567');
+  assert.ok(!('remember' in JSON.parse(goi[1].opts.body)), 'chọn ghi nhớ mà vẫn gửi field lạ (máy chủ cũ sẽ 400)');
+  assert.equal(kho.has('pe_tam'), false);
+  assert.match(globalThis.document.cookie, /max-age=3600/);
+});
+
+test('donPhienTam: chỉ dọn khi có cờ mà cookie phiên đã mất (trình duyệt đã đóng)', () => {
+  const dung = (cookie) => {
+    kho.clear();
+    kho.set('pe_access', THAT);
+    kho.set('pe_tam', '1');
+    const doc = { cookie };
+    return { da: donPhienTam(globalThis.localStorage, doc), doc };
+  };
+  assert.equal(dung('a=1; pe_tam=1').da, false);
+  assert.equal(kho.get('pe_access'), THAT);
+  const dong = dung('xpe_tam=1');
+  assert.equal(dong.da, true);
+  assert.equal(kho.has('pe_access'), false);
+  assert.match(dong.doc.cookie, /pe_has_session=;.*max-age=0/);
+  kho.clear();
+  kho.set('pe_access', THAT);
+  assert.equal(donPhienTam(globalThis.localStorage, { cookie: '' }), false, 'không có cờ mà vẫn đăng xuất');
+});
+
+test('sau Google/Facebook: lấy phiên bằng cookie ở /auth/refresh, không nhận token nào khác', async () => {
+  const goi = gia(() => json(200, { ok: true, access: THAT, refreshExpiresIn: 100 }));
+  assert.equal(nhanPhienMangXaHoi.length, 0, 'hàm nhận phiên không được nhận token từ ngoài');
+  assert.equal((await nhanPhienMangXaHoi()).ok, true);
+  assert.equal(goi[0].url, 'http://api.test/auth/refresh');
+  assert.equal(goi[0].opts.credentials, 'include');
+  assert.equal(kho.get('pe_access'), THAT);
+});
+
+test('quên / đặt lại mật khẩu: kiểm trước khi gọi mạng; gọi đúng /api/auth/*; trả câu của máy chủ', async () => {
+  const goi = gia((url) => (url.endsWith('forgot-password') ? json(200, { message: 'Đã gửi.' }) : json(400, { error: { message: 'Liên kết đã hết hạn' } })));
+  assert.equal((await quenMatKhau('0912345678')).ok, false);
+  assert.equal((await datLaiMatKhau('t', 'ngan', 'ngan')).ok, false);
+  assert.equal((await datLaiMatKhau('t', 'matkhau123', 'khac12345')).ok, false);
+  assert.equal(goi.length, 0);
+  assert.deepEqual(await quenMatKhau(' a@b.vn '), { ok: true, loi: 'Đã gửi.' });
+  assert.deepEqual(JSON.parse(goi[0].opts.body), { email: 'a@b.vn' });
+  assert.deepEqual(await datLaiMatKhau('t', 'matkhau123', 'matkhau123'), { ok: false, loi: 'Liên kết đã hết hạn' });
+  assert.equal(goi[1].url, 'http://api.test/api/auth/reset-password');
 });

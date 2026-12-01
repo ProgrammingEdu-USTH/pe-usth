@@ -151,7 +151,8 @@ try {
 
 let sauLung = null;
 if (live?.sha && /^[0-9a-f]{7}$/.test(live.sha)) {
-  if (live.sha === moc.sha) {
+  // `--short` của git dài ra khi kho lớn lên (8 ký tự từ 30/11/2026) còn thẻ meta luôn 7: so TIỀN TỐ, không so bằng.
+  if (moc.sha.startsWith(live.sha)) {
     nhac.push(`Production ĐANG chạy đúng ${moc.ref} (${moc.sha}).`);
   } else {
     try {

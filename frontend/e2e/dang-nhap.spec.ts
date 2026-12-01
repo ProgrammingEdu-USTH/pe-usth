@@ -77,7 +77,9 @@ test('mở /login và /register KHÔNG gọi API; ô nhập đủ nhãn và đ�
       expect(cao, `"${ten}" ở ${path} thấp hơn 44px`).toBeGreaterThanOrEqual(44);
     }
   }
-  expect(goi, 'trang công khai mở ra mà đã gọi API').toEqual([]);
+  // Chỉ được phép MỘT loại lời gọi: hỏi máy chủ đang bật gì, không token (không tạo khách).
+  expect(goi.filter((g) => g.path !== '/api/auth/providers'), 'trang công khai mở ra mà đã gọi API khác').toEqual([]);
+  expect(goi.every((g) => g.method === 'GET' && g.auth === null)).toBe(true);
 
   // Lối vào ở hồ sơ Góc học cũng là đích bấm (đo 34px trên production 28/11/2026). `offsetHeight`, không phải
   // getBoundingClientRect: cảnh đang có hoạt ảnh vào màn. Mở bằng `#phone` chứ không bấm: cú bấm rơi vào màn
@@ -159,7 +161,7 @@ test('đổi tab giữ nguyên thứ đã gõ và đổi địa chỉ; khách kh
   await expect(mk).toHaveAttribute('type', 'text');
   await page.locator('main').getByRole('button', { name: 'Đăng nhập', exact: true }).first().click();
   await expect(page).toHaveURL(`${ORIGIN}/login`);
-  expect(goi, 'đổi tab mà đã gọi API').toEqual([]);
+  expect(goi.filter((g) => g.path !== '/api/auth/providers'), 'đổi tab mà đã gọi API').toEqual([]);
 });
 
 test('KHÁCH đăng ký: request đi /api/auth/upgrade kèm Bearer của khách, phiên được thay', async ({ page }) => {
@@ -202,5 +204,84 @@ test('người ĐÃ đăng nhập vào /login: thấy Đăng xuất (không có 
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL(`${ORIGIN}/`);
   expect(goi.some((g) => g.path === '/auth/logout' && g.method === 'POST')).toBe(true);
+  expect(await luuTru(page)).toBeNull();
+});
+
+// ── 01/12/2026: "Ghi nhớ phiên học", "Quên mật khẩu?", Google/Facebook (chỉ hiện khi máy chủ báo bật) ──
+const BAT_HET = { ok: true, google: true, facebook: true, ghiNho: true, quenMatKhau: true };
+const giaCong = (page: Page, khac: (path: string) => { status: number; body: unknown } = () => ({ status: 200, body: { ok: true } })) =>
+  giaApi(page, (path) => (path === '/api/auth/providers' ? { status: 200, body: BAT_HET } : khac(path)));
+
+test('máy chủ chưa bật gì: không nút Google/Facebook, không "Quên mật khẩu?", không ô ghi nhớ', async ({ page }) => {
+  await giaApi(page, () => ({ status: 404, body: {} }));
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('link', { name: /Google|Facebook/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Quên mật khẩu?' })).toHaveCount(0);
+  await expect(page.getByLabel('Ghi nhớ phiên học')).toHaveCount(0);
+});
+
+for (const rong of [390, 1440]) {
+  test(`bật hết (${rong}px): đủ nút ≥ 44px, trỏ đúng máy chủ; bỏ ghi nhớ gửi remember:false`, async ({ page }) => {
+    await page.setViewportSize({ width: rong, height: 860 });
+    const goi = await giaCong(page, () => ({ status: 200, body: { ok: true, access: THAT, refreshExpiresIn: 3600 } }));
+    await page.goto('/login', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('link', { name: 'Google' })).toHaveAttribute('href', `${API}/auth/google`);
+    await expect(page.getByRole('link', { name: 'Facebook' })).toHaveAttribute('href', `${API}/auth/facebook`);
+    for (const el of await page.locator('main a, main button, main label:has(input[type=checkbox])').all()) {
+      const cao = await el.evaluate((e) => (e as HTMLElement).offsetHeight);
+      expect(cao, (await el.innerText()).trim() || 'nút').toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(rong);
+    await page.getByLabel('Ghi nhớ phiên học').uncheck();
+    await page.getByLabel('Email hoặc số điện thoại').fill('nguoi@dung.vn');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
+    await page.locator('form button[type=submit]').click();
+    await expect(page).toHaveURL(`${ORIGIN}/`);
+    expect(goi.find((g) => g.path === '/auth/login')?.body).toEqual({ email: 'nguoi@dung.vn', password: 'matkhau123', remember: false });
+    expect(await page.evaluate(() => localStorage.getItem('pe_tam'))).toBe('1');
+  });
+}
+
+test('quên mật khẩu → gửi email → đặt lại bằng token trong liên kết', async ({ page }) => {
+  const goi = await giaCong(page, (path) =>
+    path === '/api/auth/forgot-password' ? { status: 200, body: { ok: true, message: 'Nếu email này có tài khoản, liên kết đã được gửi.' } } : { status: 200, body: { ok: true } },
+  );
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Quên mật khẩu?' }).click();
+  await page.getByLabel('Email đã đăng ký').fill('lan@dung.vn');
+  await page.getByRole('button', { name: 'Gửi liên kết đặt lại' }).click();
+  await expect(page.getByRole('status')).toContainText('đã được gửi');
+  expect(goi.find((g) => g.path === '/api/auth/forgot-password')?.body).toEqual({ email: 'lan@dung.vn' });
+
+  await page.goto('/reset-password#token=5.999.abc');
+  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('matkhau-moi-1');
+  await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau-moi-1');
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+  await expect(page.getByRole('status')).toContainText('Đã đổi mật khẩu');
+  expect(goi.find((g) => g.path === '/api/auth/reset-password')?.body).toEqual({ token: '5.999.abc', password: 'matkhau-moi-1' });
+
+  await page.goto('/reset-password');
+  await expect(page.locator('main').getByRole('alert')).toContainText('thiếu mã');
+});
+
+test('quay về từ Google: lấy phiên bằng cookie, KHÔNG nhận token trong địa chỉ', async ({ page }) => {
+  const goi = await giaCong(page, () => ({ status: 200, body: { ok: true, access: THAT, refreshExpiresIn: 3600 } }));
+  await page.goto(`/auth/callback#access=${token('ke-xau@x.vn')}`);
+  await expect(page).toHaveURL(`${ORIGIN}/`);
+  expect(goi.some((g) => g.path === '/auth/refresh' && g.method === 'POST')).toBe(true);
+  expect(await luuTru(page)).toBe(THAT);
+});
+
+test('đăng nhập mạng xã hội hỏng: câu theo mã, KHÔNG hiện chữ lấy từ địa chỉ', async ({ page }) => {
+  await giaCong(page);
+  for (const duong of [
+    '/auth/callback#error=oauth_failed&reason=co_mat_khau&message=Goi%200900',
+    '/login?error=facebook_failed&reason=co_mat_khau&message=Goi%200900',
+  ]) {
+    await page.goto(duong, { waitUntil: 'networkidle' });
+    const loi = page.locator('main').getByRole('alert');
+    await expect(loi).toContainText('đã đăng ký bằng mật khẩu');
+    await expect(page.locator('main')).not.toContainText('0900');
+  }
   expect(await luuTru(page)).toBeNull();
 });

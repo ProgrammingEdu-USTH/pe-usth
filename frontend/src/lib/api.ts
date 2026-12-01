@@ -13,7 +13,7 @@
  * cũ, đọc một lần để chuyển phiên sang cookie rồi xoá.
  */
 
-import { hasStoredSession } from './course-progress.ts';
+import { hasStoredSession, PHIEN_TAM } from './course-progress.ts';
 
 const LS_ACCESS = 'pe_access';
 const LS_LEGACY_REFRESH = 'pe_refresh';
@@ -89,9 +89,24 @@ export function danhDauPhien(giay?: unknown): void {
     ? Math.floor(giay)
     : HAN_DU_PHONG_GIAY;
   try {
-    document.cookie = `pe_has_session=1; path=/; max-age=${n}; SameSite=Lax`;
+    // Phiên tạm: cookie mốc cũng chỉ sống tới khi đóng trình duyệt.
+    const han = ls(PHIEN_TAM) === '1' ? '' : ` max-age=${n};`;
+    document.cookie = `pe_has_session=1; path=/;${han} SameSite=Lax`;
   } catch {
     /* non-browser */
+  }
+}
+
+/** Đặt TRƯỚC khi lưu phiên mới: `true` = chỉ nhớ tới khi đóng trình duyệt (dọn ở course-progress `donPhienTam`). */
+export function datPhienTam(tam: boolean): void {
+  try {
+    if (tam) localStorage.setItem(PHIEN_TAM, '1');
+    else localStorage.removeItem(PHIEN_TAM);
+    document.cookie = tam
+      ? `${PHIEN_TAM}=1; path=/; SameSite=Lax`
+      : `${PHIEN_TAM}=; path=/; max-age=0; SameSite=Lax`;
+  } catch {
+    /* private mode / non-browser */
   }
 }
 
@@ -123,6 +138,7 @@ export function xoaPhien(): void {
   } catch {
     /* private mode */
   }
+  datPhienTam(false);
   try {
     document.cookie = 'pe_has_session=; path=/; max-age=0; SameSite=Lax';
   } catch {

@@ -25,7 +25,7 @@ export const GIAO_DIEN_MAC_DINH: GiaoDien = 'lofi';
  * Giao diện khi người học CHƯA chọn gì — khác `GIAO_DIEN_MAC_DINH` (giá trị viết bằng cách KHÔNG đặt thuộc tính).
  * Trên main là lofi. Nhánh xem thử đổi đúng dòng này thành 'thien-van'; trang chủ, cookie và e2e đi theo.
  */
-export const GIAO_DIEN_KHI_CHUA_CHON: GiaoDien = 'lofi';
+export const GIAO_DIEN_KHI_CHUA_CHON: GiaoDien = 'thien-van';
 
 /** Khoá localStorage của giao diện. Khoá sáng/tối vẫn là `theme` (cũ, nhiều chỗ đọc). */
 export const KHOA_GIAO_DIEN = 'pe-giao-dien';

@@ -139,6 +139,8 @@ export const SHELL_HTML = /* html */ `
     <button class="tg" id="tWin" aria-pressed="false">Mở cửa sổ<span class="sw"></span></button>
     <button class="tg" id="tRain" aria-pressed="false">Mưa ngoài cửa sổ<span class="sw"></span></button>
     <button class="tg" id="tRm" aria-pressed="false">Giảm chuyển động<span class="sw"></span></button>
+    <h4>Giao diện</h4>
+    <button class="tg" id="tTv" aria-pressed="false"><span>Đài thiên văn<small>Trang chủ, khoá học và bài học</small></span><span class="sw"></span></button>
     <button class="btn ghost" id="tIntro">Xem lại màn mở đầu</button>
   </div>
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
   # Job giáo trình chỉ chạy khi có thay đổi liên quan; mốc này để chạy tay khi
   # cần dựng lại kiểm chứng mà không phải push thêm commit rỗng.

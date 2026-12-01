@@ -62,6 +62,7 @@ const WATCH = {
   ask: O('Lần này không bấm chọn nữa: bạn **tự gõ** câu hỏi cho cơ sở dữ liệu.', 'No dropdowns this time: **type** the question for the database yourself.'),
   win: O('Đúng cả hai ngày, không oan ai. Giờ thử một bảng **chưa ai đưa bạn xem**.', 'Right on both days and nobody wrongly accused. Now try a table **nobody has shown you**.'),
   lose(c) {
+    if (c.error && c.error.kind === 'empty') return O('Chưa có câu `SELECT` nào để chạy. Viết câu truy vấn rồi bấm lại.', 'There is no `SELECT` to run yet. Write the query and press again.');
     if (c.error) return O('SQLite chưa chạy được câu này. Đọc lời báo lỗi ở ca bị đỏ.', 'SQLite cannot run this yet. Read the error on the red case.');
     if (c.diff.loai === 'so-cot') return O('Đề chỉ cần **một cột** `id`.', 'The task asks for **one column**, `id`.');
     return O('Nhìn hàng đỏ và hàng viền đứt: điều kiện nào còn thiếu, hay đang thừa?', 'Look at the red and dashed rows: which condition is missing, or too much?');

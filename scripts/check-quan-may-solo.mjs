@@ -204,6 +204,12 @@ for (const [id, pack] of Object.entries(QM.solo)) {
       const broken = await grade(task, 'SELEC id');
       if (!broken?.cases.every((c) => c.error?.kind === 'sql')) bad('câu SQL hỏng mà không báo lỗi SQL');
       /* câu phá dữ liệu chỉ phá bản dựng riêng của ca đó */
+      /* câu không tìm được hàng nào phải báo thiếu HÀNG, không báo thiếu cột */
+      const columns = task.cases[0].want.columns.map((_, i) => `1 AS c${i}`).join(', ');
+      const none = await grade(task, `SELECT ${columns} WHERE 0;`);
+      if (!none?.cases.every((c) => c.diff?.loai === 'so-hang' && c.diff.nhanDuoc === 0)) bad(`kết quả rỗng bị báo sai: ${JSON.stringify(none?.cases.map((c) => c.diff ?? c.error))}`);
+      const silent = await grade(task, '-- chỉ là một dòng chú thích\n');
+      if (!silent?.cases.every((c) => c.error?.kind === 'empty')) bad(`chưa có câu nào mà không báo "empty": ${JSON.stringify(silent?.cases.map((c) => c.diff ?? c.error))}`);
       const harmless = await grade(task, 'DROP TABLE IF EXISTS don_hang; DROP TABLE IF EXISTS nhap_kho; DROP TABLE IF EXISTS mo_ket;');
       if (passed(task, harmless)) bad('câu DROP mà đạt');
       if (!passed(task, await grade(task, key.solution))) bad('sau câu DROP, lời giải đúng không còn đạt');
@@ -212,6 +218,11 @@ for (const [id, pack] of Object.entries(QM.solo)) {
     }
     const broken = await grade(task, `def ${task.fn}(:\n    pass\n`);
     if (broken?.error?.kind !== 'syntax' || broken.error.line !== 1) bad(`lỗi cú pháp không báo đúng dòng: ${JSON.stringify(broken?.error)}`);
+    /* tên lớp lỗi người học tự đặt là chữ họ gõ: phải đánh dấu để trang không gửi đi */
+    const own = await grade(task, `class TenToiDat(Exception):\n    pass\n\ndef ${task.fn}(*args):\n    raise TenToiDat()\n`);
+    if (!own?.cases.every((c) => c.error?.known === false)) bad('lỗi tự đặt tên không được đánh dấu');
+    const builtin = await grade(task, `def ${task.fn}(*args):\n    return {}["x"]\n`);
+    if (!builtin?.cases.every((c) => c.error?.known === true && c.error.type === 'KeyError')) bad('lỗi sẵn có của Python bị coi là tự đặt');
     const empty = await grade(task, 'x = 1\n');
     if (!empty?.cases.every((c) => c.error?.kind === 'missing')) bad('thiếu hàm mà không báo "missing"');
     const noisy = await grade(task, `${key.solution}print("@@QM@@{}" * 3)\nfor i in range(5000):\n    print("x" * 80)\n`);

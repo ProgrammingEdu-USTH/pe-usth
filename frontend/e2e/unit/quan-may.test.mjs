@@ -36,7 +36,7 @@ function load(storage = {}, extra = {}) {
   const context = {
     window,
     document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => name === 'DOMContentLoaded' && ready.push(fn) },
-    location: { hash: '' },
+    location: { hash: extra.hash || '' },
     localStorage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v) },
     matchMedia: () => ({ matches: true }),
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
@@ -385,7 +385,7 @@ test('Python và SQL chỉ nạp từ chính site này và chỉ khi người h�
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
 const reply = (status, body = {}) => ({ ok: status < 300, status, json: async () => body });
 /** Trang đã có (hoặc chưa có) phiên, với một máy chủ giả ghi lại mọi lượt gọi. */
-async function visit({ access = 'tok', consent = { granted: true, shouldAsk: false }, answer } = {}) {
+async function visit({ access = 'tok', consent = { granted: true, shouldAsk: false }, answer, hash } = {}) {
   const calls = [];
   const fetch = async (url, options = {}) => {
     calls.push({ url, ...options });
@@ -393,7 +393,7 @@ async function visit({ access = 'tok', consent = { granted: true, shouldAsk: fal
     return url.endsWith('/consent') ? reply(200, consent) : reply(202);
   };
   let n = 0;
-  const QM = load(access ? { pe_access: access } : {}, { fetch, window: { __PE_API_ORIGIN: 'https://api.test', crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` } } });
+  const QM = load(access ? { pe_access: access } : {}, { fetch, window: { __PE_API_ORIGIN: 'https://api.test', crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` } }, hash });
   await settle();
   return { QM, calls, sent: () => calls.filter((c) => c.url.endsWith('/api/events')).flatMap((c) => JSON.parse(c.body).events) };
 }
@@ -436,6 +436,38 @@ test('đã đồng ý: sự kiện đúng hợp đồng của máy chủ, không
   const payloads = [...JS.matchAll(/QM\.log\([^;]*?\{([^{}]*)\}\);/g)].flatMap((m) => [...m[1].matchAll(/(?:^|,)\s*(\w+)(?=\s*(?::|,|$))/g)].map((k) => k[1]));
   assert.ok(payloads.includes('passed') && payloads.includes('fromKey'));
   for (const key of payloads) assert.ok(!KHOA_CAM_PAYLOAD.includes(key) && !['year', 'goal', 'profile', 'text', 'name', 'msg', 'errorMessage'].includes(key), key);
+});
+
+/* Người soát bắt được: trang vẽ màn đầu TRƯỚC khi máy chủ trả lời đã đồng ý, và màn đó bị coi là đã ghi. */
+test('mở thẳng vào một tập: lượt mở tập và màn đầu vẫn được ghi sau khi biết đã đồng ý', async () => {
+  const page = await visit({ hash: '#ep3' });
+  page.QM.logKit.flush();
+  await settle();
+  assert.deepEqual(page.sent().map((e) => [e.kind, e.screenKey]), [['X-Lesson.Open', 'ep3'], ['X-Screen.View', 'ep3/intro']]);
+});
+
+test('tên lớp lỗi người học tự đặt không được gửi đi', () => {
+  const solo = SOURCES.find(([f]) => f === 'solo.js')[1];
+  assert.match(solo, /return c\.error\.known \? c\.error\.type : 'custom';/);
+  assert.doesNotMatch(solo, /errorType[^\n]*\.msg/);
+});
+
+test('ghi chú về sao chỉ hứa điều còn làm được', () => {
+  const page = load();
+  const { S } = page.lib;
+  const note = (id, n) => page.world.starNote(id, n).vi;
+  const promise = /^Sao thứ ba/;
+  S.base.ep7 = 3;
+  assert.match(note('ep7', 2), promise);
+  S.base.ep7 = 2;
+  assert.doesNotMatch(note('ep7', 2), promise, 'đã sai trong lúc chơi thì viết mã cũng không lên ba sao');
+  delete S.base.ep7;
+  assert.doesNotMatch(note('ep7', 2), promise, 'xong từ trước bản này: không biết đã sai mấy lần');
+  assert.equal(note('ep7', 3), 'Không sai lần nào', 'ba sao cũ chưa hề tự viết');
+  S.base.ep7 = 3; S.solo.ep7 = { done: true, clean: false };
+  assert.match(note('ep7', 2), /xin gợi ý/);
+  S.solo.ep7 = { done: true, clean: true };
+  assert.match(note('ep7', 3), /tự viết được/);
 });
 
 test('token hết hạn thì làm mới đúng một lần; làm mới hỏng thì thôi ghi và giữ nguyên phiên', async () => {

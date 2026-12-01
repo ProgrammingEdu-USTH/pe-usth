@@ -89,6 +89,8 @@ function record(kind, screenKey, payload = {}) {
 /* every screen once per change; every job once per visit */
 let lastScreen = '';
 QM.log = (kind, screenKey, payload) => {
+  /* nothing counts as seen before consent: the screen on show is said again once it arrives */
+  if (!granted || stopped) return;
   if (kind === 'X-Screen.View') {
     const job = screenKey.split('/')[0];
     if (!opened.has(job)) { opened.add(job); record('X-Lesson.Open', job); }

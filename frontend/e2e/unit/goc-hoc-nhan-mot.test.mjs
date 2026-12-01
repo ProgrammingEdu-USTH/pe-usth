@@ -132,11 +132,11 @@ test('cốc cà phê là chỗ nghỉ, loa là chỗ bật nhạc — không đ�
     'bật nhạc sau `await` là ra khỏi cú bấm, trình duyệt sẽ chặn tiếng');
 });
 
-test('laptop và ngôi nhà Quán Mây mở đúng trang mà mục menu cùng tên mở', () => {
+test('bảng ghim, laptop và ngôi nhà Quán Mây mở đúng trang mà mục menu cùng tên mở', () => {
   const TRANG = new Function(`${khaiBao('TRANG', '};')} return TRANG;`)();
   const lienKet = Object.fromEntries(MUC.filter((m) => m.the === 'a').map((m) => [m.go, m.href]));
   assert.deepEqual(TRANG, lienKet);
-  assert.deepEqual(TRANG, { computer: '/may-tinh', quanmay: '/quan-may?ds=1' });
+  assert.deepEqual(TRANG, { roadmap: '/lo-trinh', computer: '/may-tinh', quanmay: '/quan-may?ds=1' });
 });
 
 /** Cỡ ảnh WebP có kênh trong suốt: khối VP8X ghi (rộng − 1) ở byte 24, (cao − 1) ở byte 27. */

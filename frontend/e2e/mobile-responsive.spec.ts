@@ -67,7 +67,7 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
 // Đại diện khóa dùng JS legacy (/courses/db_design) đã đi cùng trang của nó ngày
 // 25/11/2026 — đường đó nay chuyển hướng về Tủ sách. Bản trước đo thêm /courses/java (giáo trình dài nhất, 110 bài): java đã rời
 // danh mục tĩnh 13/10/2026 nên route động trả 404, đo một trang 404 là đo vô ích.
-for (const path of ['/', '/courses/python_advanced', '/bookshelf']) {
+for (const path of ['/', '/courses/python_advanced', '/bookshelf', '/lo-trinh']) {
   test(`không tràn ngang: ${path}`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1500); // chờ font/script legacy dựng xong nội dung

@@ -1,4 +1,4 @@
-import { DATA, CAL, KEYS, ROAD, ROAD_DOC, SCODE, TU_SACH, QUAN_MAY, nhanLoTrinh } from './scene-data';
+import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
 import { datGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 
@@ -82,7 +82,7 @@ const KIND = {speaker:'speaker',laptop:'laptop',notebook:'notebook',phone:'phone
 const ORIGIN = {calendar:'126px 38px',mug:'50% 85%',medalTop:'50% 22%',medalLow:'50% 20%',medalHang:'50% 14%',corkboard:'50% 0',phone:'50% 50%',notebook:'50% 80%'};
 const GROUPS = [
   {g:'computer', route:'computer', label:'Laptop · Mở máy tính', keys:['laptop']},
-  {g:'roadmap', route:'roadmap', label:'Bảng ghim · Lộ trình ' + MODULES.length + ' học phần', keys:['corkboard']},
+  {g:'roadmap', route:'roadmap', label:'Bảng ghim · Lộ trình nghề', keys:['corkboard']},
   {g:'calendar', route:'calendar', label:'Lịch · Hôm nay', keys:['calendar']},
   {g:'practice', route:'practice', label:'Cuốn sổ · Ôn tập', keys:['notebook']},
   {g:'phone', route:'phone', label:'Điện thoại · Hồ sơ và xếp hạng', keys:['phone']},
@@ -634,47 +634,6 @@ function trong(tieu, cau){
 }
 
 function body(r){
-  if (r==='roadmap'){
-    /* Điện thoại (L.mobile — cùng ngưỡng 820px với khối @media của scene.css)
-       dùng BẢNG DỌC 600×1000 (ROAD_DOC): khung ngang nhét vào màn dọc co còn
-       0,30 và nhãn ra 5px — xem chú thích ROAD_DOC trong scene-data.js. */
-    const doc = L.mobile, R = doc ? ROAD_DOC : ROAD;
-    const d = 'M'+R.map(p=>p.at.join(' ')).join(' L ');
-    /* Dây đỏ chỉ chạy qua các học phần ĐÃ XONG HẾT. Chưa xong học phần nào thì
-       nó là một điểm (dài 0) — không vẽ thêm đoạn nào để khỏi khoe tiến độ
-       không có. */
-    const doneMods = MODULES.filter(m=>m.lessons.every(l=>l.state==='done')).length;
-    const strPts = R.slice(0, Math.max(1, doneMods)).map(p=>p.at.join(' ')).join(' L ');
-    const curMi = MODULES.indexOf(CUR ? CUR.m : null);
-    return `<div class="pg"><div class="pghead"><div><h1>Lộ trình</h1><p>${esc(CONTENT.course.name)} · ${MODULES.length} học phần${USER.lessonsDone == null ? '' : ` · đã xong ${USER.lessonsDone}/${TOTAL} bài`}</p></div></div>
-    <div class="paperwrap"><div class="board" id="board"><div class="paper${doc?' doc':''}" id="paper"><svg viewBox="${doc?'0 0 600 1000':'0 0 1000 600'}" preserveAspectRatio="xMidYMid meet">
-      <path class="path" d="${d}" id="rpath"/><path class="string" id="rstr" d="M${strPts}"/>
-      ${R.map((p,i)=>{ const m=MODULES[i]; if(!m) return '';
-        const all=m.lessons.every(l=>l.state==='done'); const st = all?'done' : i===curMi?'cur':'next';
-        const fill = st==='done'?'#c8323d':st==='cur'?'#e39a4a':'#b8a88a';
-        const ban = doc ? 22 : 17, vong = doc ? 36 : 30, soY = doc ? 7.5 : 5.5;
-        let dong, x, y0, neo, cao;
-        if (doc){
-          /* Bảng dọc: nhãn một CỘT bên phải, canh trái, ≤ 2 dòng × 22 ký tự,
-             căn giữa theo điểm. 32 = cao dòng của phông 28 đơn vị. */
-          dong = nhanLoTrinh(m.name, 22, 2); x = 190; neo = 'start'; cao = 32;
-          y0 = p.at[1] + (dong.length === 1 ? 10 : -6);
-        } else {
-          /* Nhãn NGẮN nhiều dòng (scene-data.js nhanLoTrinh), đặt trên điểm ở tầng
-             trên, dưới điểm ở tầng dưới — đường nối luôn chéo giữa hai tầng nên
-             không cắt qua nhãn. Tên đầy đủ nằm trong <title>. 19 = cao dòng của
-             phông 17px; 36/42 = khoảng tránh vòng "đang học" (r = 30). */
-          dong = nhanLoTrinh(m.name); neo = 'middle'; cao = 19;
-          x = p.at[0]; y0 = p.nhan==='tren' ? p.at[1] - 36 - (dong.length-1)*19 : p.at[1] + 42;
-        }
-        if (all) dong[dong.length-1] += ' ✓';
-        const cx = p.at[0];
-        return `<g class="node" style="transform-origin:${cx}px ${p.at[1]}px"><title>${esc(m.name)}</title>${st==='cur'?`<circle cx="${cx}" cy="${p.at[1]}" r="${vong}" fill="#ffc97a" opacity=".35"/>`:''}
-          <circle cx="${cx}" cy="${p.at[1]}" r="${ban}" fill="${fill}"/><text class="num" x="${cx}" y="${p.at[1]+soY}" text-anchor="middle">${i+1}</text>
-          <text class="lbl" x="${x}" y="${y0}" text-anchor="${neo}">${dong.map((d,k)=>`<tspan x="${x}"${k?` dy="${cao}"`:''}>${esc(d)}</tspan>`).join('')}</text></g>`; }).join('')}
-    </svg><div class="note" id="note">${CUR?`<b>${esc(CUR.m.short)}</b>${esc(CUR.l.title)}<br>${modStats(CUR.m).sub}<br><button class="btn" data-tab="learn">Xem bài</button>`:'Giáo trình chưa có học phần nào'}</div></div></div></div></div>`;
-  }
-
   if (r==='practice'){
     /* Luật THẬT của đề ôn chấm ở máy chủ: kho câu ≥ 5 (MIN_POOL, src/quizzes/
        quizzes.service.ts) mà mỗi bài góp 3 câu, nên phải xong 2 bài mới sinh
@@ -794,8 +753,8 @@ function vaoBai(){
   const url = CUR ? lessonHref(CUR.l.no) : CONTENT.course.lessonUrl;
   if (location.hash === '#learn') location.replace(url); else location.assign(url);
 }
-/* Máy tính và Quán Mây là trang riêng: lia máy quay tới đồ vật rồi mới chuyển trang. */
-const TRANG = { computer: '/may-tinh', quanmay: '/quan-may?ds=1' };
+/* Lộ trình, Máy tính và Quán Mây là trang riêng: lia máy quay tới đồ vật rồi mới chuyển trang. */
+const TRANG = { roadmap: '/lo-trinh', computer: '/may-tinh', quanmay: '/quan-may?ds=1' };
 async function sangTrang(r){
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true;
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); room.style.translate='0px 0px';
@@ -808,6 +767,8 @@ on(window,'pageshow',e=>{ if (!e.persisted || !busy || route) return;
 async function go(r, o={}){
   if (r==='courses') return veTuSach();
   if (r==='learn') return vaoBai();
+  /* Dấu trang cũ `#roadmap`: thay mục history rồi đi, không thì nút Back đẩy người ta quay lại đây mãi. */
+  if (r==='roadmap' && location.hash === '#roadmap') return location.replace(TRANG.roadmap);
   if (TRANG[r]) return sangTrang(r);
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; route = r; opts = o; ghiHash(r);
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); HITEL.forEach(h=>h.setAttribute('tabindex','-1')); notesEl.style.pointerEvents='none';
@@ -849,6 +810,7 @@ async function back(){
 async function sibling(r, o={}){
   if (r==='courses') return veTuSach();
   if (r==='learn') return vaoBai();
+  if (r==='roadmap') return location.assign(TRANG.roadmap);
   if (busy) return; busy = true;
   const dir = ROUTES.indexOf(r) >= ROUTES.indexOf(route) ? -1 : 1;
   const content = page.querySelector('.stagearea');
@@ -881,20 +843,7 @@ async function reveal(r, fresh){
         m.animate([{filter:'brightness(.32) saturate(.3)'},{filter:'brightness(1.5) saturate(1.1)',offset:.4},{filter:'brightness(1) saturate(1)'}],{duration:700,delay:1300*(0.12+x*0.78),fill:'forwards',easing:'ease-out'}); }); }
     return;
   }
-  if (r==='roadmap'){
-    const board = $('#board'), paper = $('#paper'); const s = rectS([456,354,721,1057]); const br = board.getBoundingClientRect();
-    paper.style.opacity = 0;
-    await board.animate([{transform:`translate(${s.x-br.left}px,${s.y-br.top}px) scale(${s.w/br.width},${s.h/br.height}) perspective(900px) rotateY(-24deg)`,transformOrigin:'0 0',opacity:.7},
-      {transform:'none',transformOrigin:'0 0',opacity:1}],{duration:900,easing:EASE,fill:'backwards'}).finished;
-    paper.style.opacity = '';
-    await paper.animate([{transform:'translateY(-40px) rotate(-5deg) scale(1.06)',opacity:0},{transform:'rotate(-.8deg)',opacity:1}],{duration:520,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards'}).finished;
-    const path=$('#rpath'), str=$('#rstr'); const L1=path.getTotalLength(), L2=str.getTotalLength();
-    const mask = path.cloneNode(); mask.removeAttribute('id'); mask.setAttribute('style',`stroke:var(--paper);stroke-width:8;stroke-dasharray:${L1};stroke-dashoffset:0`); path.after(mask);
-    mask.animate([{strokeDashoffset:0},{strokeDashoffset:-L1}],{duration:1300,easing:'ease-in-out',fill:'forwards'});
-    str.style.strokeDasharray=L2; str.animate([{strokeDashoffset:L2},{strokeDashoffset:0}],{duration:1100,delay:450,easing:'ease-in-out',fill:'both'});
-    sa.querySelectorAll('.node').forEach((n,i)=>n.animate([{opacity:0,transform:'scale(1.8) translateY(-10px)'},{opacity:1,transform:'none'}],{duration:500,delay:150+i*120,easing:EASE,fill:'backwards'}));
-    $('#note').animate([{opacity:0,transform:'translateY(20px) rotate(6deg)'},{opacity:1,transform:'none'}],{duration:700,delay:1300,easing:EASE,fill:'backwards'});
-  } else if (r==='practice'){
+  if (r==='practice'){
     const sp = $('#spread'); const s = rectS([1280,1265,1625,1385]); const rr = sp.getBoundingClientRect();
     await sp.animate([{transform:`translate(${s.x-rr.left}px,${s.y-rr.top}px) scale(${s.w/rr.width},${s.h/rr.height})`,opacity:.5},{transform:'none',opacity:1}],{duration:900,easing:EASE,fill:'backwards'}).finished;
     const flip = $('#flip');
@@ -1141,7 +1090,7 @@ function apDungSo(){
   T('heroPct', USER.lessonsDone == null ? '—' : PCT + '%');
   const hp = $('#heroProg'); if (hp) hp.style.width = (USER.lessonsDone == null ? 0 : PCT) + '%';
 
-  T('navRoadmap', `${MODULES.length} học phần · ${TOTAL} bài`);
+  T('navRoadmap', 'Học theo nghề: Backend');
   T('navCourses', 'Tủ sách: Python · SQL · Machine Learning');
   T('navPractice', USER.lessonsDone == null ? 'Câu hỏi lấy từ bài đã xong' : `Kho câu từ ${USER.lessonsDone} bài đã xong`);
   // "Chưa có phiên" KHÁC "có phiên mà đọc hỏng": người mở trang lần đầu từng
@@ -1189,7 +1138,7 @@ const GHI_CHU = (() => {
         act: 'Xem khoá học', go: ['courses', {}], c: '--note-b' }
     : { ic: `${USER.lessonsDone}/${TOTAL}`, sh: 'Tiến độ', l3: PCT + '%', k: 'Khoá đang học',
         t: `Đã xong ${USER.lessonsDone}/${TOTAL} bài`,
-        b: `${CONTENT.course.name}. Xem lộ trình để biết đang ở học phần nào.`,
+        b: `${CONTENT.course.name}. Lộ trình nghề cho biết nên học gì tiếp theo.`,
         act: 'Xem lộ trình', go: ['roadmap', {}], c: '--note-g' });
   if (USER.rank) ra.push({ ic: '#' + USER.rank.rank, sh: 'Xếp hạng', l3: SO(USER.rank.value) + ' XP',
     k: 'Bảng xếp hạng', t: `Bạn đang hạng ${USER.rank.rank}`,

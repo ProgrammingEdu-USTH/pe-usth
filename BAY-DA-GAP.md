@@ -6985,6 +6985,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 844; quan-may 29 → 32 (LƯỢT SOÁT ĐỘC LẬP 01/12/2026 BẮT SÁU LỖI Ở QUÁN MÂY: người đã đồng ý bị mất sự kiện mở tập và màn đầu vì trang vẽ trước khi máy chủ trả lời — đúng mẫu số của đợt thử; câu SQL ra 0 hàng bị báo "0 cột"; ghi chú sao hứa sao thứ ba cả khi không còn lấy được; bấm Sửa mã giữa hoạt cảnh làm mất kết quả; "Về mã ban đầu" giữa lúc chạy cho chạy chồng; tên lớp lỗi người học tự đặt bị gửi đi. Còn để lại: trần chatbot 500 lượt/ngày của cả hệ thống có thể bị vài tài khoản khách dùng hết) — 01/12/2026.
 Mốc trước là 842; quan-may 27 → 29 (QUÁN MÂY NÓI VỚI SINH VIÊN NĂM 2–3: sắp tới thực tập bao lâu, lộ trình ba chặng, và mới tự viết được những gì) — 30/11/2026.
 Mốc trước là 837; quan-may 22 → 27 (QUÁN MÂY ĐO ĐƯỢC KHI NGƯỜI HỌC ĐỒNG Ý: để thử nghiệm sau góp ý "cần minh chứng", dùng lại loại sự kiện và bản đồng ý sẵn có, không sửa máy chủ; thêm màn ôn sau 7 ngày) — 30/11/2026.
 Mốc trước là 824; thêm quan-may-themes 13 (QUÁN MÂY CÓ BA GÓI SỞ THÍCH Âm nhạc, Game, Bóng đá sau góp ý cá nhân hoá của cố vấn: thay chữ theo câu gốc, cùng bài cùng bộ chấm; người soát bắt được tên món đổi theo gói lọt sang quầy pha của vụ B, nay có ca canh) — 30/11/2026. Cùng ngày sửa câu truy vấn (i): nó lọc 'Quiz.Answer' trong khi loại thật là 'X-Quiz.Answer' nên trắc nghiệm chưa từng được đếm.

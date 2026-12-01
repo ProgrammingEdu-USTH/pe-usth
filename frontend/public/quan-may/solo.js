@@ -115,7 +115,8 @@ def _run(case):
         result["error"] = {"kind": str(stop), "line": _line_of(stop)}
     except BaseException as error:
         kind = "slice" if str(error) == "QM:slice" else "error"
-        result["error"] = {"kind": kind, "type": type(error).__name__, "msg": str(error)[:200], "line": _line_of(error)}
+        result["error"] = {"kind": kind, "type": type(error).__name__, "known": type(error).__module__ == "builtins",
+                           "msg": str(error)[:200], "line": _line_of(error)}
     finally:
         sys.settrace(None)
     result["trace"] = events
@@ -237,6 +238,7 @@ function reason(task, c) {
   const own = task.why && task.why(c);
   if (own) return own;
   const e = c.error;
+  if (e && e.kind === 'empty') return O('chưa có câu `SELECT` nào trả về kết quả', 'there is no `SELECT` that returns a result yet');
   if (e && e.kind === 'sql') return O(`SQLite báo: \`${e.msg}\``, `SQLite says: \`${e.msg}\``);
   if (!e && c.diff) {
     const d = c.diff;
@@ -268,7 +270,8 @@ function view(ep, ui) {
   const passedTab = (i) => (i === last ? solved() : !!run.watched);
   const tabText = (t, i) => `${i + 1} · ${T(t.tab)}${passedTab(i) ? ' ✓' : ''}`;
   const exit = ui.exit || { label: QM.lib.UI.wrap, go: () => ui.go('debrief') };
-  let alive = true, timers = 0;
+  /* busy: a run is waiting for its answer; unfinished: its verdict, still waiting for the animation */
+  let alive = true, timers = 0, busy = false, unfinished = null, ran = '';
   const started = Date.now();
   onLeave(() => { alive = false; });
 
@@ -309,9 +312,16 @@ function view(ep, ui) {
     drawHints();
   }
 
-  function edit() { timers++; board.classList.remove('running'); lines.hidden = true; code.el.hidden = false; editButton.hidden = true; runButton.disabled = false; }
+  const lock = (on) => { busy = on; runButton.disabled = on; resetButton.disabled = on; };
+  function edit() {
+    timers++; board.classList.remove('running'); lines.hidden = true; code.el.hidden = false; editButton.hidden = true;
+    /* cutting the animation short still shows what the run concluded */
+    const rest = unfinished; unfinished = null;
+    if (rest) rest();
+  }
+  /* the lines shown are the ones that ran, even if the editor has changed since */
   function showLines() {
-    lines.replaceChildren(...draft().replace(/\n+$/, '').split('\n').map((l) => h('li', {}, l || ' ')));
+    lines.replaceChildren(...ran.replace(/\n+$/, '').split('\n').map((l) => h('li', {}, l || ' ')));
     code.el.hidden = true; lines.hidden = false; editButton.hidden = false;
   }
   const mark = (n, cls) => [...lines.children].forEach((li, i) => { li.className = i === n - 1 ? cls : ''; });
@@ -366,22 +376,37 @@ function view(ep, ui) {
     });
   };
 
-  function done(ok, report) {
+  const failureOf = (c) => {
+    if (!c) return null;
+    if (!c.error) return c.right ? 'reads' : 'wrong';
+    if (!c.error.type) return c.error.kind;
+    return c.error.known ? c.error.type : 'custom';
+  };
+  /* What a run settles is kept the moment it arrives, whatever happens to the animation. */
+  function settle(ok, report) {
     const wrong = report.cases.filter((c) => !c.ok);
-    const first = wrong[0];
-    tell(ok, wrong.map((c) => c.id), first ? (first.error ? first.error.type || first.error.kind : first.right ? 'reads' : 'wrong') : null);
-    if (!alone) {
-      if (ok) {
-        run.watched = true;
-        ui.say('linh', task.win, 'wow');
-        ui.actions(btn(T(O('Tự viết, đề lạ', 'Write one alone')) + ' →', () => { run.soloTab = last; ui.go('solo'); }, 'primary'), skip());
-      } else ui.say('ban', task.lose(report.cases.find((c) => !c.ok)), 'think');
-    } else if (ok) {
+    tell(ok, wrong.map((c) => c.id), failureOf(wrong[0]));
+    if (ok && !alone) run.watched = true;
+    if (ok && alone) {
       const clean = !(Number(S.hinted[ep.id]) > 0);
       S.solo[ep.id] = { done: true, clean: clean || !!(S.solo[ep.id] && S.solo[ep.id].clean) };
       QM.world.regrade(ep.id);
       save();
-      ui.say('linh', clean ? task.win : O('Qua hết rồi. Lần này có xin gợi ý nên tập này tối đa hai sao; viết được vẫn là viết được.', 'All cases pass. You asked for a hint, so this episode caps at two stars; writing it still counts.'), 'wow');
+    }
+    persist();
+  }
+  function done(ok, report) {
+    if (!alone) {
+      if (ok) {
+        ui.say('linh', task.win, 'wow');
+        ui.actions(btn(T(O('Tự viết, đề lạ', 'Write one alone')) + ' →', () => { run.soloTab = last; ui.go('solo'); }, 'primary'), skip());
+      } else ui.say('ban', task.lose(report.cases.find((c) => !c.ok)), 'think');
+    } else if (ok) {
+      const hinted = Number(S.hinted[ep.id]) > 0;
+      /* only an episode has a third star to cap; a case does not */
+      const note = QM.eps[ep.id] ? O('Qua hết rồi. Lần này có xin gợi ý nên tập này tối đa hai sao; viết được vẫn là viết được.', 'All cases pass. You asked for a hint, so this episode caps at two stars; writing it still counts.')
+        : O('Qua hết rồi. Lần này có xin gợi ý; viết được vẫn là viết được.', 'All cases pass. You asked for a hint; writing it still counts.');
+      ui.say('linh', hinted ? note : task.win, 'wow');
       ui.actions(btn(T(exit.label) + ' →', exit.go, 'primary'));
     } else {
       ui.say('ban', O('Còn ca chưa qua. Đọc tên từng ca: nó nói tình huống nào bạn chưa nghĩ tới.', 'Some cases still fail. Their names say which situation you have not handled.'), 'think');
@@ -392,24 +417,27 @@ function view(ep, ui) {
   }
 
   function exec() {
-    if (runButton.disabled) return;
+    if (busy) return;
     edit();
-    runButton.disabled = true;
+    lock(true);
     list.replaceChildren(); printed.hidden = true;
     if (!alone) picture.replaceChildren(); else idle();
     const running = T(O('Đang chạy…', 'Running…'));
     status.textContent = lang.engine.loaded() ? running : T(lang.loading);
-    lang.run(task, draft(), () => { if (alive) status.textContent = running; }).then(({ report, raw }) => {
+    const source = draft();
+    lang.run(task, source, () => { if (alive) status.textContent = running; }).then(({ report, raw }) => {
       if (!alive) return;
-      runButton.disabled = false; status.textContent = '';
+      lock(false); status.textContent = ''; ran = source;
       if (!report) { printed.hidden = false; printed.textContent = raw; status.textContent = T(O('Chương trình dừng trước khi chấm xong.', 'The program stopped before grading finished.')); return; }
       if (report.error) { tell(false, [], report.error.kind); showLines(); mark(report.error.line, 'err'); ui.say('ban', topError(report.error), 'think'); status.innerHTML = rich(T(topError(report.error))); return; }
       const out = report.cases.map((c) => c.out).find(Boolean);
       printed.hidden = !out; printed.textContent = out || '';
       const ok = passed(task, report);
+      settle(ok, report);
       if (!alone) {
         const again = (c) => replay(c, () => {});
-        replay(report.cases.find((c) => !c.ok) || report.cases[0], () => { drawCases(report, again); done(ok, report); });
+        unfinished = () => { drawCases(report, again); done(ok, report); };
+        replay(report.cases.find((c) => !c.ok) || report.cases[0], () => { const rest = unfinished; unfinished = null; if (rest) rest(); });
       } else {
         drawCases(report, null);
         done(ok, report);
@@ -418,7 +446,7 @@ function view(ep, ui) {
       }
     }, (error) => {
       if (!alive) return;
-      runButton.disabled = false;
+      lock(false);
       if (error.message === 'timeout') QM.log('X-Run.Interrupted', `${ep.id}/${task.id}`, { reason: 'timeout', submit: alone });
       else QM.log('X-Runtime.Failure', `${ep.id}/${task.id}`, { reason: 'load' });
       status.textContent = T(error.message === 'timeout' ? lang.timeout : O(`Chưa nạp được ${lang.name}. Kiểm tra mạng rồi bấm lại.`, `${lang.name} did not load. Check the connection and try again.`));

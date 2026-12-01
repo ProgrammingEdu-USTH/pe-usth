@@ -24,9 +24,7 @@
   --bs-pill-done-ink: #8be3a8;
   --bs-pill-xp-ink: #ffc97a;
   --bs-surface: rgba(25, 19, 36, 0.84);
-  --bs-surface-hi: rgba(36, 28, 52, 0.92);
   --bs-surface-border: rgba(255, 240, 224, 0.16);
-  --bs-surface-border-hi: rgba(255, 220, 175, 0.34);
 
   /* Chữ trên nền tối */
   --bs-ink: #f8f3eb;
@@ -35,9 +33,7 @@
 
   /* Kệ gỗ tủ sách */
   --bs-wood: #835737;
-  --bs-wood-hi: #a36e48;
   --bs-wood-dark: #4a2d1b;
-  --bs-wood-slot: #231927;
   --bs-wood-label: #f4dfbe;
 
   /* Mặt giấy sách mở màu kem ấm */
@@ -54,11 +50,6 @@
   --bs-ok: #1b7f5a;
   --bs-ok-ink: #ffffff;
   --bs-ok-soft: rgba(27, 127, 90, 0.14);
-  --bs-soon-bg: rgba(45, 36, 56, 0.56);
-  --bs-soon-border: rgba(255, 240, 224, 0.22);
-  --bs-soon-ink: #cfc5dc;
-  --bs-pill-new-bg: #efc168;
-  --bs-pill-new-ink: #241805;
 
   /* Thanh cuộn rõ nét trên nền giấy kem */
   --bs-scrollbar-thumb: rgba(89, 70, 56, 0.55);
@@ -89,9 +80,6 @@
   --bs-cta-alt-bg: #365c8d;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e0b158;
-  --bs-spine-bg: #345786;
-  --bs-spine-ink: #f8f5ef;
-  --bs-spine-band: #d6ab56;
 }
 
 /* Khoá 1: Python — Xanh bụi & vàng nắng */
@@ -108,9 +96,6 @@
   --bs-cta-alt-bg: #365c8d;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e0b158;
-  --bs-spine-bg: #345786;
-  --bs-spine-ink: #f8f5ef;
-  --bs-spine-band: #d6ab56;
 }
 
 /* Khoá 2: SQL — Xanh ngọc & hổ phách */
@@ -127,9 +112,6 @@
   --bs-cta-alt-bg: #1e6b64;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e39d52;
-  --bs-spine-bg: #236964;
-  --bs-spine-ink: #f7f6f2;
-  --bs-spine-band: #dba258;
 }
 
 /* Database Advanced — Xanh mực & đồng */
@@ -146,9 +128,6 @@
   --bs-cta-alt-bg: #41517f;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #d98f66;
-  --bs-spine-bg: #3d4b78;
-  --bs-spine-ink: #f7f6f9;
-  --bs-spine-band: #cd9876;
 }
 
 /* Khoá 3: Machine Learning — Tím oải hương & hồng phấn */
@@ -165,7 +144,4 @@
   --bs-cta-alt-bg: #61479b;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e593b3;
-  --bs-spine-bg: #5d4594;
-  --bs-spine-ink: #f9f5fb;
-  --bs-spine-band: #c99bc2;
 }

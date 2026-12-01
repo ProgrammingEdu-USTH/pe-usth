@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96">
+  <defs>
+    <linearGradient id="dong" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F1D98A"/>
+      <stop offset="0.5" stop-color="#C9A646"/>
+      <stop offset="1" stop-color="#7C5F1C"/>
+    </linearGradient>
+    <radialGradient id="troi" cx="0.45" cy="0.4" r="0.75">
+      <stop offset="0" stop-color="#2B4676"/>
+      <stop offset="1" stop-color="#0E1A33"/>
+    </radialGradient>
+  </defs>
+  <!-- giá đỡ -->
+  <path d="M42 95c2-5 9-7 18-7s16 2 18 7z" fill="url(#dong)"/>
+  <path d="M60 80v9" stroke="url(#dong)" stroke-width="4" stroke-linecap="round"/>
+  <!-- đĩa sao -->
+  <circle cx="60" cy="43" r="39" fill="url(#troi)" stroke="url(#dong)" stroke-width="5"/>
+  <circle cx="60" cy="43" r="33" fill="none" stroke="#C9A646" stroke-width="2.4" stroke-dasharray="0.8 4.2"/>
+  <circle cx="68" cy="36" r="20" fill="none" stroke="#C9A646" stroke-width="1.3"/>
+  <!-- một chòm sao -->
+  <path d="M38 52l9-13 12 6 10-17 13 9" fill="none" stroke="#9FB6E0" stroke-width="0.9"/>
+  <g fill="#FFF3C9">
+    <circle cx="38" cy="52" r="2"/>
+    <circle cx="47" cy="39" r="2.4"/>
+    <circle cx="59" cy="45" r="1.6"/>
+    <circle cx="69" cy="28" r="2.8"/>
+    <circle cx="82" cy="37" r="1.8"/>
+    <circle cx="52" cy="62" r="1.2"/>
+    <circle cx="74" cy="58" r="1.4"/>
+  </g>
+  <!-- kim ngắm -->
+  <path d="M31 66l58-46" stroke="url(#dong)" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="60" cy="43" r="4" fill="url(#dong)"/>
+</svg>

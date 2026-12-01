@@ -3,6 +3,9 @@ import { BookshelfHubView } from '@/components/bookshelf/BookshelfHubView';
 import BookshelfExtras from '@/components/bookshelf/BookshelfExtras';
 import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 
+/** Lớp giao diện thiên văn của Tủ sách; người dùng lofi không khớp luật nào trong đó. */
+const CSS_THIEN_VAN = ['/static/css/bookshelf-thien-van.css'];
+
 export const metadata: Metadata = {
   title: 'Tủ sách khoá học — Programming EDU',
   description: 'Chọn khoá học Python, SQL hoặc Machine Learning trên kệ sách Lofi.',
@@ -10,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function BookshelfPage() {
   return (
-    <LofiDarkPageShell>
+    <LofiDarkPageShell css={CSS_THIEN_VAN}>
       <BookshelfHubView />
       <BookshelfExtras />
     </LofiDarkPageShell>

@@ -3,7 +3,8 @@ import PageStyles from '@/components/PageStyles';
 
 const TOKENS = ['/static/css/studio-tokens.css', '/static/css/bookshelf-tokens.css'];
 
-export default function LofiDarkPageShell({ children }: { children: ReactNode }) {
+/** `css`: tệp riêng của trang (ví dụ lớp giao diện của Tủ sách), nạp sau bảng token. */
+export default function LofiDarkPageShell({ children, css = [] }: { children: ReactNode; css?: string[] }) {
   return (
     <>
       <style>{`
@@ -15,7 +16,7 @@ export default function LofiDarkPageShell({ children }: { children: ReactNode })
           background: #14121b;
         }
       `}</style>
-      <PageStyles hrefs={TOKENS} />
+      <PageStyles hrefs={[...TOKENS, ...css]} />
       {children}
     </>
   );

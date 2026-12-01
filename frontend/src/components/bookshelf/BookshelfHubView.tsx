@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import '@/components/dai-thien-van/phong-chu.css';
 import { LofiRoomBackdrop, LofiRoomTopBar } from '@/components/ui';
 import { BookshelfCabinet } from './BookshelfCabinet';
 import { findBookshelfCourse } from './bookshelf-catalog';
@@ -18,7 +19,7 @@ export function BookshelfHubView() {
   const pySnap = useBookshelfProgress(python);
 
   return (
-    <div className={styles.hubStandaloneWrap}>
+    <div className={styles.hubStandaloneWrap} data-tv-surface="">
       <LofiRoomBackdrop />
       <LofiRoomTopBar
         activeTab="courses"

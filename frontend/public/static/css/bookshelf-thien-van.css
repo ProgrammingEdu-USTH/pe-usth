@@ -1,0 +1,195 @@
+/* GIAO DIỆN "ĐÀI THIÊN VĂN" của Tủ sách và trang từng khoá (/bookshelf, /bookshelf/[khoá]).
+ *
+ * Tủ sách tô màu bằng biến `--bs-*` (bookshelf-tokens.css), nên theme chỉ cần ghi đè biến: gỗ óc chó
+ * thẫm, đồng, giấy da và kính xanh đêm; mỗi khoá một màu da thuộc (lapis, đồng xanh, đỏ rượu, tím
+ * than) chung viền vàng. Phần không đi theo biến được (phông tiêu đề, ảnh nền, đồ trên kệ) bám vào
+ * thuộc tính `data-*` trong mã, không bám tên lớp đã băm của CSS module.
+ *
+ * Mọi selector mở bằng cổng theme + bề mặt (bookshelf-thien-van.test.mjs canh); người dùng lofi không đổi.
+ */
+
+html[data-theme="thien-van"]:has([data-tv-surface]) {
+  --f-body: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-display: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* nút kính và thanh tiến độ của bộ LofiButton / LofiProgressBar */
+  --glass: rgba(14, 20, 35, 0.72);
+  --amber: #E6C765;
+  --sky: #E6C765;
+  --lilac: #A9801F;
+  --ok: #3FA884;
+
+  --bs-extras-bg: #0B111E;
+  --bs-extras-fg: #F3E9D2;
+  --bs-extras-soft: #C9BE9F;
+  --bs-extras-line: #3C3422;
+  --bs-extras-accent: #E6C765;
+  --bs-extras-accent-tint: #2C2617;
+
+  --bs-bg: #070C17;
+  --bs-scrim-center: rgba(7, 12, 23, 0.38);
+  --bs-scrim-edge: rgba(5, 8, 16, 0.84);
+  --bs-glass: rgba(14, 20, 35, 0.74);
+  --bs-glass-hi: rgba(30, 40, 66, 0.86);
+  --bs-glass-line: rgba(230, 199, 101, 0.24);
+  --bs-glass-line-hi: rgba(230, 199, 101, 0.5);
+  --bs-tab-active-bg: #D8B65A;
+  --bs-tab-active-ink: #15100B;
+  --bs-pill-xp-ink: #E6C765;
+  --bs-surface: rgba(20, 16, 11, 0.9);
+  --bs-surface-hi: rgba(40, 31, 19, 0.94);
+  --bs-surface-border: rgba(230, 199, 101, 0.22);
+  --bs-surface-border-hi: rgba(230, 199, 101, 0.46);
+
+  --bs-ink: #F3E9D2;
+  --bs-ink-soft: #D9CCAA;
+  --bs-ink-muted: #B3A583;
+
+  --bs-wood: #4A2E1C;
+  --bs-wood-hi: #6A4429;
+  --bs-wood-dark: #24150B;
+  --bs-wood-slot: #130E09;
+  --bs-wood-label: #E6C765;
+
+  --bs-paper: #F6EEDA;
+  --bs-paper-edge: #DCCDA4;
+  --bs-paper-spine: rgba(90, 68, 30, 0.16);
+  --bs-paper-card: #EDE2C4;
+  --bs-paper-card-hover: #F3EAD0;
+  --bs-paper-border: #C9B583;
+  --bs-paper-ink: #241B10;
+  --bs-paper-mute: #5C4F2C;
+
+  --bs-ok: #046A4E;
+  --bs-ok-soft: rgba(4, 106, 78, 0.14);
+  --bs-soon-bg: rgba(36, 29, 18, 0.62);
+  --bs-soon-border: rgba(230, 199, 101, 0.3);
+  --bs-soon-ink: #CDBF9C;
+  --bs-pill-new-bg: #E6C765;
+  --bs-pill-new-ink: #1E1608;
+
+  --bs-scrollbar-thumb: rgba(138, 109, 30, 0.7);
+  --bs-scrollbar-track: rgba(201, 181, 131, 0.4);
+
+  --bs-code-bg: rgba(12, 16, 28, 0.94);
+  --bs-code-border: rgba(230, 199, 101, 0.22);
+  --bs-sticky-bg: #E8D49A;
+  --bs-shadow: rgba(2, 4, 10, 0.62);
+}
+
+/* ── mỗi khoá một màu da thuộc; viền và dây đánh dấu theo đúng tên màu trong danh mục khoá ── */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-course] {
+  --bs-spine-ink: #F6EDD6;
+  --bs-cta-bg: #D8B65A;
+  --bs-cta-ink: #1E1608;
+  /* nút chính trên mặt giấy giữ xanh của theme (như màn bài học) */
+  --bs-cta-alt-bg: #1F5FE0;
+  --bs-cta-alt-ink: #FFFFFF;
+}
+
+/* Xanh bụi & vàng nắng → lapis và vàng lá */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="python"] {
+  --bs-primary: #34588F;
+  --bs-primary-text: #1B3A6B;
+  --bs-primary-soft: rgba(52, 88, 143, 0.16);
+  --bs-accent: #E6C765;
+  --bs-cover: #1F3A66;
+  --bs-cover-deep: #132646;
+  --bs-cover-border: #C9A646;
+  --bs-ribbon: #C9A646;
+  --bs-spine-bg: #25427A;
+  --bs-spine-band: #C9A646;
+}
+
+/* Xanh ngọc & hổ phách → đồng rỉ xanh và hổ phách */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="sql"] {
+  --bs-primary: #1F6B5A;
+  --bs-primary-text: #104A3D;
+  --bs-primary-soft: rgba(31, 107, 90, 0.16);
+  --bs-accent: #E8A85A;
+  --bs-cover: #17493F;
+  --bs-cover-deep: #0D302A;
+  --bs-cover-border: #CF9448;
+  --bs-ribbon: #CF9448;
+  --bs-spine-bg: #1B5347;
+  --bs-spine-band: #CF9448;
+}
+
+/* Xanh mực & đồng → mực chàm và đồng đỏ */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="database-advanced"] {
+  --bs-primary: #46548C;
+  --bs-primary-text: #2A356A;
+  --bs-primary-soft: rgba(70, 84, 140, 0.16);
+  --bs-accent: #E0A076;
+  --bs-cover: #2B3160;
+  --bs-cover-deep: #1B1F42;
+  --bs-cover-border: #C2845C;
+  --bs-ribbon: #C2845C;
+  --bs-spine-bg: #333A70;
+  --bs-spine-band: #C2845C;
+}
+
+/* Tím oải hương & hồng phấn → tím than và vàng hồng */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="machine-learning"] {
+  --bs-primary: #664A8E;
+  --bs-primary-text: #462E6C;
+  --bs-primary-soft: rgba(102, 74, 142, 0.16);
+  --bs-accent: #E8AFC0;
+  --bs-cover: #3E2757;
+  --bs-cover-deep: #28183B;
+  --bs-cover-border: #C99AA8;
+  --bs-ribbon: #C99AA8;
+  --bs-spine-bg: #482E65;
+  --bs-spine-band: #C99AA8;
+}
+
+/* ── chữ ── */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] {
+  font-family: var(--f-body);
+}
+
+/* nút không tự kế thừa phông: bìa sách và thẻ chặng đều là nút */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] button {
+  font-family: var(--f-body);
+}
+
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] h1,
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] h2,
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] h3 {
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+}
+
+/* rãnh tiến độ trên TRANG GIẤY; trên bìa và thẻ tối giữ rãnh sáng */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] [data-trang-giay] [role="progressbar"] {
+  background: rgba(92, 79, 44, 0.2);
+}
+
+/* ── cảnh: phòng quan trắc làm mờ thay phòng lofi ── */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] [data-nen-phong] {
+  background: var(--bs-bg) url('/dai-thien-van/phong-mo.webp') 62% center / cover no-repeat;
+}
+
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] [data-nen-phong] > img {
+  visibility: hidden;
+}
+
+/* ── đồ trên kệ: dụng cụ quan trắc thay thú bông của phòng lofi ── */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] [data-do-ke] > div:first-child {
+  width: 100%;
+  min-height: 96px;
+  background: url('/dai-thien-van/hon-thien.svg') center bottom / contain no-repeat;
+}
+
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] :last-child > [data-do-ke] > div:first-child {
+  background-image: url('/dai-thien-van/dia-sao.svg');
+}
+
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] [data-do-ke] > div:first-child > svg {
+  visibility: hidden;
+}
+
+/* chú thích gọi tên thú bông: không còn đúng với dụng cụ */
+html[data-theme="thien-van"]:has([data-tv-surface]) [data-tv-surface] [data-do-ke] > div:last-child {
+  display: none;
+}

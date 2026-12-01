@@ -27,7 +27,7 @@ export interface LofiRoomTopBarProps {
  */
 export function LofiRoomBackdrop() {
   return (
-    <div className={styles.backdropRoot} aria-hidden="true">
+    <div className={styles.backdropRoot} aria-hidden="true" data-nen-phong="">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={styles.backdropImg} src="/goc-hoc/room-blur.webp" alt="" />
       <div className={styles.backdropScrim} />

@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import '@/components/dai-thien-van/phong-chu.css';
 import { LofiButton, LofiRoomBackdrop } from '@/components/ui';
 import type { BookshelfSlug } from './bookshelf-catalog';
 import styles from './bookshelf.module.css';
@@ -54,7 +55,7 @@ export function BookshelfShell({
   }, [onBack, backHref, router]);
 
   return (
-    <div className={styles.pageWrap} data-course={courseTheme}>
+    <div className={styles.pageWrap} data-course={courseTheme} data-tv-surface="">
       <LofiRoomBackdrop />
 
       <div className={styles.shellForeground}>

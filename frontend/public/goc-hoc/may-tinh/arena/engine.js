@@ -18,8 +18,14 @@ const COLORS = ['#e4a33a', '#7b8bb5', '#c0773e', '#4f8a7a', '#b25b7c', '#5b6fb0'
 export const colorFor = (id) => COLORS[Math.abs(Number(id) || 0) % COLORS.length];
 
 const S = {
-  conn: 'idle', // idle | connecting | ok | offline
+  // offline = KHÔNG tới được máy chủ (mạng, hết giờ, máy chủ ngủ — status 0 của api.js);
+  // error = máy chủ CÓ trả lời nhưng là lỗi (500, 503…). Trước 02/12/2026 cả hai đều là 'offline', nên khi
+  // DB production thiếu bảng arena_* (mọi lượt đọc trả 500) trang báo "chưa kết nối được máy chủ" và người
+  // vận hành đi bật lại máy chấm Azure — trong khi máy chủ vẫn chạy và lỗi nằm ở DB.
+  conn: 'idle', // idle | connecting | ok | offline | error
   error: null,
+  errStatus: null,
+  requestId: null,
   started: false,
   playerName: '',
   offset: 0, // serverTime − Date.now()
@@ -82,10 +88,19 @@ async function loadProblems() {
 
 export { account, identity };
 
+/** Ghi lỗi kết nối: status 0 (không tới được máy chủ) là offline, còn lại là máy chủ trả lỗi. */
+function hong(e) {
+  S.conn = e?.status === 0 ? 'offline' : 'error';
+  S.error = describe(e);
+  S.errStatus = e?.status === 0 ? null : (e?.status ?? null);
+  S.requestId = e?.requestId ?? null;
+}
+const hongKetNoi = () => S.conn === 'offline' || S.conn === 'error';
+
 /** Kết nối lần đầu (hoặc thử lại): tạo/khôi phục phiên khách, nạp hồ sơ, đề, trận đang dở. */
 export function start({ quiet = false } = {}) {
   if (starting) return starting;
-  if (!quiet) { S.conn = S.conn === 'ok' ? 'ok' : 'connecting'; S.error = null; emit(); } // tự thử lại thì giữ nguyên banner
+  if (!quiet) { S.conn = S.conn === 'ok' ? 'ok' : 'connecting'; S.error = null; S.errStatus = null; S.requestId = null; emit(); } // tự thử lại thì giữ nguyên banner
   starting = (async () => {
     try {
       const cur = await arenaApi.current(); // lệnh đầu tiên: tạo/khôi phục phiên khách
@@ -95,9 +110,9 @@ export function start({ quiet = false } = {}) {
       if (S.raw && S.raw.status !== 'waiting') await loadSubs(S.raw.id).catch(() => {});
       S.conn = 'ok'; S.started = true;
     } catch (e) {
-      S.conn = 'offline'; S.error = describe(e);
+      hong(e);
     } finally {
-      starting = null; nextNet = Date.now() + (S.conn === 'offline' ? RETRY_MS : POLL_MS); emit();
+      starting = null; nextNet = Date.now() + (hongKetNoi() ? RETRY_MS : POLL_MS); emit();
     }
   })();
   return starting;
@@ -115,9 +130,9 @@ async function net() {
       const [cur] = await Promise.all([arenaApi.current(), loadMe()]);
       if (!S.raw) applyMatch(cur.match, cur.serverTime);
     }
-    if (S.conn !== 'ok') { S.conn = 'ok'; S.error = null; }
+    if (S.conn !== 'ok') { S.conn = 'ok'; S.error = null; S.errStatus = null; S.requestId = null; }
   } catch (e) {
-    if (e?.status === 404 && m) { S.raw = null; S.subs = []; } else if (e?.status === 0) { S.conn = 'offline'; S.error = describe(e); }
+    if (e?.status === 404 && m) { S.raw = null; S.subs = []; } else if (e?.status === 0 || e?.status >= 500) { hong(e); }
   } finally {
     inflight = false;
     const live = S.raw && (S.raw.status === 'waiting' || S.raw.status === 'active');
@@ -131,14 +146,14 @@ export function poll() {
   if (!S.started) {
     // menu ngoài phòng: đã có phiên thì nạp nhẹ để hiện Elo; chưa từng vào Arena thì không tạo khách
     if (!starting && hasSession() && S.conn === 'idle') void start();
-    else if (!starting && S.conn === 'offline' && Date.now() >= nextNet) void start({ quiet: true }); // máy chủ tắt: tự thử lại
+    else if (!starting && hongKetNoi() && Date.now() >= nextNet) void start({ quiet: true }); // máy chủ tắt / đang lỗi: tự thử lại
   } else if (!inflight && !starting && Date.now() >= nextNet) void net();
   return snapshot();
 }
 
 /* ---------- đọc ---------- */
 export function snapshot() {
-  return { conn: S.conn, error: S.error, me: { ...S.me }, match: view() };
+  return { conn: S.conn, error: S.error, errStatus: S.errStatus, requestId: S.requestId, me: { ...S.me }, match: view() };
 }
 function view() {
   const m = S.raw; if (!m) return null;

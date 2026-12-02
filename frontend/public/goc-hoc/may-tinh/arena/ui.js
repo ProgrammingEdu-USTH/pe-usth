@@ -79,6 +79,7 @@ export function status() {
   if (m?.status === 'waiting') return { text: m.isPublic ? 'Đang tìm đối thủ…' : `Phòng ${m.code} · chờ bạn vào`, live: true, me: s.me };
   const qs = Q.status(); if (qs) return { ...qs, me: s.me };
   if (s.conn === 'offline') return { text: 'Đấu code 1v1 · máy chủ chưa chạy', live: false, me: s.me };
+  if (s.conn === 'error') return { text: 'Đấu code 1v1 · máy chủ đang lỗi', live: false, me: s.me };
   if (s.conn !== 'ok') return { text: 'Đấu code 1v1 · trực tuyến', live: false, me: s.me };
   return { text: s.me.loaded ? `Đấu code 1v1 · Elo ${s.me.rating}` : 'Đấu code 1v1 · trực tuyến', live: false, me: s.me };
 }
@@ -140,6 +141,10 @@ function updatePy() { const c = $('#arPy'); if (c) { c.classList.toggle('ok', is
 /* ---------- sảnh ---------- */
 function connHTML(s) {
   if (s.conn === 'offline') return `<div class="ar-conn bad"><b>Offline · chưa kết nối được máy chủ Arena.</b><span>Đấu online tạm khoá, nhưng bạn vẫn <b>đấu với máy</b> được ngay (chấm bài trên trình duyệt). Máy chủ có thể đang khởi động (lần đầu mất khoảng một phút) hoặc bảo trì — đợi chút rồi bấm Thử lại.</span><button class="btn ghost" id="arRetry">Thử lại</button></div>`;
+  if (s.conn === 'error') {
+    const tieuDe = s.errStatus === 503 ? 'Máy chủ Arena đang bận' : `Máy chủ Arena đang gặp lỗi${s.errStatus ? ` (mã ${s.errStatus})` : ''}`;
+    return `<div class="ar-conn bad"><b>${esc(tieuDe)}.</b><span>Đã kết nối được máy chủ nhưng nó trả lỗi${s.error ? `: ${esc(s.error)}` : ''} — không phải do mạng của bạn. Đấu online tạm khoá; <b>đấu với máy</b> vẫn chơi được ngay.${s.requestId ? ` Mã yêu cầu: <code>${esc(s.requestId)}</code>.` : ''}</span><button class="btn ghost" id="arRetry">Thử lại</button></div>`;
+  }
   if (s.conn !== 'ok') return `<div class="ar-conn"><span class="ar-spin"></span><span>Đang kết nối máy chủ Arena…</span></div>`;
   return '';
 }
@@ -592,7 +597,7 @@ function lockOnline(s) {
   const guest = E.identity()?.guest === true;
   root?.querySelectorAll('[data-online]').forEach((b) => {
     b.disabled = off || busy || guest;
-    b.title = off ? 'Cần máy chủ Arena — đang offline' : guest ? 'Đăng nhập để đấu online' : '';
+    b.title = s.conn === 'error' ? 'Máy chủ Arena đang lỗi' : off ? 'Cần máy chủ Arena — đang offline' : guest ? 'Đăng nhập để đấu online' : '';
   });
   const note = $('#arNeedLogin'); if (note) note.hidden = !guest;
 }

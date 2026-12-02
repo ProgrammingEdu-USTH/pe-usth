@@ -18,15 +18,16 @@
 // ARENA_ABLATE (chỉ để ablate, không đặt khi chạy thường): JSON [[đuôi-đường-dẫn, chuỗi-cũ, chuỗi-mới], …]
 // — spec phục vụ bản ĐÃ GIEO của tệp đó qua page.route, mã nguồn không bị sửa. Chuỗi cũ phải khớp ĐÚNG
 // một chỗ, không thì spec đỏ vì phép gieo hỏng chứ không vì sản phẩm.
-import { test, expect, Page, BrowserContext } from '@playwright/test';
+import { test, expect, Page, BrowserContext, Route } from '@playwright/test';
 
 if (process.env.PW_CHANNEL) test.use({ channel: process.env.PW_CHANNEL });
 
 const URL_MAY = '/goc-hoc/may-tinh/index.html';
 const KHO: Array<[number, number]> = [[844, 390], [667, 375], [390, 844], [768, 1024], [1024, 768]];
 
-async function chuanBi(context: BrowserContext) {
-  await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, (r) => r.abort('connectionrefused'));
+/** `api`: bộ trả lời giả cho backend cổng 5000; bỏ trống = máy chủ tắt (connection refused). */
+async function chuanBi(context: BrowserContext, api?: (r: Route) => Promise<void> | void) {
+  await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, api ?? ((r) => r.abort('connectionrefused')));
   const gieo: Array<[string, string, string]> = JSON.parse(process.env.ARENA_ABLATE || '[]');
   for (const [duoi, cu, moi] of gieo) {
     await context.route((u) => u.pathname.endsWith(duoi), async (r) => {
@@ -95,6 +96,36 @@ test.describe('Đấu trường · cảm ứng', () => {
       await context.close();
     });
   }
+
+  // 02/12/2026: DB production thiếu bảng arena_*, mọi lượt đọc trả 500 — trang báo "Offline · chưa kết nối được máy
+  // chủ" và người vận hành đi bật máy chấm Azure. Máy chủ CÓ trả lời thì phải nói đó là lỗi máy chủ, kèm mã yêu cầu.
+  test('máy chủ trả 500: báo "máy chủ đang gặp lỗi" kèm mã yêu cầu, KHÔNG báo Offline; vẫn đấu với máy được', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
+    const cors = { 'Access-Control-Allow-Origin': 'http://localhost:3000', 'Access-Control-Allow-Credentials': 'true' };
+    await chuanBi(context, (r) => {
+      const req = r.request();
+      if (req.method() === 'OPTIONS') {
+        return r.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' } });
+      }
+      const path = new URL(req.url()).pathname;
+      const body = path === '/auth/guest'
+        ? { ok: true, access: 'h.eyJlbWFpbCI6Imd1ZXN0X3hAZ3Vlc3QubG9jYWwifQ.s', refreshExpiresIn: 3600 }
+        : { error: { status: 500, message: 'Đã có lỗi xảy ra, xin vui lòng thử lại sau', detail: null }, request_id: 'req-arena-500' };
+      return r.fulfill({ status: path === '/auth/guest' ? 200 : 500, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+    });
+    const page = await context.newPage();
+    const loi: string[] = [];
+    page.on('pageerror', (e) => loi.push(e.message));
+    await moArena(page);
+    const banner = page.locator('.ar-conn');
+    await expect(banner).toContainText('Máy chủ Arena đang gặp lỗi (mã 500)', { timeout: 20_000 });
+    await expect(banner).toContainText('req-arena-500');
+    await expect(banner).not.toContainText('Offline');
+    await expect(page.locator('#arQueue')).toBeDisabled();
+    await expect(page.locator('#arBot')).toBeEnabled();
+    expect(loi).toEqual([]);
+    await context.close();
+  });
 
   test('đấu với máy khi máy chủ tắt (844×390): bài sai vẫn đấu tiếp, bài đúng → "Bạn thắng!"', async ({ browser }) => {
     test.setTimeout(120_000);

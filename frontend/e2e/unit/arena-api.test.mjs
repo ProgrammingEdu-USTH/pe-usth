@@ -158,6 +158,25 @@ test('mã lỗi của gateway tới được người chơi: code + Retry-After 
   assert.match(t.mod.describe(e3), /không bị tính/);
 });
 
+// 02/12/2026: DB production thiếu bảng arena_* nên mọi lượt đọc trả 500 có phong bì, mà trang báo "Offline · chưa kết
+// nối được máy chủ" — người vận hành đi bật máy chấm Azure thay vì chạy migration. engine.js phân "offline"/"lỗi máy
+// chủ" theo `status`, nên `status` ở đây phải giữ đúng: 0 CHỈ khi không tới được máy chủ.
+test('máy chủ trả 500 có phong bì → status 500 + request_id (không phải offline); 5xx KHÔNG thân → status 0', async () => {
+  const t = await moi({
+    access: 'A',
+    routes: {
+      [ME]: [[500, { error: { status: 500, message: 'Đã có lỗi xảy ra', detail: null }, request_id: 'req-9' }]],
+      'GET /api/arena/leaderboard': [[502, null]],
+    },
+  });
+  const loi = async (p) => { try { await p; } catch (e) { return e; } assert.fail('phải ném lỗi'); };
+  const e1 = await loi(t.mod.arenaApi.me());
+  assert.equal(e1.status, 500, 'máy chủ CÓ trả lời: không được gộp vào "không kết nối được"');
+  assert.equal(e1.requestId, 'req-9');
+  const e2 = await loi(t.mod.arenaApi.leaderboard());
+  assert.equal(e2.status, 0, 'proxy trả 502 trống: coi là chưa tới được máy chủ');
+});
+
 test('503: lệnh ĐỌC thử lại một lần, lệnh GHI (nộp bài) KHÔNG tự gửi lại', async () => {
   const bận = [503, { error: { status: 503, message: 'bận' } }, { 'Retry-After': '0.01' }];
   const t = await moi({

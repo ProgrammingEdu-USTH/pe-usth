@@ -40,12 +40,14 @@ export const API_BASE = (() => {
 })();
 
 export class ArenaApiError extends Error {
-  constructor(status, message, code, retryAfter) {
+  constructor(status, message, code, retryAfter, requestId) {
     super(message);
     this.name = 'ArenaApiError';
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
+    /** `request_id` của gateway: người chơi đọc được mã này cho người vận hành tra log. */
+    this.requestId = requestId;
   }
 }
 
@@ -152,7 +154,8 @@ async function parse(res) {
   const msg = Array.isArray(m) ? m.join('; ') : typeof m === 'string' ? m : '';
   const code = err.code ?? d.code;
   const ra = Number(res.headers.get('Retry-After'));
-  throw new ArenaApiError(res.status, msg || `Lỗi ${res.status}`, typeof code === 'string' ? code : undefined, Number.isFinite(ra) && ra > 0 ? ra : undefined);
+  const rid = typeof d.request_id === 'string' ? d.request_id : undefined;
+  throw new ArenaApiError(res.status, msg || `Lỗi ${res.status}`, typeof code === 'string' ? code : undefined, Number.isFinite(ra) && ra > 0 ? ra : undefined, rid);
 }
 
 /**

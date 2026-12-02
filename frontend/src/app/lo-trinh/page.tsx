@@ -6,7 +6,9 @@ import { LofiRoomBackdrop, LofiRoomTopBar } from '@/components/ui';
 import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 import CURRICULA_JSON from '@/lib/curricula.json';
 import DOC_COURSES from '@/lib/doc-courses.json';
+import { feedbackFormHref } from '@/lib/feedback-link';
 import { MUC } from '@/lib/lo-trinh/backend';
+import { DU_AN, baiCuaManh } from '@/lib/lo-trinh/du-an';
 import { NUT, baiCuaNut, hocPhanPython, type GiaoTrinhTong } from '@/lib/lo-trinh/tong';
 
 export const metadata: Metadata = {
@@ -30,12 +32,13 @@ function giaoTrinh(): GiaoTrinhTong {
 export default function LoTrinhPage() {
   const gt = giaoTrinh();
   const bai = Object.fromEntries(NUT.map((n) => [n.id, baiCuaNut(n, gt)]));
+  const baiManh = Object.fromEntries(DU_AN.flatMap((d) => d.manh.map((m) => [`${d.id}/${m.id}`, baiCuaManh(m, gt)])));
   return (
     <LofiDarkPageShell>
       <PageStyles hrefs={['/static/css/lo-trinh-tokens.css']} />
       <LofiRoomBackdrop />
       <LofiRoomTopBar activeTab="roadmap" />
-      <TongView bai={bai} idBackend={Object.keys(MUC)} />
+      <TongView bai={bai} baiManh={baiManh} idBackend={Object.keys(MUC)} gopY={feedbackFormHref()} />
     </LofiDarkPageShell>
   );
 }

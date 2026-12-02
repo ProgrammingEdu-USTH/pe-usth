@@ -1452,8 +1452,317 @@
   display: flex;
   align-items: center;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
   color: var(--lt-ink);
   font-size: 13.5px;
   font-weight: 700;
   text-underline-offset: 3px;
+}
+
+/* ── công tắc kiểu xem, phản hồi ── */
+.banDoTong[hidden],
+.danhSachTong[hidden] {
+  display: none !important;
+}
+
+.doiKieu {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 14px;
+}
+
+.baNutKieu {
+  display: flex;
+  overflow: hidden;
+  border: 2.5px solid var(--lt-ink-line);
+  border-radius: 12px;
+  background: var(--lt-paper-hi);
+}
+
+.baNutKieu button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-right: 2.5px solid var(--lt-ink-line);
+  background: var(--lt-paper-hi);
+  color: var(--lt-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.baNutKieu button:last-child {
+  border-right: 0;
+}
+
+.baNutKieu button[aria-pressed='true'] {
+  background: var(--lt-ink-line);
+  color: var(--lt-on-dark);
+}
+
+.baNutKieu button:focus-visible,
+.mauGiay:focus-visible,
+.chonDuAn button:focus-visible,
+.manhDuAn:focus-visible {
+  outline: 3px solid var(--lt-open);
+  outline-offset: 3px;
+}
+
+.mauGiay {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 2px solid var(--lt-ink-line);
+  border-radius: 6px;
+  background: var(--lt-card);
+  box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.22);
+  color: var(--lt-ink);
+  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-size: 17px;
+  text-decoration: none;
+  transform: rotate(1.4deg);
+}
+
+/* ── kiểu project ở giữa ── */
+.chonDuAn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.chonDuAn button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2.5px solid var(--lt-ink-line);
+  border-radius: 11px;
+  background: var(--lt-paper-hi);
+  color: var(--lt-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chonDuAn button[aria-pressed='true'] {
+  background: var(--lt-ink-line);
+  color: var(--lt-on-dark);
+}
+
+.moTaDuAn {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--lt-ink-soft);
+}
+
+.banDoDuAn {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  margin: 6px auto 0;
+  container-type: inline-size;
+}
+
+.banDoDuAn > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nanDuAn {
+  fill: none;
+  stroke: var(--lt-ink-line);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-dasharray: none;
+}
+
+.nanKhong {
+  stroke: var(--lt-doodle);
+  stroke-width: 3;
+  stroke-dasharray: 2 9;
+}
+
+.tamDuAn {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5cqw;
+  box-sizing: border-box;
+  padding: 1.2cqw;
+  border: 3px solid var(--lt-ink-line);
+  border-radius: 44%;
+  background: var(--lt-stop);
+  box-shadow: 5px 6px 0 rgba(58, 34, 22, 0.3);
+  text-align: center;
+  font-size: calc(100cqw * 13 / 1180);
+  font-weight: 600;
+  color: var(--lt-ink-soft);
+}
+
+.tamDuAn h2 {
+  margin: 0;
+  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-size: calc(100cqw * 32 / 1180);
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--lt-ink);
+}
+
+.tamDuAn .thanh {
+  flex: none;
+  width: 60%;
+  min-width: 0;
+  height: 10px;
+  background: var(--lt-paper-hi);
+}
+
+.nhanTam {
+  font-size: calc(100cqw * 12 / 1180);
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--lt-accent-ink);
+}
+
+.manhDuAn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 40px 8px 14px;
+  border: 2.5px solid var(--lt-ink-line);
+  border-radius: 12px;
+  background: var(--lt-paper);
+  box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.28);
+  color: var(--lt-ink);
+  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-size: 18px;
+  line-height: 1.1;
+  text-align: left;
+  cursor: pointer;
+}
+
+.manhDuAn .sach {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+}
+
+.manhKhong {
+  border-style: dashed;
+  background: var(--lt-paper-hi);
+  box-shadow: none;
+  color: var(--lt-skip-ink);
+}
+
+.chipTu {
+  margin-top: 3px;
+  padding: 0 8px;
+  border: 1.5px solid var(--lt-ink-line);
+  border-radius: 999px;
+  background: var(--lt-card);
+  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--lt-ink);
+}
+
+.banDoDuAn .manhDuAn {
+  position: absolute;
+  min-height: 0;
+  padding: 0 3.6cqw 0 1.1cqw;
+  border-radius: 1cqw;
+  font-size: calc(100cqw * 17 / 1180);
+}
+
+.banDoDuAn .manhDuAn .phuNut {
+  font-size: calc(100cqw * 11 / 1180);
+}
+
+.banDoDuAn .chipTu {
+  font-size: calc(100cqw * 10 / 1180);
+}
+
+.banDoDuAn .manhDuAn .sach {
+  top: 0.7cqw;
+  right: 0.7cqw;
+  width: 1.7cqw;
+  height: 1.7cqw;
+}
+
+.banDoDuAn .nhanNut {
+  top: -1.1cqw;
+  left: 1cqw;
+  font-size: calc(100cqw * 11 / 1180);
+}
+
+.chuThichDuAn {
+  position: absolute;
+  top: 1cqw;
+  left: 1.5cqw;
+  width: 24cqw;
+  padding: 0.9cqw 1.2cqw;
+  font-size: calc(100cqw * 12.5 / 1180);
+}
+
+.danhSachDuAn {
+  display: none;
+}
+
+@media (max-width: 1023.98px), (pointer: coarse) {
+  .banDoDuAn {
+    display: none;
+  }
+
+  .danhSachDuAn {
+    display: block;
+    max-width: 640px;
+    margin: 16px auto 0;
+  }
+
+  .tamDoc {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 16px;
+    border: 3px solid var(--lt-ink-line);
+    border-radius: 18px;
+    background: var(--lt-stop);
+    font-size: 13px;
+  }
+
+  .tamDoc b {
+    font-family: 'Patrick Hand', var(--f-hand, cursive);
+    font-size: 24px;
+    font-weight: 400;
+  }
+
+  .danhSachDuAn ol {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
 }

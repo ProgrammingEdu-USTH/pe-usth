@@ -13,6 +13,7 @@ import test from 'node:test';
 
 import { RONG, laneX, oBiXuyen, taoDoThi } from '../../src/lib/lo-trinh/do-thi.ts';
 import { MUC } from '../../src/lib/lo-trinh/backend.ts';
+import { DU_AN, KHUNG, TAM, baiCuaManh, xepVong } from '../../src/lib/lo-trinh/du-an.ts';
 import {
   BO_QUA, NGOAI_DU_LIEU, NUT, NUT_THEO_ID, SAP_CO, baiCuaNut, goiYHocTiep, hocSongSong, moDuongToi, tienDoNut,
 } from '../../src/lib/lo-trinh/tong.ts';
@@ -282,4 +283,56 @@ test('bản đồ Backend chuyển sang /lo-trinh/backend và liên kết cũ /l
   assert.match(doc('e2e/mobile-responsive.spec.ts'), /'\/lo-trinh\/backend'/);
   // khoá lưu của bản đồ Backend không đổi: người đã đánh dấu không mất gì
   assert.match(doc('src/lib/lo-trinh/tien-do.ts'), /pe-lo-trinh:backend/);
+});
+
+// ───────────────────────── kiểu "project ở giữa" ─────────────────────────
+
+test('bốn project đã chốt, mảnh nào cũng có bài thật hoặc nói thật là chưa có bài kèm đường tự học', () => {
+  assert.deepEqual(DU_AN.map((d) => d.ten), ['Báo cáo doanh thu của quán', 'Cơ sở dữ liệu đặt món', 'Dự đoán doanh thu', 'Hệ thống đặt món trọn vẹn']);
+  assert.equal(new Set(DU_AN.map((d) => d.id)).size, 4);
+  for (const d of DU_AN) {
+    assert.ok(d.manh.length >= 6 && d.manh.length <= 10, `${d.id}: ${d.manh.length} mảnh`);
+    assert.equal(new Set(d.manh.map((m) => m.id)).size, d.manh.length, `${d.id}: trùng id mảnh`);
+    assert.ok(d.manh.filter((m) => m.chot).length <= 1);
+    for (const m of d.manh) {
+      const bai = baiCuaManh(m, GIAO_TRINH);
+      assert.equal(bai.length, (m.bai ?? []).length);
+      if (bai.length) {
+        assert.ok(m.nut && NUT_THEO_ID[m.nut], `${d.id}/${m.id}: mảnh có bài phải trỏ một nút của bản đồ`);
+        const nut = NUT_THEO_ID[m.nut];
+        assert.ok(bai.every((b) => b.khoa === nut.khoa), `${d.id}/${m.id}: bài khác khoá với nút ${nut.id}`);
+        const baiNut = new Set(baiCuaNut(nut, GIAO_TRINH).map((b) => b.no));
+        assert.ok(bai.some((b) => baiNut.has(b.no)), `${d.id}/${m.id}: không bài nào thuộc nút ${nut.id}`);
+      } else {
+        assert.ok(m.nghe && Object.hasOwn(MUC, m.nghe), `${d.id}/${m.id}: chưa có bài thì phải trỏ tới mục tự học có thật`);
+      }
+      for (const t of m.thucHanh ?? []) assert.match(t.href, /^\/(quan-may#ep\d+|lab-sql\/ad01\.html|static\/courses\/[\w/.-]+\.html)$/);
+    }
+  }
+  const he = DU_AN.find((d) => d.id === 'he-thong-dat-mon');
+  assert.ok(he.manh.filter((m) => !(m.bai ?? []).length).length >= 3, 'project trọn vẹn phải nói thật về các mảnh chưa có bài');
+  assert.throws(() => baiCuaManh({ id: 'x', ten: 'x', tu: 'x', bai: [['database', 'ZZ99']] }, GIAO_TRINH), /không có trong/);
+});
+
+test('xếp mảnh quanh tâm: không mảnh nào đè nhau hay đè tâm, và nằm trọn trong khung', () => {
+  const ove = (a, b) => a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y < b.y + b.h + 6 && b.y < a.y + a.h + 6;
+  const tam = { x: TAM.cx - TAM.w / 2, y: TAM.cy - TAM.h / 2, w: TAM.w, h: TAM.h };
+  for (const d of DU_AN) {
+    const v = xepVong(d.manh);
+    v.forEach((a, i) => {
+      assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= KHUNG.rong && a.y + a.h <= KHUNG.cao, `${d.id}/${a.id}: lòi khỏi khung`);
+      assert.ok(!ove(a, tam), `${d.id}/${a.id}: đè tâm`);
+      for (const b of v.slice(i + 1)) assert.ok(!ove(a, b), `${d.id}: ${a.id} đè ${b.id}`);
+      assert.ok(Math.hypot(a.tuX - TAM.cx, (a.tuY - TAM.cy) * 1.3) < TAM.w, `${d.id}/${a.id}: nan không xuất phát từ tâm`);
+    });
+  }
+});
+
+test('công tắc kiểu xem và đường chia sẻ được nối vào trang', () => {
+  const view = doc('src/components/lo-trinh/TongView.tsx'), trang = doc('src/app/lo-trinh/page.tsx');
+  assert.match(view, /aria-pressed=\{kieu === 'ban-do'\}/);
+  assert.match(view, /aria-pressed=\{kieu === 'du-an'\}/);
+  assert.match(view, /\?kieu=du-an&da=\$\{daId\}/, 'địa chỉ phải giữ kiểu và project để chia sẻ được');
+  assert.match(view, /gopY &&/, 'thẻ góp ý chỉ dựng khi form có link hợp lệ');
+  assert.match(trang, /gopY=\{feedbackFormHref\(\)\}/);
 });

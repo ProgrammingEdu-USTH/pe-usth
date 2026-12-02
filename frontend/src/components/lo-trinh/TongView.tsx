@@ -7,11 +7,14 @@ import type { BookshelfCourse } from '@/components/bookshelf/bookshelf-catalog';
 import { useBookshelfProgress } from '@/components/bookshelf/useBookshelfProgress';
 import { LofiRoomTopBar } from '@/components/ui';
 import { taoDoThi } from '@/lib/lo-trinh/do-thi';
+import { DU_AN, DU_AN_THEO_ID } from '@/lib/lo-trinh/du-an';
 import {
   NUT, NUT_THEO_ID, SAP_CO, TEN_KHOA, goiYHocTiep, tienDoNut, type BaiNut, type KhoaTong, type NutTong,
 } from '@/lib/lo-trinh/tong';
 import { readDone } from '@/lib/static-courses';
 
+import DuAnView, { khoaManh } from './DuAnView';
+import NganManh from './NganManh';
 import NganNut from './NganNut';
 import styles from './lo-trinh.module.css';
 
@@ -43,8 +46,31 @@ function ChuThich({ className }: { className: string }) {
   );
 }
 
-export default function TongView({ bai, idBackend }: { bai: Record<string, BaiNut[]>; idBackend: string[] }) {
+type Kieu = 'ban-do' | 'du-an';
+
+/** Địa chỉ giữ kiểu đang xem để chia sẻ được: `?kieu=du-an&da=<project>`; kiểu bản đồ là mặc định nên không cần tham số. */
+function ghiUrl(kieu: Kieu, daId: string, hash = '') {
+  const q = kieu === 'du-an' ? `?kieu=du-an&da=${daId}` : '';
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${q}${hash}`);
+}
+
+export default function TongView({
+  bai,
+  baiManh,
+  idBackend,
+  gopY,
+}: {
+  bai: Record<string, BaiNut[]>;
+  /** Bài của từng mảnh, theo `project/mảnh`. */
+  baiManh: Record<string, BaiNut[]>;
+  idBackend: string[];
+  /** Địa chỉ form góp ý của nhóm; null khi chưa đặt. */
+  gopY: string | null;
+}) {
   const [mo, setMo] = useState<string | null>(null);
+  const [kieu, setKieu] = useState<Kieu>('ban-do');
+  const [daId, setDaId] = useState(DU_AN[0].id);
+  const [moManh, setMoManh] = useState<string | null>(null);
   const [daHocTinh, setDaHocTinh] = useState<string[]>([]);
   const python = useBookshelfProgress(PYTHON);
 
@@ -52,10 +78,17 @@ export default function TongView({ bai, idBackend }: { bai: Record<string, BaiNu
     /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
     const id = window.requestAnimationFrame(() => {
       setDaHocTinh(HOC_TINH.flatMap((khoa) => readDone(khoa).map((no) => `${khoa}:${no}`)));
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('kieu') === 'du-an') setKieu('du-an');
+      const da = q.get('da');
+      if (da && DU_AN_THEO_ID[da]) setDaId(da);
       const ma = decodeURIComponent(window.location.hash.slice(1));
       /* Liên kết cũ tới một mục của bản đồ nghề Backend: chuyển sang trang của nó. */
       if (idBackend.includes(ma)) window.location.replace(`/lo-trinh/backend#${ma}`);
-      else if (NUT_THEO_ID[ma]) setMo(ma);
+      else if (NUT_THEO_ID[ma]) {
+        setKieu('ban-do');
+        setMo(ma);
+      }
     });
     return () => window.cancelAnimationFrame(id);
   }, [idBackend]);
@@ -68,13 +101,28 @@ export default function TongView({ bai, idBackend }: { bai: Record<string, BaiNu
   const goiY = useMemo(() => goiYHocTiep(tien), [tien]);
 
   const moNut = useCallback((id: string) => {
+    setMoManh(null);
+    setKieu('ban-do');
     setMo(id);
-    window.history.replaceState(window.history.state, '', `#${id}`);
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}#${id}`);
   }, []);
   const dongNut = useCallback(() => {
     setMo(null);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }, []);
+  const chonKieu = (k: Kieu) => {
+    setMo(null);
+    setMoManh(null);
+    setKieu(k);
+    ghiUrl(k, daId);
+  };
+  const chonDuAn = (id: string) => {
+    setMoManh(null);
+    setDaId(id);
+    ghiUrl('du-an', id);
+  };
+  const duAn = DU_AN_THEO_ID[daId];
+  const manhMo = duAn.manh.find((m) => m.id === moManh) ?? null;
 
   const tongBai = NUT.reduce((s, n) => s + (tien[n.id]?.tong ?? 0), 0);
   const daXongBai = NUT.reduce((s, n) => s + (tien[n.id]?.xong ?? 0), 0);
@@ -129,11 +177,23 @@ export default function TongView({ bai, idBackend }: { bai: Record<string, BaiNu
       <main className={styles.trang}>
         <div className={`${styles.giay} ${styles.giayRong}`}>
           <header className={styles.dauGiay}>
-            <h1>Bản đồ học Programming EDU</h1>
+            <h1>{kieu === 'ban-do' ? 'Bản đồ học Programming EDU' : 'Học để làm ra một sản phẩm'}</h1>
             <p>
-              Mỗi ô là một phần của khoá. Học theo đường nối, hoặc chọn nhánh bạn cần: sau Python nền tảng có hai nhánh chạy song song, Machine Learning cần NumPy,
-              Database nâng cao nối tiếp khoá Database. Mọi bài đều mở sẵn; đường nối chỉ là thứ tự nên học.
+              {kieu === 'ban-do'
+                ? 'Mỗi ô là một phần của khoá. Học theo đường nối, hoặc chọn nhánh bạn cần: sau pandas có hai nhánh chạy song song, Machine Learning cần NumPy, Database nâng cao nối tiếp khoá Database. Mọi bài đều mở sẵn; đường nối chỉ là thứ tự nên học.'
+                : 'Chọn một sản phẩm muốn làm. Mỗi mảnh xung quanh là kiến thức cần để làm ra nó; bấm vào một mảnh để học đúng các bài đó. Mọi bài đều mở sẵn.'}
             </p>
+            <div className={styles.doiKieu}>
+              <div className={styles.baNutKieu} role="group" aria-label="Chọn cách xem lộ trình">
+                <button type="button" aria-pressed={kieu === 'ban-do'} onClick={() => chonKieu('ban-do')}>Bản đồ toàn khoá</button>
+                <button type="button" aria-pressed={kieu === 'du-an'} onClick={() => chonKieu('du-an')}>Project ở giữa</button>
+              </div>
+              {gopY && (
+                <a className={styles.mauGiay} href={gopY} target="_blank" rel="noreferrer">
+                  Bạn thấy kiểu nào dễ hiểu hơn? Góp ý <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
             <div className={styles.tienDo}>
               <span className={styles.phanTram}>{tongBai ? Math.round((100 * daXongBai) / tongBai) : 0}%</span>
               <span>
@@ -173,8 +233,12 @@ export default function TongView({ bai, idBackend }: { bai: Record<string, BaiNu
             </div>
           </header>
 
+          {kieu === 'du-an' && (
+            <DuAnView duAn={duAn} baiManh={baiManh} daHoc={daHoc} mo={moManh} onChon={chonDuAn} onMoManh={(id) => { setMo(null); setMoManh(id); }} />
+          )}
+
           {/* Bản đồ cho màn rộng */}
-          <div className={styles.banDoTong} style={{ aspectRatio: `${DO_THI.rong} / ${DO_THI.cao}` }}>
+          <div hidden={kieu !== 'ban-do'} className={styles.banDoTong} style={{ aspectRatio: `${DO_THI.rong} / ${DO_THI.cao}` }}>
             <svg viewBox={`0 0 ${DO_THI.rong} ${DO_THI.cao}`} aria-hidden="true">
               {DO_THI.khung.map((k) => (
                 <g key={k.khoa}>
@@ -208,7 +272,7 @@ export default function TongView({ bai, idBackend }: { bai: Record<string, BaiNu
           </div>
 
           {/* Điện thoại và máy tính bảng: cùng nội dung, xếp dọc theo khoá */}
-          <div className={styles.danhSachTong}>
+          <div hidden={kieu !== 'ban-do'} className={styles.danhSachTong}>
             <ChuThich className={styles.chuThichDoc} />
             {KHOA_THU_TU.map((khoa) => (
               <section key={khoa} className={styles.khoaDoc} aria-label={TEN_KHOA[khoa]}>
@@ -235,6 +299,9 @@ export default function TongView({ bai, idBackend }: { bai: Record<string, BaiNu
         </div>
       </main>
 
+      {manhMo && (
+        <NganManh duAn={duAn} manh={manhMo} bai={baiManh[khoaManh(duAn.id, manhMo.id)] ?? []} daHoc={daHoc} onMoNut={moNut} onDong={() => setMoManh(null)} />
+      )}
       {mo && NUT_THEO_ID[mo] && (
         <NganNut nut={NUT_THEO_ID[mo]} bai={bai[mo] ?? []} daHoc={daHoc} tien={tien} goiY={goiY} onMo={moNut} onDong={dongNut} />
       )}

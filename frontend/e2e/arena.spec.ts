@@ -77,6 +77,11 @@ test.describe('Đấu trường · cảm ứng', () => {
       // dọc trên điện thoại: gợi ý xoay ngang hiện ở màn desktop trống…
       const xoayTruoc = await page.evaluate(() => !(document.getElementById('rotHint') as HTMLElement).hidden);
       expect(xoayTruoc).toBe(w < 600 && h > w);
+      // Biểu tượng nào (màn + Dock) cũng có hình; ICON.arena từng mất khi port nên in chữ "undefined" (02/12/2026).
+      const hinh = await page.evaluate(() => [...document.querySelectorAll('#icons .badge, #dock .badge')]
+        .filter((b) => !b.querySelector('svg') || /undefined/.test(b.textContent || '')).length);
+      expect(hinh, 'biểu tượng không có hình').toBe(0);
+      await expect(page.locator('#dock [data-app="arena"] svg')).toHaveCount(1);
       await page.locator('.ic[data-app="arena"]').tap();
       await expect(page).toHaveURL(/\/goc-hoc\/may-tinh\/arena\.html$/);
       await expect(page.locator('#arBot')).toBeVisible({ timeout: 20_000 });

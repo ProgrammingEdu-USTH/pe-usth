@@ -9,6 +9,7 @@
 // Nguồn ở `scripts/` không lên Vercel; thiếu thì các ca đối chiếu bị bỏ qua (CI chạy trên cả cây repo).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 import { RONG, laneX, oBiXuyen, taoDoThi } from '../../src/lib/lo-trinh/do-thi.ts';
@@ -335,4 +336,14 @@ test('công tắc kiểu xem và đường chia sẻ được nối vào trang',
   assert.match(view, /\?kieu=du-an&da=\$\{daId\}/, 'địa chỉ phải giữ kiểu và project để chia sẻ được');
   assert.match(view, /gopY &&/, 'thẻ góp ý chỉ dựng khi form có link hợp lệ');
   assert.match(trang, /gopY=\{feedbackFormHref\(\)\}/);
+});
+
+test('mọi `nut` mà thẻ khái niệm của Quán Mây và lab SQL trỏ tới đều là nút có thật của bản đồ', () => {
+  const win = {};
+  runInNewContext(readFileSync(new URL('../../public/quan-may/concepts.js', import.meta.url), 'utf8'), { window: win, console });
+  const kn = Object.values(win.PEKhaiNiem.DATA.khaiNiem);
+  const nuts = kn.map((k) => k.nut).filter(Boolean);
+  assert.ok(kn.length >= 15 && nuts.length >= 10, `chỉ đọc được ${kn.length} khái niệm, ${nuts.length} nút: bộ đọc hỏng?`);
+  for (const id of new Set(nuts)) assert.ok(NUT_THEO_ID[id], `concepts.js trỏ /lo-trinh#${id} mà bản đồ không có nút đó`);
+  assert.ok(new Set(nuts).size >= 6, 'thẻ khái niệm phải phủ nhiều nút khác nhau');
 });

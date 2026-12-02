@@ -30,6 +30,7 @@ const S = {
   playerName: '',
   offset: 0, // serverTime − Date.now()
   me: { id: null, name: '', rating: 1000, wins: 0, losses: 0, draws: 0, rank: null },
+  graderReady: true,
   problems: [],
   history: [],
   board: [],
@@ -67,6 +68,8 @@ async function afterFinish(id) {
 const num = (v, d) => (Number.isFinite(v) ? v : d);
 function applyMe(r) {
   if (!r || !Number.isFinite(r.rating)) return;
+  // Máy chủ cũ chưa có trường này → coi là sẵn sàng (hành vi như trước); chỉ `false` thật mới khoá nút.
+  S.graderReady = r.graderReady !== false;
   Object.assign(S.me, { rating: r.rating, wins: num(r.wins, 0), losses: num(r.losses, 0), draws: num(r.draws, 0), rank: Number.isFinite(r.rank) ? r.rank : null, loaded: true });
 }
 const loadMe = () => arenaApi.me().then(applyMe);
@@ -153,7 +156,7 @@ export function poll() {
 
 /* ---------- đọc ---------- */
 export function snapshot() {
-  return { conn: S.conn, error: S.error, errStatus: S.errStatus, requestId: S.requestId, me: { ...S.me }, match: view() };
+  return { conn: S.conn, error: S.error, errStatus: S.errStatus, requestId: S.requestId, graderReady: S.graderReady, me: { ...S.me }, match: view() };
 }
 function view() {
   const m = S.raw; if (!m) return null;

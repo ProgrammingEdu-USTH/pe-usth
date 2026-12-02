@@ -290,6 +290,7 @@ describe('ArenaService (Prisma giả)', () => {
   let db: FakePrisma;
   let grader: {
     assertAvailable: jest.Mock;
+    isReady: jest.Mock;
     grade: jest.Mock;
     measure?: jest.Mock;
   };
@@ -298,7 +299,11 @@ describe('ArenaService (Prisma giả)', () => {
 
   beforeEach(() => {
     db = new FakePrisma();
-    grader = { assertAvailable: jest.fn(), grade: jest.fn() };
+    grader = {
+      assertAvailable: jest.fn(),
+      isReady: jest.fn(() => true),
+      grade: jest.fn(),
+    };
     svc = new ArenaService(db as any, grader as unknown as ArenaGraderService);
   });
 
@@ -1287,7 +1292,17 @@ describe('ArenaService (Prisma giả)', () => {
         losses: 0,
         draws: 0,
         rank: null,
+        graderReady: true,
       });
+    });
+
+    it('getMe báo graderReady theo bộ chấm, để giao diện khoá nút đấu code online', async () => {
+      grader.isReady.mockReturnValue(false);
+      expect((await svc.getMe(1)).graderReady).toBe(false);
+      await finishedFor('host'); // người đã có hồ sơ cũng đi qua nhánh trả về thứ hai
+      expect((await svc.getMe(1)).graderReady).toBe(false);
+      grader.isReady.mockReturnValue(true);
+      expect((await svc.getMe(1)).graderReady).toBe(true);
     });
 
     it('sau trận: thắng/thua, hạng, lịch sử, bảng xếp hạng', async () => {

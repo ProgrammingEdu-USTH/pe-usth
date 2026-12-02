@@ -6,6 +6,7 @@
 import * as E from './engine.js';
 import * as Q from './quiz.js';
 import * as O from './offline.js';
+import { levelPickerHTML, bindLevelPicker } from './bot-levels.js';
 import { arenaApi, describe } from './api.js';
 import { grade, warmUp, isLoaded, onLoadState } from './grader.js';
 
@@ -148,6 +149,10 @@ function connHTML(s) {
   if (s.conn !== 'ok') return `<div class="ar-conn"><span class="ar-spin"></span><span>Đang kết nối máy chủ Arena…</span></div>`;
   return '';
 }
+/** Máy chủ nối được nhưng bộ chấm online chưa bật (thiếu cấu hình runner): nói trước ở sảnh, thay vì để người
+ *  chơi ghép xong mới nhận 503. Chỉ dùng ở chế độ Đấu code; Đoán output online không cần bộ chấm. */
+const graderHTML = (s) => (s.conn === 'ok' && s.graderReady === false
+  ? `<div class="ar-conn bad" role="status"><b>Máy chấm online chưa bật.</b><span>Đấu code online, tạo phòng và vào phòng tạm khoá. <b>Đấu với máy</b> và <b>Đoán output</b> vẫn chơi được ngay.</span></div>` : '');
 function wireConn() { $('#arRetry')?.addEventListener('click', () => { void E.start(); }); }
 function modeHTML() {
   return `<div class="ar-mode" id="arMode" role="tablist" aria-label="Chế độ đấu">
@@ -177,7 +182,9 @@ function lobbyHTML(s) {
       <div class="eyebrow">Arena · Python</div>
       <h2>Tìm đối thủ</h2>
       <p>Cùng một đề Python, đua giải trước khi hết giờ. Đấu online với người thật, hoặc đấu với máy ngay cả khi offline.</p>
-      <div class="ar-cta"><button class="btn ar-go" id="arQueue" data-online>${ico('play')}Đấu online</button><button class="btn ar-bot" id="arBot">Đấu với máy · offline</button>${pyChip()}</div>
+      <div class="ar-cta"><button class="btn ar-go" id="arQueue" data-online>${ico('play')}Đấu online</button><button class="btn ar-bot" id="arBot">Đấu với máy (mô phỏng)</button>${pyChip()}</div>
+      ${levelPickerHTML()}
+      <div id="arGrader">${graderHTML(s)}</div>
       <div class="ar-room-row">
         <button class="btn ghost" id="arCreate" data-online>Tạo phòng riêng</button>
         <form id="arJoin" class="ar-join"><input id="arJoinCode" maxlength="8" placeholder="Mã phòng" autocomplete="off" spellcheck="false" aria-label="Mã phòng 4–8 ký tự" data-online><button class="btn ghost" type="submit" data-online>Vào phòng</button></form>
@@ -188,7 +195,7 @@ function lobbyHTML(s) {
         <li><b>Hết giờ</b> mà chưa chốt: phân định luôn theo cùng thứ tự trên; mọi thứ ngang nhau thì ai đạt kết quả đó sớm hơn thắng.</li>
         <li><b>Nộp bài</b> tối đa 10 lần, cách nhau ít nhất 10 giây. <b>Chạy thử</b> thì không giới hạn.</li>
         <li><b>Đầu hàng</b> trước 60 giây, hoặc khi đối thủ chưa đúng test nào: không tính điểm.</li>
-        <li><b>Offline · với máy</b>: bot cùng tầm Elo, chấm ngay trên trình duyệt bằng Python (Pyodide) — vẫn chơi được khi mất mạng; trận luyện, không tính Elo.</li>
+        <li><b>Với máy</b>: đối thủ là kịch bản mô phỏng chạy trên trình duyệt, <b>không phải AI</b>; chọn mức Dễ / Vừa / Khó. Bài của bạn vẫn được chấm thật bằng Python (Pyodide) ngay trên máy, nên chơi được cả khi mất mạng; trận luyện, không tính Elo.</li>
       </ul>
     </section>
     <section class="ar-panel glass">
@@ -535,6 +542,7 @@ function wire(v, s) {
     wireConn(); wireMode(); wireAccount();
     $('#arQueue').addEventListener('click', () => doAct(() => E.queue()));
     $('#arBot').addEventListener('click', () => startBot());
+    bindLevelPicker(root);
     lockOnline(s);
     $('#arCreate').addEventListener('click', () => doAct(() => E.createRoom()));
     $('#arJoin').addEventListener('submit', (ev) => {
@@ -599,6 +607,11 @@ function lockOnline(s) {
     b.disabled = off || busy || guest;
     b.title = s.conn === 'error' ? 'Máy chủ Arena đang lỗi' : off ? 'Cần máy chủ Arena — đang offline' : guest ? 'Đăng nhập để đấu online' : '';
   });
+  // Bộ chấm online chưa bật: khoá thêm các nút cần chấm (ghép, tạo phòng, vào phòng, thách đấu một đề).
+  if (!off && s.graderReady === false) {
+    root?.querySelectorAll('[data-online]').forEach((b) => { b.disabled = true; b.title = 'Máy chấm online chưa bật'; });
+  }
+  const gr = $('#arGrader'); if (gr) { const h = graderHTML(s); if (gr.dataset.k !== h) { gr.dataset.k = h; gr.innerHTML = h; } }
   const note = $('#arNeedLogin'); if (note) note.hidden = !guest;
 }
 

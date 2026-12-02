@@ -317,3 +317,8 @@
 
 /* số đo chỉ trên một phần bộ test (bảng đối chiếu) */
 .ar-review-table .ar-dim{color:var(--faint);font-size:.85em;font-weight:400}
+.ar-levels{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.ar-levels-k{font-size:12.5px;color:var(--faint);margin-right:2px}
+.ar-level{min-height:44px;min-width:56px;padding:0 16px;border-radius:999px;font-size:14px;color:var(--ink);background:rgba(255,255,255,.06);border:1.5px solid rgba(255,233,208,.28);cursor:pointer}
+.ar-level[aria-pressed="true"]{background:var(--ink);color:#2a1a26;font-weight:600;border-color:transparent}
+@media (hover:hover) and (pointer:fine){.ar-level:hover{background:rgba(255,255,255,.14)}.ar-level[aria-pressed="true"]:hover{background:var(--ink)}}

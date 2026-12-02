@@ -162,6 +162,15 @@ export class ArenaGraderService {
     );
   }
 
+  /**
+   * Bộ chấm có nhận bài được không (bật + transport dùng được). Khác assertAvailable: không tính chuyện
+   * hàng đợi đầy, vì "đang bận" là tạm thời còn "chưa cấu hình" thì không. Giao diện dùng để khoá đúng
+   * các nút đấu code online thay vì để người chơi ghép xong mới nhận 503.
+   */
+  isReady(): boolean {
+    return this.isEnabled() && !this.transport.unavailableReason();
+  }
+
   /** Kiểm tra nhanh trước khi nhận bài (không giữ chỗ). */
   assertAvailable(): void {
     if (!this.isEnabled()) {

@@ -4,10 +4,12 @@
 //
 // Hai cách đấu, cùng một giao diện:
 //  · Online: đối thủ là người thật, server (server/src/arena-quiz) giữ đáp án, đồng hồ và Elo.
-//  · Với máy: như bản pe-usth — bot trả lời sau 3–11 giây, đúng khoảng 65%; chạy trên máy, không tính Elo.
+//  · Với máy: bot trả lời theo mức người chơi chọn (bot-levels.js; Vừa = như bản pe-usth: 3–11 giây, đúng ~65%);
+//    kịch bản mô phỏng chạy trên máy, không phải AI, không tính Elo.
 // Bot dùng bộ câu cơ bản riêng; trận online lấy câu hỏi từ API.
 import BANK from './offline-quiz-bank.js'; // trang tĩnh: không import JSON được như Vite
 import { quizApi, describe } from './api.js';
+import { getLevel, levelPickerHTML, bindLevelPicker } from './bot-levels.js';
 
 const Q_MS = 15_000, REVEAL_MS = 3_000, COUNTDOWN_MS = 3_000, N = 5; // khớp server/src/arena-quiz/quiz-logic.ts
 const TIERS = [[0, 'Đồng', '#c98b5a'], [1100, 'Bạc', '#cfd3e0'], [1300, 'Vàng', '#ffc97a'], [1500, 'Bạch kim', '#9ad8ff'], [1700, 'Kim cương', '#c9b3ff']];
@@ -123,12 +125,15 @@ function startBot() {
     const opts = shuffle([q.output, ...wrong]);
     return { code: q.code, lesson: q.lesson, opts, answer: opts.indexOf(q.output) };
   });
-  const r = S.me.rating || 1000;
+  const lv = getLevel();
+  const r = (S.me.rating || 1000) + lv.ratingShift;
   const op = BOTS.slice().sort((a, b) => Math.abs(a[1] - r) - Math.abs(b[1] - r))[Math.floor(Math.random() * 2)];
-  // bot: trả lời sau 3–11 giây kể từ lúc câu mở, đúng khoảng 65% (như pe-usth); thời điểm tính lại khi câu mở
+  // bot: trả lời sau delayMin–delayMax kể từ lúc câu mở, đúng theo tỉ lệ của mức (Vừa: 3–11 giây, 65% như pe-usth);
+  // thời điểm tính lại khi câu mở
+  const { right: pRight, delayMin, delayMax } = lv.quiz;
   const plan = qs.map((q) => {
-    const right = Math.random() < 0.65;
-    return { delay: 3000 + Math.random() * 8000, choice: right ? q.answer : (q.answer + 1 + Math.floor(Math.random() * 3)) % 4 };
+    const right = Math.random() < pRight;
+    return { delay: delayMin + Math.random() * (delayMax - delayMin), choice: right ? q.answer : (q.answer + 1 + Math.floor(Math.random() * 3)) % 4 };
   });
   S.kind = 'bot'; S.picked = {};
   S.bot = { op: { id: -1, name: op[0], rating: op[1] }, qs, plan, start: now() + COUNTDOWN_MS, mine: [], status: 'active', finishedAt: null };
@@ -214,14 +219,15 @@ function lobbyHTML() {
       <p>1 chọi 1 · 5 câu · 15 giây mỗi câu. Đọc đoạn code, chọn đúng thứ nó in ra. Trả lời đúng được 100 điểm, nhanh hơn được cộng thêm.</p>
       <div class="ar-cta">
         <button class="btn ar-go" id="qzOnline" ${busy || S.offline || S.serverErr ? 'disabled' : ''} ${S.offline ? 'title="Cần máy chủ Arena — đang offline"' : S.serverErr ? 'title="Máy chủ Arena đang lỗi"' : ''}>Đấu online</button>
-        <button class="btn ar-bot" id="qzBot" ${busy ? 'disabled' : ''}>Đấu với máy · offline</button>
+        <button class="btn ar-bot" id="qzBot" ${busy ? 'disabled' : ''}>Đấu với máy (mô phỏng)</button>
       </div>
+      ${levelPickerHTML()}
       ${S.offline ? '<p class="qz-note">Offline: chưa kết nối được máy chủ nên đấu online tạm khoá. Đấu với máy vẫn chơi được ngay.</p>' : ''}
       ${S.serverErr ? `<p class="qz-note">Máy chủ Arena đang ${S.serverErr === 503 ? 'bận' : `gặp lỗi (mã ${S.serverErr})`} — không phải do mạng của bạn. Đấu online tạm khoá; đấu với máy vẫn chơi được ngay.</p>` : ''}
       ${S.note ? `<p class="qz-note">${esc(S.note)}</p>` : ''}
       <ul class="ar-rules">
         <li><b>Online</b>: gặp người thật đang chờ, tính Elo và XP. Câu hỏi và đáp án do máy chủ giữ.</li>
-        <li><b>Với máy</b>: luyện với bot cùng hạng, không tính Elo.</li>
+        <li><b>Với máy</b>: luyện với bot mô phỏng chạy trên trình duyệt (không phải AI), chọn mức Dễ / Vừa / Khó; không tính Elo.</li>
         <li>Câu hỏi lấy từ các ví dụ trong Sổ Học (Python M1–M6).</li>
       </ul>
     </section>
@@ -329,6 +335,7 @@ function wire(m) {
   if (!m) {
     $('#qzOnline')?.addEventListener('click', queueOnline);
     $('#qzBot')?.addEventListener('click', () => { S.note = ''; startBot(); });
+    bindLevelPicker(root);
   } else if (m.status === 'waiting') {
     $('#qzCancel')?.addEventListener('click', cancelOnline);
     $('#qzToBot')?.addEventListener('click', () => act(async () => { await quizApi.cancel(m.id).catch(() => {}); S.online = null; startBot(); }));

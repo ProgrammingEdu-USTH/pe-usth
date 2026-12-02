@@ -819,6 +819,7 @@ export class ArenaService {
         losses: 0,
         draws: 0,
         rank: null,
+        graderReady: this.grader.isReady(),
       };
     }
     const played = r.wins + r.losses + r.draws > 0;
@@ -829,6 +830,7 @@ export class ArenaService {
       losses: r.losses,
       draws: r.draws,
       rank: played ? await this.rankOf(r) : null,
+      graderReady: this.grader.isReady(),
     };
   }
 

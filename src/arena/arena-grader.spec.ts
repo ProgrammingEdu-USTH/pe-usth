@@ -507,4 +507,16 @@ describe('bộ chấm chưa sẵn sàng', () => {
     });
     expect(() => g.assertAvailable()).not.toThrow();
   });
+
+  it('isReady: false khi transport chưa dùng được hoặc bộ chấm bị tắt, true khi cả hai ổn', () => {
+    expect(new ArenaGraderService(deadTransport).isReady()).toBe(false);
+    const live = { ...deadTransport, unavailableReason: () => null };
+    expect(new ArenaGraderService(live).isReady()).toBe(true);
+    process.env.ARENA_GRADER_ENABLED = 'false';
+    try {
+      expect(new ArenaGraderService(live).isReady()).toBe(false);
+    } finally {
+      delete process.env.ARENA_GRADER_ENABLED;
+    }
+  });
 });

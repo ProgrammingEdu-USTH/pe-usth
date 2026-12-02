@@ -3,9 +3,11 @@
 // hết giờ thì ai đúng nhiều test hơn thắng, bằng nhau thì ai nộp bài đó sớm hơn; đầu hàng thì thua.
 // Bài được chấm bằng Pyodide ngay trên máy với đề luyện riêng trong offline-problems.json.
 // Đối thủ là bot tiến bộ theo lịch sinh ngẫu nhiên dựa trên Elo (như bản PE-3d trước khi nối server).
+// Bot là kịch bản mô phỏng, không phải AI; mức Dễ/Vừa/Khó chỉ đổi các con số của lịch (bot-levels.js).
 // Trận với máy là luyện tập: không đổi Elo, không cộng XP, không lưu lên server.
 import PROBLEMS from './offline-problems.js'; // trang tĩnh: không import JSON được như Vite
 import { grade } from './grader.js';
+import { getLevel, levelOf } from './bot-levels.js';
 
 export const SUBMIT_GAP_MS = 10_000;
 export const MAX_SUBMISSIONS = 10;
@@ -15,7 +17,7 @@ const BOTS = [
   ['Bảo Ngọc (máy)', 930, '#8a6bb0'], ['Hải Đăng (máy)', 900, '#3f7f9a'],
 ];
 const total = (p) => p.publicTests.length + p.hiddenTests.length;
-const rnd = (a, b) => a + Math.random() * (b - a);
+const rnd = (a, b, r = Math.random) => a + r() * (b - a);
 const expected = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
 
 export class OfflineError extends Error { constructor(message, code) { super(message); this.code = code; } }
@@ -30,21 +32,27 @@ export function subscribe(f) { subs.add(f); return () => subs.delete(f); }
 export const active = () => !!M;
 export const problems = () => PROBLEMS.map((p) => ({ id: p.id, title: p.title, topic: p.topic, difficulty: p.difficulty, durationSec: p.durationSec, testCount: total(p) }));
 
-/** Lịch nộp bài của bot: mạnh hơn bạn thì nhiều khả năng giải xong và giải sớm hơn. */
-function planBot(p, bot) {
+/** Lịch nộp bài của bot: mạnh hơn bạn thì nhiều khả năng giải xong và giải sớm hơn.
+ *  `level` đổi các con số (bot-levels.js); `rand` để test gieo số ngẫu nhiên. Mức Vừa = công thức gốc. */
+export function planBot(p, bot, level = getLevel(), rand = Math.random, myRating = me.rating) {
   const T = total(p), D = p.durationSec * 1000;
-  const e = expected(bot.rating, me.rating);
-  const solves = Math.random() < 0.3 + 0.55 * e;
-  const endAt = solves ? D * rnd(0.22, 0.55 + 0.45 * (1 - e)) : D * rnd(0.55, 0.95);
-  const finalPassed = solves ? T : Math.max(1, T - 1 - Math.floor(Math.random() * Math.ceil(T / 2)));
-  const n = Math.max(1, Math.min(4, Math.round(rnd(1, 3.6))));
+  const e = expected(bot.rating, myRating);
+  const solves = rand() < level.solveP(e);
+  const [lo, hi] = solves ? level.endSolve(e) : level.endFail;
+  const endAt = D * rnd(lo, hi, rand);
+  const finalPassed = solves ? T : Math.max(1, T - 1 - Math.floor(rand() * Math.ceil(T / 2)));
+  const n = Math.max(1, Math.min(4, Math.round(rnd(1, 3.6, rand))));
   const plan = [];
   for (let k = 1; k <= n; k++) {
-    const at = Math.min(D - 1500, Math.max(k * (SUBMIT_GAP_MS + 2000), endAt * (k / n) + (k < n ? rnd(-8000, 8000) : 0)));
-    const passed = k === n ? finalPassed : Math.max(0, Math.min(finalPassed - 1, Math.round(finalPassed * (k / n) * rnd(0.6, 1))));
+    const at = Math.min(D - 1500, Math.max(k * (SUBMIT_GAP_MS + 2000), endAt * (k / n) + (k < n ? rnd(-8000, 8000, rand) : 0)));
+    const passed = k === n ? finalPassed : Math.max(0, Math.min(finalPassed - 1, Math.round(finalPassed * (k / n) * rnd(0.6, 1, rand))));
     plan.push({ at: Math.round(at), passed });
   }
-  return plan.sort((a, b) => a.at - b.at);
+  plan.sort((a, b) => a.at - b.at);
+  // Cùng luật nộp với người chơi: hai lần nộp cách nhau ≥ SUBMIT_GAP_MS. Độ lệch ngẫu nhiên ±8 giây có thể
+  // xếp hai lần sát nhau (mức Khó xong sớm nên hay gặp); kéo lần sau ra cho đủ khoảng cách.
+  for (let i = 1; i < plan.length; i++) plan[i].at = Math.max(plan[i].at, plan[i - 1].at + SUBMIT_GAP_MS);
+  return plan;
 }
 
 /** Bài tốt nhất: đúng nhiều nhất, bằng nhau thì nộp sớm hơn. */
@@ -81,7 +89,7 @@ function tick(now = Date.now(), { timeout = true } = {}) {
   let changed = false;
   if (M.status === 'waiting' && now >= M.matchAt) {
     M.status = 'active'; M.startedAt = M.matchAt; M.deadlineAt = M.startedAt + M.problem.durationSec * 1000;
-    M.plan = planBot(M.problem, M.bot); changed = true;
+    M.plan = planBot(M.problem, M.bot, M.level); changed = true;
   }
   if (M.status === 'active') {
     const T = total(M.problem);
@@ -118,15 +126,17 @@ export function snapshot() {
   };
 }
 
-/** Bắt đầu trận với máy (problemId tuỳ chọn). rating/name: hồ sơ hiện có để chọn bot cùng tầm. */
-export function start(problemId, { rating, name } = {}) {
+/** Bắt đầu trận với máy (problemId tuỳ chọn). rating/name: hồ sơ hiện có để chọn bot theo tầm; level: mức (mặc định lấy từ lựa chọn đã lưu). */
+export function start(problemId, { rating, name, level } = {}) {
   if (M && (M.status === 'waiting' || M.status === 'active')) throw new OfflineError('Bạn đang ở trong một trận khác.', 'ALREADY_IN_MATCH');
   if (rating) me.rating = rating; if (name) me.name = name;
   const p = (problemId && PROBLEMS.find((x) => x.id === problemId)) || PROBLEMS[Math.floor(Math.random() * PROBLEMS.length)];
-  const near = BOTS.slice().sort((a, b) => Math.abs(a[1] - me.rating) - Math.abs(b[1] - me.rating)).slice(0, 3);
+  const lv = level ? levelOf(level) : getLevel();
+  const target = me.rating + lv.ratingShift; // Dễ: bot yếu hơn ~200 Elo, Khó: mạnh hơn ~200
+  const near = BOTS.slice().sort((a, b) => Math.abs(a[1] - target) - Math.abs(b[1] - target)).slice(0, 3);
   const [bn, br, bc] = near[Math.floor(Math.random() * near.length)];
   const now = Date.now();
-  M = { id: `off-${seq++}`, problem: p, bot: { id: 'bot', name: bn, rating: br, color: bc }, status: 'waiting',
+  M = { id: `off-${seq++}`, problem: p, level: lv, bot: { id: 'bot', name: bn, rating: br, color: bc }, status: 'waiting',
     createdAt: now, matchAt: now + Math.round(rnd(1500, 3500)), startedAt: null, deadlineAt: null, finishedAt: null,
     subs: [], botSubs: [], plan: [], result: null };
   emit(); return snapshot();

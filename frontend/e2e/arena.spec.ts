@@ -127,6 +127,72 @@ test.describe('Đấu trường · cảm ứng', () => {
     await context.close();
   });
 
+  // Máy chủ sống, đã đăng nhập thật, nhưng chưa cấu hình máy chấm (ARENA_GRADER_SANDBOX mặc định pyodide, không có
+  // gói): trước đây người chơi ghép xong mới nhận 503 GRADER_OFFLINE. Nay GET /api/arena/me báo graderReady:false và
+  // sảnh nói trước, khoá đúng các nút cần chấm, giữ nút đấu với máy.
+  test('máy chấm online chưa bật (graderReady:false): băng báo rõ, khoá đấu code online, đấu với máy vẫn bấm được', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
+    const cors = { 'Access-Control-Allow-Origin': 'http://localhost:3000', 'Access-Control-Allow-Credentials': 'true' };
+    await chuanBi(context, (r) => {
+      const req = r.request();
+      if (req.method() === 'OPTIONS') {
+        return r.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' } });
+      }
+      const path = new URL(req.url()).pathname;
+      const bodies: Record<string, unknown> = {
+        '/auth/guest': { ok: true, access: 'h.eyJlbWFpbCI6InRoYXRAZXhhbXBsZS5jb20ifQ.s', refreshExpiresIn: 3600 },
+        '/api/user': { id: 7, name: 'Người chơi', email: 'that@example.com' },
+        '/api/arena/me': { ok: true, rating: 1000, wins: 0, losses: 0, draws: 0, rank: null, graderReady: false },
+        '/api/arena/problems': { ok: true, problems: [] },
+        '/api/arena/matches/current': { ok: true, serverTime: new Date().toISOString(), match: null },
+        '/api/arena/history': { ok: true, items: [] },
+        '/api/arena/leaderboard': { ok: true, entries: [], me: null },
+      };
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(bodies[path] ?? { ok: true }) });
+    });
+    const page = await context.newPage();
+    const loi: string[] = [];
+    page.on('pageerror', (e) => loi.push(e.message));
+    await moArena(page);
+    const banner = page.locator('#arGrader');
+    await expect(banner).toContainText('Máy chấm online chưa bật', { timeout: 20_000 });
+    await expect(banner).toContainText('Đoán output');
+    await expect(page.locator('#arQueue')).toBeDisabled();
+    await expect(page.locator('#arCreate')).toBeDisabled();
+    await expect(page.locator('#arBot')).toBeEnabled();
+    // máy chủ đã nối được thì không được báo "Offline"
+    await expect(page.locator('.ar-conn.bad').filter({ hasText: 'Offline' })).toHaveCount(0);
+    expect(loi).toEqual([]);
+    await context.close();
+  });
+
+  test('mức của máy: Vừa là mặc định, chọn Khó thì nút bật và nhớ qua lần mở lại; nút ≥ 44px', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await chuanBi(context);
+    const page = await context.newPage();
+    const loi: string[] = [];
+    page.on('pageerror', (e) => loi.push(e.message));
+    await moArena(page);
+    const nut = (id: string) => page.locator(`.ar-level[data-level="${id}"]`);
+    await expect(nut('normal')).toHaveAttribute('aria-pressed', 'true');
+    await expect(nut('easy')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.arena')).toContainText('không phải AI');
+    await nut('hard').tap();
+    await expect(nut('hard')).toHaveAttribute('aria-pressed', 'true');
+    await expect(nut('normal')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('pe-arena-bot-level'))).toBe('hard');
+    await page.reload();
+    await expect(page.locator('#arBot')).toBeVisible({ timeout: 20_000 });
+    await expect(nut('hard')).toHaveAttribute('aria-pressed', 'true');
+    for (const id of ['easy', 'normal', 'hard']) {
+      const hop = await nut(id).boundingBox();
+      expect(hop!.width, `nút mức ${id} hẹp`).toBeGreaterThanOrEqual(44);
+      expect(hop!.height, `nút mức ${id} thấp`).toBeGreaterThanOrEqual(44);
+    }
+    expect(loi).toEqual([]);
+    await context.close();
+  });
+
   test('đấu với máy khi máy chủ tắt (844×390): bài sai vẫn đấu tiếp, bài đúng → "Bạn thắng!"', async ({ browser }) => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });

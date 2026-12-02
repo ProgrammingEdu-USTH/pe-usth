@@ -219,6 +219,12 @@ function createCatalog(): BookshelfCourse[] {
         'Lập luận về giao dịch, phục hồi và hệ phân tán',
         'Khảo sát PostgreSQL từ planner đến một extension nhỏ',
       ],
+      extras: [
+        {
+          label: 'Phòng thực hành SQL AD01: JOIN nhân hàng, grain và NULL',
+          href: '/lab-sql/ad01.html',
+        },
+      ],
     },
     {
       ...buildStaticBook('machine_learning'),

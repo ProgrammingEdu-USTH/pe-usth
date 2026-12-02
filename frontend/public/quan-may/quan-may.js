@@ -201,6 +201,7 @@ const runOf = (ep) => QM.runs[ep.id] || (QM.runs[ep.id] = { phase: 'intro', beat
 
 function renderEpisode(ep) {
   runCleanups();
+  window.PEKhaiNiem.close(false);
   const run = runOf(ep);
   const phases = phasesOf(ep);
   if (!phases.includes(run.phase)) { run.phase = 'intro'; run.beat = 0; }
@@ -241,7 +242,7 @@ function renderEpisode(ep) {
       h('div', {}, h('span', { class: 'eyebrow' }, `${T(UI.ep)} ${n} · ${T(ep.subjectName)}`), h('h1', {}, T(ep.title))),
       h('div', { class: 'ep-meta' }, h('span', { class: 'chip', html: mechIcon(ep.mech) + esc(T(MECH[ep.mech].name)) }), stepper)),
     context,
-    h('div', { class: 'ep-grid ' + ep.id + ' ph-' + run.phase }, h('div', { class: 'main-col' }, stage, goalsEl), h('aside', { class: 'side' }, talk, ctl, acts)));
+    h('div', { class: 'ep-grid ' + ep.id + ' ph-' + run.phase }, h('div', { class: 'main-col' }, stage, window.PEKhaiNiem.row(ep.id), goalsEl), h('aside', { class: 'side' }, talk, ctl, acts)));
 
   tell();
   try {
@@ -328,6 +329,7 @@ function playDebrief(ep, ui) {
     QM.world.verdict(ep, ui.run),
     h('ul', {}, d.points.map((p, i) => enter(h('li', { html: rich(T(p)) }), 120 + i * 140))),
     d.code ? h('pre', { class: 'code' }, T(d.code)) : null,
+    window.PEKhaiNiem.where(ep.id),
     delta.length ? h('div', { class: 'deltas' }, delta.map((x, i) => enter(h('span', { class: x[2] ? 'up' : 'down' }, h('small', {}, x[0]), h('b', {}, x[1])), 500 + i * 120, 'scale(.7)'))) : null);
   ui.stage.replaceChildren(card);
   ui.say('linh', d.thanks, 'happy');
@@ -335,7 +337,9 @@ function playDebrief(ep, ui) {
     QM.world.starsEl(ep.id),
     QM.solo[ep.id] && !(S.solo[ep.id] && S.solo[ep.id].done) ? btn(T(UI.toSolo) + ' →', () => ui.go('solo')) : '',
     h('div', { class: 'scene-mini', html: scene(ep.after()) }),
-    COURSES[ep.subject] ? h('a', { class: 'lesson', href: COURSES[ep.subject][0] }, `${T(UI.lesson)} ${COURSES[ep.subject][1]} →`) : '');
+    COURSES[ep.subject] ? h('a', { class: 'lesson', href: COURSES[ep.subject][0] }, `${T(UI.lesson)} ${COURSES[ep.subject][1]} →`) : '',
+    /* Tập 3 có phòng thực hành riêng cho phần SQL nâng cao (JOIN nhân hàng, grain, NULL). Chữ thường, không qua T(): xem concepts.js. */
+    ep.id === 'ep3' ? h('a', { class: 'lesson', href: '/lab-sql/ad01.html' }, 'Thực hành tiếp: phòng SQL AD01 →') : '');
   const next = QM.world.suggest(ep.id);
   ui.actions(
     btn(T(O('Về sơ đồ quán', 'Back to the shop map')) + ' →', () => { location.hash = 'home'; }, 'primary'),
@@ -814,11 +818,11 @@ QM.seasons = [
     ui.ctl.replaceChildren(whereRow, groupRow);
     function drawControls() {
       const f = FIELDS[q.col];
-      whereRow.replaceChildren(h('span', { class: 'kw' }, 'WHERE'),
+      whereRow.replaceChildren(window.PEKhaiNiem.chip('sql-select-where', 'WHERE', { kw: true }),
         sel('w-col', 'WHERE', [['', T(O('(không lọc)', '(no filter)'))], ...Object.keys(FIELDS).map((k) => [k, k])], q.col, (v) => { q.col = v; if (v) { q.op = FIELDS[v].ops[0]; q.val = FIELDS[v].vals[0]; } drawControls(); preview(); }),
         f ? sel('w-op', T(O('phép so sánh', 'operator')), f.ops.map((o) => [o, o]), q.op, (v) => { q.op = v; preview(); }) : null,
         f ? sel('w-val', T(O('giá trị', 'value')), f.vals.map((v, i) => [String(i), lit(v)]), String(Math.max(0, f.vals.indexOf(q.val))), (v) => { q.val = f.vals[+v]; preview(); }) : null);
-      groupRow.replaceChildren(h('span', { class: 'kw' }, 'GROUP BY'), sel('g-col', 'GROUP BY', [['', T(O('(không gom)', '(no grouping)'))], ['ma_giam', 'ma_giam'], ['mon', 'mon']], q.group, (v) => { q.group = v; preview(); }));
+      groupRow.replaceChildren(window.PEKhaiNiem.chip('sql-group-by', 'GROUP BY', { kw: true }), sel('g-col', 'GROUP BY', [['', T(O('(không gom)', '(no grouping)'))], ['ma_giam', 'ma_giam'], ['mon', 'mon']], q.group, (v) => { q.group = v; preview(); }));
     }
     const text = () => `SELECT ${q.group ? q.group + ', COUNT(*), SUM(gia)' : '*'}\nFROM don_hang${q.col ? `\nWHERE ${q.col} ${q.op} ${lit(q.val)}` : ''}${q.group ? `\nGROUP BY ${q.group}` : ''};`;
     function preview() { sql.textContent = text(); sql.classList.add('dirty'); }

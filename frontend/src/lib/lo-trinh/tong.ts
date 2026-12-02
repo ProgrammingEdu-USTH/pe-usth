@@ -299,7 +299,13 @@ export function hocPhanPython(modules: ReadonlyArray<{ lessons: readonly string[
   );
 }
 
-export type TienDoNut = { xong: number; tong: number; trangThai: 'chua' | 'dang' | 'xong' };
+export type TienDoNut = {
+  xong: number;
+  tong: number;
+  trangThai: 'chua' | 'dang' | 'xong';
+  /** Đã đạt bài kiểm tra cuối phần ("đã vững"): coi như đã biết dù chưa học hết bài. */
+  vung?: boolean;
+};
 
 /** Đếm theo bài đã học THẬT (không có nút tự đánh dấu): `daHoc` có dạng `khoa:số bài`. */
 export function tienDoNut(bai: readonly BaiNut[], daHoc: ReadonlySet<string>): TienDoNut {
@@ -308,15 +314,17 @@ export function tienDoNut(bai: readonly BaiNut[], daHoc: ReadonlySet<string>): T
 }
 
 /**
- * Nút gợi ý học tiếp: chưa xong, và mọi nút "cần" đã xong. Nút không có "cần" nào (như Database nâng cao,
+ * Nút gợi ý học tiếp: chưa xong (cũng chưa vững), và mọi nút "cần" đã xong hoặc đã vững. Nút không có "cần" nào (như Database nâng cao,
  * chỉ có "nên") dùng "nên" thay; điểm vào không điều kiện thì luôn đủ điều kiện.
  */
 export function goiYHocTiep(tien: Readonly<Record<string, TienDoNut>>): Set<string> {
   const goiY = new Set<string>();
+  /* "Đã biết" = học hết bài HOẶC đạt bài kiểm tra cuối phần (kiểm tra đầu vào để nhảy cóc). */
+  const daBiet = (id: string) => tien[id]?.trangThai === 'xong' || tien[id]?.vung === true;
   for (const n of NUT) {
-    if (tien[n.id]?.trangThai === 'xong') continue;
+    if (daBiet(n.id)) continue;
     const dieuKien = n.can.length ? n.can : (n.nen ?? []);
-    if (dieuKien.every((id) => tien[id]?.trangThai === 'xong')) goiY.add(n.id);
+    if (dieuKien.every(daBiet)) goiY.add(n.id);
   }
   return goiY;
 }

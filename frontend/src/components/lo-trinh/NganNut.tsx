@@ -4,7 +4,10 @@ import Link from 'next/link';
 
 import { NUT_THEO_ID, TEN_KHOA, hocSongSong, moDuongToi, type BaiNut, type KhoaTong, type NutTong, type TienDoNut } from '@/lib/lo-trinh/tong';
 
+import type { VungNut } from '@/lib/lo-trinh/vung';
+
 import KhungNgan from './KhungNgan';
+import KiemTraPhan from './KiemTraPhan';
 import styles from './lo-trinh.module.css';
 
 /** Trang tủ sách của từng khoá (xem bookshelf-catalog.ts). */
@@ -50,6 +53,9 @@ export default function NganNut({
   daHoc,
   tien,
   goiY,
+  vung,
+  coPhien,
+  onNopKiemTra,
   onMo,
   onDong,
 }: {
@@ -58,6 +64,10 @@ export default function NganNut({
   daHoc: ReadonlySet<string>;
   tien: Readonly<Record<string, TienDoNut>>;
   goiY: ReadonlySet<string>;
+  /** Trạng thái "đã vững" của phần này (chỉ khoá Python có). */
+  vung: VungNut | undefined;
+  coPhien: boolean | null;
+  onNopKiemTra: () => void;
   onMo: (id: string) => void;
   onDong: () => void;
 }) {
@@ -81,6 +91,7 @@ export default function NganNut({
           {t.xong}/{t.tong} bài
         </b>{' '}
         · {NHAN_TT[t.trangThai]}
+        {t.vung && <em> · đã vững</em>}
         {goiY.has(nut.id) && t.trangThai !== 'xong' && <em> · gợi ý học tiếp</em>}
       </p>
       <p>{nut.moTa}</p>
@@ -140,9 +151,13 @@ export default function NganNut({
         </ol>
       </details>
 
-      <p className={styles.sapCoDong}>
-        <b>Kiểm tra cuối phần</b> · sắp có. Khi có, làm đạt bài kiểm tra sẽ đánh dấu phần này là “đã vững”.
-      </p>
+      {nut.khoa === 'python_advanced' ? (
+        <KiemTraPhan unit={nut.id} vung={vung} coPhien={coPhien} onNop={onNopKiemTra} />
+      ) : (
+        <p className={styles.sapCoDong}>
+          <b>Kiểm tra cuối phần</b> · sắp có cho khoá {TEN_KHOA[nut.khoa]}. Hiện chỉ khoá Python có bộ câu hỏi chấm ở máy chủ.
+        </p>
+      )}
       <Link className={styles.lienKhoa} href={TRANG_KHOA[nut.khoa]}>
         Mở cả khoá {TEN_KHOA[nut.khoa]} trên tủ sách →
       </Link>

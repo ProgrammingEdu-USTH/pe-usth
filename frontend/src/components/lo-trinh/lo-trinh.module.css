@@ -1766,3 +1766,175 @@
     list-style: none;
   }
 }
+
+/* ── "đã vững" và bài kiểm tra cuối phần ── */
+.dauVung {
+  position: absolute;
+  right: -10px;
+  bottom: -12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2.5px solid var(--lt-done-ink);
+  border-radius: 50%;
+  background: var(--lt-done);
+  color: var(--lt-done-ink);
+  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-size: 15px;
+  font-style: normal;
+  line-height: 1;
+  transform: rotate(-12deg);
+  box-shadow: 2px 3px 0 rgba(58, 34, 22, 0.25);
+}
+
+.banDoTong .dauVung {
+  right: -0.9cqw;
+  bottom: -1cqw;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  font-size: calc(100cqw * 12 / 1374);
+}
+
+.kiemTra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--lt-ink-line);
+  border-radius: 14px;
+  background: var(--lt-paper-hi);
+}
+
+.kiemTra h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--lt-accent-ink);
+}
+
+.ktTot {
+  color: var(--lt-done-ink);
+}
+
+.ktChua {
+  color: var(--lt-accent-ink);
+}
+
+.ktNut,
+.ktPhu {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2.5px solid var(--lt-ink-line);
+  border-radius: 12px;
+  color: var(--lt-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ktNut {
+  background: var(--lt-stop);
+  box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.25);
+}
+
+.ktPhu {
+  background: var(--lt-paper-hi);
+}
+
+.ktNut:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ktNut:focus-visible,
+.ktPhu:focus-visible,
+.ktChon:focus-within {
+  outline: 3px solid var(--lt-open);
+  outline-offset: 2px;
+}
+
+.ktCau {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 2px dashed var(--lt-ink-line);
+}
+
+.ktDeBai {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--lt-ink);
+  white-space: pre-wrap;
+}
+
+.ktDeBai span {
+  font-size: 12px;
+  color: var(--lt-ink-soft);
+}
+
+.ktPhuongAn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ktChon {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--lt-ink-line);
+  border-radius: 10px;
+  background: var(--lt-paper);
+  font-size: 13.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.ktChon input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.ktChon span {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ktDaChon {
+  background: var(--lt-learn);
+}
+
+.ktDung {
+  background: var(--lt-done);
+}
+
+.ktSai {
+  background: var(--lt-skip);
+  text-decoration: line-through;
+}
+
+.ktGiaiThich {
+  margin: 0;
+  font-size: 13px;
+  color: var(--lt-ink-soft);
+}
+
+.ktLoi {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lt-accent-ink);
+}

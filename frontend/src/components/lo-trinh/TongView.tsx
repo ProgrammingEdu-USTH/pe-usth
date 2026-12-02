@@ -15,6 +15,7 @@ import { readDone } from '@/lib/static-courses';
 
 import DuAnView, { khoaManh } from './DuAnView';
 import NganManh from './NganManh';
+import { useVung } from './useVung';
 import NganNut from './NganNut';
 import styles from './lo-trinh.module.css';
 
@@ -73,6 +74,7 @@ export default function TongView({
   const [moManh, setMoManh] = useState<string | null>(null);
   const [daHocTinh, setDaHocTinh] = useState<string[]>([]);
   const python = useBookshelfProgress(PYTHON);
+  const { vung, coPhien, lamMoi } = useVung();
 
   useEffect(() => {
     /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
@@ -97,7 +99,10 @@ export default function TongView({
     () => new Set([...daHocTinh, ...python.completedNos.map((no) => `python_advanced:${no}`)]),
     [daHocTinh, python.completedNos],
   );
-  const tien = useMemo(() => Object.fromEntries(NUT.map((n) => [n.id, tienDoNut(bai[n.id] ?? [], daHoc)])), [bai, daHoc]);
+  const tien = useMemo(
+    () => Object.fromEntries(NUT.map((n) => [n.id, { ...tienDoNut(bai[n.id] ?? [], daHoc), vung: vung[n.id]?.daVung === true }])),
+    [bai, daHoc, vung],
+  );
   const goiY = useMemo(() => goiYHocTiep(tien), [tien]);
 
   const moNut = useCallback((id: string) => {
@@ -128,6 +133,7 @@ export default function TongView({
   const daXongBai = NUT.reduce((s, n) => s + (tien[n.id]?.xong ?? 0), 0);
   const nutXong = NUT.filter((n) => tien[n.id]?.trangThai === 'xong').length;
   const dangHoc = NUT.filter((n) => tien[n.id]?.trangThai === 'dang').length;
+  const daVung = NUT.filter((n) => tien[n.id]?.vung).length;
   const ds = NUT.filter((n) => goiY.has(n.id));
 
   const nhanNut = (n: NutTong) => {
@@ -141,7 +147,7 @@ export default function TongView({
     const o = DO_THI.o.find((q) => q.id === n.id)!;
     const t = tien[n.id] ?? { xong: 0, tong: 0, trangThai: 'chua' as const };
     const nhan = nhanNut(n);
-    const aria = [n.ten, `${t.xong} trên ${t.tong} bài`, t.trangThai === 'xong' ? 'đã xong' : t.trangThai === 'dang' ? 'đang học' : '', nhan.toLowerCase()].filter(Boolean).join(', ');
+    const aria = [n.ten, `${t.xong} trên ${t.tong} bài`, t.trangThai === 'xong' ? 'đã xong' : t.trangThai === 'dang' ? 'đang học' : '', 'vung' in t && t.vung ? 'đã vững' : '', nhan.toLowerCase()].filter(Boolean).join(', ');
     const viTri: CSSProperties | undefined = tren
       ? { left: `${(o.x / DO_THI.rong) * 100}%`, top: `${(o.y / DO_THI.cao) * 100}%`, width: `${(o.w / DO_THI.rong) * 100}%`, height: `${(o.h / DO_THI.cao) * 100}%` }
       : undefined;
@@ -157,6 +163,7 @@ export default function TongView({
         onClick={() => moNut(n.id)}
       >
         {nhan && <i className={`${styles.nhanNut} ${n.duAn ? styles.nhanDuAn : nhan === 'Học tiếp' ? styles.nhanTiep : styles.nhanVao}`}>{nhan}</i>}
+        {'vung' in t && t.vung && <i className={styles.dauVung} aria-hidden="true">Vững</i>}
         <span className={styles.tenNutTong}>{n.ten}</span>
         <span className={styles.phuNut}>{t.trangThai === 'xong' ? '✓ ' : ''}{t.xong}/{t.tong} bài</span>
         <span className={styles.thanhNut} aria-hidden="true"><b style={{ width: `${t.tong ? (100 * t.xong) / t.tong : 0}%` }} /></span>
@@ -197,7 +204,7 @@ export default function TongView({
             <div className={styles.tienDo}>
               <span className={styles.phanTram}>{tongBai ? Math.round((100 * daXongBai) / tongBai) : 0}%</span>
               <span>
-                {daXongBai}/{tongBai} bài đã học · {nutXong}/{NUT.length} phần đã xong · {dangHoc} đang học
+                {daXongBai}/{tongBai} bài đã học · {nutXong}/{NUT.length} phần đã xong · {dangHoc} đang học{daVung > 0 ? ` · ${daVung} phần đã vững` : ''}
               </span>
               <span className={styles.thanh} aria-hidden="true">
                 <b style={{ width: `${tongBai ? (100 * daXongBai) / tongBai : 0}%` }} />
@@ -303,7 +310,7 @@ export default function TongView({
         <NganManh duAn={duAn} manh={manhMo} bai={baiManh[khoaManh(duAn.id, manhMo.id)] ?? []} daHoc={daHoc} onMoNut={moNut} onDong={() => setMoManh(null)} />
       )}
       {mo && NUT_THEO_ID[mo] && (
-        <NganNut nut={NUT_THEO_ID[mo]} bai={bai[mo] ?? []} daHoc={daHoc} tien={tien} goiY={goiY} onMo={moNut} onDong={dongNut} />
+        <NganNut nut={NUT_THEO_ID[mo]} bai={bai[mo] ?? []} daHoc={daHoc} tien={tien} goiY={goiY} vung={vung[mo]} coPhien={coPhien} onNopKiemTra={lamMoi} onMo={moNut} onDong={dongNut} />
       )}
     </div>
   );

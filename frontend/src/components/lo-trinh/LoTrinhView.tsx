@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 
 import type { BookshelfCourse } from '@/components/bookshelf/bookshelf-catalog';
@@ -162,6 +163,9 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
       <main className={styles.trang}>
         <div className={styles.giay}>
           <header className={styles.dauGiay}>
+            <Link className={styles.veToanKhoa} href="/lo-trinh">
+              ← Bản đồ toàn khoá
+            </Link>
             <h1>Lộ trình Backend Developer</h1>
             <p>Từng bước để làm được phần máy chủ của một sản phẩm: dữ liệu, API, an toàn và đưa lên chạy thật.</p>
             <div className={styles.tienDo}>

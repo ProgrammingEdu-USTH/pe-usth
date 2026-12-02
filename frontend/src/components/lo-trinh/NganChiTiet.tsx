@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
 
 import type { Muc } from '@/lib/lo-trinh/backend';
 import type { BaiHoc } from '@/lib/lo-trinh/bai-hoc';
 import type { TrangThai } from '@/lib/lo-trinh/tien-do';
 
+import KhungNgan from './KhungNgan';
 import styles from './lo-trinh.module.css';
 
 export const NHAN_TRANG_THAI: Record<TrangThai, string> = { dang: 'Đang học', xong: 'Đã xong', bo: 'Bỏ qua' };
@@ -32,55 +32,10 @@ export default function NganChiTiet({
   onDanhDau: (t: TrangThai) => void;
   onDong: () => void;
 }) {
-  const hop = useRef<HTMLDivElement>(null);
-  const dau = useRef<HTMLHeadingElement>(null);
-  const dong = useRef(onDong);
-  useEffect(() => {
-    dong.current = onDong;
-  });
-
-  useEffect(() => {
-    const truoc = document.activeElement as HTMLElement | null;
-    const cuon = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const phim = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        dong.current();
-        return;
-      }
-      if (e.key !== 'Tab' || !hop.current) return;
-      /* Giữ phím Tab trong ngăn khi nó đang mở. */
-      const cac = [...hop.current.querySelectorAll<HTMLElement>('a[href], button')];
-      const dauTien = cac[0], cuoiCung = cac[cac.length - 1];
-      const dang = document.activeElement;
-      if (e.shiftKey && (dang === dauTien || dang === dau.current)) {
-        e.preventDefault();
-        cuoiCung?.focus();
-      } else if (!e.shiftKey && dang === cuoiCung) {
-        e.preventDefault();
-        dauTien?.focus();
-      }
-    };
-    window.addEventListener('keydown', phim);
-    return () => {
-      window.removeEventListener('keydown', phim);
-      document.body.style.overflow = cuon;
-      truoc?.focus({ preventScroll: true });
-    };
-  }, []);
-
-  useEffect(() => {
-    dau.current?.focus({ preventScroll: true });
-    if (hop.current) hop.current.scrollTop = 0;
-  }, [muc]);
-
   const theoKhoa = [...new Set(bai.map((b) => b.tenKhoa))];
 
   return (
-    <>
-      <div className={styles.man} onClick={onDong} aria-hidden="true" />
-      <div ref={hop} className={styles.ngan} role="dialog" aria-modal="true" aria-labelledby="lt-ten-muc">
+    <KhungNgan khoa={muc.ten} tenId="lt-ten-muc" onDong={onDong}>
         <div className={styles.nganDau}>
           <div className={styles.baNut} role="group" aria-label="Đánh dấu mục này">
             {(Object.keys(NHAN_TRANG_THAI) as TrangThai[]).map((t) => (
@@ -94,7 +49,7 @@ export default function NganChiTiet({
           </button>
         </div>
         {khongLuu && <p className={styles.canhBao} role="status">Trình duyệt đang chặn lưu, đánh dấu sẽ mất khi tải lại trang.</p>}
-        <h2 id="lt-ten-muc" ref={dau} tabIndex={-1}>
+        <h2 id="lt-ten-muc" data-ngan-dau tabIndex={-1}>
           {muc.ten}
         </h2>
         <p>{muc.moTa}</p>
@@ -138,7 +93,6 @@ export default function NganChiTiet({
             ))}
           </ul>
         </section>
-      </div>
-    </>
+    </KhungNgan>
   );
 }

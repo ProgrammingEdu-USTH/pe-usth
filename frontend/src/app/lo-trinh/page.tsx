@@ -1,40 +1,41 @@
 import type { Metadata } from 'next';
 
-import LoTrinhView from '@/components/lo-trinh/LoTrinhView';
+import TongView from '@/components/lo-trinh/TongView';
 import PageStyles from '@/components/PageStyles';
 import { LofiRoomBackdrop, LofiRoomTopBar } from '@/components/ui';
 import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 import CURRICULA_JSON from '@/lib/curricula.json';
 import DOC_COURSES from '@/lib/doc-courses.json';
 import { MUC } from '@/lib/lo-trinh/backend';
-import { baiPython, baiTheoMuc, type GiaoTrinh } from '@/lib/lo-trinh/bai-hoc';
-import { STATIC_COURSES } from '@/lib/static-courses';
+import { NUT, baiCuaNut, hocPhanPython, type GiaoTrinhTong } from '@/lib/lo-trinh/tong';
 
 export const metadata: Metadata = {
-  title: 'Lộ trình Backend Developer — Programming EDU',
-  description: 'Bản đồ từng bước để làm Backend: từng kỹ năng, bài học trên Programming EDU và tài liệu miễn phí.',
+  title: 'Bản đồ học Programming EDU',
+  description:
+    'Bản đồ các học phần của Python, Machine Learning, Database và Database nâng cao: phần nào học trước, phần nào học song song, bạn đã học tới đâu.',
 };
 
-function giaoTrinh(): GiaoTrinh {
+function giaoTrinh(): GiaoTrinhTong {
   const curricula = CURRICULA_JSON as unknown as { CURRICULA: Record<string, { modules: Array<{ lessons: string[] }> }> };
-  const tinh = (id: 'database' | 'database_advanced') => ({
-    ten: STATIC_COURSES[id].title,
-    bai: DOC_COURSES[id].modules.flatMap((m) => m.lessons).map((l) => ({ code: l.code, no: l.no, ten: l.title })),
-  });
+  const tinh = (id: 'database' | 'database_advanced' | 'machine_learning') =>
+    DOC_COURSES[id].modules.map((m) => m.lessons.map((l) => ({ code: l.code, no: l.no, ten: l.title })));
   return {
-    python_advanced: { ten: 'Python', bai: baiPython(curricula.CURRICULA.python_advanced.modules) },
-    database: tinh('database'),
-    database_advanced: tinh('database_advanced'),
+    python_advanced: { module: hocPhanPython(curricula.CURRICULA.python_advanced.modules) },
+    database: { module: tinh('database') },
+    database_advanced: { module: tinh('database_advanced') },
+    machine_learning: { module: tinh('machine_learning') },
   };
 }
 
 export default function LoTrinhPage() {
+  const gt = giaoTrinh();
+  const bai = Object.fromEntries(NUT.map((n) => [n.id, baiCuaNut(n, gt)]));
   return (
     <LofiDarkPageShell>
       <PageStyles hrefs={['/static/css/lo-trinh-tokens.css']} />
       <LofiRoomBackdrop />
       <LofiRoomTopBar activeTab="roadmap" />
-      <LoTrinhView baiHoc={baiTheoMuc(MUC, giaoTrinh())} />
+      <TongView bai={bai} idBackend={Object.keys(MUC)} />
     </LofiDarkPageShell>
   );
 }

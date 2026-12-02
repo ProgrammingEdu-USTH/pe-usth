@@ -1,0 +1,16 @@
+/* Lớp phủ Đấu trường: kín cửa sổ trình duyệt, nằm trên thanh điều hướng của trang (xem ArenaOverlay.tsx). */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: #0d0b13;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

@@ -94,6 +94,79 @@ describe('envValidationSchema — biến số phải ra SỐ, không phải chu�
 });
 
 /**
+ * Arena (port từ PE-3d): chọn remote mà thiếu URL hoặc secret thì backend vẫn boot êm rồi
+ * MỌI lượt nộp bài trả "Hệ thống chấm chưa sẵn sàng" — lỗi chỉ lộ ra khi có người đấu.
+ * Chặn ngay lúc khởi động. Gỡ khối ARENA_* khỏi env.validation.ts thì các ca dưới trượt.
+ */
+describe('envValidationSchema — ARENA_*', () => {
+  const RUNNER = 'https://pe-arena.example.com';
+
+  it('không đặt gì → pyodide, boot được (máy dev chưa có runner)', () => {
+    const { error, value } = validate({});
+    expect(error).toBeUndefined();
+    expect((value as Record<string, unknown>).ARENA_GRADER_SANDBOX).toBe(
+      'pyodide',
+    );
+  });
+
+  it('remote thiếu URL hoặc secret thì từ chối khởi động', () => {
+    expect(
+      validate({
+        ARENA_GRADER_SANDBOX: 'remote',
+        ARENA_RUNNER_SECRET: 'x'.repeat(32),
+      }).error,
+    ).toBeDefined();
+    expect(
+      validate({ ARENA_GRADER_SANDBOX: 'remote', ARENA_RUNNER_URL: RUNNER })
+        .error,
+    ).toBeDefined();
+    expect(
+      validate({
+        ARENA_GRADER_SANDBOX: 'remote',
+        ARENA_RUNNER_URL: RUNNER,
+        ARENA_RUNNER_SECRET: '',
+      }).error,
+    ).toBeDefined();
+  });
+
+  it('remote: secret dưới 16 ký tự bị chặn, URL phải là URI', () => {
+    expect(
+      validate({
+        ARENA_GRADER_SANDBOX: 'remote',
+        ARENA_RUNNER_URL: RUNNER,
+        ARENA_RUNNER_SECRET: 'x'.repeat(15),
+      }).error,
+    ).toBeDefined();
+    expect(
+      validate({
+        ARENA_GRADER_SANDBOX: 'remote',
+        ARENA_RUNNER_URL: 'khong-phai-url',
+        ARENA_RUNNER_SECRET: 'x'.repeat(32),
+      }).error,
+    ).toBeDefined();
+    expect(
+      validate({
+        ARENA_GRADER_SANDBOX: 'remote',
+        ARENA_RUNNER_URL: RUNNER,
+        ARENA_RUNNER_SECRET: 'x'.repeat(16),
+      }).error,
+    ).toBeUndefined();
+  });
+
+  it('giá trị lạ của ARENA_GRADER_SANDBOX và ARENA_SANDBOX_MEMORY bị chặn', () => {
+    expect(validate({ ARENA_GRADER_SANDBOX: 'Remote' }).error).toBeDefined();
+    expect(validate({ ARENA_SANDBOX_MEMORY: '256' }).error).toBeDefined();
+    expect(validate({ ARENA_SANDBOX_MEMORY: '256m' }).error).toBeUndefined();
+  });
+
+  it('.env.example (URL thật, secret trống, sandbox mặc định) vẫn boot được', () => {
+    expect(
+      validate({ ARENA_RUNNER_URL: RUNNER, ARENA_RUNNER_SECRET: '' }).error,
+    ).toBeUndefined();
+  });
+});
+
+/**
  * THROTTLE_* và TRUST_PROXY_HOPS được đọc thẳng từ process.env (phần lớn trong
  * decorator @Throttle, chạy lúc nạp class), nên Joi không đổi được giá trị code
  * nhìn thấy — việc của Joi là CHẶN KHỞI ĐỘNG khi giá trị sai. Các ca dưới đây

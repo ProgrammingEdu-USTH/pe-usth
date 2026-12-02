@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './all-exceptions.filter';
+import { ArenaHttpError } from 'src/arena/arena.errors';
 
 /**
  * Thân response mà bộ lọc gửi đi. Khai ở đây để `json.mock.calls[0][0]` có kiểu
@@ -21,6 +22,7 @@ type ThanPhanHoi = {
     message: unknown;
     detail: unknown;
     fields?: Record<string, string>;
+    code?: string;
   };
   request_id: string | null;
 };
@@ -276,6 +278,39 @@ describe('AllExceptionsFilter', () => {
       },
       request_id: 'req-123',
     });
+  });
+
+  it('chuyển tiếp `code` máy đọc của HttpException (lỗi Arena) để client rẽ nhánh theo mã', () => {
+    const { host, status, json } = createHost();
+    filter.catch(
+      new ArenaHttpError(
+        HttpStatus.CONFLICT,
+        'ALREADY_IN_MATCH',
+        'Bạn đang ở trong một trận khác.',
+      ),
+      host,
+    );
+
+    expect(status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
+    expect(json).toHaveBeenCalledWith({
+      error: {
+        status: HttpStatus.CONFLICT,
+        message: 'Bạn đang ở trong một trận khác.',
+        detail: null,
+        code: 'ALREADY_IN_MATCH',
+      },
+      request_id: 'req-123',
+    });
+  });
+
+  it('KHÔNG thêm `code` khi exception không mang mã (giữ nguyên hình dạng cũ)', () => {
+    const { host, json } = createHost();
+    filter.catch(
+      new BadRequestException({ message: ['x sai'], code: 42 }),
+      host,
+    );
+    const body = json.mock.calls[0]?.[0];
+    expect(body?.error).not.toHaveProperty('code');
   });
 
   it('sets request_id to null when the request has none', () => {

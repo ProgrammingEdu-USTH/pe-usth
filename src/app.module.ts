@@ -23,6 +23,8 @@ import { ForumModule } from './forum/forum.module';
 import { RoadmapModule } from './roadmap/roadmap.module';
 import { CourseAdminModule } from './course-admin/course-admin.module';
 import { ChatbotModule } from './chatbot/chatbot.module';
+import { ArenaModule } from './arena/arena.module';
+import { ArenaQuizModule } from './arena-quiz/arena-quiz.module';
 
 @Module({
   imports: [
@@ -47,6 +49,9 @@ import { ChatbotModule } from './chatbot/chatbot.module';
     RoadmapModule,
     CourseAdminModule,
     ChatbotModule,
+    // Arena (port từ PE-3d): đấu code 1v1 chấm ở arena-runner + Đoán output. Route /api/arena/*.
+    ArenaModule,
+    ArenaQuizModule,
   ],
   controllers: [HealthController],
 })

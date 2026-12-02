@@ -17,6 +17,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
   buildDockerArgs,
+  harnessFor,
   killContainer,
   type ArenaJob,
   type ArenaSandboxOptions,
@@ -24,7 +25,6 @@ import {
   type SandboxHandle,
   type SandboxHandlers,
 } from './docker-sandbox';
-import { HARNESS_PY } from './harness.py';
 
 const MAX_STDOUT_BYTES = 32 * 1024 * 1024;
 /** Trần thời gian một bài giữ container (bên chấm tự dừng ở 30 s; đây chỉ là lưới an toàn). */
@@ -104,7 +104,7 @@ export class SandboxPool {
   start(
     job: ArenaJob,
     handlers: SandboxHandlers,
-    harness: string = HARNESS_PY,
+    harness: string = harnessFor(job),
   ): SandboxHandle {
     let c = this.idle.pop();
     while (c && !c.alive) c = this.idle.pop();

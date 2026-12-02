@@ -15,6 +15,7 @@ import { execFile, spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { DRIVER_PY } from './docker-driver.py';
 import { HARNESS_PY } from './harness.py';
+import { SCRIPT_HARNESS_PY } from './script-harness.py';
 
 export const DEFAULT_SANDBOX_IMAGE = 'pe-3d-arena-sandbox';
 /** Trần stdout mỗi container (giao thức gồm ≤ vài chục dòng, mỗi dòng ≤ ~1 MB JSON). */
@@ -33,11 +34,20 @@ export interface ArenaSandboxOptions {
 }
 
 export interface ArenaJob {
+  /**
+   * 'script' = Bàn thí nghiệm (/ide): chạy CẢ chương trình, calls[0].args = [stdin], kết quả ở trường
+   * `json` của thông điệp `result` (script-harness.py.ts). Bỏ trống = chấm bài Arena như trước.
+   */
+  kind?: 'script';
   code: string;
   calls: Array<{ index: number; args: unknown[] }>;
   /** Đo Big O sau phần test (src/arena/problems/probes.ts): biểu thức Python sinh tham số cho từng cỡ n. */
   probe?: { py: string; sizes: number[] };
 }
+
+/** Harness theo loại việc — runner/pool chọn ở đây, KHÔNG BAO GIỜ nhận harness từ ngoài. */
+export const harnessFor = (job: ArenaJob): string =>
+  job.kind === 'script' ? SCRIPT_HARNESS_PY : HARNESS_PY;
 
 export interface SandboxExit {
   /** Mã thoát của `docker run` (null khi bị giết). */
@@ -204,7 +214,7 @@ export function startArenaContainer(
   proc.stdin.end(
     JSON.stringify({
       nonce,
-      harness: HARNESS_PY,
+      harness: harnessFor(job),
       code: job.code,
       calls: job.calls,
       probe: job.probe,

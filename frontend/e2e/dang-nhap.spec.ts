@@ -138,6 +138,54 @@ test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: ch
   }
 });
 
+// 02/12/2026 (chủ dự án quyết): /ide chạy trên máy chấm Azure CHỈ với tài khoản thật; khách chạy trong trình duyệt
+// và không gọi mạng; máy chủ lỗi thì chạy lại trong trình duyệt và nói vì sao.
+test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi máy chủ; máy chủ lỗi thì chạy trong trình duyệt', async ({ browser }) => {
+  test.setTimeout(180_000);
+  for (const [ten, access, mayChu] of [
+    ['tài khoản thật, máy chủ chạy', THAT, 200],
+    ['tài khoản thật, máy chủ tắt', THAT, 503],
+    ['khách', KHACH, 200],
+  ] as const) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await giaApi(page, () => ({ status: 200, body: { ok: true } }));
+    // Route này đăng ký SAU giaApi nên thắng nó (Playwright khớp route mới nhất trước): đếm ở ĐÂY.
+    let goiMayChu = 0;
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
+    await page.route(`${API}/api/python/run`, (route) => {
+      if (route.request().method() === 'POST') goiMayChu++;
+      return route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'POST' } })
+        : route.fulfill({
+            status: mayChu,
+            contentType: 'application/json',
+            headers: cors,
+            body: JSON.stringify(
+              mayChu === 200
+                ? { stdout: 'từ máy chủ\n', stderr: '', exitCode: 0, timedOut: false, outputTruncated: false, durationMs: 21 }
+                : { error: { status: 503, message: 'tắt', code: 'GRADER_OFFLINE' } },
+            ),
+          });
+    });
+    await coPhien(page, access);
+    await page.goto('/ide', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Chạy/ }).first().click();
+    if (ten === 'tài khoản thật, máy chủ chạy') {
+      await expect(page.getByText('từ máy chủ')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText(/Chạy trên máy chủ · Python 3\.12/)).toBeVisible();
+    } else {
+      // Pyodide trong trình duyệt in đúng câu của mã mặc định.
+      await expect(page.locator('pre').filter({ hasText: 'Xin chào, Programming EDU!' }).last()).toBeVisible({ timeout: 120_000 });
+      await expect(page.getByText(/Chạy trên máy chủ/)).toHaveCount(0);
+      if (ten === 'khách') expect(goiMayChu, 'khách không được gọi máy chủ').toBe(0);
+      else await expect(page.getByText(/chưa sẵn sàng, nên mã này đã chạy trong trình duyệt/)).toBeVisible();
+    }
+    if (ten !== 'khách') expect(goiMayChu, 'tài khoản thật phải thử máy chủ đúng một lần').toBe(1);
+    await context.close();
+  }
+});
+
 test('đăng nhập SAI: hiện câu của backend và KHÔNG lưu phiên', async ({ page }) => {
   await giaApi(page, () => ({ status: 401, body: { error: { message: 'Email/số điện thoại hoặc mật khẩu không đúng' } } }));
   await page.goto('/login');

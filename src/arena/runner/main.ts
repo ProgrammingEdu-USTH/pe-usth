@@ -70,6 +70,8 @@ const JOB_MAX_MS = 60_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_CODE_CHARS = 100_000;
 const MAX_CALLS = 200;
+/** Bàn thí nghiệm: dữ liệu cho input() tối đa 64 KB. */
+const MAX_STDIN_CHARS = 64 * 1024;
 
 let active = 0;
 let served = 0;
@@ -151,6 +153,20 @@ export function parseJob(raw: string): ArenaJob | null {
     return null;
   }
   if (!v || typeof v !== 'object') return null;
+  // Bàn thí nghiệm (/ide): { kind: 'script', code, calls: [{ index: 0, args: [stdin] }] } — đúng hình
+  // RemoteTransport gửi một ArenaJob. Một lượt chạy cả chương trình; probe/harness gửi kèm bị bỏ.
+  if ((v as { kind?: unknown }).kind === 'script') {
+    const { code, calls = [] } = v as { code?: unknown; calls?: unknown };
+    if (typeof code !== 'string' || code.length > MAX_CODE_CHARS) return null;
+    if (!Array.isArray(calls) || calls.length > 1) return null;
+    const args = (calls[0] as { args?: unknown } | undefined)?.args ?? [''];
+    const stdin: unknown = Array.isArray(args)
+      ? (args as unknown[])[0]
+      : undefined;
+    if (typeof stdin !== 'string' || stdin.length > MAX_STDIN_CHARS)
+      return null;
+    return { kind: 'script', code, calls: [{ index: 0, args: [stdin] }] };
+  }
   const { code, calls, probe } = v as {
     code?: unknown;
     calls?: unknown;

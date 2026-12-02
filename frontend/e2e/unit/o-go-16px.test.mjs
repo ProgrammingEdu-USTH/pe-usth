@@ -36,6 +36,13 @@ const O_GO = [
     vi: 'ô bài tập được chấm — 143 bài có, đã xác nhận 13px trên production',
   },
   {
+    lop: 'codeSoan',
+    sel: 'textarea.codeSoan',
+    css: 'src/components/du-an/du-an.module.css',
+    tsx: 'src/components/du-an/DuAnLamView.tsx',
+    vi: 'ô soạn file Python của mini project (/du-an/<id>)',
+  },
+  {
     lop: 'practiceInput',
     sel: '.practiceInput',
     css: 'src/components/python-studio/studio-chrome.module.css',
@@ -280,6 +287,7 @@ const boCtDong = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$
 const DA_PHU = {
   'src/app/ide/IdeClient.tsx': 2, // `.select` + `.fallbackInput`, cả hai ở ide.module.css
   'src/components/auth/truong-nhap.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
+  'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,
   'src/components/python-studio/screens/PracticeScreen.tsx': 1,

@@ -1,7 +1,9 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import Link from 'next/link';
+import { useEffect, useState, type CSSProperties } from 'react';
 
+import { docTienDoLam } from '@/lib/du-an/tien-do';
 import { DU_AN, KHUNG, TAM, xepVong, type DuAn, type Manh } from '@/lib/lo-trinh/du-an';
 import { tienDoNut, type BaiNut } from '@/lib/lo-trinh/tong';
 
@@ -42,6 +44,13 @@ export default function DuAnView({
   onChon: (id: string) => void;
   onMoManh: (manhId: string) => void;
 }) {
+  /* Tiến độ mini project (lưu trên máy): đọc sau khung hình đầu vì máy chủ không thấy `localStorage`. */
+  const [soChangXong, setSoChangXong] = useState(0);
+  const lam = duAn.lam;
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setSoChangXong(lam ? docTienDoLam(lam).xong.length : 0));
+    return () => window.cancelAnimationFrame(id);
+  }, [lam]);
   const vong = xepVong(duAn.manh);
   const tt = duAn.manh.map((m) => trangThai(m, baiManh[khoaManh(duAn.id, m.id)] ?? [], daHoc));
   const du = tt.filter((t) => t.tt === 'xong').length;
@@ -87,6 +96,16 @@ export default function DuAnView({
         ))}
       </div>
       <p className={styles.moTaDuAn}>{duAn.moTa}</p>
+      {lam && (
+        <Link className={styles.lamDuAn} href={`/du-an/${lam.id}`}>
+          <b>
+            {soChangXong === 0 ? 'Làm mini project này' : soChangXong >= lam.chang.length ? 'Mini project đã xong ✓ · xem lại' : `Tiếp tục mini project · ${soChangXong}/${lam.chang.length} chặng`}
+          </b>
+          <span>
+            {lam.chang.length} chặng nối nhau, viết Python ngay trong trình duyệt, chấm tự động. Bài tự kiểm, không cộng XP.
+          </span>
+        </Link>
+      )}
 
       <div className={styles.banDoDuAn} style={{ aspectRatio: `${KHUNG.rong} / ${KHUNG.cao}` }}>
         <svg viewBox={`0 0 ${KHUNG.rong} ${KHUNG.cao}`} aria-hidden="true">

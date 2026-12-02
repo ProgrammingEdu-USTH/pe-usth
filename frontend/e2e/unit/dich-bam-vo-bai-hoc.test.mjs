@@ -83,6 +83,8 @@ const TEP = [
   // Bản đồ lộ trình nghề (/lo-trinh): ô bản đồ, ba nút trạng thái và nút đóng đều khai sàn 44px; trên màn rộng
   // chuột (`.banDo .o`) ô co theo bản đồ, còn cảm ứng và màn hẹp thì dùng danh sách dọc.
   'src/components/lo-trinh/lo-trinh.module.css',
+  // Mini project (/du-an/<id>): nút chặng 52px, nút chạy/phụ 44px, tóm tắt gập 44px.
+  'src/components/du-an/du-an.module.css',
 ];
 
 /**

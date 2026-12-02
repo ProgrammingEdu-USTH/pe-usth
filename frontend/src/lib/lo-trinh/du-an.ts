@@ -23,7 +23,13 @@ export type Manh = {
   thucHanh?: ReadonlyArray<{ ten: string; href: string }>;
 };
 
-export type DuAn = { id: string; ten: string; sanPham: string; moTa: string; manh: readonly Manh[] };
+/**
+ * Mini project tự chấm gắn với một project của bản đồ (trang `/du-an/<id>`). Đủ để bản đồ hiện tiến độ mà KHÔNG phải
+ * nạp cả đề và ca thử; `du-an-lam.test.mjs` canh cho số liệu này khớp `lib/du-an/*`.
+ */
+export type LamDuAn = { id: string; phienBan: number; chang: ReadonlyArray<{ id: string }> };
+
+export type DuAn = { id: string; ten: string; sanPham: string; moTa: string; manh: readonly Manh[]; lam?: LamDuAn };
 
 const py = (...ma: string[]) => ma.map((m) => ['python_advanced', m] as const);
 const db = (...ma: string[]) => ma.map((m) => ['database', m] as const);
@@ -32,6 +38,7 @@ const ml = (...ma: string[]) => ma.map((m) => ['machine_learning', m] as const);
 export const DU_AN: readonly DuAn[] = [
   {
     id: 'bao-cao-doanh-thu', ten: 'Báo cáo doanh thu của quán', sanPham: 'Python · pandas · biểu đồ',
+    lam: { id: 'bao-cao-doanh-thu', phienBan: 1, chang: [{ id: 'doc-bang' }, { id: 'theo-mon' }, { id: 'gio-cao-diem' }, { id: 'theo-thang' }, { id: 'ti-le-the' }, { id: 'bao-cao' }] },
     moTa: 'Nhận bảng bán hàng, làm sạch, tổng hợp theo món và theo giờ, vẽ biểu đồ và chốt thành một trang báo cáo có thể đối chiếu.',
     manh: [
       { id: 'lam-sach', ten: 'Đọc và làm sạch bảng', tu: 'CSV, ô thiếu, dòng trùng', bai: py('PD12', 'PD08', 'PD09', 'PD10'), nut: 'py-pandas' },

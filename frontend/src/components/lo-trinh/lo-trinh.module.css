@@ -1938,3 +1938,32 @@
   font-weight: 700;
   color: var(--lt-accent-ink);
 }
+
+.lamDuAn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 2.5px solid var(--lt-ink-line);
+  border-radius: 12px;
+  background: var(--lt-stop);
+  box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.25);
+  color: var(--lt-ink);
+  text-decoration: none;
+}
+
+.lamDuAn b {
+  font-size: 15px;
+}
+
+.lamDuAn span {
+  font-size: 12.5px;
+}
+
+.lamDuAn:focus-visible {
+  outline: 3px solid var(--lt-open);
+  outline-offset: 3px;
+}

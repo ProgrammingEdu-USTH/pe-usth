@@ -315,6 +315,8 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 
 #profile{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;padding:10px 16px 10px 10px;border-radius:999px;text-align:left}
 #profile:hover{background:var(--glass-hi)}
+/* Ẩn khi chưa đăng nhập bằng tài khoản thật (engine.js apDungSo): `display:flex` ở trên thắng thuộc tính hidden. */
+#profile[hidden]{display:none}
 .ava{position:relative;width:52px;height:52px;flex:none}
 .ava svg{position:absolute;inset:0;width:52px;height:52px}
 .ava span{position:absolute;inset:6px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#ffcf9a,#ff9db8);color:#3a1d2a;font-family:var(--f-display);font-weight:700;font-size:20px}

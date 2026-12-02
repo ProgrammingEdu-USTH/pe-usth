@@ -115,6 +115,29 @@ test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần b
   await expect(page.locator('#accRow')).toBeHidden({ timeout: 10_000 });
 });
 
+// 02/12/2026 (chủ dự án báo): phiên KHÁCH cũng là "có phiên", nên thẻ hồ sơ góc trái trên từng in
+// "Khách DB8F · 0 XP · đã xong 0/179 bài" như một hồ sơ thật cho người chưa đăng nhập.
+test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: chưa có phiên và phiên khách đều ẩn', async ({ browser }) => {
+  for (const [ten, access, hien] of [
+    ['chưa có phiên', null, false],
+    ['phiên khách', KHACH, false],
+    ['tài khoản thật', THAT, true],
+  ] as const) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await giaApi(page, () => ({ status: 200, body: { ok: true } }));
+    await page.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+    if (access) await coPhien(page, access);
+    await page.goto('/');
+    // Chờ engine áp số xong: hàng Đăng nhập là thứ cùng hàm đó đặt (ẩn với tài khoản thật).
+    await expect(page.locator('#side')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#accRow'))[hien ? 'toBeHidden' : 'toBeVisible']({ timeout: 10_000 });
+    if (hien) await expect(page.locator('#profile'), ten).toBeVisible();
+    else await expect(page.locator('#profile'), ten).toBeHidden();
+    await context.close();
+  }
+});
+
 test('đăng nhập SAI: hiện câu của backend và KHÔNG lưu phiên', async ({ page }) => {
   await giaApi(page, () => ({ status: 401, body: { error: { message: 'Email/số điện thoại hoặc mật khẩu không đúng' } } }));
   await page.goto('/login');

@@ -71,7 +71,7 @@ export const SHELL_HTML = /* html */ `
   <div id="tags"></div>
   <div id="held" aria-hidden="true"></div>
 
-  <button id="profile" class="glass ui" aria-label="Mở hồ sơ trên điện thoại">
+  <button id="profile" class="glass ui" aria-label="Mở hồ sơ trên điện thoại" hidden>
     <div class="ava"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="3"/><circle id="avaRing" cx="26" cy="26" r="24" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 150.8" transform="rotate(-90 26 26)"/></svg><span id="uInitial">?</span></div>
     <div>
       <div class="pname"><span id="uName">Khách</span></div>

@@ -1083,6 +1083,10 @@ function apDungSo(){
   T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
   /* Hàng đăng nhập: người đã có tài khoản thật thì ẩn (họ đăng xuất trong hồ sơ). */
   const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
+  /* Thẻ hồ sơ góc trái trên: CHỈ tài khoản thật. Phiên khách (@guest.local, tự tạo khi mở bài học) cũng là
+     "có phiên", nên trước đây thẻ in "Khách DB8F · 0 XP · đã xong 0/179 bài" như một hồ sơ thật cho người
+     chưa đăng nhập (chủ dự án báo 02/12/2026). Người chưa đăng nhập đã có hàng Đăng nhập / Tạo tài khoản. */
+  const prof = $('#profile'); if (prof) prof.hidden = USER.taiKhoan !== 'that';
 
   T('heroEyebrow', CUR ? CUR.m.name : CONTENT.course.name);
   T('heroTitle', USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');

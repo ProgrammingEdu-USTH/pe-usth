@@ -1,0 +1,13 @@
+# Người được GitHub tự mời review khi PR chạm vùng này. GitHub đọc tệp này từ nhánh ĐÍCH của PR.
+# Chỉ dùng team có quyền ghi vào repo, nếu không GitHub bỏ dòng đó (xem lỗi tương tự ở repo Body, PR #26).
+#
+# Hiện team `backend-db` CHƯA có quyền vào pe-usth (chỉ vào Giao_Trinh_PE), nên chưa đặt làm chủ
+# `src/` và `prisma/`. Khi chủ dự án cấp quyền ghi cho team này, thêm hai dòng:
+#   /src/     @ProgrammingEdu-USTH/backend-db
+#   /prisma/  @ProgrammingEdu-USTH/backend-db
+
+# Giao diện
+/frontend/ @ProgrammingEdu-USTH/frontend
+
+# Mặc định (backend, DB, hạ tầng, CI, tài liệu): team Production
+*          @ProgrammingEdu-USTH/production

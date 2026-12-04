@@ -1,0 +1,79 @@
+name: Việc cần làm
+description: Một việc có người nhận và có điều kiện xong kiểm chứng được
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: muc-tieu
+    attributes:
+      label: Mục tiêu
+      description: Việc gì, vì sao. Một đến ba câu.
+    validations:
+      required: true
+  - type: textarea
+    id: xong-khi
+    attributes:
+      label: Xong khi
+      description: >-
+        Một lệnh hoặc một con số nói đúng/sai, không phải "cải thiện". Ví dụ: `npm run typecheck` xanh và
+        `/lo-trinh` không còn nút gãy ở màn hẹp. Các bậc lệnh nằm ở LOOP.md.
+    validations:
+      required: true
+  - type: dropdown
+    id: mang
+    attributes:
+      label: Mảng
+      options:
+        - Backend + DB
+        - Frontend
+        - Giáo trình
+        - Hạ tầng và triển khai
+    validations:
+      required: true
+  - type: input
+    id: ai-di-qua
+    attributes:
+      label: Ai đi qua
+      description: Màn nào, bao nhiêu chỗ, học viên nào bị ảnh hưởng.
+    validations:
+      required: true
+  - type: dropdown
+    id: nap-db
+    attributes:
+      label: Có cần nạp DB không
+      description: Nạp DB là việc chỉ người giữ quyền production làm được, nên nó đổi thứ tự làm.
+      options:
+        - Không
+        - Có, cần migration
+        - Có, cần nạp dữ liệu
+    validations:
+      required: true
+  - type: input
+    id: bi-chan-boi
+    attributes:
+      label: Bị chặn bởi
+      description: Số issue, người, hoặc "không".
+    validations:
+      required: true
+  - type: dropdown
+    id: do-kho
+    attributes:
+      label: Độ khó
+      options:
+        - Hợp cho người mới vào repo
+        - Vừa
+        - Khó, cần hiểu sâu một vùng
+    validations:
+      required: true
+  - type: dropdown
+    id: uoc-luong
+    attributes:
+      label: Ước lượng
+      description: Việc lớn hơn ba ngày thì tách ra trước khi nhận.
+      options:
+        - Dưới 2 giờ
+        - Nửa ngày
+        - Một ngày
+        - Hai đến ba ngày
+        - Hơn ba ngày (cần tách)
+    validations:
+      required: true

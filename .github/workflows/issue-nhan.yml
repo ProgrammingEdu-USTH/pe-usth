@@ -35,6 +35,7 @@ jobs:
             "Frontend")              NHAN="area:frontend" ;;
             "Giáo trình")            NHAN="area:giao-trinh" ;;
             "Hạ tầng và triển khai") NHAN="area:ha-tang" ;;
+            "ML/AI")                 NHAN="area:ml-ai" ;;
             *) echo "Không có trường Mảng hợp lệ, bỏ qua."; exit 0 ;;
           esac
           gh api -X POST "repos/$REPO/issues/$ISSUE/labels" -f "labels[]=$NHAN" >/dev/null \

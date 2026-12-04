@@ -35,6 +35,7 @@ body:
         - Frontend
         - Giáo trình
         - Hạ tầng và triển khai
+        - ML/AI
     validations:
       required: true
   - type: dropdown

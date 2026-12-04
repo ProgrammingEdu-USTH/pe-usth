@@ -1,0 +1,49 @@
+name: Lỗi
+description: Nền tảng làm sai hoặc làm không như đã hứa
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Không dán token, mật khẩu, đáp án bài tập hay dữ liệu học viên. Ảnh chụp thì che trước khi đính kèm.
+  - type: textarea
+    id: hien-tuong
+    attributes:
+      label: Hiện tượng
+      description: Đã thấy gì, ở đâu, lúc nào.
+    validations:
+      required: true
+  - type: textarea
+    id: tai-hien
+    attributes:
+      label: Cách tái hiện
+      description: Các bước, đường dẫn trang, tài khoản khách hay tài khoản thật, trình duyệt và thiết bị.
+    validations:
+      required: true
+  - type: textarea
+    id: mong-doi
+    attributes:
+      label: Mong đợi
+    validations:
+      required: true
+  - type: dropdown
+    id: mang
+    attributes:
+      label: Mảng
+      options:
+        - Backend + DB
+        - Frontend
+        - Giáo trình
+        - Hạ tầng và triển khai
+    validations:
+      required: true
+  - type: dropdown
+    id: muc-do
+    attributes:
+      label: Mức độ
+      options:
+        - Học viên không học tiếp được
+        - Trả kết quả hoặc điểm sai
+        - Khó chịu nhưng vẫn dùng được
+    validations:
+      required: true

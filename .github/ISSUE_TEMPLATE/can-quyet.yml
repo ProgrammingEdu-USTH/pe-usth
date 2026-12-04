@@ -1,0 +1,30 @@
+name: Cần chủ dự án quyết
+description: Một câu hỏi mà chỉ chủ dự án trả lời được
+labels: ["question"]
+body:
+  - type: input
+    id: cau-hoi
+    attributes:
+      label: Câu hỏi, một dòng
+      description: Trả lời được bằng một lựa chọn.
+    validations:
+      required: true
+  - type: textarea
+    id: lua-chon
+    attributes:
+      label: Các lựa chọn và hệ quả
+      description: Mỗi lựa chọn một dòng, kèm cái giá của nó.
+    validations:
+      required: true
+  - type: textarea
+    id: khuyen-nghi
+    attributes:
+      label: Khuyến nghị
+      description: Ghi nhãn [ĐỀ XUẤT]. Đây là gợi ý, chưa phải quyết định.
+  - type: input
+    id: han
+    attributes:
+      label: Cần quyết trước ngày
+      description: Ngày cụ thể, hoặc "không gấp".
+    validations:
+      required: true

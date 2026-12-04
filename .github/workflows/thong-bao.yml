@@ -1,0 +1,57 @@
+name: Thông báo chủ dự án
+
+# Khi có người khác mở PR, hoặc một PR / issue được đóng, nhắc chủ dự án bằng
+# một bình luận có @-mention. GitHub gửi mail cho người bị nhắc (nếu họ để bật
+# email ở Settings -> Notifications), nên không cần dịch vụ ngoài và không gửi
+# dữ liệu đi đâu cả.
+#
+# Cố ý KHÔNG nhắc theo từng commit: mỗi commit một mail là nhiễu, trong khi PR
+# mở/gộp và issue đóng đã đủ để biết ai xong việc. [ĐỀ XUẤT]
+#
+# Workflow chỉ đọc sự kiện và tên người, KHÔNG đưa tiêu đề hay nội dung của
+# issue/PR vào lệnh shell (tiêu đề là dữ liệu không tin cậy).
+on:
+  issues:
+    types: [closed]
+  pull_request:
+    types: [opened, ready_for_review, closed]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+env:
+  NGUOI_NHAN: PCBoiz
+
+jobs:
+  nhac:
+    runs-on: ubuntu-latest
+    # Không tự nhắc chính mình, và không nhắc khi PR đóng mà chưa gộp.
+    if: >-
+      github.actor != 'PCBoiz' &&
+      (github.event_name == 'issues' ||
+       github.event.action != 'closed' ||
+       github.event.pull_request.merged == true)
+    steps:
+      - name: Bình luận nhắc chủ dự án
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SO: ${{ github.event.issue.number || github.event.pull_request.number }}
+          NGUOI: ${{ github.actor }}
+          SU_KIEN: ${{ github.event_name }}
+          HANH_DONG: ${{ github.event.action }}
+          DA_GOP: ${{ github.event.pull_request.merged }}
+        run: |
+          set -euo pipefail
+          if [ "$SU_KIEN" = "issues" ]; then
+            VIEC="đóng issue này"
+          elif [ "$HANH_DONG" = "closed" ] && [ "$DA_GOP" = "true" ]; then
+            VIEC="gộp PR này"
+          elif [ "$HANH_DONG" = "ready_for_review" ]; then
+            VIEC="chuyển PR này sang sẵn sàng để duyệt"
+          else
+            VIEC="mở PR này"
+          fi
+          BODY="@${NGUOI_NHAN}: @${NGUOI} vừa ${VIEC}."
+          gh api -X POST "repos/${GH_REPO}/issues/${SO}/comments" -f body="$BODY" >/dev/null

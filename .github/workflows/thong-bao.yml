@@ -12,7 +12,7 @@ name: Thông báo chủ dự án
 # issue/PR vào lệnh shell (tiêu đề là dữ liệu không tin cậy).
 on:
   issues:
-    types: [closed]
+    types: [opened, closed]
   pull_request:
     types: [opened, ready_for_review, closed]
 
@@ -23,16 +23,19 @@ permissions:
 env:
   # Chủ dự án và nhân sự của chủ dự án (theo dõi tiến độ, báo lại chủ dự án).
   NGUOI_NHAN: '@PCBoiz @hoanglongabudhabi-dotcom'
+  NHAN_SU: '@hoanglongabudhabi-dotcom'
 
 jobs:
   nhac:
     runs-on: ubuntu-latest
-    # Không tự nhắc chính mình, và không nhắc khi PR đóng mà chưa gộp.
+    # Issue mới: luôn tag nhân sự theo dõi, kể cả khi chủ dự án tạo.
+    # Các sự kiện còn lại: không tự nhắc chính mình, và không nhắc khi PR đóng mà chưa gộp.
     if: >-
-      github.actor != 'PCBoiz' &&
-      (github.event_name == 'issues' ||
-       github.event.action != 'closed' ||
-       github.event.pull_request.merged == true)
+      (github.event_name == 'issues' && github.event.action == 'opened') ||
+      (github.actor != 'PCBoiz' &&
+       (github.event_name == 'issues' ||
+        github.event.action != 'closed' ||
+        github.event.pull_request.merged == true))
     steps:
       - name: Bình luận nhắc chủ dự án
         env:
@@ -45,6 +48,11 @@ jobs:
           DA_GOP: ${{ github.event.pull_request.merged }}
         run: |
           set -euo pipefail
+          if [ "$SU_KIEN" = "issues" ] && [ "$HANH_DONG" = "opened" ]; then
+            gh api -X POST "repos/${GH_REPO}/issues/${SO}/comments" \
+              -f body="${NHAN_SU}: issue mới do @${NGUOI} tạo. Theo dõi tiến độ và báo lại chủ dự án khi có thay đổi, kẹt hoặc trễ hạn." >/dev/null
+            exit 0
+          fi
           if [ "$SU_KIEN" = "issues" ]; then
             VIEC="đóng issue này"
           elif [ "$HANH_DONG" = "closed" ] && [ "$DA_GOP" = "true" ]; then

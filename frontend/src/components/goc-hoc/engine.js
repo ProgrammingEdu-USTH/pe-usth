@@ -203,6 +203,15 @@ GROUPS.forEach(G=>{
   G.hit = h; HITEL.push(h);
   const xs=[],ys=[]; polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1]);}));
   G.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  /* Issue #3: Mở rộng vùng chạm ẩn cho đồ vật nhỏ để đạt >= 44x44px ở 360x640 mà không đổi G.box hay hình vẽ. */
+  const MIN_HIT = 160;
+  const bw = G.box[2] - G.box[0], bh = G.box[3] - G.box[1];
+  if (bw < MIN_HIT || bh < MIN_HIT) {
+    const rw = Math.max(bw, MIN_HIT), rh = Math.max(bh, MIN_HIT);
+    const cx = (G.box[0] + G.box[2]) / 2, cy = (G.box[1] + G.box[3]) / 2;
+    const hitRect = mk('rect', { x: (cx - rw / 2).toFixed(1), y: (cy - rh / 2).toFixed(1), width: rw.toFixed(1), height: rh.toFixed(1) });
+    h.prepend(hitRect);
+  }
 });
 // window and bookcase first in DOM so the objects in front of them (medals, laptop) win the hit test
 ['courses','window'].forEach(g=>hotHit.prepend(GROUPS.find(G=>G.g===g).hit));
@@ -385,6 +394,7 @@ function placeUI(){
   const demo = $('#demo'); demo.style.right = (L.mobile && !L.ngang ? 16 : (L.W - L.sideLeft + 4))+'px'; demo.style.top = (L.ngang ? 12 : 64)+'px';
   const pop = $('#calPop'); const [cx,cy] = w2s(966,560); pop.style.left = Math.min(cx+22, (peeking?L.W-16:L.sideLeft)-(peeking?312:262))+'px'; pop.style.top = Math.max(12,cy)+'px';
   if (notePop.classList.contains('on') && popNote) placeNotePop(popNote);
+  if (notes.length) layoutNotes();
 }
 
 /* ---------- hover: lift the object, light its outline, link the menu ---------- */
@@ -462,7 +472,7 @@ function spawnLeaf(){
 }
 
 /* ---------- sticky-note notifications ---------- */
-const SLOTS = [1387,1459,1531,1603], NOTE_TOP = 1152, MAXN = 4;
+const SLOTS = [1387,1459,1531,1603], SLOTS_MOBILE = [1215,1375,1535,1695], NOTE_TOP = 1152, MAXN = 4;
 const notesEl = $('#notes'), notePop = $('#notePop');
 let notes = [], poolI = 0, popNote = null, popPinned = false, popT;
 function noteEl(n){
@@ -475,7 +485,7 @@ function noteEl(n){
   d.addEventListener('focus',()=>{ if (d.matches(':focus-visible')) showPop(n); });
   return d;
 }
-function layoutNotes(){ notes.forEach((n,i)=>{ n.el.style.left = SLOTS[SLOTS.length-notes.length+i]+'px'; n.el.style.top = NOTE_TOP+'px'; n.el.style.zIndex = i+1; }); $('#badge').textContent = notes.length; $('#badge').hidden = !notes.length; }
+function layoutNotes(){ const slots = (L.mobile && !L.ngang) ? SLOTS_MOBILE : SLOTS; notes.forEach((n,i)=>{ n.el.style.left = slots[slots.length-notes.length+i]+'px'; n.el.style.top = NOTE_TOP+'px'; n.el.style.zIndex = i+1; }); $('#badge').textContent = notes.length; $('#badge').hidden = !notes.length; }
 function addNote(n, animate=true){
   n = {...n}; n.el = noteEl(n); notesEl.appendChild(n.el);
   if (notes.length >= MAXN) removeNote(notes[0], true);

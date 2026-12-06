@@ -229,10 +229,11 @@ function mapSvg() {
   for (let i = 0; i < queue; i++) s += k.pawn(2.6 + i * 0.75, 3.0 + (i % 2) * 0.35, 0, ['blue', 'violet', 'green', 'yellow'][i % 4], i * 0.2, { mood: done('ep2') ? '' : 'cross' });
   if (done('ep8') || done('ep9')) s += p.shield(2.2, 8.6, 1.0);
   /* the places that can be opened */
+  const pillHit = '<rect x="-45" y="-34" width="90" height="68" fill="transparent" stroke="none"/>';
   const spot = (href, cls, x, y, z, label, num, title) => {
     const [cx, cy] = k.P(x, y, z);
-    return `<a href="#${href}" class="spot ${cls}" aria-label="${title.replace(/"/g, '&quot;')}"><title>${title.replace(/</g, '&lt;')}</title><g class="lab-full">${k.pill(x, y, z, label, cls.includes('done') ? 'good' : cls.includes('case') ? 'bad' : cls.includes('open') ? 'warm' : 'plain')}</g>`
-      + `<g class="lab-num" transform="translate(${cx} ${cy})"><circle r="25" class="num-drop" cx="2" cy="3"/><circle r="25" class="num"/><text y="9" text-anchor="middle">${num}</text></g></a>`;
+    return `<a href="#${href}" class="spot ${cls}" aria-label="${title.replace(/"/g, '&quot;')}"><title>${title.replace(/</g, '&lt;')}</title><g class="lab-full">${k.pill(x, y, z, label, cls.includes('done') ? 'good' : cls.includes('case') ? 'bad' : cls.includes('open') ? 'warm' : 'plain', pillHit)}</g>`
+      + `<g class="lab-num" transform="translate(${cx} ${cy})"><circle r="72" class="spot-hit" fill="transparent" stroke="none"/><circle r="25" class="num-drop" cx="2" cy="3"/><circle r="25" class="num"/><text y="9" text-anchor="middle">${num}</text></g></a>`;
   };
   SPOTS.forEach(([id, x, y, z, name]) => {
     const n = QM.order.indexOf(id) + 1, state = done(id) ? 'done' : ready(id) ? 'open' : 'later';

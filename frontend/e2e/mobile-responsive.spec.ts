@@ -63,6 +63,65 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
     .toHaveLength(0);
 }
 
+type TouchOffender = { sel: string; text: string; width: number; height: number };
+
+/** Đo mọi nút/liên kết đang hiển thị (bỏ sr-only và nội dung trong <details> đóng): mọi đích chạm phải ≥ 44×44px. */
+async function auditTouchTargets(page: Page): Promise<TouchOffender[]> {
+  return page.evaluate(() => {
+    const isSrOnly = (el: Element): boolean => {
+      let node: Element | null = el;
+      while (node && node.nodeType === 1) {
+        const cs = getComputedStyle(node);
+        if (cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return true;
+        const r = node.getBoundingClientRect();
+        if (cs.overflow === 'hidden' && r.width <= 1 && r.height <= 1) return true;
+        node = node.parentElement;
+      }
+      return false;
+    };
+    const offenders: { sel: string; text: string; width: number; height: number }[] = [];
+    document
+      .querySelectorAll<HTMLElement>('a, button, [role="button"], summary, input[type="submit"], input[type="button"]')
+      .forEach((el) => {
+        if (isSrOnly(el)) return;
+        const det = el.closest('details');
+        if (det && !det.open && el.tagName.toLowerCase() !== 'summary') return;
+        let node: Element | null = el;
+        while (node && node.nodeType === 1) {
+          const cs = getComputedStyle(node);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
+          node = node.parentElement;
+        }
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const width = Math.round(r.width * 10) / 10;
+        const height = Math.round(r.height * 10) / 10;
+        if (width < 44 || height < 44) {
+          offenders.push({
+            sel:
+              el.tagName.toLowerCase() +
+              (el.id ? '#' + el.id : '') +
+              (typeof el.className === 'string' && el.className.trim()
+                ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
+                : ''),
+            text: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 40),
+            width,
+            height,
+          });
+        }
+      });
+    return offenders;
+  });
+}
+
+async function expectTouchTargetsAtLeast44(page: Page, label: string) {
+  const offenders = await auditTouchTargets(page);
+  expect.soft(offenders, `${label}: nút/liên kết dưới 44×44px → ${JSON.stringify(offenders)}`).toHaveLength(0);
+}
+
 // ── Trang chủ + chi tiết khóa học ───────────────────────────────────────────
 // Đại diện khóa dùng JS legacy (/courses/db_design) đã đi cùng trang của nó ngày
 // 25/11/2026 — đường đó nay chuyển hướng về Tủ sách. Bản trước đo thêm /courses/java (giáo trình dài nhất, 110 bài): java đã rời
@@ -232,3 +291,59 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   expect(modules.length).toBeGreaterThan(0);
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });
+
+// Issue #3: Mọi nút bấm và liên kết nhìn thấy được trên 5 trang trọng tâm phải đạt ≥ 44×44px
+// và không tràn ngang ở 360×640, 375×812 và 768×1024.
+for (const [width, height] of [
+  [360, 640],
+  [375, 812],
+  [768, 1024],
+]) {
+  test(`vùng chạm ≥ 44px và không tràn ngang (${width}×${height}): 5 trang trọng tâm`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: width < 768,
+    });
+    const page = await context.newPage();
+
+    // 1. Trang chủ `/`: kiểm cả màn mở đầu ("Bỏ qua mở đầu") lẫn sau khi bỏ qua.
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#skip')).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(400);
+    await expectNoHorizontalOverflow(page, `/ (${width}×${height} mở đầu)`);
+    await expectTouchTargetsAtLeast44(page, `/ (${width}×${height} mở đầu)`);
+    await page.locator('#skip').click({ force: true });
+    await page.waitForTimeout(500);
+    await expectNoHorizontalOverflow(page, `/ (${width}×${height} sau mở đầu)`);
+    await expectTouchTargetsAtLeast44(page, `/ (${width}×${height} sau mở đầu)`);
+
+    // 2. Quán Mây `/quan-may`: kiểm trạng thái đầu, sau khi bấm "Vào quán →" (hiện nút "Đổi") và mở details.why.
+    await page.goto('/quan-may', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#bar .eps a').first()).toBeVisible({ timeout: 10_000 });
+    await expectNoHorizontalOverflow(page, `/quan-may (${width}×${height})`);
+    await expectTouchTargetsAtLeast44(page, `/quan-may (${width}×${height})`);
+    const vaoQuan = page.getByRole('button', { name: /Vào quán/ });
+    if ((await vaoQuan.count()) > 0 && (await vaoQuan.isVisible())) {
+      await vaoQuan.click();
+      await page.waitForTimeout(200);
+      await expectTouchTargetsAtLeast44(page, `/quan-may (${width}×${height} sau Vào quán)`);
+    }
+    const whySummary = page.locator('details.why summary');
+    if ((await whySummary.count()) > 0) {
+      await whySummary.click();
+      await page.waitForTimeout(200);
+      await expectTouchTargetsAtLeast44(page, `/quan-may (${width}×${height} details.why)`);
+    }
+
+    // 3. `/lo-trinh`, `/bookshelf/python`, `/login`
+    for (const path of ['/lo-trinh', '/bookshelf/python', '/login']) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(500);
+      await expectNoHorizontalOverflow(page, `${path} (${width}×${height})`);
+      await expectTouchTargetsAtLeast44(page, `${path} (${width}×${height})`);
+    }
+
+    await context.close();
+  });
+}

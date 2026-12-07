@@ -7009,6 +7009,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 957; gộp `tester/main` f20d0bcf vào `chiem-tinh`: +60 ca của theme → 1017 (số của nhánh) — 08/12/2026.
 Mốc trước là 859; thêm lo-trinh-nghe 10, goc-hoc-lo-trinh 11 → 2 (LỘ TRÌNH LÀ LỘ TRÌNH NGHỀ: người dùng chỉ ra "Lộ trình" phải là đường học theo nghề, không phải bảng các học phần của một khoá; bản đồ Backend ở /lo-trinh thay màn trong phòng, kỹ năng nào có bài của mình thì dẫn thẳng tới bài; nội dung tự soạn vì giấy phép của roadmap.sh không cho đăng lại) — 01/12/2026.
 Các dòng ngay dưới là của riêng nhánh `chiem-tinh` (số của nhánh, trước khi gộp `tester/main` a58b566f):
 Mốc trước là 910; giao dien Dai thien van cho Tu sach, +4 `bookshelf-thien-van` → 914.

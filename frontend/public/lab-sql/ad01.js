@@ -23,6 +23,10 @@
   'use strict';
   const D = window.LabSqlAd01;
   const ISO = window.QuanMayIso;
+  const KN = window.PEKhaiNiem;
+  // Phòng này KHÔNG lưu tiến độ: rời trang là làm lại từ đầu. Nên mọi liên kết sang bài học của khoá mở ở tab mới.
+  KN.tabMoi = true;
+  const BAI_AD01 = '/lesson/database_advanced?lesson=0';
   const bar = document.getElementById('bar');
   const view = document.getElementById('view');
 
@@ -161,6 +165,7 @@
   function veBar() {
     bar.replaceChildren(
       h('a', { class: 'exit', href: '/' }, '← Góc học'),
+      h('a', { class: 'exit', href: BAI_AD01, target: '_blank', rel: 'noopener', 'aria-label': 'Bài AD01 trong khoá Database Advanced (mở tab mới)' }, 'Bài AD01 trong khoá ↗'),
       h('a', { class: 'brand', href: '/quan-may', html: '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M9 16a7 7 0 0 1 3-13 9 9 0 0 1 16 0 7 7 0 0 1 3 13Z" class="c1"/><path d="M12 18h16l-2 10a4 4 0 0 1-4 3h-4a4 4 0 0 1-4-3Z" class="c2"/></svg><span>Quán Mây</span>' }),
       h('div', { class: 'hud' },
         h('span', { class: 'hud-i', title: 'Sao của tập này' }, h('span', { html: `<svg viewBox="0 0 24 24" aria-hidden="true">${SAO_ICON}</svg>` }), h('span', null, `${soSao()}/3`), h('span', { class: 'sr' }, 'sao')),
@@ -175,7 +180,7 @@
         h('ol', { class: 'phases' }, PH.map((p, i) => h('li', { class: i === giaiDoan ? 'on' : i < giaiDoan ? 'past' : '' }, h('button', { type: 'button', 'aria-current': i === giaiDoan ? 'step' : null, disabled: i > st.max, onclick: () => { st.ph = i; ve(); } }, p))))));
   }
 
-  const khung = (stage, side) => h('div', { class: 'ep-grid' }, h('div', { class: 'main-col' }, stage), h('aside', { class: 'side' }, ...side));
+  const khung = (stage, side) => h('div', { class: 'ep-grid' }, h('div', { class: 'main-col' }, stage, KN.row('lab')), h('aside', { class: 'side' }, ...side));
   const tiep = (n) => () => { st.ph = n; st.max = Math.max(st.max, n); ve(); };
   const ghi = (t) => h('p', { class: 'ghi', html: rich(t) });
   const nhoBam = (tr, f) => { tr.addEventListener('click', f); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); };
@@ -206,12 +211,12 @@
   const tuNgu = (mo) => h('details', { class: 'goi', open: mo },
     h('summary', null, 'Từ cần biết (NULL, JOIN, grain…)'),
     h('dl', { class: 'tu' }, [
-      ['NULL', 'chưa có số liệu. Khác 0: số 0 là đã biết đúng 0 đồng.'],
-      ['Nối (JOIN)', 'ghép các bảng theo mã đơn để mỗi hàng mới mang thông tin của cả hai bên.'],
-      ['LEFT JOIN', 'giữ mọi đơn bên trái, kể cả đơn không có dòng nào khớp bên phải (ô thiếu thành NULL).'],
-      ['Gom (GROUP BY)', 'gộp nhiều hàng thành MỘT hàng cho mỗi đơn, rồi SUM cộng cột tiền.'],
-      ['Grain', 'một hàng của bảng đại diện cho cái gì. Báo cáo này cần: một hàng = một đơn.'],
-    ].map(([t, g]) => h('div', null, h('dt', null, t), h('dd', null, g)))));
+      ['NULL', 'chưa có số liệu. Khác 0: số 0 là đã biết đúng 0 đồng.', 'lab-null'],
+      ['Nối (JOIN)', 'ghép các bảng theo mã đơn để mỗi hàng mới mang thông tin của cả hai bên.', 'lab-join'],
+      ['LEFT JOIN', 'giữ mọi đơn bên trái, kể cả đơn không có dòng nào khớp bên phải (ô thiếu thành NULL).', 'lab-left-join'],
+      ['Gom (GROUP BY)', 'gộp nhiều hàng thành MỘT hàng cho mỗi đơn, rồi SUM cộng cột tiền.', 'sql-group-by'],
+      ['Grain', 'một hàng của bảng đại diện cho cái gì. Báo cáo này cần: một hàng = một đơn.', 'lab-grain'],
+    ].map(([t, g, id]) => h('div', null, h('dt', null, KN.chip(id, t)), h('dd', null, g)))));
 
   /* ---------- 0. Vụ việc: nhìn dữ liệu, biết luật, tự tìm đơn 101 ---------- */
   function manVuViec() {
@@ -350,18 +355,19 @@
           ghi('Cần ra: `(101, 100, 100)` · `(102, 50, 50)` · `(104, NULL, NULL)`. Ô đỏ là ô sai.'));
       } catch (e) { if (my === lan) ra.replaceChildren(ghi(D.viLoi(e.message))); }
     }
-    const gat = (key, ten, phu) => {
+    const gat = (key, ten, phu, knId, knNhan) => {
       const b = h('button', { type: 'button', role: 'switch', class: 'gat', 'aria-checked': String(k[key]), onclick: () => { k[key] = !k[key]; vuaVan = { ten, bat: k[key] }; b.setAttribute('aria-checked', String(k[key])); b.querySelector('.tg').textContent = k[key] ? 'Bật' : 'Tắt'; chay(); } },
         h('span', null, h('b', null, ten), h('small', null, phu)), h('span', { class: 'tg' }, k[key] ? 'Bật' : 'Tắt'));
-      return b;
+      // Chip nằm CẠNH công tắc, không nằm trong nó: một nút không được chứa nút khác.
+      return h('div', { class: 'gat-row' }, b, KN.chip(knId, knNhan));
     };
     chay();
     // Núm và nhiệm vụ nằm TRONG khung chính, trên cảnh: trên điện thoại cột bên rơi xuống dưới cả cảnh lẫn câu SQL,
     // tức người học phải cuộn qua mọi thứ mới thấy cái họ cần vặn.
     const nut = h('div', { class: 'gats' },
-      gat('preL', 'Gom dòng hàng trước khi nối', 'mỗi đơn còn MỘT hàng tiền hàng'),
-      gat('preP', 'Gom thanh toán trước khi nối', 'mỗi đơn còn MỘT hàng tiền trả'),
-      gat('left', 'Giữ đơn thiếu dòng hoặc thanh toán', 'LEFT JOIN thay cho JOIN'));
+      gat('preL', 'Gom dòng hàng trước khi nối', 'mỗi đơn còn MỘT hàng tiền hàng', 'lab-grain', 'Grain'),
+      gat('preP', 'Gom thanh toán trước khi nối', 'mỗi đơn còn MỘT hàng tiền trả', 'lab-grain', 'Grain'),
+      gat('left', 'Giữ đơn thiếu dòng hoặc thanh toán', 'LEFT JOIN thay cho JOIN', 'lab-left-join', 'LEFT JOIN'));
     st.truoc = null; // vào bước Thử là bắt đầu so sánh lại từ đầu
     const stage = h('section', { class: 'stage' }, nut, goals, bao, vua, khungToa, h('div', { class: 'pane' }, code, ra), hopDong(false), tuNgu(false));
     return khung(stage, [
@@ -435,6 +441,8 @@
       h('div', { class: 'talk' }, bubble(`Chủ quán đọc xong và nói **số khớp két**, bỏ luôn đơn nhập thêm hàng. Cảm ơn bạn! Bạn được **${n}/3 sao**${duoc.length ? ': ' + duoc.join(', ') : ''}.${thieu.length ? ' Muốn đủ sao, lần sau thử ' + thieu.join(' và ') + '.' : ''}`, 'happy')),
       mai,
       h('p', { class: 'ghi' }, 'Chấm bài bằng cách chạy câu của bạn trên dữ liệu của quán và dữ liệu thử thêm, nên cách viết nào đúng cũng đạt.'),
+      KN.where('lab'),
+      h('a', { class: 'lesson', href: BAI_AD01, target: '_blank', rel: 'noopener' }, 'Học lại bài AD01 trong khoá (mở tab mới) →'),
       h('div', { class: 'acts' }, btn('Làm lại từ đầu', () => { st = moi(); ve(); })),
     ]);
   }
@@ -443,6 +451,7 @@
   const TIEU = ['Báo cáo cuối ngày của quán', 'Báo cáo cuối ngày của quán', 'Báo cáo cuối ngày của quán', 'Báo cáo cuối ngày của quán', 'Báo cáo đã khớp két'];
 
   function ve() {
+    KN.close(false);
     veBar();
     view.replaceChildren(veDau(TIEU[st.ph], st.ph), MAN[st.ph]());
     window.scrollTo(0, 0);

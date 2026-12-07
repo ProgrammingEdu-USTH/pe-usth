@@ -133,9 +133,12 @@ test('nút có màu riêng không bị lớp khoác đè: luật màu .btn của
   const cua = (css) => moiRule(css).filter((r) => r.media === null && /(^|[;{\s])color\s*:/.test(r.than));
   const theme = cua(boChuThich(LOP_KHOAC)).flatMap((r) => r.sels.filter((s) => /\.btn\b/.test(s)));
   assert.ok(theme.length >= 1, 'lớp khoác không còn luật màu cho .btn: ca này không canh gì');
-  // luật CÓ NGỮ CẢNH của scene.css: mạnh hơn một lớp trần (100) — `.note .btn`, `.namebox .btn`, `.btn.ghost`
+  // luật CÓ NGỮ CẢNH của scene.css: mạnh hơn một lớp trần (100). Gọi TÊN hai luật đang có thay vì đếm: bộ đọc hỏng thì
+  // thiếu tên. (`.note .btn` đã đi cùng bảng ghi chú cũ ở 7952499b.)
   const rieng = cua(SCENE).flatMap((r) => r.sels.filter((s) => /\.btn\b/.test(s) && dacHieu(s) > 100));
-  assert.ok(rieng.length >= 3, `phép đọc scene.css chỉ thấy ${rieng.length} nút có màu riêng (< 3): bộ đọc hỏng`);
+  for (const ten of ['.namebox .btn', '.btn.ghost']) {
+    assert.ok(rieng.includes(ten), `phép đọc scene.css không thấy "${ten}" trong ${JSON.stringify(rieng)}: bộ đọc hỏng, hoặc nút đó đã đổi tên`);
+  }
   for (const t of theme) {
     for (const r of rieng) {
       assert.ok(dacHieu(t) < dacHieu(r), `"${t}" (${dacHieu(t)}) đè màu của "${r}" (${dacHieu(r)}): chữ nút đó thành nâu đậm trên nền riêng của nó`);

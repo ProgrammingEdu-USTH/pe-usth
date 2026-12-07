@@ -1275,18 +1275,21 @@ describe('QuizzesService', () => {
     });
 
     it('CHỈ bài đã đủ trễ được hỏi, bài vừa học xong thì không', async () => {
-      // Hai bài cũ (đủ trễ) + ba bài mới. Pool phải chỉ gồm câu của hai bài
-      // cũ, nên đề 5 câu không được chứa lessonId của ba bài mới.
+      // Ba bài cũ (đủ trễ) + ba bài mới. Pool phải chỉ gồm câu của ba bài
+      // cũ, nên đề không được chứa lessonId của ba bài mới. (Ba bài cũ vì mỗi
+      // bài góp 2 câu hậu kiểm — câu thứ nhất dành cho bài kiểm tra cuối phần —
+      // và `MIN_POOL` là 5.)
       dungTienDo([
         { code: 'PY01', ngayTruoc: 30 },
         { code: 'PY02', ngayTruoc: 30 },
-        { code: 'PY03', ngayTruoc: 0 },
+        { code: 'PY03', ngayTruoc: 30 },
         { code: 'PY04', ngayTruoc: 0 },
         { code: 'PY05', ngayTruoc: 0 },
+        { code: 'PY06', ngayTruoc: 0 },
       ]);
       await service.generatePostTest(1, 'python_advanced');
       const luu = prisma.quiz.create.mock.calls[0][0].data.questionsJson;
-      expect(new Set(luu.map((q) => q.lessonId))).toEqual(new Set([1, 2]));
+      expect(new Set(luu.map((q) => q.lessonId))).toEqual(new Set([1, 2, 3]));
     });
 
     it('biến môi trường rác KHÔNG làm cổng trễ về 0 ngày', async () => {
@@ -1473,7 +1476,7 @@ describe('QuizzesService', () => {
       // `resolveLesson()` tạo bản ghi lesson với lesson_code NULL — không tra
       // được kho, phải BỎ chứ không được ném.
       prisma.lessonProgress.findMany.mockResolvedValue(
-        [1, 2, 3].map((id) => ({
+        [1, 2, 3, 4].map((id) => ({
           lessonId: id,
           completedAt: new Date(Date.now() - 10 * NGAY),
         })),
@@ -1483,6 +1486,7 @@ describe('QuizzesService', () => {
           { id: 1, courseId: 'python_advanced', lessonCode: 'PY01' },
           { id: 2, courseId: 'python_advanced', lessonCode: null },
           { id: 3, courseId: 'python_advanced', lessonCode: 'PY02' },
+          { id: 4, courseId: 'python_advanced', lessonCode: 'PY03' },
         ]),
       );
       prisma.quiz.create.mockResolvedValue({ id: 77 });

@@ -6,6 +6,7 @@ import {
   CASCADE_REFS,
   DELETE_ORDER,
   GUARDED_REFS,
+  SET_NULL_REFS,
   isGuestEmail,
   lastActivity,
   parseOlderThan,
@@ -37,6 +38,7 @@ const guest = (over: Partial<GuestCandidate> = {}): GuestCandidate => ({
   posts: 0,
   comments: 0,
   instructedCourses: 0,
+  arenaMatchesWithMembers: 0,
   ...over,
 });
 
@@ -149,6 +151,13 @@ describe('selectStaleGuests', () => {
     );
   });
 
+  it('từng đấu Arena với thành viên thật thì bỏ qua; chỉ đấu với khách thì vẫn xoá', () => {
+    expect(reasonOf(guest({ arenaMatchesWithMembers: 1 }))).toBe(
+      'co-tran-voi-thanh-vien',
+    );
+    expect(reasonOf(guest({ arenaMatchesWithMembers: 0 }))).toBe('xoa');
+  });
+
   it('chia đúng một danh sách lẫn lộn', () => {
     const sel = selectStaleGuests(
       [guest({ id: 1 }), guest({ id: 2, liveSessions: 1 }), guest({ id: 3 })],
@@ -188,7 +197,12 @@ describe('danh sách khoá ngoại tới users', () => {
   });
 
   it('ba danh sách không chồng nhau và không có ref thừa', () => {
-    const all = [...DELETE_ORDER, ...CASCADE_REFS, ...GUARDED_REFS];
+    const all = [
+      ...DELETE_ORDER,
+      ...CASCADE_REFS,
+      ...SET_NULL_REFS,
+      ...GUARDED_REFS,
+    ];
     expect(new Set(all).size).toBe(all.length);
     expect(all.filter((r) => !userRefs.includes(r))).toEqual([]);
   });
@@ -206,6 +220,27 @@ describe('danh sách khoá ngoại tới users', () => {
       );
     });
     expect(wrong).toEqual([]);
+  });
+
+  it('SET_NULL_REFS đúng là ON DELETE SET NULL, còn ref arena trong DELETE_ORDER là RESTRICT', () => {
+    const onDelete = new Map(
+      readdirSync(MIGRATIONS, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .flatMap((d) => [
+          ...readFileSync(
+            join(MIGRATIONS, d.name, 'migration.sql'),
+            'utf8',
+          ).matchAll(
+            /ALTER\s+TABLE\s+"(\w+)"\s+ADD\s+CONSTRAINT\s+"\w+"\s+FOREIGN\s+KEY\s+\("(\w+)"\)\s+REFERENCES\s+"\w+"\s*\("\w+"\)\s+ON\s+DELETE\s+(SET\s+NULL|CASCADE|RESTRICT|NO\s+ACTION)/g,
+          ),
+        ])
+        .map((m) => [`${m[1]}.${m[2]}`, m[3].replace(/\s+/g, ' ')] as const),
+    );
+    for (const r of SET_NULL_REFS)
+      expect([r, onDelete.get(r)]).toEqual([r, 'SET NULL']);
+    for (const r of DELETE_ORDER.filter((x) => x.startsWith('arena_'))) {
+      expect([r, onDelete.get(r)]).toEqual([r, 'RESTRICT']);
+    }
   });
 
   it('unknownUserRefs báo bảng chưa khai', () => {

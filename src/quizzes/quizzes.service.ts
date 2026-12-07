@@ -13,10 +13,22 @@ import {
   KHOA_SO_NGAY_TRE,
   POST_TEST_KIND,
   khoHauKiemCua,
+  khoKiemTraPhanCua,
   mocDuTre,
   mocMoCong,
   soNgayTre,
 } from './post-test';
+import {
+  SO_CAU_DE,
+  SO_CAU_TOI_THIEU,
+  TIEN_TO_KIEM_TRA_PHAN,
+  cacPhanCua,
+  diemDat,
+  laDat,
+  nhanKiemTraPhan,
+  phanCua,
+  phanTuNhan,
+} from './module-test';
 
 /**
  * `content_json` là JSON TỰ DO (quản trị dán vào, hoặc do scripts/pe-v4 sinh),
@@ -608,6 +620,126 @@ export class QuizzesService {
       }
       throw e;
     }
+  }
+
+  // ---------- BÀI KIỂM TRA CUỐI PHẦN ----------
+
+  /**
+   * Trạng thái "đã vững" của mọi phần trong một khoá, đọc từ những đề kiểm tra đã NỘP (xem `module-test.ts`: không có
+   * bảng riêng). Không trả câu hỏi nào. Khoá không có kho câu (mọi khoá trừ Python) trả `units: []`, không phải lỗi:
+   * giao diện hiểu đó là "chưa có bài kiểm tra".
+   */
+  async getModuleTests(userId: number, courseId: string) {
+    const phans = cacPhanCua(courseId);
+    if (phans.length === 0) return { ok: true, units: [] };
+
+    const rows = await this.prisma.quiz.findMany({
+      where: {
+        userId,
+        courseId,
+        status: 'submitted',
+        kind: { startsWith: TIEN_TO_KIEM_TRA_PHAN },
+      },
+      select: {
+        kind: true,
+        reviewQuizResults: { select: { score: true, total: true } },
+      },
+    });
+    const luot = new Map<
+      string,
+      {
+        attempts: number;
+        mastered: boolean;
+        best: { score: number; total: number } | null;
+      }
+    >();
+    for (const r of rows) {
+      const phan = phanTuNhan(r.kind);
+      if (!phan) continue;
+      const cur = luot.get(phan) ?? {
+        attempts: 0,
+        mastered: false,
+        best: null,
+      };
+      for (const kq of r.reviewQuizResults) {
+        cur.attempts += 1;
+        if (laDat(kq.score, kq.total)) cur.mastered = true;
+        // "Tốt nhất" theo TỈ LỆ đúng; hoà thì giữ lần trước. Đề cùng phần luôn cùng cỡ, nhưng so theo tỉ lệ để
+        // khỏi sai khi kho đổi cỡ giữa hai lần.
+        if (
+          !cur.best ||
+          kq.score * cur.best.total > cur.best.score * kq.total
+        ) {
+          cur.best = { score: kq.score, total: kq.total };
+        }
+      }
+      luot.set(phan, cur);
+    }
+
+    const kho = khoKiemTraPhanCua(courseId);
+    return {
+      ok: true,
+      units: phans.map((p) => {
+        const co = p.codes.filter((c) => (kho.get(c)?.length ?? 0) > 0).length;
+        const cau = Math.min(SO_CAU_DE, co);
+        const l = luot.get(p.id);
+        return {
+          unit: p.id,
+          question_count: cau,
+          can_take: co >= SO_CAU_TOI_THIEU,
+          pass_mark: diemDat(cau),
+          mastered: l?.mastered ?? false,
+          attempts: l?.attempts ?? 0,
+          best_score: l?.best?.score ?? null,
+          best_total: l?.best?.total ?? null,
+        };
+      }),
+    };
+  }
+
+  /**
+   * Phát đề kiểm tra cuối phần. Rút từ MỌI bài của phần, KHÔNG đòi đã học xong: người chưa học cũng làm được — đó là
+   * bài kiểm tra đầu vào để nhảy cóc. Mỗi bài góp đúng một câu (`khoKiemTraPhanCua`); đề có tối đa `SO_CAU_DE` câu.
+   * Nộp bằng `POST quizzes/:id/submit` như mọi đề khác — không có cơ chế chấm thứ hai, và không cộng XP.
+   */
+  async generateModuleTest(userId: number, courseId: string, phanId: string) {
+    const phan = phanCua(courseId, phanId);
+    if (!phan)
+      throw new NotFoundException('Không có bài kiểm tra cho phần này');
+
+    const lessons = await this.prisma.lesson.findMany({
+      where: { courseId, lessonCode: { in: phan.codes } },
+      select: { id: true, courseId: true, lessonCode: true },
+    });
+    const kho = khoKiemTraPhanCua(courseId);
+    const pool: QuizQuestion[] = [];
+    for (const lesson of lessons) {
+      if (!lesson.lessonCode) continue;
+      for (const raw of kho.get(lesson.lessonCode) ?? []) {
+        const q = this.normalizeQuestion(raw);
+        if (q)
+          pool.push({ ...q, lessonId: lesson.id, courseId: lesson.courseId });
+      }
+    }
+    if (pool.length < SO_CAU_TOI_THIEU) {
+      throw new BadRequestException(
+        'Phần này chưa đủ câu hỏi cho bài kiểm tra',
+      );
+    }
+
+    // Trọng số đều: đây là phép ĐO mức vững của cả phần, không phải đề ôn ưu tiên chỗ yếu.
+    const picked = this.weightedSampleWithoutReplacement(
+      pool,
+      pool.map(() => 1),
+      Math.min(SO_CAU_DE, pool.length),
+    );
+    const de = await this.persistQuiz(
+      userId,
+      courseId,
+      picked,
+      nhanKiemTraPhan(phan.id),
+    );
+    return { ...de, unit: phan.id, pass_mark: diemDat(picked.length) };
   }
 
   /**

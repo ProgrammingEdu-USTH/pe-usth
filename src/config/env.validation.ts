@@ -39,6 +39,31 @@ export const envValidationSchema = Joi.object({
     otherwise: Joi.string().valid('true', 'false'),
   }),
 
+  // Arena (port từ PE-3d): nơi chạy mã khi chấm (src/arena/grader/transports.ts).
+  //   pyodide (mặc định): Pyodide trong worker_threads của backend — repo này KHÔNG cài gói npm
+  //     `pyodide` nên chế độ này báo "Hệ thống chấm chưa sẵn sàng"; chỉ để boot được khi chưa có runner.
+  //   remote: gọi arena-runner (cùng máy chấm với PE-3d) qua HTTPS + Bearer secret.
+  // Khai URL/secret ở đây để thiếu một trong hai thì TỪ CHỐI KHỞI ĐỘNG, thay vì boot êm rồi
+  // mọi lượt nộp bài nhận "chưa sẵn sàng" mà không ai biết vì sao.
+  ARENA_GRADER_SANDBOX: Joi.string()
+    .valid('pyodide', 'docker', 'remote')
+    .default('pyodide'),
+  ARENA_RUNNER_URL: Joi.when('ARENA_GRADER_SANDBOX', {
+    is: 'remote',
+    then: Joi.string().uri().required(),
+    otherwise: Joi.string().allow('').optional(),
+  }),
+  ARENA_RUNNER_SECRET: Joi.when('ARENA_GRADER_SANDBOX', {
+    is: 'remote',
+    then: Joi.string().min(16).required(),
+    otherwise: Joi.string().allow('').optional(),
+  }),
+  ARENA_SANDBOX_IMAGE: Joi.string().allow('').optional(),
+  ARENA_SANDBOX_MEMORY: Joi.string()
+    .pattern(/^\d+[mg]$/)
+    .allow('')
+    .optional(),
+
   // ---- Rate limit & proxy --------------------------------------------------
   //
   // GIỚI HẠN CỦA PHẦN NÀY — đọc trước khi sửa: các biến dưới đây được đọc

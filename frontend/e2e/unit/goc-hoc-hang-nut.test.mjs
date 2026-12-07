@@ -75,7 +75,9 @@ function than(doan, sel) {
 const DT = khoiDienThoai(CSS);
 
 test('phép bóc khối điện thoại còn đọc được — rỗng thì mọi luật dưới đây vô nghĩa', () => {
-  assert.ok(DT && DT.length > 2000,
+  /* 01/12/2026: gỡ màn Lộ trình trong phòng nên các khối này còn ~1.500 ký tự (hai khối đầu chỉ ~330; ngưỡng
+     vẫn bắt được phép bóc trượt). */
+  assert.ok(DT && DT.length > 1200,
     `chỉ bóc được ${DT ? DT.length : 0} ký tự từ các khối @media(max-width:820px) — `
     + 'phép đếm ngoặc đã trượt, và khi đó mọi ca sau XANH vì không chứng minh gì. '
     + 'Đổi ngưỡng 820px thì sửa `khoiDienThoai`, đừng nới ca.');

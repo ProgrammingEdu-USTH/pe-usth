@@ -1,0 +1,89 @@
+/* Nền cho Arena trong Máy tính Góc học (pe-usth).
+ *
+ * arena.css của PE-3d viết cho trang index.html của PE-3d: nó DÙNG LẠI biến màu, phông và các lớp chung
+ * (.glass .btn .pill .lesson .edx .seg .prog .pghead …) khai trong <style> của trang đó. Ở đây không có
+ * trang đó, nên tệp này chép đúng phần Arena cần — và GIỚI HẠN dưới .arena, vì mac.css cũng có .btn,
+ * .seg, .opts… với nghĩa khác (Sổ Học, Bàn thí nghiệm); để lớp chung tràn ra là phá ba app kia.
+ *
+ * .arena-host (cha của .arena, do mac.js dựng) là CONTAINER (container-type:size): arena.css đã được đổi @media → @container và vh → cqh, vì
+ * Arena sống trong một cửa sổ, không chiếm cả viewport — bố cục phải theo bề rộng CỬA SỔ, không theo
+ * iframe (cửa sổ 960 px trong iframe 1440 px vẫn là "hẹp" khi người dùng thu nhỏ nó).
+ */
+.arena,.ar-vsfx,.ar-review-dialog{
+  --ink:#fff6ee; --mute:#cdbfd6; --faint:rgba(255,240,230,.68);
+  --amber:#ffc97a; --sakura:#ff9db8; --sky:#9ad8ff; --ok:#8be3a8; --lilac:#c9b3ff;
+  --glass:rgba(30,21,42,.58); --glass-hi:rgba(52,38,68,.66); --line:rgba(255,236,220,.12); --line-hi:rgba(255,236,220,.26);
+  --screen:#121725; --code-kw:#ff9db8; --code-num:#ffc97a; --code-str:#8be3a8; --code-id:#d9e6ff; --code-dim:#8a94b0;
+  --f-display:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif;
+  --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  color:var(--ink);font-family:var(--f-body);font-size:14px;-webkit-font-smoothing:antialiased
+}
+.arena-host{container:arena/size;height:100%;position:relative}
+.arena{height:100%;overflow:auto;overscroll-behavior:contain;padding:18px 20px 24px;
+  background:radial-gradient(80% 50% at 50% 0%,rgba(255,95,87,.12),transparent 70%),#1a1330}
+.arena *,.ar-vsfx *{box-sizing:border-box}
+.arena svg.i,.ar-vsfx svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.arena :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:10px}
+.arena button,.ar-review-dialog button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+
+/* lớp chung của trang PE-3d, chỉ trong Arena */
+.arena .btn,.ar-review-dialog .btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--ink);color:#2a1a26;font-weight:600;font-size:13px;flex:none;text-decoration:none}
+.arena .btn.ghost,.ar-review-dialog .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-hi)}
+.arena .glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 36px rgba(6,4,14,.38)}
+.arena .pill,.ar-vsfx .pill{display:flex;align-items:center;gap:7px;height:38px;padding:0 13px;border-radius:999px;font-weight:600;font-size:13.5px;font-variant-numeric:tabular-nums;flex:none}
+.arena .eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--amber);text-transform:uppercase}
+.arena .prog{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.14);overflow:hidden}
+.arena .prog i{display:block;height:100%;width:44%;border-radius:7px;background:linear-gradient(90deg,var(--amber),var(--sakura))}
+.arena .pghead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 4px 16px;flex-wrap:wrap}
+.arena .pghead h1{font-family:var(--f-display);font-weight:700;font-size:32px;line-height:1;margin:0}
+.arena .pghead p{margin:6px 0 0;color:var(--faint);font-size:14px}
+.arena .lesson{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--screen);border-radius:18px;overflow:hidden;border:1px solid rgba(160,190,255,.18);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.arena .lx{padding:22px 24px}
+.arena .lx h2{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.05;margin:6px 0 12px}
+.arena .edx{background:#0e1220;border-left:1px solid #222a40;display:flex;flex-direction:column;min-width:0}
+.arena .edx .bar{display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 14px;background:#161b2b;color:var(--code-dim);font-family:var(--f-mono);font-size:13px;flex-wrap:wrap}
+.arena .edx .bar b{color:#e8eeff;font-weight:500;background:#232a40;padding:4px 10px;border-radius:6px}
+.arena .edx .bar .run{margin-left:auto;font-family:var(--f-body);height:30px;font-size:12.5px;background:var(--ok);color:#10301d}
+.arena .out{margin-top:auto;border-top:1px solid #222a40;padding:12px 16px 16px;font-family:var(--f-mono);font-size:14px;min-height:140px}
+.arena .out small{display:block;color:var(--code-dim);font-family:var(--f-body);font-size:12px;margin-bottom:6px}
+.arena .out pre{margin:0;color:var(--amber);line-height:1.45}
+.arena .seg{display:flex;border-radius:999px;padding:3px}
+.arena .seg button{flex:1;text-align:center;font-size:13px;padding:7px;border-radius:999px}
+@container arena (max-width: 820px){ .arena .lesson{grid-template-columns:1fr} .arena .edx{border-left:0;border-top:1px solid #222a40} }
+@container arena (max-width: 560px){ .arena-host .arena{padding:12px} .arena .pghead h1{font-size:26px} .arena .lx{padding:16px} }
+
+/* ── cảm ứng (html.touch do mac.js đặt theo pointer:coarse): đích bấm ≥ 44 px, ô gõ ≥ 16 px để iOS
+   không tự phóng to trang khi chạm vào ô soạn mã (cùng lý do với bẫy "Ô SOẠN MÃ Ở 13px"). ── */
+.touch .arena .btn,.touch .ar-review-dialog .btn{min-height:44px;height:auto;padding:0 16px}
+.touch .arena .seg button,.touch .ar-mode button{min-height:44px}
+.touch .arena .ar-link{display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+.touch .arena .ar-review-link{min-height:44px;text-align:left}
+.touch .arena .ar-join input,.touch .arena .ar-account input{height:44px;font-size:16px}
+.touch .arena .ar-ed{font-size:16px}
+.touch .arena .qz-opts button,.touch .arena .qz-opt{min-height:48px}
+.touch .arena .ar-probe summary{min-height:44px;display:flex;align-items:center}
+/* màn "VS" nằm ở <body>, ngoài .arena: tự mang kiểu hình tròn của .av */
+.ar-vsfx .av{border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2a1712}
+
+/* chưa biết người chơi là ai (lần kết nối đầu) thì không vẽ một khung rỗng */
+.arena .ar-accbar:empty{display:none}
+/* cửa sổ thấp (điện thoại xoay ngang: ~390 px): bỏ phần trang trí, phòng thi cao theo nội dung và cả
+   .arena cuộn — để đề bị cắt còn 130 px trong một ô cuộn riêng là không đọc nổi */
+@container arena (max-height: 560px){
+  .arena .pghead{margin:0 4px 10px}
+  .arena .pghead h1{font-size:24px}
+  .arena .pghead p{display:none}
+  .arena .ar-room{min-height:0}
+  .arena .ar-prob{max-height:none}
+  .arena .ar-ed{min-height:180px}
+  .arena .ar-out{max-height:none;min-height:0}
+  .arena .ar-score{padding:6px 12px;margin-bottom:8px}
+  .arena .ar-big{font-size:22px}
+  .arena .ar-hero,.arena .ar-result,.arena .ar-wait{padding:16px}
+  .arena .ar-hero h2,.arena .ar-wait h2{font-size:30px}
+  .arena .ar-result h2{font-size:38px}
+  .arena .ar-radar{width:100px;height:100px}
+  .arena .ar-tab{max-height:none}
+}

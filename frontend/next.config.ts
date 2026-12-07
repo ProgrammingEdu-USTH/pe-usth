@@ -153,6 +153,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Security-Policy", value: workerCsp }],
       },
       {
+        // Worker chấm bài "Đấu với máy" của Đấu trường cũng chạy mã người chơi bằng Pyodide.
+        source: "/goc-hoc/may-tinh/arena/grader.worker.js",
+        headers: [{ key: "Content-Security-Policy", value: workerCsp }],
+      },
+      {
         // Hai bài tương tác của Machine Learning là trang HTML tự chứa, có
         // script riêng và không cần gì của trang chủ. `sandbox` không kèm
         // allow-same-origin: script của chúng chạy ở nguồn rỗng, không đọc được

@@ -37,18 +37,14 @@ html[data-theme="thien-van"]:has([data-tv-surface]) {
   --bs-tab-active-ink: #15100B;
   --bs-pill-xp-ink: #E6C765;
   --bs-surface: rgba(20, 16, 11, 0.9);
-  --bs-surface-hi: rgba(40, 31, 19, 0.94);
   --bs-surface-border: rgba(230, 199, 101, 0.22);
-  --bs-surface-border-hi: rgba(230, 199, 101, 0.46);
 
   --bs-ink: #F3E9D2;
   --bs-ink-soft: #D9CCAA;
   --bs-ink-muted: #B3A583;
 
   --bs-wood: #4A2E1C;
-  --bs-wood-hi: #6A4429;
   --bs-wood-dark: #24150B;
-  --bs-wood-slot: #130E09;
   --bs-wood-label: #E6C765;
 
   --bs-paper: #F6EEDA;
@@ -62,11 +58,6 @@ html[data-theme="thien-van"]:has([data-tv-surface]) {
 
   --bs-ok: #046A4E;
   --bs-ok-soft: rgba(4, 106, 78, 0.14);
-  --bs-soon-bg: rgba(36, 29, 18, 0.62);
-  --bs-soon-border: rgba(230, 199, 101, 0.3);
-  --bs-soon-ink: #CDBF9C;
-  --bs-pill-new-bg: #E6C765;
-  --bs-pill-new-ink: #1E1608;
 
   --bs-scrollbar-thumb: rgba(138, 109, 30, 0.7);
   --bs-scrollbar-track: rgba(201, 181, 131, 0.4);
@@ -79,7 +70,6 @@ html[data-theme="thien-van"]:has([data-tv-surface]) {
 
 /* ── mỗi khoá một màu da thuộc; viền và dây đánh dấu theo đúng tên màu trong danh mục khoá ── */
 html[data-theme="thien-van"]:has([data-tv-surface]) [data-course] {
-  --bs-spine-ink: #F6EDD6;
   --bs-cta-bg: #D8B65A;
   --bs-cta-ink: #1E1608;
   /* nút chính trên mặt giấy giữ xanh của theme (như màn bài học) */
@@ -97,8 +87,6 @@ html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="python"] {
   --bs-cover-deep: #132646;
   --bs-cover-border: #C9A646;
   --bs-ribbon: #C9A646;
-  --bs-spine-bg: #25427A;
-  --bs-spine-band: #C9A646;
 }
 
 /* Xanh ngọc & hổ phách → đồng rỉ xanh và hổ phách */
@@ -111,8 +99,6 @@ html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="sql"] {
   --bs-cover-deep: #0D302A;
   --bs-cover-border: #CF9448;
   --bs-ribbon: #CF9448;
-  --bs-spine-bg: #1B5347;
-  --bs-spine-band: #CF9448;
 }
 
 /* Xanh mực & đồng → mực chàm và đồng đỏ */
@@ -125,8 +111,6 @@ html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="database-advan
   --bs-cover-deep: #1B1F42;
   --bs-cover-border: #C2845C;
   --bs-ribbon: #C2845C;
-  --bs-spine-bg: #333A70;
-  --bs-spine-band: #C2845C;
 }
 
 /* Tím oải hương & hồng phấn → tím than và vàng hồng */
@@ -139,8 +123,6 @@ html[data-theme="thien-van"]:has([data-tv-surface]) [data-course="machine-learni
   --bs-cover-deep: #28183B;
   --bs-cover-border: #C99AA8;
   --bs-ribbon: #C99AA8;
-  --bs-spine-bg: #482E65;
-  --bs-spine-band: #C99AA8;
 }
 
 /* ── chữ ── */

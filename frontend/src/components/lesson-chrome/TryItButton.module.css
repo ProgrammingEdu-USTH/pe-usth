@@ -22,8 +22,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* Vùng chạm 40px cho ngón tay (khung bài dùng 48–52px cho nút chính). */
-  min-height: 40px;
+  /* Sàn 44px cho ngón tay (khung bài dùng 48–52px cho nút chính). */
+  min-height: 44px;
   padding: 0 16px;
   /* Liên kết ⇒ họ violet của bảng lofi; nền là tint ĐỤC, không phải 10%
      alpha của chính màu chữ. Chữ violet-deep trên violet-tint 10,26:1 ngày /

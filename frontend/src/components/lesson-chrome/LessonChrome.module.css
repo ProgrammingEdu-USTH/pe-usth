@@ -923,3 +923,15 @@ button.segment:focus-visible,
     padding-left: 16px;
   }
 }
+
+/* Điện thoại nằm ngang: hai thanh 56px + 88px chiếm gần 40% màn cao 375px, phần đọc còn vài dòng. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .chrome {
+    --st-chrome-h: 48px;
+    --st-action-h: 64px;
+  }
+  .contentContainer {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}

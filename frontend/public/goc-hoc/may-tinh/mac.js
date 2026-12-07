@@ -8,19 +8,34 @@ let S={seen:false,best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 function toastS(m){const t=$("#toastS");t.textContent=m;t.hidden=false;clearTimeout(toastS.h);toastS.h=setTimeout(()=>t.hidden=true,2200)}
-const os=$("#os"),screen=$("#screen");let K=1;
-const fit=()=>{K=screen.clientWidth/1280;os.style.transform=`scale(${K})`};
-new ResizeObserver(fit).observe(screen);fit();
+const os=$("#os"),screen=$("#screen");let K=1,CMP=false;
+// Máy tính vẽ ở khung 1280×800 rồi thu bằng transform cho vừa iframe. Trên điện thoại (iframe 844×390)
+// thu như vậy là chữ 13 px còn ~8 px và nút đèn giao thông còn 8 px — không bấm được. Nên khi màn
+// cảm ứng (pointer: coarse) hoặc khung quá nhỏ thì chuyển "chế độ gọn": KHÔNG thu, desktop trải theo
+// khung thật, cửa sổ mở toàn màn, không kéo, đích bấm ≥ 44 px (luật 44 px của repo). Giao diện bàn phím
+// + chuột trên máy tính giữ nguyên như cũ.
+const COARSE=matchMedia("(pointer: coarse)");
+const fit=()=>{
+  const w=innerWidth,h=innerHeight,c=COARSE.matches||w<760||h<470;
+  if(c!==CMP){CMP=c;document.documentElement.classList.toggle("cmp",c)}
+  document.documentElement.classList.toggle("touch",COARSE.matches);
+  // dọc trên điện thoại: vẫn dùng được, nhưng gợi ý xoay ngang (đề + ô soạn mã cần bề ngang)
+  rotSync();plistEdge();
+  if(CMP){K=1;os.style.transform="none"}else{K=screen.clientWidth/1280;os.style.transform=`scale(${K})`}
+};
+new ResizeObserver(fit).observe(screen);addEventListener("resize",fit);COARSE.addEventListener?.("change",fit);fit();
 // ── hình nền ──
 $("#stars").innerHTML=Array.from({length:44},(_,i)=>{const r=k=>((Math.sin(i*k)*9301)%1+1)%1;return `<span class="st" style="left:${(r(12.9)*100).toFixed(1)}%;top:${(r(78.2)*48).toFixed(1)}%;opacity:${(.25+r(3.3)*.6).toFixed(2)}"></span>`}).join("");
 (function(){const c=$("#city"),g=c.getContext("2d");let x=0,i=0;const rnd=()=>((Math.sin(++i*12.9898)*43758.5453)%1+1)%1;
   while(x<320){const w=14+Math.floor(rnd()*22),h=24+Math.floor(rnd()*60);g.fillStyle=rnd()>.5?"#1a1230":"#221838";g.fillRect(x,90-h,w,h);
     for(let yy=90-h+4;yy<86;yy+=6)for(let xx=x+3;xx<x+w-3;xx+=5)if(rnd()>.62){g.fillStyle=rnd()>.3?"#ffc97a":"#ff9db8";g.globalAlpha=.55+rnd()*.45;g.fillRect(xx,yy,2,2);g.globalAlpha=1}
     x+=w+1}})();
-const tick=()=>{const d=new Date();$("#clock").textContent=["CN","T2","T3","T4","T5","T6","T7"][d.getDay()]+" "+d.getDate()+" thg "+(d.getMonth()+1)+"  "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
+// Ngày và giờ là hai span: ở khung hẹp (iframe của /may-tinh trên điện thoại dọc) CSS bỏ phần ngày, giữ giờ —
+// trước đó cả chuỗi xuống hai dòng và tên app bị cắt còn "Fi…".
+const tick=()=>{const d=new Date();$("#clock").innerHTML='<span class="cl-d">'+["CN","T2","T3","T4","T5","T6","T7"][d.getDay()]+" "+d.getDate()+" thg "+(d.getMonth()+1)+'</span> '+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
 $("#apple").onclick=e=>{e.stopPropagation();const m=$("#appmenu");m.hidden=!m.hidden;$("#apple").classList.toggle("open",!m.hidden)};
 $("#appmenu").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;$("#appmenu").hidden=true;$("#apple").classList.remove("open");const m=b.dataset.m;
-  if(m==="off")return shutdown();if(m==="about")notify("learn","Máy tính Góc học","3 ứng dụng chạy trên laptop trong phòng của bạn.");else openApp(m)};
+  if(m==="off")return shutdown();if(m==="about")notify("learn","Máy tính Góc học","4 ứng dụng chạy trên laptop trong phòng của bạn: Sổ Học, Bàn thí nghiệm, Đấu trường, Pixel Quán.");else openApp(m)};
 os.addEventListener("click",e=>{if(!e.target.closest("#appmenu,#apple")){$("#appmenu").hidden=true;$("#apple").classList.remove("open")}});
 
 // ── biểu tượng ──
@@ -29,8 +44,9 @@ const ICON={
  tapes:`<svg viewBox="0 0 48 48"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc6d6"/><stop offset="1" stop-color="#e2729a"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g2)"/><rect x="9" y="14" width="30" height="20" rx="3" fill="#2a1a0e" opacity=".85"/><circle cx="18" cy="24" r="4" fill="#ffc6d6"/><circle cx="30" cy="24" r="4" fill="#ffc6d6"/><rect x="18" y="22.5" width="12" height="3" fill="#ffc6d6" opacity=".5"/></svg>`,
  arcade:`<svg viewBox="0 0 48 48" shape-rendering="crispEdges"><defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dccdff"/><stop offset="1" stop-color="#8a6be0"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g3)"/><path d="M10 18h28v14H10z" fill="#2a1a0e" opacity=".85"/><path d="M14 23h2v-2h2v2h2v2h-2v2h-2v-2h-2z" fill="#dccdff"/><rect x="29" y="21" width="3" height="3" fill="#ff9db8"/><rect x="33" y="25" width="3" height="3" fill="#ffc97a"/></svg>`,
  project:`<svg viewBox="0 0 48 48"><defs><linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f5cf"/><stop offset="1" stop-color="#3fae73"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g5)"/><rect x="9" y="12" width="30" height="24" rx="4" fill="#12231a" opacity=".9"/><path d="M15 21l4 3-4 3M22 28h9" stroke="#b8f5cf" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ arena:`<svg viewBox="0 0 48 48"><defs><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3a8"/><stop offset="1" stop-color="#e0483f"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g6)"/><path d="M13 13l13 13M35 13L22 26" stroke="#2a1a0e" stroke-width="3.2" stroke-linecap="round"/><path d="M16 30l-3 3 2 2 3-3M32 30l3 3-2 2-3-3M14 28l6 6M34 28l-6 6" stroke="#2a1a0e" stroke-width="2.6" stroke-linecap="round"/></svg>`,
  trash:`<svg viewBox="0 0 48 48"><rect x="11" y="10" width="26" height="4" rx="2" fill="#d9d4e6"/><path d="M13 16h22l-2 24a3 3 0 0 1-3 2H18a3 3 0 0 1-3-2z" fill="#bdb5d3" opacity=".9"/><path d="M19 20v18M24 20v18M29 20v18" stroke="#8a82a3" stroke-width="1.5"/></svg>`};
-const APPS={learn:"Sổ Học",project:"Bàn thí nghiệm",arcade:"Pixel Quán"};
+const APPS={learn:"Sổ Học",project:"Bàn thí nghiệm",arena:"Đấu trường",arcade:"Pixel Quán"};
 function renderIcons(){
   const unseen=0;
   $("#icons").innerHTML=Object.keys(APPS).map(k=>`<button class="ic" data-app="${k}"><span class="badge">${ICON[k]}${k==="tapes"&&unseen?`<span class="dot-new">${unseen}</span>`:""}</span>${APPS[k]}</button>`).join("");
@@ -51,6 +67,7 @@ const osXY=el=>{const o=os.getBoundingClientRect(),r=el.getBoundingClientRect();
 const dockIcon=k=>{const b=dock.querySelector(`[data-dock="${k}"]`);return b?osXY(b):{x:640,y:740,w:54,h:54}};
 function bounce(k){if(RM)return;const b=dock.querySelector(`[data-dock="${k}"] .badge`);if(b)b.animate([{transform:"none"},{transform:"translateY(-20px)",offset:.25},{transform:"none",offset:.5},{transform:"translateY(-12px)",offset:.72},{transform:"none"}],{duration:900,easing:"ease-in-out"})}
 function openApp(k){
+  if(k==="arena")return openArena();
   const w0=wins[k];
   if(w0){if(w0.min)restore(k);else focusWin(k);return w0}
   const [x,y,w,h]=RECTS[k];
@@ -62,7 +79,7 @@ function openApp(k){
   el.querySelector(".c").onclick=e=>{e.stopPropagation();closeWin(k)};
   el.querySelector(".m").onclick=e=>{e.stopPropagation();minimize(k)};
   el.querySelector(".z").onclick=e=>{e.stopPropagation();zoom(k)};
-  el.querySelector(".tb").ondblclick=e=>{if(!e.target.closest(".lights"))zoom(k)};
+  el.querySelector(".tb").ondblclick=e=>{if(!CMP&&!e.target.closest(".lights"))zoom(k)};
   drag(el,el.querySelector(".tb"));
   ({learn:mountDict,project:mountProject,arcade:mountArcade})[k](wins[k].body);
   renderIcons();focusWin(k);bounce(k);
@@ -93,10 +110,22 @@ function closeWin(k,now){const w=wins[k];if(!w)return;w.el.querySelector("video"
 function zoom(k){const el=wins[k].el,a=osXY(el);el.classList.toggle("zoomed");const b=osXY(el);
   if(!RM)el.animate([{transform:`translate(${a.x-b.x}px,${a.y-b.y}px) scale(${a.w/b.w},${a.h/b.h})`,transformOrigin:"0 0"},{transform:"none",transformOrigin:"0 0"}],{duration:340,easing:"cubic-bezier(.2,.9,.25,1)"})}
 function topWin(){const v=Object.entries(wins).filter(([,w])=>!w.min).sort((a,b)=>b[1].el.style.zIndex-a[1].el.style.zIndex);return v.length?v[0][0]:null}
-function focusWin(k){Object.entries(wins).forEach(([n,w])=>w.el.classList.toggle("dim",n!==k));wins[k].el.style.zIndex=++zTop;$("#appName").textContent=APPS[k]}
-function topName(){const t=topWin();if(t)focusWin(t);else $("#appName").textContent="Finder"}
+function focusWin(k){Object.entries(wins).forEach(([n,w])=>w.el.classList.toggle("dim",n!==k));wins[k].el.style.zIndex=++zTop;$("#appName").textContent=APPS[k];syncWins()}
+function topName(){const t=topWin();if(t)focusWin(t);else $("#appName").textContent="Finder";syncWins()}
+// Chế độ gọn: có cửa sổ đang mở thì nhường luôn 44 px của thanh menu cho cửa sổ (điện thoại ngang chỉ
+// còn ~390 px chiều cao); đóng/thu nhỏ hết thì thanh menu quay lại.
+function syncWins(){os.classList.toggle("has-win",Object.values(wins).some(w=>!w.min));rotSync()}
+// Gợi ý xoay ngang chỉ hiện trên màn desktop trống. Khi có cửa sổ mở, nó nằm đè lên nội dung (kiểm điện
+// thoại 30/11/2026: che 2/5 nút "Đấu online" và cả hàng tab của Đấu trường) — mà màn desktop là màn mọi
+// người đi qua trước khi mở ứng dụng nào, nên vẫn thấy gợi ý ít nhất một lần.
+function rotSync(){const r=$("#rotHint");if(!r)return;const w=innerWidth,h=innerHeight;
+  r.hidden=!(CMP&&w<600&&h>w&&!S.rotSeen&&!os.classList.contains("has-win"))}
+// Dải dự án của Bàn thí nghiệm cuộn ngang ở chế độ gọn, mà thanh cuộn trên điện thoại thì ẩn: tab thứ 5 bị
+// cắt ngang mà không có dấu hiệu "còn nữa". Đánh dấu mép nào còn nội dung để CSS làm mờ mép đó.
+function plistEdge(){const l=$("#plist");if(!l)return;const x=l.scrollLeft;
+  l.classList.toggle("more-r",x+l.clientWidth<l.scrollWidth-4);l.classList.toggle("more-l",x>4)}
 // drag: bản gốc ghi left/top (ép layout) trên MỖI pointermove. Nay gom theo khung hình, dùng transform, chốt left/top khi nhả.
-function drag(el,h){h.addEventListener("pointerdown",e=>{if(e.target.closest(".lights")||el.classList.contains("zoomed"))return;
+function drag(el,h){h.addEventListener("pointerdown",e=>{if(CMP||e.target.closest(".lights")||el.classList.contains("zoomed"))return;
   const sx=e.clientX,sy=e.clientY,ox=parseFloat(el.style.left),oy=parseFloat(el.style.top);let dx=0,dy=0,raf=0;h.setPointerCapture(e.pointerId);
   el.classList.add("dragging");el.style.willChange="transform";
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -281,10 +310,13 @@ function pyRun(code,tests){return new Promise(res=>{const id=++PY.seq;PY.wait[id
 function pyPill(){const p=$("#pypill");if(!p)return;p.className="pill2 "+(PY.fatal?"bad":PY.ready?"ok":"warn");p.textContent=PY.fatal?"Python không chạy được ở đây":PY.ready?"● Python sẵn sàng":"Python đang khởi động…";p.title=PY.fatal||""}
 const pOpen=()=>true;
 function mountProject(body){body.innerHTML=`<div class="prj"><div class="plist" id="plist"></div><div class="pmain" id="pmain"></div></div>`;
-  $("#plist").onclick=e=>{const b=e.target.closest("[data-p]");if(b){pSel=+b.dataset.p;renderProject()}};renderProject();pyStart()}
+  $("#plist").onclick=e=>{const b=e.target.closest("[data-p]");if(b){pSel=+b.dataset.p;renderProject()}};
+  $("#plist").addEventListener("scroll",plistEdge,{passive:true});renderProject();pyStart()}
 function renderProject(){
   const list=$("#plist"),main=$("#pmain");if(!list)return;
   list.innerHTML=`<h4>Mini project theo học phần</h4>`+PROJECTS.map((p,i)=>`<button class="pitem ${i===pSel?"sel":""} ${pOpen(i)?"":"lock"}" data-p="${i}"><b>${pOpen(i)?"":"🔒 "}${esc(p.title)}</b><span>${p.sandbox?"Python thật, không chấm điểm":`${MODS[p.m][0]} · ${p.mins} phút${PS[i]&&PS[i].done?" · ✓ xong":""}`}</span></button>`).join("");
+  if(CMP){const s=list.querySelector(".pitem.sel");if(s)list.scrollLeft=Math.max(0,s.offsetLeft-12)}
+  requestAnimationFrame(plistEdge);
   const p=PROJECTS[pSel],st=PS[pSel]||(PS[pSel]={});
   const hd=`<div class="phd"><div style="flex:1;min-width:0"><small>${p.sandbox?"BÀN THÍ NGHIỆM":`${MODS[p.m][0]} · DỰA TRÊN ${esc(p.from)}`}</small><b>${esc(p.title)}</b></div>${p.runnable?'<span id="pypill" class="pill2 warn"></span>':""}${p.sandbox?"":`<span class="pill2">${p.mins} phút</span>`}</div>`;
   if(!p.runnable){main.innerHTML=hd+`<div class="dempty"><div><b>Đề bài đang soạn</b>Dự án này chưa mở.</div></div>`;return}
@@ -322,6 +354,21 @@ async function runP(test){
   psave();con.innerHTML=html;
   document.querySelectorAll("#psteps li").forEach((li,i)=>{li.classList.toggle("done",!!st.steps[i]);li.querySelector("i").textContent=st.steps[i]?"✓":i+1});
 }
+// ── Đấu trường (Arena): port từ PE-3d — đấu code 1v1 online (máy chấm arena-runner), đấu với máy
+// (chấm ngay trong trình duyệt bằng Pyodide), và Đoán output nhanh. Mã nằm ở arena/*.js (ES module gốc).
+// Arena KHÔNG mở trong một cửa sổ của máy tính này: giống PE-3d (màn laptop phóng ra thành trang Đấu
+// trường), nó là trang riêng arena.html phủ kín cửa sổ trình duyệt. Người dùng báo cửa sổ trong màn máy
+// tính quá chật cho đề + ô soạn mã. Trong Góc học (iframe), trang cha dựng lớp phủ: báo nó bằng
+// postMessage. Mở thẳng /goc-hoc/may-tinh/ thì không có trang cha: chuyển hẳn sang arena.html.
+// Đang toàn màn hình thì thoát trước: phần tử toàn màn hình là chính iframe này, lớp phủ của trang cha
+// nằm DƯỚI nó và người dùng sẽ không thấy gì xảy ra.
+function openArena(){
+  let host=null;try{host=parent!==window&&parent.location.origin===location.origin?parent:null}catch{host=null}
+  if(!host){location.href="arena.html";return}
+  const go=()=>host.postMessage({type:"pe-mac:arena"},location.origin);
+  if(document.fullscreenElement)document.exitFullscreen().then(go,go);else go();
+}
+
 renderIcons();
 try{const m=/^#code=(.*)$/.exec(location.hash);if(m){const c=decodeURIComponent(m[1]);const st=PS[0]||(PS[0]={});st.code=c;psave();pSel=0;history.replaceState(null,"",location.pathname);setTimeout(()=>openApp("project"),650)}}catch{}
 // làm ấm Python lúc rảnh để lần đầu bấm Chạy trong Mini Project không phải chờ nạp ~13 MB
@@ -334,6 +381,7 @@ let isOff=false;
 async function shutdown(){
   if(isOff)return;isOff=true;$("#appmenu").hidden=true;$("#apple").classList.remove("open");
   Object.keys(wins).forEach(k=>closeWin(k,true));
+  // tắt máy giữa trận online: trận vẫn chạy trên server (đồng hồ của server) — mở lại Đấu trường là vào tiếp
   if(PY.w){PY.w.terminate();PY.w=null;PY.ready=false}
   os.style.setProperty("--k",K);os.classList.add("shutting");
   await new Promise(r=>setTimeout(r,RM?0:700));
@@ -344,7 +392,12 @@ async function shutdown(){
 }
 function powerOn(){
   if(!isOff)return;isOff=false;$("#offscr").hidden=true;
-  os.classList.remove("shutting","mac-boot");void os.offsetWidth;os.style.transform=`scale(${K})`;os.classList.add("mac-boot");
+  os.classList.remove("shutting","mac-boot");void os.offsetWidth;fit();os.classList.add("mac-boot");
   renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff)pyStart()},{timeout:4000});
 }
 $("#pwr").onclick=shutdown;$("#pwron").onclick=powerOn;
+// Toàn màn hình: trong /may-tinh máy tính là iframe nhỏ trên điện thoại. Nút chỉ hiện khi trình
+// duyệt cho phép — iframe phải có allowfullscreen; iPhone Safari không hỗ trợ fullscreen phần tử nên ẩn.
+{const fsb=$("#fsb");if(fsb&&document.fullscreenEnabled&&parent!==window){fsb.hidden=false;
+  fsb.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen().catch(()=>toastS("Trình duyệt không cho mở toàn màn hình"))}}}
+if($("#rotHint"))$("#rotHint button").onclick=()=>{S.rotSeen=true;save();$("#rotHint").hidden=true};

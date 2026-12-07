@@ -86,8 +86,8 @@ html[data-theme="thien-van"]:has([data-tv-surface]) .pill.st svg {
   stroke: var(--amber);
 }
 /* `:where(.btn)` CỐ Ý hạ đặc hiệu còn (0,1,1): đủ thắng `.btn` gốc của scene.css, nhưng THUA mọi nút có màu riêng
-   (`.note .btn`, `.namebox .btn`, `.btn.ghost` — đều (0,2,0)). Viết `... .btn` trần thì nó đè cả ba và chữ nâu đậm
-   nằm trên nền tối: đo 30/11/2026 được 1,23 · 1,09 · 1,12 : 1 ("Xem bài", "Lưu", "Xem lại màn mở đầu" gần như vô hình).
+   (`.namebox .btn`, `.btn.ghost` — đều (0,2,0)). Viết `... .btn` trần thì nó đè cả hai và chữ nâu đậm nằm trên nền
+   tối: "Lưu", "Xem lại màn mở đầu" và "Gỡ ghi chú" gần như không đọc được.
    Cổng bề mặt cũng bọc `:where()` vì cùng lý do: viết `:has()` trần là cộng thêm (0,1,0). */
 html[data-theme="thien-van"]:where(:has([data-tv-surface])) :where(.btn) {
   color: #2A1D0A;

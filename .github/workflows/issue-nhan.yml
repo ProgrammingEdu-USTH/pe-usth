@@ -1,0 +1,43 @@
+name: Issue nhãn mảng
+
+# Đọc trường "Mảng" mà mẫu issue (viec.yml, loi.yml) bắt buộc điền và gắn nhãn area:* tương ứng.
+# Nhờ đó mỗi issue vào đúng cột của mảng mà không ai phải gắn tay.
+#
+# Nội dung issue là dữ liệu KHÔNG TIN CẬY: đi qua `env`, chỉ đọc bằng awk, và nhãn gắn ra chỉ
+# lấy từ một danh sách cố định bên dưới, không bao giờ từ chữ của người viết.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  gan-nhan-mang:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      BODY: ${{ github.event.issue.body }}
+    steps:
+      - name: Gắn nhãn area:*
+        run: |
+          # Trường form nằm dưới tiêu đề "### Mảng", giá trị ở dòng không trống kế tiếp.
+          MANG=$(printf '%s\n' "$BODY" | tr -d '\r' | awk '
+            /^### Mảng[[:space:]]*$/ { found=1; next }
+            found && NF { print; exit }
+          ')
+          case "$MANG" in
+            "Backend + DB")          NHAN="area:backend" ;;
+            "Frontend")              NHAN="area:frontend" ;;
+            "Giáo trình")            NHAN="area:giao-trinh" ;;
+            "Hạ tầng và triển khai") NHAN="area:ha-tang" ;;
+            "ML/AI")                 NHAN="area:ml-ai" ;;
+            *) echo "Không có trường Mảng hợp lệ, bỏ qua."; exit 0 ;;
+          esac
+          gh api -X POST "repos/$REPO/issues/$ISSUE/labels" -f "labels[]=$NHAN" >/dev/null \
+            && echo "label: $NHAN" \
+            || echo "::warning::Không gắn được label $NHAN"

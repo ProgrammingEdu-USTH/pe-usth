@@ -347,6 +347,7 @@ table.tries2 { width: 100%; border-collapse: collapse; font-size: 12.5px; font-v
   /* where the answers drive the picture, put them above it */
   .ph-choice .ctl, .ep2.ph-play .ctl, .ep3.ph-play .ctl { order: 2; }
   .ph-choice .stage, .ep2.ph-play .stage, .ep3.ph-play .stage { order: 3; }
+  .kn-row { order: 3; }
 }
 @media (max-width: 620px) {
   #bar { position: static; }
@@ -546,11 +547,13 @@ div.tile { cursor: default; }
   .tile:hover { border-color: var(--accent); }
   .node[role="button"]:hover .hit { stroke: var(--line); }
   .maplink:hover { border-color: var(--accent); }
+  .kn-chip:hover { background: var(--brand); color: var(--brand-ink); }
+  .kn-bai-link:hover, .kn-more a:hover, .kn-dong:hover { border-color: var(--accent); }
 }
 
 /* ---------- touch screens: finger-sized targets, no zoom on focus ---------- */
 @media (pointer: coarse) {
-  .btn, .option, .seg button, .phases button, .val, .fbtns button, .linkbtn, .accuse, .mechs .chip, .orderform .chip, a.chip, .exit, .maplink, a.lesson, .lang { min-height: 44px; }
+  .btn, .option, .seg button, .phases button, .val, .fbtns button, .linkbtn, .accuse, .mechs .chip, .orderform .chip, a.chip, .exit, .maplink, a.lesson, .lang, .kn-chip { min-height: 44px; }
   .lang { align-items: center; }
   .maplink, a.lesson { display: inline-flex; align-items: center; }
   .eps a { min-height: 40px; }
@@ -561,7 +564,7 @@ div.tile { cursor: default; }
 /* ---------- the coding step: the learner's code beside the picture it drives ---------- */
 .ep-grid.ph-solo { grid-template-columns: minmax(0, 1fr); }
 .ph-solo .main-col, .ph-solo .side { display: contents; }
-.ph-solo .talk { order: 1; } .ph-solo .stage { order: 2; min-height: 0; } .ph-solo .goals { order: 3; } .ph-solo .acts { order: 4; }
+.ph-solo .talk { order: 1; } .ph-solo .stage { order: 2; min-height: 0; } .ph-solo .goals { order: 3; } .ph-solo .acts { order: 4; } .ph-solo .kn-row { order: 3; }
 .ph-solo .acts .btn.primary { flex: 0 1 280px; }
 .solo-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .solo-tabs button { background: var(--surface); border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: 13.5px; }
@@ -858,3 +861,35 @@ table.nets input { width: 5em; } table.nets td.bad { color: var(--bad); } table.
   .pin, .move, .brush, .cell, .ver, .toggle, .logline, .task, .match-card, input[type="number"] { min-height: 44px; }
   .move { width: 44px; height: 44px; }
 }
+
+/* ---------- khái niệm của khoá (concepts.js): chip, hàng "đang dùng", hộp thoại dùng chung ---------- */
+.kn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--surface); }
+.kn-lab { font: 700 11.5px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin-right: 4px; }
+.kn-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; border: 1.5px solid var(--brand); background: var(--brand-soft); color: var(--ink); border-radius: 99px; padding: 5px 12px; font: 600 13px/1.3 var(--body); text-align: left; cursor: pointer; }
+.kn-chip::after { content: "i"; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font: italic 700 10px/1 var(--display); }
+.kn-chip.kn-kw { font: 700 12.5px/1.3 var(--mono); color: var(--accent-ink); }
+.kn-chip[aria-expanded="true"] { background: var(--brand); color: var(--brand-ink); }
+.kn-chip:focus-visible, .kn-dong:focus-visible, .kn-pop a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+dl.tu dt .kn-chip { font-weight: 800; }
+.kn-pop { position: absolute; z-index: 40; width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; background: var(--surface); color: var(--ink); border: 2px solid var(--edge); border-radius: 16px; box-shadow: 0 6px 0 var(--drop); }
+.kn-pop.kn-sheet { position: fixed; inset: auto 0 0 0; width: auto; max-height: 78vh; border-width: 2px 0 0; border-radius: 20px 20px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 28px color-mix(in srgb, var(--drop) 45%, transparent); }
+.kn-grip { display: none; }
+.kn-sheet .kn-grip { display: block; flex: none; width: 40px; height: 4px; border-radius: 4px; background: var(--ink-3); margin: -4px auto 0; }
+.kn-title { font-size: 20px; outline: none; }
+.kn-nghia { font-size: 14.5px; line-height: 1.55; }
+.kn-h { font: 700 11.5px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin: 4px 0 -2px; }
+.kn-bai, .kn-more { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kn-bai-link, .kn-more a { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: 600 14px/1.35 var(--body); text-decoration: none; }
+.kn-bai-link small { font: 500 12px/1.3 var(--mono); color: var(--ink-2); }
+.kn-more a { color: var(--brand); }
+.kn-none { padding: 8px 12px; border-left: 3px solid var(--ink-3); background: var(--surface-2); border-radius: 4px 10px 10px 4px; font-size: 14px; color: var(--ink-2); }
+.kn-dong { align-self: flex-end; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: 600 14px var(--body); cursor: pointer; }
+.kn-where { display: grid; gap: 12px; padding-top: 12px; border-top: 1.5px dashed var(--line); }
+.kn-where h3 { font-size: 17px; }
+.kn-where-item { display: grid; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .kn-pop { animation: kn-in .16s ease-out; }
+  .kn-pop.kn-sheet { animation: kn-up .2s ease-out; }
+}
+@keyframes kn-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes kn-up { from { opacity: .6; transform: translateY(28px); } }

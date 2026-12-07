@@ -1,9 +1,10 @@
 'use client';
 
-// Python IDE: editor Monaco bên trái, kết quả bên phải. Bấm Run (hoặc Ctrl+Enter)
-// gửi mã tới POST /api/python/run; backend chạy trong container Docker cách ly
-// rồi trả stdout/stderr (xem src/python-runner ở backend). Một request đồng bộ,
-// không hàng đợi — nên "đang chạy" kéo dài tới khi chương trình xong hoặc hết giờ.
+// Python IDE: editor Monaco bên trái, kết quả bên phải. Bấm Run (hoặc Ctrl+Enter):
+//  · tài khoản THẬT → POST /api/python/run, chạy trong sandbox Docker của máy chấm
+//    trên Azure (src/arena/ide-run.service.ts, từ 02/12/2026);
+//  · khách / chưa có phiên, máy chủ tắt/bận, hoặc mã dùng thư viện máy chủ không
+//    có → Pyodide ngay trong trình duyệt, kèm một câu nói vì sao (src/lib/ide-may-chu.ts).
 //
 // Đây là công cụ, KHÔNG phải khóa học: không ghi tiến độ/XP/đăng ký.
 //
@@ -18,8 +19,8 @@
 //    nào dừng và cũng không biết bao giờ thì dừng;
 //  · tự lưu mã đang soạn vào localStorage, để câu "mã của bạn vẫn còn nguyên"
 //    còn đúng cả sau một lần F5.
-// Đường MÁY CHỦ giữ nguyên hành vi cũ: nó có giới hạn 10 s riêng ở backend và
-// không có gì ở client cắt được một request đang bay.
+// Đường MÁY CHỦ có giới hạn 10 s riêng trong container; "■ Dừng" ở đường đó huỷ
+// request (backend thấy kết nối đóng thì giết container).
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -47,6 +48,8 @@ import { EDITOR_LOAD_TIMEOUT_MS, editorLoadPhase } from '@/lib/editor-load-gate'
 import { dangKyGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 import { ideCodeHref, readIdeCodeFromHash } from '@/lib/ide-handoff';
 import { canKeoKetQua } from '@/lib/ide-output-scroll';
+import { accessDangLuu, apiFetch } from '@/lib/api';
+import { chayTrenMayChu, IDE_MAY_CHU_PYTHON, nenChayMayChu } from '@/lib/ide-may-chu';
 import { dinhNghiaThemeThienVan, MONACO_THIEN_VAN_DEM, MONACO_THIEN_VAN_NGAY } from '@/lib/monaco-thien-van';
 
 import { DEFAULT_CODE, IDE_EXAMPLES } from './examples';
@@ -138,6 +141,10 @@ type RunResult = {
    * máy chủ vẫn rơi vào đúng thông báo "Hết giờ" cũ.
    */
   cutBy?: 'timeout' | 'user';
+  /** Chạy ở đâu: máy chủ (sandbox Docker trên Azure) hay trình duyệt (Pyodide). */
+  chayO?: 'may-chu' | 'trinh-duyet';
+  /** Định đi máy chủ mà phải chạy trong trình duyệt: câu nói vì sao. */
+  ghiChu?: string;
 };
 
 type RunState =
@@ -153,6 +160,8 @@ type RunState =
       canStop: boolean;
       /** Mốc performance.now() lúc bấm Chạy, để đếm ngược mấy giây cuối. */
       startedAt: number;
+      /** Đang chờ MÁY CHỦ: trần 15 s là của Pyodide, nên không đếm ngược (máy chủ có trần riêng). */
+      mayChu?: boolean;
     }
   | { status: 'done'; result: RunResult }
   | {
@@ -267,6 +276,8 @@ export default function IdeClient() {
   // "Đếm ngược mấy giây cuối" bên dưới.
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** Request đang chờ máy chủ (tài khoản thật) — "■ Dừng" huỷ nó. */
+  const mayChuRef = useRef<AbortController | null>(null);
   // Ô kết quả, và cờ "lần chạy này do người học bấm, kết quả về thì kéo ô vào
   // màn". Trên điện thoại ô nằm DƯỚI editor 55vh: đo ở 390×844 có băng khôi
   // phục, nó bắt đầu ở y = 888 — bấm Chạy xong màn hình không đổi một pixel.
@@ -442,10 +453,43 @@ export default function IdeClient() {
     setSecondsLeft(null); // xem chú thích của bộ đếm ngược: xoá số sót của lần trước
     // `canStop: true` không còn điều kiện: chỉ đường client mới cắt được lần
     // chạy (bằng `terminate()`), và nay chỉ còn đường đó.
-    setState({ status: 'running', canStop: true, startedAt: performance.now() });
+    const diMayChu = nenChayMayChu(accessDangLuu());
+    setState({ status: 'running', canStop: true, startedAt: performance.now(), mayChu: diMayChu });
     try {
+      let ghiChu: string | undefined;
+      if (diMayChu) {
+        const may = new AbortController();
+        mayChuRef.current = may;
+        const t0 = performance.now();
+        const r = await chayTrenMayChu(codeRef.current, { fetcher: apiFetch, signal: may.signal });
+        mayChuRef.current = null;
+        if (controller.signal.aborted) return;
+        if (r.kind === 'ok') {
+          setState({ status: 'done', result: { ...r.result, chayO: 'may-chu' } });
+          return;
+        }
+        if (r.kind === 'dung') {
+          setState({
+            status: 'done',
+            result: {
+              stdout: '',
+              stderr: '',
+              exitCode: null,
+              timedOut: true,
+              outputTruncated: false,
+              durationMs: performance.now() - t0,
+              cutBy: 'user',
+              chayO: 'may-chu',
+            },
+          });
+          return;
+        }
+        ghiChu = r.ghiChu;
+        // Chạy lại trong trình duyệt: từ đây trần 15 s của Pyodide mới bắt đầu tính.
+        setState({ status: 'running', canStop: true, startedAt: performance.now() });
+      }
       const result = await runInBrowser(codeRef.current);
-      if (!controller.signal.aborted) setState({ status: 'done', result });
+      if (!controller.signal.aborted) setState({ status: 'done', result: { ...result, chayO: 'trinh-duyet', ghiChu } });
     } catch (e) {
       if (!controller.signal.aborted) {
         setState({
@@ -498,7 +542,9 @@ export default function IdeClient() {
    * bình thường bị cắt, không phải một lỗi.
    */
   const stop = useCallback(() => {
-    stopInBrowser();
+    // Đang chờ máy chủ: huỷ request — backend thấy kết nối đóng thì giết container.
+    if (mayChuRef.current) mayChuRef.current.abort();
+    else stopInBrowser();
   }, []);
 
   /**
@@ -545,7 +591,7 @@ export default function IdeClient() {
     const nhip = setInterval(dem, 250);
     return () => clearInterval(nhip);
   }, [canStop, runStartedAt]);
-  const demNguoc = canStop ? secondsLeft : null;
+  const demNguoc = canStop && !(state.status === 'running' && state.mayChu) ? secondsLeft : null;
 
   // Rời trang giữa chừng thì huỷ request đang treo (container vẫn tự hết giờ ở máy chủ).
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -784,6 +830,7 @@ function Output({ state }: { state: RunState }) {
     <>
       <div className={styles.meta}>
         <span>Thời gian chạy: {(result.durationMs / 1000).toFixed(2)} s</span>
+        {result.chayO === 'may-chu' && <span>Chạy trên máy chủ · Python {IDE_MAY_CHU_PYTHON}</span>}
         {/* Chỉ hiện khi thật sự phải xếp hàng; chạy ngay (0 ms) thì không thêm nhiễu. */}
         {(result.queuedMs ?? 0) > 0 && (
           <span>Chờ hàng đợi: {((result.queuedMs ?? 0) / 1000).toFixed(1)} s</span>
@@ -793,6 +840,7 @@ function Output({ state }: { state: RunState }) {
         )}
       </div>
 
+      {result.ghiChu && <p className={styles.hint}>{result.ghiChu}</p>}
       <CutNotice result={result} />
       {result.exitCode === 137 && (
         <div className={`${styles.notice} ${styles.noticeWarn}`}>
@@ -806,7 +854,7 @@ function Output({ state }: { state: RunState }) {
           dừng" ở đây là sai, và con số 1 MB cũng sai. */}
       {result.outputTruncated && (
         <div className={`${styles.notice} ${styles.noticeWarn}`}>
-          {result.cutBy
+          {result.cutBy || result.chayO
             ? `Đầu ra quá dài nên chỉ giữ ${IDE_OUTPUT_CAP_CHARS.toLocaleString('vi-VN')} ký tự đầu của mỗi luồng.`
             : 'Đầu ra vượt 1 MB nên bị cắt và chương trình đã bị dừng.'}
         </div>

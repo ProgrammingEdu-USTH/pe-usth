@@ -11,7 +11,12 @@
  * còn phiên refresh sống; mốc hoạt động cuối (muộn nhất trong created_at, last_study_date,
  * lesson_progress, user_daily_xp_logs) cũ hơn N ngày; và — trừ khi có
  * --include-with-progress — chưa học bài nào, xp = 0 (giữ số liệu buổi test).
- * BỎ QUA (báo lý do) khách có bài viết/bình luận hoặc là giảng viên.
+ * BỎ QUA (báo lý do) khách có bài viết/bình luận, là giảng viên, hoặc từng đấu Arena với
+ * thành viên thật (xoá sẽ làm mất trận trong lịch sử của người đó).
+ *
+ * Arena (PE-3d): xoá bài nộp/câu trả lời, Elo của khách, trận khách làm chủ phòng (Postgres
+ * CASCADE xoá nốt bài nộp/câu trả lời của đối thủ — cũng là khách — trong trận đó); trận khách
+ * chỉ vào phòng/thắng thì Postgres đặt guest_id/winner_id = NULL. Mọi hàng đó đều vào file sao lưu.
  *
  * AN TOÀN:
  *  · Mặc định CHẠY THỬ: đọc DB, in sẽ xoá bao nhiêu khách và bao nhiêu hàng mỗi bảng.
@@ -34,6 +39,7 @@ import {
   CASCADE_REFS,
   DELETE_ORDER,
   GUEST_EMAIL_LIKE,
+  SET_NULL_REFS,
   parseOlderThan,
   selectStaleGuests,
   splitRef,
@@ -54,7 +60,17 @@ const REASON_TEXT: Record<SkipReason, string> = {
   'co-tien-do': 'đã có tiến độ (thêm --include-with-progress để xoá)',
   'co-bai-viet': 'có bài viết/bình luận trên diễn đàn',
   'la-giang-vien': 'là giảng viên của khoá học',
+  'co-tran-voi-thanh-vien': 'từng đấu Arena với thành viên thật',
 };
+
+/**
+ * Hàng của ĐỐI THỦ bị Postgres CASCADE xoá theo trận khách làm chủ phòng (match_id ON DELETE
+ * CASCADE). Không nằm trong DELETE_ORDER nên đếm và sao lưu riêng.
+ */
+const MATCH_CASCADES = [
+  { label: 'arena_submissions (theo arena_matches.host_id)', table: 'arena_submissions', matches: 'arena_matches' },
+  { label: 'arena_quiz_answers (theo arena_quiz_matches.host_id)', table: 'arena_quiz_answers', matches: 'arena_quiz_matches' },
+] as const;
 
 // pg trả count(*) dạng bigint; JSON.stringify không tự chuyển được.
 const jsonReplacer = (_k: string, v: unknown) => (typeof v === 'bigint' ? v.toString() : v);
@@ -94,7 +110,15 @@ async function main() {
         (SELECT max(x.log_date) FROM user_daily_xp_logs x WHERE x.user_id = u.id) AS "lastXpLogDate",
         (SELECT count(*)::int FROM posts p WHERE p.user_id = u.id) AS posts,
         (SELECT count(*)::int FROM comments c WHERE c.user_id = u.id) AS comments,
-        (SELECT count(*)::int FROM courses c WHERE c.instructor_id = u.id) AS "instructedCourses"
+        (SELECT count(*)::int FROM courses c WHERE c.instructor_id = u.id) AS "instructedCourses",
+        (SELECT count(*)::int FROM (
+            SELECT CASE WHEN m.host_id = u.id THEN m.guest_id ELSE m.host_id END AS opp
+              FROM arena_matches m WHERE u.id IN (m.host_id, m.guest_id)
+            UNION ALL
+            SELECT CASE WHEN q.host_id = u.id THEN q.guest_id ELSE q.host_id END
+              FROM arena_quiz_matches q WHERE u.id IN (q.host_id, q.guest_id)
+          ) t JOIN users o ON o.id = t.opp
+          WHERE o.email NOT LIKE ${GUEST_EMAIL_LIKE}) AS "arenaMatchesWithMembers"
       FROM users u
       WHERE u.email LIKE ${GUEST_EMAIL_LIKE}
       ORDER BY u.id`;
@@ -112,7 +136,7 @@ async function main() {
     const byReason = new Map<SkipReason, number>();
     sel.skipped.forEach((s) => byReason.set(s.reason, (byReason.get(s.reason) ?? 0) + 1));
     for (const [reason, n] of byReason) console.log(`  giữ ${n}: ${REASON_TEXT[reason]}`);
-    for (const s of sel.skipped.filter((x) => x.reason === 'co-bai-viet' || x.reason === 'la-giang-vien')) {
+    for (const s of sel.skipped.filter((x) => x.reason === 'co-bai-viet' || x.reason === 'la-giang-vien' || x.reason === 'co-tran-voi-thanh-vien')) {
       console.log(`    · user ${s.id}: ${REASON_TEXT[s.reason]} — xử lý bằng tay`);
     }
     console.log(
@@ -124,13 +148,19 @@ async function main() {
       return;
     }
 
-    // Số hàng sẽ mất ở từng bảng con (CASCADE cũng tính vì nó mất theo).
-    const refs = [...DELETE_ORDER, ...CASCADE_REFS];
+    // Số hàng sẽ mất / bị đặt NULL ở từng bảng con (CASCADE cũng tính vì nó mất theo).
+    const refs = [...DELETE_ORDER, ...CASCADE_REFS, ...SET_NULL_REFS];
     for (const ref of refs) {
       const [table, column] = splitRef(ref);
       const [{ n }] = await prisma.$queryRaw<{ n: number }[]>`
         SELECT count(*)::int AS n FROM ${ident(table)} WHERE ${ident(column)} = ANY (${ids}::int[])`;
-      if (n) console.log(`    ${ref}: ${n} hàng`);
+      if (n) console.log(`    ${ref}: ${n} hàng${SET_NULL_REFS.includes(ref) ? ' (đặt NULL)' : ''}`);
+    }
+    for (const c of MATCH_CASCADES) {
+      const [{ n }] = await prisma.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM ${ident(c.table)} WHERE NOT (user_id = ANY (${ids}::int[]))
+          AND match_id IN (SELECT id FROM ${ident(c.matches)} WHERE host_id = ANY (${ids}::int[]))`;
+      if (n) console.log(`    ${c.label}, của đối thủ: ${n} hàng`);
     }
 
     if (!APPLY) {
@@ -146,6 +176,11 @@ async function main() {
       const [table, column] = splitRef(ref);
       backup[ref] = await prisma.$queryRaw<unknown[]>`
         SELECT * FROM ${ident(table)} WHERE ${ident(column)} = ANY (${ids}::int[])`;
+    }
+    for (const c of MATCH_CASCADES) {
+      backup[c.label] = await prisma.$queryRaw<unknown[]>`
+        SELECT * FROM ${ident(c.table)} WHERE NOT (user_id = ANY (${ids}::int[]))
+          AND match_id IN (SELECT id FROM ${ident(c.matches)} WHERE host_id = ANY (${ids}::int[]))`;
     }
     writeFileSync(
       BACKUP!,

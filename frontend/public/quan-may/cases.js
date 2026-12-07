@@ -16,6 +16,7 @@ function runOfCase(c) {
 }
 
 function view(c) {
+  window.PEKhaiNiem.close(false);
   const run = runOfCase(c), missing = c.needs.filter((id) => !S.done[id]);
   const head = h('div', { class: 'ep-head' },
     h('div', {}, h('span', { class: 'eyebrow' }, `${T(O('Vụ việc', 'Case'))} ${c.letter} · ${T(c.tag)}`), h('h1', {}, T(c.title))),
@@ -32,7 +33,7 @@ function view(c) {
   const context = h('p', { class: 'context' }, h('b', {}, T(i < 0 ? O('Hồ sơ', 'The file') : i >= c.stages.length ? O('Kết vụ', 'Closed') : O('Việc bây giờ', 'Right now'))),
     h('span', { html: rich(T(i < 0 ? c.hook : i >= c.stages.length ? c.closing : stageDef.goal)) }));
   const stage = h('section', { class: 'stage' }), talk = h('div', { class: 'talk', 'aria-live': 'polite' }), ctl = h('div', { class: 'ctl' }), acts = h('div', { class: 'acts' }), hintBox = h('div', { class: 'hint-box' });
-  $('#view').replaceChildren(head, track, context, h('div', { class: 'ep-grid case ' + c.id }, h('div', { class: 'main-col' }, stage), h('aside', { class: 'side' }, talk, ctl, acts, hintBox)));
+  $('#view').replaceChildren(head, track, context, h('div', { class: 'ep-grid case ' + c.id }, h('div', { class: 'main-col' }, stage, window.PEKhaiNiem.row(c.id, i)), h('aside', { class: 'side' }, talk, ctl, acts, hintBox)));
   const api = {
     stage, ctl, run,
     say(who, text, mood) { talk.replaceChildren(enter(bubble(who, text, mood))); },
@@ -95,6 +96,7 @@ function outro(c, api) {
     h('h2', {}, `${QM.world.starText(stars)} ${T(c.title)}`),
     h('p', {}, T(O(`Sai ${run.miss} lần, xin ${run.hints.reduce((a, n) => a + (Number(n) || 0), 0)} gợi ý.`, `${run.miss} mistakes, ${run.hints.reduce((a, n) => a + (Number(n) || 0), 0)} hints.`))),
     h('ul', {}, c.learned.map((p) => h('li', { html: rich(T(p)) }))),
+    window.PEKhaiNiem.where(c.id),
     h('div', { class: 'deltas' }, h('span', { class: 'up' }, h('small', {}, T(QM.lib.UI.money)), h('b', {}, '+' + money(500000 * best))), h('span', { class: 'up' }, h('small', {}, T(QM.lib.UI.guests)), h('b', {}, '+' + 15 * best)))));
   api.say('linh', c.closing, 'wow');
   api.ctl.replaceChildren(h('div', { class: 'scene-mini', html: scene(c.after) }));

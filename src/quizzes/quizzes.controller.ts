@@ -99,6 +99,27 @@ export class QuizzesController {
     return this.quizzes.generatePostTest(userId, courseId);
   }
 
+  // ---------- Bài kiểm tra CUỐI PHẦN ----------
+  /** Trạng thái "đã vững" của từng phần trong khoá. Không trả câu hỏi. */
+  @Get('courses/:id/module-tests')
+  moduleTests(@CurrentUserId() userId: number, @Param('id') courseId: string) {
+    return this.quizzes.getModuleTests(userId, courseId);
+  }
+
+  /**
+   * Phát đề kiểm tra cuối phần (không đòi đã học). Nộp bằng `POST quizzes/:id/submit`. Route RIÊNG, đúng lý do của
+   * `generate-review` và `post-test/generate`: luồng cũ giữ nguyên hợp đồng.
+   */
+  @Post('courses/:id/module-tests/:unit/generate')
+  @HttpCode(HttpStatus.OK)
+  generateModuleTest(
+    @CurrentUserId() userId: number,
+    @Param('id') courseId: string,
+    @Param('unit') unit: string,
+  ) {
+    return this.quizzes.generateModuleTest(userId, courseId, unit);
+  }
+
   // ---------- Task 132 ----------
   @Post('quizzes/:id/submit')
   @HttpCode(HttpStatus.OK)

@@ -39,11 +39,9 @@ export type BookshelfCourse = {
   slug: BookshelfSlug;
   courseId: string;
   title: string;
-  shortSpineLabel: string;
-  badgeText?: string;
-  shelfTier: 'active' | 'new';
   tagline: string;
-  colorNote: string;
+  /** Một dòng ngắn dưới cuốn sách trên kệ. */
+  shelfLine: string;
   propsSummary: string;
   outcomes: string[];
   durationLabel: string;
@@ -57,7 +55,6 @@ export type BookshelfCourse = {
 
 export type ComingSoonBook = {
   title: string;
-  spineLabel: string;
 };
 
 type RawCurriculaShape = {
@@ -181,11 +178,9 @@ function createCatalog(): BookshelfCourse[] {
       slug: 'python',
       courseId: 'python_advanced',
       title: 'Python',
-      shortSpineLabel: 'PYTHON',
-      shelfTier: 'active',
       tagline:
         'Từ phép tính đầu tiên đến xử lý dữ liệu và trực quan hoá — học bằng cách chạy code thật.',
-      colorNote: 'Xanh bụi & vàng nắng',
+      shelfLine: 'Từ phép tính đầu tiên đến trực quan hoá dữ liệu',
       propsSummary: 'Terminal · Thư viện · Vịt cao su · Rắn bông',
       outcomes: [
         'Viết chương trình Python từ những phép tính đầu tiên',
@@ -201,12 +196,9 @@ function createCatalog(): BookshelfCourse[] {
     },
     {
       ...buildStaticBook('database'),
-      shortSpineLabel: 'DATABASE',
-      badgeText: 'MỚI',
-      shelfTier: 'new',
       tagline:
         'Cơ sở dữ liệu từ đầu: toán nền, mô hình quan hệ, SQL, thiết kế, giao dịch và hệ phân tán.',
-      colorNote: 'Xanh ngọc & hổ phách',
+      shelfLine: 'Mô hình quan hệ, SQL, thiết kế và giao dịch',
       propsSummary: 'Bảng users · Truy vấn · Tháp CSDL · Chìa khoá',
       outcomes: [
         'Nắm toán nền và mô hình quan hệ trước khi viết truy vấn',
@@ -217,12 +209,9 @@ function createCatalog(): BookshelfCourse[] {
     },
     {
       ...buildStaticBook('database_advanced'),
-      shortSpineLabel: 'DB ADVANCED',
-      badgeText: 'MỚI',
-      shelfTier: 'new',
       tagline:
         'Đi sâu sau khoá Database: lập luận và chứng minh, bên trong hệ quản trị, phân tán và PostgreSQL.',
-      colorNote: 'Xanh mực & đồng',
+      shelfLine: 'Bên trong hệ quản trị, phân tán, PostgreSQL',
       propsSummary: 'Bảng users · Kế hoạch truy vấn · Tháp CSDL · Chìa khoá',
       outcomes: [
         'Chứng minh tính đúng của truy vấn và phép phân rã',
@@ -230,14 +219,17 @@ function createCatalog(): BookshelfCourse[] {
         'Lập luận về giao dịch, phục hồi và hệ phân tán',
         'Khảo sát PostgreSQL từ planner đến một extension nhỏ',
       ],
+      extras: [
+        {
+          label: 'Phòng thực hành SQL AD01: JOIN nhân hàng, grain và NULL',
+          href: '/lab-sql/ad01.html',
+        },
+      ],
     },
     {
       ...buildStaticBook('machine_learning'),
-      shortSpineLabel: 'MACHINE LEARNING',
-      badgeText: 'MỚI',
-      shelfTier: 'new',
       tagline: 'Dạy máy học từ dữ liệu — từ ma trận, hồi quy tới mạng nơ-ron và cây quyết định.',
-      colorNote: 'Tím oải hương & hồng phấn',
+      shelfLine: 'Từ ma trận, hồi quy tới mạng nơ-ron',
       propsSummary: 'Hồi quy · Nơ-ron · Robot · Hộp dữ liệu',
       outcomes: [
         'Biểu diễn, chuẩn hoá dữ liệu và tránh rò rỉ dữ liệu',
@@ -262,9 +254,9 @@ function createCatalog(): BookshelfCourse[] {
 export const BOOKSHELF_COURSES: BookshelfCourse[] = createCatalog();
 
 export const COMING_SOON_BOOKS: ComingSoonBook[] = [
-  { title: 'Web', spineLabel: 'WEB' },
-  { title: 'Thuật toán', spineLabel: 'THUẬT TOÁN' },
-  { title: 'Git', spineLabel: 'GIT' },
+  { title: 'Web' },
+  { title: 'Thuật toán' },
+  { title: 'Git' },
 ];
 
 export function findBookshelfCourse(slug: string): BookshelfCourse | undefined {

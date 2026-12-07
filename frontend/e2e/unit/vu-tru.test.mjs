@@ -100,7 +100,8 @@ test('Back và Esc lùi đúng một tầng; chòm và sao chung một lớp tr�
 });
 
 test('bốn hệ ngang hàng: đủ chỗ cho đúng các khoá đang có, không hệ nào ở tâm, không đường nối giữa các hệ', () => {
-  const soSach = [...doc('src/components/bookshelf/bookshelf-catalog.ts').matchAll(/shortSpineLabel: '/g)].length;
+  // `shelfLine` là dòng dưới mỗi cuốn trên kệ, mỗi khoá đúng một (kệ bìa quay mặt 1dc33e0a đã bỏ nhãn gáy sách).
+  const soSach = [...doc('src/components/bookshelf/bookshelf-catalog.ts').matchAll(/shelfLine: '/g)].length;
   assert.equal(soSach, 4);
   assert.equal(SO_CHO_HE, soSach, 'thêm khoá thì thêm chỗ trong vu-tru.ts và một lượt hook trong VuTru.tsx');
   assert.equal([...TSX.matchAll(/useBookshelfProgress\(khai\[\d\]\)/g)].length, soSach);

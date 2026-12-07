@@ -70,7 +70,7 @@ const sang = (hex) => {
 };
 const tuongPhan = (a, b) => (Math.max(sang(a), sang(b)) + 0.05) / (Math.min(sang(a), sang(b)) + 0.05);
 
-test('khoá nào cũng có màu riêng, chữ trên bìa, gáy, giấy và nút đều đạt AA', () => {
+test('khoá nào cũng có màu riêng, chữ trên bìa, giấy và nút đều đạt AA', () => {
   assert.ok(KHOA.length >= 4, `bảng gốc chỉ thấy ${KHOA.length} khoá`);
   const goc = { ...khoi(NEN, ':root'), ...khoi(TEP, CONG) };
   const bia = new Set();
@@ -80,15 +80,16 @@ test('khoá nào cũng có màu riêng, chữ trên bìa, gáy, giấy và nút 
     bia.add(rieng['--bs-cover']);
     const t = { ...goc, ...khoi(NEN, `[data-course="${khoa}"]`), ...khoi(TEP, `${CONG} [data-course]`), ...rieng };
     const CAP = [
-      ['--bs-ink', '--bs-cover'], ['--bs-ink', '--bs-cover-deep'], ['--bs-spine-ink', '--bs-spine-bg'],
+      ['--bs-ink', '--bs-cover'], ['--bs-ink', '--bs-cover-deep'],
       ['--bs-primary-text', '--bs-paper'], ['--bs-primary-text', '--bs-paper-card'],
       ['--bs-cta-ink', '--bs-cta-bg'], ['--bs-cta-alt-ink', '--bs-cta-alt-bg'],
     ];
     const CHUNG = [
       ['--bs-paper-ink', '--bs-paper'], ['--bs-paper-ink', '--bs-paper-card'], ['--bs-paper-mute', '--bs-paper'],
       ['--bs-paper-mute', '--bs-paper-card'], ['--bs-ok', '--bs-paper'], ['--bs-ink', '--bs-bg'],
-      ['--bs-ink-muted', '--bs-bg'], ['--bs-wood-label', '--bs-wood-slot'], ['--bs-tab-active-ink', '--bs-tab-active-bg'],
-      ['--bs-pill-new-ink', '--bs-pill-new-bg'], ['--bs-extras-fg', '--bs-extras-bg'], ['--bs-extras-soft', '--bs-extras-bg'],
+      // Kệ bìa quay mặt (1dc33e0a) bỏ gáy sách và ô gỗ: nhãn "Sắp ra mắt" nay nằm thẳng trên nền phòng.
+      ['--bs-ink-muted', '--bs-bg'], ['--bs-wood-label', '--bs-bg'], ['--bs-tab-active-ink', '--bs-tab-active-bg'],
+      ['--bs-extras-fg', '--bs-extras-bg'], ['--bs-extras-soft', '--bs-extras-bg'],
     ];
     for (const [chu, nen] of [...CAP, ...CHUNG]) {
       assert.ok(t[chu]?.startsWith('#') && t[nen]?.startsWith('#'), `${khoa}: ${chu} hoặc ${nen} không phải màu đặc`);

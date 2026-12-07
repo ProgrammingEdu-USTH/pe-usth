@@ -39,7 +39,7 @@ const ROOM_TABS: Array<{ id: LofiRoomTab; label: string; href: string }> = [
   { id: 'learn', label: 'Học tiếp', href: '/lesson/python_advanced' },
   { id: 'ide', label: 'Bàn thí nghiệm', href: '/ide' },
   { id: 'computer', label: 'Máy tính', href: '/may-tinh' },
-  { id: 'roadmap', label: 'Lộ trình', href: '/#roadmap' },
+  { id: 'roadmap', label: 'Lộ trình', href: '/lo-trinh' },
   { id: 'courses', label: 'Khoá học', href: '/bookshelf' },
   { id: 'practice', label: 'Ôn tập', href: '/#practice' },
   { id: 'achievements', label: 'Thành tựu', href: '/#achievements' },

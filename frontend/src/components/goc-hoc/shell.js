@@ -71,7 +71,7 @@ export const SHELL_HTML = /* html */ `
   <div id="tags"></div>
   <div id="held" aria-hidden="true"></div>
 
-  <button id="profile" class="glass ui" aria-label="Mở hồ sơ trên điện thoại">
+  <button id="profile" class="glass ui" aria-label="Mở hồ sơ trên điện thoại" hidden>
     <div class="ava"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="3"/><circle id="avaRing" cx="26" cy="26" r="24" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 150.8" transform="rotate(-90 26 26)"/></svg><span id="uInitial">?</span></div>
     <div>
       <div class="pname"><span id="uName">Khách</span></div>
@@ -96,7 +96,7 @@ export const SHELL_HTML = /* html */ `
     </button>
     <div class="acc" id="accRow"><a class="glass" href="/login">Đăng nhập</a><a class="glass chinh" href="/register">Tạo tài khoản</a></div>
     <nav class="menu" aria-label="Điều hướng">
-      <button class="mi glass" data-go="roadmap"><span class="ic c-map"><svg class="i"><use href="#i-map"/></svg></span><span><b>Lộ trình</b><small id="navRoadmap"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
+      <a class="mi glass" href="/lo-trinh" data-go="roadmap"><span class="ic c-map"><svg class="i"><use href="#i-map"/></svg></span><span><b>Lộ trình</b><small id="navRoadmap"></small></span><svg class="i chev"><use href="#i-right"/></svg></a>
       <button class="mi glass" data-go="courses"><span class="ic c-book"><svg class="i"><use href="#i-book"/></svg></span><span><b>Khoá học</b><small id="navCourses"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
       <a class="mi glass" href="/may-tinh" data-go="computer"><span class="ic c-pen"><svg class="i"><use href="#i-play"/></svg></span><span><b>Máy tính</b><small>Tra hàm, chạy thử Python</small></span><svg class="i chev"><use href="#i-right"/></svg></a>
       <a class="mi glass" href="/quan-may?ds=1" data-go="quanmay"><span class="ic c-map"><svg class="i"><use href="#i-spark"/></svg></span><span><b>Quán Mây</b><small>10 tập · 3 vụ việc</small></span><svg class="i chev"><use href="#i-right"/></svg></a>

@@ -1,0 +1,35 @@
+/* Màu của bản đồ lộ trình nghề (/lo-trinh): giấy cũ, mực nâu, dấu tròn. CSS Module chỉ dùng var(--lt-*). */
+:root {
+  --lt-ink: #2f1f16;
+  --lt-ink-line: #3a2216;
+  --lt-ink-soft: #5d4332;
+  --lt-accent-ink: #8a4a18;
+  --lt-paper: #fff6df;
+  --lt-paper-hi: #fffaee;
+  --lt-sheet: #fbf3e2;
+  --lt-road: #fff0d0;
+  --lt-road-edge: #8a5f36;
+  --lt-walked: #c9552f;
+  --lt-stop: #ffc44f;
+  --lt-stop-soft: #ffe3a6;
+  --lt-done: #c3dfb6;
+  --lt-done-ink: #24533a;
+  --lt-learn: #ffe2ae;
+  --lt-skip: #cfc3b4;
+  --lt-skip-ink: #5f544c;
+  --lt-mark-do: #c9611c;
+  --lt-mark-alt: #2f7d74;
+  --lt-mark-any: #8d7f73;
+  --lt-mark-tick: #ffffff;
+  --lt-branch: #2f6f86;
+  --lt-book: #8fb4e8;
+  --lt-open: #5b4a9c;
+  --lt-doodle: #8a603c;
+  --lt-leaf: #8aa36a;
+  --lt-rock: #c9a779;
+  --lt-flag: #e0685f;
+  --lt-on-dark: #ffe9b8;
+  --lt-card: #fff1cf;
+  --lt-doc: #2f6e4a;
+  --lt-project: #ffd9c4;
+}

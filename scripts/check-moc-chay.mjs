@@ -116,12 +116,20 @@ const KIEM = {
       const m = MD.match(/check-moc-chay[^|\n]*?backend (\d+) bộ\/([\d  ]+)/);
       return m ? { bo: Number(m[1]), ca: so(m[2]) } : null;
     },
+    // Dòng tổng của jest có thể mang "N skipped" và "X of Y total" (02/12/2026: ba spec Docker
+    // của Arena chỉ chạy khi ARENA_DOCKER_TESTS=1). Số trong bảng là bộ/ca ĐÃ CHẠY (đạt + trượt);
+    // bộ/ca bỏ qua không tính vào, nếu không thì bỏ qua một bộ cũng "khớp bảng".
     doc: (ra) => {
-      const b = ra.match(/Test Suites:\s+(\d+) passed, (\d+) total/);
-      const c = ra.match(/Tests:\s+(\d+) passed, (\d+) total/);
-      return b && c
-        ? { bo: Number(b[2]), ca: Number(c[2]), truot: Number(c[2]) - Number(c[1]) }
-        : null;
+      const dong = (nhan) => (ra.match(new RegExp(`${nhan}:([^\\n]*\\d+ total)`)) || [])[1];
+      const lay = (s, chu) => Number((s.match(new RegExp(`(\\d+) ${chu}`)) || [])[1] || 0);
+      const b = dong('Test Suites');
+      const c = dong('Tests');
+      if (!b || !c || !/\d+ passed/.test(b) || !/\d+ passed/.test(c)) return null;
+      return {
+        bo: lay(b, 'passed') + lay(b, 'failed'),
+        ca: lay(c, 'passed') + lay(c, 'failed'),
+        truot: lay(c, 'failed'),
+      };
     },
   },
   // e2e là mục được thêm MUỘN NHẤT, và lý do nó muộn là chính phát hiện của

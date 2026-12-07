@@ -17,9 +17,10 @@ const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 // connect-src KHÔNG còn cdn.jsdelivr.net: runtime Pyodide đã nằm trong repo
 // (frontend/public/pyodide/v314.0.7/) nên hai worker Python nạp .wasm +
 // python_stdlib.zip bằng fetch CÙNG ORIGIN. Domain này vẫn phải ở lại
-// script-src và style-src vì lớp legacy còn nạp mermaid, svg-pan-zoom,
-// canvas-confetti và CodeMirror 5 (js + css) từ đó — xem dashboard/page.tsx,
-// interface/page.tsx, lesson/{htmlcss,java}/page.tsx, LessonDbDesign.tsx.
+// script-src và style-src vì lớp legacy còn nạp canvas-confetti / Font Awesome /
+// Tailwind CDN từ `interface/page.tsx` và `card/[cardId]/page.tsx` (#13 đã gỡ
+// cdn.tailwindcss.com, cdn.jsdelivr.net, cdnjs.cloudflare.com khỏi
+// lesson/{htmlcss,java}/page.tsx; chỉ còn interface/page.tsx giữ cdn.tailwindcss.com).
 //
 // /ide thì KHÔNG còn cần jsdelivr nữa: Monaco đã tự host ở
 // public/monaco/v0.57.0/ (14/10/2026). Nhưng chưa bỏ được domain khỏi CSP —

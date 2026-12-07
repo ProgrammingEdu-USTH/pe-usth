@@ -1,0 +1,194 @@
+/* Local stylesheet replacing cdn.tailwindcss.com runtime on /lesson/java and /lesson/htmlcss (#13). */
+.lesson-page {
+  --brand-primary: #3f7df0;
+  --brand-secondary: #8cb2f9;
+  --brand-accent: #34d399;
+  font-family: 'Be Vietnam Pro', 'Montserrat', system-ui, -apple-system, sans-serif;
+}
+
+.lesson-page *, .lesson-page *::before, .lesson-page *::after { box-sizing: border-box; }
+.lesson-page .h-screen { height: 100vh; }
+.lesson-page .h-full { height: 100%; }
+.lesson-page .h-20 { height: 5rem; }
+.lesson-page .h-12 { height: 3rem; }
+.lesson-page .h-10 { height: 2.5rem; }
+.lesson-page .h-24 { height: 6rem; }
+.lesson-page .h-3 { height: 0.75rem; }
+.lesson-page .h-2 { height: 0.5rem; }
+.lesson-page .w-full { width: 100%; }
+.lesson-page .w-1\/2 { width: 50%; }
+.lesson-page .w-24 { width: 6rem; }
+.lesson-page .w-10 { width: 2.5rem; }
+.lesson-page .w-3 { width: 0.75rem; }
+.lesson-page .w-2 { width: 0.5rem; }
+.lesson-page .max-w-xl { max-width: 36rem; }
+.lesson-page .max-w-sm { max-width: 24rem; }
+.lesson-page .max-w-\[200px\] { max-width: 200px; }
+
+.lesson-page .flex { display: flex; }
+.lesson-page .hidden { display: none; }
+@media (min-width: 768px) {
+  .lesson-page .md\:flex { display: flex; }
+}
+.lesson-page .flex-col { flex-direction: column; }
+.lesson-page .flex-1 { flex: 1 1 0%; }
+.lesson-page .flex-wrap { flex-wrap: wrap; }
+.lesson-page .shrink-0 { flex-shrink: 0; }
+.lesson-page .items-center { align-items: center; }
+.lesson-page .justify-between { justify-content: space-between; }
+.lesson-page .justify-center { justify-content: center; }
+.lesson-page .overflow-hidden { overflow: hidden; }
+.lesson-page .overflow-y-auto { overflow-y: auto; }
+.lesson-page .relative { position: relative; }
+.lesson-page .absolute { position: absolute; }
+.lesson-page .fixed { position: fixed; }
+.lesson-page .inset-0 { inset: 0; }
+.lesson-page .top-0 { top: 0; }
+.lesson-page .left-0 { left: 0; }
+.lesson-page .z-50 { z-index: 50; }
+
+.lesson-page .gap-2 { gap: 0.5rem; }
+.lesson-page .gap-3 { gap: 0.75rem; }
+.lesson-page .gap-4 { gap: 1rem; }
+.lesson-page .gap-6 { gap: 1.5rem; }
+.lesson-page .gap-8 { gap: 2rem; }
+.lesson-page .space-y-4 > :not(:first-child) { margin-top: 1rem; }
+.lesson-page .space-y-10 > :not(:first-child) { margin-top: 2.5rem; }
+
+.lesson-page .p-6 { padding: 1.5rem; }
+.lesson-page .p-8 { padding: 2rem; }
+.lesson-page .p-10 { padding: 2.5rem; }
+.lesson-page .p-12 { padding: 3rem; }
+.lesson-page .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.lesson-page .px-4 { padding-left: 1rem; padding-right: 1rem; }
+.lesson-page .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.lesson-page .px-10 { padding-left: 2.5rem; padding-right: 2.5rem; }
+.lesson-page .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.lesson-page .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.lesson-page .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.lesson-page .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.lesson-page .pl-12 { padding-left: 3rem; }
+.lesson-page .pt-10 { padding-top: 2.5rem; }
+.lesson-page .mb-2 { margin-bottom: 0.5rem; }
+.lesson-page .mb-4 { margin-bottom: 1rem; }
+.lesson-page .mb-6 { margin-bottom: 1.5rem; }
+.lesson-page .mb-8 { margin-bottom: 2rem; }
+.lesson-page .mb-10 { margin-bottom: 2.5rem; }
+.lesson-page .mt-12 { margin-top: 3rem; }
+.lesson-page .mt-16 { margin-top: 4rem; }
+.lesson-page .ml-4 { margin-left: 1rem; }
+.lesson-page .mx-auto { margin-left: auto; margin-right: auto; }
+.lesson-page .mx-4 { margin-left: 1rem; margin-right: 1rem; }
+
+.lesson-page .\!m-0 { margin: 0 !important; }
+.lesson-page .\!shadow-none { box-shadow: none !important; }
+.lesson-page .\!border-none { border: none !important; }
+.lesson-page .\!py-1 { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+.lesson-page .\!px-4 { padding-left: 1rem !important; padding-right: 1rem !important; }
+
+.lesson-page .bg-white { background-color: #ffffff; }
+.lesson-page .bg-white\/5 { background-color: rgba(255, 255, 255, 0.05); }
+.lesson-page .bg-white\/90 { background-color: rgba(255, 255, 255, 0.9); }
+.lesson-page .bg-gray-50 { background-color: #f9fafb; }
+.lesson-page .bg-gray-100 { background-color: #f3f4f6; }
+.lesson-page .bg-orange-50 { background-color: #fff7ed; }
+.lesson-page .bg-orange-100 { background-color: #ffedd5; }
+.lesson-page .bg-orange-500\/10 { background-color: rgba(249, 115, 22, 0.1); }
+.lesson-page .bg-yellow-500\/10 { background-color: rgba(234, 179, 8, 0.1); }
+.lesson-page .bg-blue-500\/10 { background-color: rgba(59, 130, 246, 0.1); }
+.lesson-page .bg-green-500 { background-color: #22c55e; }
+.lesson-page .bg-brand-primary { background-color: var(--brand-primary); }
+.lesson-page .bg-\[\#F7F9FC\] { background-color: #f7f9fc; }
+.lesson-page .bg-\[\#222222\] { background-color: #222222; }
+.lesson-page .bg-\[\#FF5F56\] { background-color: #ff5f56; }
+.lesson-page .bg-\[\#FFBD2E\] { background-color: #ffbd2e; }
+.lesson-page .bg-\[\#27C93F\] { background-color: #27c93f; }
+.lesson-page .bg-gradient-to-r.from-orange-400.to-blue-400 { background: linear-gradient(to right, #fb923c, #60a5fa); }
+.lesson-page .bg-gradient-to-r.from-orange-500.to-blue-500 { background: linear-gradient(to right, #f97316, #3b82f6); }
+
+.lesson-page .border { border: 1px solid #e5e7eb; }
+.lesson-page .border-2 { border: 2px solid #e5e7eb; }
+.lesson-page .border-4 { border: 4px solid #e5e7eb; }
+.lesson-page .border-b { border-bottom: 1px solid #e5e7eb; }
+.lesson-page .border-b-2 { border-bottom: 2px solid #e5e7eb; }
+.lesson-page .border-t { border-top: 1px solid #e5e7eb; }
+.lesson-page .border-l-4 { border-left: 4px solid #e5e7eb; }
+.lesson-page .border-b-4 { border-bottom: 4px solid #e5e7eb; }
+.lesson-page .border-dashed { border-style: dashed; }
+.lesson-page .border-gray-100 { border-color: #f3f4f6; }
+.lesson-page .border-gray-200 { border-color: #e5e7eb; }
+.lesson-page .border-orange-100 { border-color: #ffedd5; }
+.lesson-page .border-white\/5 { border-color: rgba(255, 255, 255, 0.05); }
+.lesson-page .border-white\/10 { border-color: rgba(255, 255, 255, 0.1); }
+.lesson-page .border-brand-primary { border-color: var(--brand-primary); }
+
+.lesson-page .rounded-lg { border-radius: 0.5rem; }
+.lesson-page .rounded-xl { border-radius: 0.75rem; }
+.lesson-page .rounded-2xl { border-radius: 1rem; }
+.lesson-page .rounded-3xl { border-radius: 1.5rem; }
+.lesson-page .rounded-full { border-radius: 9999px; }
+.lesson-page .rounded-\[32px\] { border-radius: 32px; }
+.lesson-page .rounded-\[40px\] { border-radius: 40px; }
+.lesson-page .rounded-b-\[16px\] { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+.lesson-page .rounded-bl-2xl { border-bottom-left-radius: 1rem; }
+
+.lesson-page .text-center { text-align: center; }
+.lesson-page .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+.lesson-page .text-\[10px\] { font-size: 10px; }
+.lesson-page .text-xs { font-size: 0.75rem; line-height: 1rem; }
+.lesson-page .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.lesson-page .text-base { font-size: 1rem; line-height: 1.5rem; }
+.lesson-page .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.lesson-page .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.lesson-page .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.lesson-page .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.lesson-page .text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+.lesson-page .text-5xl { font-size: 3rem; line-height: 1; }
+.lesson-page .font-medium { font-weight: 500; }
+.lesson-page .font-bold { font-weight: 700; }
+.lesson-page .font-extrabold { font-weight: 800; }
+.lesson-page .font-black { font-weight: 900; }
+.lesson-page .italic { font-style: italic; }
+.lesson-page .uppercase { text-transform: uppercase; }
+.lesson-page .leading-tight { line-height: 1.25; }
+.lesson-page .leading-relaxed { line-height: 1.625; }
+.lesson-page .leading-loose { line-height: 2; }
+.lesson-page .tracking-tight { letter-spacing: -0.025em; }
+.lesson-page .tracking-widest { letter-spacing: 0.1em; }
+.lesson-page .tracking-\[0\.2em\] { letter-spacing: 0.2em; }
+
+.lesson-page .text-white { color: #ffffff; }
+.lesson-page .text-white\/20 { color: rgba(255, 255, 255, 0.2); }
+.lesson-page .text-white\/30 { color: rgba(255, 255, 255, 0.3); }
+.lesson-page .text-white\/40 { color: rgba(255, 255, 255, 0.4); }
+.lesson-page .text-gray-300 { color: #d1d5db; }
+.lesson-page .text-gray-400 { color: #9ca3af; }
+.lesson-page .text-gray-500 { color: #6b7280; }
+.lesson-page .text-gray-600 { color: #4b5563; }
+.lesson-page .text-gray-800 { color: #1f2937; }
+.lesson-page .text-brand-primary { color: var(--brand-primary); }
+.lesson-page .text-brand-accent { color: var(--brand-accent); }
+.lesson-page .text-orange-400 { color: #fb923c; }
+.lesson-page .text-orange-500 { color: #f97316; }
+.lesson-page .text-orange-600 { color: #ea580c; }
+.lesson-page .text-yellow-300 { color: #fde047; }
+.lesson-page .text-yellow-400 { color: #facc15; }
+.lesson-page .text-pink-500 { color: #ec4899; }
+.lesson-page .text-purple-400 { color: #c084fc; }
+.lesson-page .text-blue-400 { color: #60a5fa; }
+.lesson-page .text-green-400 { color: #4ade80; }
+.lesson-page .text-red-400 { color: #f87171; }
+
+.lesson-page .shadow-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.lesson-page .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1); }
+.lesson-page .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+.lesson-page .backdrop-blur-md { backdrop-filter: blur(12px); }
+.lesson-page .transition-all { transition: all 0.2s ease; }
+.lesson-page .transition-colors { transition: color 0.2s ease, background-color 0.2s ease; }
+.lesson-page .duration-500 { transition-duration: 500ms; }
+.lesson-page .hover\:bg-gray-200:hover { background-color: #e5e7eb; }
+.lesson-page .hover\:bg-brand-secondary:hover { background-color: var(--brand-secondary); }
+.lesson-page .active\:scale-95:active { transform: scale(0.95); }
+.lesson-page .animate-pulse { animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+.lesson-page a { text-decoration: none; }
+.lesson-page button { border: none; cursor: pointer; }

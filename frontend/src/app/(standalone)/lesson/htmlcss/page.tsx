@@ -12,9 +12,6 @@ import LegacyScripts from '@/components/LegacyScripts';
 const W = () => window as any;
 
 const SCRIPTS = [
-  'https://cdn.tailwindcss.com',
-  '/static/js/pages/lesson_htmlcss.tailwind.js',
-  'https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js',
   '/static/js/pages/lesson_htmlcss.inline.js',
   '/static/js/main.js',
   '/static/js/chatbot.js',
@@ -30,21 +27,19 @@ export default function LessonHtmlcssPage() {
 
   return (
     <div className="lesson-page h-screen flex flex-col overflow-hidden">
-      <PageStyles hrefs={["/static/css/lesson.css","/static/css/pages/lesson_htmlcss.inline.css","/static/css/chatbot.css","/static/css/edu-theme.css","/static/css/edu-lesson.css"]} />
+      <PageStyles hrefs={["/static/css/lesson.css","/static/css/pages/lesson_legacy_demo.css","/static/css/pages/lesson_htmlcss.inline.css","/static/css/chatbot.css","/static/css/edu-theme.css","/static/css/edu-lesson.css"]} />
       <title>HTML/CSS - Thiết Kế Responsive</title>
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-      <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
 
       <nav className="h-20 border-b-2 border-gray-100 flex items-center justify-between px-10 bg-white shrink-0">
         <div className="flex items-center gap-8">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 bg-brand-primary rounded-xl flex items-center justify-center text-white text-xl shadow-lg shadow-orange-100">
-              <i className="fa-brands fa-html5"></i>
+              <span aria-hidden="true">&lt;/&gt;</span>
             </div>
-            <span className="text-2xl font-extrabold tracking-tight text-gray-800">CODE<span className="text-brand-primary">GEN Z</span></span>
+            <span className="text-2xl font-extrabold tracking-tight text-gray-800">Programming <span className="text-brand-primary">EDU</span></span>
           </div>
           <div id="streak-badge" className="hidden md:flex items-center gap-3 px-4 py-2 rounded-2xl border transition-all duration-500 streak-badge-off">
-            <i id="streak-fire" className="fa-solid fa-fire text-xl transition-all duration-500 text-gray-300 streak-fire-off"></i>
+            <span id="streak-fire" aria-hidden="true" className="text-xl transition-all duration-500 text-gray-300 streak-fire-off">🔥</span>
             <div className="flex flex-col leading-tight">
               <span id="streak-count" className="font-extrabold text-sm text-gray-400">0 ngày</span>
               <span id="streak-status" className="text-xs text-gray-300">Học ngay để giữ chuỗi</span>
@@ -53,13 +48,13 @@ export default function LessonHtmlcssPage() {
         </div>
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2 bg-orange-50 px-4 py-2 rounded-2xl border border-orange-100">
-            <i className="fa-solid fa-gem text-brand-primary"></i>
+            <span aria-hidden="true" className="text-brand-primary">💎</span>
             <span id="gems-count" className="font-bold text-brand-primary">0</span>
           </div>
-          {/* <a> thường: lối ra khỏi bài học tải lại trang để bỏ các script legacy của bài (main.js, tailwind CDN). */}
+          {/* <a> thường: lối ra khỏi bài học tải lại trang để bỏ các script legacy của bài (main.js). */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/" className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-2xl text-sm font-bold text-gray-600 hover:bg-gray-200 transition-colors">
-            <i className="fa-solid fa-arrow-left"></i> Khóa học
+            <span aria-hidden="true">←</span> Khóa học
           </a>
         </div>
       </nav>
@@ -106,16 +101,16 @@ export default function LessonHtmlcssPage() {
               <h4 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-6 text-center">Túi đồ của bạn 🎒</h4>
               <div className="flex flex-wrap justify-center gap-4">
                 <div className="logic-card block-html" draggable data-type="cond" data-val="width < 768">
-                  <i className="fa-solid fa-mobile-screen"></i> width &lt; 768px
+                  <span aria-hidden="true">📱</span> width &lt; 768px
                 </div>
                 <div className="logic-card block-html" draggable data-type="cond" data-val="width > 1200">
-                  <i className="fa-solid fa-desktop"></i> width &gt; 1200px
+                  <span aria-hidden="true">🖥️</span> width &gt; 1200px
                 </div>
                 <div className="logic-card block-css" draggable data-type="act" data-val="mobile_view()">
-                  <i className="fa-solid fa-mobile-screen-button"></i> Mobile view
+                  <span aria-hidden="true">📲</span> Mobile view
                 </div>
                 <div className="logic-card block-css" draggable data-type="act" data-val="desktop_view()">
-                  <i className="fa-solid fa-display"></i> Desktop view
+                  <span aria-hidden="true">💻</span> Desktop view
                 </div>
               </div>
             </div>
@@ -165,7 +160,7 @@ export default function LessonHtmlcssPage() {
             <div className="p-8 bg-[#222222] border-t border-white/5 flex justify-between items-center rounded-b-[16px]">
               <p id="hint-box" className="text-xs text-white/30 font-medium max-w-[200px]">Hãy kéo &apos;width &lt; 768px&apos; — màn hình 480px là mobile!</p>
               <button onClick={() => W().runMission()} className="btn-3d px-10 py-4 bg-brand-primary text-white font-extrabold rounded-2xl flex items-center gap-3 hover:bg-brand-secondary shadow-lg shadow-orange-900/20 active:scale-95 transition-all uppercase tracking-tight">
-                Kiểm tra <i className="fa-solid fa-rocket"></i>
+                Kiểm tra <span aria-hidden="true">🚀</span>
               </button>
             </div>
           </div>

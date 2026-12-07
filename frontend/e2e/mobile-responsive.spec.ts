@@ -267,6 +267,10 @@ test('mini project điện thoại: Chạy giữa lúc tải trước hiện ti�
   await page.getByRole('button', { name: /Chạy và chấm/ }).click();
   const thanh = page.getByRole('progressbar', { name: 'Tiến độ tải Python' });
   await expect(thanh).toBeVisible();
+  // Thanh nổi không được đè điều hướng: người học phải rời trang được trong lúc chờ.
+  const hop = (await thanh.locator('..').boundingBox())!;
+  const nav = (await page.getByRole('link', { name: 'Góc học' }).first().boundingBox())!;
+  expect(hop.y).toBeGreaterThanOrEqual(nav.y + nav.height);
   tha();
   await expect(page.getByRole('region', { name: 'Kết quả chấm' })).toBeVisible({ timeout: 120_000 });
   await expect(thanh).toHaveCount(0);

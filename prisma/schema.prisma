@@ -109,6 +109,7 @@ model AuthSession {
 
   @@index([familyId])
   @@index([token], map: "idx_auth_sessions_token")
+  @@index([userId])
   @@map("auth_sessions")
 }
 
@@ -121,6 +122,7 @@ model EmailVerification {
 
   user User @relation(fields: [userId], references: [id])
 
+  @@index([userId])
   @@map("email_verifications")
 }
 
@@ -132,6 +134,7 @@ model UserOauthAccount {
 
   user User @relation(fields: [userId], references: [id])
 
+  @@index([userId])
   @@map("user_oauth_accounts")
 }
 
@@ -157,6 +160,7 @@ model Course {
   missions       Mission[]
   quizzes        Quiz[]
 
+  @@index([instructorId])
   @@map("courses")
 }
 
@@ -200,6 +204,7 @@ model Enrollment {
   course Course @relation(fields: [courseId], references: [id])
 
   @@id([userId, courseId])
+  @@index([courseId])
   @@map("enrollments")
 }
 
@@ -220,6 +225,8 @@ model LessonProgress {
   // PK (user_id, lesson_id) không phủ được course_id — tính lại tiến độ khi
   // enroll/complete lọc theo cặp (user_id, course_id).
   @@index([userId, courseId], map: "idx_lesson_progress_user_course")
+  @@index([courseId])
+  @@index([lessonId])
   @@map("lesson_progress")
 }
 
@@ -326,6 +333,7 @@ model CourseRating {
   course Course @relation(fields: [courseId], references: [id])
 
   @@id([userId, courseId])
+  @@index([courseId])
   @@map("course_ratings")
 }
 
@@ -341,6 +349,7 @@ model Mission {
   course Course @relation(fields: [courseId], references: [id])
 
   @@id([userId, courseId])
+  @@index([courseId])
   @@map("missions")
 }
 
@@ -369,6 +378,7 @@ model Quiz {
   // Cổng một-lần của bài hậu kiểm tra đúng ba cột này mỗi lần người học mở
   // trang; không có index là quét bảng quizzes (phình theo mọi lượt ôn tập).
   @@index([userId, courseId, kind], map: "idx_quizzes_user_course_kind")
+  @@index([courseId])
   @@map("quizzes")
 }
 
@@ -398,6 +408,7 @@ model Survey {
   user     User      @relation(fields: [userId], references: [id])
   roadmaps RoadMap[]
 
+  @@index([userId])
   @@map("surveys")
 }
 
@@ -416,6 +427,8 @@ model RoadMap {
   survey          Survey            @relation(fields: [generatedFromSurveyId], references: [id])
   roadmapProgress RoadMapProgress[]
 
+  @@index([userId])
+  @@index([generatedFromSurveyId])
   @@map("roadmaps")
 }
 
@@ -430,6 +443,7 @@ model RoadMapProgress {
   roadmap RoadMap @relation(fields: [roadmapId], references: [id])
 
   @@id([userId, roadmapId, itemId])
+  @@index([roadmapId])
   @@map("roadmap_progress")
 }
 
@@ -481,6 +495,7 @@ model UserBadge {
   badge Badge @relation(fields: [badgeId], references: [id])
 
   @@id([userId, badgeId])
+  @@index([badgeId])
   @@map("user_badges")
 }
 
@@ -530,6 +545,10 @@ model Post {
   comments  Comment[]
   reactions PostReaction[]
 
+  @@index([userId])
+  @@index([category, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@index([likeCount(sort: Desc)])
   @@map("posts")
 }
 
@@ -549,6 +568,8 @@ model Comment {
 
   // Phân trang bình luận gốc (parent_comment_id IS NULL) và nạp reply theo bài.
   @@index([postId, parentCommentId, createdAt], map: "idx_comments_post_parent_created")
+  @@index([userId])
+  @@index([parentCommentId])
   @@map("comments")
 }
 
@@ -564,6 +585,7 @@ model PostReaction {
   post Post @relation(fields: [postId], references: [id])
 
   @@id([userId, postId])
+  @@index([postId])
   @@map("post_likes")
 }
 
@@ -578,6 +600,7 @@ model CommentReaction {
   comment Comment @relation(fields: [commentId], references: [id])
 
   @@id([commentId, userId])
+  @@index([userId])
   @@map("comment_likes")
 }
 
@@ -606,6 +629,7 @@ model UserAchievement {
   achievement Achievement @relation(fields: [achievementId], references: [id])
 
   @@id([userId, achievementId])
+  @@index([achievementId])
   @@map("user_achievements")
 }
 
@@ -618,6 +642,7 @@ model UserFollow {
   followee User @relation("UserFollowing", fields: [followeeId], references: [id])
 
   @@id([followerId, followeeId])
+  @@index([followeeId])
   @@map("user_follows")
 }
 
@@ -681,6 +706,7 @@ model ArenaMatch {
   @@index([status, isPublic, createdAt])
   @@index([hostId, status])
   @@index([guestId, status])
+  @@index([winnerId])
   @@map("arena_matches")
 }
 
@@ -703,6 +729,7 @@ model ArenaSubmission {
   user  User       @relation(fields: [userId], references: [id])
 
   @@index([matchId, userId, createdAt])
+  @@index([userId])
   @@map("arena_submissions")
 }
 
@@ -753,6 +780,7 @@ model ArenaQuizMatch {
   @@index([status, createdAt])
   @@index([hostId, status])
   @@index([guestId, status])
+  @@index([winnerId])
   @@map("arena_quiz_matches")
 }
 

@@ -1,27 +1,21 @@
 .page {
+  box-sizing: border-box;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #0d0b13;
-  color: #fff6ee;
+  background: var(--bs-bg, #14121b);
+  color: var(--bs-ink, #fff6ee);
+  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
 
 .back {
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid rgb(255 255 255 / 0.25);
-  border-radius: 999px;
-  color: inherit;
-  text-decoration: none;
 }
 
-/* Tỉ lệ 1280x820 của máy, vừa cả bề ngang lẫn phần cao còn lại. */
+/* Tỉ lệ 1366×820 của máy, vừa cả bề ngang lẫn phần cao còn lại. */
 .screen {
   width: min(100%, calc((100dvh - 92px) * 1366 / 820));
   aspect-ratio: 1366 / 820;
@@ -35,14 +29,19 @@
   border-radius: 12px;
 }
 
-.note {
-  display: none;
-  font-size: 14px;
-  opacity: 0.75;
-}
+/* Cảm ứng hoặc cửa sổ nhỏ: máy tính bên trong chuyển "chế độ gọn" (mac.js `fit`) và tự trải theo khung thật,
+   nên khung phải ăn hết màn. Ép tỉ lệ ngang thì 375×812 chỉ còn một ô 335×201. */
+@media (pointer: coarse), (max-width: 759px), (max-height: 520px) {
+  .page {
+    height: 100dvh;
+    gap: 8px;
+    padding: 8px;
+  }
 
-@media (max-width: 760px) and (orientation: portrait) {
-  .note {
-    display: block;
+  .screen {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
   }
 }

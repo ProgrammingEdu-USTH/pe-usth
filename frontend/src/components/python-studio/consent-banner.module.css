@@ -99,19 +99,44 @@
   .hop {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    line-height: 1.32;
   }
 
-  .hop {
-    font-size: 12px;
+  .tieuDe {
+    margin: 0 0 2px;
+    font-size: 13px;
+  }
+
+  .dungDeLam {
+    margin: 0 0 4px;
+  }
+
+  .phu {
+    margin: 3px 0 0;
+    font-size: 11px;
+  }
+
+  .chiTiet > .tomTat {
+    margin: 0;
   }
 
   .noiDung {
-    max-height: 32vh;
+    max-height: 27vh;
   }
 
   .nut {
     width: auto;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 700px) {
+  .noiDung {
+    max-height: 23vh;
   }
 }
 

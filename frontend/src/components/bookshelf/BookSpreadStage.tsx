@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { LofiButton, LofiProgressBar } from '@/components/ui';
 import { CourseEmblemIcon } from './BookPropsDisplay';
 import type { BookshelfCourse } from './bookshelf-catalog';
@@ -10,8 +11,9 @@ export interface BookSpreadStageProps {
   course: BookshelfCourse;
   completedNos: number[];
   currentLessonNo: number | null;
+  directLessonHref: string | null;
   onSelectStage: (stageIdx: number) => void;
-  onStartFeaturedStage: () => void;
+  onOpenToc: () => void;
 }
 
 /**
@@ -22,8 +24,9 @@ export function BookSpreadStage({
   course,
   completedNos,
   currentLessonNo,
+  directLessonHref,
   onSelectStage,
-  onStartFeaturedStage,
+  onOpenToc,
 }: BookSpreadStageProps) {
   const doneSet = new Set(completedNos);
   const hasStarted = completedNos.length > 0;
@@ -90,16 +93,31 @@ export function BookSpreadStage({
           </div>
 
           <div className={styles.spreadCtaRow}>
+            {directLessonHref ? (
+              <Link href={directLessonHref} className={styles.paperPrimaryLink}>
+                <span>{hasStarted ? 'Tiếp tục học' : 'Bắt đầu học'}</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            ) : (
+              <LofiButton
+                type="button"
+                size="md"
+                className={styles.paperPrimaryBtn}
+                rightIcon={<span aria-hidden="true">→</span>}
+                onClick={onOpenToc}
+              >
+                {hasStarted ? 'Tiếp tục học' : 'Bắt đầu học'}
+              </LofiButton>
+            )}
             <LofiButton
               type="button"
+              variant="glass"
               size="md"
-              className={styles.paperPrimaryBtn}
-              rightIcon={<span aria-hidden="true">→</span>}
-              onClick={onStartFeaturedStage}
+              className={styles.paperSecondaryBtn}
+              onClick={onOpenToc}
             >
-              {hasStarted ? 'Tiếp tục học' : 'Bắt đầu học'}
+              Xem mục lục
             </LofiButton>
-            <span className={styles.ctaMinuteHint}>Chọn từng chặng ở trang bên phải</span>
           </div>
 
           <span className={styles.pageNumberLeft}>2</span>

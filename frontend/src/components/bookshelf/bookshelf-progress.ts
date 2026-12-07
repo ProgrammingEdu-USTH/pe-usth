@@ -62,3 +62,20 @@ export function progressFromEnrolled(
 export function buildLessonHref(baseHref: string, lesson: { index: number }): string {
   return `${baseHref}?lesson=${lesson.index}`;
 }
+
+/**
+ * Đích vào thẳng bài học từ nút "Bắt đầu học" / "Tiếp tục học" ở trang giới thiệu khoá (#5):
+ * - Người đang học dở (`currentLessonNo` có trong khoá): vào thẳng bài đó.
+ * - Người mới hoặc đã xong hết: vào thẳng Bài 1 (`lessons[0]`, `?lesson=0`).
+ */
+export function resolveDirectLessonHref(
+  baseHref: string,
+  lessons: Array<{ index: number; no: number }>,
+  currentLessonNo: number | null,
+): string | null {
+  if (lessons.length === 0) return null;
+  const target =
+    (currentLessonNo !== null ? lessons.find((l) => l.no === currentLessonNo) : undefined) ??
+    lessons[0];
+  return buildLessonHref(baseHref, target);
+}

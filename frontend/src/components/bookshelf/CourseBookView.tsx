@@ -7,6 +7,7 @@ import { BookCoverStage } from './BookCoverStage';
 import { BookSpreadStage } from './BookSpreadStage';
 import { BookLessonsSpread } from './BookLessonsSpread';
 import { findBookshelfCourse, type BookshelfSlug } from './bookshelf-catalog';
+import { resolveDirectLessonHref } from './bookshelf-progress';
 import { useBookshelfProgress } from './useBookshelfProgress';
 import { markReturningBook } from './bookshelf-transition';
 
@@ -102,6 +103,13 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
     }, 2000);
   };
 
+  const allLessons = course.stages.flatMap((st) => st.lessons);
+  const directLessonHref = resolveDirectLessonHref(
+    course.lessonBaseHref,
+    allLessons,
+    progress.currentLessonNo,
+  );
+
   const featuredStageIndex = (() => {
     if (progress.currentLessonNo === null) return 0;
     const found = course.stages.findIndex((st) =>
@@ -165,11 +173,12 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
           course={course}
           completedNos={progress.completedNos}
           currentLessonNo={progress.currentLessonNo}
+          directLessonHref={directLessonHref}
           onSelectStage={(idx) => {
             setActiveStageIdx(idx);
             setStep('lessons');
           }}
-          onStartFeaturedStage={() => {
+          onOpenToc={() => {
             setActiveStageIdx(featuredStageIndex);
             setStep('lessons');
           }}

@@ -14,6 +14,8 @@
  *
  * Python still runs in a disposable browser worker, never in the NestJS process.
  */
+import { dem, demTai } from './dem-tai.js';
+
 // Đường dẫn CÙNG ORIGIN tới runtime đã commit vào repo. Root-relative chứ
 // không '../../pyodide/…' để khỏi phụ thuộc vào vị trí của chính file worker,
 // giống fetch('/static/js/studio-harness.py') bên dưới.
@@ -23,6 +25,7 @@
 // nên `importScripts(PYODIDE_DIR + 'pyodide.js')` của bản 0.27.7 không còn
 // đường chạy — bản 314 cũng không phát hành `pyodide.js` nữa, chỉ có `.mjs`.
 const PYODIDE_DIR = '/pyodide/v314.0.7/';
+demTai(PYODIDE_DIR);
 
 // Bỏ hẳn `Worker` khỏi worker này TRƯỚC khi chạy mã học viên.
 //
@@ -145,8 +148,16 @@ async function warmPackages(py, names) {
   names.forEach((name) => warmed.add(name));
 }
 
-async function getRuntime() {
-  if (runtime) return runtime;
+// Giữ cả lời hứa ĐANG nạp: lượt Chạy tới giữa lúc nạp sẵn dùng chung nó, không nạp bản thứ hai.
+let dangNap = null;
+function getRuntime() {
+  return (dangNap ??= napRuntime().catch((loi) => {
+    dangNap = null;
+    throw loi;
+  }));
+}
+
+async function napRuntime() {
   // import() động chứ không import tĩnh ở đầu file: runtime ~13 MB chỉ được nạp
   // khi thật sự cần chạy code, không phải lúc worker vừa sinh ra.
   const { loadPyodide } = await import(PYODIDE_DIR + 'pyodide.mjs');
@@ -168,17 +179,23 @@ async function getRuntime() {
   return runtime;
 }
 
+/** Số lượt chạy THẬT đã tới: nạp sẵn xong mà số đã đổi thì im, kẻo 'ready' của nó bấm giờ 5 giây hộ lượt kia. */
+let soViec = 0;
+
 self.onmessage = async ({ data }) => {
+  dem.bat = data?.tienTrinh === true;
   // Làm ấm: nạp runtime rồi báo rảnh, KHÔNG chấm gì. Phía React gửi tin này
   // lúc học viên vừa mở bài, trong khi họ còn đang đọc các màn đầu.
   if (data && data.type === 'warmup') {
+    const luc = soViec;
     try {
       const { py } = await getRuntime();
       // Bài có khai packages: tải + import luôn lúc học viên còn đọc các màn đầu.
       if (Array.isArray(data.packages)) await warmPackages(py, packagesFor(py, data.packages.map(String), ''));
-      self.postMessage({ type: 'ready' });
+      if (soViec === luc) self.postMessage({ type: 'ready' });
       self.postMessage({ type: 'idle' });
     } catch (error) {
+      if (soViec !== luc) return; // lượt chạy tự nạp lại và tự báo lỗi của nó
       self.postMessage({
         type: 'result',
         tests: [],
@@ -191,6 +208,7 @@ self.onmessage = async ({ data }) => {
     return;
   }
 
+  soViec += 1;
   try {
     const tests = Array.isArray(data.tests) ? data.tests : [];
     const forbid = Array.isArray(data.forbid) ? data.forbid : [];

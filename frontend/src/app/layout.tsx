@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { ALL_PRECEDENCES } from '@/components/PageStyles';
+import ThanhTaiPython from '@/components/ThanhTaiPython';
 import { SCRIPT_TRUOC_PAINT } from '@/lib/giao-dien';
 
 // Root layout TỐI THIỂU — không import CSS global nào ở đây.
@@ -183,6 +184,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             lệch hydrate. */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TRUOC_PAINT }} />
         {children}
+        <ThanhTaiPython />
       </body>
     </html>
   );

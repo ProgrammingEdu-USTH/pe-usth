@@ -232,3 +232,43 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   expect(modules.length).toBeGreaterThan(0);
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });
+
+// #11: tiết kiệm dữ liệu thì không tự tải Python. Lượt tắt là đối chứng, để "0 request" không phải "chưa kịp".
+test('mini project điện thoại: bật Save-Data thì không tự tải Python, tắt thì tải trước', async ({ browser }) => {
+  const dem = async (saveData: boolean) => {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await ctx.addInitScript((v) => Object.defineProperty(navigator, 'connection', { value: { saveData: v, effectiveType: '4g' } }), saveData);
+    let n = 0;
+    ctx.on('request', (r) => { if (r.url().includes('/pyodide/')) n += 1; });
+    const page = await ctx.newPage();
+    await page.goto('/du-an/bao-cao-doanh-thu');
+    await expect(page.getByRole('button', { name: /Chạy và chấm/ })).toBeVisible();
+    await page.waitForTimeout(3000);
+    await ctx.close();
+    return n;
+  };
+  expect(await dem(false)).toBeGreaterThan(0);
+  expect(await dem(true)).toBe(0);
+});
+
+// #11: bấm Chạy giữa lúc đang tải trước thì dùng tiếp worker đó (wasm chỉ xin MỘT lần) và thấy thanh tiến trình.
+test('mini project điện thoại: Chạy giữa lúc tải trước hiện tiến trình, không tải lại từ đầu', async ({ page, context }) => {
+  test.setTimeout(150_000);
+  let wasm = 0;
+  let tha!: () => void;
+  const cong = new Promise<void>((r) => (tha = r));
+  await context.route('**/pyodide.asm.wasm', async (route) => {
+    wasm += 1;
+    await cong;
+    await route.continue();
+  });
+  await page.goto('/du-an/bao-cao-doanh-thu');
+  await expect.poll(() => wasm).toBe(1);
+  await page.getByRole('button', { name: /Chạy và chấm/ }).click();
+  const thanh = page.getByRole('progressbar', { name: 'Tiến độ tải Python' });
+  await expect(thanh).toBeVisible();
+  tha();
+  await expect(page.getByRole('region', { name: 'Kết quả chấm' })).toBeVisible({ timeout: 120_000 });
+  await expect(thanh).toHaveCount(0);
+  expect(wasm).toBe(1);
+});

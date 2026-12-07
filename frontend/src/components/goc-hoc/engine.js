@@ -70,7 +70,8 @@ const app = $('#app'), cam = $('#cam'), room = $('#room');
 const EASE = 'cubic-bezier(.22,1,.36,1)';
 let route = null, busy = false, opts = {}, windowOpen = false;
 const par = {x:0,y:0,tx:0,ty:0};
-let RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+let RM = rmMQ.matches;
 if (RM) app.classList.add('rm');
 const NS = 'http://www.w3.org/2000/svg';
 const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
@@ -185,7 +186,7 @@ function renderS(){
   $('#scode').innerHTML = html; $('#sgut').textContent = SCODE.map((_,i)=>i+1).join('\n');
 }
 function typeS(){
-  if (app.classList.contains('away') || RM || document.hidden){ setTimeout(typeS, 900); return; }
+  if (app.classList.contains('away') || RM || document.hidden || (L.mobile && !L.ngang)){ setTimeout(typeS, 2000); return; }
   if (sl >= SCODE.length){ setTimeout(()=>{ sl=5; sc=0; renderS(); setTimeout(typeS,1200); }, 7000); return; }
   sc++;
   if (sc > slen[sl]){ sl++; sc=0; renderS(); setTimeout(typeS, 600 + Math.random()*500); return; }
@@ -320,6 +321,10 @@ mayAnims.forEach((a) => { a.currentTime = ((TOD * 90) % MAY_CHU_KY) / MAY_TOC * 
 /* ---------- layout ---------- */
 const L = {s:1, ox:0, oy:0, W:0, H:0, mobile:false, ngang:false, sideLeft:0};
 let C = {tx:0, ty:0, k:1};
+function dongBoMayChay(){
+  const dung = RM || document.hidden || !!route || app.classList.contains('away') || (L.mobile && !L.ngang);
+  mayAnims.forEach((a) => { if (dung) a.pause(); else a.play(); });
+}
 function layout(){
   const W = app.clientWidth, H = app.clientHeight; L.W=W; L.H=H; L.mobile = W <= 820;
   /* ĐIỆN THOẠI XOAY NGANG (thấp ≤ 500px, rộng hơn cao) — port từ `test` c2d3c704. Tấm đáy 52% của bố cục điện thoại
@@ -346,6 +351,7 @@ function layout(){
   room.style.transform = `translate(${L.ox}px,${L.oy}px) scale(${L.s})`;
   if (route) setCam(focusCam(FOCUS._cur||route)); else setCam({tx:0,ty:0,k:1});
   placeUI();
+  dongBoMayChay();
 }
 function setCam(c){ C = {...c}; cam.style.transform = `translate(${C.tx}px,${C.ty}px) scale(${C.k})`; }
 function w2s(x,y,c=C){ return [c.tx + c.k*(L.ox + L.s*x), c.ty + c.k*(L.oy + L.s*y)]; }
@@ -1037,7 +1043,10 @@ demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ se
 $('#tReal').addEventListener('click',()=>setReal(!realTime));
 $('#tWin').addEventListener('click',()=>toggleWindow());
 tog($('#tRain'), v=>app.classList.toggle('rain',v));
-const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); });
+const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM));
+function datRM(v){ RM=v; tRm.setAttribute('aria-pressed',String(v)); app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); dongBoMayChay(); }
+tog(tRm, datRM);
+on(rmMQ, 'change', e => datRM(e.matches));
 // Giao diện của BÀI HỌC (không phải của cảnh này): chỉ ghi lựa chọn, bài học và trang khoá
 // học đọc nó khi mở. Nguồn sự thật là `lib/giao-dien.ts` — cùng nơi script trước-paint đọc.
 const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>datGiaoDien(v?'thien-van':'lofi'));
@@ -1061,7 +1070,7 @@ $('#musicBtn').addEventListener('click',()=>batNhac(!lofi.playing));
 $('#music').addEventListener('pointerenter',()=>lightRoute('speaker',true));
 $('#music').addEventListener('pointerleave',()=>lightRoute('speaker',false));
 veNhac();
-on(document,'visibilitychange',()=>app.classList.toggle('away', document.hidden || !!route));
+on(document,'visibilitychange',()=>{ app.classList.toggle('away', document.hidden || !!route); dongBoMayChay(); });
 
 
 /* ---------- điền số vào khung ----------

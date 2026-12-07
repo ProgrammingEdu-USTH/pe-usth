@@ -116,6 +116,69 @@ test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong m
     .toEqual({ coTrong: true, ngoaiChay: 0 });
 });
 
+// #35: prefers-reduced-motion và tab ẩn (visibilitychange) phải dừng TOÀN BỘ hoạt ảnh Góc học (gồm CSS lẫn WAAPI mây).
+test('Góc học: prefers-reduced-motion và tab ẩn dừng toàn bộ hoạt ảnh', async ({ browser }) => {
+  // 1) prefers-reduced-motion: reduce -> 0 hoạt ảnh đang chạy.
+  const rmCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  });
+  try {
+    const rmPage = await rmCtx.newPage();
+    await rmPage.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+    await rmPage.goto('/', { waitUntil: 'load' });
+    await expect
+      .poll(
+        () => rmPage.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+        { timeout: 10_000 },
+      )
+      .toBe(0);
+  } finally {
+    await rmCtx.close();
+  }
+
+  // 2) Tab ẩn (document.hidden = true + visibilitychange) -> dừng toàn bộ hoạt ảnh (kể cả WAAPI trên desktop).
+  const visCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const visPage = await visCtx.newPage();
+    await visPage.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+    await visPage.goto('/', { waitUntil: 'load' });
+    await expect
+      .poll(
+        () => visPage.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
+
+    await visPage.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect
+      .poll(
+        () => visPage.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+        { timeout: 10_000 },
+      )
+      .toBe(0);
+
+    // Mở lại tab -> hoạt ảnh chạy lại.
+    await visPage.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect
+      .poll(
+        () => visPage.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
+  } finally {
+    await visCtx.close();
+  }
+});
+
 // 28/11/2026 & #24: trên điện thoại (375×812), mở /ide KHÔNG tải ~1,2 MB Monaco ngay mà dùng ô gõ gọn để
 // gõ và bấm Chạy tức thì; khi bấm "Mở Monaco", trong lúc tải vẫn thấy mã chỉ đọc + nút Chạy, rồi Monaco lên.
 test('/ide điện thoại: trình soạn thảo còn tải thì đã thấy mã và nút Chạy bấm được', async ({ page }) => {

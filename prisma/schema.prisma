@@ -702,6 +702,7 @@ model ArenaMatch {
   @@index([status, isPublic, createdAt])
   @@index([hostId, status])
   @@index([guestId, status])
+  @@index([winnerId])
   @@map("arena_matches")
 }
 
@@ -724,6 +725,7 @@ model ArenaSubmission {
   user  User       @relation(fields: [userId], references: [id])
 
   @@index([matchId, userId, createdAt])
+  @@index([userId])
   @@map("arena_submissions")
 }
 
@@ -774,6 +776,7 @@ model ArenaQuizMatch {
   @@index([status, createdAt])
   @@index([hostId, status])
   @@index([guestId, status])
+  @@index([winnerId])
   @@map("arena_quiz_matches")
 }
 

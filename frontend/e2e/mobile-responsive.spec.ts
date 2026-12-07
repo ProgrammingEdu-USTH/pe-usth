@@ -116,21 +116,37 @@ test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong m
     .toEqual({ coTrong: true, ngoaiChay: 0 });
 });
 
-// 28/11/2026: Monaco ~1,2 MB, mạng điện thoại chậm dựng xong sau ~14,6 s. Trong lúc đó phải thấy mã và bấm Chạy được.
+// 28/11/2026 & #24: trên điện thoại (375×812), mở /ide KHÔNG tải ~1,2 MB Monaco ngay mà dùng ô gõ gọn để
+// gõ và bấm Chạy tức thì; khi bấm "Mở Monaco", trong lúc tải vẫn thấy mã chỉ đọc + nút Chạy, rồi Monaco lên.
 test('/ide điện thoại: trình soạn thảo còn tải thì đã thấy mã và nút Chạy bấm được', async ({ page }) => {
+  let monacoReqs = 0;
   let tha!: () => void;
   const cong = new Promise<void>((r) => (tha = r));
   await page.route('**/monaco/**', async (route) => {
+    monacoReqs++;
     await cong;
     await route.continue();
   });
   await page.goto('/ide', { waitUntil: 'domcontentloaded' });
+  const oGon = page.locator('textarea[aria-label="Mã Python (trình soạn thảo gọn)"]');
+  await expect(oGon).toBeVisible();
+  await expect(oGon).toHaveValue(/Programming EDU/);
+  await expect(page.getByRole('button', { name: /Chạy/ }).first()).toBeEnabled();
+  expect(monacoReqs, 'tải đầu trên điện thoại không được kéo Monaco').toBe(0);
+
+  // Gõ mã ngay trong ô gọn vẫn ăn và giữ nguyên.
+  await oGon.fill('print("Xin chào mobile")');
+  await expect(oGon).toHaveValue('print("Xin chào mobile")');
+
+  // Chủ động bấm "Mở Monaco": hiện bản xem trước trong lúc tải, thả cổng thì Monaco dựng xong và giữ mã vừa gõ.
+  await page.getByRole('button', { name: 'Mở Monaco' }).click();
   const xemTruoc = page.locator('pre[aria-label="Mã đang mở (chỉ đọc)"]');
-  await expect(xemTruoc).toContainText('Programming EDU');
+  await expect(xemTruoc).toContainText('Xin chào mobile');
   await expect(page.getByRole('button', { name: /Chạy/ }).first()).toBeEnabled();
   tha();
   await expect(page.locator('.monaco-editor .view-lines')).toBeVisible({ timeout: 60_000 });
   await expect(xemTruoc).toHaveCount(0);
+  expect(monacoReqs).toBeGreaterThan(0);
 });
 
 // 28/11/2026: thêm mục "Đăng nhập" làm thanh trên tràn ở màn hẹp, mục cuối bị chém sau một thanh cuộn không dấu hiệu;

@@ -418,6 +418,20 @@
 }
 .fallback .notice { flex: 0 0 auto; }
 
+.liteBar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--edu-t2);
+}
+.liteBar .retry { margin-top: 0; }
+
 .retry {
   margin-top: 6px;
   padding: 7px 16px;

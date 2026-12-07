@@ -59,7 +59,9 @@
                         _g.innerText = (data.gems != null ? data.gems : _cur + _add).toLocaleString("vi-VN");
                     }
                     activateStreakBadge(data.streak);
-                    confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#F57C00', '#4A9EE0', '#27C93F'] });
+                    if (typeof window.confetti === 'function') {
+                        window.confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#F57C00', '#4A9EE0', '#27C93F'] });
+                    }
                     setTimeout(() => document.getElementById('success-modal').classList.remove('hidden'), 1000);
                 } else {
                     output.innerHTML = `<span class='text-red-400'>> [LỖI] ${data.message || data.error || 'Chưa đúng, thử lại nhé!'}</span>`;

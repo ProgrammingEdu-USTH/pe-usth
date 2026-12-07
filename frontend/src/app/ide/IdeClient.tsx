@@ -238,6 +238,24 @@ const ERROR_TITLES: Record<Extract<RunState, { status: 'error' }>['kind'], strin
  * chữ nào khác nhau. Dải "đã khôi phục" thì KHÁC: nó là chữ thật trong HTML,
  * nên nó bật lên trong effect, sau hydration (xem `restored` bên dưới).
  */
+/**
+ * Ngưỡng điện thoại cho chế độ soạn thảo gọn (#24).
+ *
+ * Vì sao dùng ô gõ nhẹ thay cho Monaco khi mở /ide trên điện thoại (đo ở 375×812,
+ * giả lập 4G 150 ms / 1,6 Mbps + 4× CPU, trung vị 3 lượt): tải thẳng Monaco ngốn
+ * 1 260,8 KB JS (18 request /monaco/, 1 210,6 KB), đóng băng main thread 4 433 ms
+ * TBT (tác vụ dài nhất 2 180 ms) và phải đợi 13,5 giây mới gõ được ký tự đầu tiên.
+ * Để sẵn <textarea> gọn (cỡ chữ 16 px, không phóng màn iOS) giúp gõ và chạy ngay
+ * với 0 request Monaco; ai cần tô màu cú pháp vẫn bấm "Mở Monaco" nạp theo nhu cầu.
+ * Màn rộng (≥ 768 px) vẫn mở Monaco ngay như cũ.
+ */
+const MOBILE_EDITOR_QUERY = '(max-width: 767.98px)';
+
+function initialMobileEditor(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia(MOBILE_EDITOR_QUERY).matches;
+}
+
 function initialOpening(): { code: string; source: IdeCodeSource } {
   if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default' };
   return pickIdeOpeningCode({
@@ -249,6 +267,8 @@ function initialOpening(): { code: string; source: IdeCodeSource } {
 
 export default function IdeClient() {
   const [opening] = useState(initialOpening);
+  const [startedMobile] = useState(initialMobileEditor);
+  const [monacoRequested, setMonacoRequested] = useState(false);
   const [code, setCode] = useState(opening.code);
   const [state, setState] = useState<RunState>({ status: 'idle' });
   const dark = useSyncExternalStore(subscribeTheme, getDark, getDarkServer);
@@ -311,6 +331,8 @@ export default function IdeClient() {
    * hydrate chưa, và người dùng đã đóng dải chưa.
    */
   const hydrated = useSyncExternalStore(subscribeHydrated, getHydrated, getHydratedServer);
+  const mobileLite = hydrated && startedMobile && !monacoRequested;
+  const shouldLoadMonaco = hydrated && (!startedMobile || monacoRequested);
   const [restoreDismissed, setRestoreDismissed] = useState(false);
   const restored = hydrated && opening.source === 'autosave' && !restoreDismissed;
 
@@ -390,7 +412,7 @@ export default function IdeClient() {
   const editorStartedAtRef = useRef(0);
   const [editorElapsedMs, setEditorElapsedMs] = useState(0);
   useEffect(() => {
-    if (editorMounted) return;
+    if (!shouldLoadMonaco || editorMounted) return;
     // Mốc đặt trong effect (chạy ở client) chứ không phải lúc khởi tạo module:
     // trang có thể nằm sẵn trong bộ nhớ đệm back/forward hàng phút trước khi
     // người dùng mở lại, mốc cũ sẽ ra "đã chờ 3 phút" ngay lần render đầu.
@@ -413,7 +435,7 @@ export default function IdeClient() {
     };
     timer = setTimeout(dem, EDITOR_LOAD_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [editorMounted]);
+  }, [shouldLoadMonaco, editorMounted]);
 
   const editorPhase = editorLoadPhase({
     mounted: editorMounted,
@@ -712,47 +734,60 @@ export default function IdeClient() {
                   nhãn thứ hai cho cùng một khung. */}
               <div className={styles.paneHead} aria-hidden="true">main.py</div>
               <div className={styles.editorBody}>
-              {/* Monaco ~1,2 MB: trên điện thoại mạng chậm dựng xong sau ~14,6 s (đo 28/11/2026). Trong lúc đó hiện
-                  luôn đoạn mã (chỉ đọc, đã có trong HTML máy chủ) để đọc và bấm Chạy được ngay; Monaco lên thì gỡ. */}
-              {editorPhase === 'loading' && (
-                <div className={styles.xemTruoc}>
-                  <pre aria-label="Mã đang mở (chỉ đọc)">{code}</pre>
-                  <p>Đang tải trình soạn thảo… Bấm “Chạy” được ngay.</p>
-                </div>
-              )}
-              {editorPhase === 'failed' ? (
-                <PlainEditor code={code} onChange={updateCode} onRun={run} onRetry={retryEditor} />
-              ) : (
-                <Editor
-                  height="100%"
-                  language="python"
-                  theme={thienVan ? (dark ? MONACO_THIEN_VAN_DEM : MONACO_THIEN_VAN_NGAY) : dark ? 'vs-dark' : 'light'}
-                  beforeMount={dinhNghiaThemeThienVan}
-                  value={code}
-                  onChange={(v) => updateCode(v ?? '')}
-                  onMount={(editor, monaco) => {
-                    // addCommand đè lệnh mặc định của Ctrl+Enter trong Monaco (chèn dòng mới).
-                    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => void run());
-                    monacoRef.current = { editor, monaco };
-                    setEditorMounted(true);
-                  }}
-                  options={{
-                    minimap: { enabled: false },
-                    // 14 -> 15 và lineHeight 24: ba trên bốn người trả lời khảo sát
-                    // 29/10 chọn "nhiều chỗ chữ quá nhỏ", và repo đã nâng ba ô gõ của
-                    // bài học lên 16px vì cùng lý do. KHÔNG lấy kèm hai tuỳ chọn còn
-                    // lại của nhánh `test` (`renderLineHighlight: none`,
-                    // `overviewRulerLanes: 0`): chúng GỠ hai chỉ dẫn định hướng —
-                    // dòng đang đứng và vạch đánh dấu trên thanh cuộn — chứ không
-                    // thêm gì, và không có bằng chứng nào nói người học muốn mất chúng.
-                    fontSize: 15,
-                    lineHeight: 24,
-                    tabSize: 4,
-                    insertSpaces: true,
-                    scrollBeyondLastLine: false,
-                    automaticLayout: true,
-                  }}
+              {/* Điện thoại (≤ 767,98 px): dùng ô gõ nhẹ để gõ và chạy ngay, không kéo ~1,2 MB Monaco
+                  trừ khi người học chủ động bấm "Mở Monaco" (#24). Màn rộng giữ nguyên hành vi cũ:
+                  trong lúc Monaco tải, hiện sẵn đoạn mã chỉ đọc để đọc và bấm Chạy ngay. */}
+              {mobileLite ? (
+                <PlainEditor
+                  mode="mobile"
+                  code={code}
+                  onChange={updateCode}
+                  onRun={run}
+                  onLoadMonaco={() => setMonacoRequested(true)}
                 />
+              ) : (
+                <>
+                  {editorPhase === 'loading' && (
+                    <div className={styles.xemTruoc}>
+                      <pre aria-label="Mã đang mở (chỉ đọc)">{code}</pre>
+                      <p>Đang tải trình soạn thảo… Bấm “Chạy” được ngay.</p>
+                    </div>
+                  )}
+                  {editorPhase === 'failed' ? (
+                    <PlainEditor code={code} onChange={updateCode} onRun={run} onRetry={retryEditor} />
+                  ) : shouldLoadMonaco ? (
+                    <Editor
+                      height="100%"
+                      language="python"
+                      theme={thienVan ? (dark ? MONACO_THIEN_VAN_DEM : MONACO_THIEN_VAN_NGAY) : dark ? 'vs-dark' : 'light'}
+                      beforeMount={dinhNghiaThemeThienVan}
+                      value={code}
+                      onChange={(v) => updateCode(v ?? '')}
+                      onMount={(editor, monaco) => {
+                        // addCommand đè lệnh mặc định của Ctrl+Enter trong Monaco (chèn dòng mới).
+                        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => void run());
+                        monacoRef.current = { editor, monaco };
+                        setEditorMounted(true);
+                      }}
+                      options={{
+                        minimap: { enabled: false },
+                        // 14 -> 15 và lineHeight 24: ba trên bốn người trả lời khảo sát
+                        // 29/10 chọn "nhiều chỗ chữ quá nhỏ", và repo đã nâng ba ô gõ của
+                        // bài học lên 16px vì cùng lý do. KHÔNG lấy kèm hai tuỳ chọn còn
+                        // lại của nhánh `test` (`renderLineHighlight: none`,
+                        // `overviewRulerLanes: 0`): chúng GỠ hai chỉ dẫn định hướng —
+                        // dòng đang đứng và vạch đánh dấu trên thanh cuộn — chứ không
+                        // thêm gì, và không có bằng chứng nào nói người học muốn mất chúng.
+                        fontSize: 15,
+                        lineHeight: 24,
+                        tabSize: 4,
+                        insertSpaces: true,
+                        scrollBeyondLastLine: false,
+                        automaticLayout: true,
+                      }}
+                    />
+                  ) : null}
+                </>
               )}
               </div>
             </section>
@@ -940,34 +975,41 @@ function CutNotice({ result }: { result: RunResult }) {
  * phòng; muốn Monaco thì bấm "Thử lại" (tải lại trang, mã được giữ).
  */
 function PlainEditor({
+  mode = 'fallback',
   code,
   onChange,
   onRun,
   onRetry,
+  onLoadMonaco,
 }: {
+  mode?: 'fallback' | 'mobile';
   code: string;
   onChange: (next: string) => void;
   onRun: () => void | Promise<void>;
-  onRetry: () => void;
+  onRetry?: () => void;
+  onLoadMonaco?: () => void;
 }) {
+  const isMobile = mode === 'mobile';
   return (
     <div className={styles.fallback}>
-      <div className={`${styles.notice} ${styles.noticeWarn}`} role="alert">
-        <strong>Không tải được trình soạn thảo</strong>
-        <p>
-          Nhiều khả năng mạng ở đây chặn hoặc làm rớt tệp của trình soạn thảo. Ô gõ bên dưới
-          vẫn chạy được: gõ mã rồi bấm “Chạy” như thường (chỉ không có tô màu cú pháp và gợi
-          ý). Thụt dòng bằng 4 dấu cách.
-        </p>
-        <p>
-          <button type="button" className={styles.retry} onClick={onRetry}>
-            Thử lại
-          </button>
-        </p>
-      </div>
+      {!isMobile && (
+        <div className={`${styles.notice} ${styles.noticeWarn}`} role="alert">
+          <strong>Không tải được trình soạn thảo</strong>
+          <p>
+            Nhiều khả năng mạng ở đây chặn hoặc làm rớt tệp của trình soạn thảo. Ô gõ bên dưới
+            vẫn chạy được: gõ mã rồi bấm “Chạy” như thường (chỉ không có tô màu cú pháp và gợi
+            ý). Thụt dòng bằng 4 dấu cách.
+          </p>
+          <p>
+            <button type="button" className={styles.retry} onClick={onRetry}>
+              Thử lại
+            </button>
+          </p>
+        </div>
+      )}
       <textarea
         className={styles.fallbackInput}
-        aria-label="Mã Python (trình soạn thảo dự phòng)"
+        aria-label={isMobile ? 'Mã Python (trình soạn thảo gọn)' : 'Mã Python (trình soạn thảo dự phòng)'}
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"
@@ -983,6 +1025,14 @@ function PlainEditor({
           }
         }}
       />
+      {isMobile && onLoadMonaco && (
+        <div className={styles.liteBar}>
+          <span>Chế độ gọn cho điện thoại — gõ và chạy ngay.</span>
+          <button type="button" className={styles.retry} onClick={onLoadMonaco}>
+            Mở Monaco
+          </button>
+        </div>
+      )}
     </div>
   );
 }

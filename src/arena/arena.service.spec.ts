@@ -939,8 +939,10 @@ describe('ArenaService (Prisma giả)', () => {
       const id = await startMatch();
       const orig = db.$transaction.bind(db);
       db.$transaction = async (fn: any) => {
+        // Lùi hẳn một phút: service so MỐC NHẬN bài với hạn, mốc đó có trước
+        // giao dịch, nên "trễ 1 ms" chỉ đỏ đúng khi cả hai rơi cùng một mili-giây.
         db.arenaMatch.rows.find((r) => r.id === id)!.deadlineAt = new Date(
-          Date.now() - 1,
+          Date.now() - 60_000,
         );
         return orig(fn);
       };

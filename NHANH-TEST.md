@@ -27,6 +27,10 @@ gộp cả nhánh = 130 xung đột. Nhiều commit của `test` là commit gộ
 `e8eb0a9` (XP theo ngày, unique + upsert — mã chạy trước migration sẽ lỗi), `fk_indexes` (từ ad130c3; 22 khoá ngoại thiếu chỉ mục → 0), `forum_post_indexes` (6897f9d),
 `autovacuum_tuning` (từ 736a82a). Đã áp sạch toàn chuỗi 10 migration lên Postgres thật cục bộ (DB rỗng). Thứ tự: chạy `check-db-invariants.ts` → áp migration → push.
 
+**08/12/2026 (#37): đã tách thành hai PR, trạng thái xem ở #37.** `chore/37-chi-muc-db` mang `fk_indexes`, `forum_post_indexes`, `autovacuum_tuning` và thêm
+`20261208000000_arena_fk_indexes` (3 khoá ngoại của Đấu trường); chỉ thêm, mã chạy được cả khi chưa áp. `chore/37-xp-theo-ngay` mang XP theo ngày và sửa thêm hai chỗ ghi
+của Đấu trường mà commit gốc chưa biết; chỉ được gộp SAU khi migration `20261111000000_daily_xp_log_unique` đã áp lên DB thật. Đừng cherry-pick lại từ nhánh `thu/`.
+
 ## CHƯA LẤY — cần chủ dự án quyết
 
 | Từ `test` | Cái gì | Vì sao chưa |

@@ -232,3 +232,83 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   expect(modules.length).toBeGreaterThan(0);
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });
+
+// #2: hộp xin đồng ý trên điện thoại (375×812 và 360×640) phải gọn: hai nút thấy ngay không cần cuộn,
+// danh sách 7 mục đóng sẵn và mở ra trong 1 chạm, còn lại ≥ 50% vùng nội dung bài học phía trên.
+test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 mục 1 chạm, giữ ≥ 50% vùng bài', async ({ page }) => {
+  const api = process.env.E2E_API_URL || 'http://localhost:5000';
+  const origin = 'http://localhost:3000';
+  const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' };
+  const lessons = JSON.parse(
+    readFileSync(join(__dirname, '..', '..', 'scripts', 'pe-da', 'out', 'lessons.json'), 'utf8'),
+  ).lessons as Array<{ sort_order: number; title: string; xp_reward: number; content_json: unknown }>;
+
+  await page.route(`${api}/**`, async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' },
+      });
+    }
+    const p = new URL(req.url()).pathname;
+    const tra = (body: unknown) =>
+      route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+    if (p === '/api/events/consent') return tra({ ok: true, shouldAsk: true, granted: false, version: 1 });
+    const nd = /\/lessons\/(\d+)\/content$/.exec(p);
+    if (nd) {
+      const r = lessons.find((x) => x.sort_order === Number(nd[1]))!;
+      return tra({ ok: true, completed: false, lesson: { title: r.title, xpReward: r.xp_reward, contentJson: r.content_json } });
+    }
+    if (p === '/api/enrolled') {
+      return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: lessons.length, completedLessons: 0 }] });
+    }
+    return tra({ ok: true, id: 1, email: 'fx@guest.local', name: 'Khách thử', access: 'fx' });
+  });
+
+  for (const [width, height] of [
+    [375, 812],
+    [360, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/lesson/python_advanced?lesson=0');
+    const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
+    await expect(hop).toBeVisible({ timeout: 30_000 });
+    await expect(hop.getByRole('button', { name: 'Không, cảm ơn' })).toBeInViewport({ ratio: 1 });
+    await expect(hop.getByRole('button', { name: 'Đồng ý' })).toBeInViewport({ ratio: 1 });
+
+    const details = hop.locator('details');
+    await expect(details).not.toHaveAttribute('open', '');
+    const ratio = await page.evaluate(() => {
+      const dlg = document.querySelector('[role="dialog"]')!.getBoundingClientRect();
+      const hdr = document.querySelector('header')!.getBoundingClientRect();
+      const cta = document.querySelector('[data-cta="primary"]')!.getBoundingClientRect();
+      const lessonArea = Math.max(1, cta.top - hdr.bottom);
+      const visibleAbove = Math.max(0, dlg.top - hdr.bottom);
+      return visibleAbove / lessonArea;
+    });
+    expect(ratio, `/lesson ${width}×${height}: vùng bài phía trên hộp dưới 50% (${(ratio * 100).toFixed(1)}%)`).toBeGreaterThanOrEqual(0.5);
+
+    await details.locator('summary').click();
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details.locator('li')).toHaveCount(7);
+
+    // Quán Mây dùng cùng cam kết khi đã có phiên.
+    await page.addInitScript((base) => {
+      localStorage.setItem('pe_access', 'fx');
+      (window as unknown as { __PE_API_ORIGIN?: string }).__PE_API_ORIGIN = base;
+    }, api);
+    await page.goto('/quan-may', { waitUntil: 'domcontentloaded' });
+    const qmHop = page.locator('section.consent[role="dialog"]');
+    await expect(qmHop).toBeVisible({ timeout: 15_000 });
+    await expect(qmHop.getByRole('button', { name: 'Đồng ý' })).toBeInViewport({ ratio: 1 });
+    await expect(qmHop.getByRole('button', { name: 'Không' })).toBeInViewport({ ratio: 1 });
+    const qmDetails = qmHop.locator('details');
+    await expect(qmDetails).not.toHaveAttribute('open', '');
+    const qmBox = await qmHop.boundingBox();
+    expect(qmBox!.height / height, `/quan-may ${width}×${height}: hộp chiếm quá 50% màn`).toBeLessThanOrEqual(0.5);
+    await qmDetails.locator('summary').click();
+    await expect(qmDetails).toHaveAttribute('open', '');
+    await expect(qmDetails.locator('li')).toHaveCount(7);
+  }
+});

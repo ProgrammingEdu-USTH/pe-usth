@@ -6981,6 +6981,12 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   · **Bộ đo từng treo 55 phút** ở một lượt /ide máy tính: mỗi lượt đo phải có hạn giờ riêng và ghi kết quả dần.
   **GIỚI HẠN:** máy giả lập, chưa đo trên điện thoại thật; chưa đo tương tác (bấm mở màn con).
 
+- **CHECK BẮT BUỘC `backend` ĐỎ MỖI NGÀY TỪ 0h ĐẾN 7h SÁNG GIỜ VIỆT NAM (08/12/2026).** Hai ca `getReviewQuizStatus` dựng "hôm nay"
+  bằng `new Date().setHours()`, tức theo giờ của MÁY CHẠY, còn service đếm theo ngày Việt Nam (`toStudyDate`). Máy +07 xanh suốt;
+  CI chạy UTC thì đỏ khi hai ngày lệch nhau. Chẩn đoán: `TZ=UTC npx jest` trên `main` tái hiện đúng 2 ca. Sửa: đóng đồng hồ và ghi
+  mốc kèm `+07:00`; xanh ở 4 múi giờ, gieo "đếm theo ngày UTC" → 2 đỏ / 8. **Bài học:** `check-moc-chay` chỉ in "2 TRƯỢT" không in
+  tên ca, và "xanh ở máy tôi" không nói gì về ca có đụng ngày giờ.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.

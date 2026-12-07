@@ -38,7 +38,10 @@ export default defineConfig({
   //  - bản build là thứ thật sự ship; bắt được cả lỗi chỉ xuất hiện khi
   //    minify/SSR production.
   // Đổi lại là chờ build lúc khởi động, nên timeout dưới đây tính cả build.
-  webServer: {
+  //
+  // E2E_BASE_URL = người chạy đã tự dựng máy chủ ở đó: KHÔNG dựng thêm. Thiếu nhánh này thì
+  // `doi-chung` (so hai bản dựng, cổng 3100/3101) tự `npm run build` đè `.next` của máy chủ đang đo.
+  webServer: process.env.E2E_BASE_URL ? undefined : {
     command: 'npm run build && npm run start',
     // Config nằm trong e2e/, mà script npm nằm ở frontend/ — Playwright lấy cwd
     // mặc định là thư mục chứa config.

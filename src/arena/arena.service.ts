@@ -10,6 +10,7 @@ import {
 import { randomInt } from 'crypto';
 import { TX_OPTIONS } from 'src/common/prisma-tx.options';
 import { toStudyDate } from 'src/common/streak/streak.service';
+import { addDailyXp } from 'src/common/xp/daily-xp-log';
 import { Prisma } from 'src/generated/prisma';
 import {
   avatarForName,
@@ -565,20 +566,7 @@ export class ArenaService {
       where: { id: userId },
       data: { xp: { increment: xp } },
     });
-    const logDate = toStudyDate(now);
-    const existing = await tx.userDailyXpLog.findFirst({
-      where: { userId, logDate },
-    });
-    if (existing) {
-      await tx.userDailyXpLog.update({
-        where: { id: existing.id },
-        data: { xpEarned: { increment: xp } },
-      });
-    } else {
-      await tx.userDailyXpLog.create({
-        data: { userId, logDate, xpEarned: xp },
-      });
-    }
+    await addDailyXp(tx, userId, toStudyDate(now), xp);
   }
 
   /** Áp chốt lười lên trận waiting/active hiện tại của người dùng (nếu có). */

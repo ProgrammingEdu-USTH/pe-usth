@@ -6987,6 +6987,23 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   mốc kèm `+07:00`; xanh ở 4 múi giờ, gieo "đếm theo ngày UTC" → 2 đỏ / 8. **Bài học:** `check-moc-chay` chỉ in "2 TRƯỢT" không in
   tên ca, và "xanh ở máy tôi" không nói gì về ca có đụng ngày giờ.
 
+- **ẢNH ĐỐI CHỨNG HAI BẢN DỰNG: "0 pixel khác" nói dối được theo CẢ HAI chiều (TV-05, #60, 08/12/2026).** Công cụ là
+  `frontend/e2e/doi-chung.spec.ts`: chụp bản dựng gốc, so bản dựng của nhánh, 136 ảnh (17 màn × lofi và theme-cổng-tắt ×
+  ngày/đêm × 1280/390), API giả. **Xanh giả:** `toHaveScreenshot` mặc định `threshold: 0.2`. Gieo `--amber` của `scene.css`
+  `#ffc97a` → `#ffb97a` (xanh lá −16) rồi dựng lại: ngưỡng mặc định → trang chủ lofi **4 đạt / 4**, không thấy gì;
+  `0.008` → **4 ảnh khác**, 132 đạt. **Đỏ giả** (cùng một bản dựng ra ảnh khác), năm nguồn, mỗi cái đo rồi mới chữa:
+  · GPU ghép lớp: 8 lượt chụp Góc học ra 7 ảnh khác nhau; `--disable-gpu-compositing` → 1 (WebGL vẫn GPU thật).
+  · Tệp phông Google về lúc nào do mạng: trang 404 ra 2 biến thể / 24 lượt; phát từ kho trong tiến trình → 1 / 36.
+  · Thước tổng quan của Monaco vẽ hoặc không: 560 pixel → che đúng dải đó.
+  · Rìa bo góc hai nút ở 404 tô khác giữa trình duyệt vừa mở và đã chạy vài chục trang (≤ 2 mức mỗi kênh): ngưỡng 0,008
+    (`NGUONG_MAU`, có trong sổ một chiều).
+  · Mép chữ thỉnh thoảng lật hẳn màu vài pixel (máy này tắt FontSmoothing nên chữ không khử răng cưa): `retries: 2`,
+    không đếm bù pixel. Khác thật thì trượt cả ba lượt.
+  **Cấu hình cũng bẫy (đọc mã, chưa để nó xảy ra):** `webServer` vẫn `npm run build` dù `E2E_BASE_URL` trỏ chỗ khác, tức
+  chạy đúng lệnh so hai bản dựng là dựng đè `.next` đang được đo; nay có `E2E_BASE_URL` thì không dựng. **Bài học:** muốn
+  tin một con số "0 khác" thì gieo một khác biệt nhỏ và đòi nó hiện ra, rồi chạy cùng bản dựng hai lần. **GIỚI HẠN:** đo
+  trên MỘT máy Windows (GTX 1660 Ti); chưa chạy trên Linux; không nằm trên CI.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.

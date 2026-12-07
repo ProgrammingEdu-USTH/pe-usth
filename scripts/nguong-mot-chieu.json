@@ -385,6 +385,14 @@
       "chieu": "nang",
       "moc": 5.4,
       "vi": "Sàn tương phản mọi chữ trong ô mã Monaco của giao diện Đài thiên văn (chữ, từ khoá, chuỗi, số, chú thích, số dòng) trên nền và trên dòng đang đứng. Đo 5,51:1 ở chuỗi/chú thích ban ngày trên dòng đang đứng; AA là 4,5."
+    },
+    {
+      "ten": "tran-nguong-mau-anh-doi-chung",
+      "tep": "frontend/e2e/doi-chung.spec.ts",
+      "re": "const NGUONG_MAU = ([\\d.]+);",
+      "chieu": "ha",
+      "moc": 0.008,
+      "vi": "Độ lệch màu mỗi pixel mà ảnh đối chứng tha. 0,008 chỉ tha ±2 mức mỗi kênh (nhiễu đo được ở rìa bo góc). Mặc định của Playwright là 0,2: đổi --amber 16 mức mà trang chủ vẫn \"4 đạt / 4\"."
     }
   ]
 }

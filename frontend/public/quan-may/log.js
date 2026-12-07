@@ -110,11 +110,12 @@ function banner() {
       .catch(() => {});
   };
   const box = h('section', { class: 'consent', role: 'dialog', 'aria-label': CONSENT.tieuDe, lang: 'vi' },
-    h('b', {}, CONSENT.tieuDe),
-    h('p', {}, CONSENT.dungDeLam, ' ', CONSENT.hanLuu),
-    h('details', {}, h('summary', {}, 'Ghi lại những gì'), h('ul', {}, CONSENT.thu.map((line) => h('li', {}, line)))),
-    h('ul', { class: 'no' }, CONSENT.khongThu.map((line) => h('li', {}, line))),
-    h('p', {}, CONSENT.rutLai),
+    h('div', { class: 'consent-body' },
+      h('b', {}, CONSENT.tieuDe),
+      h('p', {}, CONSENT.dungDeLam, ' ', CONSENT.hanLuu),
+      h('ul', { class: 'no' }, CONSENT.khongThu.map((line) => h('li', {}, line))),
+      h('p', {}, CONSENT.rutLai),
+      h('details', {}, h('summary', {}, 'Ghi lại những gì'), h('ul', {}, CONSENT.thu.map((line) => h('li', {}, line))))),
     h('div', { class: 'row' }, btn(T(O('Đồng ý', 'Agree')), () => decide(true), 'primary'), btn(T(O('Không', 'No')), () => decide(false))));
   document.querySelector('#app').append(box);
 }

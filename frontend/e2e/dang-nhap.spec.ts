@@ -175,8 +175,9 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
       await expect(page.getByText('từ máy chủ')).toBeVisible({ timeout: 15_000 });
       await expect(page.getByText(/Chạy trên máy chủ · Python 3\.12/)).toBeVisible();
     } else {
-      // Pyodide trong trình duyệt in đúng câu của mã mặc định.
-      await expect(page.locator('pre').filter({ hasText: 'Xin chào, Programming EDU!' }).last()).toBeVisible({ timeout: 120_000 });
+      // Pyodide trong trình duyệt in đúng câu của mã mặc định. Tìm TRONG ô Kết quả: khung xem trước mã lúc Monaco
+      // còn tải cũng là <pre> chứa câu này, khớp nhầm nó thì dòng thông báo bên dưới chỉ được chờ 5 giây.
+      await expect(page.getByRole('region', { name: 'Kết quả' }).getByText('Xin chào, Programming EDU!')).toBeVisible({ timeout: 120_000 });
       await expect(page.getByText(/Chạy trên máy chủ/)).toHaveCount(0);
       if (ten === 'khách') expect(goiMayChu, 'khách không được gọi máy chủ').toBe(0);
       else await expect(page.getByText(/chưa sẵn sàng, nên mã này đã chạy trong trình duyệt/)).toBeVisible();

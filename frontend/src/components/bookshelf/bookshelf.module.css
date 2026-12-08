@@ -471,7 +471,7 @@
 }
 
 .slotSettled .cover {
-  animation: coverSettle 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: shelfCoverSettle 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes pullBackdropIn {
@@ -548,9 +548,9 @@
   pointer-events: none;
 }
 
-@keyframes coverSettle {
+@keyframes shelfCoverSettle {
   0% {
-    transform: translateY(-8px);
+    transform: translateY(-4px);
   }
   100% {
     transform: none;
@@ -1489,29 +1489,21 @@
   display: inline-flex;
 }
 
-/* Nhịp hạ bìa sách & 4 đồ vật hai bên xuất hiện đồng bộ sau cú rút 3D */
-.coverStageAnimated .hardCoverBtn {
-  animation: coverSettle 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.coverStageAnimated .coverCtaWrap {
-  animation: coverCtaIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.14s backwards;
-}
-
+/* Bìa sách giữ vững tại trung tâm sau cú rút 3D; 4 đồ vật hai bên xuất hiện đồng bộ */
 .coverStageAnimated > .propsColumn:first-child > :nth-child(1) {
-  animation: propFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
+  animation: propFromRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.04s backwards;
 }
 
 .coverStageAnimated > .propsColumn:first-child > :nth-child(2) {
-  animation: propFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.16s backwards;
+  animation: propFromRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards;
 }
 
 .coverStageAnimated > .propsColumn:last-child > :nth-child(1) {
-  animation: propFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
+  animation: propFromLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards;
 }
 
 .coverStageAnimated > .propsColumn:last-child > :nth-child(2) {
-  animation: propFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards;
+  animation: propFromLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
 }
 
 @keyframes coverSettle {
@@ -1558,9 +1550,8 @@
   }
 }
 
-/* Nhịp 1 khi bấm "Về tủ sách": thu 4 đồ vật + nút để trả bìa về trung tâm */
+/* Nhịp 1 khi bấm "Về tủ sách": thu 4 đồ vật, giữ bìa ổn định tại tâm trước khi bay về kệ */
 .coverStageExiting .hardCoverBtn {
-  animation: coverLiftReturn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   pointer-events: none;
 }
 

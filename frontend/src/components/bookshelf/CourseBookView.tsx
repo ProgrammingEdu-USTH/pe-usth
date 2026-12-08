@@ -96,7 +96,7 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
 
     returnTimerRef.current = window.setTimeout(() => {
       router.push('/bookshelf');
-    }, 220);
+    }, 190);
 
     fallbackTimerRef.current = window.setTimeout(() => {
       setIsReturningToShelf(false);

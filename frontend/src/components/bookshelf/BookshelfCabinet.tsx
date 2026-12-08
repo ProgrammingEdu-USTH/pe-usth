@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -108,35 +108,29 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
     BOOKSHELF_COURSES.forEach((course) => {
       router.prefetch(`/bookshelf/${course.slug}`);
     });
+  }, [router]);
 
-    const rafId = window.requestAnimationFrame(() => {
-      const returningSlug = consumeReturningBook();
-      if (!returningSlug) return;
-
+  useLayoutEffect(() => {
+    const returningSlug = consumeReturningBook();
+    if (returningSlug) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reducedMotion) return;
-
       const course = BOOKSHELF_COURSES.find((c) => c.slug === returningSlug);
-      if (!course) return;
-
       const cover = cabinetRef.current?.querySelector(
         `[data-course="${returningSlug}"] .${styles.cover}`,
       );
-      if (!cover) return;
-
-      setBookMotion({ mode: 'return', course, ...flightFrom(cover) });
-
-      returnFinishTimerRef.current = window.setTimeout(() => {
-        setBookMotion(null);
-        setSettledSlug(course.slug);
-        settleTimerRef.current = window.setTimeout(() => {
-          setSettledSlug(null);
-        }, 220);
-      }, 280);
-    });
+      if (!reducedMotion && course && cover) {
+        setBookMotion({ mode: 'return', course, ...flightFrom(cover) });
+        returnFinishTimerRef.current = window.setTimeout(() => {
+          setBookMotion(null);
+          setSettledSlug(course.slug);
+          settleTimerRef.current = window.setTimeout(() => {
+            setSettledSlug(null);
+          }, 200);
+        }, 280);
+      }
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
       if (navTimerRef.current !== null) {
         window.clearTimeout(navTimerRef.current);
       }
@@ -150,7 +144,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
         window.clearTimeout(settleTimerRef.current);
       }
     };
-  }, [router]);
+  }, []);
 
   const handleSelectCourse = (
     course: BookshelfCourse,
@@ -186,7 +180,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
 
     navTimerRef.current = window.setTimeout(() => {
       router.push(`/bookshelf/${course.slug}`);
-    }, 240);
+    }, 260);
 
     fallbackTimerRef.current = window.setTimeout(() => {
       setBookMotion(null);

@@ -207,7 +207,7 @@ const hotHit = $('#hotHit'); const HITEL = [];
 GROUPS.forEach(G=>{
   const kp = G.poly ? G.poly.map(p=>[null,p]) : G.keys.flatMap(k=>DATA.hits[k].map(p=>[k,p])); const polys = kp.map(x=>x[1]);
   const lab = G.label + (G.state==='lock'?' · chưa mở':G.state==='done'?' · đã học':G.state==='cur'?' · đang học':'');
-  const h = mk('g',{class:'o',tabindex:'0',role:'button','aria-label':lab},hotHit);
+  const h = mk('g',{class:'o',tabindex:'0',role:'button','aria-label':lab,'data-g':G.g},hotHit);
   kp.forEach(([k,p])=>{ const e=mk('polygon',{points:p.map(q=>q.join(',')).join(' ')},h); if (k) e.dataset.k=k; });
   G.hit = h; HITEL.push(h);
   const xs=[],ys=[]; polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1]);}));
@@ -542,9 +542,9 @@ function placeUI(){
 
 /* ---------- hover: lift the object, light its outline, link the menu ---------- */
 function setOn(G, on){
-  G.keys.forEach(k=>{ EL[k].classList.toggle('on',on); GEL[k].classList.toggle('on',on); });
+  G.keys.forEach(k=>{ EL[k].classList.toggle('on',on); if (on && typeof napTrong === 'function') napTrong(GEL[k]); GEL[k].classList.toggle('on',on); });
   /* Cửa sổ và tủ sách không có hình cắt rời: lớp sáng của chúng mang `data-g`. */
-  if (!G.keys.length) host.querySelectorAll(`[data-g="${G.g}"]`).forEach(g=>g.classList.toggle('on',on));
+  if (!G.keys.length) host.querySelectorAll(`[data-g="${G.g}"]`).forEach(g=>{ if (on && typeof napTrong === 'function') napTrong(g); g.classList.toggle('on',on); });
   G.tag.classList.toggle('on', on && !route && !busy);
   if (G.g==='mug' && on){ steamG.classList.add('puff'); setTimeout(()=>steamG.classList.remove('puff'),2400); }
 }
@@ -710,13 +710,13 @@ let introAnims = [], introTimer = [], notesStarted = false;
    tải chung lượt đầu): chờ trang tải xong và máy rảnh. Điện thoại cắt hai bên cảnh nên chỉ tải quầng đang TRONG màn;
    cái ngoài màn tải khi camera lia tới (IntersectionObserver cuối tệp). */
 let quangSan = false;
-const napAnhQuang = (i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); };
+const napAnhQuang = (i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); if (typeof i.decode === 'function') i.decode().catch(() => {}); };
 const napTrong = (el) => (el.matches('img[data-src]') ? [el] : el.querySelectorAll('img[data-src]')).forEach(napAnhQuang);
 function napQuang(){
   /* Hỏi hình học trực tiếp, không dựa lớp `khuat`: observer có thể chưa kịp báo lúc máy rảnh đầu tiên. */
   const trongMan = (el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight; };
   const chay = () => { quangSan = true; host.querySelectorAll('img[data-src]').forEach(i => { if (trongMan(i.parentElement)) napAnhQuang(i); }); };
-  const ranh = () => (window.requestIdleCallback ? requestIdleCallback(chay, { timeout: 3000 }) : setTimeout(chay, 1200));
+  const ranh = () => (window.requestIdleCallback ? requestIdleCallback(chay, { timeout: 800 }) : setTimeout(chay, 300));
   if (document.readyState === 'complete') ranh(); else window.addEventListener('load', ranh, { once: true });
 }
 function finishIntro(){

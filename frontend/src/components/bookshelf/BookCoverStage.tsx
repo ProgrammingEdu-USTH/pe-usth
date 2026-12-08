@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { LofiButton, LofiProgressBar } from '@/components/ui';
+import { LofiProgressBar } from '@/components/ui';
 import { BookPropsDisplay, CourseEmblemIcon } from './BookPropsDisplay';
 import type { BookshelfCourse } from './bookshelf-catalog';
 import styles from './bookshelf.module.css';
@@ -76,19 +76,6 @@ export function BookCoverStage({
           </span>
 
         </button>
-
-        <div className={styles.coverCtaWrap}>
-          <LofiButton
-            type="button"
-            size="md"
-            disabled={isExiting}
-            className={styles.ctaThemedBtn}
-            rightIcon={<span aria-hidden="true">→</span>}
-            onClick={onOpenBook}
-          >
-            Mở sách
-          </LofiButton>
-        </div>
       </div>
 
       <BookPropsDisplay slug={course.slug} side="right" />

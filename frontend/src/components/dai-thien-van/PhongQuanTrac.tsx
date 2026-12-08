@@ -206,6 +206,9 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             >
               {tinh ? 'Cho chuyển động' : 'Tạm dừng chuyển động'}
             </button>
+            <Link className={`${css.nutDau} ${css.chiRong}`} href="/lo-trinh">
+              Lộ trình
+            </Link>
             <Link className={`${css.nutDau} ${css.chiRong}`} href={phongCu}>
               Góc học
             </Link>
@@ -307,6 +310,11 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
                 <a className={css.o} href="/quan-may">
                   Quán Mây
                 </a>
+              </li>
+              <li className={css.chiHep}>
+                <Link className={css.o} href="/lo-trinh">
+                  Lộ trình
+                </Link>
               </li>
               <li className={css.chiHep}>
                 <Link className={css.o} href={phongCu}>

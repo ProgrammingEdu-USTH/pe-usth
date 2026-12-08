@@ -18,6 +18,8 @@ import NganManh from './NganManh';
 import { useVung } from './useVung';
 import NganNut from './NganNut';
 import styles from './lo-trinh.module.css';
+// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import '@/components/dai-thien-van/phong-chu.css';
 
 const DO_THI = taoDoThi(NUT, SAP_CO);
 const KHOA_THU_TU: KhoaTong[] = ['python_advanced', 'machine_learning', 'database', 'database_advanced'];
@@ -176,7 +178,8 @@ export default function TongView({
   const canTruoc = (n: NutTong) => [...n.can, ...(n.nen ?? [])].map((id) => NUT_THEO_ID[id].ten);
 
   return (
-    <div className={styles.khung}>
+    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
+    <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       {/* Phông viết tay có dấu tiếng Việt, chỉ trang này dùng; React đưa thẻ lên `<head>`. */}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" precedence="default" />

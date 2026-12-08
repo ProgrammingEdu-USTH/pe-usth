@@ -307,6 +307,23 @@ button.segment::after {
   clip-path: polygon(50% 0, calc(50% + min(5.5px, 50%)) 50%, 50% 100%, calc(50% - min(5.5px, 50%)) 50%);
 }
 
+/* SẮC KHOÁ (TV-39): cuốn sách đang mở có gáy da của khoá đó (mép trên thanh đầu, bóng trong nên bố cục
+   không xê một điểm ảnh) và ngôi sao bốn cánh trước tên khoá, cùng hình sao ở góc khung đồng trên bìa.
+   --tv-khoa* khai theo `data-khoa` ở theme-thien-van.css. Vỏ bài học KHÔNG nhuộm theo khoá. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .topBar {
+  box-shadow: inset 0 3px 0 var(--tv-khoa-gay, var(--tv-brass));
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .lessonContext::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 8px 1px 0;
+  vertical-align: middle;
+  background: var(--tv-khoa, var(--tv-brass));
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
 .stepLabel {
   margin-left: 1px;
   min-width: 56px;

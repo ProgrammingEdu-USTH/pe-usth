@@ -75,6 +75,12 @@ export default function StudioLesson({
 }) {
   // Khoá tĩnh: không tài khoản, không XP, đường về là cuốn sách của nó trên kệ.
   const local = isStaticCourse(courseId);
+  // Cuốn sách của khoá này trên kệ: đường về khi đóng bài, và sắc khoá của vỏ bài học (`data-khoa`).
+  const book = isStaticCourse(courseId)
+    ? STATIC_COURSES[courseId].slug
+    : courseId === 'python_advanced'
+      ? 'python'
+      : null;
   // Bản nháp trước, vì hook dữ liệu cần `restore` để nạp lại nháp đúng lúc có
   // nội dung bài (giữ nguyên thứ tự cũ: một lần render, không nhảy màn).
   const draftState = useLessonDraft({ courseId, lessonNo });
@@ -460,11 +466,6 @@ export default function StudioLesson({
     // đếm từ 1, còn link ở trang khoá học là chỉ số phẳng đếm từ 0. Quên trừ
     // thì nó mở đúng module trong hầu hết trường hợp nên trông như chạy được,
     // chỉ sai ở bài ĐẦU của mỗi module — đúng kiểu lỗi không ai thấy.
-    const book = isStaticCourse(courseId)
-      ? STATIC_COURSES[courseId].slug
-      : courseId === 'python_advanced'
-        ? 'python'
-        : null;
     window.location.assign(
       book
         ? `/bookshelf/${book}?lesson=${lessonNo - 1}`
@@ -496,6 +497,7 @@ export default function StudioLesson({
   function frame(children: React.ReactNode, over?: Partial<React.ComponentProps<typeof LessonChrome>>) {
     return (
       <LessonChrome
+        khoa={book ?? undefined}
         step={Math.min(d.step, Math.max(1, screens.length || 1))}
         totalSteps={Math.max(1, screens.length || 1)}
         streak={local ? undefined : streak}

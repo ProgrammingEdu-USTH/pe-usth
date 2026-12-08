@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { DAI_LA_TRANG_CHU } from "./src/lib/dai-thien-van/cau-hinh";
+import { COOKIE_XEM_TRUOC, KHOA_GIAO_DIEN, THIEN_VAN_DOT_2 } from "./src/lib/giao-dien";
 
 const isDev = process.env.NODE_ENV === "development";
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -103,9 +105,36 @@ const nextConfig: NextConfig = {
   },
   // Quán Mây là một trang tĩnh tự chứa ở public/quan-may.
   async rewrites() {
-    return [
-      // Trình duyệt vẫn tự xin /favicon.ico dù trang đã khai icon.svg: trả cùng hình thay vì 404.
-      { source: "/favicon.ico", destination: "/icon.svg" },{ source: "/quan-may", destination: "/quan-may/index.html" }];
+    const chonDai = { type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" };
+    const xemTruoc = { type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" };
+    return {
+      // CỔNG ĐỢT 2 ở máy chủ (#60). Khi chưa mở, mọi đường dưới /dai-thien-van (cả ảnh và phông của nó) chỉ có với máy
+      // mang cookie xem trước; máy khác bị đưa vào một đường không tồn tại, tức 404 thật. PHẢI ở beforeFiles, không thì
+      // trang trong app/ và tệp trong public/ thắng. Tham số trên URL cố ý KHÔNG mở được cổng.
+      beforeFiles: [
+        ...(THIEN_VAN_DOT_2
+          ? []
+          : [
+              {
+                source: "/dai-thien-van/:duong*",
+                missing: [xemTruoc],
+                destination: "/__khong-co-trang-nay",
+              },
+            ]),
+        // `/` là phòng nào do lựa chọn giao diện của người học (cookie do lib/giao-dien.ts ghi, CHỈ khi họ chọn khác lúc
+        // chưa chọn). Đợt 2 còn khoá thì thêm điều kiện cookie xem trước. Nhánh đầu chỉ có khi đợt 2 đã mở VÀ đài là
+        // giao diện của người chưa chọn: khi đó chỉ ai chọn lofi mới giữ Góc học ở `/`.
+        THIEN_VAN_DOT_2 && DAI_LA_TRANG_CHU
+          ? { source: "/", missing: [{ ...chonDai, value: "lofi" }], destination: "/dai-thien-van" }
+          : { source: "/", has: [chonDai, ...(THIEN_VAN_DOT_2 ? [] : [xemTruoc])], destination: "/dai-thien-van" },
+      ],
+      afterFiles: [
+        // Trình duyệt vẫn tự xin /favicon.ico dù trang đã khai icon.svg: trả cùng hình thay vì 404.
+        { source: "/favicon.ico", destination: "/icon.svg" },
+        { source: "/quan-may", destination: "/quan-may/index.html" },
+      ],
+      fallback: [],
+    };
   },
   async headers() {
     return [
@@ -206,6 +235,11 @@ const nextConfig: NextConfig = {
       // (đo 26/11/2026: 95 lượt 304, ảnh hiện sau phòng ~1,8 s). Một ngày dùng lại, tuần sau vừa dùng
       // vừa hỏi lại. Tên tệp không ghim phiên bản nên KHÔNG immutable. Thư mục may-tinh đứng ngoài: có worker.
       ...["/goc-hoc/items/:path*", "/goc-hoc/:name.webp"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
+      // Ảnh và phông của Đài thiên văn: cùng lý lẽ với ảnh Góc học ở trên (tên không ghim phiên bản nên không immutable).
+      ...["/dai-thien-van/:name.webp", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),

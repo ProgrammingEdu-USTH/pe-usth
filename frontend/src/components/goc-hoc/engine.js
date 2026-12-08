@@ -1,6 +1,6 @@
 import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
-import { datGiaoDien, docGiaoDien } from '@/lib/giao-dien';
+import { datGiaoDien, docDotTv, docGiaoDien } from '@/lib/giao-dien';
 
 /*
  * Góc học PE — động cơ cảnh, port từ artifact cùng tên.
@@ -1040,7 +1040,7 @@ tog($('#tRain'), v=>app.classList.toggle('rain',v));
 const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); });
 // Giao diện của BÀI HỌC (không phải của cảnh này): chỉ ghi lựa chọn, bài học và trang khoá
 // học đọc nó khi mở. Nguồn sự thật là `lib/giao-dien.ts` — cùng nơi script trước-paint đọc.
-const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>datGiaoDien(v?'thien-van':'lofi'));
+const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>{ datGiaoDien(v?'thien-van':'lofi'); if (v && docDotTv()) location.assign('/'); });
 $('#tIntro').addEventListener('click',()=>{ closeDemo(); runIntro(); });
 /* ---------- nhạc lofi: loa trên bệ cửa và nút ở cột phải cùng điều khiển một bản ---------- */
 const LOA = GROUPS.find(G=>G.g==='speaker');

@@ -7004,6 +7004,23 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   tin một con số "0 khác" thì gieo một khác biệt nhỏ và đòi nó hiện ra, rồi chạy cùng bản dựng hai lần. **GIỚI HẠN:** đo
   trên MỘT máy Windows (GTX 1660 Ti); chưa chạy trên Linux; không nằm trên CI.
 
+- **LỚP KHOÁC THEME THẮNG `@media` CỦA TỆP GỐC, và diff áp sạch không nói gì (TV-06, #60, 08/12/2026).**
+  `auth-thien-van.module.css` viết trên `chiem-tinh` đặt tiêu đề 29px sau cổng theme. `auth.module.css` của `main` sau đó
+  thêm khối điện thoại nằm ngang (`.tieuDe` 20px, thu khoảng cách) mà nhánh theme chưa từng thấy. Selector của theme mạnh
+  hơn `.tieuDe`, nên khối ấy bị đè mà `git apply --3way` không báo xung đột nào. Đo `/login` ở 844×390: bỏ khối @media
+  của theme thì đáy nút gửi 394,8px so với lofi 363px; chỉ thu tiêu đề còn 22px thì vẫn lệch 4px (dòng cao 26,4 thay
+  vì 24, và viền 1px theme thêm cho thanh gạt). **Bài học:** mang một lớp khoác sang `main` thì liệt kê mọi `@media`
+  tệp gốc đã thêm từ gốc chung, rồi ĐO ở đúng khổ đó, lofi cạnh theme.
+
+- **CỔNG THEO SỰ CÓ MẶT RÒ SAU KHI ĐỔI TRANG PHÍA CLIENT: stylesheet có `precedence` không bị gỡ (TV-07, #60, 08/12/2026).**
+  `PageStyles` nạp CSS bằng `<link precedence>`; React giữ thẻ đó trong `<head>` sau khi `next/link` đưa sang trang khác. Lớp
+  theme của Tủ sách trên `chiem-tinh` mở bằng `:has([data-tv-surface])`, nên nó khớp luôn bề mặt của màn kế. Đo trên bản
+  dựng, đi bằng liên kết rồi so với tải thẳng, ba hành trình (Tủ sách sang đài, sang tiếp Góc học, mục lục vào bài
+  Database): mỗi cái 11 giá trị lệch (`--glass`, `--amber`, `--f-body`, phông tiêu đề, phông nút…). Bó cổng vào dấu riêng
+  của màn (`[data-tv-surface="2"][data-tu-sach]`) thì còn 2 (`--bs-bg`, `--bs-ink`), là của bảng token lofi cũng nằm lại.
+  **Bài học:** CSS nạp theo trang phải có cổng nhận ra ĐÚNG màn của nó, không chỉ "có một bề mặt theme"; và phép đo rò phải
+  BẤM LIÊN KẾT, vì tải thẳng một mình không bao giờ thấy.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.

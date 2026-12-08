@@ -104,11 +104,14 @@ function tatTrong(tep, dk) {
 }
 
 // `animation: none` là cách TẮT, không phải một hoạt ảnh — bỏ ra, cùng các khối reduced-motion.
-const TAT_ANIM = hoatAnhTheme().filter((a) => (a.media === null || !/prefers-reduced-motion/.test(a.media)) && !/^none/.test(a.gt));
+const LA_NONE = /^none\b/;
+const TAT_ANIM = hoatAnhTheme().filter((a) => (a.media === null || !/prefers-reduced-motion/.test(a.media)) && !LA_NONE.test(a.gt));
 const VO_HAN = TAT_ANIM.filter((a) => a.voHan);
 
 test('chuyển động theme: phép đọc tìm được hoạt ảnh, và theme CÓ chuyển động (lời hứa với chủ dự án)', () => {
   assert.ok(moiCss().length >= 10, 'phép duyệt tìm ít hơn 10 tệp .css: bộ đọc hỏng');
+  // biểu thức nhận ra `none` từng mang một byte backspace thật thay cho `\b`, nên không khớp gì cả
+  assert.deepEqual(['none', 'none !important', 'nonestop 1s ease'].map((g) => LA_NONE.test(g)), [true, true, false], 'bộ lọc `animation: none` hỏng');
   // sự kiện: vào màn
   const vaoMan = TAT_ANIM.filter((a) => /\.stepEnter$/.test(a.sel) && !a.voHan);
   assert.ok(vaoMan.length >= 1, 'theme không có chuyển động VÀO MÀN — lofi có (`stepIn`), theme chiêm tinh phải có bản của nó');

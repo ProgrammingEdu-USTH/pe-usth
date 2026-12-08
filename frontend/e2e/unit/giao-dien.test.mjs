@@ -757,3 +757,70 @@ test('khối code/console của bài tập có cạnh --tv-rule; khung đang gõ
   }
   assert.ok(canCanh >= 1, 'không chế độ nào cần cạnh: số đo đã đổi, kiểm lại thay vì để ca đạt rỗng');
 });
+
+// ── MÀN ĐỌC của đợt 2 (TV-11, #60): bảng, hình, phiếu đoán, sơ đồ, pháo giấy ──
+const STUDIO = 'src/components/python-studio/studio-chrome.module.css';
+const SAN_DONG_TREN_TINT = 3; // vạch đồng dưới hàng tiêu đề: thành phần giao diện (WCAG 1.4.11)
+
+test('bảng đọc và bảng từng bước: kẻ --tv-rule, tiêu đề --ds-tint + vạch đồng, hàng chẵn --ds-paper, giữ cột "Sau đó"', () => {
+  for (const s of ['.readTable th', '.readTable td', '.traceTable th', '.traceTable td']) {
+    assert.ok(ruleDot2(STUDIO, ` ${s}`).some((r) => /border-color:\s*var\(--tv-rule\)/.test(r.than)), `${s}: thiếu border-color --tv-rule`);
+  }
+  for (const s of ['.readTable th', '.traceTable thead th']) {
+    assert.ok(ruleDot2(STUDIO, ` ${s}`).some((r) => /background:\s*var\(--ds-tint\)/.test(r.than) && /border-bottom:\s*2px solid var\(--tv-brass\)/.test(r.than)), `${s}: thiếu nền --ds-tint + vạch đồng`);
+  }
+  for (const s of ['.readTable tbody tr:nth-child(even) td', '.traceTable tbody tr:nth-child(even) td', '.traceTable tbody tr:nth-child(even) th']) {
+    assert.ok(ruleDot2(STUDIO, ` ${s}`).some((r) => /background:\s*var\(--ds-paper\)/.test(r.than)), `${s}: thiếu nền hàng chẵn`);
+  }
+  assert.match(boChuThich(doc(STUDIO)), /\.traceSau\s*\{\s*min-width:\s*12em/, '.traceSau mất min-width 12em');
+  for (const che of ['ngay', 'dem']) {
+    const tint = mau('--ds-tint', che);
+    const paper = mau('--ds-paper', che);
+    assert.ok(tuongPhan(mau('--edu-t1', che), tint) >= 4.5, `${che}: chữ tiêu đề bảng dưới AA`);
+    assert.ok(tuongPhan(mau('--edu-t2', che), paper) >= 4.5, `${che}: chữ ô hàng chẵn dưới AA`);
+    assert.ok(tuongPhan(mau('--edu-t3', che), paper) >= 4.5, `${che}: chữ nhãn hàng, dòng lược dưới AA`);
+    assert.ok(tuongPhan(mau('--tv-brass', che), tint) >= SAN_DONG_TREN_TINT, `${che}: vạch đồng trên --ds-tint chìm`);
+    assert.ok(tuongPhan(paper, mau('--ds-card', che)) >= 1.01, `${che}: hàng chẵn trùng hẳn thẻ — xen kẽ vô hình`);
+  }
+});
+
+test('hình nền trắng nằm trong "tờ" (lề + border-box + viền), ban đêm hạ sáng; ô Kết quả có cạnh', () => {
+  for (const s of ['.readFigure img', '.theoryFigure img']) {
+    const ngay = moiRule(doc(STUDIO)).find((r) => r.sels.some((x) => x.includes(CUA_2) && x.endsWith(` ${s}`)));
+    assert.ok(ngay, `${s}: thiếu rule sau cổng đợt 2`);
+    assert.match(ngay.than, /box-sizing:\s*border-box/, `${s}: lề cộng max-width 100% là tràn ngang ở màn hẹp`);
+    assert.match(ngay.than, /padding:\s*8px/);
+    assert.match(ngay.than, /background:\s*var\(--ds-paper\)/);
+    assert.match(ngay.than, /border-color:\s*var\(--tv-rule\)/);
+    const dem = moiRule(doc(STUDIO)).find((r) => r.sels.some((x) => x.includes('[data-tv-dot="2"] body.dark') && x.endsWith(` ${s}`)));
+    assert.ok(dem && /filter:\s*brightness\(0\.8\d*\)/.test(dem.than), `${s}: ban đêm là một mảng trắng giữa thẻ nâu`);
+  }
+  assert.match(than(STUDIO, ' .readExpected'), /box-shadow:\s*0 0 0 1px var\(--tv-rule\)/);
+});
+
+test('phiếu đoán: nền --ds-sanguine-tint viền nét đứt, chữ ≥ 4,5:1 và viền ≥ 3:1 (ngày + đêm)', () => {
+  const t = than(STUDIO, ' .tracePredict');
+  assert.match(t, /background:\s*var\(--ds-sanguine-tint\)/);
+  assert.match(t, /border:\s*1px dashed var\(--ds-sanguine\)/);
+  for (const che of ['ngay', 'dem']) {
+    const nen = mau('--ds-sanguine-tint', che);
+    for (const chu of ['--edu-t1', '--edu-t3']) assert.ok(tuongPhan(mau(chu, che), nen) >= 4.5, `${che}: ${chu} trên phiếu < 4,5:1`);
+    assert.ok(tuongPhan(mau('--ds-sanguine', che), nen) >= 3, `${che}: viền phiếu < 3:1`);
+  }
+});
+
+test('sơ đồ và pháo giấy: nhấn bằng đồng, không mã màu, không thêm chuyển động, pháo vẫn aria-hidden', () => {
+  assert.match(than(STUDIO, ' .readDiagramLane'), /border-left-color:\s*var\(--tv-brass\)/);
+  assert.match(than(STUDIO, ' .readDiagramSteps li + li::before'), /[^-]color:\s*var\(--tv-brass\)/);
+  assert.match(than(STUDIO, ' .burst span'), /font-size:\s*0\b/);
+  const sao = than(STUDIO, ' .burst span::before');
+  assert.match(sao, /background:\s*var\(--tv-brass\)/);
+  // `rotate` riêng, KHÔNG `transform`: pe-fly đang giữ transform của chính span đó
+  assert.ok(!/(?:^|[;\s])transform\s*:/.test(sao), 'sao đặt transform là đè quỹ đạo pe-fly');
+  const cuaTheme = moiRule(doc(STUDIO)).filter((r) => r.sels.some((x) => x.includes(CUA_2) && /\.(burst|readDiagram\w*)\b/.test(x)));
+  assert.ok(cuaTheme.length >= 4, `chỉ đọc được ${cuaTheme.length} rule: bộ đọc hỏng`);
+  for (const r of cuaTheme) {
+    assert.ok(!/(?:^|[;\s])(animation|transition)\s*:/.test(r.than), `${r.sels.join(', ')}: không thêm chuyển động`);
+  }
+  assert.match(doc('src/components/python-studio/LessonOverlays.tsx'), /className=\{c\.burst\}\s+aria-hidden="true"/);
+});

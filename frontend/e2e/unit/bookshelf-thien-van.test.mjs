@@ -206,6 +206,14 @@ test('tranh bìa: nhẹ, không ảnh nhúng, không filter; tấm nhãn đúng 
   }
 });
 
+// Mặc định của `public/` là `max-age=0`: mỗi lần vào Tủ sách là năm lượt hỏi lại.
+test('tranh bìa được trình duyệt giữ lại như ảnh webp và phông của đài', () => {
+  const cfg = doc('next.config.ts');
+  const khoiDai = /\.\.\.\[("\/dai-thien-van\/[^\]]*)\]\.map\(\(source\) => \(\{\s*source,\s*headers: \[\{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" \}\],/.exec(cfg);
+  assert.ok(khoiDai, 'không tìm thấy danh sách đường của đài trong headers()');
+  assert.ok(khoiDai[1].includes('"/dai-thien-van/bia/:name.svg"'), `danh sách thiếu tranh bìa: ${khoiDai[1]}`);
+});
+
 test('rê chuột và tiêu điểm: chỉ transform, rê chuột có guard, giảm chuyển động thì đứng yên', () => {
   const re = `${CONG} [data-tu-sach] [data-sach]:hover [data-bia]`;
   const chon = `${CONG} [data-tu-sach] [data-sach]:focus-visible [data-bia]`;

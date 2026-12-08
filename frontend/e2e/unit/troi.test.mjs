@@ -7,10 +7,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
 import { CAU_HINH, chonBac, docMoiTruong } from '../../src/lib/dai-thien-van/troi/bac.ts';
-import { khoiTaoTroi } from '../../src/lib/dai-thien-van/troi/khoi-tao.ts';
-import { CUC, apM, huong, ngamDai, phoi, troiQua } from '../../src/lib/dai-thien-van/troi/khong-gian.ts';
+import { SAO_MOI_KHUNG, khoiTaoTroi } from '../../src/lib/dai-thien-van/troi/khoi-tao.ts';
+import { CUC, NGAN_N, VUNG, apM, cham, choHocPhan, huong, ngamDai, phoi, troiQua } from '../../src/lib/dai-thien-van/troi/khong-gian.ts';
+import { mauNhiet, mauSao } from '../../src/lib/dai-thien-van/troi/mau-sao.ts';
 import { HANG_MOI_KHUNG, boNung, duLieuChiTiet } from '../../src/lib/dai-thien-van/troi/nung.ts';
+import { FLOAT_MOI_SAO, boSinhSao } from '../../src/lib/dai-thien-van/troi/sao.ts';
 import { FS_NUNG } from '../../src/lib/dai-thien-van/troi/shader-nen.ts';
+import { VS_SAO } from '../../src/lib/dai-thien-van/troi/shader-sao.ts';
+import { soBaiThat } from '../../../scripts/dai-thien-van/may-chu-ts.mjs';
 
 const THU_MUC = new URL('../../src/lib/dai-thien-van/troi/', import.meta.url);
 const gan = (a, b, sai = 1e-6) => assert.ok(a.every((x, i) => Math.abs(x - b[i]) < sai), `${a} khác ${b}`);
@@ -146,37 +150,133 @@ test('kết cấu chi tiết lặp liền mép và lần nào cũng như lần n
   assert.ok(trong > 0 && lech(255, 0) < trong * 2, `mép ${lech(255, 0)}, trong ${trong}`);
 });
 
+/* ── Sao ── */
+
+test('màu sao theo nhiệt độ: lạnh thì đỏ, nóng thì xanh, kênh sáng nhất bằng 1', () => {
+  const [lanh, trang, nong] = [3000, 6600, 20000].map(mauNhiet);
+  assert.ok(lanh[0] === 1 && lanh[2] < 0.6, String(lanh));
+  assert.ok(nong[2] === 1 && nong[0] < 0.8, String(nong));
+  assert.ok(Math.min(...trang) > 0.9, String(trang));
+  for (const c of [lanh, trang, nong]) assert.equal(Math.max(...c), 1);
+});
+
+test('mắt chỉ thấy màu ở sao sáng: sao mờ gần trắng hơn hẳn', () => {
+  const lech = (c) => Math.max(...c) - Math.min(...c);
+  assert.ok(lech(mauSao(3500, 0)) > lech(mauSao(3500, 6)) * 2);
+});
+
+const saoThu = (sinh, i) => [...sinh.du.subarray(i * FLOAT_MOI_SAO, (i + 1) * FLOAT_MOI_SAO)];
+
+test('mỗi học phần một sao sáng, quanh nó đúng bằng số bài; khoá không có số thì không có sao', () => {
+  const sinh = boSinhSao(0, 8.3, { python: [2, 3], sql: [1], 'machine-learning': [4, 4, 4, 4, 4, 4] });
+  assert.equal(sinh.tong, (3 + 4) + 2 + 6 * 5);
+  assert.equal(sinh.viet, sinh.tong);
+  assert.equal(sinh.buoc(10), true);
+  const dau = saoThu(sinh, 0);
+  assert.ok(Math.abs(dau[6] - (2.6 - 1.25 * Math.log10(2))) < 1e-5);
+  for (const i of [1, 2]) {
+    const ban = saoThu(sinh, i);
+    assert.ok(ban[6] >= 5.3 && ban[6] <= 6.8, `cấp ${ban[6]}`);
+    assert.ok(cham(ban.slice(0, 3), dau.slice(0, 3)) > Math.cos(Math.PI / 180), 'sao bài phải nằm sát sao học phần');
+  }
+});
+
+test('hình chòm đúng bản vẽ; số học phần khác bản vẽ thì đi theo đường học', () => {
+  for (const [hinh, n] of [['bang', 13], ['cay', 12], ['cum', 6]]) {
+    assert.equal(new Set(choHocPhan(hinh, n).map(String)).size, n, hinh);
+    assert.deepEqual(choHocPhan(hinh, n + 1), choHocPhan('duong', n + 1));
+  }
+  assert.deepEqual(VUNG.map((v) => v.hinh), ['duong', 'bang', 'cay', 'cum']);
+});
+
+test('sao nền sinh theo mẻ ≤ 6 000; cùng hạt là cùng trời; hướng đơn vị, cấp sao trong khoảng', () => {
+  const a = boSinhSao(20000, 8.3, {});
+  const moc = [a.viet];
+  while (!a.buoc(SAO_MOI_KHUNG)) moc.push(a.viet);
+  moc.push(a.viet);
+  assert.ok(SAO_MOI_KHUNG <= 6000);
+  assert.ok(moc.every((v, i) => i === 0 || v - moc[i - 1] <= SAO_MOI_KHUNG), String(moc));
+  assert.equal(a.viet, 20000);
+  const b = boSinhSao(20000, 8.3, {});
+  b.buoc(20000);
+  assert.deepEqual(a.du, b.du);
+  const gan = { sang: [0, 0], mo: [0, 0] };
+  for (let i = 0; i < a.viet; i += 1) {
+    const s = saoThu(a, i);
+    assert.ok(Math.abs(Math.hypot(s[0], s[1], s[2]) - 1) < 1e-5);
+    assert.ok(s[6] >= -1.3 - 1e-5 && s[6] <= 8.3 + 1e-5, `cấp ${s[6]}`);
+    const o = s[6] > 6.5 ? gan.mo : s[6] < 3.5 ? gan.sang : null;
+    if (!o) continue;
+    o[1] += 1;
+    if (Math.abs(cham(s.slice(0, 3), NGAN_N)) < Math.sin((10 * Math.PI) / 180)) o[0] += 1;
+  }
+  // Trời đều thì ~17% sao nằm trong ±10° quanh một mặt phẳng.
+  assert.ok(gan.mo[0] / gan.mo[1] > 0.5, `sao mờ gần mặt phẳng ${gan.mo}`);
+  assert.ok(gan.sang[0] / gan.sang[1] < 0.35, `sao sáng gần mặt phẳng ${gan.sang}`);
+});
+
+test('cường độ ∝ f^0,38 và lấp lánh chỉ khi có khí quyển', () => {
+  assert.match(VS_SAO, /float I=min\(pow\(f,\.38\)\*2\.2,2\.8\)/);
+  assert.match(VS_SAO, /float tw=uLap\*uKhi\*/);
+});
+
 /* ── Khởi tạo ── */
 
 test('không xin được WebGL2 thì trả null để nơi gọi dùng lớp ảnh', async () => {
   assert.equal(await khoiTaoTroi({ getContext: () => null }, 'day'), null);
 });
 
-test('hâm máy vẽ nền vào đúng khung của canvas; độ nét bị trần theo bậc', async () => {
+/** Dựng trời trên WebGL2 giả, màn 1440×900 mật độ 3. */
+async function troiGia(bac, tuyChon, chay) {
   const cu = { raf: globalThis.requestAnimationFrame, dpr: globalThis.devicePixelRatio };
   globalThis.requestAnimationFrame = (f) => setImmediate(f);
   globalThis.devicePixelRatio = 3;
   try {
-    for (const [bac, rong] of [['day', 2160], ['nhe', 1440]]) {
-      const nhatKy = [];
-      const gl = glGia(nhatKy);
-      const canvas = { getContext: () => gl, addEventListener() {}, removeEventListener() {}, clientWidth: 1440, clientHeight: 900, width: 300, height: 150 };
-      const troi = await khoiTaoTroi(canvas, bac);
-      const ct = nhatKy.filter((v) => v[0] === 'useProgram').map((v) => v[1]);
-      let khungBuoc = null;
-      const veVaoCanvas = [];
-      for (const [ten, a, b] of nhatKy) {
-        if (ten === 'bindFramebuffer') khungBuoc = b;
-        if (ten === 'useProgram') veVaoCanvas.push([a, khungBuoc === null]);
-      }
-      assert.deepEqual(veVaoCanvas.map((v) => v[1]), [false, true], 'nung vào ô tạm, nền vào khung canvas');
-      assert.notEqual(ct[0], ct[1]);
-      assert.equal(troi.ten, 'card giả');
-      troi.ve(ngamDai(1.6, CAU_HINH[bac].magMax), 0, 1);
-      assert.equal(canvas.width, rong, bac);
-    }
+    const nhatKy = [];
+    const gl = glGia(nhatKy);
+    const canvas = { getContext: () => gl, addEventListener() {}, removeEventListener() {}, clientWidth: 1440, clientHeight: 900, width: 300, height: 150 };
+    await chay(await khoiTaoTroi(canvas, bac, tuyChon), nhatKy, canvas);
   } finally {
     globalThis.requestAnimationFrame = cu.raf;
     globalThis.devicePixelRatio = cu.dpr;
+  }
+}
+
+test('hâm máy vẽ nền và sao vào đúng khung của canvas; độ nét bị trần theo bậc', async () => {
+  for (const [bac, rong] of [['day', 2160], ['nhe', 1440]]) {
+    await troiGia(bac, {}, (troi, nhatKy, canvas) => {
+      let dich = null;
+      const veVaoCanvas = [];
+      for (const [ten, , b] of nhatKy) {
+        if (ten === 'bindFramebuffer') dich = b;
+        if (ten === 'drawArrays' || ten === 'drawArraysInstanced') veVaoCanvas.push(dich === null);
+      }
+      assert.deepEqual(veVaoCanvas, [false, true, true], 'nung vào ô tạm; nền và sao vào khung canvas');
+      assert.equal(troi.ten, 'card giả');
+      troi.ve(ngamDai(1.6, CAU_HINH[bac].magMax), 0, 1);
+      assert.equal(canvas.width, rong, bac);
+    });
+  }
+});
+
+test('trời đủ thì vẽ đúng số sao: nền theo bậc cộng sao khoá đếm từ giáo trình thật', async () => {
+  const soBai = soBaiThat();
+  const saoKhoa = Object.values(soBai).flat().reduce((s, n) => s + 1 + n, 0);
+  assert.ok(saoKhoa > 300, `chỉ đếm được ${saoKhoa} sao khoá`);
+  assert.deepEqual([CAU_HINH.day.sao, CAU_HINH.nhe.sao], [42000, 12000]);
+  for (const bac of ['day', 'nhe']) {
+    await troiGia(bac, { soBai }, (troi, nhatKy) => {
+      while (!troi.buoc());
+      troi.ve(ngamDai(1.6, CAU_HINH[bac].magMax), 0, 1);
+      const sao = nhatKy.filter((v) => v[0] === 'drawArraysInstanced').at(-1);
+      assert.equal(sao[4], CAU_HINH[bac].sao + saoKhoa);
+      // Mỗi mẻ đẩy đúng phần mới, nối tiếp nhau, không hở.
+      let tiep = 0;
+      for (const [, , byte, , tu, so] of nhatKy.filter((v) => v[0] === 'bufferSubData')) {
+        assert.deepEqual([byte, tu], [tiep * 4, tiep]);
+        tiep += so;
+      }
+      assert.equal(tiep, (CAU_HINH[bac].sao + saoKhoa) * FLOAT_MOI_SAO);
+    });
   }
 });

@@ -7,7 +7,7 @@ import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cuaFrontend, mayChuTs } from './may-chu-ts.mjs';
+import { cuaFrontend, mayChuTs, soBaiThat } from './may-chu-ts.mjs';
 
 const doi = (ten, macDinh) => process.argv.find((a) => a.startsWith(`--${ten}=`))?.slice(ten.length + 3) ?? macDinh;
 const phanVi = (a, p) => (a.length ? +[...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))].toFixed(2) : null);
@@ -30,7 +30,7 @@ const bac = new URLSearchParams(location.search).get('bac');
 const tuChon = chonBac('tu', docMoiTruong());
 const canvas = document.querySelector('canvas');
 const tu = performance.now();
-const troi = await khoiTaoTroi(canvas, bac);
+const troi = await khoiTaoTroi(canvas, bac, { soBai: ${JSON.stringify(soBaiThat())} });
 const gl = canvas.getContext('webgl2'), mo = gl.getExtension('EXT_disjoint_timer_query_webgl2');
 const kq = window.__kq = { tuChon, ten: troi.ten, dungMs: performance.now() - tu, veDauLuc: null, sanSangMs: null, khung: [], js: [], gpu: [] };
 let truoc = 0, xong = false, t = 0, soKhung = 0, hoi = null;

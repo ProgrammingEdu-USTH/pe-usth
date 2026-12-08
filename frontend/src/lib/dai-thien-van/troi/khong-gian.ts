@@ -69,13 +69,42 @@ export const NGAN_E = cheo(NGAN_N, NGAN_C);
 /** Một thiên hà xa (như M31): vệt mờ ai có trời tối cũng thấy. */
 export const THIEN_HA = huong(-84, 22);
 
-/** Bốn vùng khoá. THỨ TỰ là hợp đồng với shader nung: vùng thứ i nhận tinh vân thứ i. */
-export const VUNG: readonly { ma: string; tam: V3 }[] = [
-  { ma: 'python', tam: huong(-62, 42) },
-  { ma: 'sql', tam: huong(-26, 56) },
-  { ma: 'database-advanced', tam: huong(30, 31) },
-  { ma: 'machine-learning', tam: huong(58, 15) },
+/**
+ * Bốn vùng khoá. THỨ TỰ là hợp đồng với shader nung: vùng thứ i nhận tinh vân thứ i. `nhiet` là màu sao của khoá (độ K),
+ * `hinh` là hình chòm lấy từ nội dung: đường học, hai bảng nối một khoá, cây B+, hai cụm K-means.
+ */
+export const VUNG: readonly { ma: string; tam: V3; nhiet: number; hinh: 'duong' | 'bang' | 'cay' | 'cum' }[] = [
+  { ma: 'python', tam: huong(-62, 42), nhiet: 6200, hinh: 'duong' },
+  { ma: 'sql', tam: huong(-26, 56), nhiet: 9800, hinh: 'bang' },
+  { ma: 'database-advanced', tam: huong(30, 31), nhiet: 4300, hinh: 'cay' },
+  { ma: 'machine-learning', tam: huong(58, 15), nhiet: 16000, hinh: 'cum' },
 ];
+
+/** Hai trục tiếp tuyến của thiên cầu tại `tam`. */
+export function coSo(tam: V3) {
+  const ngang = chuan(cheo(tam, [0, 1, 0]));
+  return { ngang, doc: cheo(ngang, tam) };
+}
+/** Điểm cách `tam` một góc (x ngang, y dọc), tính bằng độ. */
+export const lechGoc = (tam: V3, { ngang, doc }: ReturnType<typeof coSo>, x: number, y: number): V3 =>
+  chuan(cong(tam, cong(nhan(ngang, Math.tan(x * RAD)), nhan(doc, Math.tan(y * RAD)))));
+
+type O = readonly [number, number];
+const HINH: Record<string, readonly O[]> = {
+  bang: [[-9.1, 4.6], [-5.1, 4.6], [-9.1, 0.9], [-5.1, 0.9], [-9.1, -2.8], [-5.1, -2.8], [4.9, 5.6], [9.2, 5.6], [4.9, 2], [9.2, 2], [4.9, -1.6], [9.2, -1.6], [4.9, -5.2]],
+  cay: [[0, 7.2], [-8, 2.6], [0, 2.6], [8, 2.6], ...Array.from({ length: 8 }, (_, i): O => [-12.25 + i * 3.5, -3.4])],
+  cum: [[-9.5, 3.8], [-4.2, 5], [-6.8, -1.6], [3.6, 1.2], [9.4, 2.4], [6.6, -4.8]],
+};
+
+/** Chỗ của `n` học phần trong vùng (độ). Số học phần khác bản vẽ của hình thì đi theo đường học. */
+export function choHocPhan(hinh: string, n: number): O[] {
+  const ve = HINH[hinh];
+  if (ve?.length === n) return [...ve];
+  return Array.from({ length: n }, (_, i): O => {
+    const u = i / Math.max(1, n - 1);
+    return [-13 + 26 * u, 5.6 * Math.sin(u * 6.9 - 1.1) + ((i % 3) - 1) * 0.5];
+  });
+}
 
 /* ── Chỗ ngắm ── */
 

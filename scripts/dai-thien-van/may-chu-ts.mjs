@@ -7,6 +7,20 @@ import { fileURLToPath } from 'node:url';
 
 const GOC = new URL('../../frontend/src/lib/dai-thien-van/', import.meta.url);
 
+const docJson = (tep) => JSON.parse(readFileSync(new URL(`../../frontend/src/lib/${tep}`, import.meta.url), 'utf8'));
+
+/** Số bài từng học phần của bốn khoá, đọc từ đúng hai tệp mà Tủ sách đọc: sao của khoá là số thật. */
+export function soBaiThat() {
+  const tinh = docJson('doc-courses.json');
+  const dem = (ds) => ds.map((m) => m.lessons.length);
+  return {
+    python: dem(docJson('curricula.json').CURRICULA.python_advanced.modules),
+    sql: dem(tinh.database.modules),
+    'database-advanced': dem(tinh.database_advanced.modules),
+    'machine-learning': dem(tinh.machine_learning.modules),
+  };
+}
+
 /** Playwright và sharp của frontend (gốc repo không cài chúng). */
 export const cuaFrontend = createRequire(new URL('../../frontend/package.json', import.meta.url));
 

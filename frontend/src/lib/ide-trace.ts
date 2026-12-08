@@ -16,7 +16,7 @@
  * Bản đầu giữ worker riêng, và soi DevTools thấy ngay cái giá: `pyodide.asm.wasm`
  * 9,2 MB bị tải HAI lần, hai runtime cùng nằm trong bộ nhớ máy học viên.
  */
-import { dropIdeWorker, sharedIdeWorker } from '@/lib/ide-runner';
+import { IDE_LOAD_TIMEOUT_MS, dropIdeWorker, sharedIdeWorker } from '@/lib/ide-runner';
 import type { TraceDocument, TraceRunInfo } from '@/lib/trace';
 
 export type IdeTraceResult = { trace: TraceDocument; run: TraceRunInfo };
@@ -59,20 +59,30 @@ export function traceInBrowser(code: string): Promise<IdeTraceResult> {
       fn();
     };
 
-    const hen = setTimeout(() => {
+    const bo = (viSao: string) =>
       het(() => {
         w.terminate();
         dropIdeWorker();
-        reject(new IdeTraceError('bộ ghi vết không trả lời trong 20 giây'));
+        reject(new IdeTraceError(viSao));
       });
-    }, TIMEOUT_MS);
+    // 20 giây là của việc GHI VẾT, nên chỉ bắt đầu khi worker báo 'started'; lúc tải có trần riêng.
+    let daChay = false;
+    const doiTai = () => setTimeout(() => bo('tải Python không tiến thêm'), IDE_LOAD_TIMEOUT_MS);
+    let hen = doiTai();
 
     w.onmessage = ({ data }) => {
       if (!data) return;
       // Kết quả của lần CHẠY (`loai: 'run'`) không có `trace`; nhận nhầm nó là một TypeError ở
       // <CodeVisualizer> (`doc.stats` undefined) — đã tái hiện khi bấm "Xem từng bước" lúc bài đang chạy.
       if (data.loai && data.loai !== 'trace') return;
-      if (data.type === 'result') het(() => resolve(data.result as IdeTraceResult));
+      if (data.type === 'started') {
+        daChay = true;
+        clearTimeout(hen);
+        hen = setTimeout(() => bo('bộ ghi vết không trả lời trong 20 giây'), TIMEOUT_MS);
+      } else if (data.type === 'progress' && !daChay) {
+        clearTimeout(hen);
+        hen = doiTai();
+      } else if (data.type === 'result') het(() => resolve(data.result as IdeTraceResult));
       else if (data.type === 'fatal') {
         het(() => {
           w.terminate();

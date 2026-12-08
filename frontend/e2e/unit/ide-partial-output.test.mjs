@@ -20,7 +20,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
+  IDE_LOAD_TIMEOUT_MS,
   IDE_OUTPUT_CAP_CHARS,
+  IDE_RUN_TIMEOUT_MS,
   disposeIdeRunner,
   runInBrowser,
   stopInBrowser,
@@ -204,4 +206,62 @@ test('làm nóng matplotlib bằng pyplot, không phải gói ngoài', () => {
   const m = /const LAM_NONG = \{([^}]*)\}/.exec(src);
   assert.ok(m, 'không tìm thấy LAM_NONG');
   assert.match(m[1], /matplotlib:\s*'matplotlib\.pyplot'/);
+});
+
+// ── ĐỒNG HỒ 15 GIÂY CHỈ TÍNH GIỜ CHẠY MÃ (09/12/2026) ──────────────────────
+// Trước đó nó đặt ngay lúc bấm Chạy: làm tệp wasm trễ 12 giây thì trang báo "Đã dừng sau 15 giây"
+// và đổ cho vòng lặp, trong khi mã chưa chạy dòng nào.
+/** Worker giả im lặng: bài test tự gửi từng thông điệp. */
+function chayIm(t, onStarted) {
+  dungSan();
+  globalThis.Worker = class extends WorkerGia {
+    postMessage() {}
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const lan = { xong: false };
+  lan.p = runInBrowser('print(1)', onStarted);
+  lan.p.then(() => (lan.xong = true), () => (lan.xong = true));
+  lan.w = WorkerGia.tao[0];
+  lan.gui = (data) => lan.w.onmessage({ data });
+  lan.troi = async (ms) => {
+    t.mock.timers.tick(ms);
+    await new Promise((r) => setImmediate(r));
+  };
+  return lan;
+}
+
+test('đồng hồ cắt mã chỉ chạy từ lúc worker báo started, không từ lúc bấm Chạy', async (t) => {
+  let goi = 0;
+  const lan = chayIm(t, () => (goi += 1));
+  await lan.troi(IDE_RUN_TIMEOUT_MS + 5_000);
+  assert.equal(lan.xong, false, 'còn đang tải mà đã bị cắt như một vòng lặp');
+  lan.gui({ type: 'started', loai: 'run' });
+  assert.equal(goi, 1, 'giao diện không được báo để bắt đầu đếm ngược');
+  await lan.troi(IDE_RUN_TIMEOUT_MS - 1);
+  assert.equal(lan.xong, false);
+  await lan.troi(1);
+  assert.equal((await lan.p).cutBy, 'timeout');
+});
+
+test('tải đứng yên quá trần thì báo tải chậm; còn byte về thì chờ tiếp', async (t) => {
+  const lan = chayIm(t);
+  await lan.troi(IDE_LOAD_TIMEOUT_MS - 1);
+  lan.gui({ type: 'progress', bytes: 1000 });
+  await lan.troi(IDE_LOAD_TIMEOUT_MS - 1);
+  assert.equal(lan.xong, false, 'byte vẫn về mà đã bỏ');
+  await lan.troi(1);
+  await assert.rejects(lan.p, (e) => e.taiCham === true);
+  assert.equal(lan.w.daTerminate, true);
+});
+
+test('ide.worker.js báo started trước khi chạy mã, cho cả Chạy lẫn Xem từng bước', () => {
+  const van = readFileSync(new URL('../../public/static/js/ide.worker.js', import.meta.url), 'utf8');
+  for (const [loai, truoc, sau] of [
+    ['run', "type: 'progress', xong: true", 'runPythonAsync(BOC_PYTHON)'],
+    ['trace', 'runPythonAsync(tracerSrc)', "py.globals.set('__ide_src', code);"],
+  ]) {
+    const i = van.indexOf(`self.postMessage({ type: 'started', loai: '${loai}' });`);
+    assert.ok(i > 0, `${loai}: không ai gửi started, đồng hồ cắt mã không bao giờ chạy`);
+    assert.ok(van.lastIndexOf(truoc, i) > 0 && van.indexOf(sau, i) > i, `${loai}: started đứng sai chỗ`);
+  }
 });

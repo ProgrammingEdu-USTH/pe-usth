@@ -4,7 +4,7 @@
  * đường chính.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -143,6 +143,44 @@ test('chữ tiến độ không bịa số: chưa biết hoặc chưa xong bài 
   assert.equal(chuTienDo(sao, null), `${sao.length} bài`);
   assert.equal(chuTienDo(sao, new Set()), `${sao.length} bài`);
   assert.equal(chuTienDo(sao, new Set([1, 2, 99999])), `xong 2/${sao.length} bài`);
+});
+
+/* ── bản đồ phẳng ── */
+
+test('bản đồ đứng sau mục lục trong DOM, ẩn với trình đọc và không vào thứ tự Tab', () => {
+  const muc = TSX.indexOf('aria-label="Mục lục"');
+  const troi = TSX.indexOf('className={css.troi} aria-hidden="true"');
+  assert.ok(muc > 0 && troi > muc);
+  const ve = TSX.slice(TSX.indexOf('const lopTroi'), TSX.indexOf('const mayQuay'));
+  const lienKet = ve.split('<Link').slice(1);
+  assert.equal(lienKet.length, 3, 'hệ, chòm, sao');
+  for (const l of lienKet) assert.match(l.slice(0, l.indexOf('</Link>')), /tabIndex=\{-1\}/);
+  assert.ok(moiRule(CSS).some((r) => r.media === null && r.sels.includes('.saoNut') && /width: 48px/.test(r.than) && /height: 48px/.test(r.than)), 'sao 48px');
+});
+
+test('ngân sách chuyển động: 2 hoạt ảnh vô hạn, cú bay chỉ đổi transform và opacity, giảm chuyển động thì không bay', () => {
+  const vh = moiRule(CSS).filter((r) => r.media === null && /\binfinite\b/.test(r.than)).flatMap((r) => r.sels);
+  assert.deepEqual(vh, ['.lap b']);
+  assert.match(TSX, /\{\[0, 1\]\.map\(\(l\) => \(/, '2 lớp sao');
+  const khung = [...CSS.matchAll(/@keyframes\s+(\w+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)];
+  assert.ok(khung.length >= 5);
+  for (const [, ten, than] of khung) {
+    for (const [, thuocTinh] of than.matchAll(/([a-z-]+)\s*:/g)) assert.ok(['opacity', 'transform'].includes(thuocTinh), `${ten} đổi ${thuocTinh}`);
+  }
+  const rm = CSS.slice(CSS.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(rm, /\.raGan, \.raXa \{ display: none; \}/);
+  assert.match(rm, /\.lap b \{ animation: none;/);
+  assert.match(CSS, /\.vt\[data-tinh\] \.lap b \{ animation-play-state: paused; \}/);
+});
+
+test('màn hẹp của mã và của CSS là một, và ở đó không còn bản đồ; ảnh của bản đồ có thật và nhẹ', () => {
+  const hep = TSX.match(/const MAN_HEP = '([^']+)';/)[1];
+  assert.ok(CSS.includes(`@media ${hep}`), hep);
+  assert.match(CSS.slice(CSS.indexOf(`@media ${hep}`)), /\.troi \{ display: none; \}/);
+  const anh = [...new Set([...TSX.matchAll(/\$\{A\}\/([\w-]+\.webp)/g)].map((m) => m[1]))];
+  assert.equal(anh.length, 3);
+  const tong = anh.reduce((s, ten) => s + statSync(`${GOC}public/dai-thien-van/${ten}`).size, 0);
+  assert.ok(tong <= 450 * 1024, `ba ảnh nặng ${Math.round(tong / 1024)} KB`);
 });
 
 /* ── mục lục bốn tầng ── */

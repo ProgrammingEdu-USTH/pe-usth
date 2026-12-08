@@ -12,6 +12,17 @@
   -webkit-backdrop-filter: blur(14px);
   padding: 32px;
 }
+/* GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): thẻ là tờ VELLUM nằm trên tập giấy.
+   Nền ĐỤC --ds-card thay cho --edu-panel-bg (rgba .97 của nền thanh nên thẻ và
+   thanh gần như một màu). Ở khoảng sáng này màu nền không tách nổi hai mặt, chỉ
+   đường kẻ --tv-rule tách. Bỏ backdrop-filter: nền đã đục thì làm mờ phía sau
+   là một lớp compositor cho 0 hiệu ứng nhìn thấy. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .card {
+  background: var(--ds-card);
+  border-color: var(--tv-rule);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 
 .header {
   display: flex;
@@ -44,6 +55,12 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
+/* Đài thiên văn: chip ấm thay tint xanh của lofi trên giấy kem. Không dùng
+   --tv-brass làm mực: đồng không đủ 4,5:1 ở cỡ 12px. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .eyebrow {
+  background: var(--tv-eyebrow-bg);
+  color: var(--tv-eyebrow-ink);
+}
 
 .meta {
   display: inline-flex;
@@ -70,6 +87,15 @@
   color: var(--edu-t1);
   line-height: 1.4;
   margin: 0;
+}
+/* Đài thiên văn: tiêu đề màn bằng EB Garamond (tự lưu trữ, một bậc 600, tải
+   lười nên lofi 0 yêu cầu phông). letter-spacing 0 vì dấu âm của lofi làm chữ
+   có chân dính vào nhau; lining-nums để số trong tiêu đề thẳng hàng. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .title {
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums;
 }
 .titleCentered {
   composes: title;

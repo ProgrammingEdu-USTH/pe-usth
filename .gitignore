@@ -51,3 +51,8 @@ NHAT-KY-SUA.md
 # Ghi chú nghiên cứu của agent — không thuộc cây mã sản phẩm
 research_notes/
 reports/
+
+# Ảnh mẫu của frontend/e2e/doi-chung.spec.ts và API giả cục bộ của scripts/backtest-theme.mjs:
+# sinh ở máy từng người, không theo dõi.
+/frontend/e2e/doi-chung.spec.ts-snapshots/
+/frontend/public/__fx/

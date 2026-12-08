@@ -2,6 +2,8 @@
 // Bản DÙNG CHUNG để bóc `code nội tuyến`, không chép lại một bản thứ hai — xem
 // `inline-code.test.mjs`. `lesson-chrome/exercises/` không được import ngược
 // vào `components/python-studio/`, nhưng `lib/inline-code` thì dùng chung được.
+import type { CSSProperties } from 'react';
+
 import { withInlineCode } from '@/lib/inline-code';
 
 import styles from './exercises.module.css';
@@ -59,7 +61,7 @@ export default function Mcq({
         </div>
       )}
       <div className={styles.optionsList}>
-        {options.map((opt) => {
+        {options.map((opt, thuTu) => {
           const isSelected = selected === opt.key;
           const isRight = checked && correctKey === opt.key;
           const isWrong = checked && isSelected && correctKey !== opt.key;
@@ -93,8 +95,13 @@ export default function Mcq({
               // cao gấp gần 10 lần kiểu chỉ nói đúng/sai (Van der Kleij 2015),
               // và 1 548/1 548 phương án của khoá 172 bài đều có `detail`. Mờ
               // 0,8 thay vì 0,55: vẫn tụt hẳn so với hai ô kia, vẫn đọc được.
+              // `--tv-i` là số thứ tự cho vào-so-le của giao diện Đài thiên văn
+              // (tối đa 6 bậc); độ trễ và thời lượng nằm ở CSS.
               style={
-                checked && !isRight && !isWrong ? { opacity: opt.sub ? 0.8 : 0.55 } : undefined
+                {
+                  '--tv-i': Math.min(thuTu, 5),
+                  ...(checked && !isRight && !isWrong ? { opacity: opt.sub ? 0.8 : 0.55 } : null),
+                } as CSSProperties
               }
             >
               <span className={styles.optionMain}>
@@ -102,7 +109,11 @@ export default function Mcq({
                     và 5 lời giải thích của bản dựng có backtick, nên trước đây
                     người học đọc ra nguyên dấu. Cùng lỗi với ô tổng kết (lần
                     hai) và ô bảng (lần ba). */}
-                <code>{opt.key}.</code> {withInlineCode(opt.label)}
+                <code className={styles.optionLetter}>
+                  {opt.key}
+                  <span className={styles.optionDot}>.</span>
+                </code>{' '}
+                {withInlineCode(opt.label)}
                 {opt.sub && (
                   <span className={styles.optionSub}>{withInlineCode(opt.sub)}</span>
                 )}

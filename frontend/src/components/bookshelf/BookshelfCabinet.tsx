@@ -69,12 +69,13 @@ function BookSlot({
       <Link
         href={`/bookshelf/${course.slug}`}
         className={styles.bookLink}
+        data-sach=""
         onClick={(e) => onSelect(course, e)}
       >
         <span className={styles.stand}>
           <BookCoverArt slug={course.slug} title={course.title} facts={facts(course)} />
         </span>
-        <span className={styles.plank} aria-hidden="true" />
+        <span className={styles.plank} aria-hidden="true" data-ke="" />
         <span className={styles.bookLabel}>
           <span>{course.shelfLine}</span>
           {done > 0 && (
@@ -231,7 +232,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
             </li>
           ))}
         </ul>
-        <div className={styles.plankLong} aria-hidden="true" />
+        <div className={styles.plankLong} aria-hidden="true" data-ke="" />
       </section>
 
       {bookMotion &&

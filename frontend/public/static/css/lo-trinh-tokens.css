@@ -32,4 +32,8 @@
   --lt-card: #fff1cf;
   --lt-doc: #2f6e4a;
   --lt-project: #ffd9c4;
+  /* Nền nhãn chữ trắng trên nút bản đồ: đậm hơn màu vẽ cùng sắc để đạt 4,5:1. */
+  --lt-nhan-vao: #b84a27;
+  --lt-nhan-du-an: #bf443c;
+  --lt-nhan-sap: #75685d;
 }

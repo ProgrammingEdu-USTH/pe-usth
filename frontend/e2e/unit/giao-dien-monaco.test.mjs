@@ -39,7 +39,7 @@ const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8');
 // (mục `san-chu-monaco-thien-van` trong scripts/nguong-mot-chieu.json).
 const SAN_CHU_MONACO = 5.4;
 
-const NGAY = 'html[data-theme="thien-van"]:has([data-tv-surface])';
+const NGAY = 'html[data-theme="thien-van"]:has([data-tv-surface=""])';
 const DEM = `${NGAY} body.dark`;
 
 const tuyen = (c) => {

@@ -1146,7 +1146,7 @@
 }
 
 .nhanVao {
-  background: var(--lt-walked);
+  background: var(--lt-nhan-vao);
 }
 
 .nhanTiep {
@@ -1154,11 +1154,11 @@
 }
 
 .nhanDuAn {
-  background: var(--lt-flag);
+  background: var(--lt-nhan-du-an);
 }
 
 .nhanSap {
-  background: var(--lt-mark-any);
+  background: var(--lt-nhan-sap);
 }
 
 .nutSapCo {
@@ -1634,7 +1634,7 @@
   font-size: calc(100cqw * 12 / 1180);
   font-weight: 800;
   letter-spacing: 0.4px;
-  color: var(--lt-accent-ink);
+  color: var(--lt-ink-soft);
 }
 
 .manhDuAn {

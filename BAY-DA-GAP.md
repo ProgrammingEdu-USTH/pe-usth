@@ -6981,10 +6981,52 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   · **Bộ đo từng treo 55 phút** ở một lượt /ide máy tính: mỗi lượt đo phải có hạn giờ riêng và ghi kết quả dần.
   **GIỚI HẠN:** máy giả lập, chưa đo trên điện thoại thật; chưa đo tương tác (bấm mở màn con).
 
+- **CHECK BẮT BUỘC `backend` ĐỎ MỖI NGÀY TỪ 0h ĐẾN 7h SÁNG GIỜ VIỆT NAM (08/12/2026).** Hai ca `getReviewQuizStatus` dựng "hôm nay"
+  bằng `new Date().setHours()`, tức theo giờ của MÁY CHẠY, còn service đếm theo ngày Việt Nam (`toStudyDate`). Máy +07 xanh suốt;
+  CI chạy UTC thì đỏ khi hai ngày lệch nhau. Chẩn đoán: `TZ=UTC npx jest` trên `main` tái hiện đúng 2 ca. Sửa: đóng đồng hồ và ghi
+  mốc kèm `+07:00`; xanh ở 4 múi giờ, gieo "đếm theo ngày UTC" → 2 đỏ / 8. **Bài học:** `check-moc-chay` chỉ in "2 TRƯỢT" không in
+  tên ca, và "xanh ở máy tôi" không nói gì về ca có đụng ngày giờ.
+
+- **ẢNH ĐỐI CHỨNG HAI BẢN DỰNG: "0 pixel khác" nói dối được theo CẢ HAI chiều (TV-05, #60, 08/12/2026).** Công cụ là
+  `frontend/e2e/doi-chung.spec.ts`: chụp bản dựng gốc, so bản dựng của nhánh, 136 ảnh (17 màn × lofi và theme-cổng-tắt ×
+  ngày/đêm × 1280/390), API giả. **Xanh giả:** `toHaveScreenshot` mặc định `threshold: 0.2`. Gieo `--amber` của `scene.css`
+  `#ffc97a` → `#ffb97a` (xanh lá −16) rồi dựng lại: ngưỡng mặc định → trang chủ lofi **4 đạt / 4**, không thấy gì;
+  `0.008` → **4 ảnh khác**, 132 đạt. **Đỏ giả** (cùng một bản dựng ra ảnh khác), năm nguồn, mỗi cái đo rồi mới chữa:
+  · GPU ghép lớp: 8 lượt chụp Góc học ra 7 ảnh khác nhau; `--disable-gpu-compositing` → 1 (WebGL vẫn GPU thật).
+  · Tệp phông Google về lúc nào do mạng: trang 404 ra 2 biến thể / 24 lượt; phát từ kho trong tiến trình → 1 / 36.
+  · Thước tổng quan của Monaco vẽ hoặc không: 560 pixel → che đúng dải đó.
+  · Rìa bo góc hai nút ở 404 tô khác giữa trình duyệt vừa mở và đã chạy vài chục trang (≤ 2 mức mỗi kênh): ngưỡng 0,008
+    (`NGUONG_MAU`, có trong sổ một chiều).
+  · Mép chữ thỉnh thoảng lật hẳn màu vài pixel (máy này tắt FontSmoothing nên chữ không khử răng cưa): `retries: 2`,
+    không đếm bù pixel. Khác thật thì trượt cả ba lượt.
+  **Cấu hình cũng bẫy (đọc mã, chưa để nó xảy ra):** `webServer` vẫn `npm run build` dù `E2E_BASE_URL` trỏ chỗ khác, tức
+  chạy đúng lệnh so hai bản dựng là dựng đè `.next` đang được đo; nay có `E2E_BASE_URL` thì không dựng. **Bài học:** muốn
+  tin một con số "0 khác" thì gieo một khác biệt nhỏ và đòi nó hiện ra, rồi chạy cùng bản dựng hai lần. **GIỚI HẠN:** đo
+  trên MỘT máy Windows (GTX 1660 Ti); chưa chạy trên Linux; không nằm trên CI.
+
+- **LỚP KHOÁC THEME THẮNG `@media` CỦA TỆP GỐC, và diff áp sạch không nói gì (TV-06, #60, 08/12/2026).**
+  `auth-thien-van.module.css` viết trên `chiem-tinh` đặt tiêu đề 29px sau cổng theme. `auth.module.css` của `main` sau đó
+  thêm khối điện thoại nằm ngang (`.tieuDe` 20px, thu khoảng cách) mà nhánh theme chưa từng thấy. Selector của theme mạnh
+  hơn `.tieuDe`, nên khối ấy bị đè mà `git apply --3way` không báo xung đột nào. Đo `/login` ở 844×390: bỏ khối @media
+  của theme thì đáy nút gửi 394,8px so với lofi 363px; chỉ thu tiêu đề còn 22px thì vẫn lệch 4px (dòng cao 26,4 thay
+  vì 24, và viền 1px theme thêm cho thanh gạt). **Bài học:** mang một lớp khoác sang `main` thì liệt kê mọi `@media`
+  tệp gốc đã thêm từ gốc chung, rồi ĐO ở đúng khổ đó, lofi cạnh theme.
+
+- **CỔNG THEO SỰ CÓ MẶT RÒ SAU KHI ĐỔI TRANG PHÍA CLIENT: stylesheet có `precedence` không bị gỡ (TV-07, #60, 08/12/2026).**
+  `PageStyles` nạp CSS bằng `<link precedence>`; React giữ thẻ đó trong `<head>` sau khi `next/link` đưa sang trang khác. Lớp
+  theme của Tủ sách trên `chiem-tinh` mở bằng `:has([data-tv-surface])`, nên nó khớp luôn bề mặt của màn kế. Đo trên bản
+  dựng, đi bằng liên kết rồi so với tải thẳng, ba hành trình (Tủ sách sang đài, sang tiếp Góc học, mục lục vào bài
+  Database): mỗi cái 11 giá trị lệch (`--glass`, `--amber`, `--f-body`, phông tiêu đề, phông nút…). Bó cổng vào dấu riêng
+  của màn (`[data-tv-surface="2"][data-tu-sach]`) thì còn 2 (`--bs-bg`, `--bs-ink`), là của bảng token lofi cũng nằm lại.
+  **Bài học:** CSS nạp theo trang phải có cổng nhận ra ĐÚNG màn của nó, không chỉ "có một bề mặt theme"; và phép đo rò phải
+  BẤM LIÊN KẾT, vì tải thẳng một mình không bao giờ thấy.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 963; thêm dai-thien-van 2 (LỰA CHỌN GIAO DIỆN TỚI ĐƯỢC MÁY CHỦ: máy chủ không đọc được localStorage nên lựa chọn khác lúc chưa chọn được chép sang cookie `pe-giao-dien`; người dùng lofi không có cookie nào, #60) — 08/12/2026.
+Mốc trước là 957; thêm một ca `giao-dien-trang-chu` (NÚT VÔ HÌNH Ở GÓC HỌC KHI CHỌN "ĐÀI THIÊN VĂN": luật `.btn` của lớp khoác (0,3,1) đè `.namebox .btn` và `.btn.ghost` (0,2,0), chữ nâu đậm trên nền tối đo 1,04–1,28:1; sửa bằng `:where()` quanh cả cổng bề mặt lẫn `.btn`) → 958 — 08/12/2026.
 Mốc trước là 859; thêm lo-trinh-nghe 10, goc-hoc-lo-trinh 11 → 2 (LỘ TRÌNH LÀ LỘ TRÌNH NGHỀ: người dùng chỉ ra "Lộ trình" phải là đường học theo nghề, không phải bảng các học phần của một khoá; bản đồ Backend ở /lo-trinh thay màn trong phòng, kỹ năng nào có bài của mình thì dẫn thẳng tới bài; nội dung tự soạn vì giấy phép của roadmap.sh không cho đăng lại) — 01/12/2026.
 Mốc trước là 849; thêm goc-hoc-lofi 4, goc-hoc-nhan-mot 5 → 6 (CỐC CÀ PHÊ TRỞ LẠI LÀ CHỖ NGHỈ: người dùng chỉ ra lượt trước đã lấy mất việc của nó; Quán Mây chuyển sang ngôi nhà ngoài cửa sổ, thêm loa trên bệ cửa và nhạc lofi tự sinh — nút cũ chỉ đổi chữ "bản mẫu, chưa có âm thanh") — 01/12/2026.
 Mốc trước là 852; goc-hoc-man-con 3 → 1, goc-hoc-nhan-mot 6 → 5 (GÓC HỌC SÁNG ĐÚNG VẬT: laptop mở máy tính mới, cả tủ sách là một vật dẫn tới Tủ sách, cốc cà phê dẫn tới Quán Mây; gỡ màn "Học tiếp" và kệ sách theo từng bài trong phòng, nên hai ca canh lưới của màn đó đi theo) — 01/12/2026.

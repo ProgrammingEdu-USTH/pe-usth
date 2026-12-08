@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { LofiButton, LofiRoomBackdrop } from '@/components/ui';
 import type { BookshelfSlug } from './bookshelf-catalog';
 import styles from './bookshelf.module.css';
+// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import '@/components/dai-thien-van/phong-chu.css';
 
 export interface BookshelfShellProps {
   backHref?: string;
@@ -54,7 +56,8 @@ export function BookshelfShell({
   }, [onBack, backHref, router]);
 
   return (
-    <div className={styles.pageWrap} data-course={courseTheme}>
+    // data-tv-surface + data-tu-sach + data-phong-dem: xem chú thích cùng tên ở BookshelfHubView.
+    <div className={styles.pageWrap} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
       <LofiRoomBackdrop />
 
       <div className={styles.shellForeground}>

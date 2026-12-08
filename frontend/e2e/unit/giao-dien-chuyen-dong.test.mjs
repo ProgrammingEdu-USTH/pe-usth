@@ -104,11 +104,14 @@ function tatTrong(tep, dk) {
 }
 
 // `animation: none` là cách TẮT, không phải một hoạt ảnh — bỏ ra, cùng các khối reduced-motion.
-const TAT_ANIM = hoatAnhTheme().filter((a) => (a.media === null || !/prefers-reduced-motion/.test(a.media)) && !/^none/.test(a.gt));
+const LA_NONE = /^none\b/;
+const TAT_ANIM = hoatAnhTheme().filter((a) => (a.media === null || !/prefers-reduced-motion/.test(a.media)) && !LA_NONE.test(a.gt));
 const VO_HAN = TAT_ANIM.filter((a) => a.voHan);
 
 test('chuyển động theme: phép đọc tìm được hoạt ảnh, và theme CÓ chuyển động (lời hứa với chủ dự án)', () => {
   assert.ok(moiCss().length >= 10, 'phép duyệt tìm ít hơn 10 tệp .css: bộ đọc hỏng');
+  // biểu thức nhận ra `none` từng mang một byte backspace thật thay cho `\b`, nên không khớp gì cả
+  assert.deepEqual(['none', 'none !important', 'nonestop 1s ease'].map((g) => LA_NONE.test(g)), [true, true, false], 'bộ lọc `animation: none` hỏng');
   // sự kiện: vào màn
   const vaoMan = TAT_ANIM.filter((a) => /\.stepEnter$/.test(a.sel) && !a.voHan);
   assert.ok(vaoMan.length >= 1, 'theme không có chuyển động VÀO MÀN — lofi có (`stepIn`), theme chiêm tinh phải có bản của nó');
@@ -151,4 +154,112 @@ test('chuyển động theme: MỌI hoạt ảnh tắt được dưới prefers-
 test('chuyển động theme: tệp token công khai không chứa animation (để mọi hoạt ảnh đi qua các cổng trong src/)', () => {
   const css = boChuThich(readFileSync(join(GOC, 'public/static/css/theme-thien-van.css'), 'utf8'));
   assert.ok(!/@keyframes|animation\s*:/.test(css), 'theme-thien-van.css không được khai animation: ba cổng chuyển động chỉ quét src/**/*.css');
+});
+
+// ── ĐỢT 2, vỏ bài học (TV-09, #60) ──────────────────────────────────────────
+// Vào màn đủ nhanh để không ngáng đường (trần 320 ms: quãng người ta còn coi là
+// tức thì), "Quay lại" không trượt, con trượt của thước chỉ đổi transform.
+const CUA_2 = `${TIEN_TO}[data-tv-dot="2"]`;
+const KHUNG = 'src/components/lesson-chrome/LessonChrome.module.css';
+const TRAN_VAO_MAN_MS = 320;
+const TRAN_VAO_MAN_PX = 12;
+const TRAN_VAO_MAN_DO = 0.4;
+const TRAN_LUI_MS = 120;
+const TRAN_THUOC_MS = 420;
+
+const docGoc = (p) => readFileSync(join(GOC, p), 'utf8');
+/** Thời lượng đầu tiên trong một shorthand, đã bỏ var() (đường cong của theme). */
+function thoiLuongMs(gt) {
+  const m = /(?:^|\s)(\d*\.?\d+)(ms|s)(?=\s|$)/.exec(gt.replace(/var\([^)]*\)/g, ''));
+  assert.ok(m, `không đọc được thời lượng trong "${gt}"`);
+  return m[2] === 's' ? Number(m[1]) * 1000 : Number(m[1]);
+}
+/** Thân của một @keyframes. */
+function khung(tep, ten) {
+  const van = boChuThich(docGoc(tep));
+  const i = van.indexOf(`@keyframes ${ten} {`);
+  assert.ok(i >= 0, `thiếu @keyframes ${ten}`);
+  let k = van.indexOf('{', i) + 1;
+  const dau = k;
+  for (let d = 1; k < van.length && d > 0; k += 1) {
+    if (van[k] === '{') d += 1;
+    else if (van[k] === '}') d -= 1;
+  }
+  return van.slice(dau, k - 1);
+}
+const vaoMan2 = (cuoi) => TAT_ANIM.find((a) => a.tep === KHUNG && a.sel.includes(CUA_2) && a.sel.endsWith(cuoi));
+
+test('đợt 2: vào màn ≤ 320 ms, trượt ≤ 12px, xoay ≤ 0,4°', () => {
+  const a = vaoMan2(' .stepEnter');
+  assert.ok(a, 'không có hoạt ảnh vào màn sau cổng đợt 2');
+  assert.ok(thoiLuongMs(a.gt) <= TRAN_VAO_MAN_MS, `vào màn ${thoiLuongMs(a.gt)} ms > ${TRAN_VAO_MAN_MS}`);
+  const kf = khung(KHUNG, a.kf);
+  const px = /translateY\(\s*(-?[\d.]+)px/.exec(kf);
+  const xoay = /rotate\(\s*(-?[\d.]+)deg/.exec(kf);
+  assert.ok(px && Math.abs(Number(px[1])) <= TRAN_VAO_MAN_PX, `trượt ${px?.[1]}px > ${TRAN_VAO_MAN_PX}`);
+  assert.ok(xoay && Math.abs(Number(xoay[1])) <= TRAN_VAO_MAN_DO, `xoay ${xoay?.[1]}° > ${TRAN_VAO_MAN_DO}`);
+});
+
+test('đợt 2: "Quay lại" chỉ mờ vào ≤ 120 ms, không dịch chuyển, và LessonChrome đặt data-huong', () => {
+  const a = vaoMan2(' .stepEnter[data-huong="lui"]');
+  assert.ok(a, 'thiếu hoạt ảnh riêng cho đi lùi: lùi mà trượt từ dưới lên thì trông như đi tiếp');
+  assert.ok(thoiLuongMs(a.gt) <= TRAN_LUI_MS, `đi lùi ${thoiLuongMs(a.gt)} ms > ${TRAN_LUI_MS}`);
+  assert.ok(!/transform|translate|rotate|scale/.test(khung(KHUNG, a.kf)), `keyframe đi lùi (${a.kf}) không được dịch chuyển`);
+  const tsx = docGoc('src/components/lesson-chrome/LessonChrome.tsx');
+  assert.match(tsx, /data-huong=\{lui \? 'lui' : undefined\}/, 'CSS đi lùi là code chết nếu không ai đặt thuộc tính');
+  assert.match(tsx, /setLui\(step < buocTruoc\)/);
+});
+
+test('thước đồng: con trượt chỉ chuyển transform ≤ 420 ms, và đứng yên dưới reduced-motion', () => {
+  const rules = moiRule(docGoc(KHUNG));
+  const cua = (r, cuoi) => r.sels.some((s) => s.includes(CUA_2) && s.endsWith(cuoi));
+  const goc = rules.find((r) => r.media === null && cua(r, ' .track::after') && /transition\s*:/.test(r.than));
+  assert.ok(goc, 'con trượt không có transition');
+  const tr = /transition\s*:\s*([^;]+)/.exec(goc.than)[1].trim();
+  assert.match(tr, /^transform\b[^,]*(\([^)]*\))?$/, `con trượt chỉ được chuyển transform, đang là: ${tr}`);
+  assert.ok(thoiLuongMs(tr) <= TRAN_THUOC_MS, `con trượt ${thoiLuongMs(tr)} ms > ${TRAN_THUOC_MS}`);
+  for (const lop of [' .track::before', ' .track::after']) {
+    const tat = rules.some((r) => r.media && /prefers-reduced-motion/.test(r.media) && cua(r, lop) && /transition\s*:\s*none/.test(r.than));
+    assert.ok(tat, `${lop} vẫn trượt khi người dùng xin giảm chuyển động`);
+  }
+});
+
+// ── ĐỢT 2, bài tập (TV-10, #60): phương án vào so le, chòm sao tổng kết ──
+const BAI_TAP = 'src/components/lesson-chrome/exercises/exercises.module.css';
+const TRAN_BUOC_SO_LE_MS = 60;
+const anh2 = (cuoi) => TAT_ANIM.find((a) => a.tep === BAI_TAP && a.sel.includes(CUA_2) && a.sel.endsWith(cuoi));
+/** Bước so le (ms) khai trong rule sau cổng của `cuoi`. */
+function buocSoLe(cuoi) {
+  const r = moiRule(docGoc(BAI_TAP)).find((x) => x.media === null && x.sels.some((s) => s.includes(CUA_2) && s.endsWith(cuoi)) && /animation-delay/.test(x.than));
+  assert.ok(r, `${cuoi}: không có animation-delay so le`);
+  const m = /animation-delay\s*:\s*calc\(var\(--tv-i, 0\) \* (\d+)ms\)/.exec(r.than);
+  assert.ok(m, `${cuoi}: không đọc được bước so le`);
+  return Number(m[1]);
+}
+
+test('phương án vào so le: một lần, backwards, bước ≤ 60 ms, tối đa 6 bậc (Mcq.tsx kẹp)', () => {
+  const a = anh2(' .optionCard');
+  assert.ok(a && !a.voHan, 'không có hoạt ảnh vào so le trên .optionCard sau cổng đợt 2');
+  assert.match(a.gt, /\bbackwards\b/);
+  assert.ok(buocSoLe(' .optionCard') <= TRAN_BUOC_SO_LE_MS);
+  const kep = /'--tv-i': Math\.min\(thuTu, (\d+)\)/.exec(docGoc('src/components/lesson-chrome/exercises/Mcq.tsx'));
+  assert.ok(kep && Number(kep[1]) <= 5, `Mcq.tsx phải kẹp chỉ số so le ≤ 5 (6 bậc), đang là ${kep?.[1]}`);
+});
+
+test('chòm sao tổng kết: lofi ẩn hẳn, nét nối vẽ MỘT lần bằng scaleX, sao so le ≤ 60 ms, tối đa 24 sao, aria-hidden', () => {
+  const goc = moiRule(docGoc(BAI_TAP)).find((r) => r.media === null && r.sels.includes('.recapChom'));
+  assert.ok(goc && /display\s*:\s*none/.test(goc.than), 'lofi và theme-cổng-tắt phải ẩn hẳn dải sao');
+  const noi = anh2(' .recapChomNoi');
+  assert.ok(noi && !noi.voHan, 'nét nối phải chạy MỘT lần');
+  assert.match(khung(BAI_TAP, noi.kf), /transform\s*:\s*scaleX\(\s*0\s*\)/, 'nét nối phải vẽ bằng scaleX (không width, không stroke-dashoffset)');
+  const sao = anh2(' .recapSao');
+  assert.ok(sao && !sao.voHan);
+  assert.match(sao.gt, /\bbackwards\b/);
+  assert.ok(buocSoLe(' .recapSao') <= TRAN_BUOC_SO_LE_MS);
+  const tsx = docGoc('src/components/lesson-chrome/exercises/Recap.tsx');
+  const kep = /Math\.min\(soSao, (\d+)\)/.exec(tsx);
+  assert.ok(kep && Number(kep[1]) <= 24, `Recap.tsx phải kẹp số sao ≤ 24, đang là ${kep?.[1]}`);
+  assert.match(tsx, /className=\{styles\.recapChom\} aria-hidden="true"/);
+  const goi = docGoc('src/components/python-studio/screens/RecapScreen.tsx').match(/soSao=\{screens\.length - 1\}/g) ?? [];
+  assert.equal(goi.length, 2, 'cả hai nhánh của màn tổng kết phải truyền số màn: thiếu là dải sao không bao giờ hiện');
 });

@@ -231,7 +231,7 @@
       "tep": "AGENTS.md",
       "re": "test:unit[^|\\n]*?\\*\\*(\\d+) ca\\*\\*",
       "chieu": "nang",
-      "moc": 954,
+      "moc": 1015,
       "vi": "Số ca test frontend trong bảng mốc nền. Hai cổng canh con số này vì chúng bắt HAI lỗi khác nhau: `check-moc-chay.mjs` CHẠY bộ test và bắt \"số trong bảng SAI\" (nó từng ghi 204 trong khi cây mã chỉ có 134), còn mục sổ này bắt \"ai đó HẠ số trong bảng cho khớp một bộ đã bị cắt bớt\" — ablate đã đo: xoá một ca thật rồi sửa bảng từ 573 xuống 572 thì cổng chạy-bộ-test XANH, chỉ sổ này đỏ. Khi nào con số vượt 1000 thì nó sẽ mang dấu cách ngăn nhóm nghìn kiểu Việt và regex `(\\d+)` hết khớp — lúc đó sửa cả regex, đừng bỏ mục này."
     },
     {
@@ -239,7 +239,7 @@
       "tep": "AGENTS.md",
       "re": "test:e2e[^|\\n]*?\\*\\*(\\d+) ca\\*\\*",
       "chieu": "nang",
-      "moc": 39,
+      "moc": 53,
       "vi": "So ca e2e Playwright trong bang moc nen. Can CA HAI cong, dung ly le cua `san-so-ca-test-frontend`: `check-moc-chay.mjs e2e` CHAY bo test va bat \"so trong bang SAI\", con muc so nay bat \"ai do HA so trong bang cho khop mot bo da bi cat bot\" — ablate da do tren con so frontend: skip mot ca roi sua bang thi cong chay-bo-test XANH, chi so do. Chieu ay KHONG phai lo xa voi bo nay: hai ca cua no vua chet bon ngay ma khong cong nao thay (08/11/2026), vi e2e khong nam trong bac thang chay tay va CI thi chua chay tren `main`. Moc 11 = 2 tep spec sau khi ca \"khoa python cu (v1)\" bi xoa; them spec thi SIET len, dung ha."
     },
     {
@@ -385,6 +385,30 @@
       "chieu": "nang",
       "moc": 5.4,
       "vi": "Sàn tương phản mọi chữ trong ô mã Monaco của giao diện Đài thiên văn (chữ, từ khoá, chuỗi, số, chú thích, số dòng) trên nền và trên dòng đang đứng. Đo 5,51:1 ở chuỗi/chú thích ban ngày trên dòng đang đứng; AA là 4,5."
+    },
+    {
+      "ten": "tran-nguong-mau-anh-doi-chung",
+      "tep": "frontend/e2e/doi-chung.spec.ts",
+      "re": "const NGUONG_MAU = ([\\d.]+);",
+      "chieu": "ha",
+      "moc": 0.008,
+      "vi": "Độ lệch màu mỗi pixel mà ảnh đối chứng tha. 0,008 chỉ tha ±2 mức mỗi kênh (nhiễu đo được ở rìa bo góc). Mặc định của Playwright là 0,2: đổi --amber 16 mức mà trang chủ vẫn \"4 đạt / 4\"."
+    },
+    {
+      "ten": "san-khoi-code-vellum-thien-van",
+      "tep": "frontend/e2e/unit/giao-dien.test.mjs",
+      "re": "const SAN_KHOI_CODE_VELLUM = ([\\d.]+);",
+      "chieu": "nang",
+      "moc": 1.4,
+      "vi": "Sàn tương phản cạnh --tv-rule so với thẻ vellum --ds-card của giao diện Đài thiên văn (vỏ bài học). Đo 1,43 ngày / 1,56 đêm. Ở khoảng sáng này chỉ đường kẻ tách được hai mặt giấy; hạ sàn là thẻ, khối code và chip chìm vào nhau."
+    },
+    {
+      "ten": "tran-vao-man-thien-van",
+      "tep": "frontend/e2e/unit/giao-dien-chuyen-dong.test.mjs",
+      "re": "const TRAN_VAO_MAN_MS = (\\d+);",
+      "chieu": "ha",
+      "moc": 320,
+      "vi": "Trần thời lượng hoạt ảnh vào màn bài học (đợt 2). Mỗi lần bấm Tiếp theo người học chờ đúng quãng này; 0,52 s của đợt 1 là thứ lát này bỏ."
     }
   ]
 }

@@ -33,6 +33,8 @@
  * logic nằm trong component là logic không có test.
  */
 
+import { baoTai, mangYeu, tienTrinh } from './tai-python.ts';
+
 export type IdeRunResult = {
   stdout: string;
   stderr: string;
@@ -148,7 +150,7 @@ export function dropIdeWorker(): void {
 
 /** Nạp sẵn runtime lúc người học còn đang gõ, để lần bấm Chạy đầu không phải chờ 13 MB. */
 export function warmIdeRunner(): void {
-  if (worker) return;
+  if (worker || mangYeu()) return;
   try {
     spawn().postMessage({ type: 'warmup' });
   } catch {
@@ -206,6 +208,7 @@ export function runInBrowser(code: string): Promise<IdeRunResult> {
       if (xong) return;
       xong = true;
       clearTimeout(hen);
+      baoTai(null);
       dungLanChay = null;
       w.onmessage = null;
       w.onerror = null;
@@ -258,6 +261,11 @@ export function runInBrowser(code: string): Promise<IdeRunResult> {
       // Worker này DÙNG CHUNG với "Xem từng bước": `result`/`fatal` mang `loai` của yêu cầu sinh ra chúng,
       // và kết quả của lần GHI VẾT không phải kết quả của lần chạy này (xem hàng đợi trong ide.worker.js).
       if (data.loai && data.loai !== 'run') return;
+      if (data.type === 'progress') {
+        const goi = [...code.matchAll(/^\s*(?:import|from)\s+(numpy|pandas|matplotlib)\b/gm)].map((m) => m[1]);
+        baoTai(data.xong ? null : tienTrinh(data.bytes, goi));
+        return;
+      }
       if (data.type === 'partial') {
         // Không gọi het(): lần chạy CHƯA xong, đây chỉ là ảnh chụp đầu ra để
         // dùng nếu lát nữa phải cắt.

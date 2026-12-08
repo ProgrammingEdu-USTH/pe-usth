@@ -3,6 +3,7 @@
 // Ô nhập của thẻ cửa (đăng nhập, đăng ký, quên và đặt lại mật khẩu) — tách khỏi AuthView để trang đặt lại dùng chung.
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
+import tv from './auth-thien-van.module.css';
 import styles from './auth.module.css';
 
 type OProps = { nhan: string; hinh: string; phai?: ReactNode } & InputHTMLAttributes<HTMLInputElement>;
@@ -36,7 +37,10 @@ export function OMatKhau(props: OProps) {
           aria-label={`${hien ? 'Ẩn' : 'Hiện'} ${props.nhan.toLowerCase()}`}
           onClick={() => setHien((h) => !h)}
         >
-          <span aria-hidden="true">{hien ? '👁️' : '🙈'}</span>
+          <span aria-hidden="true">
+            <span className={tv.chiLofi}>{hien ? '👁️' : '🙈'}</span>
+            <span className={tv.chiDai}>{hien ? 'Ẩn' : 'Hiện'}</span>
+          </span>
         </button>
       }
     />

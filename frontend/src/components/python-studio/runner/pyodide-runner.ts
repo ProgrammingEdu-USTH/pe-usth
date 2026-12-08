@@ -30,6 +30,7 @@
 // Nhờ vậy file này đúng với worker hôm nay, và tự lên đời khi worker biết giữ
 // runtime, không phải sửa lại phía React.
 import type { StudioPackage } from '@/lib/studio-lesson';
+import { baoTai, mangYeu, tienTrinh } from '@/lib/tai-python';
 
 import {
   DEFAULT_LIMITS,
@@ -64,6 +65,8 @@ export class PyodideRunner implements Runner {
     status?: (status: string) => void;
   } | null = null;
   private disposed = false;
+  /** Byte runtime + thư viện worker hiện tại đã tải. */
+  private daTai = 0;
 
   constructor(private readonly limits: RunLimits = DEFAULT_LIMITS) {}
 
@@ -72,6 +75,7 @@ export class PyodideRunner implements Runner {
 
   prewarm(packages?: StudioPackage[]): void {
     if (packages) this.packages = packages;
+    if (mangYeu()) return; // tải khi họ bấm Chạy, không tải hộ
     // Nội dung bài về SAU khi runtime đã nạp sẵn (thường gặp): worker đang rỗi
     // thì gửi thêm một lượt warmup chỉ để tải + import thư viện của bài.
     if (this.worker && this.phase === 'idle' && this.kind === 'reusable' && packages?.length && !this.pending) {
@@ -99,9 +103,12 @@ export class PyodideRunner implements Runner {
       return Promise.resolve(failed('Đang chạy một lượt khác — chờ xong rồi thử lại.'));
 
     const warm = this.worker !== null && this.phase === 'idle' && this.kind === 'reusable';
-    if (!warm) {
-      // Chưa chắc worker dùng lại được (hoặc đang nạp sẵn): bỏ nó đi để không
-      // có hai bản runtime nạp song song, rồi đi đường nguội như trước.
+    // Đang nạp sẵn thì DÙNG TIẾP worker đó: giết đi là vứt phần đã tải (đo 4G giả lập: bấm sau 6 s vẫn chờ
+    // 24,8 s và tải thừa 2,9 MB).
+    const dangNapSan = this.worker !== null && this.phase === 'warming' && this.kind !== 'oneshot';
+    if (dangNapSan) this.kind = 'reusable';
+    if (!warm && !dangNapSan) {
+      // Worker không rõ trạng thái: bỏ đi, rồi đi đường nguội.
       this.kill();
       this.spawn();
     }
@@ -114,6 +121,7 @@ export class PyodideRunner implements Runner {
     // Worker nguội chạy code NGAY, nên 5 giây tính từ đây. Worker vừa dựng thì
     // còn phải nạp runtime: chờ `ready` rồi mới bấm đồng hồ 5 giây.
     this.arm(warm ? this.limits.execMs : this.limits.readyMs);
+    if (!warm) baoTai(tienTrinh(this.daTai, this.packages));
     return promise;
   }
 
@@ -139,6 +147,7 @@ export class PyodideRunner implements Runner {
     // bằng `await import(...)` — thứ chỉ chạy trong module worker.
     const instance = new Worker(WORKER_URL, { type: 'module' });
     this.worker = instance;
+    this.daTai = 0;
     instance.onmessage = ({ data }) => {
       if (this.worker !== instance) return; // thông điệp của worker đã bị bỏ
       this.receive(data);
@@ -175,13 +184,19 @@ export class PyodideRunner implements Runner {
       // vào Python, mà `JSON.stringify(undefined)` ra chuỗi "undefined" —
       // json.loads nổ, và nổ ở chỗ không ai nghĩ tới.
       contract: request.contract ?? null,
+      tienTrinh: true,
       // Worker biết giữ runtime sẽ hiểu cờ này là "chỉ nạp, chưa chấm gì".
       // Worker một-lượt không biết nó: nó chấm code rỗng với 0 ca — vô hại.
       ...(warmup ? { type: 'warmup' } : null),
     });
   }
 
-  private receive(data: ({ type?: string } & Partial<RunResult>) | null) {
+  private receive(data: ({ type?: string; bytes?: number } & Partial<RunResult>) | null) {
+    if (data?.type === 'progress') {
+      this.daTai = data.bytes ?? 0;
+      if (this.pending && this.waitingForRuntime) baoTai(tienTrinh(this.daTai, this.packages));
+      return;
+    }
     if (data?.type === 'loading') {
       // Worker đang tải/import thư viện của bài: chưa phải code học viên chạy,
       // nên chờ theo mốc nạp runtime chứ không theo 5 giây.
@@ -194,6 +209,7 @@ export class PyodideRunner implements Runner {
     if (data?.type === 'ready') {
       // Runtime đã nạp xong: từ giờ là code của học viên chạy → bấm 5 giây.
       if (this.pending) {
+        baoTai(null);
         this.arm(this.limits.execMs);
         this.pending.status?.('Đang chạy và kiểm tra…');
       }
@@ -259,6 +275,7 @@ export class PyodideRunner implements Runner {
     const pending = this.pending;
     this.pending = null;
     if (!pending) return;
+    baoTai(null);
     if (status !== undefined) pending.status?.(status);
     pending.settle(result);
   }

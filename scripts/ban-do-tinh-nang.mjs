@@ -22,6 +22,8 @@
 // hằng gõ tay — một con số gõ tay là thứ sẽ trôi, đúng bệnh mà AGENTS.md ghi ở
 // mục mốc nền.
 
+import { readFileSync } from 'node:fs';
+
 /**
  * @typedef {object} TinhNang
  * @property {string} id
@@ -288,6 +290,25 @@ export const BAN_DO = [
       '11 trong 48 bài). Đừng lẫn với `contract` SỐ ÍT, có ở 52/179 bài pe-da: ' +
       'đó là hợp đồng ca chấm, một thứ khác hẳn. Giữ mã vì nó sống lại nguyên ' +
       'vẹn vào ngày pe-v4 bật lại, cùng lý do AGENTS.md giữ `scripts/pe-v4/**`.',
+  },
+  {
+    // Dựng và chạy được, nhưng người học chưa tới được: cổng đợt 2 của "Đài thiên văn" còn đóng.
+    id: 'phong-quan-trac',
+    ten: 'Phòng quan trắc: trang chủ của giao diện "Đài thiên văn"',
+    thucHien: 'frontend/src/components/dai-thien-van/PhongQuanTrac.tsx',
+    mount: 'frontend/src/app/dai-thien-van/page.tsx',
+    manHinh: '/dai-thien-van',
+    // Đọc đúng hằng số cổng: ngày mở đợt 2, con số lên 1 và chiều hai của luật đòi xoá lời khai dưới đây.
+    dem: () =>
+      /export const THIEN_VAN_DOT_2: boolean = true;/.test(
+        readFileSync(new URL('../frontend/src/lib/giao-dien.ts', import.meta.url), 'utf8'),
+      )
+        ? 1
+        : 0,
+    toiThieu: 0,
+    chuaCoDuongToi:
+      'Còn tối, chờ PR mở đợt 2 (TV-91): hằng số THIEN_VAN_DOT_2 còn false nên /dai-thien-van trả 404 cho máy ' +
+      'không mang cookie xem trước pe-tv-thu.',
   },
   {
     id: 'o-stdin',

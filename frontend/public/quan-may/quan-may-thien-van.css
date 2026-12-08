@@ -1,0 +1,28 @@
+/* QUÁN MÂY ĐÊM SAO: bản theo giao diện "Đài thiên văn" (TV-36). Mọi luật mở bằng cổng
+   `:root[data-giao-dien="thien-van"]` (giao-dien-tinh.js đặt): không thuộc tính thì không luật nào khớp.
+   Nhận diện của quán giữ nguyên: nét mực, bóng cứng, áo cam của Linh, màu ngọc của người học, thẻ là GIẤY sáng.
+   MỘT bảng cho cả sáng lẫn tối của trang: khối này khai lại đủ bộ biến, và tệp đứng sau quan-may.css nên thắng cả
+   hai khối tối của nó. */
+:root[data-giao-dien="thien-van"] {
+  color-scheme: light;
+  /* giấy trên thẻ (như bản ngày) */
+  --surface: #fffaf1; --surface-2: #f6efe1; --ink: #221d17; --ink-2: #5a5146; --ink-3: #6f6558; --line: #dbcfba;
+  --accent: #d65a22; --accent-ink: #9a3c0a; --accent-soft: #fde3cf; --brand: #1d6f5c; --brand-ink: #ffffff; --brand-soft: #d9eee4;
+  --ok: #176b43; --ok-soft: #d8efd9; --bad: #ac2f2f; --bad-soft: #fbdedb;
+  --s-one: #2a78d6; --s-guess: #eb6834; --s-two: #1baf7a; --code-bg: #231e19; --code-ink: #f6ecd9;
+  /* trời đêm và quán dưới đèn */
+  --bg: #141a2e; --sky: #1b2540; --floor: #3a3346; --floor-2: #2f2a3b; --wall: #2e4a52; --ground: #21332a;
+  --edge: #221d17; --drop: #05070d;
+  /* mực cho chữ nằm THẲNG trên nền đêm */
+  --ink-nen: #f2e9d8; --ink-nen-2: #c3b7a3; --line-nen: #5b678c;
+}
+
+/* Quán dùng MỘT biến --ink cho cả chữ trên thẻ lẫn chữ trên nền, nên chữ đứng thẳng trên trời phải gọi tên riêng.
+   Danh sách này đến từ phép đo tương phản trên trang thật, không đoán từ CSS. */
+:root[data-giao-dien="thien-van"] #bar .brand,
+:root[data-giao-dien="thien-van"] #bar .maplink { color: var(--ink-nen); }
+:root[data-giao-dien="thien-van"] #bar .exit { color: var(--ink-nen-2); }
+/* Hẹp: thanh nút dính đáy có nền là trời, nút viền trong suốt phải đổi mực theo. */
+@media (max-width: 900px) {
+  :root[data-giao-dien="thien-van"] .acts .btn.ghost { color: var(--ink-nen); border-color: var(--line-nen); }
+}

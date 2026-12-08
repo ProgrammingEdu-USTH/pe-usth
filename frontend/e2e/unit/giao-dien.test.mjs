@@ -367,7 +367,9 @@ function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false }
     },
   };
   vm.runInNewContext(script, { document, localStorage, location: { search } });
-  return { thuocTinh, daGhi, cookie: document.cookie };
+  // Chỉ nói về cookie XEM TRƯỚC. Cookie lựa chọn `pe-giao-dien` có ca riêng ở dai-thien-van.test.mjs.
+  const khac = (c) => !c.startsWith(`${KHOA_GIAO_DIEN}=`);
+  return { thuocTinh, daGhi: daGhi.filter(khac), cookie: document.cookie.split('; ').filter(khac).join('; ') };
 }
 const XEM_TRUOC = `${COOKIE_XEM_TRUOC}=1`;
 

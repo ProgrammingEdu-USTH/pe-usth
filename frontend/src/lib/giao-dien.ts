@@ -21,12 +21,27 @@ export type GiaoDien = (typeof GIAO_DIEN)[number];
 
 export const GIAO_DIEN_MAC_DINH: GiaoDien = 'lofi';
 
+/**
+ * Giao diện khi người học CHƯA chọn gì — khác `GIAO_DIEN_MAC_DINH` (giá trị viết
+ * bằng cách KHÔNG đặt thuộc tính). Trên main là lofi.
+ */
+export const GIAO_DIEN_KHI_CHUA_CHON: GiaoDien = 'lofi';
+
 /** Khoá localStorage của giao diện. Khoá sáng/tối vẫn là `theme` (cũ, nhiều chỗ đọc). */
 export const KHOA_GIAO_DIEN = 'pe-giao-dien';
 export const KHOA_CHE_DO = 'theme';
 
 /** Thuộc tính trên <html>. */
 export const THUOC_TINH = 'data-theme';
+
+/**
+ * Lựa chọn được chép sang cookie (tên = `KHOA_GIAO_DIEN`), CHỈ khi khác lúc chưa
+ * chọn. Máy chủ không đọc được localStorage, mà nó phải biết người này chọn gì
+ * trước khi gửi HTML. localStorage vẫn là bản gốc: script trước-paint sửa cookie
+ * theo nó. Người dùng lofi không có cookie nào.
+ */
+const COOKIE_DUOI = ';path=/;samesite=lax;max-age=';
+const MOT_NAM = 31536000;
 
 export const NHAN_GIAO_DIEN: Record<GiaoDien, string> = {
   lofi: 'Lofi chill',
@@ -79,13 +94,17 @@ export function taoScriptTruocPaint(dot2: boolean): string {
     "document.body.classList.toggle('dark',d);" +
     "document.body.classList.toggle('light',!d);" +
     `var t=localStorage.getItem(${JSON.stringify(KHOA_GIAO_DIEN)});` +
-    `var w=${JSON.stringify(GIAO_DIEN.filter((g) => g !== GIAO_DIEN_MAC_DINH))};` +
-    `if(w.indexOf(t)>-1)document.documentElement.setAttribute(${JSON.stringify(THUOC_TINH)},t);` +
+    `var w=${JSON.stringify(GIAO_DIEN)},n=${JSON.stringify(GIAO_DIEN_KHI_CHUA_CHON)},g=w.indexOf(t)>-1?t:n;` +
+    `if(g!==${JSON.stringify(GIAO_DIEN_MAC_DINH)})document.documentElement.setAttribute(${JSON.stringify(THUOC_TINH)},g);` +
+    // cookie đi theo localStorage (người đã chọn trước khi có cookie, hoặc đã xoá một trong hai)
+    `var k=${JSON.stringify(`${KHOA_GIAO_DIEN}=`)};` +
+    `if(g!==n)document.cookie=k+g+${JSON.stringify(COOKIE_DUOI + MOT_NAM)};` +
+    `else if(('; '+(document.cookie||'')).indexOf('; '+k)>-1)document.cookie=k+${JSON.stringify(`${COOKIE_DUOI}0`)};` +
     '}catch(e){}' +
     'try{' +
     `var q=/[?&]${THAM_SO_XEM_TRUOC}=([01])(?=&|$)/.exec(location.search);` +
     `if(q)document.cookie=${JSON.stringify(`${COOKIE_XEM_TRUOC}=`)}+(q[1]==='1'?'1;max-age=31536000':';max-age=0')+';path=/;samesite=lax';` +
-    `if(t==='thien-van'&&(${dot2}||${MAU_COOKIE}.test(document.cookie)))` +
+    `if(g==='thien-van'&&(${dot2}||${MAU_COOKIE}.test(document.cookie)))` +
     `document.documentElement.setAttribute(${JSON.stringify(THUOC_TINH_DOT)},'2');` +
     '}catch(e){}})();'
   );
@@ -116,12 +135,17 @@ export function datGiaoDien(g: GiaoDien): void {
   } else {
     document.documentElement.removeAttribute(THUOC_TINH_DOT);
   }
+  // Chỉ nhớ điều KHÁC với lúc chưa chọn: người không đổi gì thì kho lẫn cookie đều trống.
+  const nhuChuaChon = g === GIAO_DIEN_KHI_CHUA_CHON;
   try {
-    if (g === GIAO_DIEN_MAC_DINH) localStorage.removeItem(KHOA_GIAO_DIEN);
+    if (nhuChuaChon) localStorage.removeItem(KHOA_GIAO_DIEN);
     else localStorage.setItem(KHOA_GIAO_DIEN, g);
   } catch {
-    /* không nhớ được cũng không sao: lần tải sau về mặc định */
+    /* không nhớ được cũng không sao: lần tải sau về lúc chưa chọn */
   }
+  document.cookie = nhuChuaChon
+    ? `${KHOA_GIAO_DIEN}=${COOKIE_DUOI}0`
+    : `${KHOA_GIAO_DIEN}=${g}${COOKIE_DUOI}${MOT_NAM}`;
 }
 
 /** Sáng/tối hiện tại. */

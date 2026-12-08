@@ -50,10 +50,17 @@ test('cổng và đường tới: mọi luật sau cổng, trang nạp tệp, m�
   assert.match(view, /<div className=\{styles\.khung\} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">/);
   assert.match(view, /import '@\/components\/dai-thien-van\/phong-chu\.css';/);
   assert.match(doc('src/components/PageStyles.tsx'), /'lo-trinh-thien-van\.css': 57,/);
-  // Máy tính: nút ở đầu trang. Hẹp: mục trong sổ. Thiếu một trong hai là một khổ không có đường tới.
+  // Lộ trình là NƠI HỌC: một lối duy nhất, ô đầu của sổ, hiện ở mọi cỡ màn. Góp ý là tiện ích: đầu trang khi rộng,
+  // cuối sổ khi hẹp. Sổ máy tính đúng sáu ô (ô thứ bảy từng tràn ở 1100 × 600).
   const dai = doc('src/components/dai-thien-van/PhongQuanTrac.tsx');
-  assert.match(dai, /<Link className=\{`\$\{css\.nutDau\} \$\{css\.chiRong\}`\} href="\/lo-trinh">\s*Lộ trình/);
-  assert.match(dai, /<li className=\{css\.chiHep\}>\s*<Link className=\{css\.o\} href="\/lo-trinh">\s*Lộ trình/);
+  const dauTrang = /<header className=\{css\.dau\}>([\s\S]*?)<\/header>/.exec(dai)?.[1] ?? '';
+  const soBan = /<ul className=\{css\.soBan\}>([\s\S]*?)<\/ul>/.exec(dai)?.[1] ?? '';
+  assert.equal(dai.split('href="/lo-trinh"').length - 1, 1, 'đúng một lối sang lộ trình');
+  assert.match(soBan, /^\s*<li>\s*<Link className=\{css\.o\} href="\/lo-trinh">\s*Lộ trình/);
+  assert.equal(soBan.split('<li>').length - 1, 6);
+  assert.equal(dai.split(/>\s*Góp ý\s*</).length - 1, 2);
+  assert.match(dauTrang, /<a className=\{`\$\{css\.nutDau\} \$\{css\.chiRong\}`\} href=\{props\.feedbackUrl\}[^>]*>\s*Góp ý/);
+  assert.match(soBan, /<li className=\{css\.chiHep\}>\s*<a className=\{css\.o\} href=\{props\.feedbackUrl\}[^>]*>\s*Góp ý/);
 });
 
 test('lofi không đổi: biến mới không có ở bảng gốc, và mọi chỗ đọc đều mang đúng giá trị cũ làm dự phòng', () => {

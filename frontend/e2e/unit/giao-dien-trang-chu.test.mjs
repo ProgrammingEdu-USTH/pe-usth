@@ -31,9 +31,9 @@ import { boChuThich, moiRule } from './_css-rule.mjs';
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8');
 
-const TIEN_TO = 'html[data-theme="thien-van"]:has([data-tv-surface])';
+const TIEN_TO = 'html[data-theme="thien-van"]:has([data-tv-surface=""])';
 // Cùng cổng, nhưng không cộng đặc hiệu — cho luật phải THUA các nút có màu riêng của scene.css.
-const TIEN_TO_NHE = 'html[data-theme="thien-van"]:where(:has([data-tv-surface]))';
+const TIEN_TO_NHE = 'html[data-theme="thien-van"]:where(:has([data-tv-surface=""]))';
 
 // Sàn tương phản chữ HUD trên kính hợp thành lên tường tối. Chỉ được NÂNG
 // (mục `san-chu-hud-trang-chu` trong scripts/nguong-mot-chieu.json).

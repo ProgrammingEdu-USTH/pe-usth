@@ -701,3 +701,59 @@ test('thước đồng: vạch và con trượt bằng --tv-brass ≥ 3:1 (ngày
     }
   }
 });
+
+// ── BÀI TẬP của đợt 2 (TV-10, #60): đĩa A/B/C, cạnh khối code, ô đang gõ ──
+const BAI_TAP = 'src/components/lesson-chrome/exercises/exercises.module.css';
+const SAN_VANH_DONG = 3; // vành báo "đang gõ": thành phần giao diện (WCAG 1.4.11)
+
+test('đĩa phương án: đủ bốn trạng thái (composes không đưa luật xuống đĩa), chữ ≥ 4,5:1, viền ≥ 3:1, lofi không đổi', () => {
+  const dia = than(BAI_TAP, ' .optionLetter');
+  assert.match(dia, /border:[^;]*var\(--tv-brass\)/);
+  assert.match(dia, /background:\s*var\(--ds-card\)/);
+  assert.match(dia, /[^-]color:\s*var\(--edu-t2\)/);
+  for (const [lop, nen] of [['optionSelected', '--ds-violet'], ['optionCorrect', '--st-ok-text'], ['optionWrong', '--st-err-text']]) {
+    const t = than(BAI_TAP, ` .${lop} .optionLetter`);
+    assert.ok(t.includes(`background: var(${nen})`), `.${lop}: đĩa không đổi sang nền ${nen}`);
+    assert.match(t, /[^-]color:\s*var\(--edu-panel-bg-solid\)/, `.${lop}: chữ trên đĩa đặc`);
+  }
+  // --st-ok-text / --st-err-text là bí danh trên body: phép đo dưới đo token gốc
+  const st = doc('public/static/css/studio-tokens.css');
+  assert.match(st, /--st-ok-text:\s*var\(--ds-ochre\)/);
+  assert.match(st, /--st-err-text:\s*var\(--ds-sanguine\)/);
+  for (const che of ['ngay', 'dem']) {
+    assert.ok(tuongPhan(mau('--edu-t2', che), mau('--ds-card', che)) >= 4.5, `${che}: chữ đĩa < 4,5:1`);
+    assert.ok(tuongPhan(mau('--tv-brass', che), mau('--edu-panel-bg-solid', che)) >= 3, `${che}: viền đĩa < 3:1 trên thẻ phương án`);
+    for (const nen of ['--ds-violet', '--ds-ochre', '--ds-sanguine']) {
+      const r = tuongPhan(mau('--edu-panel-bg-solid', che), mau(nen, che));
+      assert.ok(r >= 4.5, `${che}: chữ trong đĩa trên ${nen} ${r.toFixed(2)}:1 < 4,5`);
+    }
+  }
+  // lofi: dấu chấm còn nguyên trong DOM, và không luật nào NGOÀI cổng chạm hai lớp này
+  assert.match(than(BAI_TAP, ' .optionDot'), /display:\s*none/);
+  const tsx = doc('src/components/lesson-chrome/exercises/Mcq.tsx');
+  assert.match(tsx, /<code className=\{styles\.optionLetter\}>\s*\{opt\.key\}\s*<span className=\{styles\.optionDot\}>\.<\/span>/);
+  const ngoai = moiRule(doc(BAI_TAP)).flatMap((r) => r.sels).filter((s) => /\.option(Letter|Dot)\b/.test(s) && !s.includes(CUA_2));
+  assert.deepEqual(ngoai, [], 'luật cho đĩa đứng ngoài cổng đợt 2 là đổi lofi');
+});
+
+test('khối code/console của bài tập có cạnh --tv-rule; khung đang gõ sáng viền đồng 2px, vành trong textarea còn', () => {
+  for (const s of ['.codeCard', '.consoleBlock', '.consolePanel']) {
+    assert.ok(ruleDot2(BAI_TAP, ` ${s}`).some((r) => /box-shadow:\s*0 0 0 1px var\(--tv-rule\)/.test(r.than)), `${s}: thiếu cạnh --tv-rule`);
+  }
+  assert.match(than(BAI_TAP, ' .codeCard:has(textarea:focus)'), /box-shadow:\s*0 0 0 2px var\(--tv-brass\)/);
+  const css = boChuThich(doc(BAI_TAP));
+  assert.match(css, /\.codeCard\s*\{[^}]*background:\s*var\(--st-code-bg\)/, 'ô soạn mã phải GIỮ nền khối code, không đổi sang giấy');
+  assert.match(css, /textarea\.codeBody:focus-visible\s*\{[^}]*outline:\s*3px solid/, 'vành focus 3px trong textarea bị gỡ');
+  let canCanh = 0;
+  for (const che of ['ngay', 'dem']) {
+    assert.ok(tuongPhan(mau('--tv-brass', che), mau('--ds-card', che)) >= SAN_VANH_DONG, `${che}: vành đồng chìm vào thẻ`);
+    // đêm nâu trên nâu (1,11:1): đây là chế độ mà cạnh làm việc
+    if (tuongPhan(mau('--ds-code-bg', che), mau('--ds-card', che)) >= SAN_KHOI_CODE_VELLUM) continue;
+    canCanh += 1;
+    for (const mat of ['--ds-card', '--ds-code-bg']) {
+      const r = tuongPhan(mau('--tv-rule', che), mau(mat, che));
+      assert.ok(r >= SAN_KHOI_CODE_VELLUM, `${che}: cạnh --tv-rule so với ${mat} chỉ ${r.toFixed(2)}:1`);
+    }
+  }
+  assert.ok(canCanh >= 1, 'không chế độ nào cần cạnh: số đo đã đổi, kiểm lại thay vì để ca đạt rỗng');
+});

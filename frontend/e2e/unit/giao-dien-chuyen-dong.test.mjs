@@ -220,3 +220,43 @@ test('thước đồng: con trượt chỉ chuyển transform ≤ 420 ms, và đ
     assert.ok(tat, `${lop} vẫn trượt khi người dùng xin giảm chuyển động`);
   }
 });
+
+// ── ĐỢT 2, bài tập (TV-10, #60): phương án vào so le, chòm sao tổng kết ──
+const BAI_TAP = 'src/components/lesson-chrome/exercises/exercises.module.css';
+const TRAN_BUOC_SO_LE_MS = 60;
+const anh2 = (cuoi) => TAT_ANIM.find((a) => a.tep === BAI_TAP && a.sel.includes(CUA_2) && a.sel.endsWith(cuoi));
+/** Bước so le (ms) khai trong rule sau cổng của `cuoi`. */
+function buocSoLe(cuoi) {
+  const r = moiRule(docGoc(BAI_TAP)).find((x) => x.media === null && x.sels.some((s) => s.includes(CUA_2) && s.endsWith(cuoi)) && /animation-delay/.test(x.than));
+  assert.ok(r, `${cuoi}: không có animation-delay so le`);
+  const m = /animation-delay\s*:\s*calc\(var\(--tv-i, 0\) \* (\d+)ms\)/.exec(r.than);
+  assert.ok(m, `${cuoi}: không đọc được bước so le`);
+  return Number(m[1]);
+}
+
+test('phương án vào so le: một lần, backwards, bước ≤ 60 ms, tối đa 6 bậc (Mcq.tsx kẹp)', () => {
+  const a = anh2(' .optionCard');
+  assert.ok(a && !a.voHan, 'không có hoạt ảnh vào so le trên .optionCard sau cổng đợt 2');
+  assert.match(a.gt, /\bbackwards\b/);
+  assert.ok(buocSoLe(' .optionCard') <= TRAN_BUOC_SO_LE_MS);
+  const kep = /'--tv-i': Math\.min\(thuTu, (\d+)\)/.exec(docGoc('src/components/lesson-chrome/exercises/Mcq.tsx'));
+  assert.ok(kep && Number(kep[1]) <= 5, `Mcq.tsx phải kẹp chỉ số so le ≤ 5 (6 bậc), đang là ${kep?.[1]}`);
+});
+
+test('chòm sao tổng kết: lofi ẩn hẳn, nét nối vẽ MỘT lần bằng scaleX, sao so le ≤ 60 ms, tối đa 24 sao, aria-hidden', () => {
+  const goc = moiRule(docGoc(BAI_TAP)).find((r) => r.media === null && r.sels.includes('.recapChom'));
+  assert.ok(goc && /display\s*:\s*none/.test(goc.than), 'lofi và theme-cổng-tắt phải ẩn hẳn dải sao');
+  const noi = anh2(' .recapChomNoi');
+  assert.ok(noi && !noi.voHan, 'nét nối phải chạy MỘT lần');
+  assert.match(khung(BAI_TAP, noi.kf), /transform\s*:\s*scaleX\(\s*0\s*\)/, 'nét nối phải vẽ bằng scaleX (không width, không stroke-dashoffset)');
+  const sao = anh2(' .recapSao');
+  assert.ok(sao && !sao.voHan);
+  assert.match(sao.gt, /\bbackwards\b/);
+  assert.ok(buocSoLe(' .recapSao') <= TRAN_BUOC_SO_LE_MS);
+  const tsx = docGoc('src/components/lesson-chrome/exercises/Recap.tsx');
+  const kep = /Math\.min\(soSao, (\d+)\)/.exec(tsx);
+  assert.ok(kep && Number(kep[1]) <= 24, `Recap.tsx phải kẹp số sao ≤ 24, đang là ${kep?.[1]}`);
+  assert.match(tsx, /className=\{styles\.recapChom\} aria-hidden="true"/);
+  const goi = docGoc('src/components/python-studio/screens/RecapScreen.tsx').match(/soSao=\{screens\.length - 1\}/g) ?? [];
+  assert.equal(goi.length, 2, 'cả hai nhánh của màn tổng kết phải truyền số màn: thiếu là dải sao không bao giờ hiện');
+});

@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV === "development";
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
+// PostHog đi qua `/ingest` cùng origin, nên CSP không phải mở thêm tên miền. Vùng suy từ NEXT_PUBLIC_POSTHOG_HOST.
+const POSTHOG_HOST = new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com").hostname;
+const POSTHOG_ASSETS = POSTHOG_HOST.replace(".i.posthog.com", "-assets.i.posthog.com");
+
 // CSP cho các trang frontend (CSP của NestJS chỉ áp lên response API, không
 // bảo vệ được trang nơi JS thực sự chạy).
 //
@@ -75,6 +79,8 @@ const PYTHON_WORKERS = [
 const nextConfig: NextConfig = {
   // Không quảng cáo máy chủ đang chạy gì.
   poweredByHeader: false,
+  // Một số đường dẫn của PostHog kết thúc bằng "/": không được chuyển hướng 308 trước khi proxy.
+  skipTrailingSlashRedirect: true,
   turbopack: {
     // Ghim gốc dự án vào chính thư mục frontend/.
     // Turbopack tự dò gốc bằng cách đi ngược lên tìm lockfile; ở repo này thư
@@ -105,7 +111,11 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       // Trình duyệt vẫn tự xin /favicon.ico dù trang đã khai icon.svg: trả cùng hình thay vì 404.
-      { source: "/favicon.ico", destination: "/icon.svg" },{ source: "/quan-may", destination: "/quan-may/index.html" }];
+      { source: "/favicon.ico", destination: "/icon.svg" },{ source: "/quan-may", destination: "/quan-may/index.html" },
+      { source: "/ingest/static/:path*", destination: `https://${POSTHOG_ASSETS}/static/:path*` },
+      { source: "/ingest/array/:path*", destination: `https://${POSTHOG_ASSETS}/array/:path*` },
+      { source: "/ingest/:path*", destination: `https://${POSTHOG_HOST}/:path*` },
+    ];
   },
   async headers() {
     return [

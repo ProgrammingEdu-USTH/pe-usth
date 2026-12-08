@@ -38,6 +38,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import PageStyles from '@/components/PageStyles';
+import { doLuong } from '@/lib/do-luong';
 import { hauToNhap, soBaiTuTruyVan, TIEN_TO_NHAP } from '@/lib/nhap-bai';
 
 import styles from './error.module.css';
@@ -75,7 +76,10 @@ function nhapCuaBaiNay(): string[] {
   }
 }
 
-export default function TrangLoi({ reset }: { error: Error; reset: () => void }) {
+export default function TrangLoi({ error, reset }: { error: Error; reset: () => void }) {
+  // Biên lỗi nuốt lỗi render, nên nó không tới được trình bắt lỗi toàn cục. Chỉ gửi khi người học đã đồng ý.
+  useEffect(() => doLuong.baoLoi(error), [error]);
+
   // Lượt render đầu không có `localStorage` (và trang lỗi vẫn phải dựng được),
   // nên nút xoá nháp chỉ xuất hiện SAU khi mount và chỉ khi thật có nháp khớp.
   //

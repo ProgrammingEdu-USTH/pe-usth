@@ -45,6 +45,7 @@ import { isStaticCourse, STATIC_COURSES } from '@/lib/static-courses';
 import { datLaiCauOn, layCauOn, themCauSai, xoaCauOn, type CauOn } from '@/lib/spaced-review';
 
 import ConsentBanner from './ConsentBanner';
+import ConsentStatus from './ConsentStatus';
 import OnGianCach from './OnGianCach';
 import {
   buildScreens,
@@ -591,6 +592,10 @@ export default function StudioLesson({
           />
         ) : null}
         {children}
+        {/* Đường rút lại sự đồng ý: cuối màn đầu, để không đẩy bài xuống. */}
+        {d.step === 1 && consent && !consent.shouldAsk && consent.version ? (
+          <ConsentStatus dangBat={consent.granted} onDecide={decideConsent} />
+        ) : null}
         <LessonOverlays
           pop={pop}
           onPopEnd={() => setPop(null)}

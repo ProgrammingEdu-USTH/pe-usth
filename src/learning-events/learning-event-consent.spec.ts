@@ -115,7 +115,7 @@ describe('dauAnPhamVi', () => {
         'X-Predict.Submit,X-Quiz.Answer,X-Repeat.Fail,X-Review.Answer,' +
         'X-Run.Interrupted,X-Runtime.Failure,X-Screen.View',
     );
-    expect(PHIEN_BAN_DONG_Y).toBe('2026-11-19');
+    expect(PHIEN_BAN_DONG_Y).toBe('2026-12-08');
   });
 
   it('phiên bản có dạng ngày, không phải v1/v2', () => {

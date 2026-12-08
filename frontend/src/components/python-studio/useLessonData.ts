@@ -23,6 +23,7 @@ import {
   napTrangThaiDongY,
   type TrangThaiDongY,
 } from '@/lib/log-consent';
+import { doLuong } from '@/lib/do-luong';
 import { buildScreens, type StudioLesson as Lesson } from '@/lib/studio-lesson';
 import docCourses from '@/lib/doc-courses.json';
 import {
@@ -242,6 +243,7 @@ export function useLessonData({
             body: JSON.stringify({}),
           });
           enrollment = findEnrollment(asList(await json('/api/enrolled'), 'enrolled'), courseId);
+          if (enrollment) doLuong.chup('course_enrolled', { courseId, auto: true });
         } catch {
           /* giữ enrollment = null -> hiện màn ghi danh */
         }
@@ -343,6 +345,7 @@ export function useLessonData({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       });
+      doLuong.chup('course_enrolled', { courseId, auto: false });
       await load();
     } catch (error) {
       setMessage(chuLoi(error));
@@ -377,6 +380,7 @@ export function useLessonData({
           }),
         });
         setCompleted(true);
+        if (!body.alreadyCompleted) doLuong.chup('lesson_completed', { courseId, lessonNo, quizScore });
         // Bài cửa: server chỉ trả solutionCode khi bài ĐÃ hoàn thành, mà nội
         // dung chỉ nạp một lần lúc mở bài — trước đây nộp xong phải tải lại
         // trang mới thấy lời giải mẫu (AGENTS.md). Giờ vừa ghi nhận xong thì

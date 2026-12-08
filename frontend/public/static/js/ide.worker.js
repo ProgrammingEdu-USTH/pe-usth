@@ -21,7 +21,11 @@
  * được vòng lặp vô hạn.
  */
 
+import { dem, demTai } from './dem-tai.js';
+
 const PYODIDE_DIR = '/pyodide/v314.0.7/';
+demTai(PYODIDE_DIR);
+dem.bat = true; // ide-runner bỏ qua thông điệp lạ nên gửi luôn
 
 // Bỏ hẳn `Worker` khỏi worker này TRƯỚC khi chạy mã học viên.
 //
@@ -249,6 +253,7 @@ async function run(code) {
   // Tải gói TRƯỚC khi bấm giờ: `import pandas` lần đầu tốn vài giây, tính vào
   // thời gian chạy thì người học tưởng mã của mình chậm.
   await napGoi(py, code);
+  self.postMessage({ type: 'progress', xong: true });
 
   const t0 = performance.now();
   let exitCode = 0;

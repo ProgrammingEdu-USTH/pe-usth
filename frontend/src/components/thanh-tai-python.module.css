@@ -1,0 +1,43 @@
+/* 72px: dưới thanh điều hướng và nút đóng bài học (đo ở 375px). Không bắt cú chạm: thanh chỉ để đọc. */
+.hop {
+  position: fixed;
+  z-index: 2000;
+  pointer-events: none;
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  translate: -50% 0;
+  width: min(420px, calc(100vw - 24px));
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid #6b5546;
+  background: #2a211c;
+  color: #fff6ee;
+  font: 500 13px/1.45 'Be Vietnam Pro', system-ui, sans-serif;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+/* /ide: đầu trang cao ba hàng ở điện thoại, còn đáy không có nút nào. */
+.day {
+  top: auto;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.hop p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.hop progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #f0b46c;
+}
+
+.hop span {
+  font-variant-numeric: tabular-nums;
+}

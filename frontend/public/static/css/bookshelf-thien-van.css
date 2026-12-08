@@ -2,9 +2,12 @@
  *
  * Tủ sách tô màu bằng biến `--bs-*` (bookshelf-tokens.css), nên theme chỉ cần ghi đè biến: gỗ óc chó
  * thẫm, đồng, giấy da và kính xanh đêm; mỗi khoá một màu da thuộc (lapis, đồng xanh, mực chàm, tím
- * than). Phần không đi theo biến được (phông tiêu đề, ảnh nền, đồ trang trí) bám vào thuộc tính
- * `data-*` trong mã, không bám tên lớp đã băm của CSS module. Tranh bìa và thanh kệ trên /bookshelf
- * vẫn là tranh của phòng lofi; vẽ lại chúng là việc riêng (TV-08).
+ * than). Phần không đi theo biến được (phông tiêu đề, ảnh nền, đồ trang trí, tranh bìa, thanh kệ) bám
+ * vào thuộc tính `data-*` trong mã, không bám tên lớp đã băm của CSS module.
+ *
+ * Bìa trên /bookshelf là tập bản đồ sao: tranh ở /dai-thien-van/bia/*.svg (chòm sao vẽ từ số chặng và số
+ * bài của khoá TẠI LÚC VẼ, không tự cập nhật khi giáo trình đổi); tên khoá và số bài vẫn là chữ thật.
+ * Luật của bìa KHÔNG đòi tổ tiên `[data-tu-sach]`: cuốn bay ra giữa màn được portal thẳng vào <body>.
  *
  * CỔNG (docs/giao-dien-thien-van.md): mọi selector mở bằng
  *   html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach])
@@ -152,12 +155,6 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
   font-weight: 600;
 }
 
-/* Tên sách trên TRANH BÌA (còn là tranh lofi): kem của theme trên bìa nâu và xanh chỉ đạt 4,0 đến 4,4:1 ở 390.
-   Bám cấu trúc "ảnh bìa rồi tới mặt chữ" của BookCoverArt, test canh cấu trúc đó. */
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] img[src^="/bookshelf/cover-"] + span {
-  color: #FFF8EA;
-}
-
 /* Khổ một cột, dây đánh dấu của quyển sách nằm đè lên trang trái; EB Garamond hẹp hơn nên "Database Advanced"
    vừa một dòng và chui dưới dây. Chừa chỗ cho dây. */
 @media (max-width: 1024px) {
@@ -169,6 +166,126 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
 /* rãnh tiến độ trên TRANG GIẤY; trên bìa và thẻ tối giữ rãnh sáng */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-trang-giay] [role="progressbar"] {
   background: rgba(92, 79, 44, 0.2);
+}
+
+/* ── bìa: mỗi khoá một tập bản đồ sao ── */
+/* Khung 651×900 trùng ảnh lofi nên .coverFace và tỉ lệ bìa giữ nguyên. Ảnh lofi chỉ ẩn, vẫn giữ chỗ. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] {
+  background: 0 0 / 100% 100% no-repeat;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="python"] {
+  background-image: url('/dai-thien-van/bia/python.svg');
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="sql"] {
+  background-image: url('/dai-thien-van/bia/sql.svg');
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="database-advanced"] {
+  background-image: url('/dai-thien-van/bia/database-advanced.svg');
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="machine-learning"] {
+  background-image: url('/dai-thien-van/bia/machine-learning.svg');
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="soon"] {
+  background-image: url('/dai-thien-van/bia/sap-ra-mat.svg');
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] > img {
+  visibility: hidden;
+}
+
+/* chữ nằm trên da sẫm của chính tranh */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] > span {
+  color: #FFF8EA;
+}
+
+/* chòm sao là phù hiệu của bìa này */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-hieu] {
+  display: none;
+}
+
+/* tên khoá giữa tấm nhãn của tranh (y 464–688 trên khung cao 900); hai dòng vẫn gọn trong nhãn. Ô tên neo TỪ DƯỚI
+   LÊN: đáy ô cách đáy mặt chữ 20.1cqw, trong đó 1.3 × cỡ số bài là của dòng số bài. Phóng chữ lên thì tên lấn lên
+   vùng chòm sao thay vì đẩy số bài ra khỏi bìa. flex-shrink 0: có min-height thì ô co được dưới chữ của nó. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia]:not([data-bia="soon"]) strong {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  max-width: 60cqw;
+  min-height: 26cqw;
+  margin: auto 0 calc(20.1cqw - 1.3 * max(10.5px, 6.6cqw));
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-size: 12.4cqw;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* số bài nằm trên dải đuôi của tranh: đường kẻ là của tranh, và dải rộng hơn khung chữ 6cqw mỗi bên nên vừa một
+   dòng. KHÔNG cấm xuống dòng: phóng chữ 200% thì một dòng không xuống được sẽ tràn khỏi bìa. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia]:not([data-bia="soon"]) strong + span {
+  margin: 0 -6cqw;
+  padding-top: 0;
+  border-top: 0;
+  text-wrap: balance;
+}
+
+/* sách sắp ra mắt chỉ rộng 86–96px: giữ phông không chân đậm cho dễ đọc, thu cỡ để vừa tấm nhãn */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="soon"] strong {
+  max-width: 60cqw;
+  font-size: 14cqw;
+  line-height: 1.1;
+}
+
+/* ── rê chuột và tiêu điểm: nhấc 10px như lofi, thêm nghiêng nửa độ ── */
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-sach]:hover [data-bia] {
+    transform: translateY(-10px) rotate(-0.5deg);
+  }
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-sach]:focus-visible [data-bia] {
+  transform: translateY(-10px) rotate(-0.5deg);
+}
+
+/* Viền kem: hổ phách của Database Advanced chỉ đạt 1,99:1 cạnh cửa sổ sáng của phòng. CHỈ đổi màu và khoảng
+   cách, không viết lại `outline`: lofi tắt viền của cuốn đang bay ra, viết cả shorthand ở đây là bật nó lại. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-sach]:focus-visible {
+  outline-color: #FFF8EA;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] {
+    transition: none;
+  }
+
+  html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-sach]:focus-visible [data-bia] {
+    transform: translateY(-10px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-sach]:hover [data-bia] {
+    transform: translateY(-10px);
+  }
+}
+
+/* ── kệ: gỗ óc chó nẹp đồng, chỉ gradient (không tải ảnh) ── */
+/* Gradient chỉ chạy dọc nên bốn khúc của kệ trên nối liền. Bóng thu vào hai bên để khúc sau không đè vệt lên khúc trước. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-ke] {
+  background:
+    linear-gradient(180deg, transparent 0 14px, #E6C765 14px 15px, #C9A646 15px 17px, #6B5017 17px 18px, transparent 18px),
+    repeating-linear-gradient(180deg, transparent 0 9px, rgba(0, 0, 0, 0.12) 9px 10px, transparent 10px 13px),
+    linear-gradient(180deg, #6E4C2E 0, #5A3C24 7px, #86603A 7px 8px, #43291A 8px, #2A180C 100%);
+  box-shadow: 0 22px 18px -16px rgba(2, 4, 10, 0.7);
 }
 
 /* ── cảnh: phòng quan trắc làm mờ thay phòng lofi ── */

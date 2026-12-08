@@ -209,6 +209,11 @@ GROUPS.forEach(G=>{
   const lab = G.label + (G.state==='lock'?' · chưa mở':G.state==='done'?' · đã học':G.state==='cur'?' · đang học':'');
   const h = mk('g',{class:'o',tabindex:'0',role:'button','aria-label':lab,'data-g':G.g},hotHit);
   kp.forEach(([k,p])=>{ const e=mk('polygon',{points:p.map(q=>q.join(',')).join(' ')},h); if (k) e.dataset.k=k; });
+  if (G.g==='achievements'){
+    /* Nối liền khe hở giữa 2 cúp/huy chương hàng trên để rê ngang không bị rớt giữa chừng */
+    const b = mk('rect',{x:1932,y:346,width:242,height:172,rx:18},h);
+    b.dataset.k = 'cupTop';
+  }
   G.hit = h; HITEL.push(h);
   const xs=[],ys=[]; polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1]);}));
   G.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];

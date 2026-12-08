@@ -271,7 +271,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 #hotHit .o{cursor:pointer;outline:none}
 #hotHit .o *{fill:rgba(0,0,0,0);pointer-events:all}
 /* Nới nhẹ viền chạm quanh cúp và huy chương trên kệ để dễ rê/chạm hơn mà không tràn sang tủ sách */
-#hotHit .o[data-g="achievements"] *{stroke:rgba(0,0,0,0);stroke-width:30;stroke-linejoin:round}
+#hotHit .o[data-g="achievements"] *{stroke:rgba(0,0,0,0);stroke-width:44;stroke-linejoin:round}
 
 /* biển Quán Mây trên ngôi nhà ngoài cửa sổ: nó tự sáng nên ban đêm chỉ tối đi một chút */
 #quanSign{pointer-events:none;user-select:none;filter:brightness(calc(var(--b) * .35 + .66))}

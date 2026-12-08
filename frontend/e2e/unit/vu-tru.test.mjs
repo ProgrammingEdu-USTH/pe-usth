@@ -1,6 +1,7 @@
 /**
  * VŨ TRỤ KHOÁ HỌC (`/dai-thien-van/vu-tru`) — các lời hứa đo được không cần trình duyệt: mọi bài thật đều có một đường,
- * đường sai không được đoán hộ, bốn hệ ngang hàng, và sao không chồng nhau ở màn hẹp nhất còn bản đồ.
+ * đường sai không được đoán hộ, bốn hệ ngang hàng, sao không chồng nhau ở màn hẹp nhất còn bản đồ, và mục lục chữ là
+ * đường chính.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,10 +26,13 @@ import {
   tangTren,
   thoiGianBay,
 } from '../../src/lib/dai-thien-van/vu-tru.ts';
+import { boChuThich, moiRule } from './_css-rule.mjs';
 
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8').replace(/\r\n/g, '\n');
 const json = (p) => JSON.parse(doc(p));
+const TSX = doc('src/components/dai-thien-van/VuTru.tsx');
+const CSS = boChuThich(doc('src/components/dai-thien-van/vu-tru.module.css'));
 
 /** Hình dạng thật của bốn khoá (số chặng, số bài, mã bài) đọc từ đúng hai tệp mà Tủ sách đọc. */
 function heThat() {
@@ -139,4 +143,44 @@ test('chữ tiến độ không bịa số: chưa biết hoặc chưa xong bài 
   assert.equal(chuTienDo(sao, null), `${sao.length} bài`);
   assert.equal(chuTienDo(sao, new Set()), `${sao.length} bài`);
   assert.equal(chuTienDo(sao, new Set([1, 2, 99999])), `xong 2/${sao.length} bài`);
+});
+
+/* ── mục lục bốn tầng ── */
+const TRANG = doc('src/app/dai-thien-van/vu-tru/[[...duong]]/page.tsx');
+
+test('mục lục là đường chính bằng chữ: mọi hàng là liên kết trong thứ tự Tab; đổi tầng không tải lại, Esc lùi một tầng', () => {
+  assert.match(TSX, /<aside className=\{css\.cot\} aria-label="Mục lục"/);
+  const muc = TSX.slice(TSX.indexOf('const hang = ('), TSX.indexOf('  return (\n    <main'));
+  assert.ok(muc.split('<Link').length - 1 >= 4, 'hàng, chuyển bài, mở bài, cả chặng');
+  assert.ok(!/tabIndex/.test(muc), 'một đích bấm của mục lục bị rút khỏi thứ tự Tab');
+  assert.match(TSX, /window\.history\.pushState\(null, '', duongCua\(v, he\)\);/);
+  assert.match(TSX, /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented\) return;[\s\S]{0,80}const tren = tangTren\(vt\);\s*if \(tren\) toi\(tren\);/);
+});
+
+test('chữ tiến độ trên trang đi qua hook dùng chung với Tủ sách: chưa biết thì trống, không tự gọi API', () => {
+  assert.equal([...TSX.matchAll(/useBookshelfProgress\(khai\[\d\]\)/g)].length, SO_CHO_HE, 'mỗi hệ một lượt hook');
+  assert.match(TSX, /t\.source === 'api' \? new Set\(t\.completedNos\) : null/);
+  assert.ok(!/apiFetch/.test(TSX), 'tiến độ chỉ đi qua hook dùng chung (hook đã chặn khi chưa có phiên)');
+});
+
+test('đường sai trả 404; màn mới của đợt 2 khai bề mặt "2"; phòng quan trắc có lối vào vũ trụ', () => {
+  assert.match(TRANG, /if \(!docViTri\(duong, he\)\) notFound\(\);/);
+  assert.match(TRANG, /\.\.\.\(DAI_LA_TRANG_CHU && duong\.length < 2 \? \{\} : \{ robots: \{ index: false \} \}\)/);
+  assert.match(TSX, /<main className=\{css\.vt\} data-tv-surface="2"/);
+  assert.match(doc('src/app/dai-thien-van/page.tsx'), /const LOI_RA = \{ ten: 'Vũ trụ khoá học', href: GOC_VU_TRU \};/);
+});
+
+test('đích bấm của chữ và nút ≥ 44px, và CSS của vũ trụ chỉ chạm được chính nó', () => {
+  const tat = moiRule(CSS);
+  const rules = tat.filter((r) => r.media === null);
+  for (const sel of ['.nutDau', '.hang', '.moBai', '.chuyen', '.vet a']) {
+    const r = rules.find((x) => x.sels.includes(sel) && /min-height/.test(x.than));
+    assert.ok(r, `${sel} không khai min-height`);
+    assert.match(r.than, /min-height\s*:\s*(?:44px|max\(44px|4[4-9]px|5\dpx)/, `${sel}: sàn 44px`);
+  }
+  // Màn không đứng sau cổng bằng selector (máy chủ giữ cổng): selector nào cũng phải bám một lớp cục bộ của tệp,
+  // không `:global`, thì nó không rò được sang màn khác.
+  const sels = tat.flatMap((r) => r.sels).filter((s) => !/^(?:from|to|\d+%)$/.test(s) && !s.startsWith('@'));
+  assert.ok(sels.length > 40, `chỉ bóc được ${sels.length} selector: bộ bóc hỏng thì ca này xanh vì rỗng`);
+  assert.deepEqual(sels.filter((s) => !/\.[A-Za-z_]/.test(s) || s.includes(':global')), []);
 });

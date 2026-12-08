@@ -5,10 +5,17 @@ import { expect, test } from '@playwright/test';
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
 
 test('đài còn khoá: không cookie xem trước thì 404, kể cả lần đầu gõ ?tv-thu=1 vào thẳng', async ({ page, context }) => {
+  // Ảnh của đài cũng 404, và cái 404 đó không được giữ lại một ngày.
+  const chua = await page.request.get('/dai-thien-van/phong.webp');
+  expect(chua.status()).toBe(404);
+  expect(chua.headers()['cache-control'] ?? '').not.toContain('max-age=86400');
   expect((await page.goto('/dai-thien-van'))!.status()).toBe(404);
   expect((await page.goto('/dai-thien-van?tv-thu=1'))!.status(), 'tham số trên URL không được mở cổng ở máy chủ').toBe(404);
   // Trang 404 vẫn chạy script trước-paint, nên cookie đã được ghi cho lần tải sau.
   await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value).toBe('1');
+  const duoc = await page.request.get('/dai-thien-van/phong.webp');
+  expect(duoc.status()).toBe(200);
+  expect(duoc.headers()['cache-control']).toContain('max-age=86400');
 });
 
 test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44px, chưa có phiên thì chỉ một lượt đánh thức máy chủ', async ({

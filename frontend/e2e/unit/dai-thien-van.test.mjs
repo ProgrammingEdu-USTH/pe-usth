@@ -300,3 +300,13 @@ test('đài đánh thức máy chủ như Góc học; liên kết về trang ch�
     assert.doesNotMatch(s, />\s*(?:← )?Góc học\s*</, `${tep} còn chữ ghi cứng`);
   }
 });
+
+test('404 của đài không bị giữ một ngày: header cache của ảnh và phông chỉ gửi cho máy được vào', () => {
+  const cfg = nguon('next.config.ts');
+  const khoi = /\.\.\.\["\/dai-thien-van\/[^\]]*\]\.map\(\(source\) => \(\{[\s\S]*?\}\)\),/.exec(cfg)?.[0] ?? '';
+  assert.match(khoi, /max-age=86400/);
+  assert.match(khoi, /\.\.\.\(THIEN_VAN_DOT_2 \? \{\} : \{ has: \[xemTruoc\] \}\),/);
+  // Cùng một điều kiện với rewrite trả 404: hai bản chép là hai thứ trôi lệch được.
+  assert.equal(cfg.match(/const xemTruoc = /g)?.length, 1);
+  assert.match(cfg, /source: "\/dai-thien-van\/:duong\*",\s*missing: \[xemTruoc\],/);
+});

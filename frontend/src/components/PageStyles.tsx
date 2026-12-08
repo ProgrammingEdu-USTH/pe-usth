@@ -48,7 +48,9 @@ const RANK: Record<string, number> = {
   'theme-thien-van.css': 55,
   // da "sách mở trong Góc học" của bài học — sau bảng token để ghi đè được
   'goc-hoc-lesson.css': 56,
-  // lớp thiên văn của Tủ sách — ghi đè biến --bs-* nên phải sau bảng token (hạng mặc định)
+  // "phòng đêm" thiên văn của các trang vỏ lofi và lớp của Tủ sách — ghi đè biến --bs-* nên phải sau bảng
+  // token (hạng mặc định)
+  'phong-thien-van.css': 57,
   'bookshelf-thien-van.css': 57,
   // lớp co giãn điện thoại/tablet — PHẢI cuối cùng, xem RESPONSIVE_CSS bên dưới
   'edu-responsive.css': 60,

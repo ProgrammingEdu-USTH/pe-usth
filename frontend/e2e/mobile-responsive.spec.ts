@@ -269,10 +269,15 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
   }
 
   const xemTruoc = async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value;
-  await page.goto('/?tv-thu=1');
+  // `?tv-thu` đổi cookie ở "/" thì trang tự chuyển sang "/" lần nữa để máy chủ chọn lại phòng: đợi lượt đó.
+  const doiCong = async (gia: '0' | '1') => {
+    await page.goto(`/?tv-thu=${gia}`, { waitUntil: 'commit' });
+    await page.waitForURL((u) => u.search === '', { waitUntil: 'domcontentloaded' });
+  };
+  await doiCong('1');
   expect([await cong(), await xemTruoc()]).toEqual(['2', '1']);
   await page.goto('/ide');
   expect(await cong(), 'cookie giữ cổng mở ở trang sau').toBe('2');
-  await page.goto('/?tv-thu=0');
+  await doiCong('0');
   expect([await cong(), await xemTruoc()]).toEqual([null, undefined]);
 });

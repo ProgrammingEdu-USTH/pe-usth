@@ -39,7 +39,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { apiFetch, asList, findEnrollment } from '@/lib/api';
+import { apiFetch, apiFetchSessionOnly, asList, findEnrollment } from '@/lib/api';
 import { completedLessonSet, hasStoredSession, LS_ACCESS, LS_LEGACY_REFRESH } from '@/lib/course-progress';
 import {
   buildContent,
@@ -117,8 +117,20 @@ async function doc<T>(path: string, lay: (data: unknown) => T | null): Promise<T
 
 const soHay = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+type ForumUser = { id: number | null; name: string | null; role: string | null };
+const EMPTY_FORUM_USER: ForumUser = { id: null, name: null, role: null };
+
+function parseForumUser(data: unknown): ForumUser | null {
+  if (!data || typeof data !== 'object') return null;
+  const d = data as { id?: unknown; name?: unknown; role?: unknown };
+  const id = typeof d.id === 'number' && Number.isFinite(d.id) ? d.id : null;
+  const name = typeof d.name === 'string' && d.name.trim() ? d.name.trim() : null;
+  const role = typeof d.role === 'string' ? d.role : null;
+  return { id, name, role };
+}
+
 /** Kết quả một lượt đi lấy số: các con số để HIỆN, và tập bài đã xong để DỰNG. */
-type KetQua = { user: RoomUser; done: number[] };
+type KetQua = { user: RoomUser; done: number[]; forumUser?: ForumUser };
 
 /** Có phiên mà không có access trong localStorage (chỉ còn cookie mốc) thì coi là khách: an toàn hơn là hiện "Đăng xuất" nhầm. */
 function taiKhoanCua(session: ReturnType<typeof phienTrongMay>): 'that' | 'khach' {
@@ -149,19 +161,16 @@ function phienTrongMay() {
  */
 async function laySo(courseId: string, total: number): Promise<KetQua> {
   const session = phienTrongMay();
-  if (!hasStoredSession(session)) return { user: EMPTY_USER, done: [] };
+  if (!hasStoredSession(session)) return { user: EMPTY_USER, done: [], forumUser: EMPTY_FORUM_USER };
 
-  const [done, xp, name, badges, board] = await Promise.all([
+  const [done, xp, userProfile, badges, board] = await Promise.all([
     doc<number[]>('/api/enrolled', (data) => {
       const row = findEnrollment(asList(data, 'enrolled'), courseId);
       const raw = row?.completedLessonNumbers;
       return Array.isArray(raw) ? [...completedLessonSet(raw, total)] : null;
     }),
     doc<number>('/api/stats', (data) => soHay((data as { xp?: unknown })?.xp)),
-    doc<string>('/api/user', (data) => {
-      const n = (data as { name?: unknown })?.name;
-      return typeof n === 'string' && n.trim() ? n.trim() : null;
-    }),
+    doc<ForumUser>('/api/user', parseForumUser),
     doc<RoomUser['badgeList']>('/api/achievements', (data) =>
       asList<Record<string, unknown>>(data, 'achievements').map((a) => ({
         code: typeof a.code === 'string' ? a.code : '',
@@ -185,7 +194,7 @@ async function laySo(courseId: string, total: number): Promise<KetQua> {
     user: {
       signedIn: true,
       taiKhoan: taiKhoanCua(session),
-      name,
+      name: userProfile?.name ?? null,
       xp,
       lessonsDone: done ? done.length : null,
       badges: badges
@@ -198,6 +207,7 @@ async function laySo(courseId: string, total: number): Promise<KetQua> {
     // Tập bài đã xong đi RIÊNG khỏi `user`: nó không phải một con số để hiện ra
     // mà là nguyên liệu dựng trạng thái của từng cuốn sách trên kệ.
     done: done ?? [],
+    forumUser: userProfile ?? EMPTY_FORUM_USER,
   };
 }
 
@@ -226,7 +236,7 @@ export default function StudyRoom(props: StudyRoomProps) {
       laySo(props.courseId, total),
       TRAN_CHO_MS,
       { user: duPhong, done: [] },
-      ({ user, done }, muon) => {
+      ({ user, done, forumUser = EMPTY_FORUM_USER }, muon) => {
         // Cleanup đã chạy (StrictMode, hoặc người dùng đi sang trang khác trong
         // lúc chờ): không được dựng cảnh lên một DOM đã bỏ.
         if (huy || !hostRef.current) return;
@@ -247,6 +257,20 @@ export default function StudyRoom(props: StudyRoomProps) {
         dispose = initStudyRoom(host, {
           content,
           user,
+          forumUser,
+          forumApi: {
+            read: apiFetchSessionOnly,
+            write: apiFetch,
+            refreshUser: async () => {
+              try {
+                const res = await apiFetchSessionOnly('/api/user');
+                if (!res.ok) return null;
+                return parseForumUser((await res.json()) as unknown);
+              } catch {
+                return null;
+              }
+            },
+          },
           feedback: props.feedbackUrl ?? null,
           // Lần dựng lại KHÔNG chạy lại màn mở đầu (đèn bật, 3,1 s): người học
           // đã xem nó, và nó có thể còn đang chạy dở lúc số về.

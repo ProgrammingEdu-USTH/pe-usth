@@ -44,24 +44,22 @@ function flightFrom(cover: Element): Pick<BookMotionState, 'dx' | 'dy' | 'scale'
 
 function BookSlot({
   course,
-  featured,
   isPulled,
   isSettled,
   onSelect,
 }: {
   course: BookshelfCourse;
-  featured: boolean;
   isPulled: boolean;
   isSettled: boolean;
   onSelect: (course: BookshelfCourse, e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const progress = useBookshelfProgress(course);
   const done = progress.completedNos.length;
-  const cta = done > 0 ? 'Học tiếp' : featured ? 'Bắt đầu học' : 'Mở sách';
+  const cta = done > 0 ? 'Học tiếp' : 'Bắt đầu học';
 
   return (
     <li
-      className={`${styles.slot} ${featured ? styles.slotFeatured : ''} ${
+      className={`${styles.slot} ${
         isPulled ? styles.slotPulled : ''
       } ${isSettled ? styles.slotSettled : ''}`}
       data-course={course.slug}
@@ -76,14 +74,14 @@ function BookSlot({
         </span>
         <span className={styles.plank} aria-hidden="true" />
         <span className={styles.bookLabel}>
-          <span>{course.shelfLine}</span>
+          <span className={styles.bookLine}>{course.shelfLine}</span>
           {done > 0 && (
             <span className={styles.bookProgress}>
               <LofiProgressBar value={done} max={Math.max(1, course.lessonCount)} variant="amber" />
               Đã học {done}/{course.lessonCount} bài
             </span>
           )}
-          <span className={featured || done > 0 ? styles.bookCta : styles.bookCtaQuiet}>{cta}</span>
+          <span className={styles.bookCta}>{cta}</span>
         </span>
       </Link>
     </li>
@@ -133,8 +131,8 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
         setSettledSlug(course.slug);
         settleTimerRef.current = window.setTimeout(() => {
           setSettledSlug(null);
-        }, 280);
-      }, 580);
+        }, 220);
+      }, 280);
     });
 
     return () => {
@@ -188,11 +186,11 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
 
     navTimerRef.current = window.setTimeout(() => {
       router.push(`/bookshelf/${course.slug}`);
-    }, 580);
+    }, 240);
 
     fallbackTimerRef.current = window.setTimeout(() => {
       setBookMotion(null);
-    }, 2500);
+    }, 1500);
   };
 
   return (
@@ -211,11 +209,10 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
 
       <section className={styles.shelves} aria-label="Tủ sách khoá học">
         <ul className={styles.shelf}>
-          {BOOKSHELF_COURSES.map((course, index) => (
+          {BOOKSHELF_COURSES.map((course) => (
             <BookSlot
               key={course.slug}
               course={course}
-              featured={index === 0}
               isPulled={bookMotion?.course.slug === course.slug}
               isSettled={settledSlug === course.slug}
               onSelect={handleSelectCourse}

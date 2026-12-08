@@ -1,6 +1,12 @@
 import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
 import { datGiaoDien, docGiaoDien } from '@/lib/giao-dien';
+import {
+  taoTrangThaiDienDan,
+  taiDanhSachBai,
+  renderForumMarkup,
+  wireForumInteractions,
+} from '../forum/forum-lofi';
 
 /*
  * Góc học PE — động cơ cảnh, port từ artifact cùng tên.
@@ -86,7 +92,7 @@ const GROUPS = [
   {g:'roadmap', route:'roadmap', label:'Bảng ghim · Lộ trình nghề', keys:['corkboard']},
   {g:'calendar', route:'calendar', label:'Lịch · Hôm nay', keys:['calendar']},
   {g:'practice', route:'practice', label:'Cuốn sổ · Ôn tập', keys:['notebook']},
-  {g:'phone', route:'phone', label:'Điện thoại · Hồ sơ và xếp hạng', keys:['phone']},
+  {g:'phone', route:'phone', label:'Điện thoại · Diễn đàn, hồ sơ và xếp hạng', keys:['phone']},
   {g:'mug', route:'mug', label:'Cốc cà phê · Nghỉ 5 phút', keys:['mug']},
   {g:'speaker', route:'speaker', label:'Loa · Bật nhạc lofi', keys:['speaker']},
   {g:'achievements', route:'achievements', label:'Kệ cúp · Thành tựu', keys:['cupTop','medalTop','medalHang','cupLow','medalLow']},
@@ -176,6 +182,8 @@ $('#screenWrap').style.transform = quadMatrix(560,350,[[50.7, 82.5], [344.0, 50.
 /* laptop types the current lesson's code */
 const slen = SCODE.map(l=>l.reduce((a,t)=>a+t[1].length,0));
 const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const scodeEl = $('#scode');
+$('#sgut').textContent = SCODE.map((_,i)=>i+1).join('\n');
 let sl = 5, sc = 0;
 function renderS(){
   let html='';
@@ -183,14 +191,14 @@ function renderS(){
     if (i<sl) html += SCODE[i].map(([c,t])=>c?`<span class="${c}">${esc(t)}</span>`:esc(t)).join('')+'\n';
     else if (i===sl){ let left=sc, p=''; for (const [c,t] of SCODE[i]){ if (left<=0) break; const part=t.slice(0,left); left-=part.length; p += c?`<span class="${c}">${esc(part)}</span>`:esc(part); } html += p+'<span class="scur"></span>\n'; }
   }
-  $('#scode').innerHTML = html; $('#sgut').textContent = SCODE.map((_,i)=>i+1).join('\n');
+  scodeEl.innerHTML = html;
 }
 function typeS(){
   if (app.classList.contains('away') || RM || document.hidden || (L.mobile && !L.ngang)){ setTimeout(typeS, 2000); return; }
-  if (sl >= SCODE.length){ setTimeout(()=>{ sl=5; sc=0; renderS(); setTimeout(typeS,1200); }, 7000); return; }
-  sc++;
-  if (sc > slen[sl]){ sl++; sc=0; renderS(); setTimeout(typeS, 600 + Math.random()*500); return; }
-  renderS(); setTimeout(typeS, 70 + Math.random()*130);
+  if (sl >= SCODE.length){ setTimeout(()=>{ sl=5; sc=0; renderS(); setTimeout(typeS,1600); }, 9000); return; }
+  sc += 2;
+  if (sc > slen[sl]){ sl++; sc=0; renderS(); setTimeout(typeS, 900 + Math.random()*500); return; }
+  renderS(); setTimeout(typeS, 280 + Math.random()*160);
 }
 renderS(); setTimeout(typeS, 3400);
 
@@ -214,6 +222,125 @@ const FOCUS = {
 };
 const ROUTES = ['learn','roadmap','courses','practice','achievements','phone'];
 const NAMES = {learn:'Học tiếp',roadmap:'Lộ trình',courses:'Khoá học',practice:'Ôn tập',achievements:'Thành tựu',phone:'Điện thoại'};
+
+const FORUM_USER = state.forumUser
+  ? { ...state.forumUser }
+  : { id: null, name: USER.name || null, role: null };
+const rawForumApi = state.forumApi || null;
+const FORUM_API = rawForumApi
+  ? {
+      read: rawForumApi.read,
+      write: rawForumApi.write,
+      refreshUser: async () => {
+        if (typeof rawForumApi.refreshUser !== 'function') return FORUM_USER;
+        const u = await rawForumApi.refreshUser();
+        if (dead || !u) return FORUM_USER;
+        FORUM_USER.id = u.id ?? null;
+        FORUM_USER.name = u.name ?? FORUM_USER.name;
+        FORUM_USER.role = u.role ?? null;
+        USER.signedIn = true;
+        if (!USER.name && u.name) USER.name = u.name;
+        apDungSo();
+        return FORUM_USER;
+      },
+    }
+  : null;
+const forumState = taoTrangThaiDienDan({ wide: false });
+const capNhatSoDienDanNav = () => {
+  const el = $('#navForum');
+  if (!el) return;
+  el.textContent = forumState.loaded
+    ? `4 chuyên mục · ${forumState.total} chủ đề`
+    : '4 chuyên mục · thảo luận';
+};
+const xoayDienThoai = (sangNgang) => {
+  const ph = $('#phone');
+  const dangNgang = !!(ph && ph.classList.contains('phone-wide'));
+  forumState.wide = !!sangNgang;
+  const muonNgang = (opts.tab || 'forum') === 'forum' && forumState.wide;
+  if (ph) ph.classList.toggle('phone-wide', muonNgang);
+  capNhatForum();
+  if (!ph || RM || dangNgang === muonNgang) return;
+  if (muonNgang) {
+    ph.animate(
+      [
+        { transform: 'perspective(1200px) rotateZ(90deg) rotateY(-18deg) scale(0.58)' },
+        { transform: 'perspective(1200px) rotateZ(-4deg) rotateX(6deg) scale(1.03)', offset: 0.72 },
+        { transform: 'none' },
+      ],
+      { duration: 540, easing: EASE },
+    );
+  } else {
+    ph.animate(
+      [
+        { transform: 'perspective(1200px) rotateZ(-90deg) rotateY(16deg) scale(1.42)' },
+        { transform: 'perspective(1200px) rotateZ(3deg) scale(0.98)', offset: 0.72 },
+        { transform: 'none' },
+      ],
+      { duration: 520, easing: EASE },
+    );
+  }
+};
+const capNhatForum = (updateOpts) => {
+  if (dead) return;
+  const fEl = $('#pvForum');
+  if (!fEl) return;
+  const optsObj =
+    updateOpts === true
+      ? { keepSearchFocus: true }
+      : updateOpts && typeof updateOpts === 'object'
+        ? updateOpts
+        : {};
+  const prevSearch = optsObj.keepSearchFocus ? fEl.querySelector('#lfSearchIn') : null;
+  const selStart = prevSearch ? prevSearch.selectionStart : null;
+  const selEnd = prevSearch ? prevSearch.selectionEnd : null;
+  const prevScroll = optsObj.scrollTopZero ? 0 : fEl.scrollTop;
+
+  const tenHien = TEN.doc() || USER.name || 'Khách';
+  fEl.innerHTML = renderForumMarkup(forumState, tenHien, FORUM_USER);
+  wireForumInteractions(
+    fEl,
+    forumState,
+    () => TEN.doc() || USER.name || 'Khách',
+    capNhatForum,
+    toast,
+    xoayDienThoai,
+    { api: FORUM_API, onTotalChange: capNhatSoDienDanNav },
+  );
+
+  if (optsObj.scrollTopZero) {
+    fEl.scrollTop = 0;
+  } else if (prevScroll > 0) {
+    fEl.scrollTop = prevScroll;
+  }
+  if (optsObj.keepSearchFocus) {
+    const nextSearch = fEl.querySelector('#lfSearchIn');
+    if (nextSearch) {
+      nextSearch.focus();
+      if (selStart != null && selEnd != null) {
+        try {
+          nextSearch.setSelectionRange(selStart, selEnd);
+        } catch {
+          /* input không hỗ trợ selection */
+        }
+      }
+    }
+  }
+};
+const taiForumLanDau = async (force = false) => {
+  if (!FORUM_API || dead) return;
+  if (!force && (forumState.loaded || forumState.loading)) return;
+  const req = taiDanhSachBai(forumState, FORUM_API);
+  if (route === 'phone' && (opts.tab || 'forum') === 'forum') {
+    capNhatForum();
+  }
+  const res = await req;
+  if (dead || res.stale) return;
+  capNhatSoDienDanNav();
+  if (route === 'phone' && (opts.tab || 'forum') === 'forum') {
+    capNhatForum();
+  }
+};
 
 /* ---------- ambient ---------- */
 const stars = $('#stars');
@@ -421,7 +548,7 @@ function lightRoute(r, on){
 host.querySelectorAll('[data-go]').forEach(b=>{ const r=b.dataset.go;
   b.addEventListener('pointerenter',()=>lightRoute(r,true)); b.addEventListener('pointerleave',()=>lightRoute(r,false));
   /* Mục là liên kết thật (Máy tính, Quán Mây) để trình duyệt tự đi, giữ được mở tab mới. */
-  if (b.tagName!=='A') b.addEventListener('click',()=>{ lightRoute(r,false); go(r, r==='phone'?{tab:b.dataset.tab||'rank', pick:'phone'} : r==='practice'?{pick:'notebook'}:{}); }); });
+  if (b.tagName!=='A') b.addEventListener('click',()=>{ lightRoute(r,false); go(r, r==='phone'?{tab:b.dataset.tab||'forum', pick:'phone'} : r==='practice'?{pick:'notebook'}:{}); }); });
 $('#profile').addEventListener('click',()=>go('phone',{tab:'me', pick:'phone'}));
 function activate(G, key){
   if (app.classList.contains('intro')) return;
@@ -430,7 +557,7 @@ function activate(G, key){
   if (G.route==='mug') return sipMug();
   if (G.route==='speaker') return batNhac(!lofi.playing);
   const pk = {phone:'phone', practice:'notebook', achievements: key || G.keys[0]}[G.route];
-  go(G.route, Object.assign(G.route==='phone'?{tab:'me'}:{}, pk?{pick:pk}:{}));
+  go(G.route, Object.assign(G.route==='phone'?{tab:'forum'}:{}, pk?{pick:pk}:{}));
 }
 /* ---------- toast & calendar ---------- */
 let toastT;
@@ -680,13 +807,15 @@ function body(r){
   }
 
   if (r==='phone'){
-    const t = opts.tab==='rank' ? 'rank' : 'me';
+    const t = opts.tab==='rank' ? 'rank' : opts.tab==='me' ? 'me' : 'forum';
     const ten = TEN.doc();
     const hien = ten || USER.name || 'Khách';
     const board = USER.board;
     const me = board ? board.find(e=>e.isMe) : null;
-    return `<div class="pg"><div class="phonewrap"><div class="phone" id="phone"><img class="pframe" src="/goc-hoc/items/page/phone-frame.webp" alt=""><div class="scr"><div class="hd">
-      <div class="seg" role="tablist"><button role="tab" data-pt="me" aria-selected="${t==='me'}">Hồ sơ</button><button role="tab" data-pt="rank" aria-selected="${t==='rank'}">Xếp hạng</button></div></div>
+    const isWide = t === 'forum' && forumState.wide;
+    return `<div class="pg"><div class="phonewrap"><div class="phone${isWide ? ' phone-wide' : ''}" id="phone"><img class="pframe" src="/goc-hoc/items/page/phone-frame.webp" alt=""><div class="scr"><div class="hd">
+      <div class="seg" role="tablist"><button role="tab" data-pt="forum" aria-selected="${t==='forum'}">Diễn đàn</button><button role="tab" data-pt="me" aria-selected="${t==='me'}">Hồ sơ</button><button role="tab" data-pt="rank" aria-selected="${t==='rank'}">Xếp hạng</button></div></div>
+      <div class="pv" id="pvForum" ${t!=='forum'?'hidden':''}>${renderForumMarkup(forumState, hien, FORUM_USER)}</div>
       <div class="pv" id="pvMe" ${t!=='me'?'hidden':''}><div class="prof">
         <div class="who"><span class="a">${esc(hien.trim()[0] || '?').toUpperCase()}</span><div><b>${esc(hien)}</b><small>${USER.signedIn ? 'đang có phiên học' : 'chưa có phiên học trên máy này'}</small></div></div>
         <div class="act"><h5>Tài khoản</h5>${USER.taiKhoan==='that'
@@ -694,7 +823,7 @@ function body(r){
           : `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/register" style="display:inline-flex;align-items:center;min-height:44px">Tạo tài khoản</a><a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng nhập</a></div><div class="sample" style="padding:8px 0 0">Tạo tài khoản ở đây thì tiến độ đang học được giữ lại.</div>`}</div>
         <div><div class="xpb"><i style="width:${PCT}%"></i></div><div class="xpl"><span>${USER.lessonsDone == null ? '— bài' : `${USER.lessonsDone}/${TOTAL} bài`}</span><span>${esc(CONTENT.course.name)}</span></div></div>
         <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.badges ? USER.badges.done : '—'}</b><small>huy hiệu</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
-        <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#5b6890">${CUR ? esc(CUR.l.title) : ''}</div></div></div>
+        <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#cbbce8">${CUR ? esc(CUR.l.title) : ''}</div></div></div>
         <div class="sample">Những ô ghi "—" là số chưa đọc được, không phải số 0.</div>
       </div></div>
       <div class="pv" id="pvRank" ${t!=='rank'?'hidden':''}>
@@ -715,10 +844,49 @@ function wirePage(r, fresh){
   (fresh ? page : page.querySelector('.stagearea')).querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>{ const n=t.dataset.tab; if (n!==route) sibling(n); }));
   const sa = page.querySelector('.stagearea');
   if (r==='phone'){
+    const fInit = $('#pvForum');
+    if (fInit) {
+      wireForumInteractions(
+        fInit,
+        forumState,
+        () => TEN.doc() || USER.name || 'Khách',
+        capNhatForum,
+        toast,
+        xoayDienThoai,
+        { api: FORUM_API, onTotalChange: capNhatSoDienDanNav },
+      );
+    }
+    if ((opts.tab || 'forum') === 'forum') {
+      void taiForumLanDau(true);
+    }
     sa.querySelectorAll('[data-pt]').forEach(b=>b.addEventListener('click',()=>{ const t=b.dataset.pt;
+      opts.tab = t;
       sa.querySelectorAll('[data-pt]').forEach(x=>x.setAttribute('aria-selected', String(x===b)));
-      $('#pvMe').hidden = t!=='me'; $('#pvRank').hidden = t!=='rank';
-      const v = t==='me'?$('#pvMe'):$('#pvRank'); if (!RM) v.animate([{opacity:0,transform:`translateX(${t==='me'?-16:16}px)`},{opacity:1,transform:'none'}],{duration:350,easing:EASE}); }));
+      const pvF = $('#pvForum'), pvM = $('#pvMe'), pvR = $('#pvRank'), ph = $('#phone');
+      const dangNgang = !!(ph && ph.classList.contains('phone-wide'));
+      if (pvF) pvF.hidden = t!=='forum';
+      if (pvM) pvM.hidden = t!=='me';
+      if (pvR) pvR.hidden = t!=='rank';
+      if (t !== 'forum' && dangNgang) {
+        forumState.wide = false;
+        ph.classList.remove('phone-wide');
+        if (!RM) {
+          ph.animate(
+            [
+              { transform: 'perspective(1200px) rotateZ(-90deg) rotateY(16deg) scale(1.42)' },
+              { transform: 'perspective(1200px) rotateZ(3deg) scale(0.98)', offset: 0.72 },
+              { transform: 'none' },
+            ],
+            { duration: 520, easing: EASE },
+          );
+        }
+      } else if (t === 'forum' && ph) {
+        ph.classList.toggle('phone-wide', forumState.wide);
+        capNhatForum();
+        void taiForumLanDau(!forumState.loaded || forumState.authRequired);
+      }
+      const v = t==='forum'?pvF:t==='me'?pvM:pvR;
+      if (v && !RM) v.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:320,easing:EASE}); }));
     const inp = $('#tenIn'), nut = $('#tenSave');
     if (inp && nut){
       const luu = ()=>{ const v = inp.value.trim().slice(0,24); TEN.ghi(v);

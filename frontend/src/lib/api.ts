@@ -223,7 +223,11 @@ function ensureGuest(): Promise<string | null> {
   return guesting;
 }
 
-export async function apiFetch(path: string, opts: RequestInit = {}): Promise<Response> {
+async function request(
+  path: string,
+  opts: RequestInit = {},
+  allowGuest = true,
+): Promise<Response> {
   const base = origin();
   const send = (access: string | null) => {
     const headers = new Headers(opts.headers || {});
@@ -234,13 +238,26 @@ export async function apiFetch(path: string, opts: RequestInit = {}): Promise<Re
   let res = await send(ls(LS_ACCESS));
   if (res.status === 401) {
     // Thứ tự: refresh phiên cũ trước (giữ tiến độ của khách đã học hôm qua),
-    // chỉ khi không còn phiên nào mới tạo khách mới. Refresh lỗi TẠM (5xx, 429, mất mạng) thì dấu phiên còn
-    // nguyên: tạo khách lúc đó là ghi đè phiên đang học (khách mất tiến độ, người có tài khoản bị đẩy ra) —
-    // trả 401 cho người gọi, lượt sau thử refresh lại.
-    const access = (await refreshAccess()) ?? (coPhienLuu() ? null : await ensureGuest());
+    // chỉ khi không còn phiên nào (và được phép tạo khách) mới tạo khách mới.
+    // Refresh lỗi TẠM (5xx, 429, mất mạng) thì dấu phiên còn nguyên: tạo khách
+    // lúc đó là ghi đè phiên đang học — trả 401 cho người gọi, lượt sau thử lại.
+    const access =
+      (await refreshAccess()) ?? (allowGuest && !coPhienLuu() ? await ensureGuest() : null);
     if (access) res = await send(access);
   }
   return res;
+}
+
+export function apiFetch(path: string, opts: RequestInit = {}): Promise<Response> {
+  return request(path, opts, true);
+}
+
+/**
+ * Đọc API bằng phiên sẵn có (nếu có), gặp 401 chỉ thử refresh và KHÔNG tự tạo
+ * tài khoản khách mới — dùng cho luồng đọc công khai như danh sách Diễn đàn.
+ */
+export function apiFetchSessionOnly(path: string, opts: RequestInit = {}): Promise<Response> {
+  return request(path, opts, false);
 }
 
 /**

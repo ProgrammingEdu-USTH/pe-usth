@@ -102,7 +102,7 @@ export const SHELL_HTML = /* html */ `
       <a class="mi glass" href="/quan-may?ds=1" data-go="quanmay"><span class="ic c-map"><svg class="i"><use href="#i-spark"/></svg></span><span><b>Quán Mây</b><small>10 tập · 3 vụ việc</small></span><svg class="i chev"><use href="#i-right"/></svg></a>
       <button class="mi glass" data-go="practice"><span class="ic c-pen"><svg class="i"><use href="#i-pen"/></svg></span><span><b>Ôn tập</b><small id="navPractice"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
       <button class="mi glass" data-go="achievements"><span class="ic c-tro"><svg class="i"><use href="#i-trophy"/></svg></span><span><b>Thành tựu</b><small id="navAchv"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
-      <button class="mi glass" data-go="phone" data-tab="rank"><span class="ic c-ph"><svg class="i"><use href="#i-phone"/></svg></span><span><b>Bảng xếp hạng</b><small id="navRank"></small></span><svg class="i chev"><use href="#i-right"/></svg></button>
+      <button class="mi glass" data-go="phone" data-tab="forum"><span class="ic c-ph"><svg class="i"><use href="#i-phone"/></svg></span><span><b>Diễn đàn</b><small id="navForum">4 chuyên mục · thảo luận</small></span><svg class="i chev"><use href="#i-right"/></svg></button>
     </nav>
     <section class="today glass" aria-label="Khoá đang học">
       <h3>Khoá đang học <span id="courseDone">—</span></h3>

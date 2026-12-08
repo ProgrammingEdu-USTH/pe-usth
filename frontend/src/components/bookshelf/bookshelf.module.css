@@ -103,9 +103,8 @@
    ────────────────────────────────────────────────────────────────────── */
 
 .cabinetCenterWrap {
-  /* Bề rộng một cuốn; cuốn đầu kệ lớn hơn một chút. */
-  --cover: clamp(132px, 13vw, 168px);
-  --cover-big: calc(var(--cover) * 1.2);
+  /* Mọi cuốn trên kệ cùng một kích cỡ cân đối, đứng đều nhau trên thanh gỗ. */
+  --cover: clamp(140px, 14vw, 174px);
   width: 100%;
   max-width: 940px;
   margin: 0 auto;
@@ -174,11 +173,11 @@
   outline-offset: 2px;
 }
 
-/* Mọi cuốn đứng bằng đáy trên cùng một mặt kệ. */
+/* Mọi cuốn đứng bằng đáy và bằng đỉnh trên cùng một mặt kệ. */
 .stand {
   position: relative;
   z-index: 1;
-  height: calc(var(--cover-big) * 900 / 651);
+  height: calc(var(--cover) * 900 / 651);
   display: flex;
   align-items: flex-end;
 }
@@ -189,21 +188,17 @@
   width: var(--cover);
   aspect-ratio: 651 / 900;
   container-type: inline-size;
-  filter: drop-shadow(0 16px 14px var(--bs-shadow));
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.slotFeatured .cover {
-  width: var(--cover-big);
+  filter: drop-shadow(0 14px 12px var(--bs-shadow));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bookLink:focus-visible .cover {
-  transform: translateY(-10px);
+  transform: translateY(-8px);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .bookLink:hover .cover {
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
 }
 
@@ -313,6 +308,7 @@
 .bookLabel {
   width: 100%;
   max-width: 220px;
+  flex: 1 1 auto;
   padding: 12px 8px 4px;
   display: flex;
   flex-direction: column;
@@ -325,6 +321,10 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
+.bookLine {
+  flex: 1 1 auto;
+}
+
 .bookProgress {
   align-self: stretch;
   display: flex;
@@ -332,27 +332,36 @@
   gap: 4px;
 }
 
-.bookCta,
-.bookCtaQuiet {
+.bookCta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 132px;
   min-height: 44px;
+  margin-top: auto;
   padding: 0 20px;
+  background: var(--bs-surface);
   border: 1px solid var(--bs-code-amber);
   border-radius: 999px;
   font-size: 13.5px;
   font-weight: 700;
+  color: var(--bs-code-amber);
   text-shadow: none;
+  box-shadow: 0 6px 14px var(--bs-shadow);
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
-.bookCta {
+.bookLink:focus-visible .bookCta {
   background: var(--bs-code-amber);
   color: var(--bs-sticky-ink);
 }
 
-.bookCtaQuiet {
-  background: var(--bs-surface);
-  color: var(--bs-code-amber);
+@media (hover: hover) and (pointer: fine) {
+  .bookLink:hover .bookCta {
+    background: var(--bs-code-amber);
+    color: var(--bs-sticky-ink);
+    transform: translateY(-2px);
+  }
 }
 
 .soonHead {
@@ -392,47 +401,17 @@
   box-shadow: 0 16px 22px var(--bs-shadow);
 }
 
-/* Điện thoại: cuốn đầu nằm ngang với nhãn, các cuốn còn lại xếp hai cột. */
+/* Điện thoại: lưới 2×2 đồng đều cho cả bốn cuốn sách. */
 @media (max-width: 700px) {
   .cabinetCenterWrap {
-    --cover: min(136px, 36vw);
-    --cover-big: min(132px, 36vw);
+    --cover: min(140px, 38vw);
   }
 
   .shelf {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 14px 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 10px;
     padding: 0;
-  }
-
-  .slotFeatured {
-    grid-column: 1 / -1;
-  }
-
-  .slotFeatured .bookLink {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    column-gap: 14px;
-    align-content: start;
-  }
-
-  .slotFeatured .stand {
-    grid-area: 1 / 1;
-    padding-left: 12px;
-  }
-
-  .slotFeatured .plank {
-    grid-area: 2 / 1 / 3 / -1;
-  }
-
-  .slotFeatured .bookLabel {
-    grid-area: 1 / 2;
-    align-self: end;
-    align-items: flex-start;
-    padding: 0 4px 14px 0;
-    text-align: left;
   }
 
   .stand {
@@ -443,13 +422,6 @@
     border-radius: 5px;
     background-position: center;
     background-size: 100% 100%;
-  }
-
-  /* Ba cuốn sau cuốn đầu: cuốn lẻ cuối đứng giữa. */
-  .slot:last-child:nth-child(even) {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc(50% - 5px);
   }
 
   .soonShelf {
@@ -475,7 +447,7 @@
   justify-content: center;
   pointer-events: none;
   background: radial-gradient(circle at 50% 48%, var(--bs-scrim-center), var(--bs-scrim-edge));
-  animation: pullBackdropIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: pullBackdropIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .pullBook {
@@ -483,7 +455,7 @@
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
   width: min(340px, calc(100vw - 64px));
   will-change: transform;
-  animation: pullBookOut 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: pullBookOut 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .pullBook .cover {
@@ -525,11 +497,11 @@
 }
 
 .pullOverlayReturn {
-  animation: putBackdropOut 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: putBackdropOut 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .pullBookReturn {
-  animation: putBookBack 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: putBookBack 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes putBackdropOut {

@@ -8,6 +8,8 @@
 // components/python-studio; ăn theo token --edu-*/--st-* đã gom ở
 // edu-theme.css + studio-tokens.css (--st-chrome-h/--st-action-h/--st-col/
 // --st-card-radius được tạo sẵn từ trước, dùng ở đây).
+import { useState, type CSSProperties } from 'react';
+
 import ThemePicker from '@/components/ThemePicker';
 
 import styles from './LessonChrome.module.css';
@@ -102,6 +104,15 @@ export default function LessonChrome({
   notice,
   children,
 }: LessonChromeProps) {
+  // Hướng của lần đổi màn: đi LÙI thì màn mới chỉ mờ vào (`.stepEnter[data-huong]`
+  // trong CSS của giao diện Đài thiên văn). Đổi state ngay trong lúc render là mẫu
+  // React cho phép; đọc ref lúc render thì `react-hooks/refs` chặn.
+  const [buocTruoc, setBuocTruoc] = useState(step);
+  const [lui, setLui] = useState(false);
+  if (step !== buocTruoc) {
+    setBuocTruoc(step);
+    setLui(step < buocTruoc);
+  }
   const primaryClass =
     primaryTone === 'ok'
       ? styles.primaryBtnOk
@@ -131,7 +142,13 @@ export default function LessonChrome({
 
           <div className={styles.lessonContext} title={courseLabel}>{courseLabel}</div>
 
-          <div className={styles.track} title={`Tiến độ bài học: ${step}/${totalSteps}`}>
+          <div
+            className={styles.track}
+            title={`Tiến độ bài học: ${step}/${totalSteps}`}
+            // Vị trí (đếm từ 0) và số màn cho con trượt của THƯỚC ĐỒNG (giao diện
+            // Đài thiên văn). Hai biến này là dữ liệu; hình và chuyển động ở CSS.
+            style={{ '--tv-pos': step - 1, '--tv-n': totalSteps } as CSSProperties}
+          >
             {Array.from({ length: totalSteps }, (_, i) => {
               const idx = i + 1;
               const current = idx === step;
@@ -211,7 +228,7 @@ export default function LessonChrome({
           data-gh-page=""
         >
           {/* key={step} để mỗi lần đổi bước là một lần chạy lại animation vào */}
-          <div key={step} className={styles.stepEnter}>
+          <div key={step} className={styles.stepEnter} data-huong={lui ? 'lui' : undefined}>
             {children}
           </div>
           {/* Số trang của cuốn sách (goc-hoc-lesson.css): mỗi màn là một lần mở,

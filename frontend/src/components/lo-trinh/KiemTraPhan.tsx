@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import posthog from 'posthog-js';
 
 import { apiFetch } from '@/lib/api';
 import {
@@ -57,6 +58,7 @@ export default function KiemTraPhan({
     setDiemDat(dat);
     setChon(d.cauHoi.map(() => null));
     setKetQua(null);
+    posthog.capture('module_test_started', { unit, question_count: d.cauHoi.length });
   }, [unit]);
 
   const nop = useCallback(async () => {
@@ -73,8 +75,14 @@ export default function KiemTraPhan({
     const kq = docKetQua(r.body);
     if (!kq) return setLoi('Đã nộp nhưng không đọc được kết quả. Tải lại trang để xem lại.');
     setKetQua(kq);
+    posthog.capture('module_test_submitted', {
+      unit,
+      score: kq.diem,
+      total: kq.tong,
+      passed: kq.diem >= diemDat,
+    });
     onNop();
-  }, [chon, de, onNop]);
+  }, [chon, de, diemDat, onNop, unit]);
 
   if (!de && coPhien === false) {
     return (

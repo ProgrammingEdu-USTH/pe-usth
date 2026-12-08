@@ -34,6 +34,7 @@
 // Vì sao phải tự nạp CSS: layout gốc CỐ Ý không import CSS global nào, nên
 // không nạp gì là 0 stylesheet. `edu-theme.css` một mình đặt `body` background
 // + `font-family` + `color`.
+import posthog from 'posthog-js';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -75,7 +76,12 @@ function nhapCuaBaiNay(): string[] {
   }
 }
 
-export default function TrangLoi({ reset }: { error: Error; reset: () => void }) {
+export default function TrangLoi({ error, reset }: { error: Error; reset: () => void }) {
+  // Lỗi render do biên lỗi của Next bắt không tới window.onerror, nên gửi tại đây.
+  useEffect(() => {
+    posthog.captureException(error);
+  }, [error]);
+
   // Lượt render đầu không có `localStorage` (và trang lỗi vẫn phải dựng được),
   // nên nút xoá nháp chỉ xuất hiện SAU khi mount và chỉ khi thật có nháp khớp.
   //

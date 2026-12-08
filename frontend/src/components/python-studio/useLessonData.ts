@@ -9,6 +9,7 @@
 // `onDraftReady` ở đúng thời điểm cũ (sau khi có nội dung bài, trước khi tắt cờ
 // loading) nên thứ tự người học thấy không đổi.
 import { useCallback, useEffect, useState } from 'react';
+import posthog from 'posthog-js';
 
 import { apiFetch, asList, findEnrollment } from '@/lib/api';
 import { la403ChuaGhiDanh } from '@/lib/lesson-load';
@@ -242,6 +243,7 @@ export function useLessonData({
             body: JSON.stringify({}),
           });
           enrollment = findEnrollment(asList(await json('/api/enrolled'), 'enrolled'), courseId);
+          posthog.capture('course_enrolled', { course_id: courseId, source: 'lesson_open' });
         } catch {
           /* giữ enrollment = null -> hiện màn ghi danh */
         }
@@ -343,6 +345,7 @@ export function useLessonData({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       });
+      posthog.capture('course_enrolled', { course_id: courseId, source: 'enroll_button' });
       await load();
     } catch (error) {
       setMessage(chuLoi(error));
@@ -355,6 +358,11 @@ export function useLessonData({
     async (quizScore: number) => {
       if (isStaticCourse(courseId)) {
         setCompleted(true);
+        posthog.capture('lesson_completed', {
+          course_id: courseId,
+          lesson_no: lessonNo,
+          is_static_course: true,
+        });
         setMessage(
           markDone(courseId, lessonNo)
             ? 'Đã đánh dấu hoàn thành trên máy này.'
@@ -377,6 +385,14 @@ export function useLessonData({
           }),
         });
         setCompleted(true);
+        posthog.capture('lesson_completed', {
+          course_id: courseId,
+          lesson_no: lessonNo,
+          quiz_score: quizScore,
+          xp_gained: typeof body.xpGained === 'number' ? body.xpGained : undefined,
+          already_completed: Boolean(body.alreadyCompleted),
+          is_static_course: false,
+        });
         // Bài cửa: server chỉ trả solutionCode khi bài ĐÃ hoàn thành, mà nội
         // dung chỉ nạp một lần lúc mở bài — trước đây nộp xong phải tải lại
         // trang mới thấy lời giải mẫu (AGENTS.md). Giờ vừa ghi nhận xong thì

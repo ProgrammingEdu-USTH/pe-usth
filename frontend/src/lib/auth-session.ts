@@ -38,6 +38,60 @@ export function emailTuToken(access: string | null | undefined): string | null {
   }
 }
 
+/** `sub` (user_id ổn định của backend) trong payload access token — chỉ ĐỌC, hoặc null. Dùng làm distinct id của PostHog. */
+export function idTuToken(access: string | null | undefined): string | null {
+  if (!access) return null;
+  try {
+    const payload = access.split('.')[1];
+    if (!payload) return null;
+    const sub = (JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown }).sub;
+    if (typeof sub === 'number' && Number.isFinite(sub)) return String(sub);
+    return typeof sub === 'string' && sub ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Báo PostHog biết người học là ai, ĐÚNG MỘT LẦN lúc đăng nhập / đăng ký / nâng khách / đăng nhập mạng xã hội thành công.
+ * Chỉ tài khoản thật: khách (`@guest.local`) vẫn ẩn danh; khi khách nâng cấp, `user_id` giữ nguyên nên lịch sử ẩn danh được gộp
+ * vào người đó. Email/sđt/tên là thuộc tính của PERSON, không bao giờ nằm trong event. Lỗi analytics không được làm hỏng đăng nhập.
+ */
+async function nhanDienPostHog(access: string | null, ten?: string): Promise<void> {
+  try {
+    const email = emailTuToken(access);
+    const id = idTuToken(access);
+    if (!email || !id || email.endsWith('@guest.local')) return;
+    const { default: posthog } = await import('posthog-js');
+    if (!posthog.__loaded) return;
+    const props: Record<string, string> = email.endsWith('@phone.local') ? { phone: nhanTaiKhoan(email) } : { email };
+    if (ten) props.name = ten;
+    posthog.identify(id, props);
+  } catch {
+    /* analytics không được làm hỏng đăng nhập */
+  }
+}
+
+/** Ghi một sự kiện PostHog. Nạp posthog-js lười để node test không kéo nó vào; lỗi analytics không bao giờ lan ra đường đăng nhập. */
+async function chupPostHog(event: string, props?: Record<string, unknown>): Promise<void> {
+  try {
+    const { default: posthog } = await import('posthog-js');
+    if (posthog.__loaded) posthog.capture(event, props);
+  } catch {
+    /* analytics không được làm hỏng đăng nhập */
+  }
+}
+
+/** Đăng xuất: PostHog bắt đầu một người ẩn danh mới, không dính lịch sử của tài khoản vừa thoát. */
+async function xoaDanhTinhPostHog(): Promise<void> {
+  try {
+    const { default: posthog } = await import('posthog-js');
+    if (posthog.__loaded) posthog.reset();
+  } catch {
+    /* analytics không được làm hỏng đăng xuất */
+  }
+}
+
 export type LoaiTaiKhoan = 'khong' | 'khach' | 'that';
 
 /** Không có phiên / tài khoản khách (email `@guest.local`) / tài khoản thật. */
@@ -99,11 +153,13 @@ const JSON_POST = {
   headers: { 'Content-Type': 'application/json' },
 };
 
-async function xuLy(res: Response, nangCap: boolean, phienTam = false): Promise<KetQua> {
+async function xuLy(res: Response, nangCap: boolean, phienTam = false, ten?: string): Promise<KetQua> {
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) return { ok: false, loi: loiTuPhanHoi(res.status, body) };
   datPhienTam(phienTam); // trước khi lưu: cookie mốc đặt theo loại phiên
-  return luuPhienMoi(body) ? { ok: true, nangCap } : { ok: false, loi: KHONG_PHIEN };
+  if (!luuPhienMoi(body)) return { ok: false, loi: KHONG_PHIEN };
+  await nhanDienPostHog((body as { access: string }).access, ten);
+  return { ok: true, nangCap };
 }
 
 /**
@@ -119,7 +175,9 @@ export async function dangNhap(dinhDanh: string, matKhau: string, nhoPhien = tru
       ...JSON_POST,
       body: JSON.stringify({ email: d, password: matKhau, ...(nhoPhien ? {} : { remember: false }) }),
     });
-    return await xuLy(res, false, !nhoPhien);
+    const kq = await xuLy(res, false, !nhoPhien);
+    if (kq.ok) await chupPostHog('user_logged_in', { method: 'password' });
+    return kq;
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -166,7 +224,9 @@ export const LY_DO_MANG_XA_HOI: Record<string, string> = {
 export async function nhanPhienMangXaHoi(): Promise<KetQua> {
   try {
     const res = await fetch(`${apiOrigin()}/auth/refresh`, { ...JSON_POST, body: '{}' });
-    return await xuLy(res, false, false);
+    const kq = await xuLy(res, false, false);
+    if (kq.ok) await chupPostHog('user_logged_in', { method: 'social' });
+    return kq;
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -210,7 +270,14 @@ export async function dangKy(f: FormDangKy, access: string | null = accessDangLu
     const opts = { ...JSON_POST, body: JSON.stringify(soanDangKy(f)) };
     // `apiFetch` (không phải fetch trần) cho upgrade: nó đính Bearer của khách và tự refresh nếu access đã hết hạn.
     const res = nangCap ? await apiFetch('/api/auth/upgrade', opts) : await fetch(`${apiOrigin()}/auth/register`, opts);
-    return await xuLy(res, nangCap);
+    const kq = await xuLy(res, nangCap, false, f.ten.trim());
+    if (kq.ok) {
+      await chupPostHog('user_signed_up', {
+        upgraded_from_guest: nangCap,
+        identifier_type: f.dinhDanh.includes('@') ? 'email' : 'phone',
+      });
+    }
+    return kq;
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -227,5 +294,7 @@ export async function dangXuat(): Promise<void> {
   } catch {
     /* ngoại tuyến: vẫn xoá phiên ở máy */
   }
+  await chupPostHog('user_logged_out');
   xoaPhien();
+  await xoaDanhTinhPostHog();
 }

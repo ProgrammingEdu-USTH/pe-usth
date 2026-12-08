@@ -71,9 +71,15 @@ test('mọi chặng và mọi bài của bốn khoá có đúng một đường,
       bai += c.sao.length;
     });
   });
-  assert.equal(bai, 388);
+  // Tổng đọc lại thẳng từ hai tệp giáo trình, không ghi cứng: PR thêm bài không đụng gì tới đài. Sàn để ca không rỗng.
+  const dem = (khoa) => khoa.modules.reduce((s, m) => s + m.lessons.length, 0);
+  const tinh = json('src/lib/doc-courses.json');
+  const tong = [json('src/lib/curricula.json').CURRICULA.python_advanced, tinh.database, tinh.database_advanced, tinh.machine_learning].reduce((s, k) => s + dem(k), 0);
+  assert.ok(bai >= 100, `chỉ đọc được ${bai} bài`);
+  assert.equal(bai, tong);
   assert.deepEqual(docViTri([], HE), { tang: 0 });
-  assert.equal(duongCua({ tang: 3, he: 0, chom: 3, sao: 13 }, HE), `${GOC_VU_TRU}/python/3/PD14`);
+  const cuoi = HE[0].chom[2].sao.length - 1;
+  assert.equal(duongCua({ tang: 3, he: 0, chom: 3, sao: cuoi }, HE), `${GOC_VU_TRU}/python/3/${HE[0].chom[2].sao[cuoi].ma}`);
 });
 
 test('đường không trỏ vào thứ có thật thì trả null (trang trả 404), không đoán hộ', () => {
@@ -130,7 +136,7 @@ test('sao không chồng nhau: ngay ở bản đồ hẹp nhất (1100 px) hai �
 
 test('chữ tiến độ không bịa số: chưa biết hoặc chưa xong bài nào thì chỉ nói số bài', () => {
   const sao = HE[0].chom[0].sao;
-  assert.equal(chuTienDo(sao, null), '18 bài');
-  assert.equal(chuTienDo(sao, new Set()), '18 bài');
-  assert.equal(chuTienDo(sao, new Set([1, 2, 99])), 'xong 2/18 bài');
+  assert.equal(chuTienDo(sao, null), `${sao.length} bài`);
+  assert.equal(chuTienDo(sao, new Set()), `${sao.length} bài`);
+  assert.equal(chuTienDo(sao, new Set([1, 2, 99999])), `xong 2/${sao.length} bài`);
 });

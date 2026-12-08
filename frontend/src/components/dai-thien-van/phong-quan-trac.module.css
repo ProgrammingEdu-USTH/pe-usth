@@ -1,0 +1,243 @@
+/* PHÒNG QUAN TRẮC — tự chứa: chỉ class của module này, không rule toàn cục, không token của theme.
+   Sân khấu = bản vẽ 1440 × 740 (đầu trang 56 + phòng 684) co giãn theo cửa sổ bằng đơn vị --u = 1/1440 bề ngang,
+   không dùng transform nên chữ không nhoè và vùng bấm khớp điểm ảnh. Dưới 1100 × 560 thì thành danh sách.
+   Mọi selector ở đây mở đầu bằng một lớp cục bộ (`dai-thien-van.test.mjs` canh): trang này không đụng được màn nào khác. */
+
+/* Cố định toàn màn và tự cuộn: không phụ thuộc rule toàn cục của trang khác (cảnh Góc học khai body{overflow:hidden}). */
+.dai {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color-scheme: dark;
+  color: #F2F6FC;
+  font-family: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(1150px 720px at 7% -9%, rgba(255, 198, 112, .20), rgba(255, 198, 112, 0) 68%),
+    radial-gradient(1500px 1050px at 88% 114%, rgba(0, 0, 0, .58), rgba(0, 0, 0, 0) 72%),
+    #15100B;
+}
+.man {
+  container-type: inline-size;
+  position: relative;
+  width: min(100vw, calc(100dvh * 1440 / 740));
+  aspect-ratio: 1440 / 740;
+  overflow: hidden;
+  background: #070C17;
+}
+/* Hộp tính cả đệm: thiếu dòng này, đệm của khối trời đẩy khối ô vuông tràn khỏi đáy sân khấu (đo 30/11 ở 1440). */
+.dai, .dai *, .dai *::before, .dai *::after { box-sizing: border-box; }
+.chiHep { display: none; }
+.trong {
+  --u: calc(100cqw / 1440);
+  position: absolute;
+  inset: 0;
+}
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gian { flex: 1 1 auto; }
+.dai :focus-visible { outline: 3px solid #C9A646; outline-offset: 3px; }
+
+/* ── đầu trang ── */
+.dau {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: calc(56 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: 0 calc(24 * var(--u)) 0 calc(40 * var(--u));
+  background: #090F1C;
+  box-shadow: 0 1px 0 rgba(255, 228, 186, .10);
+}
+.hieu { margin: 0; font-size: max(15px, calc(20 * var(--u))); font-weight: 700; letter-spacing: -0.01em; }
+.hieu span { color: #9DBCFF; }
+.nutDau {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 max(10px, calc(14 * var(--u)));
+  border: 1px solid rgba(190, 214, 255, .28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: #D6E6F8;
+  font: 600 max(12px, calc(14 * var(--u))) 'QT Viet', system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nutVang { background: #D8B65A; border-color: #D8B65A; color: #15100B; }
+/* Bảng "Cài đặt" dùng chung với trang khoá; đài không nạp bộ token của trang ấy nên khai ngay tại bảng (soi 01/12:
+   thiếu token thì bảng trong suốt, chữ chìm vào tranh). Hai lớp để thắng lớp `.panel` bất kể thứ tự nạp CSS. */
+.dau .bangGiaoDien {
+  --edu-panel-bg-solid: #101828;
+  --edu-card-line: rgba(230, 199, 101, .55);
+  --edu-panel-shadow: 0 18px 40px -16px rgba(0, 0, 0, .9);
+  --edu-t1: #F2F6FC;
+  --edu-t3: #CFBD9C;
+  --edu-t4: #9AA9C2;
+  --ds-violet: #E6C765;
+  --ds-violet-tint: rgba(255, 255, 255, .08);
+  --tv-brass: #E6C765;
+}
+
+/* ── sổ quan trắc (cột kính bên phải; nền đặc thay cho backdrop-filter để rẻ trên GPU yếu) ── */
+.so {
+  position: absolute;
+  z-index: 7;
+  left: calc(1140 * var(--u));
+  top: calc(56 * var(--u));
+  width: calc(300 * var(--u));
+  height: calc(684 * var(--u));
+  display: flex;
+  flex-direction: column;
+}
+/* Khối trời cao đúng tới bệ cửa sổ (488); cửa sổ thấp khiến sáu ô bên dưới không đủ chỗ (đo ở 1100 × 600: 2 ô tràn)
+   thì khối trời co lại thay vì đẩy ô ra ngoài. */
+.soTroi {
+  flex: 0 1 calc(488 * var(--u));
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: calc(22 * var(--u)) calc(18 * var(--u)) calc(14 * var(--u));
+  background: rgba(16, 21, 33, .94);
+  box-shadow: 1px 0 0 rgba(255, 228, 186, .16) inset;
+}
+.soTen { margin: 0; font: 500 max(15px, calc(20 * var(--u))) 'QT Garamond', 'Times New Roman', serif; color: #E4D3A8; }
+.ke { margin-top: calc(18 * var(--u)); }
+.keNhan { margin: 0; font: italic 400 max(14px, calc(20 * var(--u))) 'QT Garamond', 'Times New Roman', serif; color: #CFBD9C; }
+.keTen {
+  margin: 2px 0 0;
+  font: 500 max(17px, calc(29 * var(--u))) / 1.35 'QT Garamond', 'Times New Roman', serif;
+  color: #F6EEE0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.keSo { margin: calc(8 * var(--u)) 0 0; font-size: max(12px, calc(15 * var(--u))); color: #C6D4EA; }
+.moBai {
+  margin-top: calc(14 * var(--u));
+  min-height: max(44px, calc(52 * var(--u)));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: #1F5FE0;
+  color: #FFFFFF;
+  font-size: max(13px, calc(17 * var(--u)));
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 10px 16px 28px -12px rgba(8, 22, 64, .85);
+}
+.ds, .soBan { list-style: none; margin: 0; padding: 0; }
+.ds { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.hang {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-height: max(44px, calc(54 * var(--u)));
+  padding: 6px max(10px, calc(14 * var(--u)));
+  border-radius: 12px;
+  background: rgba(42, 54, 80, .55);
+  box-shadow: 0 1px 0 rgba(190, 214, 255, .16) inset, 10px 14px 22px -14px rgba(0, 0, 0, .85);
+  color: #F6EEE0;
+  text-decoration: none;
+}
+.hangTen { font-size: max(13px, calc(16 * var(--u))); font-weight: 600; }
+.hangSo { font-size: max(12px, calc(13.5 * var(--u))); color: #DCCBA6; }
+.soBan {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  gap: calc(8 * var(--u));
+  padding: calc(8 * var(--u)) calc(18 * var(--u));
+  background: rgba(26, 18, 10, .95);
+  box-shadow: 0 1px 0 rgba(255, 221, 160, .34) inset;
+}
+.o {
+  display: flex;
+  align-items: center;
+  min-height: max(44px, calc(48 * var(--u)));
+  padding: 0 max(6px, calc(8 * var(--u)));
+  border-radius: 12px;
+  background: rgba(76, 58, 32, .5);
+  box-shadow: 0 1px 0 rgba(255, 221, 160, .18) inset;
+  color: #F6EEE0;
+  line-height: 1.25;
+  font-size: max(12px, calc(14 * var(--u)));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ── chỉ dẫn lần đầu: một câu, đóng một lần là nhớ ── */
+.chiDan {
+  position: absolute;
+  z-index: 10;
+  left: calc(24 * var(--u));
+  bottom: calc(20 * var(--u));
+  max-width: calc(720 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 14px;
+  background: rgba(16, 22, 38, .97);
+  border: 1px solid rgba(230, 199, 101, .55);
+  color: #E6EEFB;
+  font-size: max(13px, calc(15 * var(--u)));
+}
+.chiDan button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #D8B65A;
+  color: #15100B;
+  font: 700 14px 'QT Viet', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* ── trỏ (chuột thật) ── */
+@media (hover: hover) and (pointer: fine) {
+  .nutDau:hover { background: rgba(255, 255, 255, .12); }
+  .nutVang:hover { background: #E6C765; }
+  .moBai:hover { background: #2A6BF0; }
+  .hang:hover { background: rgba(58, 74, 108, .7); }
+  .o:hover { background: rgba(96, 74, 40, .65); }
+}
+
+/* ── HẸP hoặc THẤP: một danh sách cuộn ── */
+@media (max-width: 1099px), (max-height: 559px) {
+  .dai { display: block; background: #15100B; }
+  .man { width: 100%; aspect-ratio: auto; overflow: visible; container-type: normal; background: #15100B; }
+  .trong { --u: 1px; position: static; display: flex; flex-direction: column; }
+  .dau { position: static; order: 0; height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+  .hieu { font-size: 17px; }
+  .nutDau { font-size: 13px; padding: 0 12px; }
+  .chiRong { display: none; }
+  .chiHep { display: list-item; }
+  .so { position: static; order: 2; width: 100%; height: auto; }
+  .soTroi { flex: none; overflow: visible; padding: 18px 16px; gap: 8px; }
+  .soTen { font-size: 18px; }
+  .ke { margin-top: 4px; }
+  .keNhan { font-size: 17px; }
+  .keTen { font-size: 24px; -webkit-line-clamp: unset; }
+  .keSo { font-size: 15px; }
+  .moBai { min-height: 50px; font-size: 16px; }
+  .ds { margin-top: 12px; gap: 8px; }
+  .hang { min-height: 52px; }
+  .hangTen { font-size: 16px; }
+  .hangSo { font-size: 14px; }
+  .soBan { gap: 8px; padding: 14px 16px 24px; }
+  .o { min-height: 48px; font-size: 15px; }
+  .chiDan { position: static; order: 3; max-width: none; margin: 0 16px 20px; font-size: 14px; }
+}

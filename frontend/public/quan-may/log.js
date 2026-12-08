@@ -28,9 +28,9 @@ const CONSENT = {
     'KHÔNG gửi mã Python bạn viết — kể cả dưới dạng mã băm (hash).',
     'KHÔNG gửi chữ bạn gõ vào ô đoán hay ô trả lời trong bài.',
     'KHÔNG có tên, email hay số điện thoại trong bản ghi.',
-    'KHÔNG quay lại màn hình của bạn.',
+    'KHÔNG ghi hình màn hình của bạn.',
   ],
-  hanLuu: 'Bản ở máy chủ của chúng tôi xoá sau 90 ngày. Bản ở PostHog (dịch vụ phân tích, máy chủ tại Mỹ) giữ tối đa 1 năm.',
+  hanLuu: 'Chúng tôi xoá sau 90 ngày; PostHog (công cụ phân tích ở Mỹ) giữ tối đa 1 năm.',
   dungDeLam: 'Để biết bài nào đang làm người học mắc kẹt, và sửa chính bài đó. Không dùng để chấm điểm hay xếp hạng bạn.',
   rutLai: 'Bạn đổi ý lúc nào cũng được — từ chối bây giờ không ảnh hưởng gì tới bài học.',
 };

@@ -573,9 +573,6 @@ export default function StudioLesson({
             mạch đang đọc. Đứng NGOÀI luồng màn nên nó không
             vào tiến độ, không vào XP, không vào điểm bài — câu này thuộc một bài
             khác, cộng nó vào bài đang mở là làm điểm nói về thứ không có ở đây. */}
-        {d.step === 1 && consent && !consent.shouldAsk && consent.version ? (
-          <ConsentStatus dangBat={consent.granted} onDecide={decideConsent} />
-        ) : null}
         {d.step === 1 && cauOn ? (
           <OnGianCach
             cau={cauOn}
@@ -595,6 +592,10 @@ export default function StudioLesson({
           />
         ) : null}
         {children}
+        {/* Đường rút lại sự đồng ý: cuối màn đầu, để không đẩy bài xuống. */}
+        {d.step === 1 && consent && !consent.shouldAsk && consent.version ? (
+          <ConsentStatus dangBat={consent.granted} onDecide={decideConsent} />
+        ) : null}
         <LessonOverlays
           pop={pop}
           onPopEnd={() => setPop(null)}

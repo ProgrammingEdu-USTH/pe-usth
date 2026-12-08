@@ -107,7 +107,7 @@
   }
 
   .noiDung {
-    max-height: 32vh;
+    max-height: 36vh;
   }
 
   .nut {
@@ -149,13 +149,14 @@
   cursor: default;
 }
 
-/* Dòng trạng thái + nút rút lại ở màn đầu của bài (ConsentStatus.tsx). */
+/* Dòng trạng thái + nút rút lại ở cuối màn đầu của bài (ConsentStatus.tsx). */
 .trangThai {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 12px 0 0;
+  padding: 0 12px;
   font-size: 13px;
   color: var(--edu-t3);
 }

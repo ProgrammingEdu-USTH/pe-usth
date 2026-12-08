@@ -57,6 +57,63 @@ test('xem trước: chọn Đài thiên văn thì / là đài, đổi về lofi 
   expect(await trangChuMayChu(page)).not.toContain('Sổ quan trắc');
 });
 
+/** Các lượt tải trang của khung chính, dạng đường + tham số. */
+const ghiLuotTai = (page: Page) => {
+  const ds: string[] = [];
+  page.on('request', (r) => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) ds.push(new URL(r.url()).pathname + new URL(r.url()).search);
+  });
+  return ds;
+};
+
+// Máy chủ chọn phòng cho "/" theo cookie gửi kèm request, còn `?tv-thu` đổi cookie SAU đó.
+test('?tv-thu trên "/" đổi phòng ngay: =1 khi đã chọn đài thì ra đài, =0 khi đang ở đài thì ra Góc học', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pe-giao-dien', 'thien-van'));
+  await page.goto('/'); // đã chọn đài từ trước, cổng còn đóng
+  await expect(page.locator('#demoBtn')).toBeVisible();
+  const ds = ghiLuotTai(page);
+
+  await page.goto('/?tv-thu=1', { waitUntil: 'commit' });
+  await expect(so(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  expect(ds).toEqual(['/?tv-thu=1', '/']);
+
+  ds.length = 0;
+  await page.goto('/?tv-thu=0', { waitUntil: 'commit' });
+  await expect(page.locator('#demoBtn')).toBeVisible();
+  await expect(so(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  expect(ds).toEqual(['/?tv-thu=0', '/']);
+});
+
+test('cookie bị chặn hoặc không giữ qua lượt tải: ?tv-thu không làm trang tải đi tải lại', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('pe-giao-dien', 'thien-van');
+    // Hũ cookie giả chỉ sống trong một trang: có `chan` thì lời ghi không ăn, không thì ghi được mà lượt tải sau mất.
+    const chan = location.search.includes('chan');
+    const hu = new Map<string, string>();
+    Object.defineProperty(document, 'cookie', {
+      get: () => [...hu].map(([k, v]) => `${k}=${v}`).join('; '),
+      set: (s: string) => {
+        const [k, v] = s.split(';')[0].split('=');
+        if (!chan) hu.set(k, v);
+      },
+    });
+  });
+  const ds = ghiLuotTai(page);
+  for (const [duong, mong] of [
+    ['/?chan=1&tv-thu=1', ['/?chan=1&tv-thu=1']],
+    ['/?tv-thu=1', ['/?tv-thu=1', '/']],
+  ] as const) {
+    ds.length = 0;
+    await page.goto(duong, { waitUntil: 'commit' });
+    await expect(page.locator('#demoBtn')).toBeVisible();
+    // Chờ đủ lâu để một vòng tải lại (nếu có) lộ ra.
+    await page.waitForTimeout(1500);
+    expect(ds, duong).toEqual(mong);
+  }
+});
+
 test('chưa xem trước: chọn Đài thiên văn thì / vẫn là Góc học và trang không tải lại', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#demoBtn')).toBeVisible();

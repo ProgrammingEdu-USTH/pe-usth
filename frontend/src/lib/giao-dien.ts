@@ -84,6 +84,13 @@ const MAU_COOKIE = new RegExp(`(?:^|;\\s*)${COOKIE_XEM_TRUOC}=1(?:;|$)`);
  * `data-tv-dot="2"` khi đã chọn "Đài thiên văn" VÀ (hằng số bật HOẶC có cookie).
  * Khối `try` riêng: localStorage bị chặn thì `?tv-thu=0` vẫn gỡ được cookie.
  *
+ * Máy chủ chọn phòng cho "/" bằng cookie xem trước gửi KÈM request, tức bản cũ.
+ * Khi tham số vừa đổi cookie thật, người đã chọn đài và đang ở "/" được chuyển
+ * sang "/" không còn tham số để máy chủ chọn lại. Không dùng `reload()`: đích
+ * không mang tham số nên lượt sau không có gì để đổi — không lặp được, kể cả khi
+ * cookie ghi được trong trang mà không giữ sang lượt tải sau. Hằng số bật thì
+ * máy chủ không xét cookie này nữa nên đoạn chuyển không được sinh ra.
+ *
  * Là HÀM theo hằng số để test chạy được cả hai giá trị của nó.
  * Phải nằm trong <body> vì cần `document.body` (xem chú thích ở layout.tsx).
  */
@@ -103,9 +110,16 @@ export function taoScriptTruocPaint(dot2: boolean): string {
     '}catch(e){}' +
     'try{' +
     `var q=/[?&]${THAM_SO_XEM_TRUOC}=([01])(?=&|$)/.exec(location.search);` +
+    `var m=${MAU_COOKIE},cu=m.test(document.cookie);` +
     `if(q)document.cookie=${JSON.stringify(`${COOKIE_XEM_TRUOC}=`)}+(q[1]==='1'?'1;max-age=31536000':';max-age=0')+';path=/;samesite=lax';` +
-    `if(g==='thien-van'&&(${dot2}||${MAU_COOKIE}.test(document.cookie)))` +
+    'var moi=m.test(document.cookie);' +
+    `if(g==='thien-van'&&(${dot2}||moi))` +
     `document.documentElement.setAttribute(${JSON.stringify(THUOC_TINH_DOT)},'2');` +
+    (dot2
+      ? ''
+      : "if(moi!==cu&&g==='thien-van'&&location.pathname==='/'){" +
+        `var p=new URLSearchParams(location.search);p.delete(${JSON.stringify(THAM_SO_XEM_TRUOC)});var s=p.toString();` +
+        "location.replace('/'+(s?'?'+s:'')+location.hash)}") +
     '}catch(e){}})();'
   );
 }

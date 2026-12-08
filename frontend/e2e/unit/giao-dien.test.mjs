@@ -344,9 +344,10 @@ test('tương phản ĐÊM: thang chữ, tint (lofi-đêm vô hình trên thẻ 
 // từng lát. Năm luật viết: docs/giao-dien-thien-van.md.
 
 /** Chạy script trước-paint trong một trang giả có hũ cookie ghi/xoá được thật. */
-function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false } = {}) {
+function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false, pathname = '/', hash = '', chanCookie = false } = {}) {
   const hu = new Map(cookie.split('; ').filter(Boolean).map((c) => c.split('=')));
   const daGhi = [];
+  const diToi = [];
   const thuocTinh = {};
   const document = {
     body: { classList: { toggle() {} } },
@@ -356,6 +357,7 @@ function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false }
     },
     set cookie(s) {
       daGhi.push(s);
+      if (chanCookie) return; // trình duyệt chặn cookie: lời ghi không có tác dụng
       const [cap, ...co] = s.split(';');
       const [k, v] = cap.split('=');
       if (co.includes('max-age=0')) hu.delete(k);
@@ -368,10 +370,11 @@ function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false }
       return k === KHOA_GIAO_DIEN ? (giaoDien ?? null) : null;
     },
   };
-  vm.runInNewContext(script, { document, localStorage, location: { search } });
+  const location = { search, pathname, hash, replace: (url) => diToi.push(url) };
+  vm.runInNewContext(script, { document, localStorage, location, URLSearchParams });
   // Chỉ nói về cookie XEM TRƯỚC. Cookie lựa chọn `pe-giao-dien` có ca riêng ở dai-thien-van.test.mjs.
   const khac = (c) => !c.startsWith(`${KHOA_GIAO_DIEN}=`);
-  return { thuocTinh, daGhi: daGhi.filter(khac), cookie: document.cookie.split('; ').filter(khac).join('; ') };
+  return { thuocTinh, diToi, daGhi: daGhi.filter(khac), cookie: document.cookie.split('; ').filter(khac).join('; ') };
 }
 const XEM_TRUOC = `${COOKIE_XEM_TRUOC}=1`;
 
@@ -424,6 +427,32 @@ test('cổng đợt 2: ?tv-thu=1/0 ghi và xoá cookie xem trước; chuỗi l�
   for (const giaoDien of [GIAO_DIEN_MAC_DINH, 'THIEN-VAN', 'thien-van ', '"><script>', '__proto__']) {
     assert.deepEqual(chayCong(taoScriptTruocPaint(true), { giaoDien, cookie: XEM_TRUOC }).thuocTinh, {}, `giao diện lạ ${giaoDien}`);
   }
+});
+
+test('cổng đợt 2: tham số vừa đổi cookie xem trước ở "/" thì chuyển một lần sang "/" không tham số để máy chủ chọn lại phòng', () => {
+  const mo = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, search: '?tv-thu=1' });
+  assert.deepEqual(mo.diToi, ['/'], 'đã chọn đài từ trước, vừa mở cổng: Góc học đang hiện là bản chọn theo cookie cũ');
+  const dong = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, cookie: XEM_TRUOC, search: '?x=2&tv-thu=0', hash: '#y' });
+  assert.deepEqual(dong.diToi, ['/?x=2#y'], 'đóng cổng khi đang ở đài; tham số khác và neo được giữ');
+
+  // Không lặp được kể cả khi cookie ghi được trong trang mà không giữ sang lượt tải sau: đích không còn tham số.
+  const luotSau = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, search: new URL(mo.diToi[0], 'http://x').search });
+  assert.deepEqual(luotSau.diToi, []);
+
+  for (const [ten, tuyChon] of [
+    ['mở khi cookie đã có sẵn', { giaoDien: TV, cookie: XEM_TRUOC, search: '?tv-thu=1' }],
+    ['đóng khi vốn không có cookie', { giaoDien: TV, search: '?tv-thu=0' }],
+    ['không có tham số', { giaoDien: TV, cookie: XEM_TRUOC }],
+    ['người dùng lofi mở', { search: '?tv-thu=1' }],
+    ['người dùng lofi đóng', { cookie: XEM_TRUOC, search: '?tv-thu=0' }],
+    ['không phải trang chủ', { giaoDien: TV, search: '?tv-thu=1', pathname: '/ide' }],
+    ['cookie bị chặn, mở', { giaoDien: TV, search: '?tv-thu=1', chanCookie: true }],
+    ['cookie bị chặn, đóng', { giaoDien: TV, search: '?tv-thu=0', chanCookie: true }],
+  ]) {
+    assert.deepEqual(chayCong(SCRIPT_TRUOC_PAINT, tuyChon).diToi, [], ten);
+  }
+  // Hằng số bật: máy chủ không còn xét cookie xem trước, tải lại là thừa.
+  assert.deepEqual(chayCong(taoScriptTruocPaint(true), { giaoDien: TV, search: '?tv-thu=1' }).diToi, []);
 });
 
 test('cổng đợt 2: đổi giao diện đặt/gỡ data-tv-dot cùng lúc với data-theme; docDotTv đọc đúng thuộc tính', () => {

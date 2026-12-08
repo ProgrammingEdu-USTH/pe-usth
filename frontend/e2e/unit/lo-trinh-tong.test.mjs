@@ -347,3 +347,25 @@ test('mọi `nut` mà thẻ khái niệm của Quán Mây và lab SQL trỏ tớ
   for (const id of new Set(nuts)) assert.ok(NUT_THEO_ID[id], `concepts.js trỏ /lo-trinh#${id} mà bản đồ không có nút đó`);
   assert.ok(new Set(nuts).size >= 6, 'thẻ khái niệm phải phủ nhiều nút khác nhau');
 });
+
+// ───────────────────────── tương phản nhãn ─────────────────────────
+
+test('nhãn trên bản đồ đạt tương phản 4,5:1 (tính từ chính hai tệp CSS)', () => {
+  const css = doc('src/components/lo-trinh/lo-trinh.module.css');
+  const mau = Object.fromEntries([...doc('public/static/css/lo-trinh-tokens.css').matchAll(/(--lt-[a-z-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]));
+  const lay = (lop, thuocTinh) => {
+    const hit = new RegExp(`\\n\\.${lop} \\{[^}]*?\\n  ${thuocTinh}: var\\((--lt-[a-z-]+)\\);`).exec(css);
+    assert.ok(hit && mau[hit[1]], `.${lop}: không đọc được ${thuocTinh}`);
+    return mau[hit[1]];
+  };
+  const sang = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const cap = ['nhanVao', 'nhanTiep', 'nhanDuAn', 'nhanSap'].map((lop) => ['nhanNut', lop]);
+  cap.push(['nhanTam', 'tamDuAn']); // "Project N" trong ô giữa của kiểu "project ở giữa"
+  for (const [lopChu, lopNen] of cap) {
+    const [chu, nen] = [sang(lay(lopChu, 'color')), sang(lay(lopNen, 'background'))];
+    const tiSo = (Math.max(chu, nen) + 0.05) / (Math.min(chu, nen) + 0.05);
+    assert.ok(tiSo >= 4.5, `.${lopChu} trên .${lopNen}: ${tiSo.toFixed(2)}:1`);
+  }
+});

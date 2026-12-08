@@ -2,15 +2,21 @@
  * BẦU TRỜI 3D của Vũ trụ khoá học (three.js). Nạp LƯỜI: chỉ màn rộng, máy vẽ nổi (`may-ve-duoc.ts`) mới tải mô-đun này.
  *
  * Một thế giới duy nhất cho cả bốn tầng — đổi tầng là MÁY QUAY BAY, không phải đổi tranh: Vũ trụ (bốn hệ) → Hệ (mặt
- * trời và các hành tinh là chặng) → Chòm (hành tinh ấy) → Sao (một bài). Phản hồi 30/11: bản 2D "nhìn như giấy"; yêu
- * cầu là cảm giác đang ngắm một vũ trụ thật, nên mọi thứ ở đây có chiều sâu, tự phát sáng và trôi.
+ * trời và các hành tinh là chặng) → Chòm (hành tinh ấy cùng chòm sao bài học) → Sao (một bài). Phản hồi 30/11: bản
+ * 2D "nhìn như giấy"; yêu cầu là cảm giác đang ngắm một vũ trụ thật, nên mọi thứ ở đây có chiều sâu, tự phát sáng và
+ * trôi. Tinh vân, mặt hành tinh, thiên hà đều SINH BẰNG MÃ (không tải thêm ảnh, sắc ở mọi cỡ màn).
  *
  * Chữ KHÔNG vẽ trong WebGL: nhãn là liên kết HTML do React dựng, hỏi toạ độ qua `chieu()` mỗi khung.
  * Dừng vẽ khi tab ẩn; "Tạm dừng chuyển động" hoặc giảm chuyển động thì chỉ vẽ khi có thay đổi và máy quay tới đích ngay.
  */
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
 import type { HeVT, ViTri } from '../vu-tru';
+import { boChomSao } from './chom';
 import { CHO_TRONG, FOV, quangTex, sprite } from './chung';
 import { dungHe } from './he';
 import { loVe } from './lo-ve';
@@ -67,8 +73,10 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   const may = new THREE.PerspectiveCamera(FOV, 2, 1, 9000);
   const thoi = { value: 0 };
   const lo = loVe(ve);
-  const nen = dungNen(canh, lo);
-  const { he, vatBam } = dungHe(canh, ds, lo, thoi);
+  const coSao = { value: tiLe };
+  const nen = dungNen(canh, lo, thoi, coSao);
+  const { he, vatBam } = dungHe(canh, ds, lo, thoi, coSao);
+  const chom = boChomSao(canh, ds);
 
   /* ── máy quay ── */
   let rong = 1;
@@ -86,12 +94,13 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     const tam = H.hanh[v.chom - 1].tam.getWorldPosition(new THREE.Vector3());
     const vao = H.cho.clone().sub(tam);
     const gocNgang = Math.atan2(vao.x, vao.z);
-    // tâm ngắm: nhích về phía máy, sang trái và lên trên hành tinh — hành tinh phóng lớn làm phông, lệch phải phía dưới
+    // tâm chòm: nhích về phía máy, sang trái và lên trên hành tinh — hành tinh phóng lớn làm phông, lệch phải phía dưới
     tam.addScaledVector(vao.setY(0).normalize(), 62);
     tam.x -= Math.cos(gocNgang) * 62;
     tam.z += Math.sin(gocNgang) * 62;
     tam.y += 34;
-    return { dich: tam, xa: v.tang === 2 ? 150 : 86, ngang: gocNgang, doc: 0.16 };
+    if (v.tang === 2) return { dich: tam, xa: 150, ngang: gocNgang, doc: 0.16 };
+    return { dich: chom.viTri(v.sao, new THREE.Vector3()) ?? tam, xa: 86, ngang: gocNgang, doc: 0.16 };
   };
 
   let reKhoa: string | null = null;
@@ -102,14 +111,24 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   let sanSang = false;
   const v3 = new THREE.Vector3();
 
+  /* ── hậu kỳ: quầng sáng; máy không theo nổi thì bỏ ── */
+  let hau: EffectComposer | null = new EffectComposer(ve);
+  hau.addPass(new RenderPass(canh, may));
+  const quangHau = new UnrealBloomPass(new THREE.Vector2(256, 128), 0.85, 0.72, 0.58);
+  hau.addPass(quangHau);
+  hau.addPass(new OutputPass());
+
   const doCo = () => {
     rong = Math.max(1, khung.clientWidth);
     cao = Math.max(1, khung.clientHeight);
     ve.setPixelRatio(tiLe);
     ve.setSize(rong, cao, false);
+    hau?.setPixelRatio(tiLe);
+    hau?.setSize(rong, cao);
     may.aspect = rong / cao;
     may.setViewOffset(rong, cao, -rong * LECH_NGANG, 0, rong, cao);
     may.updateProjectionMatrix();
+    coSao.value = tiLe * (cao / 820);
   };
 
   const doNhip = boDieuToc((bac) => {
@@ -117,6 +136,9 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       op.onHong();
       return;
     }
+    quangHau.dispose();
+    hau?.dispose();
+    hau = null;
     tiLe = 1;
     doCo();
   });
@@ -126,7 +148,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     truoc = bayGio;
     if (!dungYen) {
       thoi.value += dt;
-      // Hành tinh trôi ở tầng Vũ trụ và Hệ; vào chòm thì đứng lại để chặng đang xem không trượt khỏi tay.
+      // Hành tinh trôi ở tầng Vũ trụ và Hệ; vào chòm thì đứng lại để chòm sao không trượt khỏi tay.
       he.forEach((h, i) => {
         if (!(tang.tang >= 2 && (tang as { he: number }).he === i)) h.quay.rotation.y += dt * (0.028 + i * 0.004);
         h.hanh.forEach((p, k) => (p.thit.rotation.y += dt * (0.16 + (k % 3) * 0.07)));
@@ -151,6 +173,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       h.duong.forEach((x) => (x.visible = !o));
       h.hanh.forEach((p, k) => (p.tam.visible = !o || k === trongChom.chom - 1));
     });
+    quangHau.strength = trongChom ? 0.6 : 0.85;
 
     const m = muon(tang);
     let fov = FOV;
@@ -166,6 +189,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       fov = FOV + Math.sin(Math.PI * u) * 17;
       if (u >= 1) {
         bay = null;
+        if (tang.tang < 2) chom.bo();
         op.onToi();
       }
     } else {
@@ -186,7 +210,10 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     }
     may.updateMatrixWorld();
 
-    ve.render(canh, may);
+    chom.khung(tang, reKhoa, dungYen, thoi.value, may.aspect);
+
+    if (hau) hau.render(dt);
+    else ve.render(canh, may);
     op.onKhung();
 
     if (!dungYen && !bay) doNhip(dt);
@@ -210,6 +237,10 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   const trung = (e: PointerEvent) => {
     const o = ve.domElement.getBoundingClientRect();
     tia.setFromCamera(new THREE.Vector2(((e.clientX - o.left) / o.width) * 2 - 1, -((e.clientY - o.top) / o.height) * 2 + 1), may);
+    if (tang.tang >= 2) {
+      const t = tia.intersectObjects(chom.vatBam(), false)[0];
+      if (t) return t.object.userData as { v: ViTri; khoa: string };
+    }
     const hop = vatBam.filter((o2) => {
       const v = o2.userData.v as ViTri;
       if (tang.tang === 0) return v.tang === 1;
@@ -274,7 +305,11 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     try {
       await lo.nung();
       if (!song) return;
-      await ve.compileAsync(canh, may);
+      // dịch đúng biến thể sẽ dùng: cảnh vẽ vào bộ đệm của hậu kỳ, không vẽ thẳng ra màn
+      ve.setRenderTarget(hau ? hau.readBuffer : null);
+      const xong = ve.compileAsync(canh, may);
+      ve.setRenderTarget(null);
+      await xong;
     } catch {
       /* dịch trước hỏng thì khung đầu tự dịch, chỉ chậm hơn */
     }
@@ -288,6 +323,12 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
 
   return {
     toi(v, ms) {
+      // dựng chòm TRƯỚC khi bay, ở đúng chỗ máy sẽ ngắm (tầng Sao bay tới một ngôi của nó)
+      if (v.tang >= 2) {
+        const s = v as Extract<ViTri, { tang: 2 | 3 }>;
+        he[s.he].nhom.updateWorldMatrix(true, true);
+        chom.dung(s, muon({ tang: 2, he: s.he, chom: s.chom }));
+      }
       const tu: May = { dich: dang.dich.clone(), xa: dang.xa * keoThem.xa, ngang: dang.ngang + keoThem.ngang, doc: dang.doc + keoThem.doc };
       keoThem.ngang = 0;
       keoThem.doc = 0;
@@ -301,6 +342,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       veLai();
     },
     tienDo(moi) {
+      chom.datTienDo(moi);
       he.forEach((h, i) => {
         const xong = moi[i];
         h.hanh.forEach((p, k) => {
@@ -331,8 +373,10 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
         const p = he[Number(a)].hanh[Number(b)];
         p.tam.getWorldPosition(v3);
         v3.y -= p.r * 1.5;
-      } else if (loai === 's') co = false;
-      else v3.set(...CHO_TRONG);
+      } else if (loai === 's') {
+        if (chom.viTri(a, v3)) v3.y -= 3.4;
+        else co = false;
+      } else v3.set(...CHO_TRONG);
       v3.project(may);
       const x = (v3.x * 0.5 + 0.5) * rong;
       const y = (-v3.y * 0.5 + 0.5) * cao;
@@ -349,6 +393,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       // hỏi vào vật liệu đã huỷ và ném lỗi.
       void daDich.finally(() => {
         lo.huy();
+        chom.huy();
         canh.traverse((o) => {
           const g = o as THREE.Mesh;
           g.geometry?.dispose();
@@ -356,6 +401,8 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
           m?.map?.dispose();
           m?.dispose();
         });
+        quangHau.dispose();
+        hau?.dispose();
         ve.dispose();
         ve.forceContextLoss();
       });

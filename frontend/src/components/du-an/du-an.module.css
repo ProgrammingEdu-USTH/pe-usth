@@ -19,8 +19,14 @@
   max-width: 1240px;
   margin: 0 auto;
   padding: 26px 30px 28px;
-  background: var(--lt-giay, url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat);
+  background: url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat;
   filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.5));
+}
+
+/* Chỉ giao diện thiên văn (cổng đợt 2) đọc biến: gói `var()` thẳng vào `.giay` làm bản lofi lệch vài điểm ảnh ở viền
+   các ô chặng (đối chứng ảnh 09/12), nên khai báo của lofi giữ nguyên văn. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .giay {
+  background: var(--lt-giay, url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat);
 }
 
 .dau h1 {

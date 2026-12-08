@@ -75,9 +75,17 @@ test('lofi không đổi: biến mới không có ở bảng gốc, và mọi ch
     }
     assert.ok(so > 0, `không module nào đọc ${bien}`);
   }
+  // Riêng tờ giấy của mini project: lofi giữ khai báo cũ nguyên văn (var() trong đó làm lệch ảnh đối chứng), theme đè
+  // bằng một luật đứng sau cổng.
+  const giayCu = "background: url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat;";
+  assert.equal(MODULE[1].split(giayCu).length - 1, 1);
+  assert.match(
+    MODULE[1],
+    /\n:global\(html\[data-theme="thien-van"\]\[data-tv-dot="2"\]\) \.giay \{\n {2}background: var\(--lt-giay, url\('\/lo-trinh\/giay\.webp'\) top center \/ 100% 100% no-repeat\);\n\}/,
+  );
   // Chỗ còn ghi cứng thì nền đêm không phủ tới.
   for (const css of MODULE) {
-    const con = boChuThich(css)
+    const con = boChuThich(css.split(giayCu).join(''))
       .split('\n')
       .filter((d) => /'Patrick Hand'|giay\.webp|rgba\(255, 248, 228/.test(d) && !d.includes('var(--lt-'));
     assert.deepEqual(con, []);

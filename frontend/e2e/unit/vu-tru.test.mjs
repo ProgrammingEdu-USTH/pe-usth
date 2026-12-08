@@ -332,8 +332,13 @@ const LO = doc('src/lib/dai-thien-van/canh-3d/lo-ve.ts');
 test('dịch shader không chặn khung: mọi chương trình được dịch bằng compileAsync TRƯỚC lần vẽ đầu', () => {
   assert.match(LO, /for \(const m of chat\.values\(\)\) \{[^}]*const xong = ve\.compileAsync\(san, may\);[^}]*await xong;\s*\}\s*for \(const v of viec\)/, 'lò ảnh: dịch hết rồi mới nung');
   // cảnh vẽ vào bộ đệm của hậu kỳ nên phải dịch đúng biến thể ấy, không dịch bản vẽ thẳng ra màn
-  assert.match(BA, /await lo\.nung\(\);\s*if \(!song\) return;[\s\S]{0,200}ve\.setRenderTarget\(hau \? hau\.readBuffer : null\);\s*const xong = ve\.compileAsync\(canh, may\);\s*ve\.setRenderTarget\(null\);\s*await xong;/, 'cảnh chính: nung ảnh rồi dịch');
-  assert.ok(BA.indexOf('await xong;') < BA.indexOf('sanSang = true;'));
+  assert.match(BA, /await lo\.nung\(\);\s*if \(!song\) return;[\s\S]{0,200}ve\.setRenderTarget\(hau \? hau\.readBuffer : null\);\s*const xong = ve\.compileAsync\(canh, may\);\s*ve\.setRenderTarget\(null\);\s*await Promise\.all\(\[xong, hau && dichHauKy\(ve, hau\.readBuffer, quangHau, xuat\)\]\);/, 'cảnh chính và hậu kỳ: nung ảnh rồi dịch');
+  assert.ok(BA.indexOf('await Promise.all([xong,') < BA.indexOf('sanSang = true;'));
+  // hậu kỳ: quầng sáng dịch cho bộ đệm; xuất màu dịch cho màn với đúng define OutputPass sẽ đặt theo tone mapping đang dùng
+  assert.match(BA, /ve\.setRenderTarget\(dem\);\s*const a = ve\.compileAsync\(canhCua\(\[quang\.materialHighPassFilter, \.\.\.quang\.separableBlurMaterials, quang\.compositeMaterial, quang\.blendMaterial\]\), may\);\s*ve\.setRenderTarget\(null\);/);
+  assert.match(BA, /xuat\.material\.defines = \{ SRGB_TRANSFER: '', ACES_FILMIC_TONE_MAPPING: '' \};\s*const b = ve\.compileAsync\(canhCua\(\[xuat\.material\]\), may\);/);
+  assert.match(BA, /ve\.toneMapping = THREE\.ACESFilmicToneMapping;/);
+  assert.match(BA, /\n {2}hinh\.deleteAttribute\('normal'\);/, 'dịch bằng hình có pháp tuyến là dịch nhầm biến thể');
   assert.match(BA, /if \(sanSang && song && !raf && !document\.hidden\)/, 'chưa sẵn sàng thì chưa vẽ');
 });
 

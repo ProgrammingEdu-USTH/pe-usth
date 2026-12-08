@@ -52,6 +52,24 @@ const LECH_NGANG = 0.132;
 
 type May = { dich: THREE.Vector3; xa: number; ngang: number; doc: number };
 
+/**
+ * Hậu kỳ có shader riêng mà `compileAsync(canh)` không thấy: để chúng tự dịch ở khung đầu thì trang đứng khoảng 0,4 s
+ * đúng lúc bầu trời hiện (đo 09/12 trên card tích hợp). Dịch sẵn đúng biến thể: quầng sáng vẽ vào bộ đệm; xuất màu vẽ
+ * ra màn, với đúng hai `define` mà OutputPass tự đặt ở lần vẽ đầu (khác đi thì nó dịch lại từ đầu).
+ */
+function dichHauKy(ve: THREE.WebGLRenderer, dem: THREE.WebGLRenderTarget, quang: UnrealBloomPass, xuat: OutputPass) {
+  const may = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const hinh = new THREE.PlaneGeometry(2, 2);
+  hinh.deleteAttribute('normal'); // tam giác phủ màn của hậu kỳ không có pháp tuyến; có là three dịch một biến thể khác
+  const canhCua = (ds: THREE.Material[]) => new THREE.Scene().add(...ds.map((m) => new THREE.Mesh(hinh, m)));
+  ve.setRenderTarget(dem);
+  const a = ve.compileAsync(canhCua([quang.materialHighPassFilter, ...quang.separableBlurMaterials, quang.compositeMaterial, quang.blendMaterial]), may);
+  ve.setRenderTarget(null);
+  xuat.material.defines = { SRGB_TRANSFER: '', ACES_FILMIC_TONE_MAPPING: '' };
+  const b = ve.compileAsync(canhCua([xuat.material]), may);
+  return Promise.all([a, b]).finally(() => hinh.dispose());
+}
+
 export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | null {
   let ve: THREE.WebGLRenderer;
   try {
@@ -116,7 +134,8 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   hau.addPass(new RenderPass(canh, may));
   const quangHau = new UnrealBloomPass(new THREE.Vector2(256, 128), 0.85, 0.72, 0.58);
   hau.addPass(quangHau);
-  hau.addPass(new OutputPass());
+  const xuat = new OutputPass();
+  hau.addPass(xuat);
 
   const doCo = () => {
     rong = Math.max(1, khung.clientWidth);
@@ -309,7 +328,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       ve.setRenderTarget(hau ? hau.readBuffer : null);
       const xong = ve.compileAsync(canh, may);
       ve.setRenderTarget(null);
-      await xong;
+      await Promise.all([xong, hau && dichHauKy(ve, hau.readBuffer, quangHau, xuat)]);
     } catch {
       /* dịch trước hỏng thì khung đầu tự dịch, chỉ chậm hơn */
     }

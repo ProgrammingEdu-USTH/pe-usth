@@ -1,126 +1,32 @@
-# Programming EDU
+## Tổng hợp thay đổi — Giao diện Lofi, Tủ sách, Điện thoại/Diễn đàn & Tối ưu hiệu năng
 
-Nền tảng học lập trình: khoá học, bài học tương tác, Python Studio (chạy Python
-ngay trên trình duyệt bằng Pyodide), diễn đàn, bảng xếp hạng và trợ lý AI (Gemini).
+### 1. Góc học — Điện thoại & Diễn đàn Lofi (`#phone`, `#side`)
+- **Khôi phục giao diện Lofi tím tối** cho chiếc điện thoại trên bàn học, đồng bộ bảng màu với toàn bộ căn phòng.
+- **Tích hợp đầy đủ tính năng Diễn đàn & Tạo chủ đề hỏi đáp (`Diễn đàn`)** với 4 chuyên mục (`Thảo luận`, `Hỏi đáp`, `Chia sẻ`, `Gỡ lỗi`), tìm kiếm, sắp xếp, 6 biểu cảm, bình luận lồng 2 cấp và chat nhanh trong phòng học (kết nối API BE7 qua `apiFetchSessionOnly` / `apiFetch`).
+- **Xoay ngang mở rộng dùng chung cho cả 3 tab (`Diễn đàn`, `Hồ sơ`, `Xếp hạng`):** Khi bật **Xoay ngang mở rộng**, trạng thái xoay được giữ nguyên khi chuyển qua lại giữa các tab; bổ sung bố cục 2 cột gọn gàng, cân đối riêng cho tab **Hồ sơ** và **Xếp hạng** ở chế độ ngang.
 
-| Phần | Công nghệ | Thư mục |
-|---|---|---|
-| Backend API | NestJS 11, Prisma 7, PostgreSQL (Neon) | `src/`, `prisma/` |
-| Frontend | Next.js 16, React 19 (bọc một phần JS legacy chuyển từ bản Flask/Django) | `frontend/` |
-| Nội dung giáo trình Python | Python + Pyodide | `scripts/pe-v3/` |
+### 2. Tủ sách & Trải nghiệm mở sách (`/bookshelf`, `/bookshelf/[courseSlug]`)
+- **Đồng bộ kích thước & nút bấm trên kệ sách:** Thu gọn sách Python về đúng kích cỡ chung (`174×241 px`) với các khoá còn lại và thống nhất kiểu nút CTA trên kệ.
+- **Vào thẳng bài học từ màn giới thiệu khoá (`#5`):** Bấm `"Bắt đầu học"` / `"Tiếp tục học"` đi thẳng tới bài cần học trong 1 chạm, vẫn giữ nút mở mục lục (`mục lục`).
+- **Bỏ nút `"Mở sách"` thừa** bên dưới bìa sách (chạm thẳng vào bìa để mở).
+- **Làm mượt hiệu ứng rút & cất sách:** Loại bỏ hiệu ứng nhảy đúp khi sách vừa bay ra giữa màn và giữ bìa cố định tại tâm khi quay về tủ sách (dùng `useLayoutEffect` để tránh chớp khung hình).
+- **Đồng bộ màu khoá `Database Advanced`:** Đổi token màu nền bìa từ xanh sang đỏ rượu vang (`#8c4352` / `#682d3a`) cho khớp với bìa sách trên kệ.
 
-## Cấu trúc
+### 3. Tương tác trong phòng Góc học (`engine.js`, `scene.css`)
+- **Đồng bộ hiệu ứng rê chuột vào Tủ sách:** Tải trước và giải mã ảnh quầng sáng sớm hơn, nạp ngay khi rê chuột và đồng bộ thời gian hiện chữ (`0.3s`) với viền sáng tủ sách.
+- **Mở rộng vùng chạm Kệ cúp & Thành tựu:** Nới viền chạm quanh cúp/huy chương (`stroke-width: 44`) và nối liền khoảng trống giữa 2 cúp hàng trên để rê chuột ngang qua không bị rớt vùng chọn giữa chừng.
 
-```
-src/
-  api-gateway/     middleware, guard, filter, pipe dùng chung (auth, rate limit, CORS, header bảo mật)
-  auth/            đăng nhập, đăng ký, refresh token (cookie httpOnly), OAuth Google/Facebook
-  <module>/        mỗi module nghiệp vụ: *.controller.ts, *.service.ts, dto/, *.module.ts
-  common/          decorator, guard, filter, middleware, tiện ích bảo mật
-  config/          cấu hình đọc từ env + Joi schema (env.validation.ts)
-prisma/
-  schema.prisma    schema DB
-  migrations/      lịch sử thay đổi DB (Prisma Migrate)
-frontend/
-  src/app/         các trang (App Router)
-  src/components/  component React (lesson-chrome, python-studio là code React mới)
-  public/static/   JS/CSS legacy, nạp qua <LegacyScripts>; pe-bridge.js nối legacy với API
-scripts/           seed, đo tải, giáo trình pe-v3
-```
+### 4. Các sửa lỗi Mobile & Tối ưu hiệu năng chạy ngầm (không thấy trực tiếp qua ảnh)
+- **Banner đồng ý ghi nhận học tập trên mobile (`#2`):** Thu gọn mặc định phần chi tiết 7 mục để hiện ngay 2 nút `"Đồng ý"` / `"Không"` không cần cuộn trên `375×812` và `360×640`.
+- **Trang legacy Java & HTML/CSS (`#13`):** Đồng bộ tên thương hiệu và gỡ CDN ngoài cấp trang.
+- **IDE trên mobile (`#24`):** Dùng trình soạn thảo nhẹ trên mobile và chỉ tải Monaco khi người dùng chủ động chuyển sang.
+- **Giảm tải CPU & GPU trên desktop/mobile (`#35` + tối ưu runtime):**
+  - Hạ độ nặng của `backdrop-filter`, bỏ `backdrop-filter` lồng nhau trên mobile, thay `filter: blur()` của hạt sáng bằng gradient mềm và bỏ `will-change` thừa khi nhàn rỗi.
+  - Giảm số bóng đèn nhấp nháy trên desktop (`54 → 27`), làm dịu nhịp gõ chữ màn hình laptop, và tự động tạm dừng mọi hoạt ảnh khi ẩn tab hoặc bật `prefers-reduced-motion`.
+  - *(Lưu ý phạm vi: Đợt này chỉ tối ưu ở tầng Frontend/tải tài nguyên & gọi API phía client, chưa chỉnh sửa code Backend NestJS/Prisma.)*
 
-## Chạy local
-
-Yêu cầu: Node 22+, npm.
-
-```bash
-# Backend (cổng 5000)
-cp .env.example .env          # điền DATABASE_URL, DIRECT_URL, JWT_ACCESS_SECRET (>= 32 ký tự)...
-npm install
-npx prisma generate
-npm run start:dev
-
-# Frontend (cổng 3000) — terminal khác
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend gọi backend qua `NEXT_PUBLIC_API_URL` (mặc định `http://localhost:5000`).
-
-## Biến môi trường chính
-
-Danh sách đầy đủ và giá trị hợp lệ nằm ở [src/config/env.validation.ts](src/config/env.validation.ts);
-app từ chối khởi động nếu thiếu biến bắt buộc.
-
-| Biến | Ý nghĩa |
-|---|---|
-| `DATABASE_URL` / `DIRECT_URL` | Chuỗi kết nối pooled (app) / direct (Prisma CLI) |
-| `JWT_ACCESS_SECRET`, `JWT_ACCESS_EXPIRES`, `JWT_REFRESH_EXPIRES` | Ký access token; hạn access/refresh (vd `30m`, `8h`) |
-| `FRONTEND_URL`, `ALLOWED_ORIGINS` | Redirect sau OAuth; danh sách origin được CORS |
-| `REFRESH_COOKIE_SAMESITE` | `lax` (mặc định) khi frontend và backend **cùng site**; `none` khi khác site (bắt buộc HTTPS) |
-| `TRUST_PROXY_HOPS` | Số reverse proxy phía trước, để rate limit lấy đúng IP người dùng |
-| `GOOGLE_*`, `FACEBOOK_*` | OAuth (không bắt buộc) |
-| `GEMINI_API_KEY` | Trợ lý AI và nhập bài học bằng AI (không bắt buộc) |
-
-## Xác thực
-
-- **Access token** (JWT, ngắn hạn) gửi qua header `Authorization: Bearer`.
-- **Refresh token** nằm trong cookie `pe_refresh` (`httpOnly`, `path=/auth`). JavaScript
-  không đọc được, nên lỗ XSS không lấy được phiên dài hạn. Phía DB chỉ lưu hash SHA-256.
-- Mỗi lần refresh, token cũ bị thu hồi và token mới được cấp **cùng family**. Nếu một
-  token đã thu hồi bị gửi lại (quá 30 giây sau khi rotate), toàn bộ family bị thu hồi:
-  token bị đánh cắp không dùng tiếp được.
-- Frontend và backend phải dùng chung site (vd `app.example.com` + `api.example.com`) để
-  cookie `SameSite=Lax` hoạt động. Nếu buộc phải khác site thì đặt
-  `REFRESH_COOKIE_SAMESITE=none`. Lưu ý Safari chặn cookie bên thứ ba.
-
-## Database và migration
-
-Schema được quản lý bằng Prisma Migrate (`prisma/migrations/`). Migration `0_init` là
-baseline: nó mô tả đúng cấu trúc DB đang chạy và **không được chạy lại** trên DB đã có dữ liệu.
-
-**Lần đầu trên một DB đã tồn tại** (chỉ làm một lần cho mỗi môi trường):
-
-```bash
-npx prisma migrate resolve --applied 0_init   # đánh dấu baseline là đã áp dụng
-npm run migrate:deploy                        # chạy các migration sau baseline
-```
-
-**Về sau**, sửa `schema.prisma`, rồi:
-
-```bash
-npx prisma migrate dev --name <ten-thay-doi>  # trên DB dev: sinh và chạy migration
-npm run migrate:deploy                        # trên staging/production
-```
-
-DB đang dùng chung với bản Django trong giai đoạn chuyển tiếp, nên mọi migration phải
-tương thích ngược: chỉ thêm cột nullable hoặc có default, không đổi tên hay xoá cột.
-Ràng buộc duy nhất `lessons(course_id, sort_order)` và các index nóng nằm trong migration
-`20261012000000_critical_indexes_and_lesson_sort_unique`, được `migrate:deploy` áp tự động.
-**Trước khi deploy migration đó**, kiểm tra dữ liệu trùng — câu lệnh phải trả về 0 dòng:
-
-```sql
-SELECT course_id, sort_order, count(*) FROM lessons GROUP BY 1,2 HAVING count(*) > 1;
-```
-
-[prisma/optional-indexes.sql](prisma/optional-indexes.sql) giữ lại bản `CONCURRENTLY` của
-đúng các index đó, cùng tên: chạy tay file này trước khi deploy nếu bảng đã lớn tới mức
-không được chặn ghi trong lúc tạo index.
-
-## Kiểm thử và CI
-
-```bash
-npm run typecheck && npx jest          # backend
-cd frontend && npm run typecheck && npm run lint && npm run build
-cd frontend && npx playwright test -c e2e/playwright.config.ts   # e2e (cần backend + frontend đang chạy)
-```
-
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy typecheck, unit
-test và build cho cả hai phần trên mỗi pull request.
-
-## Tài liệu khác
-
-- [LESSON-IMPORT-FORMAT.md](LESSON-IMPORT-FORMAT.md): định dạng nhập bài học từ PDF/Markdown
-- [scripts/pe-v3/README.md](scripts/pe-v3/README.md): dựng và nạp giáo trình Python v3
-- Khoá **Python Advanced** (cùng 40 bài, học bằng mini-game): mục cuối của [scripts/pe-v3/README.md](scripts/pe-v3/README.md)
-- [src/api-gateway/README.md](src/api-gateway/README.md): ranh giới gateway ↔ module nghiệp vụ
+### Kiểm thử đã chạy
+- `npm run typecheck`: **0 lỗi**
+- `npm run lint -- --max-warnings 90`: **0 lỗi**
+- `npm run build`: **Build thành công** (29 routes)
+- Unit tests (`bookshelf-progress`, `forum-lofi`, `giam-chuyen-dong`, `goc-hoc-*`, `hover-cam-ung`) & kiểm tra trực tiếp trên Playwright (xoay ngang cả 3 tab, màu bìa `database-advanced`, rê chuột qua kệ cúp): **Đạt**

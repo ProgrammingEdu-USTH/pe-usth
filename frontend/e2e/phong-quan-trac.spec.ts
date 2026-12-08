@@ -11,15 +11,18 @@ test('đài còn khoá: không cookie xem trước thì 404, kể cả lần đ�
   await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value).toBe('1');
 });
 
-test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44px, chưa có phiên thì 0 lời gọi API', async ({ page }) => {
+test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44px, chưa có phiên thì chỉ một lượt đánh thức máy chủ', async ({
+  page,
+  context,
+  baseURL,
+}) => {
   const goiApi: string[] = [];
   await page.route(`${API}/**`, (route) => {
     goiApi.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`);
     return route.abort();
   });
-  // Góc học có một lượt đánh thức máy chủ (`/health`): đợi nó xong rồi mới bắt đầu đếm cho phòng quan trắc.
-  await page.goto('/?tv-thu=1', { waitUntil: 'networkidle' });
-  goiApi.length = 0;
+  // Cookie đặt thẳng: đi qua Góc học thì lượt đánh thức của phiên đã bắn ở đó, đài không còn gì để chứng minh.
+  await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: baseURL! }]);
 
   for (const [width, height] of [
     [1440, 900],
@@ -66,7 +69,7 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
     const tran = await page.getByRole('main').evaluate((m) => m.scrollWidth - m.clientWidth);
     expect(tran, `${width}px: cuộn ngang`).toBeLessThanOrEqual(0);
   }
-  expect(goiApi).toEqual([]);
+  expect(goiApi).toEqual(['GET /health']);
 });
 
 // Ngân sách chuyển động đo trên bản dựng thật: đếm hoạt ảnh trình duyệt đang chạy, không đọc CSS.

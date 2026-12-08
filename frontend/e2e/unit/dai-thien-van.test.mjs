@@ -281,3 +281,22 @@ test('tài sản: mọi ảnh và phông trang trỏ tới đều có; mỗi ả
   assert.ok(anh <= 420 * 1024, `ảnh ${anh} byte`);
   assert.ok(phong <= 260 * 1024, `phông ${phong} byte`);
 });
+
+test('đài đánh thức máy chủ như Góc học; liên kết về trang chủ gọi đúng tên phòng nó dẫn tới', () => {
+  assert.match(nguon('src/app/dai-thien-van/page.tsx'), /<DanhThucMayChu \/>/);
+  const ten = nguon('src/components/dai-thien-van/TenNoiVe.tsx');
+  assert.match(ten, /<span className=\{css\.chiLofi\}>Góc học<\/span>/);
+  assert.match(ten, /<span className=\{css\.chiDai\}>Đài thiên văn<\/span>/);
+  // Mặc định (lofi, hoặc theme khi cổng đợt 2 đóng) chỉ thấy "Góc học"; mọi luật đổi đứng sau cổng.
+  const rules = moiRule(boChuThich(nguon('src/components/dai-thien-van/ten-noi-ve.module.css')));
+  const CONG = ':global(html[data-theme="thien-van"][data-tv-dot="2"])';
+  assert.deepEqual(
+    rules.map((r) => [r.sels.join(), /display:\s*([\w-]+)/.exec(r.than)?.[1]]),
+    [['.chiDai', 'none'], [`${CONG} .chiLofi`, 'none'], [`${CONG} .chiDai`, 'inline']],
+  );
+  for (const tep of ['src/components/ui/LofiRoomChrome.tsx', 'src/app/may-tinh/ComputerFrame.tsx']) {
+    const s = nguon(tep);
+    assert.match(s, /<TenNoiVe \/>/, tep);
+    assert.doesNotMatch(s, />\s*(?:← )?Góc học\s*</, `${tep} còn chữ ghi cứng`);
+  }
+});

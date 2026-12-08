@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 import ComputerFrame from './ComputerFrame';
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function ComputerPage() {
-  return <ComputerFrame />;
+  return (
+    <LofiDarkPageShell>
+      <ComputerFrame />
+    </LofiDarkPageShell>
+  );
 }

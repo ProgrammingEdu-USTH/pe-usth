@@ -239,7 +239,7 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),
       // Ảnh và phông của Đài thiên văn: cùng lý lẽ với ảnh Góc học ở trên (tên không ghim phiên bản nên không immutable).
-      ...["/dai-thien-van/:name.webp", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
+      ...["/dai-thien-van/:name.webp", "/dai-thien-van/bia/:name.svg", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),

@@ -56,8 +56,8 @@ export function BookshelfShell({
   }, [onBack, backHref, router]);
 
   return (
-    // data-tv-surface + data-tu-sach: xem chú thích cùng tên ở BookshelfHubView.
-    <div className={styles.pageWrap} data-course={courseTheme} data-tv-surface="2" data-tu-sach="">
+    // data-tv-surface + data-tu-sach + data-phong-dem: xem chú thích cùng tên ở BookshelfHubView.
+    <div className={styles.pageWrap} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
       <LofiRoomBackdrop />
 
       <div className={styles.shellForeground}>

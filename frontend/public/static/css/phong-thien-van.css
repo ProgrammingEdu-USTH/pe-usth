@@ -1,0 +1,48 @@
+/* PHÒNG ĐÊM của giao diện "Đài thiên văn", dùng chung cho các trang vỏ lofi (LofiDarkPageShell): nền phòng,
+ * thanh khu vực, nút kính, thanh tiến độ, chữ trên nền tối. Tệp riêng của từng trang chỉ thêm phần của mình
+ * (bookshelf-thien-van.css: giấy, gỗ, bìa sách).
+ *
+ * CỔNG (docs/giao-dien-thien-van.md): mọi selector mở bằng
+ *   html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-phong-dem])
+ * VÌ SAO CÓ THÊM `[data-phong-dem]`: vỏ nạp tệp này cho CẢ trang chưa thiết kế cho phòng đêm, và React giữ
+ * stylesheet có `precedence` trong <head> sau khi rời trang. Màn nào đã thiết kế thì tự khai dấu đó ở gốc.
+ */
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-phong-dem]) {
+  --f-body: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-display: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* nút kính và thanh tiến độ của bộ LofiButton / LofiProgressBar */
+  --glass: rgba(14, 20, 35, 0.72);
+  --amber: #E6C765;
+  --sky: #E6C765;
+  --lilac: #A9801F;
+  --ok: #3FA884;
+
+  --bs-bg: #070C17;
+  --bs-scrim-center: rgba(7, 12, 23, 0.38);
+  --bs-scrim-edge: rgba(5, 8, 16, 0.84);
+  --bs-glass: rgba(14, 20, 35, 0.74);
+  --bs-glass-hi: rgba(30, 40, 66, 0.86);
+  --bs-glass-line: rgba(230, 199, 101, 0.24);
+  --bs-glass-line-hi: rgba(230, 199, 101, 0.5);
+  --bs-tab-active-bg: #D8B65A;
+  --bs-tab-active-ink: #15100B;
+  --bs-pill-xp-ink: #E6C765;
+  --bs-surface: rgba(20, 16, 11, 0.9);
+  --bs-surface-border: rgba(230, 199, 101, 0.22);
+
+  --bs-ink: #F3E9D2;
+  --bs-ink-soft: #D9CCAA;
+  --bs-ink-muted: #B3A583;
+  --bs-shadow: rgba(2, 4, 10, 0.55);
+}
+
+/* ── cảnh: phòng quan trắc làm mờ thay phòng lofi ── */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-phong-dem]) [data-nen-phong] {
+  background: var(--bs-bg) url('/dai-thien-van/phong-mo.webp') 62% center / cover no-repeat;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-phong-dem]) [data-nen-phong] > img {
+  visibility: hidden;
+}

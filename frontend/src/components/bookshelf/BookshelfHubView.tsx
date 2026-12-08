@@ -21,8 +21,9 @@ export function BookshelfHubView() {
 
   return (
     // data-tv-surface: bề mặt đợt 2 của giao diện thiên văn. data-tu-sach: bookshelf-thien-van.css chỉ áp khi
-    // dấu này có mặt, vì stylesheet ở lại trong <head> sau khi rời Tủ sách.
-    <div className={styles.hubStandaloneWrap} data-tv-surface="2" data-tu-sach="">
+    // dấu này có mặt, vì stylesheet ở lại trong <head> sau khi rời Tủ sách. data-phong-dem: nhận nền, kính và chữ
+    // của phong-thien-van.css.
+    <div className={styles.hubStandaloneWrap} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
       <LofiRoomBackdrop />
       <LofiRoomTopBar
         activeTab="courses"

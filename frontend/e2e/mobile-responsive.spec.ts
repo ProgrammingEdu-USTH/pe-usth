@@ -233,6 +233,39 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });
 
+// Issue #4: điện thoại dọc phải DÙNG được máy tính. Trước đây khung chỉ 335×201, kèm dòng "hãy xoay ngang".
+test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, Bàn thí nghiệm, Đấu trường', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await context.route(/\/(api|auth)\//, (r) => r.abort()); // không cần backend, và không được tạo khách
+  const page = await context.newPage();
+  const loi: string[] = [];
+  page.on('pageerror', (e) => loi.push(e.message));
+  await page.goto('/may-tinh');
+
+  const khung = (await page.locator('iframe[title="Máy tính Góc học"]').boundingBox())!;
+  expect(khung.width, 'bề ngang máy tính').toBeGreaterThanOrEqual(340);
+  expect(khung.height, 'chiều cao máy tính').toBeGreaterThanOrEqual(680);
+  const ve = page.getByRole('link', { name: 'Góc học' });
+  expect((await ve.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await ve.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('Be Vietnam Pro');
+  const le = await page.evaluate(() => [getComputedStyle(document.body).marginTop, document.documentElement.scrollHeight - innerHeight]);
+  expect(le, 'viền trắng quanh trang / cuộn dọc thừa').toEqual(['0px', 0]);
+  await expectNoHorizontalOverflow(page, '/may-tinh');
+
+  const may = page.frameLocator('iframe[title="Máy tính Góc học"]');
+  for (const [app, ten] of [['learn', 'Sổ Học'], ['project', 'Bàn thí nghiệm']]) {
+    await may.locator(`.ic[data-app="${app}"]`).tap();
+    const cuaSo = may.locator(`section.win[aria-label="${ten}"]`);
+    await expect(cuaSo).toBeVisible();
+    await cuaSo.getByRole('button', { name: 'Đóng' }).tap();
+    await expect(cuaSo).toHaveCount(0);
+  }
+  await may.locator('.ic[data-app="arena"]').tap();
+  await expect(page.locator('iframe[title="Đấu trường"]')).toBeVisible({ timeout: 20_000 });
+  expect(loi).toEqual([]);
+  await context.close();
+});
+
 // #11: tiết kiệm dữ liệu thì không tự tải Python. Lượt tắt là đối chứng, để "0 request" không phải "chưa kịp".
 test('mini project điện thoại: bật Save-Data thì không tự tải Python, tắt thì tải trước', async ({ browser }) => {
   const dem = async (saveData: boolean) => {
@@ -313,10 +346,15 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
   }
 
   const xemTruoc = async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value;
-  await page.goto('/?tv-thu=1');
+  // `?tv-thu` đổi cookie ở "/" thì trang tự chuyển sang "/" lần nữa để máy chủ chọn lại phòng: đợi lượt đó.
+  const doiCong = async (gia: '0' | '1') => {
+    await page.goto(`/?tv-thu=${gia}`, { waitUntil: 'commit' });
+    await page.waitForURL((u) => u.search === '', { waitUntil: 'domcontentloaded' });
+  };
+  await doiCong('1');
   expect([await cong(), await xemTruoc()]).toEqual(['2', '1']);
   await page.goto('/ide');
   expect(await cong(), 'cookie giữ cổng mở ở trang sau').toBe('2');
-  await page.goto('/?tv-thu=0');
+  await doiCong('0');
   expect([await cong(), await xemTruoc()]).toEqual([null, undefined]);
 });

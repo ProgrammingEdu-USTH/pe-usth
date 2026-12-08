@@ -152,3 +152,71 @@ test('chuyển động theme: tệp token công khai không chứa animation (đ
   const css = boChuThich(readFileSync(join(GOC, 'public/static/css/theme-thien-van.css'), 'utf8'));
   assert.ok(!/@keyframes|animation\s*:/.test(css), 'theme-thien-van.css không được khai animation: ba cổng chuyển động chỉ quét src/**/*.css');
 });
+
+// ── ĐỢT 2, vỏ bài học (TV-09, #60) ──────────────────────────────────────────
+// Vào màn đủ nhanh để không ngáng đường (trần 320 ms: quãng người ta còn coi là
+// tức thì), "Quay lại" không trượt, con trượt của thước chỉ đổi transform.
+const CUA_2 = `${TIEN_TO}[data-tv-dot="2"]`;
+const KHUNG = 'src/components/lesson-chrome/LessonChrome.module.css';
+const TRAN_VAO_MAN_MS = 320;
+const TRAN_VAO_MAN_PX = 12;
+const TRAN_VAO_MAN_DO = 0.4;
+const TRAN_LUI_MS = 120;
+const TRAN_THUOC_MS = 420;
+
+const docGoc = (p) => readFileSync(join(GOC, p), 'utf8');
+/** Thời lượng đầu tiên trong một shorthand, đã bỏ var() (đường cong của theme). */
+function thoiLuongMs(gt) {
+  const m = /(?:^|\s)(\d*\.?\d+)(ms|s)(?=\s|$)/.exec(gt.replace(/var\([^)]*\)/g, ''));
+  assert.ok(m, `không đọc được thời lượng trong "${gt}"`);
+  return m[2] === 's' ? Number(m[1]) * 1000 : Number(m[1]);
+}
+/** Thân của một @keyframes. */
+function khung(tep, ten) {
+  const van = boChuThich(docGoc(tep));
+  const i = van.indexOf(`@keyframes ${ten} {`);
+  assert.ok(i >= 0, `thiếu @keyframes ${ten}`);
+  let k = van.indexOf('{', i) + 1;
+  const dau = k;
+  for (let d = 1; k < van.length && d > 0; k += 1) {
+    if (van[k] === '{') d += 1;
+    else if (van[k] === '}') d -= 1;
+  }
+  return van.slice(dau, k - 1);
+}
+const vaoMan2 = (cuoi) => TAT_ANIM.find((a) => a.tep === KHUNG && a.sel.includes(CUA_2) && a.sel.endsWith(cuoi));
+
+test('đợt 2: vào màn ≤ 320 ms, trượt ≤ 12px, xoay ≤ 0,4°', () => {
+  const a = vaoMan2(' .stepEnter');
+  assert.ok(a, 'không có hoạt ảnh vào màn sau cổng đợt 2');
+  assert.ok(thoiLuongMs(a.gt) <= TRAN_VAO_MAN_MS, `vào màn ${thoiLuongMs(a.gt)} ms > ${TRAN_VAO_MAN_MS}`);
+  const kf = khung(KHUNG, a.kf);
+  const px = /translateY\(\s*(-?[\d.]+)px/.exec(kf);
+  const xoay = /rotate\(\s*(-?[\d.]+)deg/.exec(kf);
+  assert.ok(px && Math.abs(Number(px[1])) <= TRAN_VAO_MAN_PX, `trượt ${px?.[1]}px > ${TRAN_VAO_MAN_PX}`);
+  assert.ok(xoay && Math.abs(Number(xoay[1])) <= TRAN_VAO_MAN_DO, `xoay ${xoay?.[1]}° > ${TRAN_VAO_MAN_DO}`);
+});
+
+test('đợt 2: "Quay lại" chỉ mờ vào ≤ 120 ms, không dịch chuyển, và LessonChrome đặt data-huong', () => {
+  const a = vaoMan2(' .stepEnter[data-huong="lui"]');
+  assert.ok(a, 'thiếu hoạt ảnh riêng cho đi lùi: lùi mà trượt từ dưới lên thì trông như đi tiếp');
+  assert.ok(thoiLuongMs(a.gt) <= TRAN_LUI_MS, `đi lùi ${thoiLuongMs(a.gt)} ms > ${TRAN_LUI_MS}`);
+  assert.ok(!/transform|translate|rotate|scale/.test(khung(KHUNG, a.kf)), `keyframe đi lùi (${a.kf}) không được dịch chuyển`);
+  const tsx = docGoc('src/components/lesson-chrome/LessonChrome.tsx');
+  assert.match(tsx, /data-huong=\{lui \? 'lui' : undefined\}/, 'CSS đi lùi là code chết nếu không ai đặt thuộc tính');
+  assert.match(tsx, /setLui\(step < buocTruoc\)/);
+});
+
+test('thước đồng: con trượt chỉ chuyển transform ≤ 420 ms, và đứng yên dưới reduced-motion', () => {
+  const rules = moiRule(docGoc(KHUNG));
+  const cua = (r, cuoi) => r.sels.some((s) => s.includes(CUA_2) && s.endsWith(cuoi));
+  const goc = rules.find((r) => r.media === null && cua(r, ' .track::after') && /transition\s*:/.test(r.than));
+  assert.ok(goc, 'con trượt không có transition');
+  const tr = /transition\s*:\s*([^;]+)/.exec(goc.than)[1].trim();
+  assert.match(tr, /^transform\b[^,]*(\([^)]*\))?$/, `con trượt chỉ được chuyển transform, đang là: ${tr}`);
+  assert.ok(thoiLuongMs(tr) <= TRAN_THUOC_MS, `con trượt ${thoiLuongMs(tr)} ms > ${TRAN_THUOC_MS}`);
+  for (const lop of [' .track::before', ' .track::after']) {
+    const tat = rules.some((r) => r.media && /prefers-reduced-motion/.test(r.media) && cua(r, lop) && /transition\s*:\s*none/.test(r.than));
+    assert.ok(tat, `${lop} vẫn trượt khi người dùng xin giảm chuyển động`);
+  }
+});

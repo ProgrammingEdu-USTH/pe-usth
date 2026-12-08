@@ -326,3 +326,20 @@ test('vật trong cảnh 3D vẫn đi bằng liên kết ngoài thứ tự Tab, 
   assert.ok(r.some((x) => x.sels.includes('.nhan3') && /min-height: 44px/.test(x.than)));
   assert.ok(r.some((x) => x.sels.includes('.nhanMa::after') && /width: 48px; height: 48px/.test(x.than)));
 });
+
+const LO = doc('src/lib/dai-thien-van/canh-3d/lo-ve.ts');
+
+test('dịch shader không chặn khung: mọi chương trình được dịch bằng compileAsync TRƯỚC lần vẽ đầu', () => {
+  assert.match(LO, /for \(const m of chat\.values\(\)\) \{[^}]*const xong = ve\.compileAsync\(san, may\);[^}]*await xong;\s*\}\s*for \(const v of viec\)/, 'lò ảnh: dịch hết rồi mới nung');
+  assert.match(BA, /await lo\.nung\(\);\s*if \(!song\) return;\s*await ve\.compileAsync\(canh, may\);/, 'cảnh chính: nung ảnh rồi dịch');
+  assert.ok(BA.indexOf('await ve.compileAsync(canh, may);') < BA.indexOf('sanSang = true;'));
+  assert.match(BA, /if \(sanSang && song && !raf && !document\.hidden\)/, 'chưa sẵn sàng thì chưa vẽ');
+});
+
+test('ảnh nung: mỗi loại một chương trình shader, không vẽ bằng CPU, và được trả lại khi rời trang', () => {
+  assert.match(LO, /let m = chat\.get\(manh\);\s*if \(!m\) \{/);
+  assert.ok(!/getContext\('2d'\)|tamVe\(/.test(LO), 'tinh vân và mặt hành tinh vẽ bằng canvas 2D từng làm trang đứng 2,3 giây');
+  assert.equal([...LO.matchAll(/return lo\.anh\(/g)].length, 2);
+  assert.match(LO, /viec\.forEach\(\(v\) => v\.dich\.dispose\(\)\);/);
+  assert.match(BA, /void daDich\.finally\(\(\) => \{\s*lo\.huy\(\);/);
+});

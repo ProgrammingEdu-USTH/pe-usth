@@ -13,6 +13,8 @@ import * as THREE from 'three';
 import type { HeVT, ViTri } from '../vu-tru';
 import { CHO_TRONG, FOV, quangTex, sprite } from './chung';
 import { dungHe } from './he';
+import { loVe } from './lo-ve';
+import { dungNen } from './nen';
 import { boDieuToc } from './nhip';
 
 export type Chieu = { x: number; y: number; hien: boolean };
@@ -64,7 +66,9 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   canh.background = new THREE.Color('#03030c');
   const may = new THREE.PerspectiveCamera(FOV, 2, 1, 9000);
   const thoi = { value: 0 };
-  const { he, vatBam } = dungHe(canh, ds);
+  const lo = loVe(ve);
+  const nen = dungNen(canh, lo);
+  const { he, vatBam } = dungHe(canh, ds, lo, thoi);
 
   /* ── máy quay ── */
   let rong = 1;
@@ -128,6 +132,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
         h.hanh.forEach((p, k) => (p.thit.rotation.y += dt * (0.16 + (k % 3) * 0.07)));
         h.quang.scale.setScalar(150 * (1 + 0.05 * Math.sin(thoi.value * 1.3 + i * 2)) * (reKhoa === `h:${i}` ? 1.35 : 1));
       });
+      nen.troi(dt);
     }
     he.forEach((h, i) =>
       h.hanh.forEach((p, k) => {
@@ -267,6 +272,8 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   // hàm đặt tên (không gọi tại chỗ): TypeScript coi hàm gọi tại chỗ là mã thẳng hàng và tưởng `bay` luôn null
   const khoiDong = async () => {
     try {
+      await lo.nung();
+      if (!song) return;
       await ve.compileAsync(canh, may);
     } catch {
       /* dịch trước hỏng thì khung đầu tự dịch, chỉ chậm hơn */
@@ -341,6 +348,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       // Trang đi rồi nhưng shader có thể còn đang dịch: trả tài nguyên card SAU đó, không thì bộ thăm dò của three
       // hỏi vào vật liệu đã huỷ và ném lỗi.
       void daDich.finally(() => {
+        lo.huy();
         canh.traverse((o) => {
           const g = o as THREE.Mesh;
           g.geometry?.dispose();

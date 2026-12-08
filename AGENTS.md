@@ -5,6 +5,7 @@ giáo trình Python chạy trong trình duyệt bằng Pyodide. Chi tiết kiế
 **Vì sao chọn từng công nghệ, và nó đổi lấy gì** — kèm giá đã tra và so với các cách khác:
 [docs/cong-nghe-va-ha-tang.md](docs/cong-nghe-va-ha-tang.md).
 **Nhánh `test` của các thành viên — cái gì đã lấy về `main`, cái gì cố ý chưa, và vì sao:** [NHANH-TEST.md](NHANH-TEST.md). Đọc nó TRƯỚC khi cherry-pick bất cứ thứ gì từ `tester/test`.
+**Giao diện "Đài thiên văn" — viết bất cứ luật CSS, màn hay đường nào cho nó:** [docs/giao-dien-thien-van.md](docs/giao-dien-thien-van.md) (cổng đợt 2, xem trước bằng `/?tv-thu=1`).
 
 ## Lệnh hay dùng
 

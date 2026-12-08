@@ -232,3 +232,47 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   expect(modules.length).toBeGreaterThan(0);
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });
+
+// 08/12/2026 (#60, cổng đợt 2): selector đợt 1 của "Đài thiên văn" khớp `[data-tv-surface=""]`. JSX viết trần thuộc
+// tính thì React dựng ra "true" và theme tắt IM LẶNG trên màn đó — chỉ DOM đã dựng mới nói được. Kèm cổng: đã chọn
+// theme mà chưa mở `/?tv-thu=1` thì <html> không có `data-tv-dot`.
+test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; cổng đợt 2 chỉ mở bằng ?tv-thu=1', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('pe-giao-dien', 'thien-van');
+    sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
+  });
+  await page.route('http://localhost:5000/**', (r) => r.abort());
+  // Bài hỏng cố ý: màn đọc ném khi dựng, ra error.tsx.
+  await page.route('**/static/courses/database/lessons/2.json', (r) =>
+    r.fulfill({ json: { title: 'Bài hỏng cố ý', contentJson: { step_1: { read: [[{ type: 'table' }]] } } } }),
+  );
+  const cong = () => page.locator('html').getAttribute('data-tv-dot');
+  const h1 = () => page.getByRole('heading', { level: 1 }).first();
+  // [đường, phần tử báo màn đã dựng, biến chỉ có khi CSS của theme khớp được màn đó]
+  for (const [duong, san, bien, giaTri] of [
+    ['/', () => page.locator('#app'), '--ground', '#15100B'],
+    ['/lesson/database?lesson=0', () => page.locator('[data-cta="primary"]'), '--tv-brass', '#8A6D1E'],
+    ['/ide', () => page.locator('header nav'), '--tv-brass', '#8A6D1E'],
+    ['/khong-co-trang-nay', h1, '--tv-brass', '#8A6D1E'],
+    ['/lesson/database?lesson=1', () => page.getByRole('heading', { name: 'Trang này vừa gặp lỗi' }), '--tv-brass', '#8A6D1E'],
+  ] as const) {
+    await page.goto(duong, { waitUntil: 'domcontentloaded' });
+    await expect(san(), duong).toBeVisible({ timeout: 30_000 });
+    const be = page.locator('[data-tv-surface]');
+    await expect(be, duong).toHaveCount(1);
+    expect(await be.getAttribute('data-tv-surface'), duong).toBe('');
+    // chữ thường: CSS đi qua bundler (scene-thien-van.css) bị bộ nén đổi mã màu thành chữ thường
+    await expect
+      .poll(() => page.evaluate((b) => getComputedStyle(document.documentElement).getPropertyValue(b).trim().toLowerCase(), bien), { message: duong })
+      .toBe(giaTri.toLowerCase());
+    expect(await cong(), `${duong}: cổng đợt 2 phải đóng`).toBeNull();
+  }
+
+  const xemTruoc = async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value;
+  await page.goto('/?tv-thu=1');
+  expect([await cong(), await xemTruoc()]).toEqual(['2', '1']);
+  await page.goto('/ide');
+  expect(await cong(), 'cookie giữ cổng mở ở trang sau').toBe('2');
+  await page.goto('/?tv-thu=0');
+  expect([await cong(), await xemTruoc()]).toEqual([null, undefined]);
+});

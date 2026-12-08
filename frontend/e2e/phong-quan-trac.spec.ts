@@ -40,7 +40,17 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
     const n = await dich.count();
     expect(n).toBeGreaterThanOrEqual(soMuc + 4);
     for (let i = 0; i < n; i++) {
-      const hop = (await dich.nth(i).boundingBox())!;
+      // Khung cửa của cảnh là một liên kết KHÔNG có hộp riêng (mọi con định vị tuyệt đối): vùng bấm của nó là hợp hộp
+      // các con. Chỉ rơi vào nhánh đó khi hộp của chính phần tử rỗng, nên liên kết thường vẫn đo bằng hộp của nó.
+      const hop = await dich.nth(i).evaluate((el) => {
+        const rieng = el.getBoundingClientRect();
+        if (rieng.width > 0 && rieng.height > 0) return { width: rieng.width, height: rieng.height };
+        const con = [...el.querySelectorAll('*')].map((x) => x.getBoundingClientRect()).filter((r) => r.width && r.height);
+        return {
+          width: Math.max(0, ...con.map((r) => r.right)) - Math.min(...con.map((r) => r.left)),
+          height: Math.max(0, ...con.map((r) => r.bottom)) - Math.min(...con.map((r) => r.top)),
+        };
+      });
       const ten = `${width}px: ${await dich.nth(i).innerText()}`;
       expect(Math.round(hop.height), ten).toBeGreaterThanOrEqual(44);
       expect(Math.round(hop.width), ten).toBeGreaterThanOrEqual(44);
@@ -49,4 +59,75 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
     expect(tran, `${width}px: cuộn ngang`).toBeLessThanOrEqual(0);
   }
   expect(goiApi).toEqual([]);
+});
+
+// Ngân sách chuyển động đo trên bản dựng thật: đếm hoạt ảnh trình duyệt đang chạy, không đọc CSS.
+test('cảnh: 6 hoạt ảnh vô hạn ở máy tính, 2 ở bố cục danh sách; tạm dừng và giảm chuyển động thì không còn cái nào chạy', async ({
+  page,
+}) => {
+  await page.route(`${API}/**`, (route) => route.abort());
+  const dangChay = (chiVoHan: boolean) =>
+    page.evaluate(
+      (voHan) =>
+        document
+          .getAnimations()
+          .filter((a) => a.playState === 'running' && (!voHan || a.effect?.getTiming().iterations === Infinity)).length,
+      chiVoHan,
+    );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?tv-thu=1', { waitUntil: 'domcontentloaded' });
+  await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
+  await expect.poll(() => dangChay(true)).toBe(6);
+
+  await page.getByRole('button', { name: 'Tạm dừng chuyển động' }).click();
+  // Vòng sáng chớp ba lần rồi tắt; nút dừng gỡ luôn nó, còn hiệu ứng trỏ chuột thì tự hết sau vài trăm ms.
+  await expect.poll(() => dangChay(false)).toBe(0);
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Cho chuyển động' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => dangChay(false)).toBe(0);
+  await page.getByRole('button', { name: 'Cho chuyển động' }).click();
+  await expect.poll(() => dangChay(true)).toBe(6);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => dangChay(true)).toBe(2);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
+    await expect.poll(() => dangChay(false), { message: `${width}px, giảm chuyển động` }).toBe(0);
+  }
+});
+
+test('cảnh: mỗi vật là một liên kết mang tên đích, tên luôn hiện', async ({ page }) => {
+  await page.route(`${API}/**`, (route) => route.abort());
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?tv-thu=1', { waitUntil: 'domcontentloaded' });
+  await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
+  for (const [ten, dich] of [
+    [/^Tủ sách · \d+ quyển$/, '/bookshelf'],
+    [/^Bàn thí nghiệm$/, '/ide'],
+    [/^Thành tựu$/, '/#achievements'],
+    [/^Bắt đầu · PY01$/, '/lesson/python_advanced?lesson=0'],
+    [/^Các khoá học →/, '/bookshelf'],
+  ] as const) {
+    // Mỗi tên có thể trùng một mục trong sổ chữ: vật trong cảnh là liên kết đứng SAU sổ.
+    const vat = page.getByRole('link', { name: ten }).last();
+    expect(await vat.evaluate((a) => !a.closest('nav'))).toBe(true);
+    await expect(vat).toHaveAttribute('href', dich);
+    // Nhãn tên hiện, và không bị lớp nào đè: bấm thử vào giữa nhãn thì trúng chính nó.
+    const nhan = vat.getByText(ten);
+    await expect(nhan).toBeVisible();
+    await nhan.click({ trial: true, timeout: 5000 });
+  }
+  // Bấm vào chính ô cửa (không phải chữ) cũng trúng lối ra.
+  const cua = page.getByRole('link', { name: /^Các khoá học →/ }).last();
+  const trungCua = await cua.evaluate((a) => {
+    const r = (a.firstElementChild as HTMLElement).getBoundingClientRect();
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 4)?.closest('a') === a;
+  });
+  expect(trungCua, 'ô cửa bị lớp khác đè').toBe(true);
 });

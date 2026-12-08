@@ -6,7 +6,7 @@
  *  · bản thân phòng: đứng sau cổng ở máy chủ, không gọi API khi chưa có phiên, đích ≥ 44px, CSS không rò ra ngoài.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
@@ -204,4 +204,59 @@ test('đích bấm của chữ và nút ≥ 44px, bảng Cài đặt có nền �
   // Đài không nạp bộ token của trang khoá: thiếu dòng này thì bảng "Cài đặt" trong suốt.
   const bang = rules.find((r) => r.sels.includes('.dau .bangGiaoDien'));
   assert.match(bang?.than ?? '', /--edu-panel-bg-solid: #[0-9A-F]{6}/);
+});
+
+/* ── phòng quan trắc: cảnh và chuyển động ── */
+
+test('sổ quan trắc (chữ) đứng trước cảnh trong DOM, mọi vật bấm được là liên kết có tên', () => {
+  const so = TSX.indexOf('aria-label="Sổ quan trắc"');
+  const canh = TSX.indexOf('<div className={css.canh}>');
+  assert.ok(so > 0 && canh > so, 'cảnh đứng trước sổ: thứ tự Tab đi qua tranh trước chữ');
+  for (const lop of ['css.sach', 'css.keDo', 'css.thai', 'css.soHoc', 'css.lo']) {
+    const i = TSX.indexOf(lop, canh);
+    assert.ok(i > 0, `thiếu vật ${lop}`);
+    const mo = TSX.lastIndexOf('<Link', i);
+    const dong = TSX.indexOf('</Link>', i);
+    assert.ok(mo > canh && dong > i, `${lop} không phải liên kết`);
+    assert.ok(TSX.slice(mo, dong).includes('css.nhan'), `${lop} không mang nhãn tên`);
+  }
+});
+
+test('ngân sách chuyển động: 6 hoạt ảnh vô hạn trên máy tính, ≤ 2 ở bố cục danh sách, giảm chuyển động thì đứng', () => {
+  const vh = moiRule(CSS).filter((r) => r.media === null && /\binfinite\b/.test(r.than)).flatMap((r) => r.sels);
+  assert.deepEqual(vh.sort(), ['.bui b', '.den', '.lap b'], 'thêm hoạt ảnh vô hạn mới thì tính lại ngân sách');
+  const dem = (lop) => {
+    const i = TSX.indexOf(`css.${lop}`);
+    const j = TSX.indexOf('</span>', i);
+    return (TSX.slice(i, j).match(/<b style/g) ?? []).length;
+  };
+  assert.equal(dem('lap') + dem('bui') + 1, 6, '3 lớp sao + 2 lớp bụi + 1 đèn');
+  // bố cục danh sách: chỉ giữ tranh, lối ra, lớp sao (2 lớp)
+  assert.match(CSS, /\.canh > :not\(\.tranh\):not\(\.lo\):not\(\.lap\):not\(\.troi\) \{ display: none; \}/);
+  assert.match(CSS, /\.lap b:nth-child\(3\) \{ display: none; \}/);
+  const rm = CSS.slice(CSS.indexOf('@media (prefers-reduced-motion: reduce)'));
+  for (const s of ['.lap b', '.bui b', '.den', '.vong']) assert.ok(rm.includes(`${s} {`), `giảm chuyển động chưa tắt ${s}`);
+  assert.match(CSS, /\.dai\[data-tinh\] \.lap b, \.dai\[data-tinh\] \.bui b, \.dai\[data-tinh\] \.den \{ animation-play-state: paused; \}/);
+});
+
+test('tài sản: mọi ảnh và phông trang trỏ tới đều có; mỗi ảnh ≤ 400 KB, tổng ảnh ≤ 420 KB, phông ≤ 260 KB', () => {
+  const chu = `${TSX}\n${CSS}\n${nguon('src/components/dai-thien-van/phong-chu.css')}`;
+  const duong = [...chu.matchAll(/['(`](\/dai-thien-van\/[\w./-]+\.(?:webp|woff2))/g)].map((m) => m[1]);
+  const anhTsx = [...TSX.matchAll(/\$\{A\}\/([\w-]+\.webp)/g)].map((m) => `/dai-thien-van/${m[1]}`);
+  const tat = [...new Set([...duong, ...anhTsx])];
+  assert.equal(tat.filter((d) => d.endsWith('.webp')).length, 8, 'phòng dùng đúng 8 ảnh');
+  assert.ok(tat.length >= 18, `chỉ bóc được ${tat.length} đường: bộ đọc hỏng`);
+  let anh = 0;
+  let phong = 0;
+  for (const d of tat) {
+    const tep = new URL(`../../public${d}`, import.meta.url);
+    assert.ok(existsSync(tep), `thiếu tệp public${d}`);
+    const n = statSync(tep).size;
+    if (d.endsWith('.webp')) {
+      assert.ok(n <= 400 * 1024, `${d}: ${n} byte`);
+      anh += n;
+    } else phong += n;
+  }
+  assert.ok(anh <= 420 * 1024, `ảnh ${anh} byte`);
+  assert.ok(phong <= 260 * 1024, `phông ${phong} byte`);
 });

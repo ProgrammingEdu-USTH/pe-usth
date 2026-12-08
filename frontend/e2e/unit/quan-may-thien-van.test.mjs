@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 import { boChuThich, moiRule } from './_css-rule.mjs';
 
 const doc = (path) => readFileSync(new URL(`../../public/${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -18,7 +19,7 @@ const mau = bien(khoiDem.than);
 const gocSang = bien(GOC.match(/\n:root \{\n([\s\S]*?)\n\}/)[1]);
 const gocToi = bien(GOC.match(/\n:root\[data-theme="dark"\] \{\n([\s\S]*?)\n\}/)[1]);
 /** Biến RIÊNG của bản đêm (quán dùng một --ink cho cả thẻ lẫn nền nên chữ trên trời phải có tên riêng). */
-const MOI = ['--ink-nen', '--ink-nen-2', '--line-nen'];
+const MOI = ['--ink-nen', '--ink-nen-2', '--line-nen', '--link-nen', '--accent-nen'];
 
 test('mọi rule của tệp đêm đều mở bằng cổng: không thuộc tính thì không rule nào khớp', () => {
   const rule = moiRule(DEM);
@@ -52,11 +53,43 @@ test('thẻ là giấy, chữ trên trời có mực riêng: cặp màu giữ s�
   const chu = [
     ['--ink', '--surface'], ['--ink-2', '--surface'], ['--ink-3', '--surface'], ['--ink-3', '--surface-2'],
     ['--accent-ink', '--accent-soft'], ['--brand-ink', '--brand'], ['--ok', '--ok-soft'], ['--bad', '--bad-soft'],
-    ['--code-ink', '--code-bg'], ['--ink-nen', '--bg'], ['--ink-nen-2', '--bg'],
+    ['--code-ink', '--code-bg'], ['--ink-nen', '--bg'], ['--ink-nen-2', '--bg'], ['--link-nen', '--bg'], ['--accent-nen', '--bg'],
   ];
   for (const [a, b] of chu) assert.ok(ti(a, b) >= 4.5, `${a} trên ${b}: ${ti(a, b).toFixed(2)}`);
   // Viền mực của thẻ và viền nút trên trời: sàn 3:1 của thứ không phải chữ.
   for (const [a, b] of [['--edge', '--surface'], ['--line-nen', '--bg']]) assert.ok(ti(a, b) >= 3, `${a} trên ${b}: ${ti(a, b).toFixed(2)}`);
+});
+
+/** Nạp bộ vẽ đẳng cự với (hoặc không với) thuộc tính của móc. */
+function boVe(giaoDien) {
+  const window = {};
+  vm.runInContext(doc('quan-may/iso.js'), vm.createContext({ window, document: { documentElement: { dataset: giaoDien ? { giaoDien } : {} } } }));
+  return window.QuanMayIso;
+}
+const canh = (iso) => [{ tidy: true, queue: 5, wifi: 'off', night: true, interest: 'football' }, { office: true, offer: true }, { interest: 'music' }]
+  .map((o) => iso.shop(o, 'x')).join('\n');
+
+test('bảng màu đêm cùng bộ khoá với bản ngày; áo của Linh và màu của người học giữ nguyên', () => {
+  const { PAL, PAL_DEM } = boVe();
+  assert.deepEqual(Object.keys(PAL_DEM).sort(), Object.keys(PAL).sort());
+  for (const [ten, sac] of Object.entries(PAL_DEM)) {
+    assert.equal(sac.length, 3, `${ten}: cần ba sắc độ`);
+    const giu = ten === 'coral' || ten === 'teal';
+    assert.equal(sac.join() === PAL[ten].join(), giu, giu ? `${ten} phải giữ nguyên` : `${ten} chưa có sắc đêm`);
+  }
+});
+
+test('cảnh chỉ đổi MÀU theo móc: cùng hình, cùng chữ; không móc thì không sắc đêm nào', () => {
+  const ngay = canh(boVe());
+  const dem = canh(boVe('thien-van'));
+  const hinh = (s) => s.replace(/#[0-9a-f]{6}\b/gi, '#');
+  assert.equal(hinh(dem), hinh(ngay));
+  assert.notEqual(dem, ngay);
+  const { PAL, PAL_DEM } = boVe();
+  assert.ok(ngay.includes(PAL.wall[1]) && !ngay.includes(PAL_DEM.wall[1]), 'không móc: tường ngày');
+  assert.ok(dem.includes(PAL_DEM.wall[1]) && !dem.includes(PAL.wall[1]), 'có móc: tường đêm');
+  // da và tóc cũng theo bảng
+  assert.ok(!dem.includes('#f6d2b0') && !dem.includes('#3a2a22'), 'còn da/tóc bản ngày trong cảnh đêm');
 });
 
 test('hai trang đặt móc TRƯỚC mọi CSS và nạp tệp đêm SAU các tệp khai biến', () => {

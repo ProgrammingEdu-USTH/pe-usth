@@ -393,6 +393,22 @@
       "chieu": "ha",
       "moc": 0.008,
       "vi": "Độ lệch màu mỗi pixel mà ảnh đối chứng tha. 0,008 chỉ tha ±2 mức mỗi kênh (nhiễu đo được ở rìa bo góc). Mặc định của Playwright là 0,2: đổi --amber 16 mức mà trang chủ vẫn \"4 đạt / 4\"."
+    },
+    {
+      "ten": "san-khoi-code-vellum-thien-van",
+      "tep": "frontend/e2e/unit/giao-dien.test.mjs",
+      "re": "const SAN_KHOI_CODE_VELLUM = ([\\d.]+);",
+      "chieu": "nang",
+      "moc": 1.4,
+      "vi": "Sàn tương phản cạnh --tv-rule so với thẻ vellum --ds-card của giao diện Đài thiên văn (vỏ bài học). Đo 1,43 ngày / 1,56 đêm. Ở khoảng sáng này chỉ đường kẻ tách được hai mặt giấy; hạ sàn là thẻ, khối code và chip chìm vào nhau."
+    },
+    {
+      "ten": "tran-vao-man-thien-van",
+      "tep": "frontend/e2e/unit/giao-dien-chuyen-dong.test.mjs",
+      "re": "const TRAN_VAO_MAN_MS = (\\d+);",
+      "chieu": "ha",
+      "moc": 320,
+      "vi": "Trần thời lượng hoạt ảnh vào màn bài học (đợt 2). Mỗi lần bấm Tiếp theo người học chờ đúng quãng này; 0,52 s của đợt 1 là thứ lát này bỏ."
     }
   ]
 }

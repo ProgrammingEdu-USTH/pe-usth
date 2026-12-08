@@ -177,4 +177,16 @@ test('vũ trụ: đứng sau cổng, đi hệ → chặng → bài bằng bàn p
   await page.setViewportSize({ width: 375, height: 812 });
   const tran = await page.getByRole('main').evaluate((m) => m.scrollWidth - m.clientWidth);
   expect(tran, '375px: cuộn ngang').toBeLessThanOrEqual(0);
+
+  // Màn hẹp: <main> là khung cuộn. Bấm một hàng ở đáy danh sách thì tầng mới phải hiện từ đầu trang.
+  // Cao 480 để tầng mới (chặng cuối, ít bài) vẫn cuộn được: không thì trình duyệt tự kéo về 0 và ca xanh vì rỗng.
+  await page.setViewportSize({ width: 375, height: 480 });
+  const khung = page.getByRole('main');
+  await khung.evaluate((m) => (m.scrollTop = m.scrollHeight));
+  expect(await khung.evaluate((m) => m.scrollTop)).toBeGreaterThan(0);
+  await muc.getByRole('link').last().click();
+  await expect(page).toHaveURL(/\/vu-tru\/python\/\d+$/);
+  await expect(muc.getByRole('heading', { level: 2 })).toBeFocused();
+  expect(await khung.evaluate((m) => m.scrollHeight - m.clientHeight), 'tầng mới phải còn cuộn được').toBeGreaterThan(0);
+  expect(await khung.evaluate((m) => m.scrollTop), 'tầng mới mở ra giữa chừng').toBe(0);
 });

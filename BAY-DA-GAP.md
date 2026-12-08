@@ -7008,6 +7008,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 963; thêm dai-thien-van 2 (LỰA CHỌN GIAO DIỆN TỚI ĐƯỢC MÁY CHỦ: máy chủ không đọc được localStorage nên lựa chọn khác lúc chưa chọn được chép sang cookie `pe-giao-dien`; người dùng lofi không có cookie nào, #60) — 08/12/2026.
 Mốc trước là 957; thêm một ca `giao-dien-trang-chu` (NÚT VÔ HÌNH Ở GÓC HỌC KHI CHỌN "ĐÀI THIÊN VĂN": luật `.btn` của lớp khoác (0,3,1) đè `.namebox .btn` và `.btn.ghost` (0,2,0), chữ nâu đậm trên nền tối đo 1,04–1,28:1; sửa bằng `:where()` quanh cả cổng bề mặt lẫn `.btn`) → 958 — 08/12/2026.
 Mốc trước là 859; thêm lo-trinh-nghe 10, goc-hoc-lo-trinh 11 → 2 (LỘ TRÌNH LÀ LỘ TRÌNH NGHỀ: người dùng chỉ ra "Lộ trình" phải là đường học theo nghề, không phải bảng các học phần của một khoá; bản đồ Backend ở /lo-trinh thay màn trong phòng, kỹ năng nào có bài của mình thì dẫn thẳng tới bài; nội dung tự soạn vì giấy phép của roadmap.sh không cho đăng lại) — 01/12/2026.
 Mốc trước là 849; thêm goc-hoc-lofi 4, goc-hoc-nhan-mot 5 → 6 (CỐC CÀ PHÊ TRỞ LẠI LÀ CHỖ NGHỈ: người dùng chỉ ra lượt trước đã lấy mất việc của nó; Quán Mây chuyển sang ngôi nhà ngoài cửa sổ, thêm loa trên bệ cửa và nhạc lofi tự sinh — nút cũ chỉ đổi chữ "bản mẫu, chưa có âm thanh") — 01/12/2026.

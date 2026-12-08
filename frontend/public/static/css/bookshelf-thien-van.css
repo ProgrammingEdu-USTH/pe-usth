@@ -1,8 +1,8 @@
 /* GIAO DIỆN "ĐÀI THIÊN VĂN" của Tủ sách và trang từng khoá (/bookshelf, /bookshelf/[khoá]).
  *
  * Tủ sách tô màu bằng biến `--bs-*` (bookshelf-tokens.css), nên theme chỉ cần ghi đè biến: gỗ óc chó
- * thẫm, đồng, giấy da và kính xanh đêm; mỗi khoá một màu da thuộc (lapis, đồng xanh, mực chàm, tím
- * than). Phần không đi theo biến được (phông tiêu đề, ảnh nền, đồ trang trí, tranh bìa, thanh kệ) bám
+ * thẫm, đồng và giấy da; mỗi khoá một màu da thuộc (lapis, đồng xanh, mực chàm, tím than). Nền phòng, kính,
+ * chữ trên nền tối và nút dùng chung nằm ở phong-thien-van.css. Phần không đi theo biến được (phông tiêu đề, ảnh nền, đồ trang trí, tranh bìa, thanh kệ) bám
  * vào thuộc tính `data-*` trong mã, không bám tên lớp đã băm của CSS module.
  *
  * Bìa trên /bookshelf là tập bản đồ sao: tranh ở /dai-thien-van/bia/*.svg (chòm sao vẽ từ số chặng và số
@@ -18,39 +18,12 @@
  */
 
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) {
-  --f-body: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --f-display: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  /* nút kính và thanh tiến độ của bộ LofiButton / LofiProgressBar */
-  --glass: rgba(14, 20, 35, 0.72);
-  --amber: #E6C765;
-  --sky: #E6C765;
-  --lilac: #A9801F;
-  --ok: #3FA884;
-
   --bs-extras-bg: #0B111E;
   --bs-extras-fg: #F3E9D2;
   --bs-extras-soft: #C9BE9F;
   --bs-extras-line: #3C3422;
   --bs-extras-accent: #E6C765;
   --bs-extras-accent-tint: #2C2617;
-
-  --bs-bg: #070C17;
-  --bs-scrim-center: rgba(7, 12, 23, 0.38);
-  --bs-scrim-edge: rgba(5, 8, 16, 0.84);
-  --bs-glass: rgba(14, 20, 35, 0.74);
-  --bs-glass-hi: rgba(30, 40, 66, 0.86);
-  --bs-glass-line: rgba(230, 199, 101, 0.24);
-  --bs-glass-line-hi: rgba(230, 199, 101, 0.5);
-  --bs-tab-active-bg: #D8B65A;
-  --bs-tab-active-ink: #15100B;
-  --bs-pill-xp-ink: #E6C765;
-  --bs-surface: rgba(20, 16, 11, 0.9);
-  --bs-surface-border: rgba(230, 199, 101, 0.22);
-
-  --bs-ink: #F3E9D2;
-  --bs-ink-soft: #D9CCAA;
-  --bs-ink-muted: #B3A583;
 
   --bs-wood: #4A2E1C;
   --bs-wood-dark: #24150B;
@@ -77,7 +50,6 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
   /* nút "Học tiếp" / "Mở sách" của kệ bìa quay mặt dùng hổ phách của phòng lofi */
   --bs-code-amber: #E6C765;
   --bs-sticky-bg: #E8D49A;
-  --bs-shadow: rgba(2, 4, 10, 0.55);
 }
 
 /* ── mỗi khoá một màu da thuộc; viền và dây đánh dấu theo đúng tên màu trong danh mục khoá ── */
@@ -286,15 +258,6 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
     repeating-linear-gradient(180deg, transparent 0 9px, rgba(0, 0, 0, 0.12) 9px 10px, transparent 10px 13px),
     linear-gradient(180deg, #6E4C2E 0, #5A3C24 7px, #86603A 7px 8px, #43291A 8px, #2A180C 100%);
   box-shadow: 0 22px 18px -16px rgba(2, 4, 10, 0.7);
-}
-
-/* ── cảnh: phòng quan trắc làm mờ thay phòng lofi ── */
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-nen-phong] {
-  background: var(--bs-bg) url('/dai-thien-van/phong-mo.webp') 62% center / cover no-repeat;
-}
-
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-nen-phong] > img {
-  visibility: hidden;
 }
 
 /* ── đồ trên kệ: dụng cụ quan trắc thay thú bông của phòng lofi ── */

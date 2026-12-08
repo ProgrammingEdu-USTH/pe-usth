@@ -1,9 +1,9 @@
 /**
- * Giao diện "Đài thiên văn" của Tủ sách và trang từng khoá: một tệp ghi đè biến `--bs-*`.
+ * Giao diện "Đài thiên văn" của Tủ sách và trang từng khoá, và lớp "phòng đêm" dùng chung của các trang vỏ lofi.
  *
- * Canh: (1) CỔNG — mọi luật mở bằng cổng đợt 2 VÀ chỉ khớp khi đang đứng ở Tủ sách; (2) ĐƯỜNG TỚI — tệp được
- * nạp, hai khung màn khai bề mặt, các móc `data-*` có thật trong mã; (3) không biến nào gõ sai tên (ghi đè một
- * biến không ai đọc là code chết); (4) khoá nào cũng có màu riêng và chữ đạt tương phản.
+ * Canh: (1) CỔNG — mọi luật mở bằng cổng đợt 2 VÀ chỉ khớp khi đang đứng ở màn đã thiết kế; (2) ĐƯỜNG TỚI — tệp
+ * được nạp, hai khung màn khai bề mặt, các móc `data-*` có thật trong mã; (3) không biến nào gõ sai tên (ghi đè
+ * một biến không ai đọc là code chết); (4) khoá nào cũng có màu riêng và chữ đạt tương phản.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -20,6 +20,9 @@ const NEN = doc('public/static/css/bookshelf-tokens.css');
 // `[data-tu-sach]` chứ không chỉ "có một bề mặt": React giữ stylesheet này trong <head> sau khi rời Tủ sách.
 const CONG = 'html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach])';
 const RULE = moiRule(TEP);
+// Lớp dùng chung: LofiDarkPageShell nạp nó cho mọi trang vỏ lofi, nhưng chỉ màn khai `data-phong-dem` mới đổi.
+const PHONG = doc('public/static/css/phong-thien-van.css');
+const CONG_PHONG = 'html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-phong-dem])';
 
 const khaiBao = (than) => Object.fromEntries([...than.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 /** Gộp khai báo của mọi rule ngoài @media mang đúng selector. */
@@ -40,6 +43,28 @@ test('mọi luật mở bằng cổng đợt 2 và chỉ khớp khi đang đứn
     ['components/bookshelf/BookshelfHubView.tsx', 'components/bookshelf/BookshelfShell.tsx'],
     'dấu data-tu-sach chỉ được đặt ở hai khung màn của Tủ sách',
   );
+});
+
+test('phòng đêm: luật sau cổng có [data-phong-dem], vỏ trang lofi nạp tệp, không biến nào khai ở hai nơi', () => {
+  const rule = moiRule(PHONG);
+  assert.ok(rule.length >= 3, `chỉ đọc được ${rule.length} luật`);
+  const lot = rule.flatMap((r) => r.sels).filter((s) => s !== CONG_PHONG && !s.startsWith(`${CONG_PHONG} `));
+  assert.deepEqual(lot, [], 'luật lọt khỏi cổng: đăng nhập, đăng ký hay phòng lofi sẽ đổi');
+  assert.match(doc('src/components/ui/LofiDarkPageShell.tsx'), /const TOKENS = \[[^\]]*'\/static\/css\/phong-thien-van\.css'\];/);
+  const hang = /'phong-thien-van\.css': (\d+),/.exec(doc('src/components/PageStyles.tsx'));
+  assert.ok(hang && +hang[1] > 30, 'phòng đêm phải nạp sau bookshelf-tokens.css (hạng mặc định 30)');
+  for (const tep of ['BookshelfShell.tsx', 'BookshelfHubView.tsx']) {
+    assert.match(doc(`src/components/bookshelf/${tep}`), /data-tu-sach=""\s+data-phong-dem=""/, `${tep} không khai phòng đêm`);
+  }
+  // Cùng đặc hiệu, cùng hạng: một biến khai ở cả hai tệp là thứ tự nạp quyết định ai thắng.
+  const chung = Object.keys(khoi(PHONG, CONG_PHONG));
+  assert.ok(chung.length >= 20, `khối phòng đêm chỉ có ${chung.length} biến`);
+  assert.deepEqual(chung.filter((t) => t in khoi(TEP, CONG)), []);
+  const co = new Set([...NEN.matchAll(/(--bs-[\w-]+)\s*:/g)].map((m) => m[1]));
+  assert.deepEqual(chung.filter((t) => t.startsWith('--bs-') && !co.has(t)), [], 'biến --bs-* không ai khai ở bảng gốc');
+  const nen = rule.find((r) => r.sels.includes(`${CONG_PHONG} [data-nen-phong]`));
+  assert.match(nen?.than ?? '', /url\('\/dai-thien-van\/phong-mo\.webp'\)/);
+  assert.ok(existsSync(`${GOC}public/dai-thien-van/phong-mo.webp`));
 });
 
 test('đường tới: tệp được nạp sau bảng token, hai khung màn khai bề mặt, các móc data-* có thật', () => {
@@ -111,7 +136,7 @@ const phu = (lop, nen) => {
 
 test('khoá nào cũng có màu riêng, chữ trên bìa, giấy và nút đều đạt AA', () => {
   assert.ok(KHOA.length >= 4, `bảng gốc chỉ thấy ${KHOA.length} khoá`);
-  const goc = { ...khoi(NEN, ':root'), ...khoi(TEP, CONG) };
+  const goc = { ...khoi(NEN, ':root'), ...khoi(PHONG, CONG_PHONG), ...khoi(TEP, CONG) };
   const bia = new Set();
   for (const khoa of KHOA) {
     const rieng = khoi(TEP, `${CONG} [data-course="${khoa}"]`);
@@ -204,6 +229,14 @@ test('tranh bìa: nhẹ, không ảnh nhúng, không filter; tấm nhãn đúng 
     }
     assert.ok(tuongPhan('#FFF8EA', nhan[1]) >= 4.5, `${khoa}: chữ trên tấm nhãn ${nhan[1]}`);
   }
+});
+
+// Mặc định của `public/` là `max-age=0`: mỗi lần vào Tủ sách là năm lượt hỏi lại.
+test('tranh bìa được trình duyệt giữ lại như ảnh webp và phông của đài', () => {
+  const cfg = doc('next.config.ts');
+  const khoiDai = /\.\.\.\[("\/dai-thien-van\/[^\]]*)\]\.map\(\(source\) => \(\{\s*source,\s*headers: \[\{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" \}\],/.exec(cfg);
+  assert.ok(khoiDai, 'không tìm thấy danh sách đường của đài trong headers()');
+  assert.ok(khoiDai[1].includes('"/dai-thien-van/bia/:name.svg"'), `danh sách thiếu tranh bìa: ${khoiDai[1]}`);
 });
 
 test('rê chuột và tiêu điểm: chỉ transform, rê chuột có guard, giảm chuyển động thì đứng yên', () => {

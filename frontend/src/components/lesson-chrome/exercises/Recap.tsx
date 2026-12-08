@@ -1,6 +1,6 @@
 // Dịch từ màn Stitch "3. RECAP — Tổng kết bài học & Nhận XP". Cũng là màn
 // toàn thẻ, đứng độc lập như Checkpoint.
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 import { withInlineCode } from '@/lib/inline-code';
 
@@ -36,6 +36,12 @@ export interface RecapProps {
    * loại bài — chỉ khoá bài đọc truyền nó.
    */
   hoiTruoc?: { daViet: boolean; onNop: (chu: string) => void };
+  /**
+   * Số màn đã đi qua: giao diện "Đài thiên văn" vẽ một ngôi sao cho mỗi màn, nối
+   * thành chòm sao. Ở lofi dải này `display: none`. Chỉ là TRANG TRÍ nên luôn
+   * `aria-hidden`: con số thật đã nằm ở các ô thống kê.
+   */
+  soSao?: number;
 }
 
 /**
@@ -106,6 +112,7 @@ export default function Recap({
   onFinish,
   extra,
   hoiTruoc,
+  soSao,
 }: RecapProps) {
   return (
     <div className={styles.recapRoot} data-gh-pair="">
@@ -125,6 +132,14 @@ export default function Recap({
           </div>
         ))}
       </div>
+      {soSao !== undefined && soSao > 1 && (
+        <div className={styles.recapChom} aria-hidden="true">
+          <i className={styles.recapChomNoi} />
+          {Array.from({ length: Math.min(soSao, 24) }, (_, k) => (
+            <i key={k} className={styles.recapSao} style={{ '--tv-i': k } as CSSProperties} />
+          ))}
+        </div>
+      )}
       {/* Trang phải của sách: điều cần nhớ, đề ôn và nút kết thúc. */}
       <div data-gh-right="">
       {hoiTruoc && !hoiTruoc.daViet ? (

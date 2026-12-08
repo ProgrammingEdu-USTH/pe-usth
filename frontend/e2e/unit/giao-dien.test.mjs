@@ -344,9 +344,10 @@ test('tương phản ĐÊM: thang chữ, tint (lofi-đêm vô hình trên thẻ 
 // từng lát. Năm luật viết: docs/giao-dien-thien-van.md.
 
 /** Chạy script trước-paint trong một trang giả có hũ cookie ghi/xoá được thật. */
-function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false } = {}) {
+function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false, pathname = '/', hash = '', chanCookie = false } = {}) {
   const hu = new Map(cookie.split('; ').filter(Boolean).map((c) => c.split('=')));
   const daGhi = [];
+  const diToi = [];
   const thuocTinh = {};
   const document = {
     body: { classList: { toggle() {} } },
@@ -356,6 +357,7 @@ function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false }
     },
     set cookie(s) {
       daGhi.push(s);
+      if (chanCookie) return; // trình duyệt chặn cookie: lời ghi không có tác dụng
       const [cap, ...co] = s.split(';');
       const [k, v] = cap.split('=');
       if (co.includes('max-age=0')) hu.delete(k);
@@ -368,10 +370,11 @@ function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false }
       return k === KHOA_GIAO_DIEN ? (giaoDien ?? null) : null;
     },
   };
-  vm.runInNewContext(script, { document, localStorage, location: { search } });
+  const location = { search, pathname, hash, replace: (url) => diToi.push(url) };
+  vm.runInNewContext(script, { document, localStorage, location, URLSearchParams });
   // Chỉ nói về cookie XEM TRƯỚC. Cookie lựa chọn `pe-giao-dien` có ca riêng ở dai-thien-van.test.mjs.
   const khac = (c) => !c.startsWith(`${KHOA_GIAO_DIEN}=`);
-  return { thuocTinh, daGhi: daGhi.filter(khac), cookie: document.cookie.split('; ').filter(khac).join('; ') };
+  return { thuocTinh, diToi, daGhi: daGhi.filter(khac), cookie: document.cookie.split('; ').filter(khac).join('; ') };
 }
 const XEM_TRUOC = `${COOKIE_XEM_TRUOC}=1`;
 
@@ -424,6 +427,32 @@ test('cổng đợt 2: ?tv-thu=1/0 ghi và xoá cookie xem trước; chuỗi l�
   for (const giaoDien of [GIAO_DIEN_MAC_DINH, 'THIEN-VAN', 'thien-van ', '"><script>', '__proto__']) {
     assert.deepEqual(chayCong(taoScriptTruocPaint(true), { giaoDien, cookie: XEM_TRUOC }).thuocTinh, {}, `giao diện lạ ${giaoDien}`);
   }
+});
+
+test('cổng đợt 2: tham số vừa đổi cookie xem trước ở "/" thì chuyển một lần sang "/" không tham số để máy chủ chọn lại phòng', () => {
+  const mo = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, search: '?tv-thu=1' });
+  assert.deepEqual(mo.diToi, ['/'], 'đã chọn đài từ trước, vừa mở cổng: Góc học đang hiện là bản chọn theo cookie cũ');
+  const dong = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, cookie: XEM_TRUOC, search: '?x=2&tv-thu=0', hash: '#y' });
+  assert.deepEqual(dong.diToi, ['/?x=2#y'], 'đóng cổng khi đang ở đài; tham số khác và neo được giữ');
+
+  // Không lặp được kể cả khi cookie ghi được trong trang mà không giữ sang lượt tải sau: đích không còn tham số.
+  const luotSau = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, search: new URL(mo.diToi[0], 'http://x').search });
+  assert.deepEqual(luotSau.diToi, []);
+
+  for (const [ten, tuyChon] of [
+    ['mở khi cookie đã có sẵn', { giaoDien: TV, cookie: XEM_TRUOC, search: '?tv-thu=1' }],
+    ['đóng khi vốn không có cookie', { giaoDien: TV, search: '?tv-thu=0' }],
+    ['không có tham số', { giaoDien: TV, cookie: XEM_TRUOC }],
+    ['người dùng lofi mở', { search: '?tv-thu=1' }],
+    ['người dùng lofi đóng', { cookie: XEM_TRUOC, search: '?tv-thu=0' }],
+    ['không phải trang chủ', { giaoDien: TV, search: '?tv-thu=1', pathname: '/ide' }],
+    ['cookie bị chặn, mở', { giaoDien: TV, search: '?tv-thu=1', chanCookie: true }],
+    ['cookie bị chặn, đóng', { giaoDien: TV, search: '?tv-thu=0', chanCookie: true }],
+  ]) {
+    assert.deepEqual(chayCong(SCRIPT_TRUOC_PAINT, tuyChon).diToi, [], ten);
+  }
+  // Hằng số bật: máy chủ không còn xét cookie xem trước, tải lại là thừa.
+  assert.deepEqual(chayCong(taoScriptTruocPaint(true), { giaoDien: TV, search: '?tv-thu=1' }).diToi, []);
 });
 
 test('cổng đợt 2: đổi giao diện đặt/gỡ data-tv-dot cùng lúc với data-theme; docDotTv đọc đúng thuộc tính', () => {
@@ -671,4 +700,127 @@ test('thước đồng: vạch và con trượt bằng --tv-brass ≥ 3:1 (ngày
       assert.ok(r >= 3, `${che}: đồng trên ${nen} ${r.toFixed(2)}:1 < 3 (WCAG 1.4.11)`);
     }
   }
+});
+
+// ── BÀI TẬP của đợt 2 (TV-10, #60): đĩa A/B/C, cạnh khối code, ô đang gõ ──
+const BAI_TAP = 'src/components/lesson-chrome/exercises/exercises.module.css';
+const SAN_VANH_DONG = 3; // vành báo "đang gõ": thành phần giao diện (WCAG 1.4.11)
+
+test('đĩa phương án: đủ bốn trạng thái (composes không đưa luật xuống đĩa), chữ ≥ 4,5:1, viền ≥ 3:1, lofi không đổi', () => {
+  const dia = than(BAI_TAP, ' .optionLetter');
+  assert.match(dia, /border:[^;]*var\(--tv-brass\)/);
+  assert.match(dia, /background:\s*var\(--ds-card\)/);
+  assert.match(dia, /[^-]color:\s*var\(--edu-t2\)/);
+  for (const [lop, nen] of [['optionSelected', '--ds-violet'], ['optionCorrect', '--st-ok-text'], ['optionWrong', '--st-err-text']]) {
+    const t = than(BAI_TAP, ` .${lop} .optionLetter`);
+    assert.ok(t.includes(`background: var(${nen})`), `.${lop}: đĩa không đổi sang nền ${nen}`);
+    assert.match(t, /[^-]color:\s*var\(--edu-panel-bg-solid\)/, `.${lop}: chữ trên đĩa đặc`);
+  }
+  // --st-ok-text / --st-err-text là bí danh trên body: phép đo dưới đo token gốc
+  const st = doc('public/static/css/studio-tokens.css');
+  assert.match(st, /--st-ok-text:\s*var\(--ds-ochre\)/);
+  assert.match(st, /--st-err-text:\s*var\(--ds-sanguine\)/);
+  for (const che of ['ngay', 'dem']) {
+    assert.ok(tuongPhan(mau('--edu-t2', che), mau('--ds-card', che)) >= 4.5, `${che}: chữ đĩa < 4,5:1`);
+    assert.ok(tuongPhan(mau('--tv-brass', che), mau('--edu-panel-bg-solid', che)) >= 3, `${che}: viền đĩa < 3:1 trên thẻ phương án`);
+    for (const nen of ['--ds-violet', '--ds-ochre', '--ds-sanguine']) {
+      const r = tuongPhan(mau('--edu-panel-bg-solid', che), mau(nen, che));
+      assert.ok(r >= 4.5, `${che}: chữ trong đĩa trên ${nen} ${r.toFixed(2)}:1 < 4,5`);
+    }
+  }
+  // lofi: dấu chấm còn nguyên trong DOM, và không luật nào NGOÀI cổng chạm hai lớp này
+  assert.match(than(BAI_TAP, ' .optionDot'), /display:\s*none/);
+  const tsx = doc('src/components/lesson-chrome/exercises/Mcq.tsx');
+  assert.match(tsx, /<code className=\{styles\.optionLetter\}>\s*\{opt\.key\}\s*<span className=\{styles\.optionDot\}>\.<\/span>/);
+  const ngoai = moiRule(doc(BAI_TAP)).flatMap((r) => r.sels).filter((s) => /\.option(Letter|Dot)\b/.test(s) && !s.includes(CUA_2));
+  assert.deepEqual(ngoai, [], 'luật cho đĩa đứng ngoài cổng đợt 2 là đổi lofi');
+});
+
+test('khối code/console của bài tập có cạnh --tv-rule; khung đang gõ sáng viền đồng 2px, vành trong textarea còn', () => {
+  for (const s of ['.codeCard', '.consoleBlock', '.consolePanel']) {
+    assert.ok(ruleDot2(BAI_TAP, ` ${s}`).some((r) => /box-shadow:\s*0 0 0 1px var\(--tv-rule\)/.test(r.than)), `${s}: thiếu cạnh --tv-rule`);
+  }
+  assert.match(than(BAI_TAP, ' .codeCard:has(textarea:focus)'), /box-shadow:\s*0 0 0 2px var\(--tv-brass\)/);
+  const css = boChuThich(doc(BAI_TAP));
+  assert.match(css, /\.codeCard\s*\{[^}]*background:\s*var\(--st-code-bg\)/, 'ô soạn mã phải GIỮ nền khối code, không đổi sang giấy');
+  assert.match(css, /textarea\.codeBody:focus-visible\s*\{[^}]*outline:\s*3px solid/, 'vành focus 3px trong textarea bị gỡ');
+  let canCanh = 0;
+  for (const che of ['ngay', 'dem']) {
+    assert.ok(tuongPhan(mau('--tv-brass', che), mau('--ds-card', che)) >= SAN_VANH_DONG, `${che}: vành đồng chìm vào thẻ`);
+    // đêm nâu trên nâu (1,11:1): đây là chế độ mà cạnh làm việc
+    if (tuongPhan(mau('--ds-code-bg', che), mau('--ds-card', che)) >= SAN_KHOI_CODE_VELLUM) continue;
+    canCanh += 1;
+    for (const mat of ['--ds-card', '--ds-code-bg']) {
+      const r = tuongPhan(mau('--tv-rule', che), mau(mat, che));
+      assert.ok(r >= SAN_KHOI_CODE_VELLUM, `${che}: cạnh --tv-rule so với ${mat} chỉ ${r.toFixed(2)}:1`);
+    }
+  }
+  assert.ok(canCanh >= 1, 'không chế độ nào cần cạnh: số đo đã đổi, kiểm lại thay vì để ca đạt rỗng');
+});
+
+// ── MÀN ĐỌC của đợt 2 (TV-11, #60): bảng, hình, phiếu đoán, sơ đồ, pháo giấy ──
+const STUDIO = 'src/components/python-studio/studio-chrome.module.css';
+const SAN_DONG_TREN_TINT = 3; // vạch đồng dưới hàng tiêu đề: thành phần giao diện (WCAG 1.4.11)
+
+test('bảng đọc và bảng từng bước: kẻ --tv-rule, tiêu đề --ds-tint + vạch đồng, hàng chẵn --ds-paper, giữ cột "Sau đó"', () => {
+  for (const s of ['.readTable th', '.readTable td', '.traceTable th', '.traceTable td']) {
+    assert.ok(ruleDot2(STUDIO, ` ${s}`).some((r) => /border-color:\s*var\(--tv-rule\)/.test(r.than)), `${s}: thiếu border-color --tv-rule`);
+  }
+  for (const s of ['.readTable th', '.traceTable thead th']) {
+    assert.ok(ruleDot2(STUDIO, ` ${s}`).some((r) => /background:\s*var\(--ds-tint\)/.test(r.than) && /border-bottom:\s*2px solid var\(--tv-brass\)/.test(r.than)), `${s}: thiếu nền --ds-tint + vạch đồng`);
+  }
+  for (const s of ['.readTable tbody tr:nth-child(even) td', '.traceTable tbody tr:nth-child(even) td', '.traceTable tbody tr:nth-child(even) th']) {
+    assert.ok(ruleDot2(STUDIO, ` ${s}`).some((r) => /background:\s*var\(--ds-paper\)/.test(r.than)), `${s}: thiếu nền hàng chẵn`);
+  }
+  assert.match(boChuThich(doc(STUDIO)), /\.traceSau\s*\{\s*min-width:\s*12em/, '.traceSau mất min-width 12em');
+  for (const che of ['ngay', 'dem']) {
+    const tint = mau('--ds-tint', che);
+    const paper = mau('--ds-paper', che);
+    assert.ok(tuongPhan(mau('--edu-t1', che), tint) >= 4.5, `${che}: chữ tiêu đề bảng dưới AA`);
+    assert.ok(tuongPhan(mau('--edu-t2', che), paper) >= 4.5, `${che}: chữ ô hàng chẵn dưới AA`);
+    assert.ok(tuongPhan(mau('--edu-t3', che), paper) >= 4.5, `${che}: chữ nhãn hàng, dòng lược dưới AA`);
+    assert.ok(tuongPhan(mau('--tv-brass', che), tint) >= SAN_DONG_TREN_TINT, `${che}: vạch đồng trên --ds-tint chìm`);
+    assert.ok(tuongPhan(paper, mau('--ds-card', che)) >= 1.01, `${che}: hàng chẵn trùng hẳn thẻ — xen kẽ vô hình`);
+  }
+});
+
+test('hình nền trắng nằm trong "tờ" (lề + border-box + viền), ban đêm hạ sáng; ô Kết quả có cạnh', () => {
+  for (const s of ['.readFigure img', '.theoryFigure img']) {
+    const ngay = moiRule(doc(STUDIO)).find((r) => r.sels.some((x) => x.includes(CUA_2) && x.endsWith(` ${s}`)));
+    assert.ok(ngay, `${s}: thiếu rule sau cổng đợt 2`);
+    assert.match(ngay.than, /box-sizing:\s*border-box/, `${s}: lề cộng max-width 100% là tràn ngang ở màn hẹp`);
+    assert.match(ngay.than, /padding:\s*8px/);
+    assert.match(ngay.than, /background:\s*var\(--ds-paper\)/);
+    assert.match(ngay.than, /border-color:\s*var\(--tv-rule\)/);
+    const dem = moiRule(doc(STUDIO)).find((r) => r.sels.some((x) => x.includes('[data-tv-dot="2"] body.dark') && x.endsWith(` ${s}`)));
+    assert.ok(dem && /filter:\s*brightness\(0\.8\d*\)/.test(dem.than), `${s}: ban đêm là một mảng trắng giữa thẻ nâu`);
+  }
+  assert.match(than(STUDIO, ' .readExpected'), /box-shadow:\s*0 0 0 1px var\(--tv-rule\)/);
+});
+
+test('phiếu đoán: nền --ds-sanguine-tint viền nét đứt, chữ ≥ 4,5:1 và viền ≥ 3:1 (ngày + đêm)', () => {
+  const t = than(STUDIO, ' .tracePredict');
+  assert.match(t, /background:\s*var\(--ds-sanguine-tint\)/);
+  assert.match(t, /border:\s*1px dashed var\(--ds-sanguine\)/);
+  for (const che of ['ngay', 'dem']) {
+    const nen = mau('--ds-sanguine-tint', che);
+    for (const chu of ['--edu-t1', '--edu-t3']) assert.ok(tuongPhan(mau(chu, che), nen) >= 4.5, `${che}: ${chu} trên phiếu < 4,5:1`);
+    assert.ok(tuongPhan(mau('--ds-sanguine', che), nen) >= 3, `${che}: viền phiếu < 3:1`);
+  }
+});
+
+test('sơ đồ và pháo giấy: nhấn bằng đồng, không mã màu, không thêm chuyển động, pháo vẫn aria-hidden', () => {
+  assert.match(than(STUDIO, ' .readDiagramLane'), /border-left-color:\s*var\(--tv-brass\)/);
+  assert.match(than(STUDIO, ' .readDiagramSteps li + li::before'), /[^-]color:\s*var\(--tv-brass\)/);
+  assert.match(than(STUDIO, ' .burst span'), /font-size:\s*0\b/);
+  const sao = than(STUDIO, ' .burst span::before');
+  assert.match(sao, /background:\s*var\(--tv-brass\)/);
+  // `rotate` riêng, KHÔNG `transform`: pe-fly đang giữ transform của chính span đó
+  assert.ok(!/(?:^|[;\s])transform\s*:/.test(sao), 'sao đặt transform là đè quỹ đạo pe-fly');
+  const cuaTheme = moiRule(doc(STUDIO)).filter((r) => r.sels.some((x) => x.includes(CUA_2) && /\.(burst|readDiagram\w*)\b/.test(x)));
+  assert.ok(cuaTheme.length >= 4, `chỉ đọc được ${cuaTheme.length} rule: bộ đọc hỏng`);
+  for (const r of cuaTheme) {
+    assert.ok(!/(?:^|[;\s])(animation|transition)\s*:/.test(r.than), `${r.sels.join(', ')}: không thêm chuyển động`);
+  }
+  assert.match(doc('src/components/python-studio/LessonOverlays.tsx'), /className=\{c\.burst\}\s+aria-hidden="true"/);
 });

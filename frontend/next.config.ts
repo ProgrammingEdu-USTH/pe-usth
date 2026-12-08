@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
-import { COOKIE_XEM_TRUOC, THIEN_VAN_DOT_2 } from "./src/lib/giao-dien";
+import { DAI_LA_TRANG_CHU } from "./src/lib/dai-thien-van/cau-hinh";
+import { COOKIE_XEM_TRUOC, KHOA_GIAO_DIEN, THIEN_VAN_DOT_2 } from "./src/lib/giao-dien";
 
 const isDev = process.env.NODE_ENV === "development";
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -104,6 +105,8 @@ const nextConfig: NextConfig = {
   },
   // Quán Mây là một trang tĩnh tự chứa ở public/quan-may.
   async rewrites() {
+    const chonDai = { type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" };
+    const xemTruoc = { type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" };
     return {
       // CỔNG ĐỢT 2 ở máy chủ (#60). Khi chưa mở, mọi đường dưới /dai-thien-van (cả ảnh và phông của nó) chỉ có với máy
       // mang cookie xem trước; máy khác bị đưa vào một đường không tồn tại, tức 404 thật. PHẢI ở beforeFiles, không thì
@@ -114,10 +117,16 @@ const nextConfig: NextConfig = {
           : [
               {
                 source: "/dai-thien-van/:duong*",
-                missing: [{ type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" }],
+                missing: [xemTruoc],
                 destination: "/__khong-co-trang-nay",
               },
             ]),
+        // `/` là phòng nào do lựa chọn giao diện của người học (cookie do lib/giao-dien.ts ghi, CHỈ khi họ chọn khác lúc
+        // chưa chọn). Đợt 2 còn khoá thì thêm điều kiện cookie xem trước. Nhánh đầu chỉ có khi đợt 2 đã mở VÀ đài là
+        // giao diện của người chưa chọn: khi đó chỉ ai chọn lofi mới giữ Góc học ở `/`.
+        THIEN_VAN_DOT_2 && DAI_LA_TRANG_CHU
+          ? { source: "/", missing: [{ ...chonDai, value: "lofi" }], destination: "/dai-thien-van" }
+          : { source: "/", has: [chonDai, ...(THIEN_VAN_DOT_2 ? [] : [xemTruoc])], destination: "/dai-thien-van" },
       ],
       afterFiles: [
         // Trình duyệt vẫn tự xin /favicon.ico dù trang đã khai icon.svg: trả cùng hình thay vì 404.

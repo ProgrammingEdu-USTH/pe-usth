@@ -128,6 +128,7 @@ test('đường tới phòng cũ: neo kiểu cũ trên đài chỉ chuyển khi 
   assert.equal(chuyenNeoCu('#phone', '/goc-hoc', '/'), '/goc-hoc#phone');
   assert.equal(chuyenNeoCu('#practice', '/', '/'), null, 'phòng cũ chính là trang này: chuyển là lặp vô tận');
   assert.equal(chuyenNeoCu('#lung-tung', '/goc-hoc', '/'), null);
+  assert.match(TSX, /addEventListener\('hashchange', chuyen\)/, 'đổi neo khi đang ở đài phải chuyển được sang phòng cũ');
   assert.equal(thoiGianDay(false), 1000);
   assert.equal(thoiGianDay(true), 600);
 });
@@ -170,6 +171,24 @@ function moiSelector(css) {
   return ra;
 }
 
+/* ── trang chủ đi theo giao diện đã chọn ── */
+
+test('đường đi của nút: `/` theo cookie và đứng sau cổng, công tắc ở Góc học chỉ chuyển trang khi cổng mở, đài không quay vòng', () => {
+  const cfg = nguon('next.config.ts');
+  assert.match(cfg, /const chonDai = \{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" \};/);
+  assert.match(cfg, /const xemTruoc = \{ type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" \};/);
+  assert.match(cfg, /: \{ source: "\/", has: \[chonDai, \.\.\.\(THIEN_VAN_DOT_2 \? \[\] : \[xemTruoc\]\)\], destination: "\/dai-thien-van" \},/);
+  // Đài là trang chủ của người CHƯA chọn thì chỉ khi đợt 2 đã mở.
+  assert.match(cfg, /THIEN_VAN_DOT_2 && DAI_LA_TRANG_CHU\s*\? \{ source: "\/", missing: \[\{ \.\.\.chonDai, value: "lofi" \}\]/);
+  assert.match(nguon('src/components/goc-hoc/engine.js'), /datGiaoDien\(v\?'thien-van':'lofi'\); if \(v && docDotTv\(\)\) location\.assign\('\/'\);/);
+  assert.match(TSX, /<ThemePicker\s+cheDo=\{false\}\s+nhan="Cài đặt"\s+lopNut=\{css\.nutDau\}\s+lopBang=\{css\.bangGiaoDien\}\s+onDoi=\{\(\) => window\.location\.assign\('\/'\)\}\s+\/>/);
+  assert.match(nguon('src/app/goc-hoc/page.tsx'), /export \{ default \} from '\.\.\/page';/);
+  assert.match(nguon('src/app/dai-thien-van/page.tsx'), /phongCu=\{PHONG_LOFI\}/);
+  const co = nguon('src/lib/dai-thien-van/cau-hinh.ts');
+  assert.match(co, /export const DAI_LA_TRANG_CHU: boolean = GIAO_DIEN_KHI_CHUA_CHON === 'thien-van';/);
+  assert.match(co, /export const PHONG_LOFI = '\/goc-hoc';/);
+});
+
 test('CSS của phòng chỉ chạm được chính phòng: mọi selector mở đầu bằng một lớp cục bộ', () => {
   const ds = moiSelector(CSS);
   assert.ok(ds.length > 40, `chỉ bóc được ${ds.length} selector: bộ bóc hỏng thì ca này xanh vì rỗng`);
@@ -181,7 +200,7 @@ test('đợt 2 còn khoá: đường của đài chỉ có với máy mang cooki
   const cfg = nguon('next.config.ts');
   assert.match(
     cfg,
-    /beforeFiles: \[\s*\.\.\.\(THIEN_VAN_DOT_2\s*\? \[\]\s*: \[\s*\{\s*source: "\/dai-thien-van\/:duong\*",\s*missing: \[\{ type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" \}\],\s*destination: "\/__khong-co-trang-nay",/,
+    /beforeFiles: \[\s*\.\.\.\(THIEN_VAN_DOT_2\s*\? \[\]\s*: \[\s*\{\s*source: "\/dai-thien-van\/:duong\*",\s*missing: \[xemTruoc\],\s*destination: "\/__khong-co-trang-nay",/,
   );
   assert.match(TSX, /<main className=\{css\.dai\} data-tv-surface="2"/);
 });

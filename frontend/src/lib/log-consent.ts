@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { doLuong } from '@/lib/do-luong';
 import { datDongYGhiNhatKy } from '@/lib/learning-events';
 
 /**
@@ -20,7 +21,7 @@ import { datDongYGhiNhatKy } from '@/lib/learning-events';
  * BẢN MÔ TẢ NẰM Ở ĐÂY, CẠNH PHIÊN BẢN — và đó là chỗ nó phải nằm
  * ============================================================================
  * `MO_TA_PHAM_VI` là NGUYÊN VĂN người học đọc trước khi bấm. Nó phải nói đúng
- * những gì `LEARNING_EVENT_KINDS` thu thập và đúng `HAN_LUU_NGAY`. Khi phạm vi
+ * những gì `LEARNING_EVENT_KINDS` thu thập, những gì `do-luong.ts` gửi sang PostHog, và đúng `HAN_LUU_NGAY`. Khi phạm vi
  * đổi, ca ghim trong `learning-event-consent.spec.ts` đỏ và câu dặn ở đó nói
  * phải sửa CẢ chỗ này — vì một hộp nói "10 loại, 90 ngày" trên một hệ thống thu
  * 11 loại là một sự đồng ý lấy được bằng thông tin sai.
@@ -70,13 +71,17 @@ export const MO_TA_PHAM_VI = {
     'Ở các ô "đoán trước khi chạy": bạn đoán đúng hay sai — chỉ đúng/sai, không phải chữ bạn gõ.',
     'Bạn có bấm xem đáp án mẫu hoặc mở IDE từ một ví dụ hay không.',
     'Khi ôn lại một câu cũ: bạn trả lời đúng hay sai.',
+    'Bạn mở trang nào, trang nào gặp lỗi, và mã số tài khoản của bạn.',
+    'Câu trả lời của bạn cho khảo sát ngắn, nếu bạn chọn trả lời.',
   ],
   khongThu: [
     'KHÔNG gửi mã Python bạn viết — kể cả dưới dạng mã băm (hash).',
-    'KHÔNG gửi chữ bạn gõ vào ô đoán hay ô trả lời.',
-    'KHÔNG có tên, email hay thông tin cá nhân nào trong bản ghi.',
+    'KHÔNG gửi chữ bạn gõ vào ô đoán hay ô trả lời trong bài.',
+    'KHÔNG có tên, email hay số điện thoại trong bản ghi.',
+    'KHÔNG quay lại màn hình của bạn.',
   ],
-  hanLuu: 'Chúng tôi xoá toàn bộ sau 90 ngày.',
+  hanLuu:
+    'Bản ở máy chủ của chúng tôi xoá sau 90 ngày. Bản ở PostHog (dịch vụ phân tích, máy chủ tại Mỹ) giữ tối đa 1 năm.',
   dungDeLam:
     'Để biết bài nào đang làm người học mắc kẹt, và sửa chính bài đó. ' +
     'Không dùng để chấm điểm hay xếp hạng bạn.',
@@ -104,6 +109,7 @@ export async function napTrangThaiDongY(): Promise<TrangThaiDongY> {
     const body: unknown = await res.json();
     const tt = chuanTrangThai(body);
     datDongYGhiNhatKy(tt.granted);
+    doLuong.dat(tt.granted, tt.version);
     return tt;
   } catch {
     // Không đọc được trạng thái thì cổng phải ĐÓNG. `datDongYGhiNhatKy(false)`
@@ -111,6 +117,7 @@ export async function napTrangThaiDongY(): Promise<TrangThaiDongY> {
     // sau khi người học đã đồng ý ở lượt trước, và lúc đó "không làm gì" nghĩa
     // là để cổng MỞ trong khi ta vừa mất liên lạc với thẩm quyền.
     datDongYGhiNhatKy(false);
+    doLuong.tat();
     return KHI_KHONG_DOC_DUOC;
   }
 }
@@ -138,9 +145,11 @@ export async function guiQuyetDinhDongY(
     if (!res.ok) return KHI_KHONG_DOC_DUOC;
     const tt = chuanTrangThai(await res.json());
     datDongYGhiNhatKy(tt.granted);
+    doLuong.dat(tt.granted, tt.version);
     return tt;
   } catch {
     datDongYGhiNhatKy(false);
+    doLuong.tat();
     return KHI_KHONG_DOC_DUOC;
   }
 }

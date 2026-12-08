@@ -11,6 +11,7 @@
  * biết giữ bên nào). Trang phải nói điều đó ra (AuthView), không im lặng.
  */
 import { accessDangLuu, apiFetch, apiOrigin, datPhienTam, luuPhienMoi, xoaPhien } from './api.ts';
+import { doLuong } from './do-luong.ts';
 
 /** Chép NGUYÊN từ `src/auth/dto/register.dto.ts` (backend). Test đọc cả hai tệp và đòi bằng nhau. */
 export const PHONE_REGEX = /^(0\d{9}|\+\d{1,3}\d{9})$/;
@@ -102,6 +103,7 @@ const JSON_POST = {
 async function xuLy(res: Response, nangCap: boolean, phienTam = false): Promise<KetQua> {
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) return { ok: false, loi: loiTuPhanHoi(res.status, body) };
+  if (!nangCap) doLuong.tat(); // đổi sang tài khoản khác: ngừng ghi dưới tên tài khoản cũ
   datPhienTam(phienTam); // trước khi lưu: cookie mốc đặt theo loại phiên
   return luuPhienMoi(body) ? { ok: true, nangCap } : { ok: false, loi: KHONG_PHIEN };
 }
@@ -210,7 +212,9 @@ export async function dangKy(f: FormDangKy, access: string | null = accessDangLu
     const opts = { ...JSON_POST, body: JSON.stringify(soanDangKy(f)) };
     // `apiFetch` (không phải fetch trần) cho upgrade: nó đính Bearer của khách và tự refresh nếu access đã hết hạn.
     const res = nangCap ? await apiFetch('/api/auth/upgrade', opts) : await fetch(`${apiOrigin()}/auth/register`, opts);
-    return await xuLy(res, nangCap);
+    const ketQua = await xuLy(res, nangCap);
+    if (ketQua.ok && nangCap) doLuong.chup('user_signed_up', { fromGuest: true });
+    return ketQua;
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -227,5 +231,6 @@ export async function dangXuat(): Promise<void> {
   } catch {
     /* ngoại tuyến: vẫn xoá phiên ở máy */
   }
+  doLuong.tat();
   xoaPhien();
 }

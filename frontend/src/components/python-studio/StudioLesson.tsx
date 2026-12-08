@@ -45,6 +45,7 @@ import { isStaticCourse, STATIC_COURSES } from '@/lib/static-courses';
 import { datLaiCauOn, layCauOn, themCauSai, xoaCauOn, type CauOn } from '@/lib/spaced-review';
 
 import ConsentBanner from './ConsentBanner';
+import ConsentStatus from './ConsentStatus';
 import OnGianCach from './OnGianCach';
 import {
   buildScreens,
@@ -572,6 +573,9 @@ export default function StudioLesson({
             mạch đang đọc. Đứng NGOÀI luồng màn nên nó không
             vào tiến độ, không vào XP, không vào điểm bài — câu này thuộc một bài
             khác, cộng nó vào bài đang mở là làm điểm nói về thứ không có ở đây. */}
+        {d.step === 1 && consent && !consent.shouldAsk && consent.version ? (
+          <ConsentStatus dangBat={consent.granted} onDecide={decideConsent} />
+        ) : null}
         {d.step === 1 && cauOn ? (
           <OnGianCach
             cau={cauOn}

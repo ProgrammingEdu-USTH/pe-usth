@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 
 import { apiFetch } from '@/lib/api';
+import { doLuong } from '@/lib/do-luong';
 import {
   daChonHet, docDe, docKetQua, goiDapAn, nhanDiem, thongDiepLoi, viTriDung, type DeOn, type KetQuaCham,
 } from '@/lib/review-quiz';
@@ -57,6 +58,7 @@ export default function KiemTraPhan({
     setDiemDat(dat);
     setChon(d.cauHoi.map(() => null));
     setKetQua(null);
+    doLuong.chup('module_test_started', { unit, questions: d.cauHoi.length });
   }, [unit]);
 
   const nop = useCallback(async () => {
@@ -73,8 +75,9 @@ export default function KiemTraPhan({
     const kq = docKetQua(r.body);
     if (!kq) return setLoi('Đã nộp nhưng không đọc được kết quả. Tải lại trang để xem lại.');
     setKetQua(kq);
+    doLuong.chup('module_test_submitted', { unit, score: kq.diem, passed: kq.diem >= diemDat });
     onNop();
-  }, [chon, de, onNop]);
+  }, [chon, de, diemDat, onNop, unit]);
 
   if (!de && coPhien === false) {
     return (

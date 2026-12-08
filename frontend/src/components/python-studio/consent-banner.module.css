@@ -148,3 +148,25 @@
   opacity: 0.6;
   cursor: default;
 }
+
+/* Dòng trạng thái + nút rút lại ở màn đầu của bài (ConsentStatus.tsx). */
+.trangThai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--edu-t3);
+}
+
+.doi {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--edu-sidebar-border);
+  border-radius: 8px;
+  background: var(--edu-card-bg);
+  color: var(--edu-t1);
+  font-size: 13px;
+  cursor: pointer;
+}

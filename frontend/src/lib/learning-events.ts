@@ -95,6 +95,7 @@
 // Sàn hỗ trợ `fetch(keepalive)`: Chrome 66 / Edge 15 / Safari 13 /
 // **Firefox 133** (26/11/2024) — Firefox là bên đến muộn, không phải Safari.
 import { apiFetch } from './api.ts';
+import { doLuong } from './do-luong.ts';
 import {
   GIOI_HAN,
   NGUONG_PHIEN_MS,
@@ -375,6 +376,8 @@ export function taoBoGhi(opts: {
   hen?: (fn: () => void, ms: number) => () => void;
   nhipMs?: number;
   nguongSoLuong?: number;
+  /** Cửa thứ hai (PostHog). Chỉ được gọi SAU cổng đồng ý của `ghi()`. */
+  chuyenTiep?: (kind: string, boiCanh: BoiCanhBai, screenKey: string | null, payload: Record<string, unknown> | null) => void;
 }): BoGhi {
   const now = opts.now ?? (() => Date.now());
   const hen =
@@ -488,6 +491,8 @@ export function taoBoGhi(opts: {
         : ctx.env
           ? { env: ctx.env }
           : (them?.payload ?? null);
+    // Cùng cổng đồng ý, cửa thứ hai: PostHog tự lọc lại payload (xem lib/do-luong.ts).
+    opts.chuyenTiep?.(kind, ctx, them?.screenKey ?? null, payload);
     hangCho.push({
       eid: sinhEid(),
       kind,
@@ -672,7 +677,10 @@ function guiThat(lo: Lo): void {
 }
 
 /** Bộ ghi dùng chung của cả trang bài học. TẮT cho tới khi có sự đồng ý. */
-const BO_GHI = taoBoGhi({ gui: guiThat });
+const BO_GHI = taoBoGhi({
+  gui: guiThat,
+  chuyenTiep: (kind, boiCanh, screenKey, payload) => doLuong.chupSuKienHoc(kind, boiCanh, screenKey, payload),
+});
 
 export const datDongYGhiNhatKy = BO_GHI.datDongY;
 export const daDongYGhiNhatKy = BO_GHI.daDongY;

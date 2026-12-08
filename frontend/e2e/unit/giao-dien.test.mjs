@@ -620,3 +620,55 @@ test('token đợt 2: chỉ sau cổng, đêm khai lại đủ, --ds-sketch ấm
     assert.ok(chu >= 4.5, `${che}: chữ eyebrow ${chu.toFixed(2)}:1 < 4,5`);
   }
 });
+
+// ── VỎ BÀI HỌC của đợt 2 (TV-09, #60): thẻ vellum, eyebrow, tiêu đề, thước đồng ──
+const CUA_2 = `html[data-theme="${TV}"][data-tv-dot="2"]`;
+const SHELL = 'src/components/lesson-chrome/ShellB.module.css';
+const KHUNG = 'src/components/lesson-chrome/LessonChrome.module.css';
+/** Rule ngoài @media, đứng sau cổng đợt 2, selector kết thúc bằng `cuoi`. */
+const ruleDot2 = (tep, cuoi) => moiRule(doc(tep)).filter((r) => r.media === null && r.sels.some((s) => s.includes(CUA_2) && s.endsWith(cuoi)));
+const than = (tep, cuoi) => ruleDot2(tep, cuoi).map((r) => r.than).join(';');
+// Cạnh thẻ vellum so với chính thẻ (đo: ngày 1,43, đêm 1,56). Chỉ được NÂNG.
+const SAN_KHOI_CODE_VELLUM = 1.4;
+
+test('vỏ bài học: thẻ vellum nền --ds-card đục, cạnh --tv-rule ≥ 1,4:1, bỏ backdrop-filter; chip code cùng cạnh đó', () => {
+  const the = than(SHELL, ' .card');
+  assert.match(the, /background:\s*var\(--ds-card\)/, 'thẻ rơi về --edu-panel-bg (rgba .97, ngả sang màu thanh)');
+  assert.match(the, /border-color:\s*var\(--tv-rule\)/);
+  assert.match(the, /[^-]backdrop-filter:\s*none/);
+  // chip `code nội tuyến` viền bằng --edu-sidebar-border: dưới theme token đó PHẢI là --tv-rule
+  assert.match(doc('src/lib/inline-code.module.css'), /border:\s*1px solid var\(--edu-sidebar-border\)/);
+  for (const che of ['ngay', 'dem']) {
+    const r = tuongPhan(mau('--tv-rule', che), mau('--ds-card', che));
+    assert.ok(r >= SAN_KHOI_CODE_VELLUM, `${che}: cạnh thẻ ${r.toFixed(2)}:1 < ${SAN_KHOI_CODE_VELLUM}`);
+    assert.equal(giaTri('--edu-sidebar-border', che), giaTri('--tv-rule', che), `${che}: viền chip code lệch khỏi --tv-rule`);
+  }
+});
+
+test('vỏ bài học: eyebrow dùng mực ấm --tv-eyebrow-*, tiêu đề EB Garamond đúng bậc 600', () => {
+  const eb = than(SHELL, ' .eyebrow');
+  assert.match(eb, /background:\s*var\(--tv-eyebrow-bg\)/);
+  assert.match(eb, /[^-]color:\s*var\(--tv-eyebrow-ink\)/);
+  const tit = than(SHELL, ' .title');
+  assert.match(tit, /font-family:\s*'EB Garamond'/);
+  assert.match(tit, /font-weight:\s*600/, 'chỉ chở bậc 600: bậc khác là trình duyệt tự làm đậm giả');
+  assert.match(tit, /letter-spacing:\s*0;/);
+  assert.match(tit, /font-variant-numeric:\s*lining-nums/);
+});
+
+test('thước đồng: vạch và con trượt bằng --tv-brass ≥ 3:1 (ngày + đêm), đoạn bằng nhau, vùng chạm của đoạn không đổi', () => {
+  const vach = than(KHUNG, ' .segment::before');
+  assert.match(vach, /background:\s*var\(--tv-brass\)/, 'vạch phải dùng --tv-brass');
+  const truot = ruleDot2(KHUNG, ' .track::after').filter((r) => /background:\s*var\(--tv-brass\)/.test(r.than));
+  assert.equal(truot.length, 1, 'con trượt phải là .track::after tô --tv-brass');
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(vach + truot[0].than), 'thước không được ghi mã màu');
+  // đoạn BẰNG nhau thì con trượt (đi theo phần trăm đều) mới đứng giữa đúng khoảng
+  assert.match(than(KHUNG, ' .segment'), /margin-left:\s*0;/, 'còn khe giữa các phần: con trượt lệch khỏi giữa khoảng');
+  assert.match(doc(KHUNG), /button\.segment::after\s*\{[^}]*inset:\s*-9px 0/, 'vùng chạm dọc của đoạn bị đổi');
+  for (const che of ['ngay', 'dem']) {
+    for (const nen of ['--ds-desk', '--edu-panel-bg-solid']) {
+      const r = tuongPhan(mau('--tv-brass', che), mau(nen, che));
+      assert.ok(r >= 3, `${che}: đồng trên ${nen} ${r.toFixed(2)}:1 < 3 (WCAG 1.4.11)`);
+    }
+  }
+});

@@ -1,12 +1,24 @@
 /**
- * ĐÀI THIÊN VĂN (#60) — lựa chọn giao diện tới được máy chủ. Máy chủ không đọc được localStorage, nên lựa chọn được
- * chép sang cookie `pe-giao-dien`; người dùng lofi không có cookie nào, chuỗi lạ không bao giờ thành cookie.
+ * ĐÀI THIÊN VĂN (#60). Hai nhóm ca:
+ *  · lựa chọn giao diện tới được máy chủ: máy chủ không đọc được localStorage, nên lựa chọn được chép sang cookie
+ *    `pe-giao-dien`; người dùng lofi không có cookie nào, chuỗi lạ không bao giờ thành cookie;
+ *  · số liệu của phòng quan trắc: số ca chấm và số màn là số THẬT của bản dựng, chưa biết tiến độ thì không bịa.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
+import { demBai, docNguon, ghiChuoi } from '../../../scripts/dai-thien-van/dem-bai.mjs';
+import {
+  SO_BAI_MO_ON,
+  baiKeTiep,
+  chuyenNeoCu,
+  moTaBai,
+  neoPhongCu,
+  thoiGianDay,
+  trangThaiOn,
+} from '../../src/lib/dai-thien-van/quan-trac.ts';
 import { GIAO_DIEN_KHI_CHUA_CHON, KHOA_GIAO_DIEN, SCRIPT_TRUOC_PAINT, datGiaoDien } from '../../src/lib/giao-dien.ts';
 
 const KHI = GIAO_DIEN_KHI_CHUA_CHON;
@@ -74,4 +86,46 @@ test('script trước-paint giữ cookie khớp lựa chọn đã nhớ, và kh�
   assert.deepEqual(chay({}, 'xpe-giao-dien=1'), []);
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: KHI }, ''), []);
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: 'x;domain=evil' }, ''), []);
+});
+
+/* ── số liệu của phòng quan trắc ── */
+
+test('số ca chấm và số màn là số thật: so-bai.json khớp buildScreens() trên bản dựng 179 bài', () => {
+  const moi = demBai(docNguon());
+  const tep = readFileSync(new URL('../../src/lib/dai-thien-van/so-bai.json', import.meta.url), 'utf8');
+  assert.equal(tep.replace(/\r\n/g, '\n'), ghiChuoi(moi), 'so-bai.json cũ — chạy: node scripts/dai-thien-van/dem-bai.mjs');
+  const so = Object.values(moi);
+  assert.equal(so.length, 179);
+  assert.equal(so.filter(([ca]) => ca > 0).length, 143);
+  assert.equal(so.reduce((s, [ca]) => s + ca, 0), 480);
+  assert.deepEqual(moi.PD14, [4, 11]);
+});
+
+test('bài gợi ý: chưa biết tiến độ thì "Bài đầu tiên"; có tiến độ thì bài đầu tiên chưa xong; xong hết thì nói xong', () => {
+  const ds = ['A', 'B', 'C'].map((code) => ({ code, title: code, ca: 1, man: 2 }));
+  assert.deepEqual(baiKeTiep(ds, null), { loai: 'dau', no: 1, bai: ds[0] });
+  assert.deepEqual(baiKeTiep(ds, new Set()), { loai: 'dau', no: 1, bai: ds[0] });
+  assert.deepEqual(baiKeTiep(ds, new Set([1, 3])), { loai: 'ke', no: 2, bai: ds[1] });
+  assert.deepEqual(baiKeTiep(ds, new Set([2])), { loai: 'ke', no: 1, bai: ds[0] });
+  assert.deepEqual(baiKeTiep(ds, new Set([1, 2, 3])), { loai: 'xong' });
+});
+
+test('chữ mô tả bài và ôn tập không bịa số', () => {
+  assert.equal(moTaBai({ code: 'x', title: 'x', ca: 4, man: 11 }), '4 ca chấm · 11 màn');
+  assert.equal(moTaBai({ code: 'x', title: 'x', ca: 0, man: 9 }), 'không có bài chấm · 9 màn');
+  assert.equal(moTaBai({ code: 'x', title: 'x', ca: null, man: null }), '');
+  assert.equal(trangThaiOn(null), `Mở khi xong ${SO_BAI_MO_ON} bài`);
+  assert.equal(trangThaiOn(new Set([1])), `Mở khi xong ${SO_BAI_MO_ON} bài`);
+  assert.equal(trangThaiOn(new Set([1, 2, 7])), 'Rút từ 3 bài đã xong');
+});
+
+test('đường tới phòng cũ: neo kiểu cũ trên đài chỉ chuyển khi phòng cũ ở đường khác; cú đẩy lần sau ngắn hơn', () => {
+  assert.equal(neoPhongCu('/', 'practice'), '/#practice');
+  assert.equal(neoPhongCu('/goc-hoc', 'achievements'), '/goc-hoc#achievements');
+  assert.equal(chuyenNeoCu('#practice', '/', '/dai-thien-van'), '/#practice');
+  assert.equal(chuyenNeoCu('#phone', '/goc-hoc', '/'), '/goc-hoc#phone');
+  assert.equal(chuyenNeoCu('#practice', '/', '/'), null, 'phòng cũ chính là trang này: chuyển là lặp vô tận');
+  assert.equal(chuyenNeoCu('#lung-tung', '/goc-hoc', '/'), null);
+  assert.equal(thoiGianDay(false), 1000);
+  assert.equal(thoiGianDay(true), 600);
 });

@@ -245,6 +245,8 @@ test('cấu trúc tệp token: mọi selector mở bằng html[data-theme], ngà
   assert.ok(!/@import/.test(THEME), 'theme-thien-van.css không được @import: nó nạp trên MỌI trang, kể cả của người dùng lofi');
 
   for (const sel of KHOI.flatMap((k) => k.sels)) {
+    // ngoại lệ duy nhất: @font-face của phông tự lưu trữ (ca "EB Garamond" ở dưới canh nội dung)
+    if (sel === '@font-face') continue;
     assert.ok(sel.startsWith(`html[data-theme="${TV}"]`), `selector "${sel}" không bắt đầu bằng html[data-theme="${TV}"] — nó sẽ đè lên người dùng lofi`);
   }
   const ngay = khoi(NGAY);
@@ -532,4 +534,89 @@ test('sổ đợt 1: năm màn giữ data-tv-surface="", màn khác khai "2"; JS
   const cauHinh = ['next.config.ts', 'src/proxy.ts'].filter((p) => existsSync(`${GOC}${p}`)).map((p) => boGhiChuMa(doc(p))).join('\n');
   assert.ok(cauHinh.length > 0, 'không đọc được next.config.ts');
   assert.deepEqual(thieuCong({ coDuong: existsSync(`${GOC}src/app/dai-thien-van`), cauHinh }), [], 'đường /dai-thien-van chưa đứng sau cổng ở máy chủ');
+});
+
+// ── PHÔNG TỰ LƯU TRỮ và token đợt 2 (TV-04, #60) ────────────────────────────
+const FACES = KHOI.filter((k) => k.sels.includes('@font-face'));
+const TRAN_BYTE_FONT = 32 * 1000;
+
+test('EB Garamond: @font-face chỉ same-origin /static/fonts/, một bậc 600, subset ≤ 32 KB, size-adjust', () => {
+  assert.equal(FACES.length, 2, 'phải có đúng hai @font-face (latin + vietnamese) — một bậc 600');
+  let tong = 0;
+  for (const f of FACES) {
+    assert.equal(f.dec['font-family'], "'EB Garamond'");
+    assert.equal(f.dec['font-weight'], '600', 'chỉ chở bậc 600: bậc khác là byte thừa cho mọi người dùng');
+    assert.equal(f.dec['font-display'], 'swap');
+    assert.match(f.dec['size-adjust'] ?? '', /^\d+%$/, 'thiếu size-adjust: chữ nhảy cỡ khi font thật thay font dự phòng');
+    const urls = [...f.dec.src.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1]);
+    assert.ok(urls.length >= 1, '@font-face không có src url()');
+    for (const u of urls) {
+      assert.match(u, /^\/static\/fonts\/[\w./-]+\.woff2$/, `src "${u}" không phải /static/fonts/*.woff2 cùng origin (CSP font-src, và không gửi IP cho bên thứ ba)`);
+      assert.ok(!/\.\./.test(u));
+      tong += readFileSync(`${GOC}public${u}`).length;
+    }
+    assert.ok(f.dec['unicode-range'], 'thiếu unicode-range: không có nó thì trình duyệt tải CẢ hai tệp cho mọi trang');
+  }
+  assert.ok(tong <= TRAN_BYTE_FONT, `font nặng ${tong} B > ${TRAN_BYTE_FONT}`);
+  assert.ok(FACES.some((f) => /U\+1EA0/.test(f.dec['unicode-range'])), 'thiếu subset tiếng Việt (U+1EA0-1EF9)');
+  assert.ok(existsSync(`${GOC}public/static/fonts/eb-garamond/OFL.txt`), 'thiếu giấy phép OFL.txt cạnh font');
+});
+
+test('EB Garamond: lười — không preload ở layout, và không luật nào của lofi dùng họ chữ này', () => {
+  assert.ok(!/eb-garamond/i.test(doc('src/app/layout.tsx')), 'layout.tsx preload EB Garamond: mọi người dùng lofi tải font không dùng');
+  const cssTep = [...moiTep('src', /\.css$/), ...moiTep('public', /\.css$/)];
+  assert.ok(cssTep.length >= 40, `chỉ quét được ${cssTep.length} tệp CSS: phép liệt kê hỏng`);
+  const ngoai = [];
+  for (const tep of cssTep) {
+    for (const r of moiRule(doc(tep))) {
+      if (!/EB Garamond/i.test(r.than)) continue;
+      for (const s of r.sels) {
+        if (s === '@font-face' && tep.endsWith('/theme-thien-van.css')) continue;
+        if (!s.includes(`html[data-theme="${TV}"]`)) ngoai.push(`${tep}: ${s}`);
+      }
+    }
+  }
+  assert.deepEqual(ngoai, [], 'luật ngoài theme nhắc EB Garamond: lofi sẽ tải font');
+});
+
+test('phông của đài: mỗi tệp woff2 có đúng một @font-face trỏ tới, có giấy phép OFL, không chép trùng /static/fonts', () => {
+  const css = boChuThich(doc('src/components/dai-thien-van/phong-chu.css'));
+  const tro = [...css.matchAll(/url\('\/dai-thien-van\/phong-chu\/([\w-]+\.woff2)'\)/g)].map((m) => m[1]);
+  const co = readdirSync(`${GOC}public/dai-thien-van/phong-chu`);
+  const woff = co.filter((f) => f.endsWith('.woff2'));
+  assert.ok(woff.length > 0, 'thư mục phông rỗng: các phép so dưới sẽ đạt rỗng');
+  assert.deepEqual([...tro].sort(), woff.sort(), 'tệp không ai trỏ tới là byte chết trong public/; đường trỏ vào hư không là chữ rơi về phông dự phòng');
+  const tinh = moiTep('public/static/fonts', /\.woff2$/).map((p) => readFileSync(`${GOC}${p}`));
+  for (const f of woff) {
+    const ho = f.replace(/-(latin|vietnamese)-.*$/, '');
+    assert.ok(co.includes(`OFL-${ho}.txt`), `${f}: thiếu giấy phép OFL-${ho}.txt (repo công khai)`);
+    const b = readFileSync(`${GOC}public/dai-thien-van/phong-chu/${f}`);
+    assert.ok(!tinh.some((t) => t.equals(b)), `${f} trùng từng byte với một tệp ở /static/fonts: người dùng theme tải hai lần`);
+  }
+});
+
+const DOT_2 = `html[data-theme="${TV}"][data-tv-dot="2"]:has([data-tv-surface])`;
+
+test('token đợt 2: chỉ sau cổng, đêm khai lại đủ, --ds-sketch ấm và đủ tương phản, chữ eyebrow ≥ 4,5:1', () => {
+  const ngay = khoi(DOT_2)?.dec;
+  const dem = khoi(`${DOT_2} body.dark`)?.dec;
+  assert.ok(ngay && dem, 'thiếu khối token đợt 2 (ngày / đêm)');
+  assert.deepEqual(Object.keys(dem).sort(), Object.keys(ngay).sort(), 'đêm phải khai lại đúng bộ token của ngày: body.dark của lofi cũng khai --ds-sketch');
+  for (const t of ['--ds-sketch', '--tv-eyebrow-bg', '--tv-eyebrow-ink']) {
+    for (const k of KHOI.filter((x) => t in x.dec)) {
+      assert.ok(k.sels.every((s) => s.includes('[data-tv-dot="2"]')), `${t} khai ở khối đứng ngoài cổng: người đã chọn theme thấy đổi khi cổng tắt`);
+    }
+  }
+  const R = (hex) => parseInt(hex.slice(1, 3), 16);
+  const Bl = (hex) => parseInt(hex.slice(5, 7), 16);
+  for (const [che, d, san] of [['ngay', ngay, 4.5], ['dem', dem, 5]]) {
+    const vien = d['--ds-sketch'];
+    assert.ok(R(vien) >= Bl(vien), `${che}: --ds-sketch ${vien} xanh hơn đỏ — lạnh trên giấy kem / nền nâu`);
+    for (const n of ['--ds-paper', '--ds-card', '--ds-page']) {
+      const r = tuongPhan(vien, mau(n, che));
+      assert.ok(r >= san, `${che}: --ds-sketch trên ${n} chỉ ${r.toFixed(2)}:1 (sàn ${san})`);
+    }
+    const chu = tuongPhan(d['--tv-eyebrow-ink'], d['--tv-eyebrow-bg']);
+    assert.ok(chu >= 4.5, `${che}: chữ eyebrow ${chu.toFixed(2)}:1 < 4,5`);
+  }
 });

@@ -45,12 +45,13 @@ test('cổng và đường tới: mọi luật sau cổng, trang nạp tệp, m�
   assert.ok(sels.length >= 1);
   const lot = sels.filter((s) => s !== CONG && !s.startsWith(`${CONG} `));
   assert.deepEqual(lot, [], 'luật lọt khỏi cổng: người dùng lofi hoặc trang khác sẽ đổi');
-  assert.deepEqual(mangDau(), ['components/lo-trinh/LoTrinhView.tsx', 'components/lo-trinh/TongView.tsx']);
-  for (const trang of ['src/app/lo-trinh/page.tsx', 'src/app/lo-trinh/backend/page.tsx']) {
+  const MAN = ['components/du-an/DuAnLamView.tsx', 'components/lo-trinh/LoTrinhView.tsx', 'components/lo-trinh/TongView.tsx'];
+  assert.deepEqual(mangDau(), MAN);
+  for (const trang of ['src/app/lo-trinh/page.tsx', 'src/app/lo-trinh/backend/page.tsx', 'src/app/du-an/[id]/page.tsx']) {
     assert.match(doc(trang), /<PageStyles hrefs=\{\[[^\]]*'\/static\/css\/lo-trinh-thien-van\.css'[^\]]*\]\}/, trang);
   }
-  for (const tep of ['TongView.tsx', 'LoTrinhView.tsx']) {
-    const view = doc(`src/components/lo-trinh/${tep}`);
+  for (const tep of MAN) {
+    const view = doc(`src/${tep}`);
     assert.match(view, /<div className=\{styles\.khung\} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">/, tep);
     assert.match(view, /import '@\/components\/dai-thien-van\/phong-chu\.css';/, tep);
   }
@@ -175,4 +176,31 @@ test('bài kiểm: đáp án đúng và lựa chọn sai nói bằng CHỮ, khô
   assert.match(kt, /✓ Bạn đã vững phần này/);
   assert.match(doc('src/components/lo-trinh/TongView.tsx'), /<i className=\{styles\.dauVung\} aria-hidden="true">Vững<\/i>/);
   for (const [chu, nen] of [['done-ink', 'done'], ['accent-ink', 'skip'], ['ink', 'learn'], ['ink', 'done'], ['ink', 'skip']]) dat(chu, nen);
+});
+
+// ───────────────────────── mini project ─────────────────────────
+
+test('mini project: kết quả chấm nói bằng dấu và số, chữ đạt 4,5:1; ô soạn mã 16px ở màn hẹp', () => {
+  const css = MODULE[1];
+  const view = doc('src/components/du-an/DuAnLamView.tsx');
+  assert.match(view, /\{t\.passed \? '✓' : '✗'\}/);
+  assert.match(view, /\{datCa\}\/\{kq\.tests\.length\} ca đạt/);
+  const mauCua = (sel, thuocTinh) => {
+    const r = moiRule(css).find((x) => x.media === null && x.sels.includes(sel) && new RegExp(`(?:^|;)\\s*${thuocTinh}:`).test(x.than));
+    return new RegExp(`(?:^|;)\\s*${thuocTinh}:\\s*var\\(--lt-([\\w-]+)\\)`).exec(r?.than ?? '')?.[1];
+  };
+  const khung = mauCua('.ketQua', 'background');
+  const khoiIn = mauCua('.ketQua pre', 'background');
+  assert.ok(khung && khoiIn, 'không đọc được nền của khung kết quả');
+  for (const sel of ['.dung', '.sai', '.loi']) {
+    const chu = mauCua(sel, 'color');
+    assert.ok(chu, `${sel} không đặt màu chữ`);
+    dat(chu, khung);
+    dat(chu, khoiIn);
+  }
+  dat(mauCua('textarea.codeSoan', 'color'), mauCua('textarea.codeSoan', 'background'));
+  assert.ok(
+    moiRule(css).some((r) => r.media?.includes('max-width: 899.98px') && r.sels.includes('textarea.codeSoan') && /font-size:\s*16px/.test(r.than)),
+    'iOS phóng trang khi ô gõ dưới 16px',
+  );
 });

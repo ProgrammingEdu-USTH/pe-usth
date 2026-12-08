@@ -26,7 +26,7 @@ export default async function DuAnLamPage({ params }: Props) {
   if (!du) notFound();
   return (
     <LofiDarkPageShell>
-      <PageStyles hrefs={['/static/css/lo-trinh-tokens.css']} />
+      <PageStyles hrefs={['/static/css/lo-trinh-tokens.css', '/static/css/lo-trinh-thien-van.css']} />
       <LofiRoomBackdrop />
       <LofiRoomTopBar activeTab="roadmap" />
       <DuAnLamView du={du} />

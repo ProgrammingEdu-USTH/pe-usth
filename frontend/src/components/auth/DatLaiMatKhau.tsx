@@ -4,9 +4,11 @@
 import Link from 'next/link';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 
+import '@/components/dai-thien-van/phong-chu.css';
 import { LofiButton } from '@/components/ui/LofiButton';
 import { datLaiMatKhau, MAT_KHAU_TOI_THIEU } from '@/lib/auth-session';
 
+import tv from './auth-thien-van.module.css';
 import styles from './auth.module.css';
 import { CanhBao, OMatKhau } from './truong-nhap';
 
@@ -38,8 +40,8 @@ export default function DatLaiMatKhau() {
   }
 
   return (
-    <main className={styles.cua}>
-      <div className={styles.the}>
+    <main className={`${styles.cua} ${tv.cua}`} data-tv-surface="2">
+      <div className={`${styles.the} ${tv.the}`}>
         <header className={styles.dau}>
           <h1 className={styles.tieuDe}>Đặt mật khẩu mới</h1>
         </header>
@@ -52,12 +54,12 @@ export default function DatLaiMatKhau() {
             <OMatKhau nhan="Mật khẩu mới" hinh="🔒" name="matKhau" autoComplete="new-password" placeholder={`Tối thiểu ${MAT_KHAU_TOI_THIEU} ký tự`} />
             <OMatKhau nhan="Xác nhận mật khẩu" hinh="🔑" name="nhapLai" autoComplete="new-password" />
             <CanhBao loi={loi} />
-            <LofiButton type="submit" variant="primary" size="lg" className={styles.nutGui} loading={dangGui}>
+            <LofiButton type="submit" variant="primary" size="lg" className={`${styles.nutGui} ${tv.nutChinh}`} loading={dangGui}>
               {dangGui ? 'Đang gửi…' : 'Đổi mật khẩu'}
             </LofiButton>
           </form>
         )}
-        <div className={styles.khach}>
+        <div className={`${styles.khach} ${tv.khach}`}>
           <Link href="/login" className={styles.lienKhach}>
             <span>Về trang đăng nhập</span>
             <span aria-hidden="true">→</span>

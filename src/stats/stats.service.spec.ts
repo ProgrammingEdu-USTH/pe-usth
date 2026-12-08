@@ -53,17 +53,27 @@ describe('getReviewQuizStatus — mở khoá đếm lại từ 0 mỗi ngày', (
     service = mod.get(StatsService);
   });
 
-  const gioHomNay = (h: number) => {
-    const d = new Date();
-    d.setHours(h, 0, 0, 0);
-    return d;
-  };
-  const homQua = new Date(Date.now() - 26 * 3_600_000);
+  // Đóng đồng hồ ở 08:00 giờ Việt Nam và ghi mọi mốc kèm +07:00. Trước đây "hôm nay"
+  // dựng bằng setHours() theo giờ của MÁY CHẠY TEST, nên CI (UTC) đỏ mỗi ngày từ 0h
+  // đến 7h Việt Nam. Các bài "hôm nay" đặt ở 1h–5h sáng (theo UTC là hôm trước):
+  // service mà đếm theo ngày UTC thì hai ca đầu đỏ.
+  beforeAll(() => {
+    jest.useFakeTimers({
+      now: new Date('2026-12-08T08:00:00+07:00'),
+      advanceTimers: true,
+    });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
+  const gioHomNay = (h: number) => new Date(`2026-12-08T0${h}:00:00+07:00`);
+  const homQua = new Date('2026-12-07T23:00:00+07:00');
 
   it('2 bài hôm nay + 3 bài hôm qua -> chỉ đếm 2, KHÔNG cộng dồn', async () => {
     prisma.lessonProgress.findMany.mockResolvedValue([
-      { completedAt: gioHomNay(8) },
-      { completedAt: gioHomNay(9) },
+      { completedAt: gioHomNay(1) },
+      { completedAt: gioHomNay(2) },
       { completedAt: homQua },
     ]);
 
@@ -76,7 +86,7 @@ describe('getReviewQuizStatus — mở khoá đếm lại từ 0 mỗi ngày', (
 
   it('đủ 5 bài hôm nay -> mở khoá', async () => {
     prisma.lessonProgress.findMany.mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => ({ completedAt: gioHomNay(8 + i) })),
+      Array.from({ length: 5 }, (_, i) => ({ completedAt: gioHomNay(1 + i) })),
     );
 
     const res: any = await service.getReviewQuizStatus(1);

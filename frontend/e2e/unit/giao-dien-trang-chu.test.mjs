@@ -31,7 +31,9 @@ import { boChuThich, moiRule } from './_css-rule.mjs';
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8');
 
-const TIEN_TO = 'html[data-theme="thien-van"]:has([data-tv-surface])';
+const TIEN_TO = 'html[data-theme="thien-van"]:has([data-tv-surface=""])';
+// Cùng cổng, nhưng không cộng đặc hiệu — cho luật phải THUA các nút có màu riêng của scene.css.
+const TIEN_TO_NHE = 'html[data-theme="thien-van"]:where(:has([data-tv-surface=""]))';
 
 // Sàn tương phản chữ HUD trên kính hợp thành lên tường tối. Chỉ được NÂNG
 // (mục `san-chu-hud-trang-chu` trong scripts/nguong-mot-chieu.json).
@@ -95,7 +97,7 @@ test('cấu trúc: mọi selector mở bằng tiền tố theme, không animatio
   assert.ok(rules.length >= 8, `phép bóc chỉ thấy ${rules.length} rule: bộ đọc hỏng`);
   for (const r of rules) {
     for (const s of r.sels) {
-      assert.ok(s.startsWith(TIEN_TO), `selector "${s}" không mở bằng ${TIEN_TO}: người dùng lofi sẽ đổi`);
+      assert.ok(s.startsWith(TIEN_TO) || s.startsWith(TIEN_TO_NHE), `selector "${s}" không mở bằng ${TIEN_TO}: người dùng lofi sẽ đổi`);
     }
   }
 });
@@ -108,6 +110,42 @@ test('token có thật: mọi --x lớp khoác ghi đè đều được scene.cs
   for (const t of ten) {
     assert.ok(new RegExp(`${t.replace(/[-]/g, '\\-')}\\s*:`).test(root[1]), `${t}: lớp khoác ghi đè một token scene.css KHÔNG khai ở :root (đổi tên rồi? lớp khoác thành code chết)`);
   }
+});
+
+/** Đặc hiệu của một selector đơn giản (đủ cho scene.css): id×10000 + (lớp, thuộc tính, pseudo)×100 + phần tử. `:where()` tính 0. */
+function dacHieu(sel) {
+  // `:where()` có thể bọc một `:has()` bên trong, nên phải bóc được một tầng ngoặc lồng.
+  let s = sel.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, ' ');
+  const dem = (re) => {
+    const n = (s.match(re) || []).length;
+    s = s.replace(re, ' ');
+    return n;
+  };
+  const id = dem(/#[\w-]+/g);
+  const tt = dem(/\[[^\]]*\]/g);
+  const lop = dem(/\.[\w-]+|:(?!:)[\w-]+/g);
+  dem(/::[\w-]+/g);
+  const pt = (s.match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length;
+  return id * 10000 + (tt + lop) * 100 + pt;
+}
+
+test('nút có màu riêng không bị lớp khoác đè: luật màu .btn của theme yếu hơn mọi luật .btn có ngữ cảnh', () => {
+  const cua = (css) => moiRule(css).filter((r) => r.media === null && /(^|[;{\s])color\s*:/.test(r.than));
+  const theme = cua(boChuThich(LOP_KHOAC)).flatMap((r) => r.sels.filter((s) => /\.btn\b/.test(s)));
+  assert.ok(theme.length >= 1, 'lớp khoác không còn luật màu cho .btn: ca này không canh gì');
+  // luật CÓ NGỮ CẢNH của scene.css: mạnh hơn một lớp trần (100). Gọi TÊN hai luật đang có thay vì đếm: bộ đọc hỏng thì
+  // thiếu tên. (`.note .btn` đã đi cùng bảng ghi chú cũ ở 7952499b.)
+  const rieng = cua(SCENE).flatMap((r) => r.sels.filter((s) => /\.btn\b/.test(s) && dacHieu(s) > 100));
+  for (const ten of ['.namebox .btn', '.btn.ghost']) {
+    assert.ok(rieng.includes(ten), `phép đọc scene.css không thấy "${ten}" trong ${JSON.stringify(rieng)}: bộ đọc hỏng, hoặc nút đó đã đổi tên`);
+  }
+  for (const t of theme) {
+    for (const r of rieng) {
+      assert.ok(dacHieu(t) < dacHieu(r), `"${t}" (${dacHieu(t)}) đè màu của "${r}" (${dacHieu(r)}): chữ nút đó thành nâu đậm trên nền riêng của nó`);
+    }
+  }
+  // và vẫn phải thắng `.btn` trần, không thì lớp khoác thành code chết
+  for (const t of theme) assert.ok(dacHieu(t) > 100, `"${t}" không thắng nổi .btn gốc của scene.css`);
 });
 
 test('tương phản: chữ HUD và các màu icon trên kính hợp thành lên tường tối ≥ sàn', () => {

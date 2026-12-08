@@ -25,29 +25,38 @@
  * "bề mặt nào đó đổi màu" — phần đó là ảnh chụp trình duyệt của từng vòng.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
 import {
+  COOKIE_XEM_TRUOC,
   GIAO_DIEN,
   GIAO_DIEN_MAC_DINH,
   KHOA_CHE_DO,
   KHOA_GIAO_DIEN,
   NHAN_GIAO_DIEN,
   SCRIPT_TRUOC_PAINT,
+  THIEN_VAN_DOT_2,
   THUOC_TINH,
+  THUOC_TINH_DOT,
+  datGiaoDien,
+  docDotTv,
   laGiaoDien,
+  taoScriptTruocPaint,
 } from '../../src/lib/giao-dien.ts';
+import { moiRule } from './_css-rule.mjs';
 
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8');
 const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const TV = 'thien-van';
-const NGAY = `html[data-theme="${TV}"]:has([data-tv-surface])`;
+const NGAY = `html[data-theme="${TV}"]:has([data-tv-surface=""])`;
 const DEM = `${NGAY} body.dark`;
 const SCHEME = `${NGAY}:has(> body.dark)`;
+// Vế thứ hai của mỗi khối: màn mới, chỉ khi cổng đợt 2 mở.
+const NGAY_2 = `html[data-theme="${TV}"][data-tv-dot="2"]:has([data-tv-surface="2"])`;
 
 // ── SÀN TƯƠNG PHẢN (chỉ được NÂNG — mỗi hằng có một mục trong nguong-mot-chieu.json) ──
 const SAN_CHU_NGAY = 5.3;
@@ -70,12 +79,12 @@ function docKhoi(css) {
       if (i < 0) continue;
       dec[d.slice(0, i).trim()] = d.slice(i + 1).trim().replace(/\s+/g, ' ');
     }
-    ra.push({ sel, dec });
+    ra.push({ sels: sel.split(',').map((s) => s.trim()), dec });
   }
   return ra;
 }
 const KHOI = docKhoi(THEME);
-const khoi = (sel) => KHOI.find((k) => k.sel === sel);
+const khoi = (sel) => KHOI.find((k) => k.sels.includes(sel));
 
 /** Khối đầu tiên của `selector {` trong CSS của lofi (đã bỏ chú thích). */
 function khoiLofi(tep, sel) {
@@ -235,13 +244,19 @@ test('cấu trúc tệp token: mọi selector mở bằng html[data-theme], ngà
   assert.ok(KHOI.length >= 3, `phép đọc CSS ra ${KHOI.length} khối (< 3): bộ đọc hỏng, mọi ca dưới sẽ đạt rỗng`);
   assert.ok(!/@import/.test(THEME), 'theme-thien-van.css không được @import: nó nạp trên MỌI trang, kể cả của người dùng lofi');
 
-  for (const k of KHOI) {
-    assert.ok(k.sel.startsWith(`html[data-theme="${TV}"]`), `selector "${k.sel}" không bắt đầu bằng html[data-theme="${TV}"] — nó sẽ đè lên người dùng lofi`);
+  for (const sel of KHOI.flatMap((k) => k.sels)) {
+    // ngoại lệ duy nhất: @font-face của phông tự lưu trữ (ca "EB Garamond" ở dưới canh nội dung)
+    if (sel === '@font-face') continue;
+    assert.ok(sel.startsWith(`html[data-theme="${TV}"]`), `selector "${sel}" không bắt đầu bằng html[data-theme="${TV}"] — nó sẽ đè lên người dùng lofi`);
   }
   const ngay = khoi(NGAY);
   const dem = khoi(DEM);
   const scheme = khoi(SCHEME);
   assert.ok(ngay && dem && scheme, 'thiếu khối ngày / đêm / color-scheme');
+  // màn mới (đợt 2) nhận ĐÚNG bộ token đó: cùng khối khai báo, thêm một selector sau cổng
+  for (const [ten, k, sel2] of [['ngày', ngay, NGAY_2], ['đêm', dem, `${NGAY_2} body.dark`], ['color-scheme', scheme, `${NGAY_2}:has(> body.dark)`]]) {
+    assert.ok(k.sels.includes(sel2), `khối ${ten} thiếu vế đợt 2 "${sel2}": màn mới sẽ không có token`);
+  }
 
   for (const [ten, k] of [['ngày', ngay], ['đêm', dem]]) {
     for (const [d, v] of Object.entries(k.dec)) {
@@ -322,4 +337,286 @@ test('tương phản ĐÊM: thang chữ, tint (lofi-đêm vô hình trên thẻ 
   assert.ok(tuongPhan(mau('--edu-t1', 'dem'), chip) >= 4.5, 'đêm: chữ t1 trên chip code dưới AA');
   const thumb = tuongPhan(mau('--edu-scrollbar-thumb', 'dem'), mau('--edu-bg-solid', 'dem'));
   assert.ok(thumb >= SAN_THANH_CUON, `đêm: thanh cuộn trên nền đêm chỉ ${thumb.toFixed(2)}:1 (sàn ${SAN_THANH_CUON})`);
+});
+
+// ═══ CỔNG ĐỢT 2 (#60) ═══════════════════════════════════════════════════════
+// Thứ giữ cho người học không thấy một giao diện nửa vời trong lúc nó lên `main`
+// từng lát. Năm luật viết: docs/giao-dien-thien-van.md.
+
+/** Chạy script trước-paint trong một trang giả có hũ cookie ghi/xoá được thật. */
+function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false } = {}) {
+  const hu = new Map(cookie.split('; ').filter(Boolean).map((c) => c.split('=')));
+  const daGhi = [];
+  const thuocTinh = {};
+  const document = {
+    body: { classList: { toggle() {} } },
+    documentElement: { setAttribute: (k, v) => (thuocTinh[k] = v) },
+    get cookie() {
+      return [...hu].map(([k, v]) => `${k}=${v}`).join('; ');
+    },
+    set cookie(s) {
+      daGhi.push(s);
+      const [cap, ...co] = s.split(';');
+      const [k, v] = cap.split('=');
+      if (co.includes('max-age=0')) hu.delete(k);
+      else hu.set(k, v);
+    },
+  };
+  const localStorage = {
+    getItem: (k) => {
+      if (luuNem) throw new Error('bị chặn');
+      return k === KHOA_GIAO_DIEN ? (giaoDien ?? null) : null;
+    },
+  };
+  vm.runInNewContext(script, { document, localStorage, location: { search } });
+  // Chỉ nói về cookie XEM TRƯỚC. Cookie lựa chọn `pe-giao-dien` có ca riêng ở dai-thien-van.test.mjs.
+  const khac = (c) => !c.startsWith(`${KHOA_GIAO_DIEN}=`);
+  return { thuocTinh, daGhi: daGhi.filter(khac), cookie: document.cookie.split('; ').filter(khac).join('; ') };
+}
+const XEM_TRUOC = `${COOKIE_XEM_TRUOC}=1`;
+
+test('cổng đợt 2: data-tv-dot chỉ có khi đã chọn thien-van VÀ (hằng số bật HOẶC có cookie xem trước)', () => {
+  assert.equal(THIEN_VAN_DOT_2, false, 'cổng đợt 2 phải TẮT trên main cho tới PR bật (TV-91)');
+  const BAT = taoScriptTruocPaint(true);
+  // [giao diện, hằng số, cookie, data-tv-dot mong đợi]. Hằng số "tắt" chạy đúng script ĐANG SHIP.
+  for (const [giaoDien, hang, coCookie, mong] of [
+    [undefined, false, false, undefined],
+    [undefined, false, true, undefined],
+    [undefined, true, false, undefined],
+    [undefined, true, true, undefined],
+    [TV, false, false, undefined],
+    [TV, false, true, '2'],
+    [TV, true, false, '2'],
+    [TV, true, true, '2'],
+  ]) {
+    const r = chayCong(hang ? BAT : SCRIPT_TRUOC_PAINT, { giaoDien, cookie: coCookie ? XEM_TRUOC : '' });
+    const ca = `giao diện=${giaoDien ?? 'lofi'} hằng số=${hang} cookie=${coCookie}`;
+    assert.equal(r.thuocTinh[THUOC_TINH_DOT], mong, ca);
+    assert.equal(r.thuocTinh[THUOC_TINH], giaoDien, `${ca}: data-theme không được đổi theo cổng`);
+    assert.deepEqual(r.daGhi, [], `${ca}: không có ?tv-thu thì không được ghi cookie`);
+  }
+});
+
+test('cổng đợt 2: ?tv-thu=1/0 ghi và xoá cookie xem trước; chuỗi lạ không thành cookie hay thuộc tính', () => {
+  const mo = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, search: '?tv-thu=1' });
+  assert.deepEqual(mo.daGhi, [`${XEM_TRUOC};max-age=31536000;path=/;samesite=lax`]);
+  assert.equal(mo.thuocTinh[THUOC_TINH_DOT], '2', 'mở cổng ngay lượt tải mang tham số');
+
+  const dong = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, cookie: `a=1; ${XEM_TRUOC}`, search: '?x=2&tv-thu=0' });
+  assert.equal(dong.cookie, 'a=1', '?tv-thu=0 phải xoá đúng cookie xem trước');
+  assert.equal(dong.thuocTinh[THUOC_TINH_DOT], undefined);
+
+  // người dùng lofi mở đường xem trước: có cookie, chưa đổi gì trên trang
+  const lofi = chayCong(SCRIPT_TRUOC_PAINT, { search: '?tv-thu=1' });
+  assert.equal(lofi.cookie, XEM_TRUOC);
+  assert.deepEqual(lofi.thuocTinh, {});
+
+  // localStorage bị chặn vẫn gỡ được cookie (máy kẹt ở bản xem trước)
+  assert.equal(chayCong(SCRIPT_TRUOC_PAINT, { luuNem: true, cookie: XEM_TRUOC, search: '?tv-thu=0' }).cookie, '');
+
+  for (const search of ['?tv-thu', '?tv-thu=', '?tv-thu=2', '?tv-thu=10', '?tv-thu=1x', '?xtv-thu=1', '?TV-THU=1']) {
+    const r = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, search });
+    assert.deepEqual([r.daGhi, r.thuocTinh[THUOC_TINH_DOT]], [[], undefined], `search ${search}`);
+  }
+  for (const cookie of ['pe-tv-thu=0', 'pe-tv-thu=10', 'xpe-tv-thu=1', 'pe-tv-thu=true']) {
+    assert.equal(chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, cookie }).thuocTinh[THUOC_TINH_DOT], undefined, `cookie ${cookie}`);
+  }
+  for (const giaoDien of [GIAO_DIEN_MAC_DINH, 'THIEN-VAN', 'thien-van ', '"><script>', '__proto__']) {
+    assert.deepEqual(chayCong(taoScriptTruocPaint(true), { giaoDien, cookie: XEM_TRUOC }).thuocTinh, {}, `giao diện lạ ${giaoDien}`);
+  }
+});
+
+test('cổng đợt 2: đổi giao diện đặt/gỡ data-tv-dot cùng lúc với data-theme; docDotTv đọc đúng thuộc tính', () => {
+  const attr = new Map();
+  const trang = {
+    cookie: '',
+    documentElement: {
+      setAttribute: (k, v) => attr.set(k, v),
+      removeAttribute: (k) => attr.delete(k),
+      getAttribute: (k) => attr.get(k) ?? null,
+    },
+  };
+  const cu = ['document', 'localStorage'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  Object.defineProperty(globalThis, 'document', { value: trang, configurable: true });
+  Object.defineProperty(globalThis, 'localStorage', { value: { setItem() {}, removeItem() {} }, configurable: true });
+  try {
+    datGiaoDien(TV);
+    assert.deepEqual([attr.get(THUOC_TINH), docDotTv()], [TV, false], 'cổng tắt, không cookie');
+    trang.cookie = XEM_TRUOC;
+    datGiaoDien(TV);
+    assert.deepEqual([attr.get(THUOC_TINH_DOT), docDotTv()], ['2', true]);
+    datGiaoDien(GIAO_DIEN_MAC_DINH);
+    assert.deepEqual([[...attr.keys()], docDotTv()], [[], false], 'về lofi phải gỡ cả hai thuộc tính');
+  } finally {
+    for (const [k, mota] of cu) {
+      if (mota) Object.defineProperty(globalThis, k, mota);
+      else delete globalThis[k];
+    }
+  }
+});
+
+// ── SỔ ĐỢT 1 ────────────────────────────────────────────────────────────────
+// 29 selector và 5 màn người học đang thấy. Mọi thứ NGOÀI sổ phải đứng sau cổng.
+const moiTep = (thuMuc, duoi) =>
+  readdirSync(`${GOC}${thuMuc}`, { recursive: true })
+    .map((p) => `${thuMuc}/${p.replaceAll('\\', '/')}`)
+    // `app/pe-config.js/` là một THƯ MỤC mang đuôi tệp
+    .filter((p) => duoi.test(p) && !/^public\/(monaco|pyodide)\//.test(p) && statSync(`${GOC}${p}`).isFile());
+/** Đếm số lần `re` (cờ g) khớp trong từng tệp. */
+function demTheoTep(tep, bien, re) {
+  const ra = {};
+  for (const t of tep) {
+    const n = (bien(doc(t)).match(re) ?? []).length;
+    if (n) ra[t] = n;
+  }
+  return ra;
+}
+// Bỏ chú thích `//` TRƯỚC `/* */`: một dòng `// … pages/*.inline.css` mở một khối giả (đã đo ở PageStyles).
+const boGhiChuMa = (s) => s.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('sổ đợt 1: đúng 29 selector của theme đứng ngoài cổng, không cái nào khớp theo sự có mặt', (t) => {
+  // `html:not([data-theme="thien-van"])` là luật của LOFI, không phải của theme.
+  const boNot = (s) => s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '');
+  const so = {};
+  const coMat = [];
+  const cssTep = [...moiTep('src', /\.css$/), ...moiTep('public', /\.css$/)];
+  assert.ok(cssTep.length >= 40, `chỉ quét được ${cssTep.length} tệp CSS: phép liệt kê hỏng`);
+  for (const tep of cssTep) {
+    for (const sel of moiRule(doc(tep)).flatMap((r) => r.sels)) {
+      const s = boNot(sel);
+      if (!/data-theme\s*=\s*["']?thien-van|data-tv-surface/.test(s)) continue;
+      if (/\[data-tv-dot=["']?2["']?\]/.test(s)) continue;
+      const ten = tep.split('/').pop();
+      so[ten] = (so[ten] ?? 0) + 1;
+      if (/\[\s*data-tv-surface\s*\]/.test(sel)) coMat.push(`${ten}: ${sel}`);
+    }
+  }
+  const tong = Object.values(so).reduce((a, b) => a + b, 0);
+  t.diagnostic(`selector của theme không mang [data-tv-dot="2"]: ${tong} ${JSON.stringify(so)}`);
+  assert.ok(tong > 0, 'đếm ra 0 selector: phép đếm hỏng');
+  assert.deepEqual(
+    so,
+    { 'theme-thien-van.css': 3, 'scene-thien-van.css': 17, 'LessonChrome.module.css': 9 },
+    'luật CSS mới của theme phải mở bằng html[data-theme="thien-van"][data-tv-dot="2"] (docs/giao-dien-thien-van.md)',
+  );
+  assert.deepEqual(coMat, [], 'đợt 1 phải khớp `[data-tv-surface=""]`, không khớp theo sự có mặt: nó sẽ chạm màn mới lúc cổng tắt');
+});
+
+test('sổ đợt 1: năm màn giữ data-tv-surface="", màn khác khai "2"; JS và máy chủ không lách cổng', () => {
+  const ma = moiTep('src', /\.(tsx?|jsx?)$/);
+  // thuộc tính JSX, không phải bộ chọn `[data-tv-surface…]` trong chuỗi
+  const THUOC = /(?<![[\w-])data-tv-surface(?![\w-])/;
+  const dot1 = demTheoTep(ma, boGhiChuMa, new RegExp(`${THUOC.source}=""`, 'g'));
+  assert.deepEqual(dot1, {
+    'src/app/error.tsx': 1,
+    'src/app/ide/IdeClient.tsx': 1,
+    'src/app/not-found.tsx': 1,
+    'src/components/goc-hoc/StudyRoom.tsx': 1,
+    'src/components/lesson-chrome/LessonChrome.tsx': 1,
+  });
+  // viết trần `data-tv-surface` thì React dựng ra "true": theme tắt im lặng trên màn đó
+  const la = demTheoTep(ma, boGhiChuMa, new RegExp(`${THUOC.source}(?!="(2)?")`, 'g'));
+  assert.deepEqual(la, {}, 'chỉ được viết data-tv-surface="" (đợt 1) hoặc data-tv-surface="2" (màn mới)');
+
+  // hành vi MỚI hỏi docDotTv(); hai chỗ so thẳng này là của đợt 1 (theme Monaco, công tắc Góc học)
+  assert.deepEqual(demTheoTep(ma, boGhiChuMa, /docGiaoDien\(\)\s*[!=]==?\s*['"]thien-van['"]/g), {
+    'src/app/ide/IdeClient.tsx': 1,
+    'src/components/goc-hoc/engine.js': 1,
+  });
+
+  // đường của đài và rewrite `/` chỉ được tồn tại cùng cổng ở máy chủ
+  const thieuCong = ({ coDuong, cauHinh }) =>
+    coDuong || cauHinh.includes('/dai-thien-van')
+      ? [/THIEN_VAN_DOT_2/, /pe-tv-thu|COOKIE_XEM_TRUOC/].filter((re) => !re.test(cauHinh)).map(String)
+      : [];
+  assert.equal(thieuCong({ coDuong: true, cauHinh: '' }).length, 2, 'phép kiểm cổng máy chủ không có răng');
+  assert.equal(thieuCong({ coDuong: false, cauHinh: "destination: '/dai-thien-van'" }).length, 2);
+  const cauHinh = ['next.config.ts', 'src/proxy.ts'].filter((p) => existsSync(`${GOC}${p}`)).map((p) => boGhiChuMa(doc(p))).join('\n');
+  assert.ok(cauHinh.length > 0, 'không đọc được next.config.ts');
+  assert.deepEqual(thieuCong({ coDuong: existsSync(`${GOC}src/app/dai-thien-van`), cauHinh }), [], 'đường /dai-thien-van chưa đứng sau cổng ở máy chủ');
+});
+
+// ── PHÔNG TỰ LƯU TRỮ và token đợt 2 (TV-04, #60) ────────────────────────────
+const FACES = KHOI.filter((k) => k.sels.includes('@font-face'));
+const TRAN_BYTE_FONT = 32 * 1000;
+
+test('EB Garamond: @font-face chỉ same-origin /static/fonts/, một bậc 600, subset ≤ 32 KB, size-adjust', () => {
+  assert.equal(FACES.length, 2, 'phải có đúng hai @font-face (latin + vietnamese) — một bậc 600');
+  let tong = 0;
+  for (const f of FACES) {
+    assert.equal(f.dec['font-family'], "'EB Garamond'");
+    assert.equal(f.dec['font-weight'], '600', 'chỉ chở bậc 600: bậc khác là byte thừa cho mọi người dùng');
+    assert.equal(f.dec['font-display'], 'swap');
+    assert.match(f.dec['size-adjust'] ?? '', /^\d+%$/, 'thiếu size-adjust: chữ nhảy cỡ khi font thật thay font dự phòng');
+    const urls = [...f.dec.src.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1]);
+    assert.ok(urls.length >= 1, '@font-face không có src url()');
+    for (const u of urls) {
+      assert.match(u, /^\/static\/fonts\/[\w./-]+\.woff2$/, `src "${u}" không phải /static/fonts/*.woff2 cùng origin (CSP font-src, và không gửi IP cho bên thứ ba)`);
+      assert.ok(!/\.\./.test(u));
+      tong += readFileSync(`${GOC}public${u}`).length;
+    }
+    assert.ok(f.dec['unicode-range'], 'thiếu unicode-range: không có nó thì trình duyệt tải CẢ hai tệp cho mọi trang');
+  }
+  assert.ok(tong <= TRAN_BYTE_FONT, `font nặng ${tong} B > ${TRAN_BYTE_FONT}`);
+  assert.ok(FACES.some((f) => /U\+1EA0/.test(f.dec['unicode-range'])), 'thiếu subset tiếng Việt (U+1EA0-1EF9)');
+  assert.ok(existsSync(`${GOC}public/static/fonts/eb-garamond/OFL.txt`), 'thiếu giấy phép OFL.txt cạnh font');
+});
+
+test('EB Garamond: lười — không preload ở layout, và không luật nào của lofi dùng họ chữ này', () => {
+  assert.ok(!/eb-garamond/i.test(doc('src/app/layout.tsx')), 'layout.tsx preload EB Garamond: mọi người dùng lofi tải font không dùng');
+  const cssTep = [...moiTep('src', /\.css$/), ...moiTep('public', /\.css$/)];
+  assert.ok(cssTep.length >= 40, `chỉ quét được ${cssTep.length} tệp CSS: phép liệt kê hỏng`);
+  const ngoai = [];
+  for (const tep of cssTep) {
+    for (const r of moiRule(doc(tep))) {
+      if (!/EB Garamond/i.test(r.than)) continue;
+      for (const s of r.sels) {
+        if (s === '@font-face' && tep.endsWith('/theme-thien-van.css')) continue;
+        if (!s.includes(`html[data-theme="${TV}"]`)) ngoai.push(`${tep}: ${s}`);
+      }
+    }
+  }
+  assert.deepEqual(ngoai, [], 'luật ngoài theme nhắc EB Garamond: lofi sẽ tải font');
+});
+
+test('phông của đài: mỗi tệp woff2 có đúng một @font-face trỏ tới, có giấy phép OFL, không chép trùng /static/fonts', () => {
+  const css = boChuThich(doc('src/components/dai-thien-van/phong-chu.css'));
+  const tro = [...css.matchAll(/url\('\/dai-thien-van\/phong-chu\/([\w-]+\.woff2)'\)/g)].map((m) => m[1]);
+  const co = readdirSync(`${GOC}public/dai-thien-van/phong-chu`);
+  const woff = co.filter((f) => f.endsWith('.woff2'));
+  assert.ok(woff.length > 0, 'thư mục phông rỗng: các phép so dưới sẽ đạt rỗng');
+  assert.deepEqual([...tro].sort(), woff.sort(), 'tệp không ai trỏ tới là byte chết trong public/; đường trỏ vào hư không là chữ rơi về phông dự phòng');
+  const tinh = moiTep('public/static/fonts', /\.woff2$/).map((p) => readFileSync(`${GOC}${p}`));
+  for (const f of woff) {
+    const ho = f.replace(/-(latin|vietnamese)-.*$/, '');
+    assert.ok(co.includes(`OFL-${ho}.txt`), `${f}: thiếu giấy phép OFL-${ho}.txt (repo công khai)`);
+    const b = readFileSync(`${GOC}public/dai-thien-van/phong-chu/${f}`);
+    assert.ok(!tinh.some((t) => t.equals(b)), `${f} trùng từng byte với một tệp ở /static/fonts: người dùng theme tải hai lần`);
+  }
+});
+
+const DOT_2 = `html[data-theme="${TV}"][data-tv-dot="2"]:has([data-tv-surface])`;
+
+test('token đợt 2: chỉ sau cổng, đêm khai lại đủ, --ds-sketch ấm và đủ tương phản, chữ eyebrow ≥ 4,5:1', () => {
+  const ngay = khoi(DOT_2)?.dec;
+  const dem = khoi(`${DOT_2} body.dark`)?.dec;
+  assert.ok(ngay && dem, 'thiếu khối token đợt 2 (ngày / đêm)');
+  assert.deepEqual(Object.keys(dem).sort(), Object.keys(ngay).sort(), 'đêm phải khai lại đúng bộ token của ngày: body.dark của lofi cũng khai --ds-sketch');
+  for (const t of ['--ds-sketch', '--tv-eyebrow-bg', '--tv-eyebrow-ink']) {
+    for (const k of KHOI.filter((x) => t in x.dec)) {
+      assert.ok(k.sels.every((s) => s.includes('[data-tv-dot="2"]')), `${t} khai ở khối đứng ngoài cổng: người đã chọn theme thấy đổi khi cổng tắt`);
+    }
+  }
+  const R = (hex) => parseInt(hex.slice(1, 3), 16);
+  const Bl = (hex) => parseInt(hex.slice(5, 7), 16);
+  for (const [che, d, san] of [['ngay', ngay, 4.5], ['dem', dem, 5]]) {
+    const vien = d['--ds-sketch'];
+    assert.ok(R(vien) >= Bl(vien), `${che}: --ds-sketch ${vien} xanh hơn đỏ — lạnh trên giấy kem / nền nâu`);
+    for (const n of ['--ds-paper', '--ds-card', '--ds-page']) {
+      const r = tuongPhan(vien, mau(n, che));
+      assert.ok(r >= san, `${che}: --ds-sketch trên ${n} chỉ ${r.toFixed(2)}:1 (sàn ${san})`);
+    }
+    const chu = tuongPhan(d['--tv-eyebrow-ink'], d['--tv-eyebrow-bg']);
+    assert.ok(chu >= 4.5, `${che}: chữ eyebrow ${chu.toFixed(2)}:1 < 4,5`);
+  }
 });

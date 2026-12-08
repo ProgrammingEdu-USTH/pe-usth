@@ -357,3 +357,91 @@ test('đăng nhập mạng xã hội hỏng: câu theo mã, KHÔNG hiện chữ 
   }
   expect(await luuTru(page)).toBeNull();
 });
+
+// ── Giao diện "Đài thiên văn" của bốn màn này (đợt 2, #60) ──
+// Đã chọn theme là chưa đủ: cổng phải mở (hằng số bật hoặc máy có cookie xem trước). Đo giá trị TÍNH RA trên
+// trình duyệt, vì `auth-thien-van.test.mjs` chỉ đọc CSS tĩnh.
+const BON_MAN = ['/login', '/register', '/reset-password#token=5.999.abc', '/auth/callback#error=oauth_failed'];
+const chonDai = (page: Page) => page.addInitScript(() => localStorage.setItem('pe-giao-dien', 'thien-van'));
+const nenCua = (page: Page) => page.locator('main').evaluate((el) => getComputedStyle(el).backgroundImage);
+
+test('Đài thiên văn CHƯA mở (lofi, hoặc đã chọn mà không có cookie xem trước): giữ cảnh lofi, không tải tệp nào của đài', async ({ browser }) => {
+  for (const chon of [false, true]) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const cuaDai: string[] = [];
+    page.on('request', (r) => {
+      if (/\/dai-thien-van\/|eb-garamond/.test(r.url())) cuaDai.push(r.url());
+    });
+    await giaCong(page);
+    if (chon) await chonDai(page);
+    for (const duong of BON_MAN) {
+      await page.goto(duong, { waitUntil: 'networkidle' });
+      expect(await nenCua(page), duong).toContain('room-blur');
+    }
+    await page.goto('/login', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Mở cửa vào Bàn học');
+    await expect(page.getByRole('button', { name: 'Hiện mật khẩu' })).toHaveText('🙈', { useInnerText: true });
+    await expect(page.locator('form button[type=submit]')).toContainText('🔑', { useInnerText: true });
+    expect(cuaDai, `đã chọn=${chon}`).toEqual([]);
+    await context.close();
+  }
+});
+
+test('Đài thiên văn MỞ (cookie xem trước): bốn màn đổi cảnh, giữ sàn 16px và 44px ở 390 và 1440; điện thoại ngang không đẩy nút gửi xuống như khi thiếu khối @media', async ({ browser }) => {
+  const mo = async (rong: number, cao: number, xemTruoc: boolean) => {
+    const context = await browser.newContext({ viewport: { width: rong, height: cao } });
+    if (xemTruoc) await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: ORIGIN }]);
+    const page = await context.newPage();
+    await giaCong(page);
+    if (xemTruoc) await chonDai(page);
+    return { context, page };
+  };
+
+  for (const rong of [390, 1440]) {
+    const { context, page } = await mo(rong, 860, true);
+    for (const duong of BON_MAN) {
+      const o = `${duong} ${rong}px`;
+      await page.goto(duong, { waitUntil: 'networkidle' });
+      await expect(page.locator('html'), o).toHaveAttribute('data-tv-dot', '2');
+      await expect(page.locator('main'), o).toHaveAttribute('data-tv-surface', '2');
+      expect(await nenCua(page), o).toContain('phong-mo.webp');
+      // tờ giấy lấy token của theme (--ds-card ban ngày), không phải thẻ trắng của lofi
+      expect(await page.locator('main > div').evaluate((el) => getComputedStyle(el).backgroundColor), o).toBe('rgb(251, 245, 227)');
+      for (const el of await page.locator('main input:not([type=checkbox])').all()) {
+        const [px, h] = await el.evaluate((e: HTMLElement) => [parseFloat(getComputedStyle(e).fontSize), e.offsetHeight]);
+        expect(px, `ô nhập ${o}`).toBeGreaterThanOrEqual(16);
+        expect(h, `ô nhập ${o}`).toBeGreaterThanOrEqual(44);
+      }
+      const dich = await page.locator('main a, main button, main label:has(input[type=checkbox])').all();
+      expect(dich.length, o).toBeGreaterThan(0);
+      for (const el of dich) {
+        const [h, w] = await el.evaluate((e: HTMLElement) => [e.offsetHeight, e.offsetWidth]);
+        expect(Math.min(h, w), `đích bấm "${(await el.innerText()).trim()}" ở ${o}`).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), o).toBeLessThanOrEqual(rong);
+    }
+    await page.goto('/login', { waitUntil: 'networkidle' });
+    const tieuDe = page.getByRole('heading', { level: 1 });
+    await expect(tieuDe).toHaveAccessibleName('Mở cửa Đài thiên văn');
+    expect(await tieuDe.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('EB Garamond');
+    await expect(page.locator('form button[type=submit]')).toHaveText('Đăng nhập', { useInnerText: true }); // hết hình 🔑
+    const mat = page.getByRole('button', { name: /mật khẩu$/ });
+    await expect(mat).toHaveText('Hiện', { useInnerText: true });
+    await mat.click();
+    await expect(mat).toHaveText('Ẩn', { useInnerText: true });
+    await context.close();
+  }
+
+  const day: number[] = [];
+  for (const xemTruoc of [false, true]) {
+    const { context, page } = await mo(844, 390, xemTruoc);
+    await page.goto('/login', { waitUntil: 'networkidle' });
+    await expect(page.getByLabel('Ghi nhớ phiên học')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    day.push(await page.locator('form button[type=submit]').evaluate((e: HTMLElement) => e.getBoundingClientRect().bottom));
+    await context.close();
+  }
+  // Đo trên Windows: hai bản bằng nhau. Chừa 6px vì lofi dùng phông của hệ điều hành còn đài tự mang phông.
+  expect(day[1], `đáy nút gửi: lofi ${day[0]}, đài ${day[1]}`).toBeLessThanOrEqual(day[0] + 6);
+});

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96">
+  <defs>
+    <linearGradient id="dong" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F1D98A"/>
+      <stop offset="0.5" stop-color="#C9A646"/>
+      <stop offset="1" stop-color="#7C5F1C"/>
+    </linearGradient>
+    <radialGradient id="cau" cx="0.38" cy="0.34" r="0.7">
+      <stop offset="0" stop-color="#FFEFB8"/>
+      <stop offset="0.6" stop-color="#C9A646"/>
+      <stop offset="1" stop-color="#6B5017"/>
+    </radialGradient>
+  </defs>
+  <!-- chân đế -->
+  <path d="M60 74v14" stroke="url(#dong)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M38 95c2-6 11-8 22-8s20 2 22 8z" fill="url(#dong)"/>
+  <!-- vành chân trời, vành kinh tuyến, hoàng đạo -->
+  <g fill="none" stroke="url(#dong)">
+    <circle cx="60" cy="40" r="35" stroke-width="3.2"/>
+    <ellipse cx="60" cy="40" rx="35" ry="10" stroke-width="2.4"/>
+    <ellipse cx="60" cy="40" rx="14" ry="35" stroke-width="1.8"/>
+    <ellipse cx="60" cy="40" rx="35" ry="14" stroke-width="2" transform="rotate(-28 60 40)"/>
+    <path d="M60 1v78" stroke-width="1.4"/>
+  </g>
+  <circle cx="60" cy="40" r="9" fill="url(#cau)"/>
+  <circle cx="89" cy="27" r="3.4" fill="#9CC3FF"/>
+  <circle cx="34" cy="55" r="2.6" fill="#E8A29A"/>
+</svg>

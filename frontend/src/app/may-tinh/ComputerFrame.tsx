@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import ArenaOverlay from '@/components/goc-hoc/ArenaOverlay';
+import chrome from '@/components/ui/lofi-room-chrome.module.css';
 import styles from './computer.module.css';
 
 /** Khung bọc laptop tĩnh ở public/goc-hoc/may-tinh; "tắt máy" đưa về phòng học. */
@@ -24,8 +25,11 @@ export default function ComputerFrame() {
 
   return (
     <main className={styles.page}>
-      <Link href="/" className={styles.back}>
-        ← Góc học
+      <Link href="/" className={`${chrome.topBack} ${styles.back}`}>
+        <svg className={chrome.topIcon} viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+        <span>Góc học</span>
       </Link>
       <div ref={screenRef} className={styles.screen}>
         {/* Nút toàn màn hình nằm TRONG máy tính (mac.js tự ẩn nút khi document.fullscreenEnabled = false).
@@ -39,7 +43,6 @@ export default function ComputerFrame() {
           allowFullScreen
         />
       </div>
-      <p className={styles.note}>Máy tính vẽ cho màn rộng. Trên điện thoại, hãy xoay ngang.</p>
       {/* Đấu trường mở ra NGOÀI màn laptop, phủ kín cửa sổ trình duyệt (giống PE-3d) */}
       <ArenaOverlay originRef={screenRef} />
     </main>

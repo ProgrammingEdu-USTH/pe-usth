@@ -2,7 +2,8 @@
  * ĐÀI THIÊN VĂN (#60). Hai nhóm ca:
  *  · lựa chọn giao diện tới được máy chủ: máy chủ không đọc được localStorage, nên lựa chọn được chép sang cookie
  *    `pe-giao-dien`; người dùng lofi không có cookie nào, chuỗi lạ không bao giờ thành cookie;
- *  · số liệu của phòng quan trắc: số ca chấm và số màn là số THẬT của bản dựng, chưa biết tiến độ thì không bịa.
+ *  · số liệu của phòng quan trắc: số ca chấm và số màn là số THẬT của bản dựng, chưa biết tiến độ thì không bịa;
+ *  · bản thân phòng: đứng sau cổng ở máy chủ, không gọi API khi chưa có phiên, đích ≥ 44px, CSS không rò ra ngoài.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,6 +21,7 @@ import {
   trangThaiOn,
 } from '../../src/lib/dai-thien-van/quan-trac.ts';
 import { GIAO_DIEN_KHI_CHUA_CHON, KHOA_GIAO_DIEN, SCRIPT_TRUOC_PAINT, datGiaoDien } from '../../src/lib/giao-dien.ts';
+import { boChuThich, moiRule } from './_css-rule.mjs';
 
 const KHI = GIAO_DIEN_KHI_CHUA_CHON;
 const KHAC = KHI === 'lofi' ? 'thien-van' : 'lofi';
@@ -128,4 +130,78 @@ test('đường tới phòng cũ: neo kiểu cũ trên đài chỉ chuyển khi 
   assert.equal(chuyenNeoCu('#lung-tung', '/goc-hoc', '/'), null);
   assert.equal(thoiGianDay(false), 1000);
   assert.equal(thoiGianDay(true), 600);
+});
+
+/* ── phòng quan trắc: chữ, cổng, đích bấm ── */
+
+const nguon = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const TSX = nguon('src/components/dai-thien-van/PhongQuanTrac.tsx');
+const CSS = boChuThich(nguon('src/components/dai-thien-van/phong-quan-trac.module.css'));
+
+/** Mọi selector của tệp (trừ bước khung hình), tách ở dấu phẩy NGOÀI ngoặc. */
+function moiSelector(css) {
+  const ra = [];
+  const khung = [];
+  let dau = '';
+  for (const ch of css) {
+    if (ch === '{') {
+      const s = dau.slice(dau.lastIndexOf(';') + 1).trim();
+      if (!khung.includes(true) && !s.startsWith('@')) {
+        let sau = 0;
+        let muc = '';
+        for (const c of `${s},`) {
+          if (c === ',' && sau === 0) {
+            ra.push(muc.trim());
+            muc = '';
+            continue;
+          }
+          if (c === '(') sau++;
+          if (c === ')') sau--;
+          muc += c;
+        }
+      }
+      khung.push(/^@(-\w+-)?keyframes\b/.test(s));
+      dau = '';
+    } else if (ch === '}') {
+      khung.pop();
+      dau = '';
+    } else dau += ch;
+  }
+  return ra;
+}
+
+test('CSS của phòng chỉ chạm được chính phòng: mọi selector mở đầu bằng một lớp cục bộ', () => {
+  const ds = moiSelector(CSS);
+  assert.ok(ds.length > 40, `chỉ bóc được ${ds.length} selector: bộ bóc hỏng thì ca này xanh vì rỗng`);
+  // Phòng không đứng sau cổng bằng selector (máy chủ giữ cổng), nên đây là thứ giữ nó khỏi rò sang màn khác.
+  assert.deepEqual(ds.filter((s) => !/^\.[A-Za-z_]/.test(s)), []);
+});
+
+test('đợt 2 còn khoá: đường của đài chỉ có với máy mang cookie xem trước, và rewrite đứng ở beforeFiles', () => {
+  const cfg = nguon('next.config.ts');
+  assert.match(
+    cfg,
+    /beforeFiles: \[\s*\.\.\.\(THIEN_VAN_DOT_2\s*\? \[\]\s*: \[\s*\{\s*source: "\/dai-thien-van\/:duong\*",\s*missing: \[\{ type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" \}\],\s*destination: "\/__khong-co-trang-nay",/,
+  );
+  assert.match(TSX, /<main className=\{css\.dai\} data-tv-surface="2"/);
+});
+
+test('chưa có phiên thì KHÔNG một lời gọi API: apiFetch chỉ nằm trong nhánh đã kiểm hasStoredSession', () => {
+  const goi = [...TSX.matchAll(/apiFetch\(/g)];
+  assert.equal(goi.length, 1, 'thêm lời gọi mới thì phải đặt nó sau phép chặn phiên và sửa ca này');
+  const chan = TSX.indexOf('if (coPhien) {');
+  assert.ok(chan > 0 && chan < goi[0].index, 'apiFetch đứng trước phép chặn phiên: khách vãng lai sẽ tự thành tài khoản khách');
+  assert.match(TSX, /const coPhien = hasStoredSession\(/);
+});
+
+test('đích bấm của chữ và nút ≥ 44px, bảng Cài đặt có nền đặc', () => {
+  const rules = moiRule(CSS).filter((r) => r.media === null);
+  for (const sel of ['.nutDau', '.moBai', '.hang', '.o', '.chiDan button']) {
+    const r = rules.find((x) => x.sels.includes(sel) && /min-height/.test(x.than));
+    assert.ok(r, `${sel} không khai min-height`);
+    assert.match(r.than, /min-height\s*:\s*(?:44px|max\(44px|4[4-9]px|5\dpx)/, `${sel}: sàn 44px`);
+  }
+  // Đài không nạp bộ token của trang khoá: thiếu dòng này thì bảng "Cài đặt" trong suốt.
+  const bang = rules.find((r) => r.sels.includes('.dau .bangGiaoDien'));
+  assert.match(bang?.than ?? '', /--edu-panel-bg-solid: #[0-9A-F]{6}/);
 });

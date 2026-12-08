@@ -7004,6 +7004,14 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   tin một con số "0 khác" thì gieo một khác biệt nhỏ và đòi nó hiện ra, rồi chạy cùng bản dựng hai lần. **GIỚI HẠN:** đo
   trên MỘT máy Windows (GTX 1660 Ti); chưa chạy trên Linux; không nằm trên CI.
 
+- **LỚP KHOÁC THEME THẮNG `@media` CỦA TỆP GỐC, và diff áp sạch không nói gì (TV-06, #60, 08/12/2026).**
+  `auth-thien-van.module.css` viết trên `chiem-tinh` đặt tiêu đề 29px sau cổng theme. `auth.module.css` của `main` sau đó
+  thêm khối điện thoại nằm ngang (`.tieuDe` 20px, thu khoảng cách) mà nhánh theme chưa từng thấy. Selector của theme mạnh
+  hơn `.tieuDe`, nên khối ấy bị đè mà `git apply --3way` không báo xung đột nào. Đo `/login` ở 844×390: bỏ khối @media
+  của theme thì đáy nút gửi 394,8px so với lofi 363px; chỉ thu tiêu đề còn 22px thì vẫn lệch 4px (dòng cao 26,4 thay
+  vì 24, và viền 1px theme thêm cho thanh gạt). **Bài học:** mang một lớp khoác sang `main` thì liệt kê mọi `@media`
+  tệp gốc đã thêm từ gốc chung, rồi ĐO ở đúng khổ đó, lofi cạnh theme.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.

@@ -127,6 +127,17 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
     };
   }, [courseId, bai.length, phongCu, duongDai]);
 
+  // Đang đứng ở đài mà neo đổi (liên kết `/#practice` khi đài là trang chủ) thì trang không tải lại: phải nghe riêng,
+  // không thì bấm mà không đi đâu (e2e đo 30/11).
+  useEffect(() => {
+    const chuyen = () => {
+      const neo = chuyenNeoCu(window.location.hash, phongCu, duongDai);
+      if (neo) window.location.replace(neo);
+    };
+    window.addEventListener('hashchange', chuyen);
+    return () => window.removeEventListener('hashchange', chuyen);
+  }, [phongCu, duongDai]);
+
   // Quay lại bằng nút Back (bfcache) thì phòng phải về trạng thái đứng yên.
   useEffect(() => {
     const ve = () => setDay(null);

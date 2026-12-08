@@ -110,7 +110,7 @@ test('cảnh: mỗi vật là một liên kết mang tên đích, tên luôn hi�
   for (const [ten, dich] of [
     [/^Tủ sách · \d+ quyển$/, '/bookshelf'],
     [/^Bàn thí nghiệm$/, '/ide'],
-    [/^Thành tựu$/, '/#achievements'],
+    [/^Thành tựu$/, '/goc-hoc#achievements'],
     [/^Bắt đầu · PY01$/, '/lesson/python_advanced?lesson=0'],
     [/^Các khoá học →/, '/bookshelf'],
   ] as const) {

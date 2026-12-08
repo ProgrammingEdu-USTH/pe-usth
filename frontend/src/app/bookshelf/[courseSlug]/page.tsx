@@ -7,6 +7,9 @@ import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 
 export const dynamicParams = false;
 
+/** Lớp giao diện thiên văn của Tủ sách; người dùng lofi không khớp luật nào trong đó. */
+const CSS_THIEN_VAN = ['/static/css/bookshelf-thien-van.css'];
+
 export function generateStaticParams() {
   return BOOKSHELF_COURSES.map((course) => ({ courseSlug: course.slug }));
 }
@@ -34,7 +37,7 @@ export default async function BookshelfCoursePage({
   if (!course) notFound();
 
   return (
-    <LofiDarkPageShell>
+    <LofiDarkPageShell css={CSS_THIEN_VAN}>
       <CourseBookView courseSlug={course.slug} />
       <BookshelfExtras />
     </LofiDarkPageShell>

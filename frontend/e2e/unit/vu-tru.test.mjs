@@ -331,8 +331,9 @@ const LO = doc('src/lib/dai-thien-van/canh-3d/lo-ve.ts');
 
 test('dịch shader không chặn khung: mọi chương trình được dịch bằng compileAsync TRƯỚC lần vẽ đầu', () => {
   assert.match(LO, /for \(const m of chat\.values\(\)\) \{[^}]*const xong = ve\.compileAsync\(san, may\);[^}]*await xong;\s*\}\s*for \(const v of viec\)/, 'lò ảnh: dịch hết rồi mới nung');
-  assert.match(BA, /await lo\.nung\(\);\s*if \(!song\) return;\s*await ve\.compileAsync\(canh, may\);/, 'cảnh chính: nung ảnh rồi dịch');
-  assert.ok(BA.indexOf('await ve.compileAsync(canh, may);') < BA.indexOf('sanSang = true;'));
+  // cảnh vẽ vào bộ đệm của hậu kỳ nên phải dịch đúng biến thể ấy, không dịch bản vẽ thẳng ra màn
+  assert.match(BA, /await lo\.nung\(\);\s*if \(!song\) return;[\s\S]{0,200}ve\.setRenderTarget\(hau \? hau\.readBuffer : null\);\s*const xong = ve\.compileAsync\(canh, may\);\s*ve\.setRenderTarget\(null\);\s*await xong;/, 'cảnh chính: nung ảnh rồi dịch');
+  assert.ok(BA.indexOf('await xong;') < BA.indexOf('sanSang = true;'));
   assert.match(BA, /if \(sanSang && song && !raf && !document\.hidden\)/, 'chưa sẵn sàng thì chưa vẽ');
 });
 
@@ -342,4 +343,22 @@ test('ảnh nung: mỗi loại một chương trình shader, không vẽ bằng 
   assert.equal([...LO.matchAll(/return lo\.anh\(/g)].length, 2);
   assert.match(LO, /viec\.forEach\(\(v\) => v\.dich\.dispose\(\)\);/);
   assert.match(BA, /void daDich\.finally\(\(\) => \{\s*lo\.huy\(\);/);
+});
+
+const CHOM = doc('src/lib/dai-thien-van/canh-3d/chom.ts');
+
+test('bậc 1 bỏ quầng sáng hậu kỳ và trả bộ đệm của nó; không còn hậu kỳ thì vẽ thẳng', () => {
+  assert.match(BA, /quangHau\.dispose\(\);\s*hau\?\.dispose\(\);\s*hau = null;\s*tiLe = 1;/);
+  assert.match(BA, /if \(hau\) hau\.render\(dt\);\s*else ve\.render\(canh, may\);/);
+});
+
+test('chòm sao bài học: dựng trước khi bay, xếp như bản đồ phẳng, bỏ khi đã ra ngoài, trả ảnh khi rời trang', () => {
+  const toi = BA.slice(BA.indexOf('    toi(v, ms) {'), BA.indexOf('    ketThucBay() {'));
+  assert.ok(toi.indexOf('chom.dung(s, muon({ tang: 2,') > 0 && toi.indexOf('chom.dung(') < toi.indexOf('bay = {'), 'dựng chòm trước cú bay');
+  assert.match(BA, /bay = null;\s*if \(tang\.tang < 2\) chom\.bo\(\);/);
+  assert.match(BA, /if \(chom\.viTri\(a, v3\)\) v3\.y -= 3\.4;/, 'nhãn mã bài bám ngôi sao của nó');
+  assert.match(CHOM, /duongSao\(bai\.length\)\.map\(/, 'cùng cách xếp đã được canh không chồng nhau');
+  assert.match(CHOM, /if \(chom\?\.khoa === khoa\) return;\s*bo\(\);/, 'đổi chặng thì chòm cũ đi trước');
+  assert.match(CHOM, /huy\(\) \{\s*bo\(\);\s*Object\.values\(saoTex\)\.forEach\(\(t\) => t\.dispose\(\)\);/);
+  assert.match(BA, /lo\.huy\(\);\s*chom\.huy\(\);/);
 });

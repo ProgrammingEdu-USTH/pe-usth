@@ -769,8 +769,94 @@ a.mi{color:inherit;text-decoration:none;box-sizing:border-box}
     linear-gradient(180deg,rgba(24,17,40,.88),rgba(15,10,26,.95)),
     url(/forum-lofi/scenes/forum-lounge-1600.webp) center/cover no-repeat;
 }
-.phone.phone-wide .hd{padding:12px 18px 8px}
-.phone.phone-wide .hd .seg{max-width:360px;margin:0 auto}
+.phone.phone-wide .hd{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 22px 10px;
+  border-bottom:1px solid rgba(201,179,255,.14);
+}
+.phone.phone-wide .hd .seg{flex:0 1 320px;min-width:250px;max-width:340px;margin:0}
+
+/* Thanh xoay ngang dùng chung cho CẢ BA tab (Diễn đàn · Hồ sơ · Xếp hạng) */
+.phone-orient{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-top:8px;padding:5px 8px;border-radius:12px;
+  background:rgba(16,11,28,.72);border:1px solid rgba(201,179,255,.20);
+}
+.phone.phone-wide .phone-orient{
+  margin-top:0;padding:0;background:none;border:0;gap:10px;
+}
+.phone #pvForum .lf-orient-bar{display:none}
+
+/* Bố cục Xếp hạng: dọc giữ đúng thứ tự cũ (tên → bảng → bạn → ghi chú); ngang chia 2 cột cân đối */
+.rank-layout{display:flex;flex-direction:column;flex:1;min-height:0}
+.rank-side,.rank-board{display:contents}
+.rank-side .namebox{order:1}
+.rank-board>*{order:2}
+.rank-side .me{order:3}
+.rank-side .sample{order:4}
+
+/* Bố cục Hồ sơ & Xếp hạng khi xoay ngang (.phone-wide) */
+.phone.phone-wide .prof{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:14px 18px;
+  padding:16px 22px 20px;
+  align-content:start;
+}
+.phone.phone-wide .prof .who{
+  grid-column:1;grid-row:1;
+  padding:14px 16px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(68,46,112,.82),rgba(34,23,58,.90));
+  border:1px solid rgba(201,179,255,.28);
+  box-shadow:inset 0 1px 0 rgba(255,236,220,.08),0 10px 24px rgba(6,4,14,.30);
+}
+.phone.phone-wide .prof .who .a{width:58px;height:58px;font-size:24px}
+.phone.phone-wide .prof .who b{font-size:22px}
+.phone.phone-wide .prof .prof-prog{
+  grid-column:1;grid-row:2;
+  padding:14px 16px;border-radius:16px;
+  background:rgba(46,32,74,.78);
+  border:1px solid rgba(201,179,255,.22);
+}
+.phone.phone-wide .prof .prof-account{grid-column:1;grid-row:3}
+.phone.phone-wide .prof .stats{
+  grid-column:2;grid-row:1 / span 2;
+  gap:10px;
+}
+.phone.phone-wide .prof .stats div{
+  padding:14px 16px;border-radius:16px;
+  display:flex;flex-direction:column;justify-content:center;gap:4px;
+  background:linear-gradient(155deg,rgba(54,37,88,.84),rgba(36,24,60,.86));
+  border:1px solid rgba(201,179,255,.24);
+}
+.phone.phone-wide .prof .stats b{font-size:26px}
+.phone.phone-wide .prof .prof-course{
+  grid-column:2;grid-row:3;
+  padding:14px 16px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(56,38,90,.82),rgba(34,23,58,.88));
+  border:1px solid rgba(255,201,122,.26);
+}
+.phone.phone-wide .prof .prof-note{grid-column:1 / -1;text-align:left;padding:2px 4px}
+
+.phone.phone-wide .rank-layout{
+  display:grid;
+  grid-template-columns:minmax(250px,320px) minmax(0,1fr);
+  gap:16px;
+  padding:14px 22px 18px;
+  align-items:start;
+}
+.phone.phone-wide .rank-side{display:flex;flex-direction:column;gap:10px}
+.phone.phone-wide .rank-side .namebox,
+.phone.phone-wide .rank-side .me{margin:0}
+.phone.phone-wide .rank-side .sample{text-align:left;padding:2px 4px}
+.phone.phone-wide .rank-board{
+  display:flex;flex-direction:column;min-height:0;max-height:100%;
+  padding:10px;border-radius:18px;box-sizing:border-box;
+  background:rgba(28,19,48,.76);
+  border:1px solid rgba(201,179,255,.22);
+}
+.phone.phone-wide .rank-board .lb{padding:2px;gap:8px}
+.phone.phone-wide .rank-board .empty{margin:0;max-width:none;background:transparent;border:0}
 
 .pv,#pvForum,.lf-chat-messages{scrollbar-width:thin;scrollbar-color:rgba(255,236,220,.44) transparent}
 .pv::-webkit-scrollbar,#pvForum::-webkit-scrollbar,.lf-chat-messages::-webkit-scrollbar{width:8px;height:8px}
@@ -1031,13 +1117,15 @@ a.mi{color:inherit;text-decoration:none;box-sizing:border-box}
   .phone.phone-wide{width:100%;aspect-ratio:auto;height:min(680px,calc(100vh - 100px))}
   .phone.phone-wide .pframe{display:none}
   .phone.phone-wide .scr{left:0;top:0;width:100%;height:100%;padding-left:0;border-radius:20px}
+  .phone.phone-wide .prof,.phone.phone-wide .rank-layout{grid-template-columns:minmax(0,1fr);padding:12px 14px 16px}
+  .phone.phone-wide .prof .who,.phone.phone-wide .prof .prof-prog,.phone.phone-wide .prof .prof-account,.phone.phone-wide .prof .stats,.phone.phone-wide .prof .prof-course{grid-column:1;grid-row:auto}
 }
 
 
 /* Diễn đàn trong điện thoại trên thiết bị cảm ứng & xoay ngang */
 @media (orientation: landscape) and (max-height: 500px){
   .phone.phone-wide .pframe{display:none}
-  .lf-orient-bar{display:none}
+  .lf-orient-bar,.phone-orient{display:none}
 }
 @media (pointer: coarse){
   .lf-input,.lf-textarea,.lf-select,.lf-search,.lf-reply-form .lf-input{font-size:16px}

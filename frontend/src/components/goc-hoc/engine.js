@@ -253,13 +253,33 @@ const capNhatSoDienDanNav = () => {
     ? `4 chuyên mục · ${forumState.total} chủ đề`
     : '4 chuyên mục · thảo luận';
 };
+const capNhatNutXoay = () => {
+  const isWide = !!forumState.wide;
+  const stEl = $('#phoneOrientStatus');
+  if (stEl) {
+    stEl.textContent = isWide
+      ? 'Chế độ xoay ngang · Toàn màn hình rộng'
+      : 'Màn hình dọc · Xoay ngang để xem rộng';
+  }
+  const btn = $('#phoneRotateBtn');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(isWide));
+    btn.setAttribute(
+      'title',
+      isWide ? 'Xoay dọc điện thoại về màn hình nhỏ' : 'Xoay ngang điện thoại để mở rộng màn hình',
+    );
+    const sp = btn.querySelector('span');
+    if (sp) sp.textContent = isWide ? 'Xoay dọc thu gọn' : 'Xoay ngang mở rộng';
+  }
+};
 const xoayDienThoai = (sangNgang) => {
   const ph = $('#phone');
   const dangNgang = !!(ph && ph.classList.contains('phone-wide'));
   forumState.wide = !!sangNgang;
-  const muonNgang = (opts.tab || 'forum') === 'forum' && forumState.wide;
+  const muonNgang = !!forumState.wide;
   if (ph) ph.classList.toggle('phone-wide', muonNgang);
-  capNhatForum();
+  capNhatNutXoay();
+  if ($('#pvForum')) capNhatForum();
   if (!ph || RM || dangNgang === muonNgang) return;
   if (muonNgang) {
     ph.animate(
@@ -812,29 +832,38 @@ function body(r){
     const hien = ten || USER.name || 'Khách';
     const board = USER.board;
     const me = board ? board.find(e=>e.isMe) : null;
-    const isWide = t === 'forum' && forumState.wide;
+    const isWide = !!forumState.wide;
     return `<div class="pg"><div class="phonewrap"><div class="phone${isWide ? ' phone-wide' : ''}" id="phone"><img class="pframe" src="/goc-hoc/items/page/phone-frame.webp" alt=""><div class="scr"><div class="hd">
-      <div class="seg" role="tablist"><button role="tab" data-pt="forum" aria-selected="${t==='forum'}">Diễn đàn</button><button role="tab" data-pt="me" aria-selected="${t==='me'}">Hồ sơ</button><button role="tab" data-pt="rank" aria-selected="${t==='rank'}">Xếp hạng</button></div></div>
+      <div class="seg" role="tablist"><button role="tab" data-pt="forum" aria-selected="${t==='forum'}">Diễn đàn</button><button role="tab" data-pt="me" aria-selected="${t==='me'}">Hồ sơ</button><button role="tab" data-pt="rank" aria-selected="${t==='rank'}">Xếp hạng</button></div>
+      <div class="phone-orient" id="phoneOrient">
+        <span class="lf-orient-status" id="phoneOrientStatus">${isWide ? 'Chế độ xoay ngang · Toàn màn hình rộng' : 'Màn hình dọc · Xoay ngang để xem rộng'}</span>
+        <button type="button" class="lf-rotate-btn" id="phoneRotateBtn" aria-pressed="${isWide}" title="${isWide ? 'Xoay dọc điện thoại về màn hình nhỏ' : 'Xoay ngang điện thoại để mở rộng màn hình'}"><svg class="lf-rot-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 18h4"/></svg><span>${isWide ? 'Xoay dọc thu gọn' : 'Xoay ngang mở rộng'}</span></button>
+      </div></div>
       <div class="pv" id="pvForum" ${t!=='forum'?'hidden':''}>${renderForumMarkup(forumState, hien, FORUM_USER)}</div>
       <div class="pv" id="pvMe" ${t!=='me'?'hidden':''}><div class="prof">
         <div class="who"><span class="a">${esc(hien.trim()[0] || '?').toUpperCase()}</span><div><b>${esc(hien)}</b><small>${USER.signedIn ? 'đang có phiên học' : 'chưa có phiên học trên máy này'}</small></div></div>
-        <div class="act"><h5>Tài khoản</h5>${USER.taiKhoan==='that'
+        <div class="act prof-account"><h5>Tài khoản</h5>${USER.taiKhoan==='that'
           ? `<a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng xuất</a>`
           : `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/register" style="display:inline-flex;align-items:center;min-height:44px">Tạo tài khoản</a><a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng nhập</a></div><div class="sample" style="padding:8px 0 0">Tạo tài khoản ở đây thì tiến độ đang học được giữ lại.</div>`}</div>
-        <div><div class="xpb"><i style="width:${PCT}%"></i></div><div class="xpl"><span>${USER.lessonsDone == null ? '— bài' : `${USER.lessonsDone}/${TOTAL} bài`}</span><span>${esc(CONTENT.course.name)}</span></div></div>
+        <div class="prof-prog"><div class="xpb"><i style="width:${PCT}%"></i></div><div class="xpl"><span>${USER.lessonsDone == null ? '— bài' : `${USER.lessonsDone}/${TOTAL} bài`}</span><span>${esc(CONTENT.course.name)}</span></div></div>
         <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.badges ? USER.badges.done : '—'}</b><small>huy hiệu</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
-        <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#cbbce8">${CUR ? esc(CUR.l.title) : ''}</div></div></div>
-        <div class="sample">Những ô ghi "—" là số chưa đọc được, không phải số 0.</div>
+        <div class="act prof-course"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#cbbce8">${CUR ? esc(CUR.l.title) : ''}</div></div></div>
+        <div class="sample prof-note">Những ô ghi "—" là số chưa đọc được, không phải số 0.</div>
       </div></div>
-      <div class="pv" id="pvRank" ${t!=='rank'?'hidden':''}>
-        <div class="namebox"><label for="tenIn">Tên hiển thị của bạn</label>
-          <div class="nrow"><input id="tenIn" maxlength="24" placeholder="ví dụ: Sơn USTH" value="${esc(ten || '')}"><button class="btn" id="tenSave">Lưu</button></div>
-          <small>Tên này chỉ lưu TRONG MÁY BẠN để bạn nhận ra dòng của mình. Backend chưa nhận tên hiển thị, nên người khác vẫn thấy bạn là một tài khoản khách.</small></div>
-        ${board == null ? trong('Chưa đọc được bảng xếp hạng', 'Bảng xếp hạng gắn với tài khoản. Mở một bài học để máy có phiên, rồi quay lại đây.')
-          : !board.length ? trong('Bảng xếp hạng đang trống', 'Server chưa trả về dòng nào.')
-          : `<ul class="lb">${board.map(e=>`<li${e.isMe?' class="mine"':''}><span class="rk">${e.rank}</span><span class="av">${esc((e.isMe && ten ? ten : e.name).trim()[0] || '?').toUpperCase()}</span><span>${esc(e.isMe && ten ? ten : e.name)}${e.isMe?' <span class="up">bạn</span>':''}</span><span class="xp2">${SO(e.value)} XP</span></li>`).join('')}</ul>`}
-        ${me ? `<div class="me"><span class="rk">${me.rank}</span><span class="av">${esc((ten || me.name).trim()[0] || '?').toUpperCase()}</span><span>${esc(ten || me.name)}</span><span>${SO(me.value)} XP</span></div>` : ''}
-        <div class="sample">Tên của người khác do hệ thống đặt cho tài khoản khách (dạng "Khách XXXX") — chưa ai đặt được tên hiển thị.</div></div>
+      <div class="pv" id="pvRank" ${t!=='rank'?'hidden':''}><div class="rank-layout">
+        <div class="rank-side">
+          <div class="namebox"><label for="tenIn">Tên hiển thị của bạn</label>
+            <div class="nrow"><input id="tenIn" maxlength="24" placeholder="ví dụ: Sơn USTH" value="${esc(ten || '')}"><button class="btn" id="tenSave">Lưu</button></div>
+            <small>Tên này chỉ lưu TRONG MÁY BẠN để bạn nhận ra dòng của mình. Backend chưa nhận tên hiển thị, nên người khác vẫn thấy bạn là một tài khoản khách.</small></div>
+          ${me ? `<div class="me"><span class="rk">${me.rank}</span><span class="av">${esc((ten || me.name).trim()[0] || '?').toUpperCase()}</span><span>${esc(ten || me.name)}</span><span>${SO(me.value)} XP</span></div>` : ''}
+          <div class="sample">Tên của người khác do hệ thống đặt cho tài khoản khách (dạng "Khách XXXX") — chưa ai đặt được tên hiển thị.</div>
+        </div>
+        <div class="rank-board">
+          ${board == null ? trong('Chưa đọc được bảng xếp hạng', 'Bảng xếp hạng gắn với tài khoản. Mở một bài học để máy có phiên, rồi quay lại đây.')
+            : !board.length ? trong('Bảng xếp hạng đang trống', 'Server chưa trả về dòng nào.')
+            : `<ul class="lb">${board.map(e=>`<li${e.isMe?' class="mine"':''}><span class="rk">${e.rank}</span><span class="av">${esc((e.isMe && ten ? ten : e.name).trim()[0] || '?').toUpperCase()}</span><span>${esc(e.isMe && ten ? ten : e.name)}${e.isMe?' <span class="up">bạn</span>':''}</span><span class="xp2">${SO(e.value)} XP</span></li>`).join('')}</ul>`}
+        </div>
+      </div></div>
     </div></div></div></div>`;
   }
 }
@@ -844,6 +873,10 @@ function wirePage(r, fresh){
   (fresh ? page : page.querySelector('.stagearea')).querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>{ const n=t.dataset.tab; if (n!==route) sibling(n); }));
   const sa = page.querySelector('.stagearea');
   if (r==='phone'){
+    const rotBtn = $('#phoneRotateBtn');
+    if (rotBtn) {
+      rotBtn.addEventListener('click', () => xoayDienThoai(!forumState.wide));
+    }
     const fInit = $('#pvForum');
     if (fInit) {
       wireForumInteractions(
@@ -863,30 +896,17 @@ function wirePage(r, fresh){
       opts.tab = t;
       sa.querySelectorAll('[data-pt]').forEach(x=>x.setAttribute('aria-selected', String(x===b)));
       const pvF = $('#pvForum'), pvM = $('#pvMe'), pvR = $('#pvRank'), ph = $('#phone');
-      const dangNgang = !!(ph && ph.classList.contains('phone-wide'));
       if (pvF) pvF.hidden = t!=='forum';
       if (pvM) pvM.hidden = t!=='me';
       if (pvR) pvR.hidden = t!=='rank';
-      if (t !== 'forum' && dangNgang) {
-        forumState.wide = false;
-        ph.classList.remove('phone-wide');
-        if (!RM) {
-          ph.animate(
-            [
-              { transform: 'perspective(1200px) rotateZ(-90deg) rotateY(16deg) scale(1.42)' },
-              { transform: 'perspective(1200px) rotateZ(3deg) scale(0.98)', offset: 0.72 },
-              { transform: 'none' },
-            ],
-            { duration: 520, easing: EASE },
-          );
-        }
-      } else if (t === 'forum' && ph) {
-        ph.classList.toggle('phone-wide', forumState.wide);
+      if (ph) ph.classList.toggle('phone-wide', !!forumState.wide);
+      capNhatNutXoay();
+      if (t === 'forum') {
         capNhatForum();
         void taiForumLanDau(!forumState.loaded || forumState.authRequired);
       }
       const v = t==='forum'?pvF:t==='me'?pvM:pvR;
-      if (v && !RM) v.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:320,easing:EASE}); }));
+      if (v && !RM) v.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:280,easing:EASE}); }));
     const inp = $('#tenIn'), nut = $('#tenSave');
     if (inp && nut){
       const luu = ()=>{ const v = inp.value.trim().slice(0,24); TEN.ghi(v);

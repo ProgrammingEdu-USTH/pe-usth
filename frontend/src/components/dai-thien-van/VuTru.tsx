@@ -2,7 +2,8 @@
 
 /**
  * VŨ TRỤ KHOÁ HỌC — bốn tầng Vũ trụ → Hệ (khoá) → Chòm (học phần) → Sao (bài), board 3 của concept "Đài thiên văn".
- * Bốn khoá là bốn hệ NGANG HÀNG. Màn rộng có bản đồ phẳng; màn hẹp chỉ còn mục lục.
+ * Bốn khoá là bốn hệ NGANG HÀNG. Màn rộng, máy vẽ nổi: bầu trời 3D (`lib/dai-thien-van/canh-3d`, nạp lười); không dựng
+ * được thì bản đồ phẳng; màn hẹp chỉ còn mục lục.
  *
  * Đường chính là CHỮ: "Mục lục" đứng trước bầu trời trong DOM và liệt kê đúng những thứ đang thấy, nên đi hết mọi bài
  * bằng bàn phím được; bầu trời là bản đồ cho chuột (ẩn với trình đọc màn hình, không vào thứ tự Tab — một đích một nhãn).
@@ -17,6 +18,8 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 
 import { useBookshelfProgress } from '@/components/bookshelf/useBookshelfProgress';
+import type { Canh3D } from '@/lib/dai-thien-van/canh-3d';
+import { veDuoc3d } from '@/lib/dai-thien-van/may-ve-duoc';
 import {
   CHO_TRONG,
   TAM_HE,
@@ -50,8 +53,37 @@ export type VuTruProps = {
 const LS_TINH = 'pe-quan-trac-tinh';
 const SS_DA_BAY = 'pe-vu-tru-da-bay';
 const A = '/dai-thien-van';
-/** Dưới ngưỡng này (khớp CSS) không có bản đồ: trang là một danh sách cuộn dọc. */
+/** Dưới ngưỡng này (khớp CSS) trang là một danh sách cuộn dọc: không bản đồ, không tải three.js. */
 const MAN_HEP = '(max-width: 1099px), (max-height: 559px)';
+
+/**
+ * Đặt nhãn theo vật trong cảnh: giữ trọn trong khung, đẩy xuống khi đè nhau (hành tinh đi trên quỹ đạo nên không thể
+ * chừa chỗ sẵn), và ẩn nhãn nào rơi vào dưới cột mục lục — chữ lờ mờ sau cột đọc thành lỗi.
+ */
+function datNhan(lop: HTMLElement, cot: HTMLElement | null, canh: Canh3D) {
+  const ds = Array.from(lop.querySelectorAll<HTMLElement>('[data-khoa]')).map((e) => ({ e, p: canh.chieu(e.dataset.khoa!) }));
+  ds.sort((a, b) => a.p.y - b.p.y);
+  const rong = lop.clientWidth;
+  const cao = lop.clientHeight;
+  const dinh = (lop.parentElement?.offsetTop ?? 0) as number;
+  const che = cot ? { x: cot.offsetLeft + cot.offsetWidth, y: cot.offsetTop + cot.offsetHeight - dinh } : { x: 0, y: 0 };
+  const da: { x: number; y: number; w: number; h: number }[] = [];
+  for (const { e, p } of ds) {
+    const w = e.offsetWidth;
+    const h = e.offsetHeight;
+    const x = Math.max(4, Math.min(rong - w - 4, p.x - w / 2));
+    let y = Math.max(4, Math.min(cao - h - 4, p.y));
+    for (let lan = 0; lan < 6; lan += 1) {
+      const de = da.find((o) => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h);
+      if (!de) break;
+      y = de.y + de.h + 2;
+    }
+    const hien = p.hien && !(x < che.x && y < che.y) && y + h <= cao;
+    if (hien) da.push({ x, y, w, h });
+    e.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    e.style.visibility = hien ? 'visible' : 'hidden';
+  }
+}
 
 type DaXong = ReadonlySet<number> | null;
 type Di = (v: ViTri) => (e: MouseEvent<HTMLAnchorElement>) => void;
@@ -104,6 +136,13 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
   const [tinh, setTinh] = useState(false);
   const [re, setRe] = useState<string | null>(null);
   const [ms, setMs] = useState(800);
+  /** 'cho' = chưa biết; 'co' = bầu trời 3D đang chạy; 'khong' = máy không dựng được (hoặc màn hẹp): bản đồ phẳng. */
+  const [ba, setBa] = useState<'cho' | 'co' | 'khong'>('cho');
+  const [dangBay, setDangBay] = useState(false);
+  const khung3d = useRef<HTMLDivElement>(null);
+  const lopNhan = useRef<HTMLDivElement>(null);
+  const cotMuc = useRef<HTMLElement>(null);
+  const canh3d = useRef<Canh3D | null>(null);
 
   // Cú bay: khi lớp trời đổi, giữ lớp cũ thêm một nhịp để nó trôi đi.
   const [truoc, setTruoc] = useState<{ duong: string; vt: ViTri }>({ duong, vt });
@@ -143,12 +182,114 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     queueMicrotask(() => setTinh(docKho('local', LS_TINH) === '1'));
   }, []);
 
+  /** Đang bay: bầu trời 3D tự báo khi tới nơi; bản đồ phẳng đi theo đồng hồ của hai lớp. */
+  const dangO = ba === 'co' ? dangBay : bay !== null;
+
+  // Các hàm bầu trời gọi ngược luôn đọc bản mới nhất.
+  const goiLai = useRef({ toi, vt });
+  useEffect(() => {
+    goiLai.current = { toi, vt };
+  }, [toi, vt]);
+
+  useEffect(() => {
+    let huy = false;
+    // Máy đã không theo nổi hoặc mất ngữ cảnh: đổi cỡ cửa sổ cũng không dựng lại.
+    let boCuoc = false;
+    const hep = window.matchMedia(MAN_HEP);
+    const bo = () => {
+      canh3d.current?.huy();
+      canh3d.current = null;
+    };
+    const dung = () => {
+      if (hep.matches) {
+        bo();
+        queueMicrotask(() => !huy && setBa('khong'));
+        return;
+      }
+      if (canh3d.current || boCuoc) return;
+      if (!veDuoc3d()) {
+        queueMicrotask(() => !huy && setBa('khong'));
+        return;
+      }
+      queueMicrotask(() => !huy && !canh3d.current && setBa('cho'));
+      import('@/lib/dai-thien-van/canh-3d')
+        .then(({ taoCanh }) => {
+          if (huy || canh3d.current || hep.matches || !khung3d.current) return;
+          const dungYen = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const canh: Canh3D | null = taoCanh(khung3d.current, he, {
+            dung: dungYen,
+            onKhung: () => {
+              if (lopNhan.current && canh3d.current) datNhan(lopNhan.current, cotMuc.current, canh3d.current);
+            },
+            onToi: () => setDangBay(false),
+            onHong: () => {
+              boCuoc = true;
+              bo();
+              setDangBay(false);
+              setBa('khong');
+            },
+            onChon: (v) => goiLai.current.toi(v),
+            onRe: (k) => {
+              const [loai, a, b] = (k ?? '').split(':');
+              setRe(!k ? null : loai === 'h' ? he[Number(a)].slug : loai === 'c' ? `c${b}` : a);
+            },
+          });
+          if (!canh) {
+            setBa('khong');
+            return;
+          }
+          canh3d.current = canh;
+          canh.tinh(docKho('local', LS_TINH) === '1');
+          // Lần đầu vào: máy quay lao từ ngoài sâu vào tới tầng được hỏi.
+          setDangBay(!dungYen);
+          canh.toi(goiLai.current.vt, 2600);
+          setBa('co');
+        })
+        .catch(() => {
+          if (!huy) setBa('khong');
+        });
+    };
+    dung();
+    hep.addEventListener('change', dung);
+    return () => {
+      huy = true;
+      hep.removeEventListener('change', dung);
+      bo();
+    };
+  }, [he]);
+
+  const daBayToi = useRef(duong);
+  useEffect(() => {
+    if (daBayToi.current === duong) return;
+    daBayToi.current = duong;
+    if (!canh3d.current) return;
+    setDangBay(true);
+    canh3d.current.toi(goiLai.current.vt, ms * 2.2);
+  }, [duong, ms]);
+
+  const khoaTienDo = tienDo.map((t) => (t ? [...t].join(',') : '-')).join('|');
+  useEffect(() => {
+    canh3d.current?.tienDo(
+      khoaTienDo.split('|').map((t) => (t === '-' ? null : new Set(t.split(',').filter(Boolean).map(Number)))),
+    );
+  }, [khoaTienDo, ba]);
+  useEffect(() => {
+    canh3d.current?.tinh(tinh);
+  }, [tinh, ba]);
+  const iHeDang = vt.tang === 0 ? -1 : vt.he;
+  useEffect(() => {
+    const i = he.findIndex((h) => h.slug === re);
+    canh3d.current?.re(!re ? null : vt.tang === 0 ? `h:${i}` : vt.tang === 1 ? `c:${iHeDang}:${re.slice(1)}` : `s:${re}`);
+  }, [re, vt.tang, iHeDang, he, ba]);
+
   // Esc giữa lúc bay: tới đích NGAY. Esc khi đã đứng: lùi một tầng.
   useEffect(() => {
     const phim = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (bay) {
+      if (dangO) {
         setBay(null);
+        setDangBay(false);
+        canh3d.current?.ketThucBay();
         return;
       }
       const tren = tangTren(vt);
@@ -156,7 +297,7 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     };
     document.addEventListener('keydown', phim);
     return () => document.removeEventListener('keydown', phim);
-  }, [bay, vt, toi]);
+  }, [dangO, vt, toi]);
 
   const heDang = vt.tang === 0 ? null : he[vt.he];
   const chomDang = vt.tang >= 2 ? heDang!.chom[(vt as { chom: number }).chom - 1] : null;
@@ -337,6 +478,60 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     return { '--s': s, '--dx': 920 - p.x * s, '--dy': 372 - p.y * s } as CSSProperties;
   };
 
+  /* ── nhãn đi theo vật trong bầu trời 3D: vẫn là liên kết thật, cùng đích với mục lục ── */
+  const nhan3d = (khoa: string, khoaRe: string, dich: ViTri, ten: string, phu?: string, lop?: string) => (
+    <Link
+      key={khoa}
+      data-khoa={khoa}
+      data-re={re === khoaRe ? '' : undefined}
+      data-chon={saoDang && khoaRe === saoDang.ma ? '' : undefined}
+      className={`${css.nhan3} ${lop ?? ''}`}
+      href={duongCua(dich, he)}
+      onClick={di(dich)}
+      tabIndex={-1}
+      {...sang(khoaRe)}
+    >
+      <b>{ten}</b>
+      {phu && <small>{phu}</small>}
+    </Link>
+  );
+  const cacNhan = () => {
+    if (vt.tang === 0) {
+      return (
+        <>
+          {he.map((h, i) =>
+            nhan3d(
+              `h:${i}`,
+              h.slug,
+              { tang: 1, he: i },
+              h.ten,
+              `${h.chom.length} chặng · ${chuTienDo(saoCuaHe(h), tienDo[i])}`,
+              css.nhanLon,
+            ),
+          )}
+          <span data-khoa="trong" className={`${css.nhan3} ${css.nhanTrong}`}>
+            Chỗ cho khoá sau
+          </span>
+        </>
+      );
+    }
+    const h = he[vt.he];
+    if (vt.tang === 1) {
+      return h.chom.map((c, k) =>
+        nhan3d(
+          `c:${vt.he}:${k}`,
+          `c${k}`,
+          { tang: 2, he: vt.he, chom: k + 1 },
+          `Chặng ${k + 1}`,
+          chuTienDo(c.sao, tienDo[vt.he]),
+        ),
+      );
+    }
+    return h.chom[vt.chom - 1].sao.map((s, i) =>
+      nhan3d(`s:${s.ma}`, s.ma, { tang: 3, he: vt.he, chom: vt.chom, sao: i }, s.ma, undefined, css.nhanMa),
+    );
+  };
+
   /* ── mục lục: đường chính bằng chữ ── */
   const hang = (khoa: string, dich: ViTri, dau: string, ten: string, phu: string, trangThai?: string) => (
     <li key={khoa}>
@@ -434,7 +629,13 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     : undefined;
 
   return (
-    <main className={css.vt} data-tv-surface="2" data-tinh={tinh ? '' : undefined} data-bay={bay ? '' : undefined}>
+    <main
+      className={css.vt}
+      data-tv-surface="2"
+      data-tinh={tinh ? '' : undefined}
+      data-ba={ba}
+      data-bay={dangO ? '' : undefined}
+    >
       <div className={css.man} style={{ '--bay': `${ms}ms` } as CSSProperties}>
         <div className={css.trong}>
           <header className={css.dau}>
@@ -475,7 +676,7 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
             </Link>
           </header>
 
-          <aside className={css.cot} aria-label="Mục lục">
+          <aside className={css.cot} aria-label="Mục lục" ref={cotMuc}>
             <h2 className={css.cotTen} ref={dauMuc} tabIndex={-1}>
               {tenTang}
             </h2>
@@ -484,40 +685,46 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
           </aside>
 
           <div className={css.troi} aria-hidden="true">
-            <Image className={css.nen} src={`${A}/vt-nen.webp`} alt="" width={1920} height={1072} unoptimized priority />
-            <Image className={css.van} src={`${A}/vt-tinh-van.webp`} alt="" width={1440} height={804} unoptimized />
-            <span className={css.lap}>
-              {[0, 1].map((l) => (
-                <b key={l} style={{ animationDelay: `${l * -4.5}s` }}>
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <i
-                      key={i}
-                      style={o({ x: (i * 197 + l * 311) % 1400 + 20, y: (i * 131 + l * 223) % 620 + 80 })}
-                    />
-                  ))}
-                </b>
-              ))}
-            </span>
-            {bay && (
-              <div
-                key={`ra-${bay.lan}`}
-                className={`${css.lop} ${bay.vaoSau ? css.raGan : css.raXa}`}
-                style={kieuBay}
-              >
-                <div className={css.may} style={mayQuay(bay.tu)}>
-                  {lopTroi(bay.tu)}
+            <div className={css.khung3d} ref={khung3d} />
+            {ba === 'co' && (
+              <>
+                <div className={css.lopNhan} ref={lopNhan}>
+                  {cacNhan()}
                 </div>
-              </div>
+                <p className={css.meo}>Kéo để xoay · cuộn để lại gần · bấm một vật để bay tới</p>
+              </>
             )}
-            <div
-              key={khoaLop(vt)}
-              className={`${css.lop} ${bay ? (bay.vaoSau ? css.denTuXa : css.denTuGan) : ''}`}
-              style={kieuBay}
-            >
-              <div className={css.may} style={mayQuay(vt)}>
-                {lopTroi(vt)}
-              </div>
-            </div>
+            {ba === 'khong' && (
+              <>
+                <Image className={css.nen} src={`${A}/vt-nen.webp`} alt="" width={1920} height={1072} unoptimized priority />
+                <Image className={css.van} src={`${A}/vt-tinh-van.webp`} alt="" width={1440} height={804} unoptimized />
+                <span className={css.lap}>
+                  {[0, 1].map((l) => (
+                    <b key={l} style={{ animationDelay: `${l * -4.5}s` }}>
+                      {Array.from({ length: 14 }, (_, i) => (
+                        <i key={i} style={o({ x: ((i * 197 + l * 311) % 1400) + 20, y: ((i * 131 + l * 223) % 620) + 80 })} />
+                      ))}
+                    </b>
+                  ))}
+                </span>
+                {bay && (
+                  <div key={`ra-${bay.lan}`} className={`${css.lop} ${bay.vaoSau ? css.raGan : css.raXa}`} style={kieuBay}>
+                    <div className={css.may} style={mayQuay(bay.tu)}>
+                      {lopTroi(bay.tu)}
+                    </div>
+                  </div>
+                )}
+                <div
+                  key={khoaLop(vt)}
+                  className={`${css.lop} ${bay ? (bay.vaoSau ? css.denTuXa : css.denTuGan) : ''}`}
+                  style={kieuBay}
+                >
+                  <div className={css.may} style={mayQuay(vt)}>
+                    {lopTroi(vt)}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
+// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import '@/components/dai-thien-van/phong-chu.css';
 import { PyodideRunner } from '@/components/python-studio/runner/pyodide-runner';
 import type { RunResult } from '@/components/python-studio/runner/types';
 import { PHAN_HOI_CHAM, type Chang, type DuAnLam } from '@/lib/du-an/bao-cao-doanh-thu';
@@ -10,8 +12,6 @@ import { changTiep, docTienDoLam, ghiTienDoLam } from '@/lib/du-an/tien-do';
 import type { LessonTest } from '@/lib/studio-lesson';
 
 import styles from './du-an.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
-import '@/components/dai-thien-van/phong-chu.css';
 
 /** Văn bản đề dùng dấu huyền để đánh dấu mã: tách ra thành thẻ <code>. */
 function ChuCoMa({ text }: { text: string }) {

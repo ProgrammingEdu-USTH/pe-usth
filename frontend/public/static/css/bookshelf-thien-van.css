@@ -161,10 +161,8 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
   background-image: url('/dai-thien-van/bia/sap-ra-mat.svg');
 }
 
-/* Ảnh lofi KHÔNG tải cho người xem đài: ảnh nằm trong HTML tĩnh với `loading="lazy"`, và `display: none` khiến trình
-   duyệt không bao giờ thấy nó vào khung nhìn. `visibility: hidden` thì ảnh vẫn nằm trong bố cục nên vẫn tải. */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] > img {
-  display: none;
+  visibility: hidden;
 }
 
 /* chữ nằm trên da sẫm của chính tranh */

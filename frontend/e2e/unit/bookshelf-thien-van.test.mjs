@@ -88,8 +88,9 @@ test('đường tới: tệp được nạp sau bảng token, hai khung màn kha
   const bia = doc('src/components/bookshelf/BookCoverArt.tsx');
   assert.match(bia, /'\/bookshelf\/cover-python\.webp'/);
   assert.match(bia, /<span className=\{styles\.cover\} data-bia=\{slug\}>/);
-  // Ảnh lofi lười tải: người xem đài ẩn nó bằng `display: none` nên trình duyệt không tải (bia-sach-chom.test.mjs canh cặp này).
-  assert.match(bia, /<img className=\{styles\.coverArt\}[^>]*loading="lazy"[^>]*\/>\s*\)\}\s*<span className=\{styles\.coverFace\}>/);
+  // Ảnh lofi giữ NGUYÊN thuộc tính, không lazy (bia-sach-chom.test.mjs canh từng thuộc tính).
+  assert.match(bia, /<img className=\{styles\.coverArt\}[^>]*\/>\s*\)\}\s*<span className=\{styles\.coverFace\}>/);
+  assert.doesNotMatch(bia.replace(/^\s*\/\/.*$/gm, ''), /<img[^>]*loading=/, 'ảnh lofi không được lazy');
   assert.match(bia, /<span className=\{styles\.coverIcon\} data-bia-hieu="">/);
   assert.match(bia, /<strong className=\{styles\.coverName\}>[^\n]*\n\s*\{facts && <span className=\{styles\.coverFacts\}>/);
   const tu = doc('src/components/bookshelf/BookshelfCabinet.tsx');
@@ -190,7 +191,7 @@ test('bìa tĩnh còn lại có tranh, và luật của bìa sống cả khi cu�
   // Chỉ rê chuột và tiêu điểm được đòi [data-tu-sach]: cuốn đang bay không có hai trạng thái đó.
   const nhot = dungBia.filter((s) => s.startsWith(`${CONG} [data-tu-sach] `) && !s.includes('[data-sach]'));
   assert.deepEqual(nhot, [], 'giữa chuyến bay bìa sẽ đổi lại thành tranh lofi');
-  assert.match(than(`${CONG} [data-bia] > img`), /display: none;/);
+  assert.match(than(`${CONG} [data-bia] > img`), /visibility: hidden;/);
   assert.match(than(`${CONG} [data-bia-hieu]`), /display: none;/);
   // Phóng chữ 200% (đo trên trang thật): số bài cấm xuống dòng thì tràn khỏi bìa; ô tên đặt cứng từ trên xuống thì
   // đẩy số bài ra khỏi đáy bìa, còn co được thì đè lên số bài.

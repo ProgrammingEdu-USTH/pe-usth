@@ -1,5 +1,6 @@
-// TỦ SÁCH ở "Đài thiên văn" trên trình duyệt thật: bìa là SVG vẽ từ chòm của khoá, người xem đài KHÔNG tải ảnh bìa lofi,
-// còn lofi giữ nguyên ảnh. Không cần backend: mọi request tới API bị chặn (chưa có phiên nên tiến độ là "—").
+// TỦ SÁCH ở "Đài thiên văn" trên trình duyệt thật: bìa là SVG vẽ từ chòm của khoá, còn lofi giữ nguyên ảnh (không lazy,
+// vẫn tải bốn bìa ngay). Người xem đài vẫn bị tải ảnh bìa lofi một lần vì ảnh nằm trong HTML tĩnh: nợ (e) của TV-08b,
+// KHÔNG khẳng định gì về nó ở đây. Không cần backend: mọi request tới API bị chặn (chưa có phiên nên tiến độ là "—").
 import { expect, test, type Page } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
@@ -18,24 +19,21 @@ test.beforeEach(async ({ page }) => {
   await page.route(`${API}/**`, (route) => route.abort());
 });
 
-test('đài: bìa là SVG sinh ra, 0 yêu cầu tới ảnh bìa lofi, chấm = số bài, chưa có phiên thì "—" và 0 chấm vàng', async ({ page }) => {
+test('đài: bìa là SVG sinh ra, chấm = số bài, chưa có phiên thì "—" và 0 chấm vàng', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pe-giao-dien', 'thien-van'));
-  const anh = ghiAnhBia(page);
 
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height });
-    anh.length = 0;
     await page.goto('/bookshelf?tv-thu=1', { waitUntil: 'networkidle' });
     await expect(page.locator('html')).toHaveAttribute('data-tv-dot', '2');
     // bìa đổi từ màu da (HTML tĩnh) sang SVG sau khi trang gắn kết
     await expect(page.locator('svg[data-bia-chom]')).toHaveCount(4);
-    expect(anh, `${width}px: người xem đài vẫn tải ảnh bìa lofi`).toEqual([]);
-    // còn lại là ảnh của ba cuốn "sắp ra mắt" (bìa tĩnh): chúng cũng không được tải
-    expect(await page.locator('[data-bia] > img').evaluateAll((es) => es.map((e) => getComputedStyle(e).display))).toEqual(
-      Array(3).fill('none'),
+    // bốn <img> lofi đã được thay bằng SVG; còn lại là ảnh của ba cuốn "sắp ra mắt", ẩn bằng CSS của đài
+    expect(await page.locator('[data-bia] > img').evaluateAll((es) => es.map((e) => getComputedStyle(e).visibility))).toEqual(
+      Array(3).fill('hidden'),
     );
 
     // chấm quanh sao = số bài: so với chính dòng số in dưới bìa Python, đọc từ DOM
@@ -63,9 +61,9 @@ test('đài: bìa là SVG sinh ra, 0 yêu cầu tới ảnh bìa lofi, chấm = 
     await expect(page.locator('[data-course="python"]').getByRole('link', { name: 'Vào khoá' })).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'Bắt đầu', exact: true })).toHaveCount(3);
 
-    // lối vào vũ trụ 3D và các nút: đích ≥ 44px
-    await expect(page.getByRole('link', { name: 'Xem cả bốn trong vũ trụ 3D' })).toHaveAttribute('href', '/dai-thien-van/vu-tru');
-    const dich = page.getByRole('link', { name: /^(Vào khoá|Bắt đầu|Xem khoá|Xem cả bốn trong vũ trụ 3D)$/ });
+    // lối vào vũ trụ và các nút: đích ≥ 44px
+    await expect(page.getByRole('link', { name: 'Xem cả bốn trong vũ trụ', exact: true })).toHaveAttribute('href', '/dai-thien-van/vu-tru');
+    const dich = page.getByRole('link', { name: /^(Vào khoá|Bắt đầu|Xem khoá|Xem cả bốn trong vũ trụ)$/ });
     const n = await dich.count();
     expect(n).toBe(9);
     for (let i = 0; i < n; i++) {
@@ -85,8 +83,9 @@ test('lofi: bìa vẫn là ảnh webp, không SVG chòm, không nút của đài
   // bốn khoá + ba cuốn "sắp ra mắt"
   await expect(page.locator('[data-bia] > img')).toHaveCount(7);
   await expect(page.locator('svg[data-bia-chom]')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Xem cả bốn trong vũ trụ 3D' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Xem cả bốn trong vũ trụ', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Xem khoá' })).toHaveCount(0);
-  // ảnh lười tải nhưng đang nằm trong khung nhìn: bốn bìa của bốn khoá phải về
+  // lofi giữ NGUYÊN: <img> không lazy, nên bốn bìa của bốn khoá về ngay khi trang mở
+  await expect(page.locator('[data-bia] > img[loading]')).toHaveCount(0);
   for (const t of ['python', 'sql', 'database-advanced', 'machine-learning']) expect(anh, t).toContain(`/bookshelf/cover-${t}.webp`);
 });

@@ -287,7 +287,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
         {dai && (
           // Đường vũ trụ chỉ mở cho người đã bật đợt 2, cũng là người duy nhất `dai` đúng.
           <Link href={GOC_VU_TRU} className={styles.bookCtaQuiet} data-vu-tru-lien-ket="">
-            Xem cả bốn trong vũ trụ 3D
+            Xem cả bốn trong vũ trụ
           </Link>
         )}
       </div>

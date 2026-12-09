@@ -168,9 +168,13 @@ test('BiaChom: không có chữ trong SVG, ẩn khỏi cây truy cập, tấm nh
   assert.match(than(`${CONG} [data-bia]:not([data-bia="soon"]) strong`), /margin: auto 0 calc\(20\.1cqw/);
 });
 
-test('lofi không đổi: ảnh bìa vẫn là <img> lười tải, và chỉ có nhánh đài mới truyền `bia`', () => {
+test('lofi không đổi: ảnh bìa vẫn là <img> NGUYÊN thuộc tính (không lazy), và chỉ có nhánh đài mới truyền `bia`', () => {
   assert.match(ART, /bia \? \(\s*<BiaChom bia=\{bia\} \/>\s*\) : \(/);
-  assert.match(ART, /<img className=\{styles\.coverArt\} src=\{COVER_ART\[slug\]\} alt="" width=\{651\} height=\{900\} loading="lazy" \/>/);
+  // Đúng từng thuộc tính của bản trên main. `loading="lazy"` làm bìa lofi về trễ (Chrome tải ảnh lười sau khi bố cục xong).
+  assert.match(ART, /<img className=\{styles\.coverArt\} src=\{COVER_ART\[slug\]\} alt="" width=\{651\} height=\{900\} \/>/);
+  const maART = ART.replace(/^\s*\/\/.*$/gm, ''); // chú thích dòng có nhắc `loading="lazy"` để giải thích vì sao KHÔNG dùng
+  assert.doesNotMatch(maART, /loading\s*=|fetchPriority|decoding\s*=/, 'ảnh bìa lofi không được thêm thuộc tính tải');
+  assert.equal([...maART.matchAll(/<img\b/g)].length, 1, 'chỉ một <img> bìa');
   assert.match(ART, /\{slug !== 'soon' && !bia && \(\s*<span className=\{styles\.coverIcon\} data-bia-hieu="">/);
   // Máy chủ và lượt vẽ đầu của trình duyệt phải là lofi: nếu không HTML tĩnh sẽ khác người xem lofi.
   assert.match(TU, /useSyncExternalStore\(dangKyGiaoDien, docDotTv, \(\) => false\)/);
@@ -180,8 +184,8 @@ test('lofi không đổi: ảnh bìa vẫn là <img> lười tải, và chỉ c�
   const lofi = TU.slice(TU.indexOf('  return (\n    <li\n      className={lopLi}'));
   assert.ok(lofi.length > 200, 'không tìm thấy markup lofi của BookSlot');
   assert.doesNotMatch(lofi.slice(0, lofi.indexOf('</li>')), /data-hang-nut|nutChinh|dongSo|bia=/, 'nhánh lofi lẫn thứ của đài');
-  // Trong CSS của đài: ảnh lofi `display: none` (ảnh lười + display none = trình duyệt không tải), không phải `visibility`
-  assert.match(than(`${CONG} [data-bia] > img`), /display: none;/);
+  // Trong CSS của đài: ảnh lofi ẩn bằng `visibility: hidden` như trên main (vẫn giữ chỗ trong bố cục, vẫn được tải)
+  assert.match(than(`${CONG} [data-bia] > img`), /visibility: hidden;/);
   assert.doesNotMatch(boChuThich(CSS_TEP), /\/bookshelf\/cover-/, 'theme không được trỏ lại ảnh bìa lofi');
 });
 
@@ -198,7 +202,7 @@ test('bốn bìa tĩnh đã thay bằng SVG sinh ra: không còn tệp, không c
   assert.match(BIA, /data-bia-chom=""/);
 });
 
-test('nhánh đài của BookSlot: hai nút nằm NGOÀI liên kết cuốn sách, dòng số và thanh chỉ in số thật, có lối vào vũ trụ 3D', () => {
+test('nhánh đài của BookSlot: hai nút nằm NGOÀI liên kết cuốn sách, dòng số và thanh chỉ in số thật, có lối vào vũ trụ', () => {
   const dai = TU.slice(TU.indexOf('  if (dai) {'), TU.indexOf('  return (\n    <li\n      className={lopLi}'));
   assert.ok(dai.length > 400, 'không tìm thấy nhánh đài');
   const mo = dai.indexOf('<Link');
@@ -212,6 +216,9 @@ test('nhánh đài của BookSlot: hai nút nằm NGOÀI liên kết cuốn sác
   // lối vào vũ trụ chỉ in cho người xem đài, và đường ấy có thật trên main
   assert.match(TU, /\{dai && \(\s*\/\/[^\n]*\n\s*<Link href=\{GOC_VU_TRU\}[^>]*data-vu-tru-lien-ket=""/);
   assert.ok(existsSync(`${GOC}src/app/dai-thien-van/vu-tru/[[...duong]]/page.tsx`));
+  // Nhãn KHÔNG nói "3D": máy yếu và điện thoại chỉ thấy bản đồ phẳng của vũ trụ
+  assert.match(TU, /data-vu-tru-lien-ket="">\s*Xem cả bốn trong vũ trụ\s*<\/Link>/);
+  assert.doesNotMatch(TU, /Xem cả bốn trong vũ trụ 3D/);
   // đích bấm ≥ 44px: lớp nút của lofi đã khai min-height 44px
   const nut = moiRule(doc('src/components/bookshelf/bookshelf.module.css')).find((r) => r.sels.includes('.bookCta'));
   assert.match(nut?.than ?? '', /min-height:\s*44px/);

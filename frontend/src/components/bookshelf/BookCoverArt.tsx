@@ -80,11 +80,12 @@ export function BookCoverArt({
       {bia ? (
         <BiaChom bia={bia} />
       ) : (
-        // loading="lazy": HTML của Tủ sách là tĩnh nên máy chủ không biết người xem chọn giao diện nào, mà ảnh lofi
-        // luôn có mặt trong HTML. Người xem "Đài thiên văn" ẩn ảnh bằng `display: none` (bookshelf-thien-van.css);
-        // ảnh lười + `display: none` thì trình duyệt không tải. Lofi nhìn thấy ảnh ngay nên vẫn tải như trước.
+        // Ảnh lofi GIỮ NGUYÊN từng thuộc tính (không `loading="lazy"`): HTML của Tủ sách là tĩnh nên ảnh luôn có mặt
+        // cho mọi người xem, và lofi phải thấy bìa ngay; Chrome tải ảnh lười sau khi bố cục xong nên bìa về trễ.
+        // Người xem "Đài thiên văn" chỉ ẩn nó bằng CSS (bookshelf-thien-van.css) và vẫn bị tải một lần: nợ (e) của
+        // TV-08b còn nguyên, đóng nó mà không đổi HTML lofi cần máy chủ biết giao diện của người xem.
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} loading="lazy" />
+        <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} />
       )}
       <span className={styles.coverFace}>
         {slug !== 'soon' && !bia && (

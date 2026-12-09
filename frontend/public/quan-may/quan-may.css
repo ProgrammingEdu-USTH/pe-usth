@@ -516,9 +516,9 @@ table.tries2 { width: 100%; border-collapse: collapse; font-size: 12.5px; font-v
   .ep5.ph-play .stage, .ep6.ph-play .stage, .ep7.ph-play .stage, .ep8.ph-play .stage, .ep9.ph-play .stage { order: 2; }
 }
 @media (max-width: 620px) {
-  .eps { order: 3; width: 100%; max-width: 100%; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .eps { order: 3; width: 100%; max-width: 100%; flex-wrap: wrap; gap: 5px; padding: 4px 0; }
   .eps a { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; border-radius: 9px; }
-  .eps .gap { flex: 0 0 8px; width: 8px; }
+  .eps .gap { display: none; }
   .bins { grid-template-columns: minmax(0, 1fr); }
   .pool5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .deck { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
@@ -559,9 +559,9 @@ div.tile { cursor: default; }
   .maplink, a.lesson, .rules a { display: inline-flex; align-items: center; min-height: 44px; }
   .linkbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
   .btn, .phases button, .val { min-width: 44px; }
-  .eps { overflow-x: auto; max-width: 100%; gap: 6px; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .eps { flex-wrap: wrap; max-width: 100%; gap: 5px; padding: 4px 0; }
   .eps a { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-  .eps .gap { flex: 0 0 8px; }
+  .eps .gap { display: none; }
   select, input[type="text"] { font-size: 16px !important; min-height: 44px; }
   .slider input { min-height: 44px; }
 }
@@ -879,9 +879,9 @@ table.nets input { width: 5em; } table.nets td.bad { color: var(--bad); } table.
   .linkbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
   .btn, .phases button, .val, .pick, .toggle, .move { min-width: 44px; }
   .move { width: 44px; height: 44px; }
-  .eps { overflow-x: auto; max-width: 100%; gap: 6px; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .eps { flex-wrap: wrap; max-width: 100%; gap: 5px; padding: 4px 0; }
   .eps a { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-  .eps .gap { flex: 0 0 8px; }
+  .eps .gap { display: none; }
 }
 
 /* ---------- khái niệm của khoá (concepts.js): chip, hàng "đang dùng", hộp thoại dùng chung ---------- */

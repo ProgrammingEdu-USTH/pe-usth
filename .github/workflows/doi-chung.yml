@@ -1,0 +1,128 @@
+# Đối chứng ảnh (frontend/e2e/doi-chung.spec.ts) trên GitHub Actions: lofi và "đã chọn theme, cổng đợt 2 tắt".
+# CHỈ sống trên nhánh tạm doi-chung/** (day.sh chép tệp này vào một commit trên đầu PR). KHÔNG gộp vào main.
+# Không secret, token chỉ đọc. API giả toàn bộ ngay trong spec, nên ảnh chỉ có nội dung của repo công khai và dữ liệu giả.
+name: doi-chung-anh
+
+on:
+  push:
+    branches: ['doi-chung/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: doi-chung-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  so:
+    name: ${{ matrix.to }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        to: [lofi-ngay, lofi-dem, tv-tat-ngay, tv-tat-dem]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Lấy bản gốc
+        run: |
+          goc=$(git log -1 --format=%B | sed -n 's/^Doi-Chung-Goc: \([0-9a-f]\{40\}\)$/\1/p')
+          test -n "$goc" || { echo "::error::commit đầu nhánh không có dòng Doi-Chung-Goc"; exit 1; }
+          echo "goc=$goc dau=$(git rev-parse HEAD^)"
+          git worktree add --detach "$RUNNER_TEMP/goc" "$goc"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dựng bản gốc
+        run: cd "$RUNNER_TEMP/goc/frontend" && npm ci && npm run build
+
+      - name: Dựng đầu PR
+        run: cd frontend && npm ci && npm run build
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Cài Chromium
+        run: cd frontend && npx playwright install --with-deps chromium
+
+      # Hai lượt dùng CÙNG tệp spec (của đầu PR), một máy chủ một lúc, giống quy trình ở máy.
+      - name: Chụp mẫu từ bản gốc, rồi so đầu PR
+        env:
+          TO: ${{ matrix.to }}
+        run: |
+          cat > "$RUNNER_TEMP/chay.sh" <<'EOF'
+          set -u
+          may_chu() { # <thư mục frontend> <cổng>
+            (cd "$1" && exec node node_modules/next/dist/bin/next start -p "$2") > "$RUNNER_TEMP/may-chu-$2.log" 2>&1 &
+            MAY_CHU=$!
+            for _ in $(seq 90); do curl -s -o /dev/null "http://localhost:$2/" && return 0; sleep 1; done
+            cat "$RUNNER_TEMP/may-chu-$2.log"; return 1
+          }
+          pw() { npx playwright test -c e2e/playwright.config.ts doi-chung -g "$TO " --trace off "$@"; }
+          cd "$GITHUB_WORKSPACE/frontend"
+          may_chu "$RUNNER_TEMP/goc/frontend" 3100 || exit 1
+          E2E_BASE_URL=http://localhost:3100 pw --update-snapshots --reporter=list --output="$RUNNER_TEMP/kq-goc"
+          echo "mau: thoat $?"
+          kill "$MAY_CHU"
+          mau=$(find e2e/doi-chung.spec.ts-snapshots -name '*.png' 2>/dev/null | wc -l)
+          may_chu "$GITHUB_WORKSPACE/frontend" 3101 || exit 1
+          E2E_BASE_URL=http://localhost:3101 PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/kq.json" \
+            pw --reporter=list,json --output="$GITHUB_WORKSPACE/dc-kq"
+          kill "$MAY_CHU"
+          MAU=$mau node "$RUNNER_TEMP/tong.js"
+          EOF
+          cat > "$RUNNER_TEMP/tong.js" <<'EOF'
+          // Đóng theo hướng đỏ: không đọc được kết quả, không có ca nào, thiếu mẫu hay có lỗi đều là trượt.
+          const fs = require('node:fs');
+          const kq = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/kq.json`, 'utf8'));
+          const ca = [];
+          const duyet = (s, ten) => {
+            for (const sp of s.specs ?? []) for (const t of sp.tests) ca.push({ ten: `${ten} ${sp.title}`.trim(), t });
+            for (const con of s.suites ?? []) duyet(con, con.title);
+          };
+          for (const s of kq.suites ?? []) duyet(s, '');
+          const khac = [], loi = [];
+          let chapChon = 0;
+          for (const { ten, t } of ca) {
+            if (t.status === 'flaky') chapChon += 1;
+            if (t.status === 'expected' || t.status === 'flaky') continue;
+            const chu = (t.results.at(-1)?.errors ?? []).map((e) => e.message ?? '').join('\n').replace(/\u001b\[[0-9;]*m/g, '');
+            const px = /([0-9]+) pixels? \(ratio/.exec(chu), co = /Expected an image [^\n]*received [^\n.]*/.exec(chu);
+            if (px) khac.push(`${ten}: ${px[1]} điểm ảnh`);
+            else if (co) khac.push(`${ten}: đổi kích thước (${co[0]})`);
+            else loi.push(`${ten}: ${chu.split('\n')[0].slice(0, 160) || t.status}`);
+          }
+          const to = process.env.TO, mau = Number(process.env.MAU);
+          const dong = [
+            `KET QUA ${to}: ${ca.length} ca, ${mau} ảnh mẫu, ${khac.length} KHÁC, ${loi.length} LỖI, ${chapChon} chập chờn`,
+            ...khac.map((d) => `  KHAC ${d}`),
+            ...loi.map((d) => `  LOI ${d}`),
+          ];
+          console.log(dong.join('\n'));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '```\n' + dong.join('\n') + '\n```\n');
+          process.exit(ca.length > 0 && mau === ca.length && khac.length === 0 && loi.length === 0 ? 0 : 1);
+          EOF
+          bash "$RUNNER_TEMP/chay.sh"
+
+      # Chỉ ảnh PNG: error-context.md và trace chứa nội dung trang và dữ liệu API, không tải lên.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: anh-khac-${{ matrix.to }}
+          path: |
+            dc-kq/**/*-expected.png
+            dc-kq/**/*-actual.png
+            dc-kq/**/*-diff.png
+          retention-days: 3
+          if-no-files-found: ignore

@@ -5,8 +5,9 @@
  * chữ trên nền tối và nút dùng chung nằm ở phong-thien-van.css. Phần không đi theo biến được (phông tiêu đề, ảnh nền, đồ trang trí, tranh bìa, thanh kệ) bám
  * vào thuộc tính `data-*` trong mã, không bám tên lớp đã băm của CSS module.
  *
- * Bìa trên /bookshelf là tập bản đồ sao: tranh ở /dai-thien-van/bia/*.svg (chòm sao vẽ từ số chặng và số
- * bài của khoá TẠI LÚC VẼ, không tự cập nhật khi giáo trình đổi); tên khoá và số bài vẫn là chữ thật.
+ * Bìa trên /bookshelf là tập bản đồ sao: `BiaChom` vẽ SVG ngay trong trang từ chính giáo trình (số học phần là số sao,
+ * số bài là số chấm quanh sao, chấm vàng là bài đã xong) nên tự cập nhật khi giáo trình hay tiến độ đổi; tên khoá và
+ * nhãn vẫn là chữ thật. Chỉ bìa "sắp ra mắt" còn là tranh tĩnh ở /dai-thien-van/bia/sap-ra-mat.svg.
  * Luật của bìa KHÔNG đòi tổ tiên `[data-tu-sach]`: cuốn bay ra giữa màn được portal thẳng vào <body>.
  *
  * CỔNG (docs/giao-dien-thien-van.md): mọi selector mở bằng
@@ -147,28 +148,23 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="python"] {
-  background-image: url('/dai-thien-van/bia/python.svg');
+/* Bìa của bốn khoá là SVG do `BiaChom` vẽ ngay trong trang (chòm của khoá, một chấm cho mỗi bài). Trước khi trang gắn
+   kết, và khi không có JS, bìa là màu da thuộc của chính khoá: không phải ảnh lofi, cũng không phải tranh tĩnh khác
+   hình với tranh sẽ thay vào. Hết `:has` thì lớp nền này không được lộ ra quanh mép SVG. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia]:not([data-bia="soon"]):not(:has(> [data-bia-chom])) {
+  border-radius: 8px;
+  background-image: linear-gradient(160deg, var(--bs-cover), var(--bs-cover-deep));
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="sql"] {
-  background-image: url('/dai-thien-van/bia/sql.svg');
-}
-
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="database-advanced"] {
-  background-image: url('/dai-thien-van/bia/database-advanced.svg');
-}
-
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="machine-learning"] {
-  background-image: url('/dai-thien-van/bia/machine-learning.svg');
-}
-
+/* Sách "sắp ra mắt" là tập bản đồ còn trắng: tranh tĩnh, không phụ thuộc số liệu nào. */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="soon"] {
   background-image: url('/dai-thien-van/bia/sap-ra-mat.svg');
 }
 
+/* Ảnh lofi KHÔNG tải cho người xem đài: ảnh nằm trong HTML tĩnh với `loading="lazy"`, và `display: none` khiến trình
+   duyệt không bao giờ thấy nó vào khung nhìn. `visibility: hidden` thì ảnh vẫn nằm trong bố cục nên vẫn tải. */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] > img {
-  visibility: hidden;
+  display: none;
 }
 
 /* chữ nằm trên da sẫm của chính tranh */
@@ -214,6 +210,31 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
   max-width: 60cqw;
   font-size: 14cqw;
   line-height: 1.1;
+}
+
+/* ── dưới bìa: hàng nút "Học tiếp / Bắt đầu" + "Xem khoá", và lối vào vũ trụ 3D ── */
+/* Hai nút KHÔNG nằm trong liên kết của cuốn sách (liên kết không lồng được), nên ô của khoá là một cột: cuốn sách rồi
+   tới hàng nút. `height: 100%` của lofi sẽ đẩy hàng nút ra ngoài ô. Đích bấm ≥ 44px là `min-height` của lớp nút. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-course]:has(> [data-hang-nut]) {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-course] > [data-sach] {
+  height: auto;
+  flex: 1 1 auto;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-hang-nut] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 6px 0;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-vu-tru-lien-ket] {
+  margin-top: 12px;
 }
 
 /* ── rê chuột và tiêu điểm: nhấc 10px như lofi, thêm nghiêng nửa độ ── */

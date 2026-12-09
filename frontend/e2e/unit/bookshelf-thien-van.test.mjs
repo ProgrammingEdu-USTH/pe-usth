@@ -88,12 +88,14 @@ test('đường tới: tệp được nạp sau bảng token, hai khung màn kha
   const bia = doc('src/components/bookshelf/BookCoverArt.tsx');
   assert.match(bia, /'\/bookshelf\/cover-python\.webp'/);
   assert.match(bia, /<span className=\{styles\.cover\} data-bia=\{slug\}>/);
-  assert.match(bia, /<img className=\{styles\.coverArt\}[^>]*\/>\s*<span className=\{styles\.coverFace\}>/);
+  // Ảnh lofi lười tải: người xem đài ẩn nó bằng `display: none` nên trình duyệt không tải (bia-sach-chom.test.mjs canh cặp này).
+  assert.match(bia, /<img className=\{styles\.coverArt\}[^>]*loading="lazy"[^>]*\/>\s*\)\}\s*<span className=\{styles\.coverFace\}>/);
   assert.match(bia, /<span className=\{styles\.coverIcon\} data-bia-hieu="">/);
   assert.match(bia, /<strong className=\{styles\.coverName\}>[^\n]*\n\s*\{facts && <span className=\{styles\.coverFacts\}>/);
   const tu = doc('src/components/bookshelf/BookshelfCabinet.tsx');
   assert.match(tu, /className=\{styles\.bookLink\}\s+data-sach=""/);
-  assert.equal([...tu.matchAll(/<(?:span|div) className=\{styles\.plank(?:Long)?\} aria-hidden="true" data-ke="" \/>/g)].length, 2);
+  // thanh kệ của cuốn lofi, thanh kệ của cuốn nhánh đài (bia-chom), và thanh kệ dài của hàng "sắp ra mắt"
+  assert.equal([...tu.matchAll(/<(?:span|div) className=\{styles\.plank(?:Long)?\} aria-hidden="true" data-ke="" \/>/g)].length, 3);
   // Cuốn bay ra giữa màn nằm NGOÀI [data-tu-sach]: vì thế luật của bìa không được đòi tổ tiên đó.
   assert.match(tu, /createPortal\([\s\S]*?<BookCoverArt[\s\S]*?document\.body,/);
   assert.ok(
@@ -173,18 +175,13 @@ test('khoá nào cũng có màu riêng, chữ trên bìa, giấy và nút đều
 
 // ── bìa và kệ trên /bookshelf ───────────────────────────────────────────────
 /** Khoá của `data-bia` → tên tệp tranh. Bốn khoá phải trùng danh sách khoá của bảng token. */
-const TRANH = {
-  python: 'python',
-  sql: 'sql',
-  'database-advanced': 'database-advanced',
-  'machine-learning': 'machine-learning',
-  soon: 'sap-ra-mat',
-};
+// Bốn khoá vẽ bìa bằng SVG sinh ra (BiaChom, xem bia-sach-chom.test.mjs); chỉ "sắp ra mắt" còn là tranh tĩnh.
+const TRANH = { soon: 'sap-ra-mat' };
 const than = (sel, media = null) =>
   RULE.filter((r) => r.media === media && r.sels.includes(sel)).map((r) => r.than).join('\n');
 
-test('mỗi bìa một tranh, và luật của bìa sống cả khi cuốn sách đã ra khỏi trang', () => {
-  assert.deepEqual(Object.keys(TRANH).filter((k) => k !== 'soon').sort(), [...KHOA].sort());
+test('bìa tĩnh còn lại có tranh, và luật của bìa sống cả khi cuốn sách đã ra khỏi trang', () => {
+  assert.ok(KHOA.length >= 4, 'bảng gốc phải còn đủ bốn khoá');
   for (const [khoa, tep] of Object.entries(TRANH)) {
     assert.match(than(`${CONG} [data-bia="${khoa}"]`), new RegExp(`url\\('/dai-thien-van/bia/${tep}\\.svg'\\)`), khoa);
   }
@@ -193,7 +190,7 @@ test('mỗi bìa một tranh, và luật của bìa sống cả khi cuốn sách
   // Chỉ rê chuột và tiêu điểm được đòi [data-tu-sach]: cuốn đang bay không có hai trạng thái đó.
   const nhot = dungBia.filter((s) => s.startsWith(`${CONG} [data-tu-sach] `) && !s.includes('[data-sach]'));
   assert.deepEqual(nhot, [], 'giữa chuyến bay bìa sẽ đổi lại thành tranh lofi');
-  assert.match(than(`${CONG} [data-bia] > img`), /visibility: hidden;/);
+  assert.match(than(`${CONG} [data-bia] > img`), /display: none;/);
   assert.match(than(`${CONG} [data-bia-hieu]`), /display: none;/);
   // Phóng chữ 200% (đo trên trang thật): số bài cấm xuống dòng thì tràn khỏi bìa; ô tên đặt cứng từ trên xuống thì
   // đẩy số bài ra khỏi đáy bìa, còn co được thì đè lên số bài.
@@ -213,20 +210,16 @@ test('mỗi bìa một tranh, và luật của bìa sống cả khi cuốn sách
 // Trần cỡ một tranh bìa (byte). Chỉ được hạ.
 const TRAN_ANH_BIA = 60 * 1024;
 
-test('tranh bìa: nhẹ, không ảnh nhúng, không filter; tấm nhãn đúng chỗ, đúng da sâu của khoá, chữ đạt AA', () => {
+test('tranh bìa tĩnh: nhẹ, không ảnh nhúng, không filter; tấm nhãn đúng chỗ, chữ đạt AA', () => {
   for (const [khoa, tep] of Object.entries(TRANH)) {
     const svg = doc(`public/dai-thien-van/bia/${tep}.svg`);
     assert.ok(Buffer.byteLength(svg) <= TRAN_ANH_BIA, `${tep}.svg nặng ${Buffer.byteLength(svg)} byte`);
     assert.doesNotMatch(svg, /<image|<text|<script|filter|href="(?!#)/, `${tep}.svg`);
     assert.match(svg, /viewBox="0 0 651 900"/, `${tep}.svg lệch khung bìa`);
     // CSS đặt tên khoá vào đúng dải y này; dời tấm nhãn trong tranh là chữ nằm lệch ra ngoài.
-    const y = khoa === 'soon' ? 346 : 464;
-    const nhan = new RegExp(`<rect x="\\d+" y="${y}" width="\\d+" height="\\d+" rx="\\d+" fill="(#[0-9A-F]{6})"`).exec(svg);
-    assert.ok(nhan, `${tep}.svg không có tấm nhãn ở y=${y}`);
-    if (khoa !== 'soon') {
-      const sau = khoi(TEP, `${CONG} [data-course="${khoa}"]`)['--bs-cover-deep'];
-      assert.equal(nhan[1], sau, `${khoa}: đổi --bs-cover-deep thì phải vẽ lại tranh`);
-    }
+    // (Tấm nhãn của bốn khoá nằm ở y=464 trong BiaChom.tsx; bia-sach-chom.test.mjs canh nó.)
+    const nhan = /<rect x="\d+" y="346" width="\d+" height="\d+" rx="\d+" fill="(#[0-9A-F]{6})"/.exec(svg);
+    assert.ok(nhan, `${tep}.svg không có tấm nhãn ở y=346`);
     assert.ok(tuongPhan('#FFF8EA', nhan[1]) >= 4.5, `${khoa}: chữ trên tấm nhãn ${nhan[1]}`);
   }
 });

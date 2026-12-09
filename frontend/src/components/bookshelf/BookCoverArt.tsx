@@ -1,3 +1,6 @@
+import type { HinhBia } from '@/lib/dai-thien-van/bia-chom';
+
+import { BiaChom } from './BiaChom';
 import type { BookshelfSlug } from './bookshelf-catalog';
 import styles from './bookshelf.module.css';
 
@@ -54,23 +57,37 @@ function CoverEmblem({ slug }: { slug: BookshelfSlug }) {
   );
 }
 
-/** Một cuốn sách quay bìa ra: tranh làm nền, tên và số bài là chữ thật nên luôn nét. */
+/**
+ * Một cuốn sách quay bìa ra: tranh làm nền, tên và số bài là chữ thật nên luôn nét.
+ *
+ * `bia`: chỉ có khi người học đang xem "Đài thiên văn" (đợt 2) — bìa nay là SVG vẽ từ chòm của khoá, thay cho ảnh
+ * lofi và phù hiệu. Lofi không truyền `bia` nên giữ NGUYÊN markup cũ.
+ */
 export function BookCoverArt({
   slug,
   title,
   facts,
+  bia,
 }: {
   slug: BookshelfSlug | 'soon';
   title: string;
   facts?: string;
+  bia?: HinhBia;
 }) {
   return (
     // data-bia / data-bia-hieu: móc cho lớp "Đài thiên văn" (bookshelf-thien-van.css); lofi không có luật nào bám.
     <span className={styles.cover} data-bia={slug}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} />
+      {bia ? (
+        <BiaChom bia={bia} />
+      ) : (
+        // loading="lazy": HTML của Tủ sách là tĩnh nên máy chủ không biết người xem chọn giao diện nào, mà ảnh lofi
+        // luôn có mặt trong HTML. Người xem "Đài thiên văn" ẩn ảnh bằng `display: none` (bookshelf-thien-van.css);
+        // ảnh lười + `display: none` thì trình duyệt không tải. Lofi nhìn thấy ảnh ngay nên vẫn tải như trước.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} loading="lazy" />
+      )}
       <span className={styles.coverFace}>
-        {slug !== 'soon' && (
+        {slug !== 'soon' && !bia && (
           <span className={styles.coverIcon} data-bia-hieu="">
             <CoverEmblem slug={slug} />
           </span>

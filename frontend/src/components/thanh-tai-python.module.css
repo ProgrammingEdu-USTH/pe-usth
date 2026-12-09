@@ -41,3 +41,39 @@
 .hop span {
   font-variant-numeric: tabular-nums;
 }
+
+/* ═══ GIAO DIỆN "ĐÀI THIÊN VĂN" (TV-26) ═══
+   Thanh nổi trên MỌI trang (gắn ở layout), kể cả trang không có token của theme, nên mã màu viết thẳng trong cổng
+   thay vì var(--edu-*). Ở cả hai chế độ nó là "kính đêm" của đài: nổi trên giấy ban ngày vẫn tách được, như bản
+   lofi làm với màu nâu đậm. Không đổi vị trí, chữ hay chuyển động (giá trị nhảy theo phần trăm, không nội suy).
+   Chữ p 16,82:1 · phần trăm 12,17:1 · phần đầy / rãnh 6,18:1. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop {
+  gap: 6px 10px;
+  border: 1px solid #3a4560;
+  background: #101521;
+  color: #f2f6fc;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop span {
+  color: #c6d4ea;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop progress {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #2a3650;
+  overflow: hidden;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop progress::-webkit-progress-bar {
+  background: #2a3650;
+  border-radius: 999px;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop progress::-webkit-progress-value {
+  background: #d8b65a;
+  border-radius: 999px;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop progress::-moz-progress-bar {
+  background: #d8b65a;
+  border-radius: 999px;
+}

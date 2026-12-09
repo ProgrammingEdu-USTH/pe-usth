@@ -109,3 +109,80 @@ test('đường tới: IdeClient chọn theme theo giao diện và gọi beforeM
   assert.match(doc('src/app/not-found.tsx'), /<main className=\{styles\.wrap\} data-tv-surface=""/, 'trang 404 không khai data-tv-surface');
   assert.match(doc('src/app/error.tsx'), /<main className=\{styles\.wrap\} data-tv-surface=""/, 'trang lỗi không khai data-tv-surface');
 });
+
+// ── TV-26: /ide "Bàn thí nghiệm" và thanh tải Python ──────────────────────────────────────────────────────────────
+// Luật mới nằm sau cổng đợt 2; GIỮ giấy ngày/đêm (nền Monaco vẫn bằng --ds-card, ca trên). Số tương phản đo bằng công
+// thức WCAG trên giá trị THẬT của theme-thien-van.css, không chép số từ bản vẽ.
+const CONG_2 = ':global(html[data-theme="thien-van"][data-tv-dot="2"])';
+const MOC_TV26 = '/* ═══ GIAO DIỆN "ĐÀI THIÊN VĂN" (TV-26)';
+function khoiTv26(tep) {
+  const css = doc(tep);
+  const i = css.indexOf(MOC_TV26);
+  assert.ok(i > 0, `không thấy mốc TV-26 trong ${tep}`);
+  return moiRule(css.slice(i));
+}
+const ruleCua = (rules, sel) => rules.find((r) => r.sels.includes(`${CONG_2} ${sel}`));
+const thuocTinh = (r, ten) => new RegExp(String.raw`(?:^|[\s;])${ten}\s*:\s*([^;]+);`).exec(r.than)?.[1].trim();
+
+test('TV-26: mọi rule mới của /ide và thanh tải Python nằm sau cổng đợt 2; /ide chỉ dùng token, không mã màu', () => {
+  for (const tep of ['src/app/ide/ide.module.css', 'src/components/thanh-tai-python.module.css']) {
+    const rules = khoiTv26(tep);
+    assert.ok(rules.length >= 5, `${tep}: bóc được ${rules.length} rule`);
+    for (const r of rules) for (const s of r.sels) assert.ok(s.startsWith(`${CONG_2} `), `${tep}: rule ngoài cổng: ${s}`);
+  }
+  const ide = khoiTv26('src/app/ide/ide.module.css');
+  for (const r of ide) assert.doesNotMatch(r.than, /#[0-9a-fA-F]{3,8}\b/, `rule ${r.sels[0]} dùng mã màu thay vì token`);
+});
+
+test('TV-26: lỗi traceback lấy --ds-sanguine; ô chọn và hai nút cao 44px, ô chọn cỡ chữ 16px', () => {
+  const ide = khoiTv26('src/app/ide/ide.module.css');
+  const loi = ide.find((r) => r.sels.includes(`${CONG_2} .stderr`) && r.sels.includes(`${CONG_2} .fail`));
+  assert.ok(loi, '.fail và .stderr phải chung một rule trong cổng');
+  assert.equal(thuocTinh(loi, 'color'), 'var(--ds-sanguine)');
+  assert.ok(parseFloat(thuocTinh(ruleCua(ide, '.select'), 'height')) >= 44, '.select dưới 44px');
+  assert.ok(parseFloat(thuocTinh(ruleCua(ide, '.select'), 'font-size')) >= 16, '.select dưới 16px (iOS phóng trang)');
+  const nut = ide.find((r) => r.sels.includes(`${CONG_2} .run`) && r.sels.includes(`${CONG_2} .stop`));
+  assert.ok(nut && parseFloat(thuocTinh(nut, 'height')) >= 44, '.run và .stop dưới 44px');
+  const tieuDe = ruleCua(ide, '.paneHead');
+  assert.ok(parseFloat(thuocTinh(tieuDe, 'min-height')) >= 44, 'tiêu đề khung dưới 44px');
+});
+
+test('TV-26: chip "Chạy trên máy chủ" có đường tới: IdeClient gắn data-chay-o, CSS nhắm đúng thuộc tính đó', () => {
+  assert.match(doc('src/app/ide/IdeClient.tsx'), /<span data-chay-o="may-chu">Chạy trên máy chủ/);
+  const ide = khoiTv26('src/app/ide/ide.module.css');
+  assert.ok(ruleCua(ide, '.meta [data-chay-o="may-chu"]'), 'thiếu rule của chip');
+  assert.ok(ruleCua(ide, '.meta [data-chay-o="may-chu"]::before'), 'thiếu chấm đồng của chip');
+});
+
+test('TV-26: token của /ide giải ra được ở cả hai chế độ và đủ tương phản trên panel / dải giấy', () => {
+  const css = boChuThich(doc('public/static/css/theme-thien-van.css'));
+  const khoi = (s) => {
+    const m = new Map();
+    for (const r of moiRule(css)) if (r.media === null && r.sels.includes(s)) for (const x of r.than.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) m.set(x[1], x[2]);
+    return m;
+  };
+  const ngay = khoi(NGAY);
+  const dem = new Map([...ngay, ...khoi(DEM)]);
+  for (const [ten, m, san] of [['ngày', ngay, { sang: 6.1, t2bg: 8.3, ochre: 5.3, brass: 4.3, t2panel: 9, t3panel: 7 }], ['đêm', dem, { sang: 6.5, t2bg: 12, ochre: 9.5, brass: 6.5, t2panel: 10, t3panel: 8 }]]) {
+    for (const k of ['--ds-sanguine', '--ds-ochre', '--tv-brass', '--edu-card-line', '--edu-t2', '--edu-t3', '--edu-bg-solid', '--edu-panel-bg-solid']) assert.ok(m.has(k), `${ten}: thiếu token ${k}`);
+    const t = (a, b) => tuongPhan(m.get(a), m.get(b));
+    assert.ok(t('--ds-sanguine', '--edu-panel-bg-solid') >= san.sang, `${ten}: lỗi (sanguine) trên panel ${t('--ds-sanguine', '--edu-panel-bg-solid').toFixed(2)}`);
+    assert.ok(t('--edu-t2', '--edu-bg-solid') >= san.t2bg, `${ten}: tiêu đề khung`);
+    assert.ok(t('--ds-ochre', '--edu-bg-solid') >= san.ochre, `${ten}: biểu tượng tín hiệu`);
+    assert.ok(t('--tv-brass', '--edu-panel-bg-solid') >= san.brass, `${ten}: chấm đồng`);
+    assert.ok(t('--edu-t2', '--edu-panel-bg-solid') >= san.t2panel, `${ten}: chữ chip`);
+    assert.ok(t('--edu-t3', '--edu-panel-bg-solid') >= san.t3panel, `${ten}: dòng meta`);
+  }
+});
+
+test('TV-26: thanh tải Python là kính đêm ở cả hai chế độ: chữ ≥ 12:1, phần đầy tách khỏi rãnh ≥ 3:1', () => {
+  const hop = khoiTv26('src/components/thanh-tai-python.module.css');
+  const mau = (sel, ten) => thuocTinh(hop.find((r) => r.sels.includes(`${CONG_2} ${sel}`)), ten);
+  const nen = mau('.hop', 'background');
+  assert.ok(tuongPhan(mau('.hop', 'color'), nen) >= 12, 'chữ p');
+  assert.ok(tuongPhan(mau('.hop span', 'color'), nen) >= 12, 'chữ phần trăm');
+  for (const gia of ['::-webkit-progress-value', '::-moz-progress-bar']) {
+    assert.ok(tuongPhan(mau(`.hop progress${gia}`, 'background'), mau('.hop progress', 'background')) >= 3, `phần đầy ${gia} chìm vào rãnh`);
+  }
+  assert.equal(mau('.hop progress::-webkit-progress-bar', 'background'), mau('.hop progress', 'background'), 'rãnh webkit lệch rãnh gốc');
+});

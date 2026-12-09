@@ -52,6 +52,7 @@ const RANK: Record<string, number> = {
   // token (hạng mặc định)
   'phong-thien-van.css': 57,
   'bookshelf-thien-van.css': 57,
+  'lo-trinh-thien-van.css': 57,
   // lớp co giãn điện thoại/tablet — PHẢI cuối cùng, xem RESPONSIVE_CSS bên dưới
   'edu-responsive.css': 60,
 };

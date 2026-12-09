@@ -1,0 +1,56 @@
+/* BẢN ĐỒ LỘ TRÌNH của giao diện "Đài thiên văn": tờ bản đồ sao in trên giấy xanh đêm. Chỉ đổi giá trị các biến
+ * --lt-* mà CSS module của lộ trình vốn đã đọc; bố cục, nút và đường vẽ giữ nguyên. Phòng đêm (nền, thanh khu vực,
+ * nút kính) nằm ở phong-thien-van.css.
+ *
+ * CỔNG: như phong-thien-van.css, thêm `[data-lo-trinh]` để biến không đọng lại ở trang khác sau khi rời lộ trình.
+ */
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) {
+  color-scheme: dark;
+  accent-color: #E6C765;
+
+  /* giấy: lưới xích kinh và xích vĩ thay ảnh giấy cũ; chữ viết tay đổi sang serif của đài */
+  --lt-giay: repeating-linear-gradient(90deg, rgba(156, 195, 255, 0.07) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(0deg, rgba(156, 195, 255, 0.07) 0 1px, transparent 1px 64px), #101A33;
+  --lt-chu-tay: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --lt-khung: rgba(24, 35, 63, 0.72);
+  --lt-khung-nhe: rgba(24, 35, 63, 0.62);
+  --lt-khung-mo: rgba(24, 35, 63, 0.3);
+
+  --lt-ink: #EAF0FA;
+  --lt-ink-line: #7F93BC;
+  --lt-ink-soft: #B4C0D6;
+  --lt-accent-ink: #F2C46D;
+  --lt-paper: #18233F;
+  --lt-paper-hi: #1D2947;
+  --lt-sheet: #121C34;
+  --lt-road: #0B1326;
+  --lt-road-edge: #8EA3C8;
+  --lt-walked: #E6C765;
+  --lt-stop: #4E3D12;
+  --lt-stop-soft: #33290F;
+  --lt-done: #12382F;
+  --lt-done-ink: #7FE0B8;
+  --lt-learn: #3F3213;
+  --lt-skip: #232A3A;
+  --lt-skip-ink: #A3AEC4;
+  /* dấu tròn: nên học = vàng, lựa chọn khác = ngọc, lúc nào cũng được = xám mờ */
+  --lt-mark-do: #E6C765;
+  --lt-mark-alt: #5CC9BB;
+  --lt-mark-any: #7C89A3;
+  --lt-mark-tick: #0B1220;
+  --lt-branch: #6FE3D2;
+  --lt-book: #6C93D6;
+  --lt-open: #9CC3FF;
+  --lt-doodle: #41527A;
+  --lt-leaf: #2C4A5E;
+  --lt-rock: #35456A;
+  --lt-flag: #F29A93;
+  --lt-on-dark: #0B1220;
+  --lt-card: #202B4A;
+  --lt-doc: #7FD8B0;
+  --lt-project: #35223A;
+  --lt-nhan-vao: #F2A57C;
+  --lt-nhan-du-an: #F29A93;
+  --lt-nhan-sap: #A9B4C9;
+}

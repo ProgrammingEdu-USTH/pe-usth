@@ -209,6 +209,12 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             <Link className={`${css.nutDau} ${css.chiRong}`} href={phongCu}>
               Góc học
             </Link>
+            {/* Đầu trang là hàng tiện ích, sổ là hàng nơi học: góp ý đứng ở đây (hẹp thì ở cuối sổ). */}
+            {props.feedbackUrl ? (
+              <a className={`${css.nutDau} ${css.chiRong}`} href={props.feedbackUrl} target="_blank" rel="noopener noreferrer">
+                Góp ý
+              </a>
+            ) : null}
             {/* Đổi giao diện ngay trong đài (cùng công tắc với bảng "Tùy chỉnh" của Góc học); tải lại `/` để máy chủ
                 chọn đúng phòng theo cookie. */}
             <ThemePicker
@@ -283,6 +289,11 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             </div>
             <ul className={css.soBan}>
               <li>
+                <Link className={css.o} href="/lo-trinh">
+                  Lộ trình
+                </Link>
+              </li>
+              <li>
                 <Link className={`${css.o} ${css.rKh}`} href="/bookshelf">
                   Tủ sách
                 </Link>
@@ -314,7 +325,7 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
                 </Link>
               </li>
               {props.feedbackUrl ? (
-                <li>
+                <li className={css.chiHep}>
                   <a className={css.o} href={props.feedbackUrl} target="_blank" rel="noopener noreferrer">
                     Góp ý
                   </a>

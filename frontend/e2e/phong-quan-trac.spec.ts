@@ -24,12 +24,20 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
+    [1100, 600],
   ]) {
     await page.setViewportSize({ width, height });
     const r = await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
     expect(r!.status()).toBe(200);
     const so = page.getByRole('navigation', { name: 'Sổ quan trắc' });
     await expect(so.getByRole('link', { name: /Mở bài PY01/ })).toBeInViewport({ ratio: 1 });
+    // Bố cục sân khấu: đúng sáu ô, ô nào cũng nằm trọn (1100 × 600 là khổ từng tràn hai ô).
+    if (width >= 1100) {
+      const o = so.getByRole('list').last().getByRole('link');
+      await expect(o).toHaveCount(6);
+      await expect(o.first()).toHaveAttribute('href', '/lo-trinh');
+      for (let i = 0; i < 6; i++) await expect(o.nth(i)).toBeInViewport({ ratio: 1 });
+    }
     // Mọi mục của sổ là một liên kết có tên.
     const muc = so.getByRole('listitem');
     const soMuc = await muc.count();

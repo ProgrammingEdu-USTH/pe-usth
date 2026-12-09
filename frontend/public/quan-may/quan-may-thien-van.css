@@ -20,7 +20,7 @@
 /* Cảnh đẳng cự: ô cửa nhìn vào quán dưới đèn (bảng màu đêm nằm ở iso.js). Nét mực .iso-ink không đổi; cửa sổ
    sáng ấm là điểm nhấn ấm duy nhất cạnh áo Linh. Chuyển động của cảnh giữ như bản lofi. */
 :root[data-giao-dien="thien-van"] .scene.iso { --iso-grid: rgb(156 195 255 / .08); background: var(--sky); }
-:root[data-giao-dien="thien-van"] .iso-glass { fill: #ffd98a; }
+:root[data-giao-dien="thien-van"] .iso-glass { fill: #ffd98a; filter: drop-shadow(0 0 9px rgb(255 217 138 / .3)); }
 :root[data-giao-dien="thien-van"] .iso-shadow { fill: #05070d; opacity: .32; }
 
 /* Quán dùng MỘT biến --ink cho cả chữ trên thẻ lẫn chữ trên nền, nên chữ đứng thẳng trên trời phải đổi mực.
@@ -44,3 +44,82 @@
 :root[data-giao-dien="thien-van"] .countdown b { color: var(--accent-nen); }
 /* Nút viền trong suốt ở hàng nút: nền của nó là trời. */
 :root[data-giao-dien="thien-van"] .acts .btn.ghost { color: var(--ink-nen); border-color: var(--line-nen); }
+
+/* TRỜI SAU QUÁN (TV-38): một lớp đứng yên (nền chuyển + lưới đẳng cự 54px + 44 sao) và một lớp 8 sao nhấp nháy, đều
+   là CSS, đứng yên so với khung nhìn. Vị trí sao tất định. Không JS, không bầu trời 3D. */
+:root[data-giao-dien="thien-van"] body { background-image: none; }
+:root[data-giao-dien="thien-van"]::before,
+:root[data-giao-dien="thien-van"]::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+:root[data-giao-dien="thien-van"]::before {
+  background-image:
+    radial-gradient(circle at 43.3% 24.0%, #ffe7ae 0 1.4px, transparent 2px),
+    radial-gradient(circle at 80.6% 43.6%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 76.9% 13.5%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 79.1% 15.9%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 75.5% 19.4%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 9.4% 46.2%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 51.9% 18.1%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 24.2% 95.0%, #e6c765 0 1.4px, transparent 2px),
+    radial-gradient(circle at 69.7% 96.8%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 71.2% 82.6%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 19.7% 84.0%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 68.6% 66.7%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 59.1% 29.8%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 17.3% 77.9%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 28.3% 27.3%, #e6c765 0 1.4px, transparent 2px),
+    radial-gradient(circle at 19.5% 47.1%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 31.5% 75.0%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 92.7% 46.9%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 81.9% 95.8%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 47.7% 23.4%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 34.5% 58.1%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 93.5% 42.5%, #ffe7ae 0 1.4px, transparent 2px),
+    radial-gradient(circle at 17.9% 71.7%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 83.8% 38.9%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 82.1% 8.7%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 26.3% 11.8%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 9.1% 93.0%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 47.7% 78.4%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 76.8% 21.4%, #e6c765 0 1.4px, transparent 2px),
+    radial-gradient(circle at 75.5% 40.6%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 56.7% 17.4%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 57.7% 64.9%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 15.3% 88.3%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 5.6% 61.8%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 41.5% 36.8%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 31.8% 61.2%, #e6c765 0 1.4px, transparent 2px),
+    radial-gradient(circle at 17.2% 96.8%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 2.3% 53.8%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 49.6% 60.9%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 49.0% 73.2%, #ffe7ae 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 89.3% 65.4%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 50.7% 70.2%, #e6c765 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 31.6% 10.2%, #ffe7ae 0 1.4px, transparent 2px),
+    radial-gradient(circle at 12.5% 80.1%, #e6c765 0 0.9px, transparent 1.5px),
+    repeating-linear-gradient(30deg, rgb(156 195 255 / .08) 0 1px, transparent 1px 54px),
+    repeating-linear-gradient(150deg, rgb(156 195 255 / .08) 0 1px, transparent 1px 54px),
+    linear-gradient(180deg, #10162a, var(--bg) 55%, var(--sky));
+}
+:root[data-giao-dien="thien-van"]::after {
+  background-image:
+    radial-gradient(circle at 8.1% 56.4%, #ffe7ae 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 65.1% 68.6%, #ffe7ae 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 45.1% 47.9%, #ffe7ae 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 25.8% 44.1%, #ffe7ae 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 68.2% 42.4%, #ffe7ae 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 68.6% 37.8%, #ffe7ae 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 6.1% 60.9%, #ffe7ae 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 3.6% 93.5%, #ffe7ae 0 1.6px, transparent 2.2px);
+  opacity: .8;
+}
+/* Hai lớp hoạt ảnh vô hạn, chỉ opacity và transform: sao nhấp nháy và mây-và-ly trôi nhẹ. Ghim của tập đã xong loé
+   300ms mỗi lần bản đồ được vẽ. Xin giảm chuyển động thì không có gì chạy. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-giao-dien="thien-van"]::after { animation: qm-sao 5s ease-in-out infinite alternate; }
+  :root[data-giao-dien="thien-van"] .brand svg { animation: qm-may 7s ease-in-out infinite alternate; }
+  :root[data-giao-dien="thien-van"] .spot.done .num,
+  :root[data-giao-dien="thien-van"] .spot.done .iso-chip { animation: qm-ghim .3s ease-out; }
+}
+@keyframes qm-sao { from { opacity: .25; } to { opacity: 1; } }
+@keyframes qm-may { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+@keyframes qm-ghim { from { fill: #ffe7ae; } }

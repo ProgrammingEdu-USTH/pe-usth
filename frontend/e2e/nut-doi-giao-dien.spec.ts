@@ -128,3 +128,21 @@ test('chưa xem trước: chọn Đài thiên văn thì / vẫn là Góc học v
   await expect(so(page)).toHaveCount(0);
   expect(await trangChuMayChu(page)).not.toContain('Sổ quan trắc');
 });
+
+// Quán Mây là trang tĩnh, theo lựa chọn qua móc giao-dien-tinh.js. Bản đêm sao chỉ thêm HAI lớp hoạt ảnh (sao, mây),
+// tắt hẳn khi người học xin giảm chuyển động, và không làm trang 390px tràn ngang.
+test('Quán Mây đêm sao: 390px không tràn; giảm chuyển động thì không hoạt ảnh nào', async ({ page, context }) => {
+  await context.addCookies([{ name: 'pe-tv-thu', value: '1', domain: 'localhost', path: '/' }]);
+  await page.addInitScript(() => localStorage.setItem('pe-giao-dien', 'thien-van'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/quan-may');
+  await expect(page.locator('html')).toHaveAttribute('data-giao-dien', 'thien-van');
+  await expect(page.locator('.map-svg')).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const cuaDem = () => page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName).filter((n) => n.startsWith('qm-')).sort());
+  await expect.poll(cuaDem).toEqual(['qm-may', 'qm-sao']);
+});

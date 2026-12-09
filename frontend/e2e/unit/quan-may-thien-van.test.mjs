@@ -24,7 +24,20 @@ const MOI = ['--ink-nen', '--ink-nen-2', '--line-nen', '--link-nen', '--accent-n
 test('mọi rule của tệp đêm đều mở bằng cổng: không thuộc tính thì không rule nào khớp', () => {
   const rule = moiRule(DEM);
   assert.ok(rule.length >= 4, `bóc được ${rule.length} rule`);
-  for (const r of rule) for (const s of r.sels) assert.ok(s.startsWith(`${CONG} `) || s === CONG, `rule ngoài cổng: ${s}`);
+  const trongCong = (s) => s === CONG || s.startsWith(`${CONG} `) || s === `${CONG}::before` || s === `${CONG}::after`;
+  // mốc trong @keyframes (from/to) không phải selector; tên keyframes phải riêng của tệp này
+  for (const r of rule) for (const s of r.sels) if (!/^(from|to|\d+%)$/.test(s) && !s.startsWith('@keyframes')) assert.ok(trongCong(s), `rule ngoài cổng: ${s}`);
+  for (const [, ten] of boChuThich(DEM).matchAll(/@keyframes\s+([\w-]+)/g)) assert.match(ten, /^qm-/);
+});
+
+test('trời sau quán: 40 đến 60 sao CSS, hai lớp hoạt ảnh vô hạn, giảm chuyển động thì không có gì chạy', () => {
+  const css = boChuThich(DEM);
+  const sao = css.match(/radial-gradient\(circle at /g) ?? [];
+  assert.ok(sao.length >= 40 && sao.length <= 60, `${sao.length} sao`);
+  // chỉ compositor và không quá hai lớp (kế hoạch: tối đa 3, điện thoại 2)
+  assert.equal((css.match(/\binfinite\b/g) ?? []).length, 2);
+  const ngoai = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  assert.doesNotMatch(ngoai, /\banimation(-name)?\s*:/);
 });
 
 test('biến ghi đè có trong :root gốc, phủ hết bản tối của lofi, biến mới đều có chỗ dùng', () => {

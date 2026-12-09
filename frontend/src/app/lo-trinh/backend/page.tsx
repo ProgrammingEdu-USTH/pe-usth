@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import LoTrinhView from '@/components/lo-trinh/LoTrinhView';
 import PageStyles from '@/components/PageStyles';
-import { LofiRoomBackdrop, LofiRoomTopBar } from '@/components/ui';
+import { LofiRoomBackdrop } from '@/components/ui';
 import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 import CURRICULA_JSON from '@/lib/curricula.json';
 import DOC_COURSES from '@/lib/doc-courses.json';
@@ -33,7 +33,6 @@ export default function LoTrinhBackendPage() {
     <LofiDarkPageShell>
       <PageStyles hrefs={['/static/css/lo-trinh-tokens.css']} />
       <LofiRoomBackdrop />
-      <LofiRoomTopBar activeTab="roadmap" />
       <LoTrinhView baiHoc={baiTheoMuc(MUC, giaoTrinh())} />
     </LofiDarkPageShell>
   );

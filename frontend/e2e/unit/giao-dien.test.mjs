@@ -624,6 +624,17 @@ test('phông của đài: mỗi tệp woff2 có đúng một @font-face trỏ t�
   }
 });
 
+test("'QT Viet' chỉ có hai bậc 400 và 600–900: tệp 700 dán chấm \"i\" vào thân ở cỡ nhãn", () => {
+  // Quét MỌI tệp CSS: khai lại mặt 700 ở đâu thì nhãn 14px đậm cũng dính, không riêng phong-chu.css.
+  const mat = [...moiTep('src', /\.css$/), ...moiTep('public', /\.css$/)].flatMap((tep) =>
+    docKhoi(boChuThich(doc(tep))).filter((k) => k.sels.some((s) => s.endsWith('@font-face')) && /QT Viet/.test(k.dec['font-family'] ?? '')),
+  );
+  // đúng hai bộ mã (latin + tiếng Việt) cho mỗi bậc; dải 600 900 để xin 700/800 không bị tô đậm giả
+  assert.deepEqual(mat.map((m) => m.dec['font-weight']).sort(), ['400', '400', '600 900', '600 900']);
+  const tep700 = readdirSync(`${GOC}public/dai-thien-van/phong-chu`).filter((f) => /^be-vietnam-pro-.*-700-/.test(f));
+  assert.deepEqual(tep700, [], 'tệp 700 còn trong public/');
+});
+
 const DOT_2 = `html[data-theme="${TV}"][data-tv-dot="2"]:has([data-tv-surface])`;
 
 test('token đợt 2: chỉ sau cổng, đêm khai lại đủ, --ds-sketch ấm và đủ tương phản, chữ eyebrow ≥ 4,5:1', () => {

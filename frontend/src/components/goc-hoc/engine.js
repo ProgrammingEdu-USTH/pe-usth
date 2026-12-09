@@ -195,6 +195,8 @@ renderS(); setTimeout(typeS, 3400);
 
 /* ---------- hit areas (traced from each cut-out) ---------- */
 const hotHit = $('#hotHit'); const HITEL = [];
+const hotPad = mk('g', { id: 'hotPad' }, hotHit);
+const padBoxes = [];
 GROUPS.forEach(G=>{
   const kp = G.poly ? G.poly.map(p=>[null,p]) : G.keys.flatMap(k=>DATA.hits[k].map(p=>[k,p])); const polys = kp.map(x=>x[1]);
   const lab = G.label + (G.state==='lock'?' · chưa mở':G.state==='done'?' · đã học':G.state==='cur'?' · đang học':'');
@@ -203,8 +205,20 @@ GROUPS.forEach(G=>{
   G.hit = h; HITEL.push(h);
   const xs=[],ys=[]; polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1]);}));
   G.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  /* Issue #3: Nới vùng chạm vật nhỏ bằng lớp #hotPad nằm DƯỚI mọi đa giác tiền cảnh để không giành điểm chạm của vật bên cạnh. */
+  const MIN_HIT = 172;
+  const bw = G.box[2] - G.box[0], bh = G.box[3] - G.box[1];
+  if (G.g !== 'courses' && G.g !== 'window' && (bw < MIN_HIT || bh < MIN_HIT)) {
+    const rw = Math.max(bw, MIN_HIT), rh = Math.max(bh, MIN_HIT);
+    const cx = (G.box[0] + G.box[2]) / 2, cy = (G.box[1] + G.box[3]) / 2;
+    const attrs = { x: (cx - rw / 2).toFixed(1), y: (cy - rh / 2).toFixed(1), width: rw.toFixed(1), height: rh.toFixed(1) };
+    const pad = mk('rect', { class: 'pad', 'data-for': G.g, ...attrs }, hotPad);
+    padBoxes.push({ G, pad });
+    h.prepend(mk('rect', { class: 'pad-box', ...attrs }));
+  }
 });
-// window and bookcase first in DOM so the objects in front of them (medals, laptop) win the hit test
+// Nền (courses, window) dưới cùng → trên đó là #hotPad → trên cùng là mọi đa giác tiền cảnh.
+hotHit.prepend(hotPad);
 ['courses','window'].forEach(g=>hotHit.prepend(GROUPS.find(G=>G.g===g).hit));
 
 const FOCUS = {
@@ -385,6 +399,10 @@ function placeUI(){
   const demo = $('#demo'); demo.style.right = (L.mobile && !L.ngang ? 16 : (L.W - L.sideLeft + 4))+'px'; demo.style.top = (L.ngang ? 12 : 64)+'px';
   const pop = $('#calPop'); const [cx,cy] = w2s(966,560); pop.style.left = Math.min(cx+22, (peeking?L.W-16:L.sideLeft)-(peeking?312:262))+'px'; pop.style.top = Math.max(12,cy)+'px';
   if (notePop.classList.contains('on') && popNote) placeNotePop(popNote);
+  const wide = L.mobile || matchMedia('(pointer: coarse)').matches;
+  hotHit.classList.toggle('wide-hit', wide);
+  hotPad.style.display = wide ? '' : 'none';
+  if (notes.length) layoutNotes();
 }
 
 /* ---------- hover: lift the object, light its outline, link the menu ---------- */
@@ -405,6 +423,11 @@ GROUPS.forEach(G=>{
   h.addEventListener('blur',()=>setOn(G,false));
   const act = (e)=>{ setOn(G,false); activate(G, e && e.target && e.target.dataset ? e.target.dataset.k : null); };
   h.addEventListener('click',act); h.addEventListener('keydown',e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); act(); } });
+});
+padBoxes.forEach(({ G, pad })=>{
+  pad.addEventListener('pointerenter',()=>{ if (app.classList.contains('intro') || route || busy || peeking) return; setOn(G,true); menuHL(G.route,true); });
+  pad.addEventListener('pointerleave',()=>{ setOn(G,false); menuHL(G.route,false); });
+  pad.addEventListener('click',()=>{ setOn(G,false); activate(G, null); });
 });
 /* Mỗi mục bên phải trỏ vào đúng một đồ vật trong phòng. "Học tiếp" trỏ vào tủ
    sách: bài đang học nằm trong cuốn của khoá ấy. */
@@ -475,7 +498,16 @@ function noteEl(n){
   d.addEventListener('focus',()=>{ if (d.matches(':focus-visible')) showPop(n); });
   return d;
 }
-function layoutNotes(){ notes.forEach((n,i)=>{ n.el.style.left = SLOTS[SLOTS.length-notes.length+i]+'px'; n.el.style.top = NOTE_TOP+'px'; n.el.style.zIndex = i+1; }); $('#badge').textContent = notes.length; $('#badge').hidden = !notes.length; }
+function layoutNotes(){
+  const wide = L.mobile || matchMedia('(pointer: coarse)').matches;
+  const hb = wide ? Math.max(0, Math.ceil((45 / Math.max(L.s || 1, 0.1) - 51) / 2)) : 0;
+  notesEl.classList.toggle('wide-hit', hb > 0);
+  notesEl.style.setProperty('--hb', hb + 'px');
+  const step = Math.max(72, 57 + 2 * hb + 6);
+  const slots = hb > 0 ? [0,1,2,3].map(k => 1603 - (3 - k) * step) : SLOTS;
+  notes.forEach((n,i)=>{ n.el.style.left = slots[slots.length-notes.length+i]+'px'; n.el.style.top = NOTE_TOP+'px'; n.el.style.zIndex = i+1; });
+  $('#badge').textContent = notes.length; $('#badge').hidden = !notes.length;
+}
 function addNote(n, animate=true){
   n = {...n}; n.el = noteEl(n); notesEl.appendChild(n.el);
   if (notes.length >= MAXN) removeNote(notes[0], true);

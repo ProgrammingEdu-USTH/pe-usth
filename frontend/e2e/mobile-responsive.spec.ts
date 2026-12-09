@@ -63,6 +63,65 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
     .toHaveLength(0);
 }
 
+type TouchOffender = { sel: string; text: string; width: number; height: number };
+
+/** Đo mọi nút/liên kết đang hiển thị (bỏ sr-only và nội dung trong <details> đóng): mọi đích chạm phải ≥ 44×44px. */
+async function auditTouchTargets(page: Page): Promise<TouchOffender[]> {
+  return page.evaluate(() => {
+    const isSrOnly = (el: Element): boolean => {
+      let node: Element | null = el;
+      while (node && node.nodeType === 1) {
+        const cs = getComputedStyle(node);
+        if (cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return true;
+        const r = node.getBoundingClientRect();
+        if (cs.overflow === 'hidden' && r.width <= 1 && r.height <= 1) return true;
+        node = node.parentElement;
+      }
+      return false;
+    };
+    const offenders: { sel: string; text: string; width: number; height: number }[] = [];
+    document
+      .querySelectorAll<HTMLElement>('a, button, [role="button"], summary, input[type="submit"], input[type="button"]')
+      .forEach((el) => {
+        if (isSrOnly(el)) return;
+        const det = el.closest('details');
+        if (det && !det.open && el.tagName.toLowerCase() !== 'summary') return;
+        let node: Element | null = el;
+        while (node && node.nodeType === 1) {
+          const cs = getComputedStyle(node);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
+          node = node.parentElement;
+        }
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const width = Math.round(r.width * 10) / 10;
+        const height = Math.round(r.height * 10) / 10;
+        if (width < 44 || height < 44) {
+          offenders.push({
+            sel:
+              el.tagName.toLowerCase() +
+              (el.id ? '#' + el.id : '') +
+              (typeof el.className === 'string' && el.className.trim()
+                ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
+                : ''),
+            text: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 40),
+            width,
+            height,
+          });
+        }
+      });
+    return offenders;
+  });
+}
+
+async function expectTouchTargetsAtLeast44(page: Page, label: string) {
+  const offenders = await auditTouchTargets(page);
+  expect.soft(offenders, `${label}: nút/liên kết dưới 44×44px → ${JSON.stringify(offenders)}`).toHaveLength(0);
+}
+
 // ── Trang chủ + chi tiết khóa học ───────────────────────────────────────────
 // Đại diện khóa dùng JS legacy (/courses/db_design) đã đi cùng trang của nó ngày
 // 25/11/2026 — đường đó nay chuyển hướng về Tủ sách. Bản trước đo thêm /courses/java (giáo trình dài nhất, 110 bài): java đã rời
@@ -231,6 +290,197 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   const modules = curricula.CURRICULA.python_advanced.modules;
   expect(modules.length).toBeGreaterThan(0);
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
+});
+
+// Issue #3: Mọi nút bấm và liên kết nhìn thấy được trên 5 trang trọng tâm phải đạt ≥ 44×44px
+// và không tràn ngang ở 360×640, 375×812, 768×1024 và 844×390 (xoay ngang).
+for (const [width, height] of [
+  [360, 640],
+  [375, 812],
+  [768, 1024],
+  [844, 390],
+]) {
+  test(`vùng chạm ≥ 44px và không tràn ngang (${width}×${height}): 5 trang trọng tâm`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: width < 768 || height <= 500,
+    });
+    const page = await context.newPage();
+
+    // 1. Trang chủ `/`: kiểm cả màn mở đầu ("Bỏ qua mở đầu") lẫn sau khi bỏ qua.
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#skip')).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(400);
+    await expectNoHorizontalOverflow(page, `/ (${width}×${height} mở đầu)`);
+    await expectTouchTargetsAtLeast44(page, `/ (${width}×${height} mở đầu)`);
+    await page.locator('#skip').click({ force: true });
+    await page.waitForTimeout(500);
+    await expectNoHorizontalOverflow(page, `/ (${width}×${height} sau mở đầu)`);
+    await expectTouchTargetsAtLeast44(page, `/ (${width}×${height} sau mở đầu)`);
+
+    // 2. Quán Mây `/quan-may` & `/quan-may#case-c`: đủ 13 ô trong màn, ô C nằm trong màn và chạm trúng.
+    await page.goto('/quan-may', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#bar .eps a').first()).toBeVisible({ timeout: 10_000 });
+    await expectNoHorizontalOverflow(page, `/quan-may (${width}×${height})`);
+    await expectTouchTargetsAtLeast44(page, `/quan-may (${width}×${height})`);
+    const vaoQuan = page.getByRole('button', { name: /Vào quán/ });
+    if ((await vaoQuan.count()) > 0 && (await vaoQuan.isVisible())) {
+      await vaoQuan.click();
+      await page.waitForTimeout(200);
+      await expectTouchTargetsAtLeast44(page, `/quan-may (${width}×${height} sau Vào quán)`);
+    }
+    const whySummary = page.locator('details.why summary');
+    if ((await whySummary.count()) > 0) {
+      await whySummary.click();
+      await page.waitForTimeout(200);
+      await expectTouchTargetsAtLeast44(page, `/quan-may (${width}×${height} details.why)`);
+    }
+
+    await page.goto('/quan-may#case-c', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#bar .eps a.on')).toBeVisible({ timeout: 10_000 });
+    const epsCheck = await page.evaluate(() => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const items = [...document.querySelectorAll<HTMLAnchorElement>('#bar .eps a')];
+      const clipped = items
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: (el.textContent || '').trim(), left: Math.round(r.left), right: Math.round(r.right) };
+        })
+        .filter((x) => x.left < -1 || x.right > vw + 1);
+      const active = document.querySelector<HTMLAnchorElement>('#bar .eps a.on');
+      const ar = active ? active.getBoundingClientRect() : null;
+      const hitAtCenter =
+        ar && ar.left >= 0 && ar.right <= vw && ar.top >= 0 && ar.bottom <= vh
+          ? document.elementFromPoint(ar.left + ar.width / 2, ar.top + ar.height / 2)?.closest('a') === active
+          : false;
+      return { count: items.length, clipped, activeText: active?.textContent?.trim() ?? '', hitAtCenter };
+    });
+    expect(epsCheck.count, 'phải đủ 13 ô tập/vụ').toBe(13);
+    expect(epsCheck.clipped, `/quan-may#case-c (${width}×${height}): có ô bị cắt khỏi màn`).toEqual([]);
+    expect(epsCheck.activeText).toBe('C');
+    expect(epsCheck.hitAtCenter, `/quan-may#case-c (${width}×${height}): ô C không chạm trúng`).toBe(true);
+
+    // 3. `/lo-trinh`, `/bookshelf/python`, `/login`
+    for (const path of ['/lo-trinh', '/bookshelf/python', '/login']) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(500);
+      await expectNoHorizontalOverflow(page, `${path} (${width}×${height})`);
+      await expectTouchTargetsAtLeast44(page, `${path} (${width}×${height})`);
+    }
+
+    await context.close();
+  });
+}
+
+// Phản hồi PR #52: đo điểm chạm thật bằng `elementFromPoint` để bắt vùng chạm đè nhau ở giấy nhớ (kể cả xoay ngang/tablet)
+// và ở các đồ vật tiền cảnh (Cuốn sổ, Laptop, Cốc, Loa, Điện thoại), đồng thời kiểm chữ giấy nhớ không bị cắt mép trái.
+test('điểm chạm thật (elementFromPoint): giấy nhớ và đồ vật không giành chạm lẫn nhau', async ({ browser }) => {
+  const configs: Array<[number, number, boolean]> = [
+    [375, 812, true],
+    [844, 390, true],
+    [1024, 768, true],
+    [1440, 900, false],
+  ];
+  for (const [width, height, hasTouch] of configs) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch,
+      isMobile: hasTouch && (width < 768 || height <= 500),
+    });
+    const page = await context.newPage();
+    await page.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#app:not(.intro)', { timeout: 10_000 });
+    await page.waitForFunction(() => document.querySelectorAll('#notes .snote').length >= 2, { timeout: 10_000 });
+    await page.waitForTimeout(400);
+
+    const audit = await page.evaluate(() => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const noteErrors: string[] = [];
+      const notes = [...document.querySelectorAll<HTMLButtonElement>('#notes .snote')];
+      for (const note of notes) {
+        const cs = getComputedStyle(note);
+        if (Math.abs(parseFloat(cs.paddingLeft) - 8) > 0.5) {
+          noteErrors.push(`${note.getAttribute('aria-label')}: paddingLeft=${cs.paddingLeft} (mất đệm chữ gốc 8px)`);
+        }
+        const r = note.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        if (cx >= 0 && cx <= vw && cy >= 0 && cy <= vh) {
+          const hit = document.elementFromPoint(cx, cy)?.closest('.snote');
+          if (hit !== note) {
+            noteErrors.push(
+              `${note.getAttribute('aria-label')}: chạm tâm mở nhầm ${hit?.getAttribute('aria-label') ?? 'null'}`,
+            );
+          }
+        }
+      }
+
+      const blockers = ['#side', '#profile', '#hint', '#notes']
+        .map((s) => document.querySelector<HTMLElement>(s))
+        .filter((el): el is HTMLElement => Boolean(el && getComputedStyle(el).display !== 'none'))
+        .map((el) => el.getBoundingClientRect());
+      const inBlocker = (x: number, y: number) =>
+        blockers.some((b) => x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1);
+      const ptInPoly = (x: number, y: number, pts: [number, number][]) => {
+        let inside = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [xi, yi] = pts[i];
+          const [xj, yj] = pts[j];
+          if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+      };
+
+      const targets = ['Cuốn sổ', 'Laptop', 'Cốc cà phê', 'Loa', 'Điện thoại'];
+      const stolen: string[] = [];
+      const hotHit = document.querySelector<SVGSVGElement>('#hotHit');
+      const ctm = hotHit?.getScreenCTM();
+      for (const g of document.querySelectorAll<SVGGElement>('#hotHit g.o')) {
+        const label = g.getAttribute('aria-label') || '';
+        if (!targets.some((t) => label.startsWith(t)) || !ctm) continue;
+        for (const poly of g.querySelectorAll<SVGPolygonElement>('polygon')) {
+          const pts: [number, number][] = [];
+          for (let i = 0; i < poly.points.numberOfItems; i++) {
+            const p = poly.points.getItem(i).matrixTransform(ctm);
+            pts.push([p.x, p.y]);
+          }
+          const xs = pts.map((p) => p[0]);
+          const ys = pts.map((p) => p[1]);
+          const x0 = Math.max(1, Math.min(...xs));
+          const x1 = Math.min(vw - 1, Math.max(...xs));
+          const y0 = Math.max(1, Math.min(...ys));
+          const y1 = Math.min(vh - 1, Math.max(...ys));
+          for (let i = 1; i <= 6; i++) {
+            for (let j = 1; j <= 6; j++) {
+              const x = x0 + ((x1 - x0) * i) / 7;
+              const y = y0 + ((y1 - y0) * j) / 7;
+              if (!ptInPoly(x, y, pts) || inBlocker(x, y)) continue;
+              const hit = document.elementFromPoint(x, y);
+              const hitGroup = hit?.closest('#hotHit g.o');
+              const hitPad = hit?.closest('#hotPad rect');
+              if (hitGroup !== g) {
+                stolen.push(
+                  `${label} tại (${Math.round(x)},${Math.round(y)}) → trúng ${
+                    hitGroup?.getAttribute('aria-label') ?? hitPad?.getAttribute('data-for') ?? hit?.tagName
+                  }`,
+                );
+              }
+            }
+          }
+        }
+      }
+      return { noteCount: notes.length, noteErrors, stolen };
+    });
+
+    expect(audit.noteCount).toBeGreaterThanOrEqual(2);
+    expect(audit.noteErrors, `(${width}×${height}) lỗi giấy nhớ`).toEqual([]);
+    expect(audit.stolen, `(${width}×${height}) đồ vật bị giành điểm chạm`).toEqual([]);
+    await context.close();
+  }
 });
 
 // Issue #4: điện thoại dọc phải DÙNG được máy tính. Trước đây khung chỉ 335×201, kèm dòng "hãy xoay ngang".

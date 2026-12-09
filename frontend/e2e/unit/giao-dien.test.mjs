@@ -661,6 +661,103 @@ test('token đợt 2: chỉ sau cổng, đêm khai lại đủ, --ds-sketch ấm
   }
 });
 
+// ── SẮC KHOÁ của vỏ bài học và viền thứ bấm được (TV-39, #60) ───────────────
+const KHUNG_BAI = 'src/components/lesson-chrome/LessonChrome.module.css';
+const ON_GIAN_CACH = 'src/components/python-studio/studio-chrome.module.css';
+const DE_ON = 'src/components/python-studio/review-quiz.module.css';
+const DONG_Y = 'src/components/python-studio/consent-banner.module.css';
+/** Slug đọc từ kiểu của Tủ sách: thêm khoá thứ năm mà quên khai màu thì ca dưới đỏ. */
+const KHOA = [...doc('src/components/bookshelf/bookshelf-catalog.ts').match(/export type BookshelfSlug = ([^;]+);/)[1].matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
+/** Khoảng cách màu trong OKLab (×100). */
+const oklab = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => tuyen(parseInt(hex.slice(i, i + 2), 16)));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+};
+const cachMau = (a, b) => 100 * Math.hypot(...oklab(a).map((v, i) => v - oklab(b)[i]));
+const sacKhoa = (khoa, che) => khoi(`${DOT_2}${che === 'dem' ? ' body.dark' : ''} [data-khoa="${khoa}"]`)?.dec;
+
+test('sắc khoá: đủ mọi khoá × ngày/đêm, mỗi khối đúng hai biến, đọc được trên mọi nền; Database Advanced không trùng Python', () => {
+  assert.equal(KHOA.length, 4, `đọc ra ${KHOA.length} khoá từ BookshelfSlug`);
+  for (const khoa of KHOA) {
+    for (const che of ['ngay', 'dem']) {
+      const d = sacKhoa(khoa, che);
+      assert.ok(d, `${che}: thiếu khối màu của khoá ${khoa}`);
+      assert.deepEqual(Object.keys(d).sort(), ['--tv-khoa', '--tv-khoa-gay'], `${che} ${khoa}: khối chỉ được khai hai biến`);
+      // --tv-khoa ban ngày >= 4,5 trên cả bốn nền (dùng được làm chữ); dải gáy là hình khối nên >= 3 trên thanh đầu.
+      const nen = che === 'ngay' ? ['--edu-panel-bg-solid', '--ds-card', '--edu-card-bg', '--ds-page'] : ['--edu-panel-bg-solid', '--edu-card-bg'];
+      for (const n of nen) {
+        const r = tuongPhan(d['--tv-khoa'], mau(n, che));
+        assert.ok(r >= 4.5, `${che} ${khoa}: --tv-khoa trên ${n} chỉ ${r.toFixed(2)}:1`);
+      }
+      for (const n of che === 'ngay' ? ['--edu-panel-bg-solid'] : nen) {
+        const r = tuongPhan(d['--tv-khoa-gay'], mau(n, che));
+        const san = che === 'ngay' ? 3 : 4.5;
+        assert.ok(r >= san, `${che} ${khoa}: --tv-khoa-gay trên ${n} chỉ ${r.toFixed(2)}:1 (sàn ${san})`);
+      }
+    }
+  }
+  const e = cachMau(sacKhoa('python', 'ngay')['--tv-khoa'], sacKhoa('database-advanced', 'ngay')['--tv-khoa']);
+  assert.ok(e >= 6, `ban ngày sao của Python và Database Advanced cách nhau ΔE ${e.toFixed(1)} (< 6): nhìn như một màu`);
+});
+
+test('sắc khoá có đường tới: vỏ bài học mang data-khoa của đúng cuốn sách; ba dấu màu đứng sau cổng, hộp đồng ý không mang màu', () => {
+  assert.match(doc('src/components/lesson-chrome/LessonChrome.tsx'), /<div className=\{styles\.chrome\} data-tv-surface="" [^>]*data-khoa=\{khoa\}>/);
+  const bai = doc('src/components/python-studio/StudioLesson.tsx');
+  assert.match(bai, /<LessonChrome\s+khoa=\{book \?\? undefined\}/);
+  assert.equal(bai.match(/const book =/g)?.length, 1, 'đường về và sắc khoá phải dùng CHUNG một phép đối chiếu khoá → cuốn sách');
+  assert.match(than(KHUNG_BAI, ' .topBar'), /box-shadow:\s*inset 0 3px 0 var\(--tv-khoa-gay, var\(--tv-brass\)\)/);
+  assert.match(than(KHUNG_BAI, ' .lessonContext::before'), /background:\s*var\(--tv-khoa, var\(--tv-brass\)\)/);
+  for (const [tep, lop] of [[ON_GIAN_CACH, ' .onGianCach'], [DE_ON, ' .hop']]) {
+    assert.match(than(tep, lop), /box-shadow:\s*inset 3px 0 0 var\(--tv-khoa, var\(--tv-brass\)\)/, `${tep}: thiếu gờ khoá`);
+  }
+  assert.ok(!boChuThich(doc(DONG_Y)).includes('--tv-khoa'), 'hộp xin đồng ý nói về nền tảng, không mang màu khoá');
+  for (const tep of [KHUNG_BAI, ON_GIAN_CACH, DE_ON]) {
+    const ngoai = moiRule(doc(tep)).filter((r) => r.than.includes('--tv-khoa')).flatMap((r) => r.sels).filter((s) => !s.includes(CUA_2));
+    assert.deepEqual(ngoai, [], `${tep}: luật dùng màu khoá đứng ngoài cổng đợt 2`);
+  }
+});
+
+test('viền thứ bấm được dùng --ds-sketch ≥ 3:1, và không đè viền đúng / sai / đang chọn', () => {
+  // [tệp, lớp, lớp trạng thái cùng đứng trên phần tử đó]
+  const DICH = [
+    [ON_GIAN_CACH, 'onGianCachNut', ['onGianCachDung', 'onGianCachSai']],
+    [DE_ON, 'phuongAn', ['daChon', 'laDung', 'laSai']],
+    [DE_ON, 'nutPhu', []],
+    [DONG_Y, 'chon', []],
+  ];
+  for (const [tep, lop, trangThai] of DICH) {
+    const luat = moiRule(doc(tep))
+      .filter((r) => /(^|;|\s)border(-color)?\s*:/.test(r.than))
+      .flatMap((r) => r.sels.map((s) => ({ s, than: r.than, media: r.media })))
+      .filter((x) => x.s.includes(CUA_2) && new RegExp(`\\.${lop}(?![\\w-])`).test(x.s));
+    const nghi = luat.filter((x) => x.media === null);
+    assert.equal(nghi.length, 1, `.${lop}: phải có đúng một luật viền lúc nghỉ sau cổng`);
+    assert.match(nghi[0].than, /border-color:\s*var\(--ds-sketch\)/, `.${lop}: viền lúc nghỉ không phải --ds-sketch`);
+    // luật theme đặc hiệu hơn hover của lofi nên phải khai lại hover, trong guard con trỏ thật
+    assert.ok(luat.some((x) => /hover: hover/.test(x.media ?? '') && x.s.includes(':hover') && /var\(--edu-t1\)/.test(x.than)), `.${lop}: mất phản hồi khi trỏ vào`);
+    for (const x of luat) {
+      for (const t of trangThai) assert.ok(x.s.includes(`:not(.${t})`), `${x.s}: thiếu :not(.${t}) — xoá viền trạng thái của lofi`);
+    }
+  }
+  const tsx = `${doc('src/components/python-studio/OnGianCach.tsx')}\n${doc('src/components/python-studio/ReviewQuiz.tsx')}`;
+  for (const t of DICH.flatMap((d) => d[2])) assert.ok(tsx.includes(`.${t}`), `lớp trạng thái ${t} không còn được gắn: danh sách trong ca này đã cũ`);
+  // --ds-sketch chỉ khai trong khối đợt 2, không phải trong bộ token chung nên đọc thẳng từ khối đó
+  for (const che of ['ngay', 'dem']) {
+    const vien = khoi(`${DOT_2}${che === 'dem' ? ' body.dark' : ''}`).dec['--ds-sketch'];
+    for (const n of ['--edu-panel-bg-solid', '--edu-card-bg']) {
+      const r = tuongPhan(vien, mau(n, che));
+      assert.ok(r >= 3, `${che}: viền --ds-sketch trên ${n} chỉ ${r.toFixed(2)}:1 (WCAG 1.4.11)`);
+    }
+  }
+});
+
 // ── VỎ BÀI HỌC của đợt 2 (TV-09, #60): thẻ vellum, eyebrow, tiêu đề, thước đồng ──
 const CUA_2 = `html[data-theme="${TV}"][data-tv-dot="2"]`;
 const SHELL = 'src/components/lesson-chrome/ShellB.module.css';

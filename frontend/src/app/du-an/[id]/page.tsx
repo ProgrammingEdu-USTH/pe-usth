@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import '@/components/dai-thien-van/phong-chu.css';
 import DuAnLamView from '@/components/du-an/DuAnLamView';
 import PageStyles from '@/components/PageStyles';
 import { LofiRoomBackdrop, LofiRoomTopBar } from '@/components/ui';

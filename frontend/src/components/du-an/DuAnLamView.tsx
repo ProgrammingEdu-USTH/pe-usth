@@ -10,8 +10,6 @@ import { changTiep, docTienDoLam, ghiTienDoLam } from '@/lib/du-an/tien-do';
 import type { LessonTest } from '@/lib/studio-lesson';
 
 import styles from './du-an.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
-import '@/components/dai-thien-van/phong-chu.css';
 
 /** Văn bản đề dùng dấu huyền để đánh dấu mã: tách ra thành thẻ <code>. */
 function ChuCoMa({ text }: { text: string }) {

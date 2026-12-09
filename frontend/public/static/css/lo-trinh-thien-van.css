@@ -54,3 +54,30 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-
   --lt-nhan-du-an: #F29A93;
   --lt-nhan-sap: #A9B4C9;
 }
+
+/* ── bài kiểm cuối chặng: trên nền đêm hai màu nền đúng/sai gần nhau, nên thêm viền và CHỮ ── */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) [data-kt]::after {
+  flex: none;
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) [data-kt="dung"] {
+  border-color: var(--lt-done-ink);
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) [data-kt="dung"]::after {
+  content: '✓ Đúng';
+  color: var(--lt-done-ink);
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) [data-kt="sai"] {
+  border-color: var(--lt-accent-ink);
+  border-style: dashed;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) [data-kt="sai"]::after {
+  content: '✗ Bạn chọn';
+  color: var(--lt-accent-ink);
+}

@@ -6,6 +6,8 @@ import { BookshelfCabinet } from './BookshelfCabinet';
 import { findBookshelfCourse } from './bookshelf-catalog';
 import { useBookshelfProgress } from './useBookshelfProgress';
 import styles from './bookshelf.module.css';
+// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import '@/components/dai-thien-van/phong-chu.css';
 
 /**
  * Route độc lập /bookshelf — dùng chung nền Góc học mờ mờ (`LofiRoomBackdrop`),
@@ -18,7 +20,10 @@ export function BookshelfHubView() {
   const pySnap = useBookshelfProgress(python);
 
   return (
-    <div className={styles.hubStandaloneWrap}>
+    // data-tv-surface: bề mặt đợt 2 của giao diện thiên văn. data-tu-sach: bookshelf-thien-van.css chỉ áp khi
+    // dấu này có mặt, vì stylesheet ở lại trong <head> sau khi rời Tủ sách. data-phong-dem: nhận nền, kính và chữ
+    // của phong-thien-van.css.
+    <div className={styles.hubStandaloneWrap} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
       <LofiRoomBackdrop />
       <LofiRoomTopBar
         activeTab="courses"

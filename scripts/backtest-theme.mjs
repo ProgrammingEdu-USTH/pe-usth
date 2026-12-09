@@ -8,7 +8,10 @@
 //
 // Cần máy chủ đã chạy sẵn: `cd frontend && npm run build && npx next start -p 3100`, và fixture
 // `frontend/public/__fx/` (API giả, không ghi gì lên production — xem memory xem-390-bang-emulate).
-//   node scripts/backtest-theme.mjs [--cong 3100] [--chi lofi|thien-van] [--bai 0,4,..|--rong] [--json]
+//   node scripts/backtest-theme.mjs [--cong 3100] [--chi lofi|thien-van] [--bai 0,4,..|--rong] [--dot2] [--json]
+//
+// --dot2: đặt cookie xem trước `pe-tv-thu=1`, để đo đợt 2 của "Đài thiên văn" khi cổng còn tắt cho người học
+// (giao diện đợt 2, #60). Dòng cuối in số ô mang cookie và số ô trang thật sự bật `data-tv-dot="2"`.
 //
 // Giới hạn phải nói ra: đây là phép đo trên PHẦN TỬ CÓ CHỮ, không phải trên ảnh chụp — nó không thấy
 // chữ vẽ trong PNG, không thấy chồng lấn, và bỏ qua nền gradient/ảnh (đếm ở cột "nền ảnh").
@@ -28,6 +31,7 @@ const arg = (k, mac) => {
 const CONG = arg('--cong', '3100');
 const CHI = arg('--chi', null);
 const JSON_OUT = process.argv.includes('--json');
+const DOT2 = process.argv.includes('--dot2');
 const GOC = `http://localhost:${CONG}`;
 const FX = readFileSync(join(HERE, '..', 'frontend', 'public', '__fx', 'init.js'), 'utf8');
 
@@ -112,10 +116,23 @@ function kiemTuongPhan() {
 const BAI_RONG = [0, 4, 8, 20, 43, 60, 73, 90, 110, 140, 165, 178];
 const baiArg = arg('--bai', null);
 const dsBai = baiArg ? baiArg.split(',').map(Number) : process.argv.includes('--rong') ? BAI_RONG : [0, 4];
+// Ba khoá đọc tĩnh (không API): mỗi khoá bài đầu.
+const KHOA_TINH = ['database', 'database_advanced', 'machine_learning'];
 const TRANG = [
   { ten: 'trang chủ', url: '/', man: false },
-  { ten: 'trang khoá', url: '/courses/python_advanced', man: false },
+  { ten: 'tủ sách', url: '/bookshelf', man: false },
+  { ten: 'trang khoá', url: '/bookshelf/python', man: false },
+  { ten: 'đăng nhập', url: '/login', man: false },
+  { ten: 'đăng ký', url: '/register', man: false },
+  { ten: 'lộ trình', url: '/lo-trinh', man: false },
+  { ten: 'lộ trình backend', url: '/lo-trinh/backend', man: false },
+  { ten: 'mini project', url: '/du-an/bao-cao-doanh-thu', man: false },
+  { ten: 'máy tính', url: '/may-tinh', man: false },
+  // /may-tinh chỉ là khung; phép đo không nhìn vào trong iframe nên đo cả tài liệu bên trong.
+  { ten: 'máy tính (trong khung)', url: '/goc-hoc/may-tinh/index.html', man: false },
+  { ten: 'quán mây', url: '/quan-may', man: false },
   ...dsBai.map((i) => ({ ten: `bài #${i + 1}`, url: `/lesson/python_advanced?lesson=${i}`, man: true })),
+  ...KHOA_TINH.map((k) => ({ ten: `bài ${k}`, url: `/lesson/${k}?lesson=0`, man: true })),
   { ten: '/ide', url: '/ide', man: false },
   { ten: '404', url: '/khong-co-trang-nay', man: false },
 ];
@@ -156,7 +173,10 @@ const ket = [];
 for (const th of TO_HOP) {
   for (const kho of KHO) {
     const ctx = await browser.newContext({ viewport: { width: kho.w, height: kho.h }, deviceScaleFactor: 1, isMobile: kho.mobile, hasTouch: kho.mobile });
-    await ctx.addInitScript(({ gd, che }) => {
+    // Người đã chọn giao diện còn mang cookie cùng tên (máy chủ đọc để viết lại `/`).
+    if (th.giaoDien === 'thien-van') await ctx.addCookies([{ name: 'pe-giao-dien', value: 'thien-van', url: GOC }]);
+    if (DOT2) await ctx.addCookies([{ name: 'pe-tv-thu', value: '1', url: GOC }]);
+    await ctx.addInitScript(({ gd, che, tinh }) => {
       try {
         if (gd === 'thien-van') localStorage.setItem('pe-giao-dien', 'thien-van'); else localStorage.removeItem('pe-giao-dien');
         localStorage.setItem('theme', che === 'dem' ? 'dark' : 'light');
@@ -165,10 +185,11 @@ for (const th of TO_HOP) {
         // màn 1. (Bản đầu của backtest chỉ đánh dấu bài 1–12 nên 9/12 bài của `--rong` chỉ được đo màn
         // đầu — lộ ra khi PD03 báo "1 đoạn".)
         localStorage.setItem('__fx_done', JSON.stringify(Array.from({ length: 179 }, (_, i) => i + 1)));
+        for (const k of tinh) localStorage.setItem(`pe-doc-done:${k}`, '[1]');
         localStorage.setItem('pe_access', 'fx');
         document.cookie = 'pe_has_session=1; path=/';
       } catch (e) { /* nhóm lưu trữ bị chặn */ }
-    }, { gd: th.giaoDien, che: th.che });
+    }, { gd: th.giaoDien, che: th.che, tinh: KHOA_TINH });
     await ctx.addInitScript(FX);
     const page = await ctx.newPage();
     for (const tr of TRANG) {
@@ -197,7 +218,11 @@ for (const th of TO_HOP) {
           chu += r.chu; nenAnh += r.nenAnh; boQua += r.boQua;
           for (const l of r.loi) loi.push({ ...l, man: i === null ? undefined : i + 1 });
         }
-        ket.push({ nhan, tran, chu, nenAnh, boQua, loi, man: tr.man ? manList.length : 1 });
+        const cong = await page.evaluate(() => ({
+          cookie: document.cookie.includes('pe-tv-thu=1'),
+          dot: document.documentElement.getAttribute('data-tv-dot') === '2',
+        }));
+        ket.push({ nhan, tran, chu, nenAnh, boQua, loi, man: tr.man ? manList.length : 1, ...cong });
       } catch (e) {
         ket.push({ nhan, loiTrang: String(e).slice(0, 120), tran: 0, chu: 0, nenAnh: 0, loi: [] });
       }
@@ -221,4 +246,5 @@ if (JSON_OUT) {
     }
   }
   console.log(`\nTỔNG: ${ket.length} ô · ${tongLoi} chữ dưới ngưỡng · ${tongTran} ô tràn ngang · ${tongTrang} ô lỗi trang`);
+  console.log(`CỔNG ĐỢT 2 (${DOT2 ? 'có' : 'không'} --dot2): cookie pe-tv-thu ở ${ket.filter((k) => k.cookie).length} ô · data-tv-dot="2" ở ${ket.filter((k) => k.dot).length} ô`);
 }

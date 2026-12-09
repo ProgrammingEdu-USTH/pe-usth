@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import '@/components/dai-thien-van/phong-chu.css';
 import { LY_DO_MANG_XA_HOI, nhanPhienMangXaHoi } from '@/lib/auth-session';
 
+import tv from './auth-thien-van.module.css';
 import styles from './auth.module.css';
 import { CanhBao } from './truong-nhap';
 
@@ -33,13 +35,13 @@ export default function NhanPhien() {
   }, [router]);
 
   return (
-    <main className={styles.cua}>
-      <div className={styles.the}>
+    <main className={`${styles.cua} ${tv.cua}`} data-tv-surface="2">
+      <div className={`${styles.the} ${tv.the}`}>
         <header className={styles.dau}>
           <h1 className={styles.tieuDe}>{loi ? 'Chưa đăng nhập được' : 'Đang đăng nhập…'}</h1>
         </header>
         <CanhBao loi={loi} />
-        <div className={styles.khach}>
+        <div className={`${styles.khach} ${tv.khach}`}>
           <Link href="/login" className={styles.lienKhach}>
             <span>Về trang đăng nhập</span>
             <span aria-hidden="true">→</span>

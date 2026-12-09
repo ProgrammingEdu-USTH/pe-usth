@@ -32,7 +32,7 @@ export function BookSpreadStage({
     <div className={styles.spreadWrapper}>
       <div className={styles.bookSpread}>
         {/* Trang trái: Giới thiệu + bạn sẽ học được + 3 ô thống kê */}
-        <section className={styles.pageHalf} aria-label="Giới thiệu khoá học">
+        <section className={styles.pageHalf} aria-label="Giới thiệu khoá học" data-trang-giay="">
           <div className={styles.pageEyebrow}>Giới thiệu khoá học</div>
 
           <div className={styles.spreadHeadRow}>
@@ -106,7 +106,7 @@ export function BookSpreadStage({
         </section>
 
         {/* Trang phải: Danh sách chặng */}
-        <section className={styles.pageHalf} aria-label="Danh sách chặng học">
+        <section className={styles.pageHalf} aria-label="Danh sách chặng học" data-trang-giay="">
           <div className={styles.pageEyebrow}>Chương trình học</div>
           <h2 className={styles.rightHeading}>Danh sách chặng</h2>
 

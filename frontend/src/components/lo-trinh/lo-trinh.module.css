@@ -25,7 +25,7 @@
   max-width: 1240px;
   margin: 0 auto;
   padding: 26px 30px 24px;
-  background: url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat;
+  background: var(--lt-giay, url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat);
   filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.5));
 }
 
@@ -46,7 +46,7 @@
 
 .dauGiay h1 {
   margin: 0;
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: clamp(32px, 4.4vw, 48px);
   font-weight: 400;
   line-height: 1.05;
@@ -191,7 +191,7 @@
 .tenNghe,
 .tenKhung,
 .chuMoc {
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   text-anchor: middle;
 }
 
@@ -206,7 +206,7 @@
 }
 
 .khung {
-  fill: rgba(255, 248, 228, 0.72);
+  fill: var(--lt-khung, rgba(255, 248, 228, 0.72));
   stroke: var(--lt-ink-line);
   stroke-width: 2.5;
   stroke-dasharray: 9 6;
@@ -267,7 +267,7 @@
   background: var(--lt-paper);
   box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.28);
   color: var(--lt-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 17px;
   line-height: 1.15;
   text-align: center;
@@ -528,7 +528,7 @@
     padding: 10px;
     border: 2.5px dashed var(--lt-ink-line);
     border-radius: 14px;
-    background: rgba(255, 248, 228, 0.72);
+    background: var(--lt-khung, rgba(255, 248, 228, 0.72));
   }
 
   .cacMuc .muc {
@@ -550,7 +550,7 @@
     border: 2.5px solid var(--lt-ink-line);
     border-radius: 999px;
     background: var(--lt-stop);
-    font-family: 'Patrick Hand', var(--f-hand, cursive);
+    font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
     font-size: 20px;
     text-align: center;
   }
@@ -675,7 +675,7 @@
 
 .ngan h2 {
   margin: 4px 0 0;
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 36px;
   font-weight: 400;
   line-height: 1.1;
@@ -867,7 +867,7 @@
   border-radius: 11px;
   background: var(--lt-paper-hi);
   color: var(--lt-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 17px;
   line-height: 1.1;
   text-align: left;
@@ -972,20 +972,20 @@
 }
 
 .khungKhoa {
-  fill: rgba(255, 248, 228, 0.62);
+  fill: var(--lt-khung-nhe, rgba(255, 248, 228, 0.62));
   stroke: var(--lt-ink-line);
   stroke-width: 2.5;
   stroke-dasharray: 9 6;
 }
 
 .khungSapCo {
-  fill: rgba(255, 248, 228, 0.3);
+  fill: var(--lt-khung-mo, rgba(255, 248, 228, 0.3));
   stroke-opacity: 0.55;
 }
 
 .tenKhoaTong {
   fill: var(--lt-accent-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 24px;
   paint-order: stroke;
   stroke: var(--lt-paper);
@@ -1045,7 +1045,7 @@
   background: var(--lt-paper);
   box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.28);
   color: var(--lt-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 18px;
   line-height: 1.1;
   text-align: left;
@@ -1146,7 +1146,7 @@
 }
 
 .nhanVao {
-  background: var(--lt-walked);
+  background: var(--lt-nhan-vao);
 }
 
 .nhanTiep {
@@ -1154,11 +1154,11 @@
 }
 
 .nhanDuAn {
-  background: var(--lt-flag);
+  background: var(--lt-nhan-du-an);
 }
 
 .nhanSap {
-  background: var(--lt-mark-any);
+  background: var(--lt-nhan-sap);
 }
 
 .nutSapCo {
@@ -1172,7 +1172,7 @@
   border-radius: 11px;
   background: var(--lt-paper);
   color: var(--lt-skip-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   line-height: 1.1;
 }
 
@@ -1273,12 +1273,12 @@
     padding: 4px 14px 14px;
     border: 2.5px dashed var(--lt-ink-line);
     border-radius: 16px;
-    background: rgba(255, 248, 228, 0.62);
+    background: var(--lt-khung-nhe, rgba(255, 248, 228, 0.62));
   }
 
   .khoaDoc h2 {
     margin: 10px 0 4px;
-    font-family: 'Patrick Hand', var(--f-hand, cursive);
+    font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
     font-size: 26px;
     font-weight: 400;
     color: var(--lt-accent-ink);
@@ -1308,7 +1308,7 @@
     border-radius: 11px;
     background: var(--lt-paper);
     color: var(--lt-skip-ink);
-    font-family: 'Patrick Hand', var(--f-hand, cursive);
+    font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
     font-size: 18px;
   }
 }
@@ -1527,7 +1527,7 @@
   background: var(--lt-card);
   box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.22);
   color: var(--lt-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 17px;
   text-decoration: none;
   transform: rotate(1.4deg);
@@ -1615,7 +1615,7 @@
 
 .tamDuAn h2 {
   margin: 0;
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: calc(100cqw * 32 / 1180);
   font-weight: 400;
   line-height: 1.05;
@@ -1634,7 +1634,7 @@
   font-size: calc(100cqw * 12 / 1180);
   font-weight: 800;
   letter-spacing: 0.4px;
-  color: var(--lt-accent-ink);
+  color: var(--lt-ink-soft);
 }
 
 .manhDuAn {
@@ -1653,7 +1653,7 @@
   background: var(--lt-paper);
   box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.28);
   color: var(--lt-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 18px;
   line-height: 1.1;
   text-align: left;
@@ -1752,7 +1752,7 @@
   }
 
   .tamDoc b {
-    font-family: 'Patrick Hand', var(--f-hand, cursive);
+    font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
     font-size: 24px;
     font-weight: 400;
   }
@@ -1781,7 +1781,7 @@
   border-radius: 50%;
   background: var(--lt-done);
   color: var(--lt-done-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 15px;
   font-style: normal;
   line-height: 1;

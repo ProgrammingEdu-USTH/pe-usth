@@ -482,3 +482,129 @@ test('điểm chạm thật (elementFromPoint): giấy nhớ và đồ vật kh�
     await context.close();
   }
 });
+
+// Issue #4: điện thoại dọc phải DÙNG được máy tính. Trước đây khung chỉ 335×201, kèm dòng "hãy xoay ngang".
+test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, Bàn thí nghiệm, Đấu trường', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await context.route(/\/(api|auth)\//, (r) => r.abort()); // không cần backend, và không được tạo khách
+  const page = await context.newPage();
+  const loi: string[] = [];
+  page.on('pageerror', (e) => loi.push(e.message));
+  await page.goto('/may-tinh');
+
+  const khung = (await page.locator('iframe[title="Máy tính Góc học"]').boundingBox())!;
+  expect(khung.width, 'bề ngang máy tính').toBeGreaterThanOrEqual(340);
+  expect(khung.height, 'chiều cao máy tính').toBeGreaterThanOrEqual(680);
+  const ve = page.getByRole('link', { name: 'Góc học' });
+  expect((await ve.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await ve.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('Be Vietnam Pro');
+  const le = await page.evaluate(() => [getComputedStyle(document.body).marginTop, document.documentElement.scrollHeight - innerHeight]);
+  expect(le, 'viền trắng quanh trang / cuộn dọc thừa').toEqual(['0px', 0]);
+  await expectNoHorizontalOverflow(page, '/may-tinh');
+
+  const may = page.frameLocator('iframe[title="Máy tính Góc học"]');
+  for (const [app, ten] of [['learn', 'Sổ Học'], ['project', 'Bàn thí nghiệm']]) {
+    await may.locator(`.ic[data-app="${app}"]`).tap();
+    const cuaSo = may.locator(`section.win[aria-label="${ten}"]`);
+    await expect(cuaSo).toBeVisible();
+    await cuaSo.getByRole('button', { name: 'Đóng' }).tap();
+    await expect(cuaSo).toHaveCount(0);
+  }
+  await may.locator('.ic[data-app="arena"]').tap();
+  await expect(page.locator('iframe[title="Đấu trường"]')).toBeVisible({ timeout: 20_000 });
+  expect(loi).toEqual([]);
+  await context.close();
+});
+
+// #11: tiết kiệm dữ liệu thì không tự tải Python. Lượt tắt là đối chứng, để "0 request" không phải "chưa kịp".
+test('mini project điện thoại: bật Save-Data thì không tự tải Python, tắt thì tải trước', async ({ browser }) => {
+  const dem = async (saveData: boolean) => {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await ctx.addInitScript((v) => Object.defineProperty(navigator, 'connection', { value: { saveData: v, effectiveType: '4g' } }), saveData);
+    let n = 0;
+    ctx.on('request', (r) => { if (r.url().includes('/pyodide/')) n += 1; });
+    const page = await ctx.newPage();
+    await page.goto('/du-an/bao-cao-doanh-thu');
+    await expect(page.getByRole('button', { name: /Chạy và chấm/ })).toBeVisible();
+    await page.waitForTimeout(3000);
+    await ctx.close();
+    return n;
+  };
+  expect(await dem(false)).toBeGreaterThan(0);
+  expect(await dem(true)).toBe(0);
+});
+
+// #11: bấm Chạy giữa lúc đang tải trước thì dùng tiếp worker đó (wasm chỉ xin MỘT lần) và thấy thanh tiến trình.
+test('mini project điện thoại: Chạy giữa lúc tải trước hiện tiến trình, không tải lại từ đầu', async ({ page, context }) => {
+  test.setTimeout(150_000);
+  let wasm = 0;
+  let tha!: () => void;
+  const cong = new Promise<void>((r) => (tha = r));
+  await context.route('**/pyodide.asm.wasm', async (route) => {
+    wasm += 1;
+    await cong;
+    await route.continue();
+  });
+  await page.goto('/du-an/bao-cao-doanh-thu');
+  await expect.poll(() => wasm).toBe(1);
+  await page.getByRole('button', { name: /Chạy và chấm/ }).click();
+  const thanh = page.getByRole('progressbar', { name: 'Tiến độ tải Python' });
+  await expect(thanh).toBeVisible();
+  // Thanh nổi không được đè điều hướng: người học phải rời trang được trong lúc chờ.
+  const hop = (await thanh.locator('..').boundingBox())!;
+  const nav = (await page.getByRole('link', { name: 'Góc học' }).first().boundingBox())!;
+  expect(hop.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+  tha();
+  await expect(page.getByRole('region', { name: 'Kết quả chấm' })).toBeVisible({ timeout: 120_000 });
+  await expect(thanh).toHaveCount(0);
+  expect(wasm).toBe(1);
+});
+
+// 08/12/2026 (#60, cổng đợt 2): selector đợt 1 của "Đài thiên văn" khớp `[data-tv-surface=""]`. JSX viết trần thuộc
+// tính thì React dựng ra "true" và theme tắt IM LẶNG trên màn đó — chỉ DOM đã dựng mới nói được. Kèm cổng: đã chọn
+// theme mà chưa mở `/?tv-thu=1` thì <html> không có `data-tv-dot`.
+test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; cổng đợt 2 chỉ mở bằng ?tv-thu=1', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('pe-giao-dien', 'thien-van');
+    sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
+  });
+  await page.route('http://localhost:5000/**', (r) => r.abort());
+  // Bài hỏng cố ý: màn đọc ném khi dựng, ra error.tsx.
+  await page.route('**/static/courses/database/lessons/2.json', (r) =>
+    r.fulfill({ json: { title: 'Bài hỏng cố ý', contentJson: { step_1: { read: [[{ type: 'table' }]] } } } }),
+  );
+  const cong = () => page.locator('html').getAttribute('data-tv-dot');
+  const h1 = () => page.getByRole('heading', { level: 1 }).first();
+  // [đường, phần tử báo màn đã dựng, biến chỉ có khi CSS của theme khớp được màn đó]
+  for (const [duong, san, bien, giaTri] of [
+    ['/', () => page.locator('#app'), '--ground', '#15100B'],
+    ['/lesson/database?lesson=0', () => page.locator('[data-cta="primary"]'), '--tv-brass', '#8A6D1E'],
+    ['/ide', () => page.locator('header nav'), '--tv-brass', '#8A6D1E'],
+    ['/khong-co-trang-nay', h1, '--tv-brass', '#8A6D1E'],
+    ['/lesson/database?lesson=1', () => page.getByRole('heading', { name: 'Trang này vừa gặp lỗi' }), '--tv-brass', '#8A6D1E'],
+  ] as const) {
+    await page.goto(duong, { waitUntil: 'domcontentloaded' });
+    await expect(san(), duong).toBeVisible({ timeout: 30_000 });
+    const be = page.locator('[data-tv-surface]');
+    await expect(be, duong).toHaveCount(1);
+    expect(await be.getAttribute('data-tv-surface'), duong).toBe('');
+    // chữ thường: CSS đi qua bundler (scene-thien-van.css) bị bộ nén đổi mã màu thành chữ thường
+    await expect
+      .poll(() => page.evaluate((b) => getComputedStyle(document.documentElement).getPropertyValue(b).trim().toLowerCase(), bien), { message: duong })
+      .toBe(giaTri.toLowerCase());
+    expect(await cong(), `${duong}: cổng đợt 2 phải đóng`).toBeNull();
+  }
+
+  const xemTruoc = async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value;
+  // `?tv-thu` đổi cookie ở "/" thì trang tự chuyển sang "/" lần nữa để máy chủ chọn lại phòng: đợi lượt đó.
+  const doiCong = async (gia: '0' | '1') => {
+    await page.goto(`/?tv-thu=${gia}`, { waitUntil: 'commit' });
+    await page.waitForURL((u) => u.search === '', { waitUntil: 'domcontentloaded' });
+  };
+  await doiCong('1');
+  expect([await cong(), await xemTruoc()]).toEqual(['2', '1']);
+  await page.goto('/ide');
+  expect(await cong(), 'cookie giữ cổng mở ở trang sau').toBe('2');
+  await doiCong('0');
+  expect([await cong(), await xemTruoc()]).toEqual([null, undefined]);
+});

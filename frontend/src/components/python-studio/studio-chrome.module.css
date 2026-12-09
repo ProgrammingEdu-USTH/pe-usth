@@ -546,6 +546,23 @@
   to { opacity: 1; }
 }
 
+/* PHÁO GIẤY thành SAO (giao diện "Đài thiên văn", đợt 2, #60). Tám emoji là
+   tiếng của lofi; dưới theme chúng thành tám sao đồng bay đúng quỹ đạo `pe-fly`
+   sẵn có, nên không thêm keyframe nào. Chữ emoji `font-size: 0` (vẫn trong DOM,
+   cha đã aria-hidden); sao là ::before, xoay bằng `rotate` riêng để không đè
+   `transform` của `pe-fly`. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .burst span {
+  font-size: 0;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .burst span::before {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: var(--tv-brass);
+  rotate: 45deg;
+}
+
 .awardsBackdrop {
   position: fixed;
   inset: 0;
@@ -1112,6 +1129,16 @@
   gap: 8px;
 }
 
+/* Giao diện "Đài thiên văn" (đợt 2, #60): màn đoán là một PHIẾU rời để điền.
+   Đoán là chỗ người học phải cam kết trước khi xem, nên nó khác màu thẻ bài và
+   viền nét đứt. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .tracePredict {
+  background: var(--ds-sanguine-tint);
+  border: 1px dashed var(--ds-sanguine);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
 .tracePredictAsk {
   margin: 0;
   font-size: 15px;
@@ -1476,6 +1503,21 @@
   border-color: var(--st-err-line);
 }
 
+/* "Đài thiên văn" (TV-39): ô ôn có gờ trái màu của khoá đang học; viền phương án đổi sang --ds-sketch vì
+   --edu-sidebar-border trên hộp này chỉ 1,37:1 (ngày) / 1,79:1 (đêm), dưới sàn 3:1 của thứ bấm được.
+   PHẢI loại hai lớp trạng thái bằng :not — luật có `html[…]` đặc hiệu hơn nên viết trơn là xoá viền đúng/sai. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .onGianCach {
+  box-shadow: inset 3px 0 0 var(--tv-khoa, var(--tv-brass));
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .onGianCachNut:not(.onGianCachDung):not(.onGianCachSai) {
+  border-color: var(--ds-sketch);
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .onGianCachNut:not(.onGianCachDung):not(.onGianCachSai):not(:disabled):hover {
+    border-color: var(--edu-t1);
+  }
+}
+
 /* Lời giải thích của phương án KHÔNG được làm mờ: Van der Kleij 2015 đo phản
    hồi CÓ GIẢI THÍCH ở d = 0,49 so với 0,05 cho chỉ đúng/sai — làm mờ nó là làm
    mờ đúng phần có giá trị nhất. Màn trắc nghiệm chính đã vấp đúng chỗ này. */
@@ -1698,4 +1740,55 @@
  * giá phải trả ghi ở `exercises.module.css`. `o-go-16px.test.mjs` canh sàn này. */
 @media (max-width: 1023.98px) {
   .practiceInput { font-size: 16px; }
+}
+
+/* ── GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): MÀN ĐỌC TRÊN THẺ VELLUM ───────── */
+
+/* Ô "Kết quả" nền code nâu cần CẠNH: ban đêm nó chỉ cách thẻ 1,11:1. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readExpected {
+  box-shadow: 0 0 0 1px var(--tv-rule);
+}
+
+/* Bảng đọc và bảng từng bước: kẻ bằng --tv-rule, hàng tiêu đề nền --ds-tint với
+   vạch đồng 2px như đường thước, hàng chẵn --ds-paper để mắt bám hàng. Không
+   đụng `.traceSau { min-width: 12em }` (bẫy hàng cao 621px ở điện thoại). */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readTable th,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readTable td,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .traceTable th,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .traceTable td {
+  border-color: var(--tv-rule);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readTable th,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .traceTable thead th {
+  background: var(--ds-tint);
+  border-bottom: 2px solid var(--tv-brass);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readTable tbody tr:nth-child(even) td,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .traceTable tbody tr:nth-child(even) td,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .traceTable tbody tr:nth-child(even) th {
+  background: var(--ds-paper);
+}
+
+/* Hình PNG của khoá nền TRẮNG: đặt vào một tờ có lề và viền, ban đêm hạ sáng.
+   `border-box` là bắt buộc: `max-width: 100%` trên content-box cộng lề là ảnh
+   tràn 16px ở màn hẹp. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readFigure img,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .theoryFigure img {
+  box-sizing: border-box;
+  padding: 8px;
+  background: var(--ds-paper);
+  border-color: var(--tv-rule);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"] body.dark) .readFigure img,
+:global(html[data-theme="thien-van"][data-tv-dot="2"] body.dark) .theoryFigure img {
+  filter: brightness(0.88);
+}
+
+/* Sơ đồ DOM: thanh trái mỗi làn và mũi tên nối bước dùng đồng, cùng họ với thước
+   tiến độ. Cả hai là trang trí; không chuyển động (sơ đồ là phép so hai làn). */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readDiagramLane {
+  border-left-color: var(--tv-brass);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .readDiagramSteps li + li::before {
+  color: var(--tv-brass);
 }

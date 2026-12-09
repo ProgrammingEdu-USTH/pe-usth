@@ -245,6 +245,85 @@ button.segment::after {
   background: color-mix(in srgb, var(--ds-violet) 75%, var(--ds-card));
 }
 
+/* ── GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): THƯỚC ĐỒNG ────────────────────
+   Thanh tiến độ thành một cây thước: mỗi màn một khoảng, mỗi ranh giới một
+   vạch chia, con trượt hình thoi đứng ở màn đang mở.
+   · Vạch ở ::before của đoạn (::after là vùng chạm 44px dọc, không đụng).
+   · Đoạn BẰNG nhau: ranh giới ba phần của bài là vạch DÀI HƠN thay cho khe 6px,
+     vì khe làm con trượt (đi theo phần trăm đều) lệch khỏi giữa khoảng của nó.
+   · Con trượt là hai ::before/::after của rãnh (viền màu thẻ, lõi đồng), KHÔNG
+     thêm phần tử: một phần tử đứng trong rãnh làm đoạn đầu mất `:first-child`
+     của lofi. Bề rộng hình thoi co theo đoạn khi đoạn hẹp hơn nó (điện thoại).
+   · Chỉ chuyển `transform`; `pointer-events: none` nên không ăn mất cú chạm.
+   · --tv-brass ngày đạt 3:1 trên rãnh; đồng sáng của bản vẽ thì không. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .track {
+  position: relative;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .segment {
+  position: relative;
+  margin-left: 0;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .segment::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 1px;
+  height: 12px;
+  transform: translateY(-50%);
+  background: var(--tv-brass);
+  pointer-events: none;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .segmentDauPhan,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .segment:has(+ .segmentDauPhan) {
+  border-radius: 0;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .segment:has(+ .segmentDauPhan)::before {
+  height: 20px;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .segment:last-child::before {
+  display: none;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .track::before,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .track::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 50%;
+  width: calc(100% / var(--tv-n, 1));
+  height: 15px;
+  margin-top: -7.5px;
+  background: var(--ds-card);
+  clip-path: polygon(50% 0, calc(50% + min(7.5px, 50%)) 50%, 50% 100%, calc(50% - min(7.5px, 50%)) 50%);
+  transform: translateX(calc(var(--tv-pos, 0) * 100%));
+  transition: transform 0.42s var(--tv-ease);
+  pointer-events: none;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .track::after {
+  height: 11px;
+  margin-top: -5.5px;
+  background: var(--tv-brass);
+  clip-path: polygon(50% 0, calc(50% + min(5.5px, 50%)) 50%, 50% 100%, calc(50% - min(5.5px, 50%)) 50%);
+}
+
+/* SẮC KHOÁ (TV-39): cuốn sách đang mở có gáy da của khoá đó (mép trên thanh đầu, bóng trong nên bố cục
+   không xê một điểm ảnh) và ngôi sao bốn cánh trước tên khoá, cùng hình sao ở góc khung đồng trên bìa.
+   --tv-khoa* khai theo `data-khoa` ở theme-thien-van.css. Vỏ bài học KHÔNG nhuộm theo khoá. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .topBar {
+  box-shadow: inset 0 3px 0 var(--tv-khoa-gay, var(--tv-brass));
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .lessonContext::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 8px 1px 0;
+  vertical-align: middle;
+  background: var(--tv-khoa, var(--tv-brass));
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
 .stepLabel {
   margin-left: 1px;
   min-width: 56px;
@@ -375,6 +454,28 @@ button.segment::after {
   from {
     opacity: 0;
     transform: translateY(20px) rotate(-0.5deg);
+  }
+}
+/* Đợt 2 (#60): đặt phiếu nhanh và nông hơn (0,52 s / 20px bắt người học đợi nửa
+   giây mỗi lần bấm "Tiếp theo"). Đi LÙI chỉ mờ vào: đặt giấy xuống là hành động
+   TIẾN, lùi mà vẫn trượt từ dưới lên thì trông như đi tiếp. Hướng do
+   `data-huong` của LessonChrome.tsx quyết. Keyframe riêng, không sửa `tvSlip`:
+   lúc cổng tắt người đã chọn theme giữ nguyên chuyển động hôm nay. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .stepEnter {
+  animation: tvDat 0.3s var(--tv-ease) backwards;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .stepEnter[data-huong="lui"] {
+  animation: tvLui 0.12s linear backwards;
+}
+@keyframes tvDat {
+  from {
+    opacity: 0;
+    transform: translateY(10px) rotate(-0.3deg);
+  }
+}
+@keyframes tvLui {
+  from {
+    opacity: 0;
   }
 }
 
@@ -672,6 +773,15 @@ button.segment:focus-visible,
   }
   :global(html[data-theme="thien-van"]) .stepEnter {
     animation: none;
+  }
+  /* Phải nhắc lại selector đợt 2: chúng đặc hiệu hơn dòng trên nên thắng nó. */
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .stepEnter,
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .stepEnter[data-huong="lui"] {
+    animation: none;
+  }
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .track::before,
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .track::after {
+    transition: none;
   }
   :global(html[data-theme="thien-van"]) .chrome::before {
     animation: none;

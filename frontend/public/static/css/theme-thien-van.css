@@ -11,14 +11,19 @@
    ĐẦU TIÊN tính tới CUỐI tệp. Một khối mới ở đó hoặc làm đỏ cổng, hoặc bị cổng
    bỏ qua — cả hai đều sai. Tệp này có cổng riêng: `giao-dien.test.mjs`.
 
-   CẤU TRÚC — ba khối, và thứ tự không tuỳ ý:
-   · khối NGÀY  `html[…]:has([data-tv-surface])`          — nguyên tố, chỉ giá trị trần
-   · khối ĐÊM   `html[…]:has([data-tv-surface]) body.dark` — nguyên tố, chỉ giá trị trần
+   CẤU TRÚC — hai @font-face, ba khối token chung, hai khối token đợt 2 ở cuối tệp.
+   Ba khối chung, thứ tự không tuỳ ý:
+   · khối NGÀY  `html[…]:has([data-tv-surface=""])`          — nguyên tố, chỉ giá trị trần
+   · khối ĐÊM   `html[…]:has([data-tv-surface=""]) body.dark` — nguyên tố, chỉ giá trị trần
    · khối color-scheme
    Mọi selector mở đầu bằng `html[data-theme="thien-van"]` nên người dùng lofi
-   và mọi trang di sản KHÔNG đổi một pixel. `:has([data-tv-surface])` giới hạn
-   vào những bề mặt ĐÃ thiết kế (hiện là khung bài học): chọn theme không làm
-   java / htmlcss / db_design / /interface đổi màu nửa vời.
+   và mọi trang di sản KHÔNG đổi một pixel. `:has(...)` giới hạn vào những bề
+   mặt ĐÃ thiết kế: chọn theme không làm java / htmlcss / db_design /
+   /interface đổi màu nửa vời.
+
+   MỖI KHỐI HAI SELECTOR (cổng đợt 2, docs/giao-dien-thien-van.md): vế đầu là
+   màn đợt 1 (`data-tv-surface=""`), vế sau là màn mới (`"2"`) và chỉ khớp khi
+   <html> mang `data-tv-dot="2"`.
 
    Vì sao không ghi đè `--st-*`: chúng được khai lại trên `body` dưới dạng
    `var(--ds-*)` (studio-tokens.css), nên đổi `--ds-*` là chúng tự đi theo. Một
@@ -32,7 +37,41 @@
    tính trên <html>, nên một giá trị đặt ở `body.dark` không bao giờ tới nó.
    Đồng `#8A6D1E` trên nền sheet 3,95:1 và trên nền đêm 3,82:1 (WCAG 1.4.11 đòi 3:1). */
 
-html[data-theme="thien-van"]:has([data-tv-surface]) {
+/* ── CHỮ TIÊU ĐỀ: EB Garamond, TỰ LƯU TRỮ, MỘT bậc 600 ──────────────────────
+   Bản design dùng EB Garamond cho tiêu đề màn bài học (giấy dưới đèn, nét serif).
+   Tự lưu trữ thay vì Google Fonts: CSP `style-src`/`font-src` của repo chỉ cho
+   cùng origin, và một request bên thứ ba là một lần lộ IP cho đúng thứ không cần.
+   Hai tệp subset (latin 25,3 KB + vietnamese 6,5 KB = 31,8 KB, một bậc 600 —
+   bậc 700 không dùng nên không chở). LƯỜI theo cấu tạo: @font-face chỉ tải khi
+   một phần tử dùng family này VÀ trang cần glyph trong unicode-range; lofi không
+   bao giờ khai `EB Garamond` nên người dùng lofi tốn 0 request font. KHÔNG
+   `<link rel=preload>` ở layout.tsx vì đúng lý do ấy: preload tĩnh là tải THỪA
+   cho mọi người dùng lofi.
+   `size-adjust: 106%`: EB Garamond có x-height thấp (~0,40 em so với ~0,48 của
+   Georgia, font dự phòng), nên cùng cỡ chữ nó trông nhỏ hơn; 106% đưa hai bên về
+   cùng mắt nhìn, và chữ không nhảy cỡ khi font thật về thay font dự phòng.
+   Giấy phép: OFL 1.1, bản gốc ở /static/fonts/eb-garamond/OFL.txt. */
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 106%;
+  src: url('/static/fonts/eb-garamond/eb-garamond-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 106%;
+  src: url('/static/fonts/eb-garamond/eb-garamond-vietnamese-600-normal.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+html[data-theme="thien-van"]:has([data-tv-surface=""]),
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"]) {
   /* ── nền trang và thẻ ── */
   --ds-page: #EFE6D4;
   --ds-card: #FBF5E3;
@@ -95,7 +134,8 @@ html[data-theme="thien-van"]:has([data-tv-surface]) {
   --tv-star-display: none;
 }
 
-html[data-theme="thien-van"]:has([data-tv-surface]) body.dark {
+html[data-theme="thien-van"]:has([data-tv-surface=""]) body.dark,
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"]) body.dark {
   --ds-page: #0B1220;
   --ds-card: #2A2416;
   --ds-desk: #3A3220;
@@ -146,6 +186,42 @@ html[data-theme="thien-van"]:has([data-tv-surface]) body.dark {
 
 /* Ban đêm của giao diện này là TỐI thật: thanh cuộn, ô nhập gốc, nền canvas mặc
    định của trình duyệt phải theo. Lofi không khai color-scheme (đo 12/11/2026). */
-html[data-theme="thien-van"]:has([data-tv-surface]):has(> body.dark) {
+html[data-theme="thien-van"]:has([data-tv-surface=""]):has(> body.dark),
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"]):has(> body.dark) {
   color-scheme: dark;
 }
+
+/* ── TOKEN ĐỢT 2 ────────────────────────────────────────────────────────────
+   Khối riêng sau cổng: lúc cổng tắt, người đã chọn theme không đổi một pixel.
+   --ds-sketch: viền thứ BẤM ĐƯỢC + nét đứt "chưa học". Lofi #5B6A85 xanh xám lạnh,
+   lạc tông trên giấy kem. Ngày 5,62:1 trên giấy hàng, 5,86:1 trên thẻ, 5,15:1 trên
+   nền trang.
+   --tv-eyebrow-*: chip eyebrow ấm thay tint xanh của lofi (mực trên nền chip: ngày
+   6,08:1, đêm 9,92:1). Người dùng đầu tiên là ShellB, tới cùng PR của màn bài học. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) {
+  --ds-sketch: #6F5D33;
+  --tv-eyebrow-bg: #EADFC5;
+  --tv-eyebrow-ink: #5C4F2C;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark {
+  --ds-sketch: #A89A74;
+  --tv-eyebrow-bg: #332B1B;
+  --tv-eyebrow-ink: #E6D9AE;
+}
+
+/* ── SẮC KHOÁ của vỏ bài học (TV-39) ────────────────────────────────────────
+   Mỗi khoá chỉ thêm ba dấu nhỏ (dải gáy ở thanh đầu, sao trước tên khoá, gờ ở ô ôn),
+   lấy từ bảng bìa của Tủ sách. --tv-khoa-gay = da của bìa; --tv-khoa = màu chòm,
+   ban ngày hạ sáng tới >= 4,6:1 trên mọi nền ngày. Đêm cả hai là màu chòm (da quá tối).
+   Database Advanced lấy cam đồng đỏ thay màu chòm của bìa: hạ sáng đúng màu ấy ra gần
+   trùng Python. Vỏ không có data-khoa thì mọi var() rơi về --tv-brass. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="python"] { --tv-khoa: #856000; --tv-khoa-gay: #1F3A66; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="sql"] { --tv-khoa: #017368; --tv-khoa-gay: #17493F; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="database-advanced"] { --tv-khoa: #A64B1B; --tv-khoa-gay: #2B3160; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="machine-learning"] { --tv-khoa: #7255B1; --tv-khoa-gay: #3E2757; }
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="python"] { --tv-khoa: #F2C46D; --tv-khoa-gay: #F2C46D; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="sql"] { --tv-khoa: #6FE3D2; --tv-khoa-gay: #6FE3D2; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="database-advanced"] { --tv-khoa: #E8A75A; --tv-khoa-gay: #E8A75A; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="machine-learning"] { --tv-khoa: #B79CFF; --tv-khoa-gay: #B79CFF; }

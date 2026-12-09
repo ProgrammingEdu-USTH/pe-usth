@@ -206,6 +206,59 @@
   font-weight: 700;
   font-size: 13px;
 }
+/* GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): chữ A/B/C thành ĐĨA ĐỒNG, như số thứ
+   tự khắc trên mặt thước. Dấu chấm sau chữ là một <span> riêng để lofi giữ
+   nguyên cả chữ trong DOM; theme ẩn nó.
+   TRẠNG THÁI chọn / đúng / sai phải nhắc lại từng cái: `composes` chỉ gắn thêm
+   lớp lên nút, không đưa luật xuống đĩa bên trong. Màu trạng thái là token của
+   lofi nên đã có bản đêm; chữ trên đĩa đặc là --edu-panel-bg-solid như dấu ✓✕. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionLetter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 6px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  border: 1.5px solid var(--tv-brass);
+  border-radius: 50%;
+  background: var(--ds-card);
+  color: var(--edu-t2);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionDot {
+  display: none;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionSelected .optionLetter {
+  border-color: var(--ds-violet);
+  background: var(--ds-violet);
+  color: var(--edu-panel-bg-solid);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionCorrect .optionLetter {
+  border-color: var(--st-ok-text);
+  background: var(--st-ok-text);
+  color: var(--edu-panel-bg-solid);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionWrong .optionLetter {
+  border-color: var(--st-err-text);
+  background: var(--st-err-text);
+  color: var(--edu-panel-bg-solid);
+}
+/* VÀO SO LE: phương án sau đặt xuống chậm hơn phương án trước 45 ms, tối đa 6
+   bậc (Mcq.tsx kẹp --tv-i ≤ 5). `backwards`, không `both`: giữ trạng thái cuối là
+   đè lên opacity nội tuyến của phương án bị làm mờ sau khi chấm. Luật đặt trên
+   `.optionCard`, lớp mà mọi trạng thái đều mang, nên bấm chọn không đổi
+   animation-name và hoạt ảnh không chạy lại. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionCard {
+  animation: tvOpt 0.28s var(--tv-ease) backwards;
+  animation-delay: calc(var(--tv-i, 0) * 45ms);
+}
+@keyframes tvOpt {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 .optionSub {
   display: block;
   font-size: 12px;
@@ -528,6 +581,9 @@
   .feedbackBanner {
     animation: none;
   }
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionCard {
+    animation: none;
+  }
 }
 
 /* Chữ chỉ dành cho trình đọc màn hình (gợi ý bàn phím, nhãn kết quả chấm).
@@ -664,6 +720,21 @@ textarea.codeBody:focus-visible {
 textarea.codeBody { min-height: 248px; }
 @media (max-width: 1023.98px) {
   textarea.codeBody { min-height: clamp(150px, 22svh, 248px); }
+}
+
+/* GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): khối code và console cần CẠNH. Ban đêm
+   thẻ nâu và nền code chỉ cách nhau 1,11:1; đường --tv-rule tách hai mặt. Vẽ bằng
+   box-shadow nên không đổi kích thước. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .codeCard,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .consoleBlock,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .consolePanel {
+  box-shadow: 0 0 0 1px var(--tv-rule);
+}
+/* Đang gõ thì cả khung sáng viền đồng 2px; vòng ochre trong textarea vẫn còn.
+   `:has(textarea:focus)` chứ không `:focus-within`: khối code CHỈ ĐỌC cũng có
+   nút Sao chép, và bấm nút đó không phải là "đang gõ". */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .codeCard:has(textarea:focus) {
+  box-shadow: 0 0 0 2px var(--tv-brass);
 }
 
 /* ===== MÀN TỔNG KẾT (Recap.tsx) =====
@@ -824,4 +895,66 @@ textarea.codeBody { min-height: 248px; }
   font-size: 15px;
   cursor: pointer;
   margin-top: 20px;
+}
+
+/* ── CHÒM SAO Ở MÀN TỔNG KẾT (giao diện "Đài thiên văn", đợt 2, #60) ─────────
+   Một ngôi sao cho mỗi màn đã đi qua, nối bằng một nét. Mặc định `display: none`:
+   lofi không chiếm chỗ, không thêm gì vào cây truy cập.
+   · Nét nối vẽ MỘT lần bằng `scaleX`; sao hiện lần lượt cách nhau 50 ms, tối đa
+     24 sao (Recap.tsx kẹp). Không `infinite`: màn này chỉ có chuyển động theo
+     sự kiện.
+   · Lệch lên/xuống bằng `translate`/`rotate` riêng để keyframe dùng `transform`
+     không phải nội suy giữa hai danh sách hàm khác nhau. */
+.recapChom {
+  display: none;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .recapChom {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  align-items: center;
+  height: 28px;
+  margin: 0 8px 18px;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .recapChomNoi {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  height: 1px;
+  background: var(--tv-brass);
+  opacity: 0.55;
+  transform-origin: left center;
+  animation: tvChomNoi 0.7s var(--tv-ease) backwards;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .recapSao {
+  position: relative;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  background: var(--tv-brass);
+  rotate: 45deg;
+  translate: 0 -4px;
+  animation: tvSaoHien 0.42s var(--tv-ease) backwards;
+  animation-delay: calc(var(--tv-i, 0) * 50ms);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .recapSao:nth-of-type(even) {
+  translate: 0 4px;
+}
+@keyframes tvChomNoi {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes tvSaoHien {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .recapChomNoi,
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .recapSao {
+    animation: none;
+  }
 }

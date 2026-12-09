@@ -81,7 +81,7 @@ function ShelfPedestal({
   children: React.ReactNode;
 }) {
   return (
-    <div className={styles.propShelfWrap}>
+    <div className={styles.propShelfWrap} data-do-ke="">
       <div className={styles.propSvgHolder}>{children}</div>
       <div className={styles.miniPlank} aria-hidden="true" />
       <div className={styles.propShelfCaption}>{caption}</div>

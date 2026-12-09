@@ -65,12 +65,13 @@ export function BookCoverArt({
   facts?: string;
 }) {
   return (
-    <span className={styles.cover}>
+    // data-bia / data-bia-hieu: móc cho lớp "Đài thiên văn" (bookshelf-thien-van.css); lofi không có luật nào bám.
+    <span className={styles.cover} data-bia={slug}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} />
       <span className={styles.coverFace}>
         {slug !== 'soon' && (
-          <span className={styles.coverIcon}>
+          <span className={styles.coverIcon} data-bia-hieu="">
             <CoverEmblem slug={slug} />
           </span>
         )}

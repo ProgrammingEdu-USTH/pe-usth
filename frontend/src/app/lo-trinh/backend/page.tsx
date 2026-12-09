@@ -31,7 +31,7 @@ function giaoTrinh(): GiaoTrinh {
 export default function LoTrinhBackendPage() {
   return (
     <LofiDarkPageShell>
-      <PageStyles hrefs={['/static/css/lo-trinh-tokens.css']} />
+      <PageStyles hrefs={['/static/css/lo-trinh-tokens.css', '/static/css/lo-trinh-thien-van.css']} />
       <LofiRoomBackdrop />
       <LofiRoomTopBar activeTab="roadmap" />
       <LoTrinhView baiHoc={baiTheoMuc(MUC, giaoTrinh())} />

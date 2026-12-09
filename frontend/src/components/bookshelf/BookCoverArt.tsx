@@ -1,3 +1,6 @@
+import type { HinhBia } from '@/lib/dai-thien-van/bia-chom';
+
+import { BiaChom } from './BiaChom';
 import type { BookshelfSlug } from './bookshelf-catalog';
 import styles from './bookshelf.module.css';
 
@@ -54,23 +57,38 @@ function CoverEmblem({ slug }: { slug: BookshelfSlug }) {
   );
 }
 
-/** Một cuốn sách quay bìa ra: tranh làm nền, tên và số bài là chữ thật nên luôn nét. */
+/**
+ * Một cuốn sách quay bìa ra: tranh làm nền, tên và số bài là chữ thật nên luôn nét.
+ *
+ * `bia`: chỉ có khi người học đang xem "Đài thiên văn" (đợt 2) — bìa nay là SVG vẽ từ chòm của khoá, thay cho ảnh
+ * lofi và phù hiệu. Lofi không truyền `bia` nên giữ NGUYÊN markup cũ.
+ */
 export function BookCoverArt({
   slug,
   title,
   facts,
+  bia,
 }: {
   slug: BookshelfSlug | 'soon';
   title: string;
   facts?: string;
+  bia?: HinhBia;
 }) {
   return (
     // data-bia / data-bia-hieu: móc cho lớp "Đài thiên văn" (bookshelf-thien-van.css); lofi không có luật nào bám.
     <span className={styles.cover} data-bia={slug}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} />
+      {bia ? (
+        <BiaChom bia={bia} />
+      ) : (
+        // Ảnh lofi GIỮ NGUYÊN từng thuộc tính (không `loading="lazy"`): HTML của Tủ sách là tĩnh nên ảnh luôn có mặt
+        // cho mọi người xem, và lofi phải thấy bìa ngay; Chrome tải ảnh lười sau khi bố cục xong nên bìa về trễ.
+        // Người xem "Đài thiên văn" chỉ ẩn nó bằng CSS (bookshelf-thien-van.css) và vẫn bị tải một lần: nợ (e) của
+        // TV-08b còn nguyên, đóng nó mà không đổi HTML lofi cần máy chủ biết giao diện của người xem.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} />
+      )}
       <span className={styles.coverFace}>
-        {slug !== 'soon' && (
+        {slug !== 'soon' && !bia && (
           <span className={styles.coverIcon} data-bia-hieu="">
             <CoverEmblem slug={slug} />
           </span>

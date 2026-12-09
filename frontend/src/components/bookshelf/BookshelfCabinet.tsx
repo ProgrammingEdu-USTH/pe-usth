@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LofiProgressBar } from '@/components/ui';
+import { dongSo, dungBia, nhanBia, nutChinh, soXong } from '@/lib/dai-thien-van/bia-chom';
+import { GOC_VU_TRU } from '@/lib/dai-thien-van/vu-tru';
+import { dangKyGiaoDien, docDotTv } from '@/lib/giao-dien';
 import { BookCoverArt } from './BookCoverArt';
 import {
   BOOKSHELF_COURSES,
@@ -13,6 +16,7 @@ import {
   type BookshelfSlug,
 } from './bookshelf-catalog';
 import { useBookshelfProgress } from './useBookshelfProgress';
+import type { CourseProgressSnapshot } from './bookshelf-progress';
 import { consumeReturningBook } from './bookshelf-transition';
 import styles from './bookshelf.module.css';
 
@@ -26,10 +30,30 @@ type BookMotionState = {
   dx: number;
   dy: number;
   scale: number;
+  /** Tiến độ lúc bấm, để cuốn bay ra giữa màn vẽ cùng chấm vàng với cuốn trên kệ. Chuyến về không có. */
+  progress?: CourseProgressSnapshot;
 };
 
 const facts = (course: BookshelfCourse) =>
   `${course.lessonCount} bài · ${course.stageCount} chặng`;
+
+/**
+ * Người xem đang ở "Đài thiên văn" đợt 2 (cổng `data-tv-dot="2"` trên <html>) không.
+ *
+ * Máy chủ và lượt vẽ đầu của trình duyệt LUÔN là false: HTML của Tủ sách là tĩnh nên không biết người xem chọn giao
+ * diện nào, và lofi (cùng người chưa bật xem trước) phải nhận đúng markup cũ. Người xem đài được đổi sang bìa SVG ngay
+ * sau khi trang gắn kết; trong lúc đó bìa là màu da thuộc của chính khoá (bookshelf-thien-van.css), không phải ảnh lofi.
+ */
+function useDaiThienVan(): boolean {
+  return useSyncExternalStore(dangKyGiaoDien, docDotTv, () => false);
+}
+
+/** Bìa SVG của một khoá cho người xem đài; lofi nhận `undefined` và vẽ ảnh như cũ. */
+function biaCua(course: BookshelfCourse, dai: boolean, tienDo: CourseProgressSnapshot | undefined) {
+  if (!dai) return undefined;
+  const daXong = tienDo && tienDo.source === 'api' ? new Set(tienDo.completedNos) : null;
+  return dungBia(course.slug, course.stages, daXong);
+}
 
 /** Đường bay giữa cuốn sách trên kệ và cuốn phóng to ở giữa màn hình. */
 function flightFrom(cover: Element): Pick<BookMotionState, 'dx' | 'dy' | 'scale'> {
@@ -47,30 +71,80 @@ function BookSlot({
   featured,
   isPulled,
   isSettled,
+  dai,
   onSelect,
 }: {
   course: BookshelfCourse;
   featured: boolean;
   isPulled: boolean;
   isSettled: boolean;
-  onSelect: (course: BookshelfCourse, e: React.MouseEvent<HTMLAnchorElement>) => void;
+  dai: boolean;
+  onSelect: (
+    course: BookshelfCourse,
+    e: React.MouseEvent<HTMLAnchorElement>,
+    progress: CourseProgressSnapshot,
+  ) => void;
 }) {
   const progress = useBookshelfProgress(course);
   const done = progress.completedNos.length;
   const cta = done > 0 ? 'Học tiếp' : featured ? 'Bắt đầu học' : 'Mở sách';
+  const lopLi = `${styles.slot} ${featured ? styles.slotFeatured : ''} ${isPulled ? styles.slotPulled : ''} ${
+    isSettled ? styles.slotSettled : ''
+  }`;
+
+  if (dai) {
+    // Số "đã xong" chỉ in khi tiến độ ĐÃ đọc được; chưa biết thì "—" và không vẽ thanh (xem bia-chom.ts).
+    const xong = soXong(progress);
+    const nut = nutChinh(course, progress);
+    return (
+      <li className={lopLi} data-course={course.slug}>
+        <Link
+          href={`/bookshelf/${course.slug}`}
+          className={styles.bookLink}
+          data-sach=""
+          onClick={(e) => onSelect(course, e, progress)}
+        >
+          <span className={styles.stand}>
+            <BookCoverArt
+              slug={course.slug}
+              title={course.title}
+              facts={nhanBia(course.slug, course.stageCount)}
+              bia={biaCua(course, dai, progress)}
+            />
+          </span>
+          <span className={styles.plank} aria-hidden="true" data-ke="" />
+          <span className={styles.bookLabel}>
+            <span>{dongSo(course.stageCount, course.lessonCount, xong)}</span>
+            {xong !== null && (
+              <span className={styles.bookProgress}>
+                <LofiProgressBar value={xong} max={Math.max(1, course.lessonCount)} variant="amber" />
+              </span>
+            )}
+          </span>
+        </Link>
+        {/* Hai nút nằm NGOÀI liên kết của cuốn sách: một liên kết không chứa được liên kết khác. */}
+        <span data-hang-nut="">
+          <Link href={nut.href} className={styles.bookCta}>
+            {nut.nhan}
+          </Link>
+          <Link href={`/bookshelf/${course.slug}`} className={styles.bookCtaQuiet}>
+            Xem khoá
+          </Link>
+        </span>
+      </li>
+    );
+  }
 
   return (
     <li
-      className={`${styles.slot} ${featured ? styles.slotFeatured : ''} ${
-        isPulled ? styles.slotPulled : ''
-      } ${isSettled ? styles.slotSettled : ''}`}
+      className={lopLi}
       data-course={course.slug}
     >
       <Link
         href={`/bookshelf/${course.slug}`}
         className={styles.bookLink}
         data-sach=""
-        onClick={(e) => onSelect(course, e)}
+        onClick={(e) => onSelect(course, e, progress)}
       >
         <span className={styles.stand}>
           <BookCoverArt slug={course.slug} title={course.title} facts={facts(course)} />
@@ -99,6 +173,7 @@ function BookSlot({
  */
 export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps) {
   const router = useRouter();
+  const dai = useDaiThienVan();
   const cabinetRef = useRef<HTMLDivElement>(null);
   const [bookMotion, setBookMotion] = useState<BookMotionState | null>(null);
   const [settledSlug, setSettledSlug] = useState<BookshelfSlug | null>(null);
@@ -158,6 +233,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
   const handleSelectCourse = (
     course: BookshelfCourse,
     e: React.MouseEvent<HTMLAnchorElement>,
+    progress: CourseProgressSnapshot,
   ) => {
     if (
       e.defaultPrevented ||
@@ -185,7 +261,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
 
     const cover = e.currentTarget.querySelector(`.${styles.cover}`) ?? e.currentTarget;
     setSettledSlug(null);
-    setBookMotion({ mode: 'pull', course, ...flightFrom(cover) });
+    setBookMotion({ mode: 'pull', course, progress, ...flightFrom(cover) });
 
     navTimerRef.current = window.setTimeout(() => {
       router.push(`/bookshelf/${course.slug}`);
@@ -208,6 +284,12 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
       <div className={styles.cabinetHead}>
         <h1 className={styles.cabinetTitle}>Khoá học</h1>
         <p className={styles.cabinetSub}>Chọn một cuốn sách để xem chương trình và từng bài.</p>
+        {dai && (
+          // Đường vũ trụ chỉ mở cho người đã bật đợt 2, cũng là người duy nhất `dai` đúng.
+          <Link href={GOC_VU_TRU} className={styles.bookCtaQuiet} data-vu-tru-lien-ket="">
+            Xem cả bốn trong vũ trụ
+          </Link>
+        )}
       </div>
 
       <section className={styles.shelves} aria-label="Tủ sách khoá học">
@@ -219,6 +301,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
               featured={index === 0}
               isPulled={bookMotion?.course.slug === course.slug}
               isSettled={settledSlug === course.slug}
+              dai={dai}
               onSelect={handleSelectCourse}
             />
           ))}
@@ -260,7 +343,12 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
               <BookCoverArt
                 slug={bookMotion.course.slug}
                 title={bookMotion.course.title}
-                facts={facts(bookMotion.course)}
+                facts={
+                  dai
+                    ? nhanBia(bookMotion.course.slug, bookMotion.course.stageCount)
+                    : facts(bookMotion.course)
+                }
+                bia={biaCua(bookMotion.course, dai, bookMotion.progress)}
               />
             </div>
           </div>,

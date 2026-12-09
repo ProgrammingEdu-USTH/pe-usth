@@ -12,33 +12,45 @@ const PAL = {
   green: ['#dcefc3', '#b1d788', '#88b55f'], steel: ['#eef2f3', '#c0cbd0', '#95a4ab'], dark: ['#776e66', '#524a43', '#37302b'],
   red: ['#ffd0c9', '#f28e81', '#d15f52'], card: ['#e8c796', '#cfa36a', '#b38750'],
 };
-const SKIN = '#f6d2b0';
+/* Bản đêm của giao diện "Đài thiên văn": cùng bộ khoá, quán dưới đèn. Sàn và tường theo bảng đêm của quán; áo cam
+   của Linh (coral) và màu ngọc của người học (teal) giữ nguyên. Nét mực .iso-ink không đổi. */
+const PAL_DEM = {
+  wood: ['#d9b384', '#b98a58', '#97683c'], cream: ['#f3e6cb', '#d9c6a2', '#bba679'], floor: ['#4a4258', '#3a3346', '#2f2a3b'],
+  wall: ['#3d5f68', '#2e4a52', '#253c43'], teal: PAL.teal, coral: PAL.coral,
+  blue: ['#a9c0e0', '#7f9cc6', '#5f7ba8'], violet: ['#c3b3e0', '#9f8ac4', '#7f6aa8'], yellow: ['#f5d98f', '#dfb454', '#b88c32'],
+  green: ['#b6d397', '#87ad62', '#668a45'], steel: ['#c9d1d8', '#97a3ae', '#707d8a'], dark: ['#5d566a', '#403a4d', '#2a2636'],
+  red: ['#f2b3ab', '#d8736a', '#a94b43'], card: ['#cfab78', '#ad844f', '#8d6838'],
+};
+const NGUOI = { da: '#f6d2b0', toc: '#3a2a22' }, NGUOI_DEM = { da: '#eac3a0', toc: '#2f2019' };
 
 function kit(u) {
+  /* chọn bảng LÚC VẼ: móc giao-dien-tinh.js đã đặt thuộc tính trên <html> trước mọi script của trang */
+  const dem = document.documentElement.dataset.giaoDien === 'thien-van';
+  const M = dem ? PAL_DEM : PAL, nguoi = dem ? NGUOI_DEM : NGUOI;
   const P = (x, y, z = 0) => [(x - y) * C * u, (x + y) * 0.5 * u - z * u];
   const pts = (list) => list.map((p) => P(...p).map((v) => v.toFixed(1)).join(' '));
   const poly = (list, fill, cls = 'iso-ink') => `<path d="M${pts(list).join('L')}Z" fill="${fill}" class="${cls}"/>`;
   const line = (list, cls = 'iso-line') => `<path d="M${pts(list).join('L')}" class="${cls}"/>`;
   function box(x, y, z, w, d, ht, mat) {
-    const m = PAL[mat] || PAL.cream, t = z + ht;
+    const m = M[mat] || M.cream, t = z + ht;
     return poly([[x, y + d, t], [x + w, y + d, t], [x + w, y + d, z], [x, y + d, z]], m[1])
       + poly([[x + w, y, t], [x + w, y + d, t], [x + w, y + d, z], [x + w, y, z]], m[2])
       + poly([[x, y, t], [x + w, y, t], [x + w, y + d, t], [x, y + d, t]], m[0])
       + line([[x + 0.06, y + d - 0.06, t], [x + w - 0.06, y + d - 0.06, t], [x + w - 0.06, y + 0.06, t]], 'iso-shine');
   }
   function cyl(x, y, z, r, ht, mat) {
-    const m = PAL[mat] || PAL.cream, [cx, cy] = P(x, y, z), rx = r * u * 1.22, ry = r * u * 0.71, h = ht * u;
+    const m = M[mat] || M.cream, [cx, cy] = P(x, y, z), rx = r * u * 1.22, ry = r * u * 0.71, h = ht * u;
     return `<path d="M${cx - rx} ${cy - h}v${h}a${rx} ${ry} 0 0 0 ${2 * rx} 0v${-h}Z" fill="${m[1]}" class="iso-ink"/>`
       + `<ellipse cx="${cx}" cy="${cy - h}" rx="${rx}" ry="${ry}" fill="${m[0]}" class="iso-ink"/>`;
   }
   const shadow = (x, y, r) => { const [cx, cy] = P(x, y, 0); return `<ellipse cx="${cx}" cy="${cy}" rx="${r * u * 1.3}" ry="${r * u * 0.7}" class="iso-shadow"/>`; };
   function pawn(x, y, z = 0, mat = 'blue', delay = 0, opts = {}) {
-    const [cx, cy] = P(x, y, z), k = u / 46, m = PAL[mat] || PAL.blue;
-    const hair = opts.hair ? `<path d="M-9 -40c-1-9 5-12 9-12s11 2 9 12c-5-5-13-5-18 0Z" fill="#3a2a22" class="iso-ink"/>` : '';
+    const [cx, cy] = P(x, y, z), k = u / 46, m = M[mat] || M.blue;
+    const hair = opts.hair ? `<path d="M-9 -40c-1-9 5-12 9-12s11 2 9 12c-5-5-13-5-18 0Z" fill="${nguoi.toc}" class="iso-ink"/>` : '';
     const mood = opts.mood === 'cross' ? '<path d="M-4 -33q4-4 8 0" class="iso-face"/>' : '<path d="M-4 -34q4 4 8 0" class="iso-face"/>';
     return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${k})"><ellipse rx="15" ry="7" class="iso-shadow"/><g class="bob" style="animation-delay:${delay}s">`
       + `<path d="M-11 -2v-17a11 11 0 0 1 22 0v17a11 5 0 0 1-22 0Z" fill="${m[1]}" class="iso-ink"/><path d="M-7 -18a7 8 0 0 1 7-7" class="iso-shine"/>`
-      + `<circle cy="-37" r="10" fill="${SKIN}" class="iso-ink"/>${hair}<circle cx="-3.5" cy="-38" r="1.3" class="iso-eye"/><circle cx="3.5" cy="-38" r="1.3" class="iso-eye"/>${mood}</g></g>`;
+      + `<circle cy="-37" r="10" fill="${nguoi.da}" class="iso-ink"/>${hair}<circle cx="-3.5" cy="-38" r="1.3" class="iso-eye"/><circle cx="3.5" cy="-38" r="1.3" class="iso-eye"/>${mood}</g></g>`;
   }
   /* a floating tag with a hard shadow; w follows the text */
   function pill(x, y, z, text, tone = 'plain', extra = '') {
@@ -75,7 +87,7 @@ function kit(u) {
     stool: (x, y, mat = 'teal') => shadow(x, y, 0.3) + cyl(x, y, 0, 0.08, 0.38, 'dark') + cyl(x, y, 0.38, 0.27, 0.12, mat),
     plant(x, y) {
       const [cx, cy] = P(x, y, 0.55), k = u / 46;
-      return shadow(x, y, 0.35) + cyl(x, y, 0, 0.27, 0.55, 'coral') + `<g transform="translate(${cx} ${cy}) scale(${k})"><g class="sway"><path d="M0 0C-26-6-30-30-20-42C-6-34 2-18 0 0ZM0 0C24-10 30-32 24-44C8-38-2-20 0 0ZM0 0C-6-22 2-40 8-52C18-36 12-16 0 0Z" fill="${PAL.green[1]}" class="iso-ink"/></g></g>`;
+      return shadow(x, y, 0.35) + cyl(x, y, 0, 0.27, 0.55, 'coral') + `<g transform="translate(${cx} ${cy}) scale(${k})"><g class="sway"><path d="M0 0C-26-6-30-30-20-42C-6-34 2-18 0 0ZM0 0C24-10 30-32 24-44C8-38-2-20 0 0ZM0 0C-6-22 2-40 8-52C18-36 12-16 0 0Z" fill="${M.green[1]}" class="iso-ink"/></g></g>`;
     },
     boxes: (x, y) => shadow(x + 0.7, y + 0.6, 0.9) + box(x, y, 0, 0.95, 0.8, 0.65, 'card') + box(x + 0.9, y + 0.35, 0, 0.75, 0.75, 0.5, 'card') + box(x + 0.2, y + 0.1, 0.65, 0.6, 0.55, 0.45, 'card') + line([[x + 0.47, y + 0.8, 0.65], [x + 0.47, y + 0.8, 0.2]], 'iso-seam'),
     easel(x, y, text, mat = 'coral') {
@@ -99,7 +111,7 @@ function kit(u) {
       for (let r = 0; r < 4; r++) { s += line([[x + 0.8, y + 0.1, 0.28 + r * 0.33], [x + 0.8, y + 0.65, 0.28 + r * 0.33]], 'iso-seam'); const [a, b] = P(x + 0.8, y + 0.58, 0.4 + r * 0.33); s += `<circle cx="${a}" cy="${b}" r="2.8" class="iso-led" style="animation-delay:${r * 0.37}s"/>`; }
       return s;
     },
-    camera(x, y, z) { const [a, b] = P(x + 0.42, y + 0.2, z + 0.18); return box(x, y, z, 0.42, 0.4, 0.32, 'steel') + `<circle cx="${a}" cy="${b}" r="${u / 9}" fill="${PAL.dark[2]}" class="iso-ink"/><circle cx="${a}" cy="${b}" r="${u / 24}" class="iso-led"/>`; },
+    camera(x, y, z) { const [a, b] = P(x + 0.42, y + 0.2, z + 0.18); return box(x, y, z, 0.42, 0.4, 0.32, 'steel') + `<circle cx="${a}" cy="${b}" r="${u / 9}" fill="${M.dark[2]}" class="iso-ink"/><circle cx="${a}" cy="${b}" r="${u / 24}" class="iso-led"/>`; },
     desk: (x, y) => shadow(x + 0.9, y + 0.5, 1) + box(x + 0.1, y + 0.1, 0, 0.14, 0.14, 0.75, 'dark') + box(x + 1.65, y + 0.1, 0, 0.14, 0.14, 0.75, 'dark') + box(x + 1.65, y + 0.75, 0, 0.14, 0.14, 0.75, 'dark') + box(x, y, 0.75, 1.9, 1, 0.12, 'wood')
       + box(x + 0.6, y + 0.35, 0.87, 0.65, 0.45, 0.05, 'steel') + box(x + 0.6, y + 0.3, 0.92, 0.65, 0.05, 0.42, 'blue'),
     pad: (x, y) => shadow(x + 0.35, y + 0.35, 0.5) + cyl(x + 0.35, y + 0.35, 0, 0.1, 0.8, 'steel') + box(x, y + 0.05, 0.8, 0.75, 0.6, 0.1, 'dark') + box(x + 0.08, y + 0.12, 0.9, 0.59, 0.46, 0.03, 'violet'),
@@ -107,8 +119,8 @@ function kit(u) {
     interest(kind, x, y) {
       if (kind === 'music') {
         const mic = line([[x + 0.8, y + 0.55, 0.2], [x + 0.8, y + 0.55, 1.15]], 'iso-leg'), [mx, my] = P(x + 0.8, y + 0.55, 1.2);
-        const speaker = (sx) => box(sx, y + 0.1, 0.18, 0.34, 0.34, 0.8, 'dark') + (() => { const [a, b] = P(sx + 0.17, y + 0.45, 0.62); return `<circle cx="${a}" cy="${b}" r="${u / 11}" fill="${PAL.steel[1]}" class="iso-ink"/>`; })();
-        return box(x, y, 0, 1.7, 1.1, 0.18, 'violet') + speaker(x + 0.05) + speaker(x + 1.3) + mic + `<circle cx="${mx}" cy="${my}" r="${u / 12}" fill="${PAL.coral[1]}" class="iso-ink"/>`;
+        const speaker = (sx) => box(sx, y + 0.1, 0.18, 0.34, 0.34, 0.8, 'dark') + (() => { const [a, b] = P(sx + 0.17, y + 0.45, 0.62); return `<circle cx="${a}" cy="${b}" r="${u / 11}" fill="${M.steel[1]}" class="iso-ink"/>`; })();
+        return box(x, y, 0, 1.7, 1.1, 0.18, 'violet') + speaker(x + 0.05) + speaker(x + 1.3) + mic + `<circle cx="${mx}" cy="${my}" r="${u / 12}" fill="${M.coral[1]}" class="iso-ink"/>`;
       }
       if (kind === 'game') {
         const station = (sx, mat) => box(sx, y + 0.2, 0, 0.8, 0.55, 0.65, 'dark') + box(sx + 0.1, y + 0.25, 0.65, 0.6, 0.07, 0.48, mat) + box(sx + 0.18, y + 0.5, 0.65, 0.45, 0.18, 0.05, 'steel');
@@ -118,11 +130,11 @@ function kit(u) {
         const [bx, by] = P(x + 1.7, y + 1.0, 0.18);
         return line([[x + 0.1, y + 0.2, 0], [x + 0.1, y + 0.2, 0.6]], 'iso-leg') + line([[x + 1.4, y + 0.2, 0], [x + 1.4, y + 0.2, 0.6]], 'iso-leg')
           + box(x, y + 0.14, 0.55, 1.5, 0.1, 0.9, 'green') + line([[x + 0.75, y + 0.25, 0.6], [x + 0.75, y + 0.25, 1.4]], 'iso-shine')
-          + `<circle cx="${bx}" cy="${by}" r="${u / 6}" fill="${PAL.cream[0]}" class="iso-ink"/><circle cx="${bx}" cy="${by}" r="${u / 16}" fill="${PAL.dark[2]}"/>`;
+          + `<circle cx="${bx}" cy="${by}" r="${u / 6}" fill="${M.cream[0]}" class="iso-ink"/><circle cx="${bx}" cy="${by}" r="${u / 16}" fill="${M.dark[2]}"/>`;
       }
       return '';
     },
-    shield(x, y, z) { const [a, b] = P(x, y, z); return `<g transform="translate(${a} ${b})"><g class="bob"><path d="M0-30l26 9v18c0 18-12 27-26 32-14-5-26-14-26-32v-18Z" fill="${PAL.teal[1]}" class="iso-ink"/><path d="M-11 0l8 9 16-18" class="iso-check"/></g></g>`; },
+    shield(x, y, z) { const [a, b] = P(x, y, z); return `<g transform="translate(${a} ${b})"><g class="bob"><path d="M0-30l26 9v18c0 18-12 27-26 32-14-5-26-14-26-32v-18Z" fill="${M.teal[1]}" class="iso-ink"/><path d="M-11 0l8 9 16-18" class="iso-check"/></g></g>`; },
   };
   return { u, P, box, cyl, poly, line, shadow, pawn, pill, onBackWall, onSideWall, room, parts };
 }
@@ -166,5 +178,5 @@ function office(k, o, label) {
   return wrap('-290 -170 580 500', s, label);
 }
 
-window.QuanMayIso = { kit, shop, wrap, sign, windowAt, PAL };
+window.QuanMayIso = { kit, shop, wrap, sign, windowAt, PAL, PAL_DEM };
 })();

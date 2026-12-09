@@ -830,7 +830,7 @@ function Output({ state }: { state: RunState }) {
     <>
       <div className={styles.meta}>
         <span>Thời gian chạy: {(result.durationMs / 1000).toFixed(2)} s</span>
-        {result.chayO === 'may-chu' && <span>Chạy trên máy chủ · Python {IDE_MAY_CHU_PYTHON}</span>}
+        {result.chayO === 'may-chu' && <span data-chay-o="may-chu">Chạy trên máy chủ · Python {IDE_MAY_CHU_PYTHON}</span>}
         {/* Chỉ hiện khi thật sự phải xếp hàng; chạy ngay (0 ms) thì không thêm nhiễu. */}
         {(result.queuedMs ?? 0) > 0 && (
           <span>Chờ hàng đợi: {((result.queuedMs ?? 0) / 1000).toFixed(1)} s</span>

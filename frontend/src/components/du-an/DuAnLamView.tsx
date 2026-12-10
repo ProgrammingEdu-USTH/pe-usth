@@ -125,8 +125,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
 
   return (
     <div className={styles.khung}>
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" precedence="default" />
       <main className={styles.trang}>
         <div className={styles.giay}>
           <header className={styles.dau}>

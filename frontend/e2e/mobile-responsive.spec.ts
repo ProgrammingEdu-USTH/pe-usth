@@ -358,3 +358,40 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
   await doiCong('0');
   expect([await cong(), await xemTruoc()]).toEqual([null, undefined]);
 });
+
+// Issue #49: /, /lo-trinh và trang bài học dùng phông tự lưu trữ, 0 lượt gọi Google Fonts.
+test('phông chữ tự lưu trữ (#49): 0 lượt gọi Google Fonts trên /, /lo-trinh và bài học', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await context.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+  await context.route('http://localhost:5000/**', (r) => r.abort());
+  const cases = [
+    ['/', () => (p: import('@playwright/test').Page) => p.locator('#app'), null],
+    ['/lo-trinh', () => (p: import('@playwright/test').Page) => p.getByRole('heading', { level: 1 }), '/static/fonts/patrick-hand/'],
+    ['/lesson/database?lesson=0', () => (p: import('@playwright/test').Page) => p.locator('[data-cta="primary"]'), '/static/fonts/montserrat/'],
+  ] as const;
+
+  for (const [path, readyLoc, expectedDir] of cases) {
+    const page = await context.newPage();
+    const googleReqs: string[] = [];
+    const ok200: string[] = [];
+    page.on('request', (req) => {
+      const u = req.url();
+      if (u.includes('fonts.googleapis.com') || u.includes('fonts.gstatic.com')) googleReqs.push(u);
+    });
+    page.on('response', (res) => {
+      if (res.status() === 200) ok200.push(res.url());
+    });
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(readyLoc()(page), path).toBeVisible({ timeout: 30_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => ok200.some((u) => u.includes('/static/css/edu-fonts.css')), { message: `${path}: thiếu edu-fonts.css` }).toBe(true);
+    if (expectedDir) {
+      await expect
+        .poll(() => ok200.some((u) => u.includes(expectedDir) && u.endsWith('.woff2')), { message: `${path}: thiếu .woff2 ở ${expectedDir}` })
+        .toBe(true);
+    }
+    expect(googleReqs, `${path}: không được gọi tới Google Fonts`).toEqual([]);
+    await page.close();
+  }
+  await context.close();
+});

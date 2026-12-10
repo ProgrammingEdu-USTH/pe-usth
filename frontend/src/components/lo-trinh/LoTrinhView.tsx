@@ -152,9 +152,6 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
 
   return (
     <div className={styles.khung}>
-      {/* Phông viết tay có dấu tiếng Việt, chỉ trang này dùng; React đưa thẻ lên `<head>`. */}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" precedence="default" />
       <LofiRoomTopBar
         activeTab="roadmap"
         lessonsDone={python.source === 'api' ? python.completedNos.length : null}

@@ -26,6 +26,13 @@ const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 // /ide thì KHÔNG còn cần jsdelivr nữa: Monaco đã tự host ở
 // public/monaco/v0.57.0/ (14/10/2026). Nhưng chưa bỏ được domain khỏi CSP —
 // chừng nào còn một trang legacy nạp từ đó thì bỏ là trang đó trắng.
+//
+// Tương tự với fonts.googleapis.com / fonts.gstatic.com (#49): Montserrat,
+// Baloo 2 và Patrick Hand đã tự lưu trữ trong /static/fonts/ và khai tại
+// /static/css/edu-fonts.css, nhưng CSP vẫn giữ hai origin Google vì các trang
+// khác chưa chuyển vẫn đang nạp từ đó (public/quan-may/index.html,
+// public/lab-sql/ad01.html, public/goc-hoc/may-tinh/arena/index.js, các trang
+// di sản /card, /interface, /lesson/htmlcss, /lesson/java, PythonStudio).
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.tailwindcss.com`,

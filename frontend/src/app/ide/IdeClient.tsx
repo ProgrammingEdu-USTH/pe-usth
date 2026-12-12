@@ -35,6 +35,7 @@ import {
   IDE_AUTOSAVE_DEBOUNCE_MS,
   IDE_OUTPUT_CAP_CHARS,
   IDE_RUN_TIMEOUT_MS,
+  IdeRunnerError,
   type IdeCodeSource,
   loadIdeCode,
   needsLinkConfirm,
@@ -162,6 +163,8 @@ type RunState =
       startedAt: number;
       /** Đang chờ MÁY CHỦ: trần 15 s là của Pyodide, nên không đếm ngược (máy chủ có trần riêng). */
       mayChu?: boolean;
+      /** Python còn đang tải: mã chưa chạy nên chưa có gì để đếm ngược. */
+      dangTai?: boolean;
     }
   | { status: 'done'; result: RunResult }
   | {
@@ -485,19 +488,24 @@ export default function IdeClient() {
           return;
         }
         ghiChu = r.ghiChu;
-        // Chạy lại trong trình duyệt: từ đây trần 15 s của Pyodide mới bắt đầu tính.
-        setState({ status: 'running', canStop: true, startedAt: performance.now() });
       }
-      const result = await runInBrowser(codeRef.current);
+      setState({ status: 'running', canStop: true, startedAt: performance.now(), dangTai: true });
+      // Trần 15 s của Pyodide chỉ tính từ lúc worker báo đã chạy mã.
+      const result = await runInBrowser(codeRef.current, () => {
+        if (controller.signal.aborted) return;
+        setSecondsLeft(null);
+        setState({ status: 'running', canStop: true, startedAt: performance.now() });
+      });
       if (!controller.signal.aborted) setState({ status: 'done', result: { ...result, chayO: 'trinh-duyet', ghiChu } });
     } catch (e) {
       if (!controller.signal.aborted) {
         setState({
           status: 'error',
           kind: 'unavailable',
-          message:
-            'Không khởi động được Python trong trình duyệt. Thử tải lại trang; '
-            + 'nếu vẫn vậy, trình duyệt có thể đang chặn Web Worker.',
+          message: e instanceof IdeRunnerError && e.taiCham
+            ? 'Tải Python đứng quá lâu nên đã dừng chờ. Mã của bạn chưa chạy. Kiểm tra mạng rồi bấm Chạy lại.'
+            : 'Không khởi động được Python trong trình duyệt. Thử tải lại trang; '
+              + 'nếu vẫn vậy, trình duyệt có thể đang chặn Web Worker.',
           detail: e instanceof Error ? e.message : String(e),
         });
       }
@@ -591,7 +599,7 @@ export default function IdeClient() {
     const nhip = setInterval(dem, 250);
     return () => clearInterval(nhip);
   }, [canStop, runStartedAt]);
-  const demNguoc = canStop && !(state.status === 'running' && state.mayChu) ? secondsLeft : null;
+  const demNguoc = canStop && !(state.status === 'running' && (state.mayChu || state.dangTai)) ? secondsLeft : null;
 
   // Rời trang giữa chừng thì huỷ request đang treo (container vẫn tự hết giờ ở máy chủ).
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -830,7 +838,7 @@ function Output({ state }: { state: RunState }) {
     <>
       <div className={styles.meta}>
         <span>Thời gian chạy: {(result.durationMs / 1000).toFixed(2)} s</span>
-        {result.chayO === 'may-chu' && <span>Chạy trên máy chủ · Python {IDE_MAY_CHU_PYTHON}</span>}
+        {result.chayO === 'may-chu' && <span data-chay-o="may-chu">Chạy trên máy chủ · Python {IDE_MAY_CHU_PYTHON}</span>}
         {/* Chỉ hiện khi thật sự phải xếp hàng; chạy ngay (0 ms) thì không thêm nhiễu. */}
         {(result.queuedMs ?? 0) > 0 && (
           <span>Chờ hàng đợi: {((result.queuedMs ?? 0) / 1000).toFixed(1)} s</span>

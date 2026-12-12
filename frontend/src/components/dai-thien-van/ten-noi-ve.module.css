@@ -1,0 +1,12 @@
+.chiDai {
+  display: none;
+}
+
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .chiLofi {
+  display: none;
+}
+
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .chiDai {
+  display: inline;
+  white-space: nowrap;
+}

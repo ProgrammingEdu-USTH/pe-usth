@@ -254,6 +254,8 @@ async function run(code) {
   // thời gian chạy thì người học tưởng mã của mình chậm.
   await napGoi(py, code);
   self.postMessage({ type: 'progress', xong: true });
+  // Từ đây là mã của người học: bên ngoài bấm đồng hồ cắt từ mốc này, không từ lúc bấm nút.
+  self.postMessage({ type: 'started', loai: 'run' });
 
   const t0 = performance.now();
   let exitCode = 0;
@@ -328,6 +330,7 @@ async function trace(code) {
   // thì dòng `import pandas` là bước đầu tiên và cũng là bước cuối (xem `napGoi`).
   await napGoi(py, code);
   await py.runPythonAsync(tracerSrc);
+  self.postMessage({ type: 'started', loai: 'trace' });
   py.globals.set('__ide_src', code);
   const t0 = performance.now();
   const raw = await py.runPythonAsync(

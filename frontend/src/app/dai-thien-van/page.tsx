@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 
 import { BOOKSHELF_COURSES } from '@/components/bookshelf/bookshelf-catalog';
 import PhongQuanTrac from '@/components/dai-thien-van/PhongQuanTrac';
+import DanhThucMayChu from '@/components/DanhThucMayChu';
 import { COURSES } from '@/lib/catalog';
 import CURRICULA_JSON from '@/lib/curricula.json';
 import { DAI_LA_TRANG_CHU, PHONG_LOFI } from '@/lib/dai-thien-van/cau-hinh';
@@ -40,16 +41,20 @@ export default function DaiThienVanPage() {
     });
 
   return (
-    <PhongQuanTrac
-      courseId={COURSE_ID}
-      lessonUrl={khoa?.lessonUrl ?? `/lesson/${COURSE_ID}`}
-      bai={bai}
-      soKhoa={BOOKSHELF_COURSES.length}
-      tongBai={BOOKSHELF_COURSES.reduce((s, c) => s + c.lessonCount, 0)}
-      feedbackUrl={feedbackFormHref()}
-      phongCu={PHONG_LOFI}
-      duongDai={DAI_LA_TRANG_CHU ? '/' : '/dai-thien-van'}
-      loiRa={LOI_RA}
-    />
+    <>
+      {/* Đài là trang chủ của người chọn theme: đánh thức máy chủ ở đây như Góc học. */}
+      <DanhThucMayChu />
+      <PhongQuanTrac
+        courseId={COURSE_ID}
+        lessonUrl={khoa?.lessonUrl ?? `/lesson/${COURSE_ID}`}
+        bai={bai}
+        soKhoa={BOOKSHELF_COURSES.length}
+        tongBai={BOOKSHELF_COURSES.reduce((s, c) => s + c.lessonCount, 0)}
+        feedbackUrl={feedbackFormHref()}
+        phongCu={PHONG_LOFI}
+        duongDai={DAI_LA_TRANG_CHU ? '/' : '/dai-thien-van'}
+        loiRa={LOI_RA}
+      />
+    </>
   );
 }

@@ -1,6 +1,7 @@
-/* VŨ TRỤ KHOÁ HỌC — cùng cách co giãn với phòng quan trắc: sân khấu 1440 × 740, đơn vị --u = 1/1440 bề ngang.
-   NGÂN SÁCH CHUYỂN ĐỘNG: 2 hoạt ảnh vô hạn trên máy tính (2 lớp sao nháy), 0 ở bố cục danh sách. Cú bay chỉ đổi
-   transform và opacity, một lần. `e2e/unit/vu-tru.test.mjs` canh các con số này. */
+/* VŨ TRỤ KHOÁ HỌC — chữ và mục lục co theo đơn vị --u của sân khấu 1440 × 740. Màn rộng, máy vẽ nổi: bầu trời 3D phủ
+   kín cửa sổ (chuyển động của nó nằm trong lib/dai-thien-van/canh-3d). Bản đồ phẳng là đường lùi, ngân sách chuyển động
+   của nó: 2 hoạt ảnh vô hạn (2 lớp sao nháy), 0 ở bố cục danh sách, cú bay chỉ đổi transform và opacity.
+   `e2e/unit/vu-tru.test.mjs` canh các con số này. */
 
 .vt {
   position: fixed;
@@ -274,6 +275,48 @@ g[data-re] .noi { stroke: #E6C765; }
   .hang:hover, .chuyen:hover { background: rgba(58, 74, 108, .75); }
   .moBai:hover { background: #2A6BF0; }
 }
+
+/* ── bầu trời 3D: phủ kín cửa sổ (không còn hai dải đen), chữ nổi bên trên ── */
+@media (min-width: 1100px) and (min-height: 560px) {
+  .vt:not([data-ba='khong']) .man { container-type: size; width: 100vw; height: 100dvh; aspect-ratio: auto; background: #03030c; }
+  .vt:not([data-ba='khong']) .trong { --u: min(100cqw / 1440, 100cqh / 740); }
+}
+.khung3d { position: absolute; inset: 0; }
+.meo { position: absolute; right: calc(18 * var(--u)); bottom: calc(14 * var(--u)); margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(6, 8, 22, .66); box-shadow: 0 0 0 1px rgba(190, 214, 255, .2); color: #C9D6F2; font-size: max(12px, calc(13 * var(--u))); pointer-events: none; }
+.lopNhan { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 280ms ease-out; }
+/* Chữ của tầng mới chỉ hiện khi máy quay tới nơi. */
+.vt[data-bay] .lopNhan { opacity: 0; transition: none; }
+.vt[data-bay] .nhan3 { pointer-events: none; }
+.nhan3 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  white-space: nowrap;
+  padding: 3px 10px 4px;
+  border-radius: 12px;
+  background: rgba(6, 8, 22, .62);
+  box-shadow: 0 0 0 1px rgba(190, 214, 255, .22);
+  color: #F4F7FF;
+  text-decoration: none;
+  text-shadow: 0 1px 6px #000;
+  pointer-events: auto;
+}
+.nhan3 b { font-size: max(12px, calc(13.5 * var(--u))); font-weight: 600; }
+.nhan3 small { font-size: max(12px, calc(12.5 * var(--u))); color: #C9D6F2; }
+.nhanLon { padding: 5px 16px 7px; }
+.nhanLon b { font: 500 max(18px, calc(26 * var(--u))) / 1.35 'QT Garamond', 'Times New Roman', serif; }
+.nhanMa { min-height: 0; padding: 1px 7px 2px; border-radius: 999px; }
+/* Nhãn mã bài nhỏ: vùng bấm 48px trùm lên ngôi sao ngay phía trên nó. */
+.nhanMa::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 48px; height: 48px; transform: translateX(-50%); }
+.nhanMa b { font: 700 12px 'JetBrains Mono', ui-monospace, monospace; color: #FFE08A; }
+.nhanTrong { min-height: 0; border: 1px dashed rgba(190, 214, 255, .4); box-shadow: none; font-size: max(12px, calc(13 * var(--u))); color: #C2CDE6; pointer-events: none; }
+.nhan3[data-re], .nhan3[data-chon] { background: rgba(14, 16, 38, .9); box-shadow: 0 0 0 1.5px #FFD777, 0 0 18px rgba(255, 215, 119, .45); }
 
 /* nút "Tạm dừng chuyển động" (dùng chung lựa chọn với phòng quan trắc) */
 .vt[data-tinh] .lap b { animation-play-state: paused; }

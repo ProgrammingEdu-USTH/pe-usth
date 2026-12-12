@@ -5,21 +5,31 @@ import { expect, test } from '@playwright/test';
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
 
 test('đài còn khoá: không cookie xem trước thì 404, kể cả lần đầu gõ ?tv-thu=1 vào thẳng', async ({ page, context }) => {
+  // Ảnh của đài cũng 404, và cái 404 đó không được giữ lại một ngày.
+  const chua = await page.request.get('/dai-thien-van/phong.webp');
+  expect(chua.status()).toBe(404);
+  expect(chua.headers()['cache-control'] ?? '').not.toContain('max-age=86400');
   expect((await page.goto('/dai-thien-van'))!.status()).toBe(404);
   expect((await page.goto('/dai-thien-van?tv-thu=1'))!.status(), 'tham số trên URL không được mở cổng ở máy chủ').toBe(404);
   // Trang 404 vẫn chạy script trước-paint, nên cookie đã được ghi cho lần tải sau.
   await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value).toBe('1');
+  const duoc = await page.request.get('/dai-thien-van/phong.webp');
+  expect(duoc.status()).toBe(200);
+  expect(duoc.headers()['cache-control']).toContain('max-age=86400');
 });
 
-test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44px, chưa có phiên thì 0 lời gọi API', async ({ page }) => {
+test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44px, chưa có phiên thì chỉ một lượt đánh thức máy chủ', async ({
+  page,
+  context,
+  baseURL,
+}) => {
   const goiApi: string[] = [];
   await page.route(`${API}/**`, (route) => {
     goiApi.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`);
     return route.abort();
   });
-  // Góc học có một lượt đánh thức máy chủ (`/health`): đợi nó xong rồi mới bắt đầu đếm cho phòng quan trắc.
-  await page.goto('/?tv-thu=1', { waitUntil: 'networkidle' });
-  goiApi.length = 0;
+  // Cookie đặt thẳng: đi qua Góc học thì lượt đánh thức của phiên đã bắn ở đó, đài không còn gì để chứng minh.
+  await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: baseURL! }]);
 
   for (const [width, height] of [
     [1440, 900],
@@ -66,7 +76,7 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
     const tran = await page.getByRole('main').evaluate((m) => m.scrollWidth - m.clientWidth);
     expect(tran, `${width}px: cuộn ngang`).toBeLessThanOrEqual(0);
   }
-  expect(goiApi).toEqual([]);
+  expect(goiApi).toEqual(['GET /health']);
 });
 
 // Ngân sách chuyển động đo trên bản dựng thật: đếm hoạt ảnh trình duyệt đang chạy, không đọc CSS.

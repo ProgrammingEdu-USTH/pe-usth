@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import TenNoiVe from '@/components/dai-thien-van/TenNoiVe';
 import styles from './lofi-room-chrome.module.css';
 
 export type LofiRoomTab =
@@ -61,7 +62,7 @@ export function LofiRoomTopBar({
         <svg className={styles.topIcon} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 18l-6-6 6-6" />
         </svg>
-        <span>Góc học</span>
+        <TenNoiVe />
       </Link>
 
       <nav className={styles.topTabs} aria-label="Các khu trong phòng">

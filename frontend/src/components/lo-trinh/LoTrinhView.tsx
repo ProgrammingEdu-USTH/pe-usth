@@ -15,6 +15,8 @@ import { readDone } from '@/lib/static-courses';
 import NenBanDo from './NenBanDo';
 import NganChiTiet, { NHAN_TRANG_THAI } from './NganChiTiet';
 import styles from './lo-trinh.module.css';
+// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import '@/components/dai-thien-van/phong-chu.css';
 
 const IDS = BAN_DO.o.map((o) => o.id);
 const NHAN_DAU = { nen: 'nên học', khac: 'lựa chọn khác', tuy: 'học lúc nào cũng được' } as const;
@@ -151,7 +153,8 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
   const tram = BAN_DO.o.filter((o) => o.loai === 'tram');
 
   return (
-    <div className={styles.khung}>
+    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
+    <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       {/* Phông viết tay có dấu tiếng Việt, chỉ trang này dùng; React đưa thẻ lên `<head>`. */}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" precedence="default" />

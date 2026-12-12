@@ -43,12 +43,18 @@ const mangDau = () =>
 test('cổng và đường tới: mọi luật sau cổng, trang nạp tệp, màn khai đủ ba dấu, đài có lối sang lộ trình', () => {
   const sels = moiRule(TEP).flatMap((r) => r.sels);
   assert.ok(sels.length >= 1);
-  assert.deepEqual(sels.filter((s) => s !== CONG), [], 'luật lọt khỏi cổng: người dùng lofi hoặc trang khác sẽ đổi');
-  assert.deepEqual(mangDau(), ['components/lo-trinh/TongView.tsx']);
-  assert.match(doc('src/app/lo-trinh/page.tsx'), /<PageStyles hrefs=\{\[[^\]]*'\/static\/css\/lo-trinh-thien-van\.css'[^\]]*\]\}/);
-  const view = doc('src/components/lo-trinh/TongView.tsx');
-  assert.match(view, /<div className=\{styles\.khung\} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">/);
-  assert.match(view, /import '@\/components\/dai-thien-van\/phong-chu\.css';/);
+  const lot = sels.filter((s) => s !== CONG && !s.startsWith(`${CONG} `));
+  assert.deepEqual(lot, [], 'luật lọt khỏi cổng: người dùng lofi hoặc trang khác sẽ đổi');
+  const MAN = ['components/du-an/DuAnLamView.tsx', 'components/lo-trinh/LoTrinhView.tsx', 'components/lo-trinh/TongView.tsx'];
+  assert.deepEqual(mangDau(), MAN);
+  for (const trang of ['src/app/lo-trinh/page.tsx', 'src/app/lo-trinh/backend/page.tsx', 'src/app/du-an/[id]/page.tsx']) {
+    assert.match(doc(trang), /<PageStyles hrefs=\{\[[^\]]*'\/static\/css\/lo-trinh-thien-van\.css'[^\]]*\]\}/, trang);
+  }
+  for (const tep of MAN) {
+    const view = doc(`src/${tep}`);
+    assert.match(view, /<div className=\{styles\.khung\} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">/, tep);
+    assert.match(view, /import '@\/components\/dai-thien-van\/phong-chu\.css';/, tep);
+  }
   assert.match(doc('src/components/PageStyles.tsx'), /'lo-trinh-thien-van\.css': 57,/);
   // Lộ trình là NƠI HỌC: một lối duy nhất, ô đầu của sổ, hiện ở mọi cỡ màn. Góp ý là tiện ích: đầu trang khi rộng,
   // cuối sổ khi hẹp. Sổ máy tính đúng sáu ô (ô thứ bảy từng tràn ở 1100 × 600).
@@ -153,4 +159,48 @@ test('mọi luật tự đặt cả chữ lẫn nền bằng biến --lt-* đề
     }
   }
   assert.ok(so >= 15, `chỉ bóc được ${so} cặp: bộ bóc hỏng thì ca này xanh vì rỗng`);
+});
+
+// ───────────────────────── bài kiểm cuối chặng ─────────────────────────
+
+test('bài kiểm: đáp án đúng và lựa chọn sai nói bằng CHỮ, không chỉ bằng màu; dấu "đã vững" có chữ', () => {
+  const kt = doc('src/components/lo-trinh/KiemTraPhan.tsx');
+  assert.match(kt, /data-kt=\{ketQua \? \(dung === j \? 'dung' : daChon \? 'sai' : undefined\) : undefined\}/);
+  const rule = moiRule(TEP);
+  const noiDung = (loai) =>
+    /content:\s*'([^']+)'/.exec(rule.find((r) => r.sels.includes(`${CONG} [data-kt="${loai}"]::after`))?.than ?? '')?.[1] ?? '';
+  assert.match(noiDung('dung'), /^✓ \p{L}/u);
+  assert.match(noiDung('sai'), /^✗ \p{L}/u);
+  // "đang chọn" đã có nút radio được tích; "đã vững" có chữ ngay trên nút bản đồ và trong ngăn.
+  assert.match(kt, /type="radio"[\s\S]{0,200}checked=\{daChon\}/);
+  assert.match(kt, /✓ Bạn đã vững phần này/);
+  assert.match(doc('src/components/lo-trinh/TongView.tsx'), /<i className=\{styles\.dauVung\} aria-hidden="true">Vững<\/i>/);
+  for (const [chu, nen] of [['done-ink', 'done'], ['accent-ink', 'skip'], ['ink', 'learn'], ['ink', 'done'], ['ink', 'skip']]) dat(chu, nen);
+});
+
+// ───────────────────────── mini project ─────────────────────────
+
+test('mini project: kết quả chấm nói bằng dấu và số, chữ đạt 4,5:1; ô soạn mã 16px ở màn hẹp', () => {
+  const css = MODULE[1];
+  const view = doc('src/components/du-an/DuAnLamView.tsx');
+  assert.match(view, /\{t\.passed \? '✓' : '✗'\}/);
+  assert.match(view, /\{datCa\}\/\{kq\.tests\.length\} ca đạt/);
+  const mauCua = (sel, thuocTinh) => {
+    const r = moiRule(css).find((x) => x.media === null && x.sels.includes(sel) && new RegExp(`(?:^|;)\\s*${thuocTinh}:`).test(x.than));
+    return new RegExp(`(?:^|;)\\s*${thuocTinh}:\\s*var\\(--lt-([\\w-]+)\\)`).exec(r?.than ?? '')?.[1];
+  };
+  const khung = mauCua('.ketQua', 'background');
+  const khoiIn = mauCua('.ketQua pre', 'background');
+  assert.ok(khung && khoiIn, 'không đọc được nền của khung kết quả');
+  for (const sel of ['.dung', '.sai', '.loi']) {
+    const chu = mauCua(sel, 'color');
+    assert.ok(chu, `${sel} không đặt màu chữ`);
+    dat(chu, khung);
+    dat(chu, khoiIn);
+  }
+  dat(mauCua('textarea.codeSoan', 'color'), mauCua('textarea.codeSoan', 'background'));
+  assert.ok(
+    moiRule(css).some((r) => r.media?.includes('max-width: 899.98px') && r.sels.includes('textarea.codeSoan') && /font-size:\s*16px/.test(r.than)),
+    'iOS phóng trang khi ô gõ dưới 16px',
+  );
 });

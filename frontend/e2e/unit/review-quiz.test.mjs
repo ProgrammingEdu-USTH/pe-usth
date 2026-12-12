@@ -366,22 +366,24 @@ test('trang công khai CHỈ gọi API khi máy đã có phiên — bot không c
   // phiên đã lưu nên dừng ở đó, 0 lời gọi mạng. Gỡ phép chặn là mở lại lỗ ấy
   // mà không gì khác đỏ — trang vẫn chạy, chỉ bảng `users` phình ra.
 
-  // Trang chủ: mọi `apiFetch(` nằm trong helper `doc`, và `doc` chỉ được gọi
-  // trong `laySo` SAU dòng trả sớm khi chưa có phiên.
-  const room = boChuThich(doc('../../src/components/goc-hoc/StudyRoom.tsx'));
+  // Trang chủ: số đi qua `lib/so-nguoi-hoc.ts`. Trong tệp đó mọi `apiFetch(` nằm trong helper `doc`, và `doc`
+  // chỉ được gọi trong `laySo` SAU dòng trả sớm khi chưa có phiên. StudyRoom không được tự gọi.
+  assert.doesNotMatch(boChuThich(doc('../../src/components/goc-hoc/StudyRoom.tsx')), /apiFetch/,
+    'StudyRoom tự gọi apiFetch — nó không đi qua phép chặn phiên của so-nguoi-hoc.ts.');
+  const room = boChuThich(doc('../../src/lib/so-nguoi-hoc.ts'));
   const goi = [...room.matchAll(/apiFetch\(/g)].map((m) => m.index);
   const thanDoc = room.indexOf('async function doc<');
   const hetDoc = room.indexOf('\n}', thanDoc);
-  assert.ok(thanDoc >= 0, 'StudyRoom.tsx không còn helper `doc` — đổi cấu trúc thì sửa ca này.');
+  assert.ok(thanDoc >= 0, 'so-nguoi-hoc.ts không còn helper `doc` — đổi cấu trúc thì sửa ca này.');
   assert.ok(goi.length > 0 && goi.every((i) => i > thanDoc && i < hetDoc),
-    'Có lời gọi apiFetch( nằm NGOÀI helper `doc` của StudyRoom — nó không đi qua phép chặn phiên.');
+    'Có lời gọi apiFetch( nằm NGOÀI helper `doc` của so-nguoi-hoc.ts — nó không đi qua phép chặn phiên.');
   const laySo = room.indexOf('async function laySo(');
   const chan = room.indexOf('if (!hasStoredSession(session)) return', laySo);
   assert.ok(laySo >= 0 && chan > laySo, '`laySo` không còn trả sớm khi chưa có phiên.');
   const goiDoc = [...room.matchAll(/\bdoc<[^>]*>\(|\bdoc\(/g)].map((m) => m.index)
     .filter((i) => i !== thanDoc + 'async function '.length);
   assert.ok(goiDoc.length > 0 && goiDoc.every((i) => i > chan),
-    'Có lời gọi doc(...) đứng TRƯỚC phép chặn phiên trong StudyRoom.');
+    'Có lời gọi doc(...) đứng TRƯỚC phép chặn phiên trong so-nguoi-hoc.ts.');
 
   // Tủ sách có cổng riêng, canh ở bookshelf-progress.test.mjs.
 });

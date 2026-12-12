@@ -17,6 +17,10 @@ export const CAU_HINH = {
 
 export type MoiTruong = { giamChuyenDong: boolean; tietKiem: boolean; rong: number; cao: number };
 
+/**
+ * Đọc môi trường THẬT của trình duyệt. Dùng `navigator`, `matchMedia`, `innerWidth` trực tiếp, nên CHỈ gọi được ở
+ * client (trong effect hay sự kiện), không gọi lúc dựng ở máy chủ: ở đó các tên này không tồn tại và ném lỗi.
+ */
 export function docMoiTruong(): MoiTruong {
   const may = navigator as Navigator & { connection?: { saveData?: boolean } };
   return {

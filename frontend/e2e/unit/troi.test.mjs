@@ -189,6 +189,17 @@ test('hình chòm đúng bản vẽ; số học phần khác bản vẽ thì đi
   assert.deepEqual(VUNG.map((v) => v.hinh), ['duong', 'bang', 'cay', 'cum']);
 });
 
+test('choHocPhan(hinh, n) luôn trả ĐÚNG n điểm hữu hạn, với mọi hình và mọi n (kể cả khác bản vẽ)', () => {
+  // sao.ts đi `hocPhan[i]` theo i < n: thiếu điểm thì sao thành NaN, thừa điểm thì bị bỏ phí mà không ai thấy.
+  for (const hinh of [...VUNG.map((v) => v.hinh), 'hinh-khong-co']) {
+    for (let n = 0; n <= 20; n += 1) {
+      const ra = choHocPhan(hinh, n);
+      assert.equal(ra.length, n, `${hinh} với n=${n} ra ${ra.length} điểm`);
+      assert.ok(ra.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)), `${hinh} với n=${n} có điểm không hữu hạn`);
+    }
+  }
+});
+
 test('sao nền sinh theo mẻ ≤ 6 000; cùng hạt là cùng trời; hướng đơn vị, cấp sao trong khoảng', () => {
   const a = boSinhSao(20000, 8.3, {});
   const moc = [a.viet];

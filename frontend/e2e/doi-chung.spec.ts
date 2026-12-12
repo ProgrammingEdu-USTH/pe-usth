@@ -165,9 +165,10 @@ async function chan(route: Route, lot: string[], phongHong: string[]) {
   const goc = new URL(GOC).origin;
   if (url.pathname === '/static/courses/database/lessons/2.json')
     return route.fulfill({ json: { title: 'Bài hỏng cố ý', contentJson: { step_1: { read: [[{ type: 'table' }]] } } } });
-  if (url.origin === goc) return route.continue();
-  // Máy chủ trận đấu coi như tắt: sảnh Đấu trường có một trạng thái đứng yên cho đúng tình huống đó.
+  // Máy chủ trận đấu coi như tắt: sảnh Đấu trường có một trạng thái đứng yên cho đúng tình huống đó. Dòng này đứng TRƯỚC
+  // dòng cho đi cùng gốc, để kết quả không phụ thuộc E2E_BASE_URL có cùng gốc với API hay không.
   if (url.pathname.startsWith('/api/arena/')) return route.abort('connectionrefused');
+  if (url.origin === goc) return route.continue();
   if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return phatPhong(route, phongHong);
   const cors = { 'Access-Control-Allow-Origin': goc, 'Access-Control-Allow-Credentials': 'true' };
   if (/^\/(api|auth|health)(\/|$)/.test(url.pathname)) {

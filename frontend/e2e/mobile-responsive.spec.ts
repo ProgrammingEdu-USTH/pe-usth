@@ -358,3 +358,25 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
   await doiCong('0');
   expect([await cong(), await xemTruoc()]).toEqual([null, undefined]);
 });
+
+// Issue #33: /lo-trinh và /lo-trinh/backend chỉ được hiện đúng một thanh điều hướng trên cùng (không bóng đôi).
+test('lộ trình: /lo-trinh và /lo-trinh/backend chỉ có đúng một thanh điều hướng trên cùng', async ({ browser }) => {
+  for (const [width, height] of [
+    [375, 812],
+    [1440, 900],
+  ]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const page = await context.newPage();
+    for (const path of ['/lo-trinh', '/lo-trinh/backend']) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const navs = page.locator('nav[aria-label="Các khu trong phòng"]');
+      await expect(navs.first()).toBeVisible({ timeout: 10_000 });
+      await expect(navs, `${path} (${width}×${height}): phải có đúng 1 nav "Các khu trong phòng"`).toHaveCount(1);
+      await expect(
+        page.locator('header:has(nav[aria-label="Các khu trong phòng"])'),
+        `${path} (${width}×${height}): phải có đúng 1 header topBar`,
+      ).toHaveCount(1);
+    }
+    await context.close();
+  }
+});

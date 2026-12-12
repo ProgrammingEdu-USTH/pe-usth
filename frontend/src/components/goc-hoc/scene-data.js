@@ -6,7 +6,7 @@
  * hạng, giáo trình C++ bịa). Tách ra vì hai thứ đó có tuổi thọ khác nhau: toạ
  * độ dưới đây gắn chặt với bức ảnh room.webp (2752 × 1536) nên gần như không
  * bao giờ đổi, còn nội dung thì phải là giáo trình THẬT và tiến độ THẬT — nay
- * dựng ở src/lib/goc-hoc.ts (giáo trình, tĩnh) và trong StudyRoom.tsx (số của
+ * dựng ở src/lib/goc-hoc.ts (giáo trình, tĩnh) và trong src/lib/so-nguoi-hoc.ts (số của
  * người học, chỉ khi máy đã có phiên).
  *
  *  · DATA.meta — hộp [x, y, w, h] của từng vật cắt rời, trong toạ độ ẢNH.

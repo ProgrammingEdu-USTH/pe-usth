@@ -10,13 +10,14 @@ import CURRICULA_JSON from '@/lib/curricula.json';
 import { DAI_LA_TRANG_CHU, PHONG_LOFI } from '@/lib/dai-thien-van/cau-hinh';
 import type { BaiTrongKhoa } from '@/lib/dai-thien-van/quan-trac';
 import SO_BAI from '@/lib/dai-thien-van/so-bai.json';
+import { GOC_VU_TRU } from '@/lib/dai-thien-van/vu-tru';
 import { feedbackFormHref } from '@/lib/feedback-link';
 import { splitLessonTitle, type ModuleRow } from '@/lib/goc-hoc';
 
 const COURSE_ID = 'python_advanced';
 
-/** Lối từ phòng sang các khoá. Vũ trụ khoá học chưa có trên main nên tạm là Tủ sách; PR dựng vũ trụ đổi đúng hằng này. */
-const LOI_RA = { ten: 'Các khoá học', href: '/bookshelf' };
+/** Lối từ phòng sang các khoá: Vũ trụ khoá học (cửa sổ, ống kính và một mục trong sổ cùng dẫn tới đó). */
+const LOI_RA = { ten: 'Vũ trụ khoá học', href: GOC_VU_TRU };
 
 export const metadata: Metadata = {
   title: 'Programming EDU — Đài thiên văn',

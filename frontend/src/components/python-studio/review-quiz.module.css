@@ -181,3 +181,20 @@
   line-height: 1.5;
   color: var(--edu-t3);
 }
+
+/* "Đài thiên văn" (TV-39): đề ôn thuộc khoá đang học nên mang gờ trái màu khoá; thứ bấm được viền bằng
+   --ds-sketch (--edu-sidebar-border trên hộp này chỉ 1,37:1 ngày). `.phuongAn` đứng chung phần tử với
+   `.daChon`/`.laDung`/`.laSai`, và luật có `html[…]` đặc hiệu hơn chúng: thiếu :not là xoá viền trạng thái. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop {
+  box-shadow: inset 3px 0 0 var(--tv-khoa, var(--tv-brass));
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .phuongAn:not(.daChon):not(.laDung):not(.laSai),
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .nutPhu {
+  border-color: var(--ds-sketch);
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .phuongAn:not(.daChon):not(.laDung):not(.laSai):hover,
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .nutPhu:not(:disabled):hover {
+    border-color: var(--edu-t1);
+  }
+}

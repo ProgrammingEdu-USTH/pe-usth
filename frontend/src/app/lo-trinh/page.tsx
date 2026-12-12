@@ -35,7 +35,7 @@ export default function LoTrinhPage() {
   const baiManh = Object.fromEntries(DU_AN.flatMap((d) => d.manh.map((m) => [`${d.id}/${m.id}`, baiCuaManh(m, gt)])));
   return (
     <LofiDarkPageShell>
-      <PageStyles hrefs={['/static/css/lo-trinh-tokens.css']} />
+      <PageStyles hrefs={['/static/css/lo-trinh-tokens.css', '/static/css/lo-trinh-thien-van.css']} />
       <LofiRoomBackdrop />
       <LofiRoomTopBar activeTab="roadmap" />
       <TongView bai={bai} baiManh={baiManh} idBackend={Object.keys(MUC)} gopY={feedbackFormHref()} />

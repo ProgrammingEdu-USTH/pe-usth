@@ -10,11 +10,14 @@
 // --st-card-radius được tạo sẵn từ trước, dùng ở đây).
 import { useState, type CSSProperties } from 'react';
 
+import type { BookshelfSlug } from '@/components/bookshelf/bookshelf-catalog';
 import ThemePicker from '@/components/ThemePicker';
 
 import styles from './LessonChrome.module.css';
 
 export interface LessonChromeProps {
+  /** Khoá của bài đang mở: giao diện "Đài thiên văn" đọc `data-khoa` để lấy sắc của cuốn sách đó. */
+  khoa?: BookshelfSlug;
   /** Bước hiện tại, 1-based. */
   step: number;
   totalSteps: number;
@@ -81,6 +84,7 @@ export interface LessonChromeProps {
 }
 
 export default function LessonChrome({
+  khoa,
   step,
   totalSteps,
   mocPhan,
@@ -125,7 +129,7 @@ export default function LessonChrome({
     // mang thuộc tính này (`html[data-theme]:has([data-tv-surface])`), nên trang
     // chưa thiết kế không đổi màu nửa vời. Gắn ở gốc khung (không ở `.main`)
     // vì overlay/toast dựng ở `document.body` cần token từ phần tử <html>.
-    <div className={styles.chrome} data-tv-surface="" data-gh-room="">
+    <div className={styles.chrome} data-tv-surface="" data-gh-room="" data-khoa={khoa}>
       <header className={styles.topBar} data-gh-bar="">
         <div className={styles.topBarInner}>
           <button

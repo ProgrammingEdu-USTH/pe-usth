@@ -136,6 +136,14 @@ const nguon = liet(join(FE, 'src'), ['.ts', '.tsx']).filter(
 );
 const vanNguon = boChuThich(nguon.map(doc).join('\n'));
 
+// Trang HTML tĩnh trong public/ (Máy tính, Quán Mây) cũng là cửa vào: chúng nạp thẳng /static/…, không qua src/.
+// Chỉ lấy giá trị `src`/`href` (đã bỏ chú thích HTML), để một cái tên nhắc suông không cứu được tệp chết.
+const loiNapCuaTrangTinh = liet(join(FE, 'public'), ['.html'])
+  .filter((p) => !/[\\/](monaco|pyodide|static)[\\/]/.test(p))
+  .flatMap((p) => [...doc(p).replace(/<!--[\s\S]*?-->/g, '').matchAll(/\b(?:src|href)="(\/static\/[^"?#]+)/g)])
+  .map((m) => m[1])
+  .join('\n');
+
 // ---------- 1. JS và CSS tĩnh ---------------------------------------------
 for (const [thuMuc, nhan] of [
   ['js', 'js'],
@@ -144,7 +152,7 @@ for (const [thuMuc, nhan] of [
   const goc = join(FE, 'public', 'static', thuMuc);
   const tep = liet(goc, [`.${nhan === 'js' ? 'js' : 'css'}`]);
   const ten = new Map(tep.map((p) => [p, duongUrl(p, goc)]));
-  const dat = khaDat(tep, ten, vanNguon, `/static/${thuMuc}/`);
+  const dat = khaDat(tep, ten, `${vanNguon}\n${loiNapCuaTrangTinh}`, `/static/${thuMuc}/`);
   for (const p of tep) {
     if (!dat.has(p)) chet.push([`${thuMuc}/${ten.get(p)}`, statSync(p).size]);
   }

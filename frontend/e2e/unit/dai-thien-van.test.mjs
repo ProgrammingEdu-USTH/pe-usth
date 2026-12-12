@@ -264,7 +264,9 @@ test('tài sản: mọi ảnh và phông trang trỏ tới đều có; mỗi ả
   const anhTsx = [...TSX.matchAll(/\$\{A\}\/([\w-]+\.webp)/g)].map((m) => `/dai-thien-van/${m[1]}`);
   const tat = [...new Set([...duong, ...anhTsx])];
   assert.equal(tat.filter((d) => d.endsWith('.webp')).length, 8, 'phòng dùng đúng 8 ảnh');
-  assert.ok(tat.length >= 18, `chỉ bóc được ${tat.length} đường: bộ đọc hỏng`);
+  // 8 ảnh + 8 phông. Từng là 18: hai tệp 'QT Viet' 700 đã gỡ (hinting dán chấm "i" vào thân). Đây là sàn
+  // chống bộ đọc hỏng, không phải ngưỡng chất lượng.
+  assert.ok(tat.length >= 16, `chỉ bóc được ${tat.length} đường: bộ đọc hỏng`);
   let anh = 0;
   let phong = 0;
   for (const d of tat) {

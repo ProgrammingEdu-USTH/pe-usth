@@ -41,7 +41,9 @@ function loadEnrolled(): Promise<unknown> {
   return inFlight;
 }
 
-export function useBookshelfProgress(course: BookshelfCourse | undefined): CourseProgressSnapshot {
+export function useBookshelfProgress(
+  course: Pick<BookshelfCourse, 'courseId' | 'lessonCount'> | undefined,
+): CourseProgressSnapshot {
   const courseId = course?.courseId ?? null;
   const total = course?.lessonCount ?? 0;
   const [loaded, setLoaded] = useState<{ id: string; snap: CourseProgressSnapshot } | null>(null);

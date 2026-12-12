@@ -209,3 +209,19 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark {
   --tv-eyebrow-bg: #332B1B;
   --tv-eyebrow-ink: #E6D9AE;
 }
+
+/* ── SẮC KHOÁ của vỏ bài học (TV-39) ────────────────────────────────────────
+   Mỗi khoá chỉ thêm ba dấu nhỏ (dải gáy ở thanh đầu, sao trước tên khoá, gờ ở ô ôn),
+   lấy từ bảng bìa của Tủ sách. --tv-khoa-gay = da của bìa; --tv-khoa = màu chòm,
+   ban ngày hạ sáng tới >= 4,6:1 trên mọi nền ngày. Đêm cả hai là màu chòm (da quá tối).
+   Database Advanced lấy cam đồng đỏ thay màu chòm của bìa: hạ sáng đúng màu ấy ra gần
+   trùng Python. Vỏ không có data-khoa thì mọi var() rơi về --tv-brass. */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="python"] { --tv-khoa: #856000; --tv-khoa-gay: #1F3A66; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="sql"] { --tv-khoa: #017368; --tv-khoa-gay: #17493F; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="database-advanced"] { --tv-khoa: #A64B1B; --tv-khoa-gay: #2B3160; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) [data-khoa="machine-learning"] { --tv-khoa: #7255B1; --tv-khoa-gay: #3E2757; }
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="python"] { --tv-khoa: #F2C46D; --tv-khoa-gay: #F2C46D; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="sql"] { --tv-khoa: #6FE3D2; --tv-khoa-gay: #6FE3D2; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="database-advanced"] { --tv-khoa: #E8A75A; --tv-khoa-gay: #E8A75A; }
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface]) body.dark [data-khoa="machine-learning"] { --tv-khoa: #B79CFF; --tv-khoa-gay: #B79CFF; }

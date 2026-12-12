@@ -503,3 +503,78 @@
     box-sizing: border-box;
   }
 }
+
+/* ═══ GIAO DIỆN "ĐÀI THIÊN VĂN" (TV-26): mài lại chi tiết, GIỮ giấy ngày/đêm ═══
+   Mọi luật dưới đây nằm sau cổng đợt 2 `html[data-theme="thien-van"][data-tv-dot="2"]`: người dùng lofi và người
+   chưa mở cổng không đổi một pixel. Token là token thật của theme-thien-van.css; nền Monaco vẫn bằng --ds-card
+   (giao-dien-monaco.test.mjs canh). Cặp số tương phản ở chú thích là số đo ngày / đêm. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .toolbar {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--edu-card-line);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .title {
+  font: 600 30px/1.15 'EB Garamond', Georgia, serif;
+  letter-spacing: 0;
+}
+/* Ô chọn ví dụ và hai nút cùng cao 44px (đích bấm; ô chọn < 16px làm iOS phóng trang): hàng không nhảy. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .select {
+  height: 44px;
+  font-size: 16px;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .run,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .stop {
+  height: 44px;
+}
+/* Tiêu đề khung: chữ t2 trên dải giấy (8,36 / 12,41). Khung soạn đọc ra là TÊN TỆP nên dùng chữ đều nét. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .paneHead {
+  min-height: 44px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .editorPane .paneHead {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-weight: 400;
+}
+/* Khung kết quả có biểu tượng tín hiệu 18x12 (5,33 / 9,68): tô bằng --ds-ochre qua mặt nạ, nét đen trong SVG chỉ
+   là khuôn, không phải màu. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .outputPane .paneHead::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 18px;
+  height: 12px;
+  background: var(--ds-ochre);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M1 6h3l2-4 3 8 2-4h6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M1 6h3l2-4 3 8 2-4h6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .meta {
+  gap: 8px 16px;
+  align-items: center;
+}
+/* "Chạy trên máy chủ": chip có viền (chữ 9,14 / 10,22; chấm đồng 4,32 / 6,63). Nhánh trình duyệt giữ nguyên. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .meta [data-chay-o="may-chu"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--edu-card-line);
+  border-radius: 999px;
+  color: var(--edu-t2);
+}
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .meta [data-chay-o="may-chu"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tv-brass);
+}
+/* Lỗi: color-mix(crimson 85%, t1) chỉ 3,49:1 trên panel đêm, traceback của học viên trượt AA. --ds-sanguine có sẵn
+   ở cả hai chế độ (6,20 / 6,73; trên .noticeError 5,14 / 6,30). */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .fail,
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .stderr {
+  color: var(--ds-sanguine);
+}
+@media (max-width: 639.98px) {
+  :global(html[data-theme="thien-van"][data-tv-dot="2"]) .title { font-size: 26px; }
+}

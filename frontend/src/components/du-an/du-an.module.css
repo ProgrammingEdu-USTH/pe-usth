@@ -23,9 +23,15 @@
   filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.5));
 }
 
+/* Chỉ giao diện thiên văn (cổng đợt 2) đọc biến: gói `var()` thẳng vào `.giay` làm bản lofi lệch vài điểm ảnh ở viền
+   các ô chặng (đối chứng ảnh 09/12), nên khai báo của lofi giữ nguyên văn. */
+:global(html[data-theme="thien-van"][data-tv-dot="2"]) .giay {
+  background: var(--lt-giay, url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat);
+}
+
 .dau h1 {
   margin: 0;
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: clamp(32px, 4.4vw, 48px);
   font-weight: 400;
   line-height: 1.05;
@@ -121,7 +127,7 @@
   background: var(--lt-paper);
   box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.25);
   color: var(--lt-ink);
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 18px;
   line-height: 1.1;
   text-align: left;
@@ -180,7 +186,7 @@
   flex-direction: column;
   gap: 2px;
   margin: 0 0 6px;
-  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
   font-size: 32px;
   font-weight: 400;
   line-height: 1.1;

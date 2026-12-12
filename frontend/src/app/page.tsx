@@ -20,7 +20,7 @@
 //     khai; `apiFetch` gặp 401 là tự tạo tài khoản khách, tức mỗi con bot một
 //     tài khoản. Nhánh `test` chặn bằng `apiFetchSessionOnly`; main CHƯA áp
 //     hợp đồng phiên đó (chủ dự án quyết 04/11: "vẫn để trang web mở cho khách
-//     như hiện tại"), nên chặn nằm ở `laySo()` trong StudyRoom.tsx: không có
+//     như hiện tại"), nên chặn nằm ở `laySo()` trong lib/so-nguoi-hoc.ts: không có
 //     phiên đã lưu ⇒ trả sớm, KHÔNG một lời gọi nào. Bot không có phiên nên
 //     không chạm API. Đừng gọi API ở đây, và đừng gỡ phép chặn ấy.
 //  3. KHÔNG `PageStyles hrefs={[...]}` NÀO KHÁC RỖNG. Cảnh có CSS riêng

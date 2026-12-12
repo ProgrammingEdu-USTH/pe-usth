@@ -24,12 +24,20 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
+    [1100, 600],
   ]) {
     await page.setViewportSize({ width, height });
     const r = await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
     expect(r!.status()).toBe(200);
     const so = page.getByRole('navigation', { name: 'Sổ quan trắc' });
     await expect(so.getByRole('link', { name: /Mở bài PY01/ })).toBeInViewport({ ratio: 1 });
+    // Bố cục sân khấu: đúng sáu ô, ô nào cũng nằm trọn (1100 × 600 là khổ từng tràn hai ô).
+    if (width >= 1100) {
+      const o = so.getByRole('list').last().getByRole('link');
+      await expect(o).toHaveCount(6);
+      await expect(o.first()).toHaveAttribute('href', '/lo-trinh');
+      for (let i = 0; i < 6; i++) await expect(o.nth(i)).toBeInViewport({ ratio: 1 });
+    }
     // Mọi mục của sổ là một liên kết có tên.
     const muc = so.getByRole('listitem');
     const soMuc = await muc.count();
@@ -112,7 +120,7 @@ test('cảnh: mỗi vật là một liên kết mang tên đích, tên luôn hi�
     [/^Bàn thí nghiệm$/, '/ide'],
     [/^Thành tựu$/, '/goc-hoc#achievements'],
     [/^Bắt đầu · PY01$/, '/lesson/python_advanced?lesson=0'],
-    [/^Các khoá học →/, '/bookshelf'],
+    [/^Vũ trụ khoá học →/, '/dai-thien-van/vu-tru'],
   ] as const) {
     // Mỗi tên có thể trùng một mục trong sổ chữ: vật trong cảnh là liên kết đứng SAU sổ.
     const vat = page.getByRole('link', { name: ten }).last();
@@ -124,10 +132,71 @@ test('cảnh: mỗi vật là một liên kết mang tên đích, tên luôn hi�
     await nhan.click({ trial: true, timeout: 5000 });
   }
   // Bấm vào chính ô cửa (không phải chữ) cũng trúng lối ra.
-  const cua = page.getByRole('link', { name: /^Các khoá học →/ }).last();
+  const cua = page.getByRole('link', { name: /^Vũ trụ khoá học →/ }).last();
   const trungCua = await cua.evaluate((a) => {
     const r = (a.firstElementChild as HTMLElement).getBoundingClientRect();
     return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 4)?.closest('a') === a;
   });
   expect(trungCua, 'ô cửa bị lớp khác đè').toBe(true);
+});
+
+// Vũ trụ khoá học: máy chủ dựng sẵn đúng tầng được hỏi; trong trang đổi tầng không tải lại, Back và Esc lùi một tầng.
+test('vũ trụ: đứng sau cổng, đi hệ → chặng → bài bằng bàn phím, Back và Esc lùi một tầng, khách không gọi API', async ({
+  page,
+  request,
+}) => {
+  expect((await request.get('/dai-thien-van/vu-tru/python')).status(), 'chưa có cookie xem trước').toBe(404);
+  const goiApi: string[] = [];
+  await page.route(`${API}/**`, (route) => {
+    goiApi.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`);
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?tv-thu=1', { waitUntil: 'networkidle' });
+  // HTML thô (không chạy JS) đã đủ liên kết tới từng bài của chặng; đường không trỏ vào thứ có thật trả 404.
+  const tho = await (await page.request.get('/dai-thien-van/vu-tru/python/3')).text();
+  expect(tho).toContain('href="/dai-thien-van/vu-tru/python/3/PD14"');
+  expect((await page.request.get('/dai-thien-van/vu-tru/python/99')).status()).toBe(404);
+
+  await page.goto('/dai-thien-van/vu-tru', { waitUntil: 'networkidle' });
+  goiApi.length = 0;
+  await page.evaluate(() => Object.assign(window, { khongTaiLai: true }));
+  const muc = page.getByRole('complementary', { name: 'Mục lục' });
+  const mo = async (ten: RegExp) => {
+    await muc.getByRole('link', { name: ten }).focus();
+    await page.keyboard.press('Enter');
+  };
+  await mo(/^Python/);
+  await expect(page).toHaveURL(/\/vu-tru\/python$/);
+  await mo(/pandas/);
+  await expect(page).toHaveURL(/\/vu-tru\/python\/3$/);
+  await mo(/^PD14/);
+  await expect(page).toHaveURL(/\/vu-tru\/python\/3\/PD14$/);
+  await expect(muc.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(muc.getByRole('link', { name: 'Mở bài PD14' })).toHaveAttribute('href', /^\/lesson\/python_advanced\?lesson=\d+$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/vu-tru\/python\/3$/);
+  // Đợi cú bay hết: Esc GIỮA lúc bay chỉ đưa tới đích, không lùi tầng.
+  await expect(page.locator('main[data-bay]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/vu-tru\/python$/);
+  await expect(muc.getByRole('heading', { level: 2 })).toHaveText('Python');
+  expect(await page.evaluate(() => (window as unknown as { khongTaiLai?: boolean }).khongTaiLai)).toBe(true);
+  expect(goiApi, 'chưa có phiên mà gọi API là tự tạo tài khoản khách').toEqual([]);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const tran = await page.getByRole('main').evaluate((m) => m.scrollWidth - m.clientWidth);
+  expect(tran, '375px: cuộn ngang').toBeLessThanOrEqual(0);
+
+  // Màn hẹp: <main> là khung cuộn. Bấm một hàng ở đáy danh sách thì tầng mới phải hiện từ đầu trang.
+  // Cao 480 để tầng mới (chặng cuối, ít bài) vẫn cuộn được: không thì trình duyệt tự kéo về 0 và ca xanh vì rỗng.
+  await page.setViewportSize({ width: 375, height: 480 });
+  const khung = page.getByRole('main');
+  await khung.evaluate((m) => (m.scrollTop = m.scrollHeight));
+  expect(await khung.evaluate((m) => m.scrollTop)).toBeGreaterThan(0);
+  await muc.getByRole('link').last().click();
+  await expect(page).toHaveURL(/\/vu-tru\/python\/\d+$/);
+  await expect(muc.getByRole('heading', { level: 2 })).toBeFocused();
+  expect(await khung.evaluate((m) => m.scrollHeight - m.clientHeight), 'tầng mới phải còn cuộn được').toBeGreaterThan(0);
+  expect(await khung.evaluate((m) => m.scrollTop), 'tầng mới mở ra giữa chừng').toBe(0);
 });

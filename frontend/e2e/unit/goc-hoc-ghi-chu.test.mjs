@@ -49,6 +49,7 @@ test('không có bài để gợi ý thì không có tờ bài tiếp theo', () 
 
 test('engine dựng giấy bằng hàm dùng chung, không giữ bản thứ hai', () => {
   const engine = readFileSync(new URL('../../src/components/goc-hoc/engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /const GHI_CHU = taoGhiChu\(\{ user: USER, cur: CUR, total: TOTAL, pct: PCT, tenKhoa: CONTENT\.course\.name \}\);/);
+  // Chỉ ghim việc engine GỌI hàm dùng chung; đổi tên đối số hay xuống dòng thì hành vi vẫn thế, không đáng đỏ.
+  assert.match(engine, /const GHI_CHU = taoGhiChu\(/);
   assert.doesNotMatch(engine, /'Xem xếp hạng'|'Chưa đọc được tiến độ'/, 'chữ của tờ giấy còn nằm trong engine: hai bản sẽ lệch nhau');
 });

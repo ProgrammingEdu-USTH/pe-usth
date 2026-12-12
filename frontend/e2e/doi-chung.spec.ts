@@ -89,6 +89,8 @@ const TRANG: Trang[] = [
   { ten: 'ide', url: '/ide', san: (p) => p.locator('.monaco-editor .view-lines') },
   { ten: 'may-tinh', url: '/may-tinh', san: (p) => p.frameLocator('iframe').locator('#clock') },
   { ten: 'quan-may', url: '/quan-may', san: (p) => p.locator('#view > *').first(), tinh: true },
+  // Sảnh Đấu trường khi máy chủ trận đấu tắt (xem `chan`). Chờ Python nạp xong để dòng trạng thái đứng yên.
+  { ten: 'dau-truong', url: '/goc-hoc/may-tinh/arena.html', san: (p) => p.locator('#arPy.ok'), tinh: true },
   { ten: 'bai-python', url: '/lesson/python_advanced?lesson=0', san: nutChinh },
   { ten: 'bai-database', url: '/lesson/database?lesson=0', san: nutChinh },
   { ten: 'bai-database-nc', url: '/lesson/database_advanced?lesson=0', san: nutChinh },
@@ -163,6 +165,9 @@ async function chan(route: Route, lot: string[], phongHong: string[]) {
   const goc = new URL(GOC).origin;
   if (url.pathname === '/static/courses/database/lessons/2.json')
     return route.fulfill({ json: { title: 'Bài hỏng cố ý', contentJson: { step_1: { read: [[{ type: 'table' }]] } } } });
+  // Máy chủ trận đấu coi như tắt: sảnh Đấu trường có một trạng thái đứng yên cho đúng tình huống đó. Dòng này đứng TRƯỚC
+  // dòng cho đi cùng gốc, để kết quả không phụ thuộc E2E_BASE_URL có cùng gốc với API hay không.
+  if (url.pathname.startsWith('/api/arena/')) return route.abort('connectionrefused');
   if (url.origin === goc) return route.continue();
   if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return phatPhong(route, phongHong);
   const cors = { 'Access-Control-Allow-Origin': goc, 'Access-Control-Allow-Credentials': 'true' };

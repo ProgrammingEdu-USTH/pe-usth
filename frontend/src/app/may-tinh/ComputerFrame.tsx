@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import TenNoiVe from '@/components/dai-thien-van/TenNoiVe';
 import ArenaOverlay from '@/components/goc-hoc/ArenaOverlay';
 import chrome from '@/components/ui/lofi-room-chrome.module.css';
 import styles from './computer.module.css';
@@ -29,7 +30,7 @@ export default function ComputerFrame() {
         <svg className={chrome.topIcon} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 18l-6-6 6-6" />
         </svg>
-        <span>Góc học</span>
+        <span><TenNoiVe /></span>
       </Link>
       <div ref={screenRef} className={styles.screen}>
         {/* Nút toàn màn hình nằm TRONG máy tính (mac.js tự ẩn nút khi document.fullscreenEnabled = false).

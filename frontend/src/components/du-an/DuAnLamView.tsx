@@ -10,6 +10,8 @@ import { changTiep, docTienDoLam, ghiTienDoLam } from '@/lib/du-an/tien-do';
 import type { LessonTest } from '@/lib/studio-lesson';
 
 import styles from './du-an.module.css';
+// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import '@/components/dai-thien-van/phong-chu.css';
 
 /** Văn bản đề dùng dấu huyền để đánh dấu mã: tách ra thành thẻ <code>. */
 function ChuCoMa({ text }: { text: string }) {
@@ -124,7 +126,8 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const datCa = kq ? kq.tests.filter((t) => t.passed).length : 0;
 
   return (
-    <div className={styles.khung}>
+    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
+    <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <main className={styles.trang}>
         <div className={styles.giay}>
           <header className={styles.dau}>

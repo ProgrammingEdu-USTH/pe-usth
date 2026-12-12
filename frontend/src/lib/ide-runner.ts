@@ -59,7 +59,10 @@ export type IdeRunResult = {
 };
 
 /** Lỗi HẠ TẦNG (không nạp được runtime) — khác lỗi trong chương trình của người học. */
-export class IdeRunnerError extends Error {}
+export class IdeRunnerError extends Error {
+  /** Bị bỏ vì TẢI Python đứng quá lâu, trước khi mã của người học chạy dòng nào. */
+  taiCham?: boolean;
+}
 
 const WORKER_URL = '/static/js/ide.worker.js';
 
@@ -75,6 +78,15 @@ const WORKER_URL = '/static/js/ide.worker.js';
  * sau 15 giây"). Hai chỗ ghi hai số khác nhau là lời nói dối khó phát hiện.
  */
 export const IDE_RUN_TIMEOUT_MS = 15_000;
+
+/**
+ * Trần cho lúc TẢI Python và gói, tính từ tín hiệu tải gần nhất (còn byte về là còn chờ).
+ *
+ * Trước 09/12/2026 đồng hồ 15 giây đặt ngay lúc bấm Chạy, nên mạng chậm bị báo "Đã dừng sau
+ * 15 giây" và đổ cho vòng lặp trong khi mã chưa chạy dòng nào. 60 giây là mốc ô chạy trong bài
+ * vẫn dùng (`DEFAULT_LIMITS.readyMs`).
+ */
+export const IDE_LOAD_TIMEOUT_MS = 60_000;
 
 /**
  * Trần đầu ra mà WORKER gom cho mỗi luồng (stdout, stderr).
@@ -192,7 +204,7 @@ export function disposeIdeRunner(): void {
   dungLanChay = null;
 }
 
-export function runInBrowser(code: string): Promise<IdeRunResult> {
+export function runInBrowser(code: string, onStarted?: () => void): Promise<IdeRunResult> {
   return new Promise((resolve, reject) => {
     let w: Worker;
     try {
@@ -202,7 +214,8 @@ export function runInBrowser(code: string): Promise<IdeRunResult> {
       return;
     }
 
-    const t0 = Date.now();
+    let t0 = Date.now();
+    let daChay = false;
     let xong = false;
     const het = (fn: () => void) => {
       if (xong) return;
@@ -253,7 +266,16 @@ export function runInBrowser(code: string): Promise<IdeRunResult> {
         });
       });
 
-    const hen = setTimeout(() => cat('timeout'), IDE_RUN_TIMEOUT_MS);
+    const boViTaiCham = () =>
+      het(() => {
+        w.terminate();
+        worker = null;
+        const loi = new IdeRunnerError(`Tải Python không tiến thêm trong ${IDE_LOAD_TIMEOUT_MS / 1000} giây`);
+        loi.taiCham = true;
+        reject(loi);
+      });
+    // Đầu tiên là đồng hồ TẢI; đồng hồ cắt mã chỉ thay vào khi worker báo 'started'.
+    let hen = setTimeout(boViTaiCham, IDE_LOAD_TIMEOUT_MS);
     dungLanChay = () => cat('user');
 
     w.onmessage = ({ data }) => {
@@ -261,7 +283,19 @@ export function runInBrowser(code: string): Promise<IdeRunResult> {
       // Worker này DÙNG CHUNG với "Xem từng bước": `result`/`fatal` mang `loai` của yêu cầu sinh ra chúng,
       // và kết quả của lần GHI VẾT không phải kết quả của lần chạy này (xem hàng đợi trong ide.worker.js).
       if (data.loai && data.loai !== 'run') return;
+      if (data.type === 'started') {
+        daChay = true;
+        t0 = Date.now();
+        clearTimeout(hen);
+        hen = setTimeout(() => cat('timeout'), IDE_RUN_TIMEOUT_MS);
+        onStarted?.();
+        return;
+      }
       if (data.type === 'progress') {
+        if (!daChay) {
+          clearTimeout(hen);
+          hen = setTimeout(boViTaiCham, IDE_LOAD_TIMEOUT_MS);
+        }
         const goi = [...code.matchAll(/^\s*(?:import|from)\s+(numpy|pandas|matplotlib)\b/gm)].map((m) => m[1]);
         baoTai(data.xong ? null : tienTrinh(data.bytes, goi));
         return;

@@ -12,7 +12,7 @@
  *     trang khoá học), không cần mạng, nên khách chưa đăng nhập vẫn thấy ĐỦ
  *     tám học phần và cả 48 bài.
  *   · SỐ CỦA NGƯỜI HỌC là thật hoặc TRỐNG. Lấy qua `apiFetchSessionOnly` và
- *     chỉ khi máy đã có phiên (xem StudyRoom.tsx + course-progress.ts); không
+ *     chỉ khi máy đã có phiên (xem so-nguoi-hoc.ts + course-progress.ts); không
  *     có thì hiện dấu "—", không bao giờ hiện số mẫu.
  *
  * Không import gì theo alias '@/…' và không chạm `window`: cùng lý do đã ghi ở

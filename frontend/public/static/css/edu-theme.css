@@ -11,7 +11,8 @@
    working unchanged.
    ══════════════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Montserrat:wght@400;500;600;700;800&display=swap');
+/* Phông Montserrat và Baloo 2 tự lưu trữ ở /static/fonts/ và khai
+   @font-face trong /static/css/edu-fonts.css (#49), không còn @import từ Google Fonts. */
 
 :root {
   /* MONTSERRAT, không phải Poppins. Đổi ngày 29/10/2026 sau đợt thử nghiệm.
@@ -33,7 +34,7 @@
 
      Helvetica (lựa chọn còn lại người thử nêu) không chọn vì nó không có trên
      Windows — ở đó nó rơi về Arial, tức hai máy hiện hai font khác nhau.
-     Montserrat tải từ Google Fonts nên mọi máy thấy một thứ. */
+     Montserrat tự lưu trữ ở /static/fonts/montserrat/ nên mọi máy thấy một thứ. */
   --edu-font: 'Montserrat', system-ui, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   /* FONT TIÊU ĐỀ — lấy của bản thiết kế "Góc học" (--f-display ở đó cũng là
      Baloo 2). Montserrat là font THÂN BÀI và PHẢI giữ: nó là bản sửa theo

@@ -155,9 +155,6 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
   return (
     // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
-      {/* Phông viết tay có dấu tiếng Việt, chỉ trang này dùng; React đưa thẻ lên `<head>`. */}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" precedence="default" />
       <LofiRoomTopBar
         activeTab="roadmap"
         lessonsDone={python.source === 'api' ? python.completedNos.length : null}

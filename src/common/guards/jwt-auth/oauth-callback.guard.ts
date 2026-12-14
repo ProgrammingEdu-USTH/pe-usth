@@ -49,6 +49,24 @@ function messageOf(info: unknown): string | undefined {
 function createOAuthCallbackGuard(provider: string): Type<IAuthGuard> {
   @Injectable()
   class OAuthCallbackGuard extends AuthGuard(provider) {
+    // Thiếu khoá thì strategy không được đăng ký (auth.module.ts) và passport ném
+    // lỗi qua next(), bỏ qua handleRequest, thành 500 ở callback production.
+    override async canActivate(context: ExecutionContext): Promise<boolean> {
+      try {
+        return (await super.canActivate(context)) as boolean;
+      } catch (err) {
+        if (
+          !(err instanceof Error) ||
+          !err.message.startsWith('Unknown authentication strategy')
+        ) {
+          throw err;
+        }
+        const req = context.switchToHttp().getRequest<OAuthErrorRequest>();
+        req.oauthError = 'Cách đăng nhập này chưa được bật trên máy chủ.';
+        return true;
+      }
+    }
+
     handleRequest<TUser = unknown>(
       err: unknown,
       user: unknown,

@@ -11,14 +11,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AuthGuard } from '@nestjs/passport';
 import { Throttle, seconds } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorators';
 import {
   FacebookCallbackGuard,
+  FacebookStartGuard,
   GoogleCallbackGuard,
+  GoogleStartGuard,
   type OAuthErrorRequest,
 } from 'src/common/guards/jwt-auth/oauth-callback.guard';
 import type { User } from 'src/generated/prisma';
@@ -217,9 +218,10 @@ export class AuthController {
   // ---------- Task 59 ----------
   // Không có thân hàm: AuthGuard('google') tự redirect sang trang consent của Google.
   @Get('google')
-  @UseGuards(AuthGuard('google'))
-  googleAuth(): void {
-    /* passport lo phần redirect */
+  @UseGuards(GoogleStartGuard)
+  googleAuth(@Res() res: Response): void {
+    // Chỉ chạy khi máy chủ chưa có khoá Google (guard cho qua): về frontend kèm lý do.
+    this.redirectOAuthUnavailable(res, 'oauth_failed');
   }
 
   // ---------- Task 60 ----------
@@ -263,9 +265,16 @@ export class AuthController {
 
   // ---------- Task 61-62: Facebook OAuth ----------
   @Get('facebook')
-  @UseGuards(AuthGuard('facebook'))
-  facebookAuth(): void {
-    /* passport lo phần redirect sang trang consent của Facebook */
+  @UseGuards(FacebookStartGuard)
+  facebookAuth(@Res() res: Response): void {
+    this.redirectOAuthUnavailable(res, 'facebook_failed');
+  }
+
+  private redirectOAuthUnavailable(res: Response, error: string): void {
+    const frontendUrl =
+      this.configService.getOrThrow<string>('app.frontendUrl');
+    const params = new URLSearchParams({ error, reason: 'khac' });
+    res.redirect(`${frontendUrl}/login?${params.toString()}`);
   }
 
   // Spec sheet 1 (API #7): giống Google nhưng KHÁC target redirect khi thất bại

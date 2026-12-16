@@ -89,3 +89,9 @@ export class GoogleCallbackGuard extends createOAuthCallbackGuard('google') {}
 export class FacebookCallbackGuard extends createOAuthCallbackGuard(
   'facebook',
 ) {}
+
+// Cổng VÀO (/auth/google, /auth/facebook): cùng cơ chế, vì chưa có khoá thì
+// cũng ném "Unknown authentication strategy" thành 500. Khi có khoá, passport
+// tự redirect sang trang consent nên thân hàm của controller không chạy.
+export class GoogleStartGuard extends createOAuthCallbackGuard('google') {}
+export class FacebookStartGuard extends createOAuthCallbackGuard('facebook') {}

@@ -2,7 +2,10 @@ import {
   canHoiLai,
   conHieuLuc,
   dauAnPhamVi,
+  dongYChoNhatKy,
+  nenHoiLaiNhatKy,
   PHIEN_BAN_DONG_Y,
+  PHIEN_BAN_WEB_VITALS,
 } from './learning-event-consent';
 
 /**
@@ -122,5 +125,76 @@ describe('dauAnPhamVi', () => {
     // Khi đọc một hàng trong DB sáu tháng sau, "2026-10-28" nói ngay bản mô tả
     // nào; "v3" thì phải đi tra. Ca này giữ quy ước đó khỏi trôi.
     expect(PHIEN_BAN_DONG_Y).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+/**
+ * PHIEN_BAN_WEB_VITALS (issue #9) — phiên bản MỞ RỘNG, chứa trọn phạm vi của
+ * PHIEN_BAN_DONG_Y cộng thêm đo hiệu năng. Hai hàm `dongYChoNhatKy`/
+ * `nenHoiLaiNhatKy` là nơi gộp đó xảy ra; `conHieuLuc`/`canHoiLai` tự thân
+ * KHÔNG biết gì về phiên bản thứ hai (vẫn so `===` một phiên bản duy nhất,
+ * đúng như trước đây) — cố ý, để không phải sửa hai hàm nền tảng đó mỗi lần
+ * có thêm một phạm vi mở rộng mới trong tương lai.
+ */
+describe('PHIEN_BAN_WEB_VITALS', () => {
+  it('cũng theo dạng ngày, và khác PHIEN_BAN_DONG_Y', () => {
+    expect(PHIEN_BAN_WEB_VITALS).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(PHIEN_BAN_WEB_VITALS).not.toBe(PHIEN_BAN_DONG_Y);
+  });
+});
+
+describe('dongYChoNhatKy', () => {
+  it('chưa hỏi, hoặc đã từ chối -> KHÔNG được ghi (giống conHieuLuc)', () => {
+    expect(dongYChoNhatKy(null)).toBe(false);
+    expect(dongYChoNhatKy({ granted: false, version: PHIEN_BAN_DONG_Y })).toBe(
+      false,
+    );
+  });
+
+  it('đồng ý PHIEN_BAN_DONG_Y -> được ghi nhật ký (chưa chắc được đo hiệu năng)', () => {
+    expect(dongYChoNhatKy({ granted: true, version: PHIEN_BAN_DONG_Y })).toBe(
+      true,
+    );
+  });
+
+  it('GHIM: đồng ý PHIEN_BAN_WEB_VITALS CŨNG được ghi nhật ký — đây là lý do hàm này tồn tại', () => {
+    // Nếu ai lỡ thay lời gọi trong learning-events.service.ts bằng
+    // `conHieuLuc(ban)` (mặc định PHIEN_BAN_DONG_Y) thì ca này đỏ: một người
+    // vừa đồng ý CẢ đo hiệu năng sẽ bị COI LÀ CHƯA ĐỒNG Ý GHI NHẬT KÝ, vì hàng
+    // mới nhất của họ mang phiên bản v2, không khớp `===` phiên bản v1 mặc
+    // định — tức đồng ý RỘNG HƠN lại bị hiểu thành ít quyền hơn.
+    expect(
+      dongYChoNhatKy({ granted: true, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(true);
+  });
+
+  it('từ chối ở PHIEN_BAN_WEB_VITALS -> KHÔNG được ghi nhật ký (rút CẢ HAI)', () => {
+    expect(
+      dongYChoNhatKy({ granted: false, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(false);
+  });
+});
+
+describe('nenHoiLaiNhatKy', () => {
+  it('đã quyết ở MỘT trong hai phiên bản (dù đồng ý hay từ chối) -> KHÔNG hỏi lại', () => {
+    expect(nenHoiLaiNhatKy({ granted: true, version: PHIEN_BAN_DONG_Y })).toBe(
+      false,
+    );
+    expect(nenHoiLaiNhatKy({ granted: false, version: PHIEN_BAN_DONG_Y })).toBe(
+      false,
+    );
+    expect(
+      nenHoiLaiNhatKy({ granted: true, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(false);
+    expect(
+      nenHoiLaiNhatKy({ granted: false, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(false);
+  });
+
+  it('chưa hỏi bao giờ, hoặc bản ghi mang một phiên bản lạ -> hỏi', () => {
+    expect(nenHoiLaiNhatKy(null)).toBe(true);
+    expect(nenHoiLaiNhatKy({ granted: true, version: '2020-01-01' })).toBe(
+      true,
+    );
   });
 });

@@ -61,6 +61,26 @@ import { HAN_LUU_NGAY, LEARNING_EVENT_KINDS } from './learning-event-kinds';
 export const PHIEN_BAN_DONG_Y = '2026-11-19';
 
 /**
+ * Phiên bản MỞ RỘNG: cùng phạm vi của `PHIEN_BAN_DONG_Y` CỘNG THÊM số đo hiệu
+ * năng trình duyệt (LCP/INP/CLS/TTFB — bảng `web_vitals`, xem issue #9). Không
+ * gắn với tài khoản (`src/web-vitals/web-vitals.service.ts` không lưu
+ * `userId`), nhưng vẫn cần một quyết định RIÊNG vì nó là một LOẠI dữ liệu mới
+ * mà bản mô tả `PHIEN_BAN_DONG_Y` chưa từng nhắc tới — đồng ý v1 không tự động
+ * là đồng ý v1-cộng-thêm, đúng lý lẽ "không tương thích ngược" ở trên.
+ *
+ * MỘT hàng quyết định, không hai cờ độc lập: issue #9 coi "đo hiệu năng" là
+ * PHẦN MỞ RỘNG của một sự đồng ý ghi nhật ký, không phải một sự đồng ý khác —
+ * rút lại ở phiên bản này là rút CẢ HAI, vì cùng một hộp xin đồng ý mô tả cả
+ * hai. `dongYChoNhatKy()`/`nenHoiLaiNhatKy()` dưới đây coi một hàng ở phiên
+ * bản này là vẫn hợp lệ cho các `kind` nhật ký gốc — xem hai hàm đó để biết lý
+ * do không dùng thẳng `conHieuLuc(ban)` (mặc định) ở hai nơi gọi trong
+ * `learning-events.service.ts`.
+ *
+ * Dạng ngày, theo đúng quy ước của `PHIEN_BAN_DONG_Y` — KHÔNG phải `v1`/`v2`.
+ */
+export const PHIEN_BAN_WEB_VITALS = '2026-12-17';
+
+/**
  * Dấu ấn của PHẠM VI thu thập: tập tên loại sự kiện (đã sắp) + hạn lưu.
  *
  * Không phải hash mật mã — nó chỉ cần ĐỔI khi phạm vi đổi và GIỮ NGUYÊN khi chỉ
@@ -114,4 +134,36 @@ export function canHoiLai(
 ): boolean {
   if (!ban) return true;
   return ban.version !== phienBan;
+}
+
+/**
+ * Phiên bản mà một hàng NÊN được so với: chính phiên bản nó mang, nếu đó là
+ * một trong hai phiên bản ta biết; nếu không (hàng của một bản mô tả lạ, hoặc
+ * `null`) thì mặc định `PHIEN_BAN_DONG_Y` — và đó là lựa chọn ĐÚNG, không phải
+ * một trường hợp bỏ sót: một hàng mang phiên bản không quen thì không khớp
+ * phiên bản nào, dù so với cái nào, nên mặc định này không che giấu gì.
+ */
+function phienBanCuaHang(ban: BanGhiDongY): string {
+  return ban?.version === PHIEN_BAN_WEB_VITALS
+    ? PHIEN_BAN_WEB_VITALS
+    : PHIEN_BAN_DONG_Y;
+}
+
+/**
+ * Hàng hiện tại có cho phép các `kind` của `learning_events` không — GỘP cả
+ * hai phiên bản: `PHIEN_BAN_WEB_VITALS` chứa trọn phạm vi của
+ * `PHIEN_BAN_DONG_Y`, nên một người đã đồng ý v2 vẫn phải được ghi nhật ký
+ * bình thường. Dùng hàm này (không dùng thẳng `conHieuLuc(ban)` mặc định) ở
+ * mọi chỗ gác cổng `learning_events` chung — xem `learning-events.service.ts`.
+ *
+ * KHÔNG dùng cho `web_vitals`: bảng đó đòi ĐÚNG `PHIEN_BAN_WEB_VITALS`, gọi
+ * thẳng `conHieuLuc(ban, PHIEN_BAN_WEB_VITALS)` ở `web-vitals.service.ts`.
+ */
+export function dongYChoNhatKy(ban: BanGhiDongY): boolean {
+  return conHieuLuc(ban, phienBanCuaHang(ban));
+}
+
+/** Tương đương `canHoiLai`, nhưng gộp hai phiên bản như `dongYChoNhatKy`. */
+export function nenHoiLaiNhatKy(ban: BanGhiDongY): boolean {
+  return canHoiLai(ban, phienBanCuaHang(ban));
 }

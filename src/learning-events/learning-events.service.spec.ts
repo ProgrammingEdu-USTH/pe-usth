@@ -3,7 +3,10 @@ import { Test } from '@nestjs/testing';
 import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 
-import { PHIEN_BAN_DONG_Y } from './learning-event-consent';
+import {
+  PHIEN_BAN_DONG_Y,
+  PHIEN_BAN_WEB_VITALS,
+} from './learning-event-consent';
 import { GIOI_HAN } from './learning-event-kinds';
 import { LearningEventsService } from './learning-events.service';
 
@@ -427,5 +430,63 @@ describe('LearningEventsService — cổng đồng ý', () => {
       shouldAsk: true,
       version: PHIEN_BAN_DONG_Y,
     });
+  });
+
+  /**
+   * PHIEN_BAN_WEB_VITALS (issue #9) — bản MỞ RỘNG, chứa trọn phạm vi của
+   * PHIEN_BAN_DONG_Y. Bộ ca này canh đúng chỗ dễ sai nhất: đồng ý RỘNG HƠN mà
+   * lại bị `record()`/`trangThaiDongY()` hiểu thành ÍT quyền hơn vì so `===`
+   * nhầm phiên bản mặc định — xem `dongYChoNhatKy` trong learning-event-consent.ts.
+   */
+  it('`ghiDongY` với `webVitals: true` ghi phiên bản MỞ RỘNG, không phải v1', async () => {
+    datDongY({ granted: true, version: PHIEN_BAN_DONG_Y });
+    await service.ghiDongY(7, true, true);
+
+    expect(prisma.learningEventConsent.create.mock.calls[0][0].data).toEqual({
+      userId: 7,
+      granted: true,
+      version: PHIEN_BAN_WEB_VITALS,
+    });
+  });
+
+  it('`webVitals` thiếu (client cũ) -> vẫn ghi v1 như trước, không tự nâng phiên bản', async () => {
+    datDongY(null);
+    await service.ghiDongY(7, true);
+
+    expect(prisma.learningEventConsent.create.mock.calls[0][0].data).toEqual({
+      userId: 7,
+      granted: true,
+      version: PHIEN_BAN_DONG_Y,
+    });
+  });
+
+  it('GHIM: đã đồng ý PHIEN_BAN_WEB_VITALS -> `record()` VẪN ghi nhật ký bình thường', async () => {
+    // Nếu `record()` lỡ gọi `conHieuLuc(ban)` (mặc định v1) thay vì
+    // `dongYChoNhatKy(ban)` thì ca này đỏ: hàng mới nhất mang version v2,
+    // không khớp `===` v1 mặc định, nên bị coi là CHƯA đồng ý — một người vừa
+    // mở rộng quyền lại bị tắt mất nhật ký gốc.
+    datDongY({ granted: true, version: PHIEN_BAN_WEB_VITALS });
+    const res = await service.record(7, [suKien()]);
+
+    expect(prisma.learningEvent.createMany).toHaveBeenCalledTimes(1);
+    expect(res.refused).toBeUndefined();
+    expect(res.accepted).toBe(1);
+  });
+
+  it('`trangThaiDongY` sau khi đồng ý v2 -> granted true, shouldAsk false', async () => {
+    datDongY({ granted: true, version: PHIEN_BAN_WEB_VITALS });
+    expect(await service.trangThaiDongY(7)).toEqual({
+      granted: true,
+      shouldAsk: false,
+      version: PHIEN_BAN_DONG_Y,
+    });
+  });
+
+  it('từ chối Ở PHIEN_BAN_WEB_VITALS -> `record()` KHÔNG ghi (rút CẢ HAI)', async () => {
+    datDongY({ granted: false, version: PHIEN_BAN_WEB_VITALS });
+    const res = await service.record(7, [suKien()]);
+
+    expect(prisma.learningEvent.createMany).not.toHaveBeenCalled();
+    expect(res.refused).toBe('no-consent');
   });
 });

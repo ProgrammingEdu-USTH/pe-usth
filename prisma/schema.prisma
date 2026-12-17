@@ -811,3 +811,46 @@ model ArenaQuizRating {
   @@index([rating(sort: Desc)])
   @@map("arena_quiz_ratings")
 }
+
+/// Số đo hiệu năng THẬT từ trình duyệt người học (issue #9) — LCP, INP, CLS,
+/// TTFB theo trang và loại thiết bị. Chỉ ghi sau khi hàng mới nhất của
+/// `LearningEventConsent` là `granted: true` và `version: PHIEN_BAN_WEB_VITALS`
+/// (xem `src/web-vitals/web-vitals.service.ts`).
+///
+/// KHÔNG có `userId` và KHÔNG có quan hệ tới `User`: số đo hiệu năng không cần
+/// gắn với một người cụ thể để tính p75 theo trang/thiết bị, và không giữ một
+/// khoá định danh là không phải lo bảng này khi dọn tài khoản khách (khác
+/// `LearningEvent`, bảng đó phải khai trong `guest-cleanup.ts`).
+model WebVital {
+  id BigInt @id @default(autoincrement())
+
+  /// 'LCP' | 'INP' | 'CLS' | 'TTFB' — CHECK ở migration khoá đúng bốn giá trị.
+  /// Một hàng MỘT chỉ số (không bốn cột nullable): một lượt xem trang có thể
+  /// gửi chỉ số nào tới trước, cái nào tới muộn (CLS thường tới sau khi trang
+  /// đã ẩn) mà không phải chờ đủ bộ.
+  metric String @db.VarChar(4)
+
+  /// Mili-giây cho LCP/INP/TTFB, không đơn vị cho CLS. `DOUBLE PRECISION` vì
+  /// đây là số đo xấp xỉ của trình duyệt, không phải tiền hay định danh.
+  value Float
+
+  /// Đường dẫn đã chuẩn hoá — KHÔNG phải đường dẫn thô. `route()` trong
+  /// `create-web-vital.dto.ts` bỏ query/fragment và chỉ nhận một danh sách hữu
+  /// hạn (gộp đoạn động, ví dụ `/lesson/python_advanced` → `/lesson/:courseId`),
+  /// vì đường dẫn thô có thể mang id một dự án/thẻ cụ thể của một người.
+  pagePath String @map("page_path") @db.VarChar(64)
+
+  /// 'mobile' | 'desktop'.
+  deviceType String @map("device_type") @db.VarChar(7)
+
+  /// `navigator.connection.effectiveType` ('slow-2g'/'2g'/'3g'/'4g') hoặc
+  /// 'unknown' (Safari/Firefox không có API này).
+  networkType String @map("network_type") @db.VarChar(7)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Phục vụ cả báo cáo p75 (lọc theo cửa sổ thời gian) lẫn dọn quá hạn 90
+  /// ngày — xem scripts/web-vitals/.
+  @@index([createdAt], map: "idx_web_vitals_created")
+  @@map("web_vitals")
+}

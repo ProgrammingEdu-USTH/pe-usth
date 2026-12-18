@@ -57,6 +57,16 @@ export class RecordEventsDto {
 export class SetConsentDto {
   @IsBoolean({ message: '`granted` phải là true hoặc false.' })
   granted!: boolean;
+
+  /**
+   * `true` khi hộp xin đồng ý đã nêu CẢ phạm vi đo hiệu năng trình duyệt
+   * (issue #9, `PHIEN_BAN_WEB_VITALS`) — không chỉ phạm vi nhật ký gốc. Thiếu
+   * trường này (client cũ) được hiểu là `false`, nên một client cũ không bao
+   * giờ tự nhận được phiên bản mở rộng mà hộp của nó chưa từng nhắc tới.
+   */
+  @IsOptional()
+  @IsBoolean({ message: '`webVitals` phải là true hoặc false.' })
+  webVitals?: boolean;
 }
 
 /**
@@ -147,6 +157,6 @@ export class LearningEventsController {
     },
   })
   setConsent(@CurrentUserId() userId: number, @Body() dto: SetConsentDto) {
-    return this.events.ghiDongY(userId, dto.granted);
+    return this.events.ghiDongY(userId, dto.granted, dto.webVitals);
   }
 }

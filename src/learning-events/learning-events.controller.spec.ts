@@ -96,4 +96,16 @@ describe('LearningEventsController — hợp đồng với gateway', () => {
     void controller.record(7, { events, sentAt });
     expect(service.record).toHaveBeenCalledWith(7, events, sentAt);
   });
+
+  it('`setConsent` chuyển tiếp `webVitals` (issue #9) tới service, không tự ý suy ra', () => {
+    const service = { ghiDongY: jest.fn().mockResolvedValue({ ok: true }) };
+    const controller = new LearningEventsController(
+      service as unknown as LearningEventsService,
+    );
+    void controller.setConsent(7, { granted: true, webVitals: true });
+    expect(service.ghiDongY).toHaveBeenCalledWith(7, true, true);
+
+    void controller.setConsent(7, { granted: true });
+    expect(service.ghiDongY).toHaveBeenLastCalledWith(7, true, undefined);
+  });
 });

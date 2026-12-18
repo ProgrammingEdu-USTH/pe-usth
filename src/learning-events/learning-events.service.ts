@@ -3,9 +3,10 @@ import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 import {
-  canHoiLai,
-  conHieuLuc,
+  dongYChoNhatKy,
+  nenHoiLaiNhatKy,
   PHIEN_BAN_DONG_Y,
+  PHIEN_BAN_WEB_VITALS,
   type BanGhiDongY,
 } from './learning-event-consent';
 import {
@@ -99,7 +100,10 @@ export class LearningEventsService {
     // (360 lô/giờ/người, xem chú thích rate-limit ở controller) đó là 360 truy
     // vấn index-only trên một bảng vài chục hàng — nhỏ hơn hẳn cái giá của việc
     // ghi một sự kiện không được phép ghi.
-    if (!conHieuLuc(await this.banGhiDongY(userId))) {
+    // `dongYChoNhatKy` (không `conHieuLuc` thẳng): một người đã đồng ý
+    // `PHIEN_BAN_WEB_VITALS` (xem issue #9) vẫn phải được ghi nhật ký bình
+    // thường — phiên bản đó CHỨA phạm vi này, không thay thế nó.
+    if (!dongYChoNhatKy(await this.banGhiDongY(userId))) {
       // KHÔNG log warn: "chưa đồng ý" là trạng thái BÌNH THƯỜNG của mọi người
       // học chưa trả lời hộp xin đồng ý, nên log nó là tự tạo một dòng warn mỗi
       // 10 giây cho mỗi người — rồi warn thật chìm trong đó.
@@ -154,12 +158,21 @@ export class LearningEventsService {
     return ban ?? null;
   }
 
-  /** Trạng thái để client biết có phải hiện hộp xin đồng ý không. */
+  /**
+   * Trạng thái để client biết có phải hiện hộp xin đồng ý không.
+   *
+   * `granted`/`shouldAsk` GỘP cả `PHIEN_BAN_WEB_VITALS` (xem `dongYChoNhatKy`),
+   * nhưng `version` vẫn luôn trả `PHIEN_BAN_DONG_Y`: đây là phiên bản mà hộp
+   * xin đồng ý CŨ (chưa biết đo hiệu năng) sẽ gửi lại khi người học bấm đồng ý
+   * — không đổi hành vi của một frontend chưa cập nhật. Hộp xin đồng ý MỚI
+   * (biết cả đo hiệu năng) tự gửi `webVitals: true` ở `POST consent` để được
+   * ghi `PHIEN_BAN_WEB_VITALS`, không đọc trường này để quyết định.
+   */
   async trangThaiDongY(userId: number): Promise<TrangThaiDongY> {
     const ban = await this.banGhiDongY(userId);
     return {
-      granted: conHieuLuc(ban),
-      shouldAsk: canHoiLai(ban),
+      granted: dongYChoNhatKy(ban),
+      shouldAsk: nenHoiLaiNhatKy(ban),
       version: PHIEN_BAN_DONG_Y,
     };
   }
@@ -168,15 +181,25 @@ export class LearningEventsService {
    * Ghi một quyết định. Luôn THÊM hàng, không bao giờ cập nhật — xem chú thích
    * append-only ở migration 20261028020000.
    *
-   * `version` do MÁY CHỦ đặt, không nhận từ body. Nếu client gửi phiên bản thì
-   * một client cũ (hoặc một request gửi tay) sẽ ghi được "đã đồng ý với phiên
-   * bản hiện hành" trong khi hộp nó hiện ra là bản mô tả CŨ — tức bản ghi nói
-   * sai về điều người học thật sự đã đọc, và đó đúng là thứ cột này tồn tại để
-   * nói đúng.
+   * `version` do MÁY CHỦ đặt, không nhận từ body — lý do cũ (client cũ không
+   * được ghi "đã đồng ý với bản hiện hành" khi hộp nó hiện ra là bản CŨ) áp
+   * y hệt cho `webVitals`: cờ BOOLEAN này chỉ chọn GIỮA hai phiên bản máy chủ
+   * đã biết, không tự ý đặt chuỗi version — client không thể tự phong cho mình
+   * một phiên bản không tồn tại.
+   *
+   * @param webVitals `true` khi hộp xin đồng ý đã nêu CẢ phạm vi đo hiệu năng
+   * (issue #9) — ghi `PHIEN_BAN_WEB_VITALS` thay vì `PHIEN_BAN_DONG_Y`. Một
+   * client cũ không gửi trường này nên không bao giờ tự nhận được phiên bản
+   * mở rộng.
    */
-  async ghiDongY(userId: number, granted: boolean): Promise<TrangThaiDongY> {
+  async ghiDongY(
+    userId: number,
+    granted: boolean,
+    webVitals = false,
+  ): Promise<TrangThaiDongY> {
+    const version = webVitals ? PHIEN_BAN_WEB_VITALS : PHIEN_BAN_DONG_Y;
     await this.prisma.learningEventConsent.create({
-      data: { userId, granted, version: PHIEN_BAN_DONG_Y },
+      data: { userId, granted, version },
     });
     return this.trangThaiDongY(userId);
   }

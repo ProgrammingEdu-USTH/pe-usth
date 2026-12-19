@@ -13,7 +13,8 @@
 -- src/web-vitals/dto/create-web-vital.dto.ts (lớp ứng dụng từ chối TRƯỚC khi
 -- chạm DB; CHECK ở đây là lớp phòng thủ thứ hai, đúng chủ đích OWASP API4:2023
 -- đã áp cho src/learning-events). Thêm một trang/metric mới thì sửa CẢ HAI chỗ
--- — `web-vitals.sanitize.spec.ts` có ca đối chiếu hai danh sách để nhắc việc này.
+-- — `create-web-vital.dto.spec.ts` có ca đọc thẳng file migration này để đối
+-- chiếu hai danh sách, tránh lệch âm thầm.
 CREATE TABLE IF NOT EXISTS "web_vitals" (
   "id" BIGSERIAL PRIMARY KEY,
   "metric" VARCHAR(4) NOT NULL CHECK (metric IN ('LCP', 'INP', 'CLS', 'TTFB')),
@@ -32,3 +33,22 @@ CREATE TABLE IF NOT EXISTS "web_vitals" (
 -- Phục vụ cả báo cáo p75 (scripts/web-vitals/p75.sql, lọc theo cửa sổ thời
 -- gian) và dọn quá hạn 90 ngày (scripts/web-vitals/cleanup.ts).
 CREATE INDEX IF NOT EXISTS idx_web_vitals_created ON web_vitals (created_at);
+
+-- Sửa CHECK `page_path` cho DB nào đã có bảng `web_vitals` từ TRƯỚC migration
+-- này — đo được trên branch thử cá nhân (19/12/2026): một migration cùng tên
+-- `20261217000000_web_vitals` của một nhánh làm việc khác đã tạo bảng với
+-- danh sách trang CŨ (`/profile`, `/practice`, `/onboarding`,
+-- `/lesson/python_advanced` tả nguyên văn thay vì mẫu `/lesson/:courseId`) —
+-- không khớp `DUONG_DAN_CO_DINH`/`MAU_DONG` ở create-web-vital.dto.ts của
+-- nhánh này. `CREATE TABLE IF NOT EXISTS` ở trên không sửa được constraint
+-- của bảng đã có sẵn, nên đổi riêng bằng ALTER. An toàn trên CẢ hai trường
+-- hợp: bảng vừa tạo (constraint đã đúng, đổi tên rồi gán lại giống hệt là
+-- no-op) lẫn bảng cũ còn danh sách sai (bảng không hàng nào vi phạm — 0 dòng
+-- khi đo — nên ALTER không bao giờ bị từ chối vì dữ liệu hiện có).
+ALTER TABLE "web_vitals" DROP CONSTRAINT IF EXISTS "web_vitals_page_path_check";
+ALTER TABLE "web_vitals" ADD CONSTRAINT "web_vitals_page_path_check" CHECK (page_path IN (
+  '/', '/ide', '/login', '/register', '/reset-password', '/goc-hoc', '/may-tinh',
+  '/bookshelf', '/lo-trinh', '/lo-trinh/backend', '/dai-thien-van', '/interface',
+  '/auth/callback', '/bookshelf/:courseSlug', '/card/:cardId', '/lesson/:courseId',
+  '/du-an/:id'
+));

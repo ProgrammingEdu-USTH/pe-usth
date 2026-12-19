@@ -52,9 +52,16 @@ npx ts-node scripts/web-vitals/cleanup.ts                                      #
 npx ts-node scripts/web-vitals/cleanup.ts --apply --expected-host=<host DATABASE_URL>
 ```
 
-Áp migration `20261217000000_web_vitals` trên branch THỬ trước, theo đúng quy
+Áp migration `20261219000000_web_vitals` trên branch THỬ trước, theo đúng quy
 trình ở AGENTS.md ("Làm một thay đổi DB"). Chỉ áp production sau khi chủ dự án
 duyệt — bảng mới có 0 hàng, không có gì để mất nếu hoàn tác (`DROP TABLE`).
+
+**Đổi tên từ `20261217000000_web_vitals` ngày 19/12/2026**: tên cũ trùng với một
+migration của một nhánh làm việc khác đã áp sẵn trên Neon branch thử cá nhân,
+với một danh sách `page_path` KHÁC (`/profile`, `/practice`, `/onboarding`,
+`/lesson/python_advanced` tả nguyên văn) — trùng tên làm `prisma migrate deploy`
+từ chối vì checksum lệch. Migration mới thêm một khối `ALTER ... DROP/ADD
+CONSTRAINT` để sửa lại CHECK cho DB nào đã có bảng với danh sách cũ đó.
 
 Chạy [p75.sql](p75.sql) để xem p75 theo ngày UTC, trang và chỉ số — dòng
 `device = 'all'` tính trên toàn bộ mẫu, các dòng còn lại chia theo thiết bị.

@@ -36,8 +36,8 @@ const schema = Joi.object<CreateWebVitalDto>({
 
 /**
  * Danh sách trang CỐ ĐỊNH, PHẢI khớp CHECK `page_path` trong migration
- * `20261217000000_web_vitals`. Hai danh sách lệch nhau thì DB từ chối một giá
- * trị mà lớp này đã cho qua — `web-vitals.sanitize.spec.ts` có một ca đọc
+ * `20261219000000_web_vitals`. Hai danh sách lệch nhau thì DB từ chối một giá
+ * trị mà lớp này đã cho qua — `create-web-vital.dto.spec.ts` có một ca đọc
  * thẳng file migration để đối chiếu, tránh lệch âm thầm.
  *
  * Trang đứng rời (không tham số) lấy từ `frontend/src/app/**\/page.tsx` —

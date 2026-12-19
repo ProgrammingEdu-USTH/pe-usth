@@ -89,7 +89,7 @@ describe('danh sách trang khớp CHECK ở migration', () => {
     const sql = readFileSync(
       join(
         __dirname,
-        '../../../prisma/migrations/20261217000000_web_vitals/migration.sql',
+        '../../../prisma/migrations/20261219000000_web_vitals/migration.sql',
       ),
       'utf8',
     );

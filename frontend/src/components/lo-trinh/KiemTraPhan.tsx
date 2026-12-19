@@ -152,7 +152,11 @@ export default function KiemTraPhan({
                     const daChon = chon[i] === j;
                     const lop = [styles.ktChon, ketQua ? (dung === j ? styles.ktDung : daChon ? styles.ktSai : '') : daChon ? styles.ktDaChon : ''];
                     return (
-                      <label className={lop.join(' ')} key={j}>
+                      <label
+                        className={lop.join(' ')}
+                        key={j}
+                        data-kt={ketQua ? (dung === j ? 'dung' : daChon ? 'sai' : undefined) : undefined}
+                      >
                         <input
                           type="radio"
                           name={`kt-${de.quizId}-${i}`}

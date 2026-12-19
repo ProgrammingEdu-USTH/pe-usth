@@ -35,6 +35,8 @@ import { withAssetVersion } from '@/lib/assetVersion';
  * edu-*), đủ an toàn vì chúng đều là CSS riêng của một trang.
  */
 const RANK: Record<string, number> = {
+  // @font-face tự lưu trữ — đứng đầu trước mọi stylesheet khác.
+  'edu-fonts.css': 5,
   'lesson.css': 22,
   'chatbot.css': 24,
   // các file pages/*.inline.css → 30 (mặc định)
@@ -105,6 +107,13 @@ const TOKENS_CSS = '/static/css/studio-tokens.css';
  */
 const THEME_CSS = '/static/css/theme-thien-van.css';
 
+/**
+ * Phông chữ tự lưu trữ (Montserrat, Baloo 2, Patrick Hand) ở `/static/fonts/`,
+ * tự thêm vào mọi trang dùng PageStyles. Đường dẫn viết đầy đủ ở đây để
+ * `check-tai-nguyen-chet.mjs` nhận diện là tài nguyên sống.
+ */
+const FONTS_CSS = '/static/css/edu-fonts.css';
+
 /** Tên nhóm precedence — React xếp <head> theo thứ tự nhóm được đăng ký. */
 export function cssPrecedence(href: string): string {
   const file = href.split('/').pop() || href;
@@ -122,7 +131,7 @@ export const ALL_PRECEDENCES: string[] = Array.from(
 export default function PageStyles({ hrefs }: { hrefs: string[] }) {
   // Lọc trùng phòng khi một trang đã tự liệt kê file co giãn.
   const co = (f: string, ds: string[]) => (ds.includes(f) ? ds : [...ds, f]);
-  const all = co(RESPONSIVE_CSS, co(THEME_CSS, co(TOKENS_CSS, hrefs)));
+  const all = co(RESPONSIVE_CSS, co(THEME_CSS, co(TOKENS_CSS, co(FONTS_CSS, hrefs))));
   return (
     <>
       {all.map((href) => (

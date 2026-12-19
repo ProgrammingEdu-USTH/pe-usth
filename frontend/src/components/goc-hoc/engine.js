@@ -1,6 +1,7 @@
 import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
 import { datGiaoDien, docDotTv, docGiaoDien } from '@/lib/giao-dien';
+import { taoGhiChu } from '@/lib/goc-hoc-ghi-chu';
 
 /*
  * Góc học PE — động cơ cảnh, port từ artifact cùng tên.
@@ -1159,29 +1160,8 @@ function apDungSo(){
 }
 
 /* ---------- giấy nhớ: dựng từ số THẬT ----------
- * Bản gốc có sáu ghi chú mẫu ("Bạn vừa tăng 2 bậc", "Còn 2 ngày cho Đệ quy"…).
- * Không một thông báo nào trong đó có nguồn dữ liệu, nên cả sáu đi; thay bằng
- * hai–ba mẩu dựng từ chính giáo trình và tiến độ. */
-const GHI_CHU = (() => {
-  const ra = [];
-  if (CUR) ra.push({ ic: 'Bài ' + CUR.l.no, sh: CUR.m.short, l3: CUR.l.minutes ? CUR.l.minutes + ' phút' : '',
-    k: 'Bài tiếp theo', t: CUR.l.title,
-    b: `${CUR.m.name}. ${CUR.l.minutes ? CUR.l.minutes + ' phút' : ''}${CUR.l.xp ? ` · +${CUR.l.xp} XP` : ''}.`,
-    act: 'Xem bài', go: ['learn', {}], c: '--note-y' });
-  ra.push(USER.lessonsDone == null
-    ? { ic: '—', sh: 'Tiến độ', l3: 'chưa rõ', k: 'Tiến độ', t: 'Chưa đọc được tiến độ',
-        b: CO_PHIEN ? 'Máy chủ chưa trả số của bạn, có thể nó đang thức dậy. Tải lại trang sau ít giây.' : 'Máy này chưa có phiên học, nên không con số nào về bạn được hiện ra. Mở một bài học là có.',
-        act: 'Xem khoá học', go: ['courses', {}], c: '--note-b' }
-    : { ic: `${USER.lessonsDone}/${TOTAL}`, sh: 'Tiến độ', l3: PCT + '%', k: 'Khoá đang học',
-        t: `Đã xong ${USER.lessonsDone}/${TOTAL} bài`,
-        b: `${CONTENT.course.name}. Lộ trình nghề cho biết nên học gì tiếp theo.`,
-        act: 'Xem lộ trình', go: ['roadmap', {}], c: '--note-g' });
-  if (USER.rank) ra.push({ ic: '#' + USER.rank.rank, sh: 'Xếp hạng', l3: SO(USER.rank.value) + ' XP',
-    k: 'Bảng xếp hạng', t: `Bạn đang hạng ${USER.rank.rank}`,
-    b: 'Xếp theo tổng XP. Tên hiển thị đặt được ngay trong màn này.',
-    act: 'Xem xếp hạng', go: ['phone', { tab: 'rank' }], c: '--note-p' });
-  return ra;
-})();
+ * Luật sinh ở lib/goc-hoc-ghi-chu.ts: phiếu quan sát của Đài thiên văn dùng đúng các mẩu này. */
+const GHI_CHU = taoGhiChu({ user: USER, cur: CUR, total: TOTAL, pct: PCT, tenKhoa: CONTENT.course.name });
 
 /* ---------- boot ---------- */
 TOD = nowH(); applyTOD(TOD);

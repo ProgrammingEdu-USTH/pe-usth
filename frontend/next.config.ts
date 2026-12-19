@@ -26,6 +26,13 @@ const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 // /ide thì KHÔNG còn cần jsdelivr nữa: Monaco đã tự host ở
 // public/monaco/v0.57.0/ (14/10/2026). Nhưng chưa bỏ được domain khỏi CSP —
 // chừng nào còn một trang legacy nạp từ đó thì bỏ là trang đó trắng.
+//
+// Tương tự với fonts.googleapis.com / fonts.gstatic.com (#49): Montserrat,
+// Baloo 2 và Patrick Hand đã tự lưu trữ trong /static/fonts/ và khai tại
+// /static/css/edu-fonts.css, nhưng CSP vẫn giữ hai origin Google vì các trang
+// khác chưa chuyển vẫn đang nạp từ đó (public/quan-may/index.html,
+// public/lab-sql/ad01.html, public/goc-hoc/may-tinh/arena/index.js, các trang
+// di sản /card, /interface, /lesson/htmlcss, /lesson/java, PythonStudio).
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.tailwindcss.com`,
@@ -74,6 +81,9 @@ const PYTHON_WORKERS = [
   "studio-lesson.worker.js",
 ];
 
+// Máy đã bật xem trước giao diện thiên văn (`/?tv-thu=1`).
+const xemTruoc = { type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" };
+
 const nextConfig: NextConfig = {
   // Không quảng cáo máy chủ đang chạy gì.
   poweredByHeader: false,
@@ -106,7 +116,6 @@ const nextConfig: NextConfig = {
   // Quán Mây là một trang tĩnh tự chứa ở public/quan-may.
   async rewrites() {
     const chonDai = { type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" };
-    const xemTruoc = { type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" };
     return {
       // CỔNG ĐỢT 2 ở máy chủ (#60). Khi chưa mở, mọi đường dưới /dai-thien-van (cả ảnh và phông của nó) chỉ có với máy
       // mang cookie xem trước; máy khác bị đưa vào một đường không tồn tại, tức 404 thật. PHẢI ở beforeFiles, không thì
@@ -239,9 +248,12 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),
       // Ảnh và phông của Đài thiên văn: cùng lý lẽ với ảnh Góc học ở trên (tên không ghim phiên bản nên không immutable).
+      // Khi đợt 2 còn khoá, máy không mang cookie nhận 404 ở các đường này (rewrite beforeFiles ở trên). Header vẫn
+      // khớp thì chính cái 404 đó bị giữ một ngày, và bật xem trước xong ảnh vẫn vỡ: chỉ gửi cho máy được vào.
       ...["/dai-thien-van/:name.webp", "/dai-thien-van/bia/:name.svg", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+        ...(THIEN_VAN_DOT_2 ? {} : { has: [xemTruoc] }),
       })),
       {
         // Ảnh của giáo trình (80 PNG, 2,3 MB) và bộ dữ liệu quán (1,44 MB, riêng

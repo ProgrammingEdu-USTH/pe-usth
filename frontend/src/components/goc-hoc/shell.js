@@ -38,7 +38,7 @@ export const SHELL_HTML = /* html */ `
 <div id="app" class="intro">
   <div id="cam">
     <div id="room">
-      <img id="roomImg" src="/goc-hoc/room.webp" alt="Góc học: bàn học trước cửa sổ, có laptop, cốc cà phê, cuốn sổ, điện thoại, bảng ghim lộ trình, lịch treo tường, kệ sách và kệ cúp">
+      <img id="roomImg" src="/goc-hoc/room.webp" srcset="/goc-hoc/room-1024.webp 1024w, /goc-hoc/room-1600.webp 1600w, /goc-hoc/room.webp 2752w" sizes="(max-width: 820px) 100vw, 179vh" fetchpriority="high" alt="Góc học: bàn học trước cửa sổ, có laptop, cốc cà phê, cuốn sổ, điện thoại, bảng ghim lộ trình, lịch treo tường, kệ sách và kệ cúp">
       <div id="items"></div>
       <div id="tMul"></div><div id="tDim"></div><div id="tScr"></div>
       <div id="skyWrap" aria-hidden="true"><div id="sgrad"></div><div id="sun"></div><div id="stars"></div><div id="moon"></div><div class="cl" id="clB"></div><div class="cl" id="clR"></div></div>
@@ -50,7 +50,7 @@ export const SHELL_HTML = /* html */ `
       <div id="win" aria-hidden="true"><div class="sash l" id="sashL"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-l-g.webp" alt=""></div><div class="sash r" id="sashR"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-r-g.webp" alt=""></div></div>
       <img id="swag" src="/goc-hoc/swag.webp" alt="">
       <div id="itemsTop"></div>
-      <img id="front" src="/goc-hoc/front.webp" alt="">
+      <img id="front" src="/goc-hoc/front.webp" srcset="/goc-hoc/front-580.webp 580w, /goc-hoc/front.webp 1166w" sizes="(max-width: 820px) 430px, 1166px" alt="">
       <div id="cityG"></div>
       <div id="steamG"></div>
       <div id="dustG"></div>
@@ -59,8 +59,8 @@ export const SHELL_HTML = /* html */ `
       <div id="bulbG"></div>
       <div id="phoneGlow"></div>
       <div id="leafG"></div>
-      <img id="blurHole" class="blurL" src="/goc-hoc/room-blur.webp" alt="">
-      <img id="blurFull" class="blurL" src="/goc-hoc/room-blur.webp" alt="">
+      <img id="blurHole" class="blurL" data-blur-src="/goc-hoc/room-blur.webp" loading="lazy" alt="">
+      <img id="blurFull" class="blurL" data-blur-src="/goc-hoc/room-blur.webp" loading="lazy" alt="">
       <div id="glows"></div>
       <svg id="hotHit" viewBox="0 0 2752 1536"></svg>
       <div id="notes" aria-label="Ghi chú trên bàn"></div>

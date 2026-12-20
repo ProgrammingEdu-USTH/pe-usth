@@ -1,4 +1,11 @@
-import { Controller, HttpCode, Get, HttpStatus, Logger, Res } from '@nestjs/common';
+import {
+  Controller,
+  HttpCode,
+  Get,
+  HttpStatus,
+  Logger,
+  Res,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from 'src/common/decorators/public.decorators';
@@ -6,6 +13,31 @@ import { PrismaService } from 'src/prisma/prisma.service';
 
 /** Kết quả kiểm tra DB được dùng lại trong bao lâu (ms). */
 const DB_CHECK_TTL_MS = Number(process.env.HEALTH_DB_TTL_MS ?? 5000);
+
+/**
+ * Lỗi từ adapter Neon thường có `message` RỖNG (nguyên nhân nằm ở `name`,
+ * `code` hoặc `cause`), nên log "Health check DB thất bại: " trống trơn và
+ * không ai biết DB hỏng vì sai mật khẩu, sai host hay hết hạn mức.
+ */
+export function describeDbError(e: unknown): string {
+  const parts: string[] = [];
+  let cur: unknown = e;
+  for (let i = 0; i < 4 && cur != null; i++) {
+    if (cur instanceof Error) {
+      const code = (cur as { code?: unknown }).code;
+      parts.push(
+        [cur.name, typeof code === 'string' ? code : '', cur.message]
+          .filter(Boolean)
+          .join(' '),
+      );
+      cur = cur.cause;
+    } else {
+      parts.push(typeof cur === 'string' ? cur : JSON.stringify(cur));
+      break;
+    }
+  }
+  return parts.join(' <- ') || 'không rõ nguyên nhân';
+}
 
 // /health nằm ở root (đã exclude khỏi prefix 'api' trong api-getway.setup.ts).
 @Controller('health')
@@ -95,7 +127,7 @@ export class HealthController {
         await this.prisma.$queryRaw`SELECT 1`;
         this.dbCache = { ok: true, checkedAt: Date.now() };
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e);
+        const error = describeDbError(e);
         this.dbCache = { ok: false, checkedAt: Date.now(), error };
         this.logger.error(`Health check DB thất bại: ${error}`);
       } finally {

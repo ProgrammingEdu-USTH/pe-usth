@@ -16,7 +16,7 @@ Owner ghi theo kế hoạch; tài khoản GitHub do chủ dự án gán (bản n
 | T-07 hợp đồng khảo sát | Nam + Sơn; Kiên chốt DTO | P0 | GT#14, #108 | Bản đồ dữ liệu (Long) |
 | T-08 UI khảo sát | Trí Thành | P0 | #109 | T-03, T-07, T-13 |
 | T-09 Quán Mây chọn gói | Trí Thành | P1 | #110 | PE-005, T-08 |
-| T-10 đề + chấm chẩn đoán | Sơn (người) | P0 | mới (không chứa đề) | Phạm vi, giám sát; D-01 |
+| T-10 đề + chấm chẩn đoán | Sơn (người) | P0 | mới (không chứa đề) | Phạm vi, giám sát (kho riêng: Q-10) |
 | T-11 API chẩn đoán | Claude Code | P0 | mới | T-10, hợp đồng của Kiên; T-08 để tích hợp |
 | T-12 funnel/D7 | Nhân | P0 | #107 (chồng phần) · mới | Định nghĩa chỉ số (Nam), T-11 fixture, T-13 |
 | T-13a đồng ý: server | Kiên | P0 | mới | T-03, văn bản Long |

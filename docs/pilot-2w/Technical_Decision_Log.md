@@ -15,11 +15,12 @@ một quyết định đã có; chỉ ghi mâu thuẫn và đưa phương án.
 | Q-06 | Ưu tiên T-11, T-12, T-13 trước việc thêm cho Quán Mây/Arena/Playground | Chủ dự án, 20/12/2026 | Chỉ thị pilot |
 | Q-07 | Claude Code không là tech lead thứ hai; Kiên chịu trách nhiệm kỹ thuật | Chủ dự án, 20/12/2026 | Chỉ thị pilot |
 | Q-08 | Không dựng dashboard trước khi biết đo gì: Nam định nghĩa chỉ số, Long phạm vi dữ liệu, rồi Kiên làm | Chủ dự án, 20/12/2026 | Chỉ thị pilot |
+| Q-10 | Kho hậu kiểm/luyện tập hiện có giữ như #106 (coi là kho LUYỆN TẬP, không làm bằng chứng); đề chẩn đoán Form A (T-10) KHÔNG bao giờ commit: người vận hành nạp riêng vào DB, đáp án chỉ ở máy chủ | Chủ dự án, 20/12/2026 (thẻ quyết định trong thread dự án) | D-01 |
 | Q-09 | T-02: `* text=auto eol=lf` + `scripts/pe-doc/source/** -text`; không renormalize hàng loạt | Thiết kế của Claude Code, chờ Kiên review | Nhánh `claude/project-thread-6akunv` |
 
 ## Đang mở
 
-### D-01 · Kho câu kiểm tra nằm trong repo PUBLIC (#106 điểm 6) — CHỜ CHỦ DỰ ÁN
+### D-01 · Kho câu kiểm tra nằm trong repo PUBLIC (#106 điểm 6) — ĐÃ QUYẾT 20/12: phương án 1 (Q-10)
 
 - **Đã quyết (#106, 20/12):** bản đầu của kho câu vẫn để trong repo; khi bài kiểm tra cho XP/cúp thì chuyển sang
   nạp thẳng DB kèm bộ câu mới, vì đáp án cũ đã nằm trong lịch sử git.
@@ -31,7 +32,7 @@ một quyết định đã có; chỉ ghi mâu thuẫn và đưa phương án.
      Rẻ, không đụng code đang chạy, đúng nhu cầu chứng minh giá trị.
   2. Chuyển MỌI kho câu đánh giá ra khỏi repo ngay; soạn bộ hậu kiểm mới. Mạnh nhất, tốn công soạn lại 516 câu.
   3. Giữ nguyên quyết định #106. Rẻ nhất, nhưng kết quả hậu kiểm không dùng làm bằng chứng được.
-- **Ai quyết:** chủ dự án. Đã gửi thẻ quyết định trong thread dự án.
+- **Kết quả:** chủ dự án chọn phương án 1 ngày 20/12/2026 (Q-10).
 
 ### D-02 · Kanzo (AGENTS.md, LOOP.md) và GitHub Project (VAN-HANH.md)
 

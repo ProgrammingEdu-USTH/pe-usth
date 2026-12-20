@@ -13,7 +13,7 @@ không thêm dependency · không sửa test để che lỗi · chỉ khai đạ
 | 2 | T-04 smoke-prod | **Xong trên nhánh, chờ review** | Commit `4ca4ee6`; 8/8 ca đạt; cả bộ unit 1113/0; ablate 3/1/1/1. Đủ phần backend khi T-06 xong |
 | 3 | Bộ tài liệu pilot | **Xong trên nhánh, chờ review** | `docs/pilot-2w/*` |
 | 4 | T-16 kiểm kê IP/phụ thuộc | **Kế tiếp**, bản nháp riêng tư | Đọc manifest + tài nguyên đóng gói (Pyodide, Monaco, phông, wheel); đánh dấu "chưa biết" thay vì đoán; KHÔNG đăng public cho tới khi Long xem |
-| 5 | T-11 API chẩn đoán | **Bị chặn** | Chờ T-10 (đề + quy tắc chấm, giảng viên duyệt), D-01 (kho câu), hợp đồng + cấp đường dẫn của Kiên, T-13a |
+| 5 | T-11 API chẩn đoán | **Bị chặn** | Chờ T-10 (đề + quy tắc chấm, giảng viên duyệt), hợp đồng + cấp đường dẫn của Kiên, T-13a |
 
 ## T-11 — phạm vi khi được mở khoá
 

@@ -85,6 +85,9 @@ model User {
   quizWon             ArenaQuizMatch[] @relation("QuizWinner")
   quizAnswers         ArenaQuizAnswer[]
   quizRating          ArenaQuizRating?
+  // Bài chẩn đoán T-11 (migration 20261221000000_diagnostic)
+  diagnosticAttempts  DiagnosticAttempt[]
+  diagnosticResponses DiagnosticResponse[]
 
   // Bảng xếp hạng ORDER BY xp/streak DESC LIMIT 20.
   // `map:` giữ đúng tên trong prisma/optional-indexes.sql để bản chạy tay
@@ -810,4 +813,118 @@ model ArenaQuizRating {
 
   @@index([rating(sort: Desc)])
   @@map("arena_quiz_ratings")
+}
+
+// ---------------------------------------------------------------------------
+// BÀI CHẨN ĐOÁN (T-11, migration 20261221000000_diagnostic — CHỈ THÊM bảng mới).
+//
+// Vì sao không dùng bảng `quizzes`: `GET /quizzes/:id` và `POST /quizzes/:id/submit` nhận MỌI hàng của
+// bảng đó và trả `correct` + `explanation` sau khi nộp, nên một lượt chẩn đoán nằm ở đó là lộ đáp án qua
+// route chung. Chủ dự án chốt bảng riêng ngày 20/12/2026 (#106 điểm 6: kho đánh giá không commit vào repo,
+// nạp thẳng vào DB, chấm ở máy chủ, có phiên bản).
+//
+// Kho đề KHÔNG có trong repo: `diagnostic_items` chỉ có hàng khi người có quyền nạp đề đã được giảng viên
+// duyệt (T-10). Test dùng kho giả dựng trong spec.
+// ---------------------------------------------------------------------------
+
+/// Một phiên bản của một đề (vd. form 'A', version 1). Đổi một chữ của đề là một version mới: kết quả cũ
+/// vẫn trỏ đúng bản người học đã làm.
+model DiagnosticForm {
+  form          String   @db.VarChar(16)
+  version       Int
+  title         String   @db.VarChar(120)
+  /// Thời gian làm bài, phút. Hạn nộp = lúc mở + chừng này.
+  minutes       Int      @db.SmallInt
+  rubricVersion String   @map("rubric_version") @db.VarChar(32)
+  /// Chỉ một version mỗi form được mở cho lượt mới; lượt cũ vẫn đọc được.
+  active        Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  items    DiagnosticItem[]
+  attempts DiagnosticAttempt[]
+
+  @@id([form, version])
+  @@map("diagnostic_forms")
+}
+
+/// Một câu của một phiên bản đề. `prompt` là phần ĐƯỢC gửi cho người học; `answer` chỉ máy chủ đọc.
+model DiagnosticItem {
+  id            Int      @id @default(autoincrement())
+  form          String   @db.VarChar(16)
+  formVersion   Int      @map("form_version")
+  itemKey       String   @map("item_key") @db.VarChar(32)
+  position      Int      @db.SmallInt
+  /// 'mcq' | 'trace' | 'parsons'. Câu viết code và debug chưa có máy chấm được duyệt nên chưa nhận.
+  kind          String   @db.VarChar(16)
+  /// 'doc_code' | 'viet_code' | 'debug' | 'giai_quyet' | 'chuyen_giao'
+  dimension     String   @db.VarChar(24)
+  skill         String   @db.VarChar(64)
+  difficulty    Int      @db.SmallInt
+  rubricVersion String   @map("rubric_version") @db.VarChar(32)
+  prompt        Json     @db.JsonB
+  answer        Json     @db.JsonB
+  /// sha256 của (kind, prompt, answer): hai bản đề trùng hash là trùng nội dung.
+  contentHash   String   @map("content_hash") @db.Char(64)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  formRef   DiagnosticForm       @relation(fields: [form, formVersion], references: [form, version])
+  responses DiagnosticResponse[]
+
+  @@unique([form, formVersion, itemKey])
+  @@unique([form, formVersion, position])
+  @@map("diagnostic_items")
+}
+
+/// Một lượt làm của một người trên một phiên bản đề. UNIQUE (user, form, version) là thứ làm cho "mở bài"
+/// chịu được bấm đúp: hai request song song cùng INSERT ... ON CONFLICT DO NOTHING, chỉ một hàng sống.
+model DiagnosticAttempt {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @map("user_id")
+  form           String    @db.VarChar(16)
+  formVersion    Int       @map("form_version")
+  rubricVersion  String    @map("rubric_version") @db.VarChar(32)
+  scoringVersion String    @map("scoring_version") @db.VarChar(32)
+  /// 'started' | 'submitted'
+  status         String    @default("started") @db.VarChar(16)
+  /// Do MÁY CHỦ ghi, không lấy từ client. Bản 1 chỉ ghi 'unsupervised'; 'supervised_in_person' cần danh
+  /// sách người trông thi đã duyệt, chưa có.
+  supervision    String    @default("unsupervised") @db.VarChar(24)
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  deadlineAt     DateTime  @map("deadline_at") @db.Timestamptz(6)
+  submittedAt    DateTime? @map("submitted_at") @db.Timestamptz(6)
+  /// Nộp sau hạn + thời gian ân hạn: vẫn chấm, nhưng gắn cờ.
+  late           Boolean   @default(false)
+  result         Json?     @db.JsonB
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formRef   DiagnosticForm       @relation(fields: [form, formVersion], references: [form, version])
+  responses DiagnosticResponse[]
+
+  @@unique([userId, form, formVersion])
+  @@index([form, formVersion])
+  @@map("diagnostic_attempts")
+}
+
+/// Kết quả từng câu của một lượt. UNIQUE (attempt, item): mỗi câu đúng một hàng.
+model DiagnosticResponse {
+  id            Int      @id @default(autoincrement())
+  attemptId     Int      @map("attempt_id")
+  userId        Int      @map("user_id")
+  itemId        Int      @map("item_id")
+  /// 'skipped' | 'incorrect' | 'partial' | 'correct'
+  outcome       String   @db.VarChar(12)
+  scoreNum      Int      @map("score_num") @db.SmallInt
+  scoreDen      Int      @map("score_den") @db.SmallInt
+  given         Json?    @db.JsonB
+  rubricVersion String   @map("rubric_version") @db.VarChar(32)
+  observedAt    DateTime @default(now()) @map("observed_at") @db.Timestamptz(6)
+
+  attempt DiagnosticAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item    DiagnosticItem    @relation(fields: [itemId], references: [id])
+
+  @@unique([attemptId, itemId])
+  @@index([userId])
+  @@index([itemId])
+  @@map("diagnostic_responses")
 }

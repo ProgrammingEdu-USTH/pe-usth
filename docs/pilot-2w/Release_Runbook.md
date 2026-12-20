@@ -16,23 +16,27 @@ không migrate, không nạp dữ liệu production.
 
 ## 2. Sau khi merge (trong 15 phút)
 
-Lệnh `scripts/smoke-prod.mjs` đến từ PR #138; tham số và mã thoát dưới đây theo thiết kế T-04, đối chiếu lại với bản đã merge.
+Lệnh `scripts/smoke-prod.mjs` đến từ PR #138 (đối chiếu với bản đó ngày 20/12/2026). Mỗi lần chạy là 5 GET.
+Phải truyền `--sha`: không truyền thì dòng SHA frontend in "CHƯA ĐO" mà vẫn thoát 0. Chạy sau proxy thì đặt `NODE_USE_ENV_PROXY=1`
+(fetch của Node không tự đọc `HTTPS_PROXY`).
 
 ```bash
 git fetch origin main
-node scripts/smoke-prod.mjs                 # mặc định --sha = origin/main
-node scripts/smoke-prod.mjs --json          # bản máy đọc, dán vào issue/PR làm bằng chứng
-node scripts/check-da-deploy.mjs            # đối chiếu thêm
+SHA=$(git rev-parse origin/main)
+node scripts/smoke-prod.mjs --sha "$SHA"
+node scripts/smoke-prod.mjs --sha "$SHA" --json   # bản máy đọc, dán vào issue/PR làm bằng chứng
+node scripts/check-da-deploy.mjs                    # đối chiếu thêm
 ```
 
 | Mã thoát | Nghĩa | Làm gì |
 |---|---|---|
-| 0 | Frontend đúng SHA, `/health` DB up, `/health/ready` 200 | Ghi bằng chứng, xong |
-| 1 | SHA lệch / DB down / 5xx / ready ≠ 200 / hết giờ | Chờ 2–3 phút (Vercel dựng, Render đánh thức ~1 phút) rồi chạy lại MỘT lần; vẫn 1 → PHAT-HANH.md mục 0 |
-| 2 | Không đo được (mạng, thiếu thẻ `pe-build`, không biết SHA) | Sửa chỗ đứng đo, không coi là đạt |
+| 0 | Frontend đúng SHA, `/health` DB up, `/health/ready` 200, không lộ thông tin | Ghi bằng chứng, xong |
+| 1 | SHA lệch, DB down, 5xx, ready ≠ 200, hết giờ, lỗi mạng, thiếu thẻ `pe-build` hoặc `pe-build="dev"`, lộ thông tin (`x-powered-by`, stack trace, `/health` có trường lạ) | Đọc lỗi in nguyên văn: lỗi mạng của máy đo thì sửa chỗ đứng đo. Lỗi production thì chờ 2–3 phút (Vercel dựng, Render đánh thức ~1 phút) và chạy lại MỘT lần; vẫn 1 → PHAT-HANH.md mục 0 |
+| 2 | Tham số sai | Sửa lệnh |
 
-Lệnh chỉ GET `/`, `/health`, `/health/ready`. Không mở trang bài học (tạo tài khoản khách), không gọi `/api`, không chạy tải.
-Tới khi T-06 xong, dòng backend in "chưa biết — chờ T-06": phải xác nhận backend bằng tay trên dashboard Render.
+Lệnh chỉ GET, không mở trang bài học (tạo tài khoản khách), không gọi `/api`, không chạy tải.
+Tới khi T-06 xong, dòng backend in "CHƯA ĐO … (chờ T-06)": xác nhận backend bằng tay trên dashboard Render. Khi T-06 xong, thêm
+`--doi-backend-sha` để dòng đó đỏ nếu thiếu hoặc lệch SHA.
 
 ## 3. Trước buổi pilot
 

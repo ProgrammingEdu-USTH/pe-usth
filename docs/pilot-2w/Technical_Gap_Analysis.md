@@ -36,7 +36,7 @@ không phải dạng thật: tĩnh, localStorage, giống nhau cho mọi ngườ
 | 23 | Quán Mây | PROTOTYPE | Trang tĩnh `public/quan-may`, localStorage; `check-quan-may-solo.mjs` | Chọn gói theo khảo sát: T-09 (#110) |
 | 24 | Đấu trường (Arena) | IMPLEMENTED (backend) | `src/arena*`, 3 migration; online cần runner | Không ưu tiên trong pilot |
 | 25 | Mini project | PROTOTYPE | 1 dự án, localStorage; `du-an.spec.ts` không nằm trong CI | — |
-| 26 | Health / quan sát | PARTIAL | `/health`, `/health/ready`; frontend có `<meta name="pe-build">`; backend KHÔNG lộ SHA; không cảnh báo tự động | T-06; T-04 đã có lệnh smoke |
+| 26 | Health / quan sát | PARTIAL | `/health`, `/health/ready`; frontend có `<meta name="pe-build">`; backend KHÔNG lộ SHA; không cảnh báo tự động | T-06; T-04 (PR #138) đã có lệnh smoke |
 | 27 | Sao lưu / khôi phục | PARTIAL | `docs/PHAT-HANH.md`: PITR chưa xác nhận, chưa diễn tập (#26). Neon Free giữ 6 giờ lịch sử | T-05 |
 | 28 | CI/CD, toàn vẹn DB | PARTIAL | `ci.yml` chạy trên `main`/PR, không CD; `check-db-invariants.ts` chưa chạy trên DB thật, không có trong CI; không IaC | T-05/T-06 |
 
@@ -53,7 +53,7 @@ Không xoá P2/P3; chúng chờ sau pilot.
 | **P0** | Đóng băng + sao lưu máy làm việc | T-01 (#19) |
 | P0 | Chính sách EOL | T-02 — xong trên nhánh, chờ review |
 | P0 | Cách ly phiên + đồng ý (PE-001/003) | T-03 |
-| P0 | Smoke production chỉ đọc | T-04 — xong trên nhánh; đủ khi T-06 có SHA backend |
+| P0 | Smoke production chỉ đọc | T-04 — PR #138; đủ khi T-06 có SHA backend |
 | P0 | Staging, sao lưu/khôi phục, NAT trường | T-05 (#26 chồng phần quay lui) |
 | P0 | SHA build ở `/health` + proxy/throttle | T-06 (#134 đã merge, liên quan) |
 | P0 | Hợp đồng khảo sát + sửa API | T-07 (GT#14, #108) |

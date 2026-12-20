@@ -16,6 +16,8 @@ không migrate, không nạp dữ liệu production.
 
 ## 2. Sau khi merge (trong 15 phút)
 
+Lệnh `scripts/smoke-prod.mjs` đến từ PR #138; tham số và mã thoát dưới đây theo thiết kế T-04, đối chiếu lại với bản đã merge.
+
 ```bash
 git fetch origin main
 node scripts/smoke-prod.mjs                 # mặc định --sha = origin/main

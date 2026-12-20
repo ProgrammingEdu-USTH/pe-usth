@@ -8,7 +8,7 @@
 | Thẻ | Ca | Loại | Trạng thái |
 |---|---|---|---|
 | T-02 | Clone `autocrlf=true` → 0 status; `renormalize` chỉ đổi `.gitattributes`; `pe-doc/build.py --check` 0 | lệnh | Có, đạt 20/12 |
-| T-04 | Đủ tốt → 0; SHA frontend lệch → 1; DB down → 1; ready 503 → 1; hết giờ → 1; thiếu meta / thiếu SHA → 2; build backend khớp/lệch; chỉ GET đúng 3 URL | unit (8) | Có, 8/8 đạt; ablate 3/1/1/1 |
+| T-04 | Ca của `scripts/smoke-prod.mjs`: xem PR #138 (11 ca) | unit | Ở PR #138 |
 | T-03 | Hai người trên một máy không lẫn phiên; logout giữa lúc refresh; hai tab; khách ≠ tài khoản | unit + e2e | Cần (Kiên) |
 | T-05 | Khôi phục bản sao lưu ra DB tạm, đếm hàng + checksum; 40 người sau một NAT | thủ công, staging | Cần (Nhân) |
 | T-06 | `/health` có `build`, không lộ lỗi DB; `X-Forwarded-For` giả mạo không đổi khoá rate limit | unit | Cần (Kiên) |
@@ -22,7 +22,7 @@
 
 ## 2. Hồi quy có sẵn phải xanh trước mỗi lần phát hành
 
-`npm run typecheck` · `npx jest --ci` (62 bộ / 867 ca) · `cd frontend && npm run test:unit` (1113 ca) ·
+`npm run typecheck` · `npx jest --ci` (62 bộ / 867 ca) · `cd frontend && npm run test:unit` (số ca theo mốc nền AGENTS.md) ·
 `npm run test:e2e` (57 ca) · `check-moc-chay`, `check-moc-nen`, `check-nguong`, `check-da-nap`, `check-duong-toi`.
 Chạy từng lệnh một (AGENTS.md luật 10).
 

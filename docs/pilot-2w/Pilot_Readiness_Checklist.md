@@ -14,9 +14,9 @@ kể cả khi "chắc là xong".
 
 - [ ] T-03 merge: phiên tách theo người, đua logout/refresh, hai tab; ablate có ghi số.
 - [ ] T-06: `/health` có SHA build; proxy/throttle đã kiểm với header giả mạo.
-- [ ] T-04: `node scripts/smoke-prod.mjs` thoát 0 với SHA của bản phát hành (frontend VÀ backend). Lệnh đã có ở commit `4ca4ee6`; chưa chạy được với production từ môi trường cloud (proxy chặn tên miền → thoát 2, đúng thiết kế).
+- [ ] T-04: `node scripts/smoke-prod.mjs` thoát 0 với SHA của bản phát hành (frontend VÀ backend). Lệnh ở PR #138 (đã chạy thật lên production, thoát 0).
 - [ ] T-05: staging cô lập; khôi phục từ bản sao lưu đã diễn tập (#26); `pg_dump` hằng ngày có người chạy.
-- [ ] CI xanh trên main: typecheck, jest, unit frontend (mốc 1113 ca sau T-04), e2e, các cổng của AGENTS.md.
+- [ ] CI xanh trên main: typecheck, jest, unit frontend (theo mốc nền trong AGENTS.md), e2e, các cổng của AGENTS.md.
 
 ## G2 · Chạy thử có kiểm soát — 27/12
 

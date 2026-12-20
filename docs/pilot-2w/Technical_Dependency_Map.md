@@ -10,7 +10,7 @@ Owner ghi theo kế hoạch; tài khoản GitHub do chủ dự án gán (bản n
 | T-01 đóng băng + sao lưu | Sơn (+ Kiên) | P0 | #19 (liên quan) · mới | — |
 | T-02 EOL | Claude Code | P0 | mới | T-01 |
 | T-03 PE-001/003 phiên + đồng ý | Kiên | P0 | mới | T-01, T-02 |
-| T-04 smoke chỉ đọc | Claude Code | P0 | mới | T-06 (cho SHA backend) |
+| T-04 smoke chỉ đọc | Claude Code | P0 | PR #138 | T-06 (cho SHA backend) |
 | T-05 staging, restore, NAT | Nhân (+ Kiên) | P0 | #26 (quay lui) · mới | T-01, T-06 |
 | T-06 SHA build + proxy/throttle | Kiên | P0 | #134 (đã merge, liên quan) · mới | T-03 |
 | T-07 hợp đồng khảo sát | Nam + Sơn; Kiên chốt DTO | P0 | GT#14, #108 | Bản đồ dữ liệu (Long) |
@@ -49,5 +49,5 @@ T-10 ─► T-11 ◄── hợp đồng Kiên          │
 | UI onboarding | Trí Thành | `frontend/src/app/bat-dau/**`, `frontend/src/components/khao-sat/**`, phần `lib/ca-nhan/**` được chia |
 | Dịch vụ chẩn đoán | Claude Code (T-11) | tệp MỚI dưới `src/quizzes/**` sau khi Kiên cấp; KHÔNG `module-test.ts`, auth, prisma |
 | Đo lường | Nhân | `src/course-admin/giu-chan.ts`, `scripts/giu-chan.ts`, fixture |
-| Vận hành | Claude Code | `.gitattributes`, `scripts/smoke-prod.mjs` + test, `docs/pilot-2w/**` |
+| Vận hành | Claude Code | `.gitattributes`, `scripts/smoke-prod.mjs` (PR #138), `docs/pilot-2w/**` |
 | Tệp nóng | Kiên giao từng PR | `prisma/**`, package/lockfile, CI/deploy, env validation, AGENTS/LOOP |

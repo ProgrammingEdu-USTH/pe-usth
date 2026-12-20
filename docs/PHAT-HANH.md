@@ -63,8 +63,9 @@ Nên mã **cũ** chạy được trên schema **mới**, và quay lại bản AP
   API **không nói chuyện được với DB**. Mã mới có thể vô can: đã chạy bản `main` cục bộ với DB tốt
   thì ra 200, còn sai mật khẩu, sai tên role hay sai host đều ra đúng 503 `db: down` trong ~0,2 giây.
   Từ bên ngoài **không phân biệt được** ba nguyên nhân đó.
-- **Dòng log "Health check DB thất bại" hiện để TRỐNG phần lý do** (đo cục bộ cả ba kiểu lỗi trên).
-  Đừng dựa vào dòng đó: tìm trong log Render các dòng lỗi của yêu cầu thật, hoặc thử nối tay (bước 3).
+- **Dòng log "Health check DB thất bại" nêu lý do** (`name`, `code`, `cause` của lỗi, từ #134; trước đó dòng này
+  để trống vì lỗi của adapter Neon có `message` rỗng). Đọc dòng đó trước; chưa rõ thì tìm trong log Render các dòng
+  lỗi của yêu cầu thật, hoặc thử nối tay (bước 3).
 - Làm theo thứ tự:
   1. Neon Console: dự án/branch còn hoạt động không (có thể bị tạm dừng, hết hạn mức, hoặc bị xoá).
   2. Render → Environment: `DATABASE_URL` còn đúng host (có `-pooler`) và mật khẩu role còn khớp không.

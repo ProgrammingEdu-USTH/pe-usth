@@ -28,6 +28,9 @@ function khoe(sua = {}) {
   const goi = [];
   const fetchImpl = async (url, init) => {
     goi.push({ url, method: init?.method });
+    // Như fetch thật: header có ký tự > 255 thì ném. Thiếu dòng này, user-agent
+    // tiếng Việt qua cả 11 ca rồi hỏng ở lần chạy production đầu tiên.
+    new Headers(init?.headers);
     const f = tuyen[url];
     if (!f) throw new Error(`url lạ ${url}`);
     return f(init);

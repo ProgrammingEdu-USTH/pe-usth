@@ -42,6 +42,8 @@
  * Tham số khác: --frontend <url> --backend <url> --timeout <ms> (mặc định 30000:
  * Render gói miễn phí có thể mất gần một phút để thức dậy; quá hạn thì đỏ và in rõ).
  * Kiểm thử bằng fetch giả: node --test scripts/smoke-prod.test.mjs
+ * Sau proxy (HTTPS_PROXY): fetch có sẵn của Node KHÔNG đọc biến proxy, nên mọi lượt
+ * báo ENOTFOUND. Chạy kèm NODE_USE_ENV_PROXY=1 (Node >= 22.21).
  */
 import { fileURLToPath } from 'node:url';
 
@@ -93,7 +95,9 @@ async function get(url, { fetchImpl, now, timeoutMs }) {
         method: 'GET',
         redirect: 'follow',
         signal: ac.signal,
-        headers: { connection: 'close', 'user-agent': 'pe-smoke-prod/1 (chỉ đọc)' },
+        // Header HTTP chỉ nhận ký tự ≤ 255: user-agent có chữ Việt làm fetch thật NÉM
+        // trước khi gửi (đo 20/12/2026, lần chạy production đầu tiên), nên giữ ASCII.
+        headers: { connection: 'close', 'user-agent': 'pe-smoke-prod/1 (read-only)' },
       }),
       het,
     ]);

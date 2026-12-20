@@ -60,7 +60,7 @@ Không xoá P2/P3; chúng chờ sau pilot.
 | P0 | Giao diện khảo sát | T-08 (#109) |
 | P0 | Đề + quy tắc chấm chẩn đoán (người) | T-10 |
 | P0 | API chẩn đoán | T-11 — chặn bởi T-10 + hợp đồng của Kiên |
-| P0 | Báo cáo funnel/D7 chỉ đọc | T-12 (#107 chồng phần) |
+| P0 | Báo cáo funnel/D7 chỉ đọc | T-12 (#148; #107 chồng phần, Q-12) |
 | P0 | Đồng ý theo mục đích, server thi hành | T-13 (a: backend Kiên, b: UI Trí Thành) |
 | P0 | Kiểm kê IP/phụ thuộc (bản nháp riêng) | T-16 |
 | **P1** | Quán Mây chọn gói theo khảo sát | T-09 (#110) |

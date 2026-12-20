@@ -17,6 +17,7 @@ một quyết định đã có; chỉ ghi mâu thuẫn và đưa phương án.
 | Q-08 | Không dựng dashboard trước khi biết đo gì: Nam định nghĩa chỉ số, Long phạm vi dữ liệu, rồi Kiên làm | Chủ dự án, 20/12/2026 | Chỉ thị pilot |
 | Q-10 | Kho hậu kiểm/luyện tập hiện có giữ như #106 (coi là kho LUYỆN TẬP, không làm bằng chứng); đề chẩn đoán Form A (T-10) KHÔNG bao giờ commit: người vận hành nạp riêng vào DB, đáp án chỉ ở máy chủ | Chủ dự án, 20/12/2026 (thẻ quyết định trong thread dự án) | D-01 |
 | Q-11 | T-04 dùng PR #138 (thread T-04, đã chạy thật lên production); phần T-04 trùng trong #139 gỡ bằng commit revert | Chủ dự án, 20/12/2026 (thẻ quyết định) | #138, #139 |
+| Q-12 | Kiên giữ #107 (mốc giữ chân hiện tại); Nhân làm T-12 ở #148 (funnel + D7 pilot); hai người phối hợp, dùng chung `giu-chan.ts`, không làm lặp | Chủ dự án, 20/12/2026 | #107, #148 |
 | Q-09 | T-02: `* text=auto eol=lf` + `scripts/pe-doc/source/** -text`; không renormalize hàng loạt | Thiết kế của Claude Code, chờ Kiên review | Nhánh `claude/project-thread-6akunv` |
 
 ## Đang mở

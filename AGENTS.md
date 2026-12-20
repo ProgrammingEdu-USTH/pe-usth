@@ -58,6 +58,9 @@ cd frontend && E2E_BASE_URL=http://localhost:3101 npx playwright test -c e2e/pla
 npx ts-node scripts/pheu-tien-do.ts    # PHỄU tiến độ theo sort_order (CHỈ ĐỌC, cần DATABASE_URL)
 npx ts-node scripts/giu-chan.ts        # GIỮ CHÂN D1/D7/D30 (CHỈ ĐỌC, cần DATABASE_URL; chưa chạy với dữ liệu thật)
 node scripts/check-da-deploy.mjs       # bản trên main ĐÃ LÊN production chưa (cần mạng)
+node scripts/smoke-prod.mjs --sha <SHA>  # SMOKE PRODUCTION CHỈ ĐỌC (T-04): trang chủ, /health, /health/ready,
+                                       # SHA bản dựng, độ trễ lượt 1/2, lộ thông tin; 5 GET, không /api, không bài học
+node --test scripts/smoke-prod.test.mjs  # 11 ca bằng fetch giả: lệch SHA, DB chết, quá hạn, lỗi mạng, lộ thông tin
 node scripts/ablate.mjs --tep <t> --ve-head --lenh "<lệnh>"   # GIEO khiếm khuyết rồi
                                        # đếm ca đỏ; nó TỪ CHỐI in một con số khi không
                                        # chứng minh được bộ test đã CHẠY. Dùng nó thay

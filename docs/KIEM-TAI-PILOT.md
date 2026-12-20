@@ -14,7 +14,7 @@ và **Nhân** (DB, staging, sao lưu). Liên quan: #141 (T-05), #142 (T-06), #26
 | 2 | Không rõ `TRUST_PROXY_HOPS` trên Render. Nếu là 0, MỌI người dùng chưa đăng nhập trên Internet chung một bucket IP (IP của proxy Render), tức hạn 20 đăng nhập/phút là của cả hệ thống. Nếu đặt số hop sai lớn hơn thực tế, header giả qua mặt được rate limit. | P0 | `src/api-gateway/api-gateway.setup.ts:50`; Render không công bố số hop | Kiên (T-06) |
 | 3 | Khi ngưỡng được nới, app không lỗi ở 10/40/100 người: **100% request thành công** ở mọi lượt. Nút thắt đầu tiên là **pool DB 50 kết nối**: 100 người dồn trong 5 s làm p95 tăng ~2,4 lần, không lỗi. | Thông tin | §3 lượt B, C, D | — |
 | 4 | RAM tiến trình API lên **414 MB** khi 100 người dồn trong 5 s với DB ở xa. Render Free/Starter chỉ có 512 MB. | P1, chưa xác nhận trên Render | §3 lượt D | Kiên |
-| 5 | Cold start: Render Free ngủ sau 15 phút, dậy ~60 s; Neon Free ngủ sau 5 phút. Buổi học đầu tiên sẽ chờ nếu không làm ấm trước. | P0 vận hành | `pilot-research` (hosting_limits) | Sơn (chi phí) |
+| 5 | Cold start: Render Free ngủ sau 15 phút, dậy ~60 s; Neon Free ngủ sau 5 phút. Buổi học đầu tiên sẽ chờ nếu không làm ấm trước. | P0 vận hành | `pilot-research` (hosting_limits) | Sơn đã chốt ping miễn phí; Kiên duyệt `lam-am.yml` |
 | 6 | Neon Free chỉ giữ **6 giờ** lịch sử. Chưa có `pg_dump` hằng ngày, chưa diễn tập khôi phục lần nào (`docs/PHAT-HANH.md` §6 trống). | P0 | `docs/PHAT-HANH.md` §5–6 | Nhân (T-05) |
 | 7 | Backend chưa báo đang chạy commit nào (`/health` không có SHA); frontend thì có `<meta name="pe-build">`. | P1 | `src/health/health.controller.ts` | Kiên (T-06) |
 | 8 | Tài liệu ghi ba vùng khác nhau cho cùng hạ tầng: Neon "us-east-2" (`prisma.service.ts:32`), Neon "Singapore" (`PHAT-HANH.md` §5), Render "Oregon" (`cors.middleware.ts:36`). Khoảng cách Render↔Neon quyết định độ trễ mọi request (§3 lượt D). | P1 | ba tệp vừa nêu | Kiên + chủ dự án đọc bảng điều khiển |
@@ -113,8 +113,15 @@ Không mục nào dưới đây đã làm. Mọi thay đổi biến môi trườ
    ngay; (b) là cách đúng lâu dài và hợp với T-06.
 2. **Đo `TRUST_PROXY_HOPS` thật (Kiên, T-06).** Đọc giá trị trên Render, rồi thử từ ngoài một request có `X-Forwarded-For` giả và
    xem `req.ip` mà app thấy (log tạm trên staging, không trên production). Đừng chốt số hop theo đoán.
-3. **Làm ấm trước giờ học (Sơn quyết chi phí).** Ping `/health/ready` 10 phút trước mỗi buổi (dịch vụ cron miễn phí), hoặc Render
-   Starter $7/tháng cho hai tuần. Ping liên tục 24/7 vẫn nằm trong 750 giờ/tháng nếu workspace chỉ có một service miễn phí.
+3. **Làm ấm Render bằng ping miễn phí (Sơn ĐÃ CHỐT 20/12/2026: không trả Render Starter).** PR này thêm
+   `.github/workflows/lam-am.yml`: GitHub Actions gọi `GET /health/ready` mỗi 10 phút từ 06:00 tới 22:00 giờ Việt Nam, kèm
+   nút chạy tay để làm ấm ngay trước buổi học. Kiên duyệt; nó chỉ có tác dụng sau khi merge vào `main`, tức merge chính là
+   bước bật nó trên production. Đánh đổi:
+   - Lịch của GitHub có thể trễ 5–30 phút, nên vẫn có lúc Render ngủ. Người phụ trách buổi học bấm "Run workflow" 5 phút trước giờ.
+   - `/health/ready` chạy `SELECT 1`, nên mỗi lượt cũng đánh thức Neon (~5 phút compute). Ước tính ~60 CU-giờ/tháng trên trần
+     100 của Neon Free. Thu hẹp khung giờ theo lịch học thật nếu sát trần.
+   - Phương án khác cùng giá 0: dịch vụ cron ngoài (cron-job.org, UptimeRobot) gọi đúng URL đó, đúng giờ hơn GitHub nhưng
+     cấu hình nằm ngoài repo, không ai review được.
 4. **Sao lưu (Nhân, T-05).** `pg_dump` hằng ngày qua kết nối trực tiếp (không `-pooler`) và một lần diễn tập khôi phục trên nhánh
    Neon con, ghi vào `docs/PHAT-HANH.md` §6.
 5. **Pool DB (Kiên).** Giữ 50 cho pilot. Chỉ nâng khi số đo trên staging cho thấy chờ pool là nút thắt VÀ Neon còn kết nối

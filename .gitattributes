@@ -1,3 +1,34 @@
+# Chính sách xuống dòng (T-02, 20/12/2026). Chi tiết và cách chuyển máy cũ: docs/git-eol.md
+#
+# Vì sao: Git for Windows đặt core.autocrlf=true ở cấp HỆ THỐNG, nên mỗi lần checkout
+# nó đổi LF -> CRLF. Blob trong repo là LF, nhưng cây làm việc trên máy Windows từng có
+# 679 tệp CRLF mà `git status` không hiện, và một worktree mới đỏ 2 bộ jest ở `main`
+# nguyên vẹn vì test cắt chuỗi theo "\n" (BAY-DA-GAP.md, bẫy #363). Thuộc tính `eol`
+# thắng core.autocrlf, nên dòng dưới đây làm mọi máy checkout ra LF như nhau.
+* text=auto eol=lf
+
+# Tệp nhị phân: nói thẳng để git không bao giờ đoán nhầm là văn bản.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
+*.whl   binary
+*.wasm  binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.otf   binary
+*.mp3   binary
+*.ogg   binary
+*.wav   binary
+*.mp4   binary
+*.sqlite binary
+*.db    binary
+
 # Runtime Pyodide lấy nguyên bản từ cdn.jsdelivr.net. Phải giữ ĐÚNG TỪNG BYTE
 # như bản gốc thì sau này mới đối chiếu được với upstream và nâng cấp an toàn.
 # Không có dòng này, git tự đổi LF thành CRLF khi checkout trên Windows và file
@@ -6,3 +37,9 @@ frontend/public/pyodide/** -text
 # Monaco cũng là file vendor: giữ đúng từng byte như bản trong node_modules,
 # nếu không core.autocrlf sẽ thêm CR và file không còn khớp bản gốc.
 frontend/public/monaco/** -text
+
+# Bản chép nguyên văn từ Giao_Trinh_PE (xem scripts/pe-doc/source/SOURCE.json).
+# 94 tệp ở đây được commit với CRLF và 4 tệp lẫn CRLF/LF, đúng như bên nguồn.
+# Giữ đúng từng byte: không chuẩn hoá ở repo này, vì AGENTS.md cấm sửa tay bản chép
+# và chuẩn hoá sẽ làm bản chép lệch nguồn. Muốn LF thì sửa BÊN Giao_Trinh_PE rồi chép lại.
+scripts/pe-doc/source/** -text

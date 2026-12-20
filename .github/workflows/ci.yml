@@ -25,6 +25,9 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npm run typecheck
+      # T-02: mọi tệp văn bản là LF trong blob; .gitattributes phải còn luật
+      # `* text=auto eol=lf`. Checkout trên CI luôn sạch nên chỉ xét blob.
+      - run: node scripts/check-eol.mjs --chi-blob
 
       # `npm run lint` trong package.json là `eslint … --fix`: nó SỬA file chứ
       # không kiểm. Chạy --fix trên runner thì lỗi bị tự dọn rồi báo xanh —

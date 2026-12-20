@@ -7021,6 +7021,14 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   **Bài học:** CSS nạp theo trang phải có cổng nhận ra ĐÚNG màn của nó, không chỉ "có một bề mặt theme"; và phép đo rò phải
   BẤM LIÊN KẾT, vì tải thẳng một mình không bao giờ thấy.
 
+- **ĐỔI CRLF → LF TẠI CHỖ RỒI `git status` VẪN BÁO " M" CHO MỌI TỆP, `git diff` RỖNG (T-02, 20/12/2026).**
+  Tái hiện trên repo hai commit: checkout bằng `core.autocrlf=true`, thêm `* text=auto eol=lf`, bỏ CR khỏi tệp → `git status`
+  ` M`, `git hash-object` trùng blob, `git diff` rỗng, `update-index --refresh` và `--really-refresh` đều "needs update".
+  **Cách đúng:** `git add` lại chính tệp đó, CHỈ khi `git diff --quiet -- <tệp>` thoát 0 (blob ghi vào trùng blob cũ, không
+  stage gì mới); tệp đang sửa dở để nguyên. `scripts/chuyen-eol-lf.mjs` làm đúng thế và so `git status` trước/sau. Thêm: trong
+  `.gitattributes` dòng sau thắng dòng trước, nên `* text=auto eol=lf` đặt SAU các dòng `-text` là tắt luật giữ byte của
+  chúng (`git check-attr` báo `text: auto` cho 143 tệp Pyodide và Monaco). Chi tiết: docs/git-eol.md.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.

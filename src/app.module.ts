@@ -26,6 +26,7 @@ import { ChatbotModule } from './chatbot/chatbot.module';
 import { ArenaModule } from './arena/arena.module';
 import { ArenaQuizModule } from './arena-quiz/arena-quiz.module';
 import { MeModule } from './me/me.module';
+import { DiagnosticModule } from './diagnostic/diagnostic.module';
 
 @Module({
   imports: [
@@ -54,6 +55,8 @@ import { MeModule } from './me/me.module';
     ArenaModule,
     ArenaQuizModule,
     MeModule,
+    // Bài chẩn đoán T-11 (/api/diagnostic/*). Tắt mặc định: DIAGNOSTIC_ENABLED.
+    DiagnosticModule,
   ],
   controllers: [HealthController],
 })

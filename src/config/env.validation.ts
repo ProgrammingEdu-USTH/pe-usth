@@ -155,6 +155,11 @@ export const envValidationSchema = Joi.object({
   // nó phải là điều người ta GÕ RA chứ không phải điều xảy ra vì để trống.
   POSTTEST_DELAY_DAYS: Joi.number().integer().min(0).max(30).default(7),
 
+  // Bài chẩn đoán T-11. TẮT mặc định: chỉ bật khi đã có đề được giảng viên duyệt (T-10) nạp vào DB và lời
+  // đồng ý của T-13. Khai ở Joi để chuỗi 'false' đặt trên dashboard thành false thật, không thành chuỗi
+  // khác rỗng (tức "bật").
+  DIAGNOSTIC_ENABLED: Joi.boolean().default(false),
+
   JWT_ACCESS_SECRET: Joi.string().min(32).required(),
   JWT_ACCESS_EXPIRES: Joi.string().default('30m'),
   JWT_REFRESH_EXPIRES: Joi.string().default('8h'),

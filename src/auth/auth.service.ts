@@ -18,6 +18,7 @@ import { CachedUserService } from './cached-user.service';
 import { LoginDto } from './dto/login.dto';
 import { PHONE_REGEX, RegisterDto } from './dto/register.dto';
 import { RefreshTokenService } from './refresh-token.service';
+import { daKhaoSat } from 'src/user/survey';
 
 /** Khớp default của Django: backend/accounts/models.py -> role = 'Học viên'. */
 const DEFAULT_ROLE = 'Học viên';
@@ -141,7 +142,8 @@ export class AuthService {
     return {
       ok: true,
       name: user.name,
-      needs_questionnaire: !user.questionnaireCompleted,
+      // Theo bảng surveys, không theo questionnaire_completed (sai với người nâng cấp từ khách, #108).
+      needs_questionnaire: !(await daKhaoSat(this.prisma, user.id)),
       ...tokens,
     };
   }
@@ -249,7 +251,9 @@ export class AuthService {
     return {
       ok: true,
       upgraded: true,
-      needs_questionnaire: !user.questionnaireCompleted,
+      // Khách được đặt sẵn questionnaire_completed = true lúc tạo và cờ đi theo khi nâng cấp; đọc cờ đó thì người
+      // đăng ký từ tài khoản khách không bao giờ được mời khảo sát (#108).
+      needs_questionnaire: !(await daKhaoSat(this.prisma, userId)),
       ...(await this.issueTokens(user)),
     };
   }

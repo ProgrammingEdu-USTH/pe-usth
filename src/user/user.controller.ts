@@ -11,14 +11,19 @@ import {
   Put,
 } from '@nestjs/common';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
-import { ChangePasswordDto, SurveyDto, UpdateProfileDto } from './dto/user.dto';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/user.dto';
+import { SurveyDto } from './dto/survey.dto';
+import { SurveyService } from './survey.service';
 import { UserService } from './user.service';
 
 // Path khai báo tương đối; prefix '/api' + version do gateway áp tập trung
 // (api-getway.setup.ts) — module nghiệp vụ không tự gắn prefix.
 @Controller()
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly surveyService: SurveyService,
+  ) {}
 
   // ---------- Task 75 ----------
   @Get('user')
@@ -70,10 +75,16 @@ export class UserController {
     return this.userService.getFollowing(targetId);
   }
 
-  // ---------- Task 81 ----------
+  // ---------- Task 81, #108 ----------
   @Post('survey')
   @HttpCode(HttpStatus.OK)
   submitSurvey(@CurrentUserId() userId: number, @Body() dto: SurveyDto) {
-    return this.userService.submitSurvey(userId, dto);
+    return this.surveyService.submit(userId, dto);
+  }
+
+  /** Chỉ đọc khảo sát của chính người gọi: không có tham số id nào để đọc của người khác. */
+  @Get('survey')
+  getSurvey(@CurrentUserId() userId: number) {
+    return this.surveyService.getMine(userId);
   }
 }

@@ -12,6 +12,7 @@ describe('UserService', () => {
   beforeEach(async () => {
     prisma = {
       user: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+      survey: { findMany: jest.fn().mockResolvedValue([]) },
       userFollow: {
         findUnique: jest.fn(),
         create: jest.fn(),
@@ -47,6 +48,30 @@ describe('UserService', () => {
     const res: any = await service.getProfile(1);
     expect(res).not.toHaveProperty('password');
     expect(res.needs_questionnaire).toBe(true);
+  });
+
+  it('getProfile: "cần khảo sát" đọc từ bảng surveys, không từ questionnaire_completed (#108)', async () => {
+    // Khách nâng cấp mang cờ cũ = true mà chưa từng khảo sát.
+    const { user, survey } = prisma as {
+      user: { findUnique: jest.Mock };
+      survey: { findMany: jest.Mock };
+    };
+    user.findUnique.mockResolvedValue({
+      id: 1,
+      password: '',
+      questionnaireCompleted: true,
+    });
+    const can = async () => (await service.getProfile(1)).needs_questionnaire;
+    expect(await can()).toBe(true);
+    survey.findMany.mockResolvedValue([{ dataJson: { skipped: true } }]);
+    expect(await can()).toBe(true);
+    survey.findMany.mockResolvedValue([
+      { dataJson: { career_target: 'ai', skipped: false } },
+    ]);
+    expect(await can()).toBe(false);
+    expect(survey.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 1 } }),
+    );
   });
 
   it('updateProfile chặn email đã thuộc về NGƯỜI KHÁC', async () => {

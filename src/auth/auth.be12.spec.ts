@@ -29,8 +29,16 @@ type W = {
   OR?: W[];
 };
 
-function setup(rows: Row[]) {
+function setup(
+  rows: Row[],
+  surveys: Array<{ userId: number; dataJson: unknown }> = [],
+) {
   const prisma = {
+    survey: {
+      findMany: jest.fn(({ where }: { where: { userId: number } }) =>
+        Promise.resolve(surveys.filter((x) => x.userId === where.userId)),
+      ),
+    },
     user: {
       findMany: jest.fn(({ where }: { where: W }) =>
         Promise.resolve(
@@ -187,6 +195,34 @@ describe('upgrade', () => {
       svc.upgrade(7, dto({ email: 'two@x.com' })),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(rows[0].email).toBe('one@x.com');
+  });
+});
+
+describe('upgrade — khảo sát (#108)', () => {
+  // Khách được đặt sẵn questionnaire_completed = true; nếu needs_questionnaire đọc cờ đó thì người đăng ký từ
+  // tài khoản khách không bao giờ được mời khảo sát.
+  it('khách nâng cấp mà chưa khảo sát vẫn được mời khảo sát, dù cờ cũ là true', async () => {
+    const rows = [guest()];
+    expect(rows[0].questionnaireCompleted).toBe(true);
+    const { svc } = setup(rows);
+    const out = await svc.upgrade(7, dto({ email: 'n@x.com' }));
+    expect(out.needs_questionnaire).toBe(true);
+  });
+
+  it('bấm "Để sau" chưa tính là đã khảo sát; khảo sát thật rồi thì không mời nữa', async () => {
+    const hoan = setup([guest()], [{ userId: 7, dataJson: { skipped: true } }]);
+    expect(
+      (await hoan.svc.upgrade(7, dto({ email: 'n@x.com' })))
+        .needs_questionnaire,
+    ).toBe(true);
+    const xong = setup(
+      [guest()],
+      [{ userId: 7, dataJson: { career_target: 'ai', skipped: false } }],
+    );
+    expect(
+      (await xong.svc.upgrade(7, dto({ email: 'n@x.com' })))
+        .needs_questionnaire,
+    ).toBe(false);
   });
 });
 

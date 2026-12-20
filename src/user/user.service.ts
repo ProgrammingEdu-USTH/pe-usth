@@ -10,8 +10,8 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { checkPassword } from 'src/common/security/check-password';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 import { CachedUserService } from 'src/auth/cached-user.service';
-import { ChangePasswordDto, SurveyDto, UpdateProfileDto } from './dto/user.dto';
-import { pickRoadmapTemplate } from './pick-roadmap-template';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/user.dto';
+import { daKhaoSat } from './survey';
 
 @Injectable()
 export class UserService {
@@ -27,10 +27,13 @@ export class UserService {
 
     // Loại bỏ password khỏi response — không bao giờ trả hash ra ngoài.
     const { password: _password, ...safe } = user;
+    // "Đã khảo sát" đọc từ bảng surveys, không từ questionnaire_completed: cờ đó sai với người nâng cấp từ khách
+    // (xem src/user/survey.ts).
+    const chuaKhaoSat = !(await daKhaoSat(this.prisma, userId));
     return {
       ...safe,
-      needs_questionnaire: !user.questionnaireCompleted,
-      first_login: !user.questionnaireCompleted,
+      needs_questionnaire: chuaKhaoSat,
+      first_login: chuaKhaoSat,
     };
   }
 
@@ -192,47 +195,5 @@ export class UserService {
         followedAt: r.createdAt,
       })),
     };
-  }
-
-  // ---------- Task 73-74 ----------
-  async submitSurvey(userId: number, dto: SurveyDto) {
-    const template = pickRoadmapTemplate(dto);
-    // ID cố định theo user -> gọi lại nhiều lần chỉ update, không sinh bản trùng.
-    const roadmapId = `u${userId}_generated`;
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      // Bước 1: lưu survey + đánh dấu đã hoàn thành khảo sát.
-      const survey = await tx.survey.create({
-        data: { userId, dataJson: dto as unknown as Prisma.InputJsonValue },
-      });
-
-      await tx.user.update({
-        where: { id: userId },
-        data: { questionnaireCompleted: true },
-      });
-
-      // Bước 2: sinh roadmap cá nhân từ template (idempotent).
-      await tx.roadMap.upsert({
-        where: { id: roadmapId },
-        create: {
-          id: roadmapId,
-          userId,
-          generatedFromSurveyId: survey.id,
-          source: 'generated',
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-          nodesJson: [],
-          edgesJson: [],
-        },
-        update: {
-          generatedFromSurveyId: survey.id,
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-        },
-      });
-
-      return { ok: true, template, roadmap_id: roadmapId };
-    });
-
-    this.cachedUsers.invalidate(userId);
-    return result;
   }
 }

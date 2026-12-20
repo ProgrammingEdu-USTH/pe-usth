@@ -22,7 +22,7 @@ export class RoadmapService {
     ]);
 
     const preferred = survey
-      ? pickRoadmapTemplate(survey.dataJson as Record<string, string>)
+      ? pickRoadmapTemplate(survey.dataJson as Record<string, unknown>)
       : null;
 
     const filtered = preferred

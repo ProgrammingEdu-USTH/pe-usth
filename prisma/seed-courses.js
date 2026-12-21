@@ -97,7 +97,11 @@ const COURSES = [
 ];
 
 async function main() {
-  const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL });
+  // DB trên máy (localhost) không nói được WebSocket của Neon — đi PrismaPg; xem src/prisma/tao-adapter.ts.
+  const url = process.env.DATABASE_URL;
+  const adapter = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(url).hostname)
+    ? new (require(path.join(REPO, 'node_modules/@prisma/adapter-pg')).PrismaPg)({ connectionString: url, options: '-c TimeZone=UTC' })
+    : new PrismaNeon({ connectionString: url });
   const prisma = new PrismaClient({ adapter });
   const report = { instructors: 0, courses: 0, lessons: 0 };
 

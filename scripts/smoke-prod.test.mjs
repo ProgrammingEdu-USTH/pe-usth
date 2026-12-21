@@ -133,15 +133,6 @@ test('backend báo SHA: lệch thì đỏ; --doi-backend-sha mà chưa có SHA t
   assert.equal(doi.thoat, 1);
 });
 
-test('backend báo build=unknown: CHƯA ĐO chứ không so như một SHA; --doi-backend-sha thì đỏ', async () => {
-  const h = { status: 200, message: 'ok', db: 'up', build: 'unknown' };
-  const r = await chay(khoe({ health: h }));
-  assert.equal(ket(r, 'SHA bản dựng backend'), 'chua-do');
-  assert.equal(r.thoat, 0);
-  const doi = await chay(khoe({ health: h }), { doiBackendSha: true });
-  assert.equal(ket(doi, 'SHA bản dựng backend'), 'truot');
-});
-
 test('lộ thông tin: x-powered-by, stack trace, trường `error` trong /health → thoát 1', async () => {
   const xp = await chay(
     khoe({ tuyen: { [`${BE}/health`]: () => traLoi(200, { status: 200, message: 'ok', db: 'up' }, { 'x-powered-by': 'Express' }) } }),

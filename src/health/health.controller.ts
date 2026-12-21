@@ -18,7 +18,6 @@ import {
   trustProxyHops,
   type ProxyProbe,
 } from 'src/api-gateway/trust-proxy';
-import { buildSha } from './build-info';
 
 /** Kết quả kiểm tra DB được dùng lại trong bao lâu (ms). */
 const DB_CHECK_TTL_MS = Number(process.env.HEALTH_DB_TTL_MS ?? 5000);
@@ -87,8 +86,6 @@ export class HealthController {
       status: 200,
       message: 'ok',
       db: this.dbCache.ok ? 'up' : 'down',
-      // Commit đang chạy (7 ký tự) hoặc 'unknown' — xem build-info.ts.
-      build: buildSha(),
     };
   }
 

@@ -20,12 +20,11 @@
  * Mỗi lần chạy là 5 request (trang chủ ×2, /health ×2, /health/ready ×1). Không chạy
  * nó theo vòng lặp dày: đây không phải bộ giám sát và càng không phải kiểm thử tải.
  *
- * ── SHA BẢN DỰNG BACKEND ────────────────────────────────────────────────
- * Tới 20/12/2026 `/health` chỉ trả `{status, message, db}`. Từ T-06 (#142) nó trả thêm
- * `build`: 7 ký tự của RENDER_GIT_COMMIT, hoặc `unknown` khi máy chủ không biết mình là bản
- * nào. Script đọc `build`/`sha`/`commit` trong body NẾU có; thiếu hoặc `unknown` thì in
- * "CHƯA ĐO ĐƯỢC" và KHÔNG đỏ, trừ khi gọi kèm `--doi-backend-sha`. Không đoán SHA backend
- * từ bất kỳ thứ gì khác. Production còn chạy bản trước T-06 thì vẫn ra "chưa đo".
+ * ── BACKEND CHƯA BÁO SHA ────────────────────────────────────────────────
+ * Tới 20/12/2026 `/health` chỉ trả `{status, message, db}`, không có SHA bản dựng
+ * (việc của T-06). Script đọc `build`/`sha`/`commit` trong body NẾU có; chưa có thì
+ * in "CHƯA ĐO ĐƯỢC" và KHÔNG đỏ, trừ khi gọi kèm `--doi-backend-sha`. Không đoán SHA
+ * backend từ bất kỳ thứ gì khác.
  *
  * ── MÃ THOÁT ────────────────────────────────────────────────────────────
  *   0 — mọi phép kiểm đạt (có thể kèm dòng "chưa đo được").
@@ -208,13 +207,11 @@ export async function chaySmoke(opts = {}) {
     }
 
     const beSha = j ? KHOA_SHA.map((k) => j[k]).find((v) => typeof v === 'string' && v) : null;
-    if (!beSha || beSha === 'unknown') {
+    if (!beSha) {
       them(
         'SHA bản dựng backend',
         doiBackendSha ? 'truot' : 'chua-do',
-        beSha
-          ? '/health báo build=unknown: máy chủ không có RENDER_GIT_COMMIT/BUILD_SHA'
-          : '/health chưa trả SHA bản dựng (bản trước T-06)',
+        '/health chưa trả SHA bản dựng (chờ T-06)',
       );
     } else if (!sha) {
       them('SHA bản dựng backend', 'chua-do', `đang chạy ${beSha.slice(0, 7)}; chưa khai --sha nên không so`);

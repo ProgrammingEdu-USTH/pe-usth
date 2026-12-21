@@ -22,20 +22,6 @@ describe('HealthController', () => {
     expect(controller).toBeDefined();
   });
 
-  // T-06: smoke-prod.mjs đọc trường này để biết Render đã chạy commit mới chưa.
-  it('/health trả SHA bản dựng 7 ký tự từ RENDER_GIT_COMMIT', async () => {
-    const cu = process.env.RENDER_GIT_COMMIT;
-    process.env.RENDER_GIT_COMMIT = 'c8d2fe9a1b2c3d4e5f60718293a4b5c6d7e8f901';
-    try {
-      await expect(controller.check()).resolves.toMatchObject({
-        build: 'c8d2fe9',
-      });
-    } finally {
-      if (cu === undefined) delete process.env.RENDER_GIT_COMMIT;
-      else process.env.RENDER_GIT_COMMIT = cu;
-    }
-  });
-
   describe('/health/proxy (đo TRUST_PROXY_HOPS)', () => {
     const cu = process.env.HEALTH_PROXY_PROBE;
     afterEach(() => {
@@ -65,7 +51,6 @@ describe('HealthController', () => {
       status: 200,
       message: 'ok',
       db: 'up',
-      build: 'unknown',
     });
     expect(prisma.$queryRaw).toHaveBeenCalled();
   });
@@ -81,7 +66,6 @@ describe('HealthController', () => {
       status: 200,
       message: 'ok',
       db: 'down',
-      build: 'unknown',
     });
   });
 

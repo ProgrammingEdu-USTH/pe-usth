@@ -19,7 +19,7 @@ async function chuanBi(page: Page, opts: { coPhien: boolean; diem: number }) {
   const goi: string[] = [];
   const nop: { answers?: unknown[] } = {};
   let vung = false;
-  if (opts.coPhien) await page.addInitScript(() => window.localStorage.setItem('pe_access', 'h.eyJ4IjoxfQ.s'));
+  if (opts.coPhien) await page.addInitScript(() => window.localStorage.setItem('pe_access', 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s'));
   await page.route(/\/api\/(enrolled|courses\/python_advanced\/module-tests.*|quizzes\/\d+\/submit)(\?.*)?$/, (r) => {
     const u = new URL(r.request().url()).pathname;
     goi.push(`${r.request().method()} ${u}`);

@@ -43,7 +43,7 @@ export class UserService {
     }
     // Tài khoản khách được tạo không cần xác minh gì. Cho nó tự nhận một email là mở đường chiếm tài khoản:
     // kẻ xấu gắn email nạn nhân vào phiên khách của mình rồi chờ nạn nhân đăng nhập Google. Khách muốn có email
-    // thì đi đường nâng cấp (POST /auth/upgrade), đường đó đặt cả mật khẩu.
+    // thì phải tạo tài khoản thật (POST /auth/register). Đường nâng cấp /auth/upgrade đã bỏ 21/12/2026.
     if (dto.email || dto.phone) {
       const me = await this.prisma.user.findUnique({
         where: { id: userId },

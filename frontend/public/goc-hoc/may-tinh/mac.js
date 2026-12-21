@@ -66,11 +66,18 @@ const RECTS={learn:[40,40,1090,650],project:[30,34,1150,660],arcade:[170,70,900,
 const osXY=el=>{const o=os.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:(r.left-o.left)/K,y:(r.top-o.top)/K,w:r.width/K,h:r.height/K}};
 const dockIcon=k=>{const b=dock.querySelector(`[data-dock="${k}"]`);return b?osXY(b):{x:640,y:740,w:54,h:54}};
 function bounce(k){if(RM)return;const b=dock.querySelector(`[data-dock="${k}"] .badge`);if(b)b.animate([{transform:"none"},{transform:"translateY(-20px)",offset:.25},{transform:"none",offset:.5},{transform:"translateY(-12px)",offset:.72},{transform:"none"}],{duration:900,easing:"ease-in-out"})}
+// KHÁCH (chưa đăng nhập tài khoản thật) không dùng được app nào của máy tính này (T-03): cửa sổ mở ra vẫn thấy, nhưng
+// bên trong là lời mời đăng nhập. Đây là khoá ở giao diện, như phần còn lại của site (xem src/lib/quyen-khach.ts).
+const laKhach=()=>!(window.PE_VAI_TRO&&window.PE_VAI_TRO.vaiTro()==="nguoi-dung");
+function diaChiLogin(trang){let back="/may-tinh";try{if(parent===window)back=location.pathname+location.search}catch{}
+  return `/${trang}?next=${encodeURIComponent(back)}`}
+function mountKhoa(body,k){
+  body.innerHTML=`<div class="dempty khoa" data-khoa-khach="${k}"><div><b>Đăng nhập để dùng ${esc(APPS[k])}</b>Ứng dụng này dành cho tài khoản đã đăng nhập.<div class="khoa-nut"><a class="btn blue" href="${diaChiLogin("login")}" target="_top">Đăng nhập</a><a class="btn ghost" href="${diaChiLogin("register")}" target="_top">Tạo tài khoản</a></div></div></div>`}
 function openApp(k){
-  if(k==="arena")return openArena();
+  if(k==="arena"&&!laKhach())return openArena();
   const w0=wins[k];
   if(w0){if(w0.min)restore(k);else focusWin(k);return w0}
-  const [x,y,w,h]=RECTS[k];
+  const [x,y,w,h]=RECTS[k]||RECTS.learn;
   const el=document.createElement("section");el.className="win";el.setAttribute("aria-label",APPS[k]);
   el.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   el.innerHTML=`<div class="tb"><div class="lights"><button class="c" aria-label="Đóng"><svg viewBox="0 0 8 8"><path d="M1.5 1.5l5 5m0-5l-5 5" stroke="#4d0000" stroke-width="1.2"/></svg></button><button class="m" aria-label="Thu nhỏ vào Dock"><svg viewBox="0 0 8 8"><path d="M1 4h6" stroke="#5a3d00" stroke-width="1.3"/></svg></button><button class="z" aria-label="Phóng to"><svg viewBox="0 0 8 8"><path d="M1.5 5V1.5H5zM6.5 3v3.5H3z" fill="#004d00"/></svg></button></div><div class="t">${APPS[k]}</div></div><div class="wb"></div>`;
@@ -81,7 +88,7 @@ function openApp(k){
   el.querySelector(".z").onclick=e=>{e.stopPropagation();zoom(k)};
   el.querySelector(".tb").ondblclick=e=>{if(!CMP&&!e.target.closest(".lights"))zoom(k)};
   drag(el,el.querySelector(".tb"));
-  ({learn:mountDict,project:mountProject,arcade:mountArcade})[k](wins[k].body);
+  if(laKhach())mountKhoa(wins[k].body,k);else ({learn:mountDict,project:mountProject,arcade:mountArcade})[k](wins[k].body);
   renderIcons();focusWin(k);bounce(k);
   // mở: cửa sổ phóng ra từ biểu tượng trên Dock
   if(!RM){const d=dockIcon(k);el.animate([{transform:`translate(${d.x+d.w/2-(x+w/2)}px,${d.y+d.h/2-(y+h/2)}px) scale(.06)`,opacity:0},{opacity:1,offset:.35},{transform:"none",opacity:1}],{duration:480,easing:"cubic-bezier(.2,.9,.25,1)"})}
@@ -294,8 +301,10 @@ const PROJECTS=[
  {m:10,title:"Một trang báo cáo về bảng số liệu thật",from:"TH07 · dự án cuối khoá",mins:90,xp:200}];
 let pSel=0,PY={w:null,ready:false,fatal:null,seq:0,wait:{}};
 const PKEY="pe-laptop-proj-v1";
-let PS={};try{PS=JSON.parse(localStorage.getItem(PKEY)||"{}")}catch{}
-const psave=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PS))}catch{}};
+// Mã mini project qua PE_KHO (static/js/kho-hoc.js): người dùng có ngăn `:u<sub>` riêng; khách (không vào được app này, xem
+// mountKhoa) nếu có ghi thì chỉ vào bộ nhớ trang, không chạm localStorage.
+let PS={};try{PS=JSON.parse((window.PE_KHO&&window.PE_KHO.doc(PKEY))||"{}")}catch{}
+const psave=()=>{try{if(window.PE_KHO)window.PE_KHO.ghi(PKEY,JSON.stringify(PS))}catch{}};
 function pyStart(){
   if(PY.w)return;PY.ready=false;PY.fatal=null;
   // runtime Pyodide cùng origin (/pyodide/v314.0.7/), cùng cách nạp với bài học: worker tự khởi động, nạp một lần
@@ -372,7 +381,7 @@ function openArena(){
 renderIcons();
 try{const m=/^#code=(.*)$/.exec(location.hash);if(m){const c=decodeURIComponent(m[1]);const st=PS[0]||(PS[0]={});st.code=c;psave();pSel=0;history.replaceState(null,"",location.pathname);setTimeout(()=>openApp("project"),650)}}catch{}
 // làm ấm Python lúc rảnh để lần đầu bấm Chạy trong Mini Project không phải chờ nạp ~13 MB
-(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!document.hidden)pyStart()},{timeout:4000});
+(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!document.hidden&&!laKhach())pyStart()},{timeout:4000});
 // Esc đóng menu, rồi tới cửa sổ trên cùng
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#appmenu").hidden){$("#appmenu").hidden=true;$("#apple").classList.remove("open");return}const t=topWin();if(t)closeWin(t)});
 
@@ -393,7 +402,7 @@ async function shutdown(){
 function powerOn(){
   if(!isOff)return;isOff=false;$("#offscr").hidden=true;
   os.classList.remove("shutting","mac-boot");void os.offsetWidth;fit();os.classList.add("mac-boot");
-  renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff)pyStart()},{timeout:4000});
+  renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff&&!laKhach())pyStart()},{timeout:4000});
 }
 $("#pwr").onclick=shutdown;$("#pwron").onclick=powerOn;
 // Toàn màn hình: trong /may-tinh máy tính là iframe nhỏ trên điện thoại. Nút chỉ hiện khi trình

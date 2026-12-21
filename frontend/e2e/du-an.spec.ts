@@ -22,6 +22,10 @@ const chay = async (page: Page, chang: number) => {
 
 test.describe('Mini project · báo cáo doanh thu', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
+  // T-03: /du-an đóng với khách (lời mời đăng nhập); các ca dưới làm project như người đã đăng nhập.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript((a) => localStorage.setItem('pe_access', a), 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s');
+  });
 
   test('mã khởi đầu trượt; lời giải mẫu qua cả sáu chặng; tải lại vẫn còn; bản đồ hiện đã xong', async ({ page }) => {
     test.setTimeout(240_000);

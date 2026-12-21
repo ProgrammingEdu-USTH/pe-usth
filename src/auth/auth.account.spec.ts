@@ -12,7 +12,7 @@ import {
 } from './password-reset.service';
 import { REFRESH_COOKIE, SESSION_ONLY_COOKIE } from './refresh-cookie';
 
-// "Ghi nhớ phiên học", "Quên mật khẩu", nút Google/Facebook theo cấu hình, và khách đăng nhập mạng xã hội giữ tiến độ.
+// "Ghi nhớ phiên học", "Quên mật khẩu", nút Google/Facebook theo cấu hình, và đăng nhập mạng xã hội không còn nâng khách.
 
 const BASE = new ConfigService({
   app: { frontendUrl: 'https://web.test' },
@@ -252,7 +252,7 @@ describe('ghi nhớ phiên học (cookie)', () => {
   });
 });
 
-describe('khách đăng nhập mạng xã hội giữ tiến độ', () => {
+describe('đăng nhập mạng xã hội KHÔNG còn nâng khách (bỏ 21/12/2026)', () => {
   const google = {
     provider: 'google',
     providerId: 'g-9',
@@ -260,18 +260,16 @@ describe('khách đăng nhập mạng xã hội giữ tiến độ', () => {
     emailVerified: true,
     name: 'Mới',
   };
-  const setup = (current: Record<string, unknown> | null) => {
+  const setup = () => {
     const user = {
       findFirst: jest.fn().mockResolvedValue(null),
-      findUnique: jest.fn().mockResolvedValue(current),
-      findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 3 }),
-      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      // Nhánh nâng khách từng đọc hàng của người đang giữ cookie bằng findUnique rồi updateMany: nay không còn.
+      findUnique: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
+      updateMany: jest.fn(),
       create: jest.fn().mockResolvedValue({ id: 99 }),
     };
-    const refresh = {
-      revokeAllForUser: jest.fn(() => Promise.resolve()),
-      peekUserId: jest.fn(() => Promise.resolve(3)),
-    };
+    const refresh = { revokeAllForUser: jest.fn(() => Promise.resolve()) };
     const service = Object.create(AuthService.prototype) as AuthService;
     Object.assign(service as object, {
       prisma: { user },
@@ -280,44 +278,24 @@ describe('khách đăng nhập mạng xã hội giữ tiến độ', () => {
     });
     return { service, user, refresh };
   };
-  const khach = {
-    id: 3,
-    email: 'guest_x@guest.local',
-    password: '',
-    oauthProvider: null,
-  };
 
-  it('khách: UPDATE chính hàng của khách (giữ user_id), thu hồi phiên cũ, không tạo user mới', async () => {
-    const { service, user, refresh } = setup(khach);
-    const kq = await service.validateOAuthLogin(google, 3);
-    expect(kq.id).toBe(3);
-    expect(user.updateMany).toHaveBeenCalledTimes(1);
-    const [[arg]] = user.updateMany.mock.calls as unknown as [[unknown]];
-    expect(arg).toMatchObject({
-      where: { id: 3, password: '', email: khach.email, oauthProvider: null },
-      data: { email: 'moi@gmail.com', oauthProvider: 'google' },
-    });
-    expect(refresh.revokeAllForUser).toHaveBeenCalledWith(3);
-    expect(user.create).not.toHaveBeenCalled();
+  it('người chưa có tài khoản: luôn TẠO user mới theo profile, không UPDATE hàng nào, không thu hồi phiên ai', async () => {
+    const { service, user, refresh } = setup();
+    const kq = await service.validateOAuthLogin(google);
+    expect(kq.id).toBe(99);
+    expect(user.create).toHaveBeenCalledTimes(1);
+    expect(user.updateMany).not.toHaveBeenCalled();
+    expect(user.findUnique).not.toHaveBeenCalled();
+    expect(refresh.revokeAllForUser).not.toHaveBeenCalled();
   });
 
-  it('người đang có tài khoản thật (hoặc không có phiên): KHÔNG ghi đè, tạo user mới', async () => {
-    for (const [cur, id] of [
-      [{ ...khach, email: 'that@x.vn', password: 'scrypt:h' }, 3],
-      [null, undefined],
-    ] as const) {
-      const { service, user } = setup(cur);
-      await service.validateOAuthLogin(google, id);
-      expect(user.updateMany).not.toHaveBeenCalled();
-      expect(user.create).toHaveBeenCalledTimes(1);
-    }
-  });
-
-  it('đọc chủ cookie refresh mà không xoay token; không cookie thì thôi', async () => {
-    const { service, refresh } = setup(khach);
-    expect(await service.guestIdFromRefresh('rt')).toBe(3);
-    expect(await service.guestIdFromRefresh(undefined)).toBeUndefined();
-    expect(refresh.peekUserId).toHaveBeenCalledTimes(1);
+  it('không còn đọc chủ cookie refresh để nhận ra khách: AuthService không có guestIdFromRefresh', () => {
+    // Nếu hàm này quay lại thì hai strategy lại có chỗ để truyền "id khách" vào, tức nhánh nâng khách quay lại.
+    expect(
+      (AuthService.prototype as unknown as Record<string, unknown>)
+        .guestIdFromRefresh,
+    ).toBeUndefined();
+    expect(AuthService.prototype.validateOAuthLogin.length).toBe(1);
   });
 
   it('mã lý do cho frontend không phụ thuộc chữ tuỳ ý', () => {

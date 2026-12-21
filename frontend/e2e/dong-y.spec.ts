@@ -43,10 +43,12 @@ for (const [width, height] of [
       }
       if (p === '/api/enrolled')
         return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: rows.length, completedLessons: 0 }] });
-      return tra({ ok: true, id: 1, email: 'fx@guest.local', name: 'Khách thử', access: 'fx' });
+      return tra({ ok: true, id: 1, email: 'fx@x.vn', name: 'Người thử', access: 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s' });
     });
 
     await page.setViewportSize({ width, height });
+    // T-03: khách không còn được tạo tài khoản và chỉ học thử (không hộp xin đồng ý); hộp này là của người đã đăng nhập.
+    await page.addInitScript((a) => localStorage.setItem('pe_access', a), 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s');
     await page.goto('/lesson/python_advanced?lesson=0');
     const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
     await expect(hop).toBeInViewport({ ratio: 1, timeout: 30_000 });

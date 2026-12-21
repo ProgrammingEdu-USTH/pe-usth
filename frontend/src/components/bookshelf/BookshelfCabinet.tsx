@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LofiProgressBar } from '@/components/ui';
+import { isStaticCourse } from '@/lib/static-courses';
+import { useVaiTro } from '@/lib/use-vai-tro';
 import { BookCoverArt } from './BookCoverArt';
 import {
   BOOKSHELF_COURSES,
@@ -56,6 +58,9 @@ function BookSlot({
   onSelect: (course: BookshelfCourse, e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const progress = useBookshelfProgress(course);
+  // Khách thấy dấu khoá trên khoá không học thử được (T-03): ba khoá tĩnh; khoá Python vẫn mở 3 bài đầu.
+  const vt = useVaiTro();
+  const khoaVoiKhach = vt === 'khach' && isStaticCourse(course.courseId);
   const done = progress.completedNos.length;
   const cta = done > 0 ? 'Học tiếp' : featured ? 'Bắt đầu học' : 'Mở sách';
 
@@ -84,6 +89,7 @@ function BookSlot({
               Đã học {done}/{course.lessonCount} bài
             </span>
           )}
+          {khoaVoiKhach && <span className={styles.bookKhoa}>🔒 Cần đăng nhập</span>}
           <span className={featured || done > 0 ? styles.bookCta : styles.bookCtaQuiet}>{cta}</span>
         </span>
       </Link>

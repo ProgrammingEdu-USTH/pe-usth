@@ -16,6 +16,8 @@
 // thẳng file `.ts` này (xem cta.ts — nó import một `.tsx` nên nhánh nút chính
 // chỉ canh được bằng phép đọc cây mã).
 
+import { khoHoc } from './kho-hoc.ts';
+
 /**
  * Trần/sàn số câu mỗi đề, CHÉP từ `SAMPLE_MIN`/`SAMPLE_MAX` của
  * `src/quizzes/quizzes.service.ts`.
@@ -367,13 +369,8 @@ export type DeDangLam = {
 type KhoDonGian = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function khoCucBo(): KhoDonGian | null {
-  try {
-    // CHÍNH VIỆC ĐỌC `localStorage` cũng ném được (Chrome ném SecurityError khi
-    // người dùng chặn "site data"), nên try/catch bọc cả phép đọc thuộc tính.
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  // Qua `khoHoc` (T-03): đề đang làm theo từng người; khách không để lại gì ở máy.
+  return khoHoc;
 }
 
 /** Ghi đề đang làm. KHÔNG BAO GIỜ ném: mất bản lưu không được làm sập ô này. */

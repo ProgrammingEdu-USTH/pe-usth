@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
-import type { Request } from 'express';
 import { Profile, Strategy } from 'passport-facebook';
 import { AuthService, OAuthProfile } from 'src/auth/auth.service';
 import { createOAuthStateStore } from 'src/auth/oauth-state';
-import { readRefreshCookie } from 'src/auth/refresh-cookie';
 
 /** Task 61 — FacebookStrategy, mirror GoogleStrategy. */
 @Injectable()
@@ -25,8 +23,6 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
       // Graph API mặc định KHÔNG trả email/ảnh — phải khai profileFields.
       profileFields: ['id', 'displayName', 'emails', 'photos'],
       scope: ['email'],
-      // Như GoogleStrategy: khách đang học thì nâng chính tài khoản khách.
-      passReqToCallback: true,
       // Cùng lý do như GoogleStrategy: không có `state` thì /auth/facebook/callback
       // nhận mọi ?code= đưa tới, mở đường login CSRF. Cookie state riêng cho
       // facebook nên hai luồng OAuth mở song song không ghi đè nhau.
@@ -38,7 +34,6 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
   }
 
   async validate(
-    req: Request,
     _accessToken: string,
     _refreshToken: string,
     profile: Profile,
@@ -58,10 +53,7 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
         avatar: profile.photos?.[0]?.value,
       };
 
-      const user = await this.authService.validateOAuthLogin(
-        mapped,
-        await this.authService.guestIdFromRefresh(readRefreshCookie(req)),
-      );
+      const user = await this.authService.validateOAuthLogin(mapped);
       done(null, user);
     } catch (err) {
       done(err as Error, undefined);

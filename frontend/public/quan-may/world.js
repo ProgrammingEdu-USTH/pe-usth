@@ -161,11 +161,14 @@ function recall(ep, ui, onPass) {
 
 /* ---------- what to do next ---------- */
 const ready = (id) => NEEDS[id].every((x) => S.done[x]);
-const caseOpen = (c) => c.needs.every((x) => S.done[x]);
+/* a guest never opens a case (QM.canOpen), whatever is marked done in memory */
+const caseOpen = (c) => QM.canOpen(c.id) && c.needs.every((x) => S.done[x]);
 function suggest(after) {
   const openCase = QM.caseOrder.map((id) => QM.cases[id]).find((c) => c.needs.includes(after) && caseOpen(c) && !(S.cases[c.id] && S.cases[c.id].done));
   if (openCase) return { hash: openCase.id, label: `⚠ ${T(O('Vụ việc mới', 'New case'))}: ${T(openCase.title)}` };
   const next = QM.rank(QM.order.filter((id) => !S.done[id] && ready(id))).sort((a, b) => NEEDS[b].includes(after) - NEEDS[a].includes(after))[0];
+  /* a guest is pointed at the sign-in screen of the next episode rather than at a closed door */
+  if (next && !QM.canOpen(next)) return { hash: next, label: `🔒 ${T(QM.lib.UI.signIn)}` };
   return next ? { hash: next, label: `${T(O('Gợi ý', 'Suggested'))}: ${T(QM.eps[next].title)}` } : null;
 }
 
@@ -235,8 +238,8 @@ function mapSvg() {
       + `<g class="lab-num" transform="translate(${cx} ${cy})"><circle r="25" class="num-drop" cx="2" cy="3"/><circle r="25" class="num"/><text y="9" text-anchor="middle">${num}</text></g></a>`;
   };
   SPOTS.forEach(([id, x, y, z, name]) => {
-    const n = QM.order.indexOf(id) + 1, state = done(id) ? 'done' : ready(id) ? 'open' : 'later';
-    s += spot(id, state, x, y, z, `${done(id) ? '✓' : n} ${T(name)}`, done(id) ? '✓' : n, `${T(QM.lib.UI.ep)} ${n}: ${T(QM.eps[id].title)}`);
+    const n = QM.order.indexOf(id) + 1, state = done(id) ? 'done' : !QM.canOpen(id) ? 'locked' : ready(id) ? 'open' : 'later';
+    s += spot(id, state, x, y, z, `${done(id) ? '✓' : QM.canOpen(id) ? n : '🔒'} ${T(name)}`, done(id) ? '✓' : n, `${T(QM.lib.UI.ep)} ${n}: ${T(QM.eps[id].title)}`);
   });
   QM.caseOrder.forEach((id) => {
     const c = QM.cases[id];
@@ -250,16 +253,16 @@ function mapSvg() {
 function hub() {
   const done = QM.order.filter((id) => S.done[id]).length, won = QM.caseOrder.filter((id) => S.cases[id] && S.cases[id].done).length;
   const stars = Object.values(S.stars).reduce((a, n) => a + (Number(n) || 0), 0);
-  const nexts = QM.rank(QM.order.filter((id) => !S.done[id] && ready(id))).slice(0, 3);
+  const nexts = QM.rank(QM.order.filter((id) => !S.done[id] && ready(id) && QM.canOpen(id))).slice(0, 3);
   const flags = Object.keys(LEDGER).filter((k) => S.flags[k]);
   const first = !done && !won;
   const epLink = (id) => h('a', { class: 'job', href: '#' + id }, h('span', { class: 'job-n' }, String(QM.order.indexOf(id) + 1)), h('span', {}, h('b', {}, T(QM.eps[id].title)), h('small', {}, `${T(QM.eps[id].subjectName)} · ${T(MECH[QM.eps[id].mech].name)}`), QM.journey.tag(id)));
   const caseCard = (id) => {
     const c = QM.cases[id], open = caseOpen(c), state = S.cases[id] || {};
     const need = c.needs.map((x) => h('span', { class: 'need' + (S.done[x] ? ' ok' : '') }, (S.done[x] ? '✓ ' : '') + `${T(QM.lib.UI.ep)} ${QM.order.indexOf(x) + 1}`));
-    return h(open ? 'a' : 'div', { class: 'case-card' + (open ? '' : ' locked') + (state.done ? ' done' : ''), href: open ? '#' + id : null },
+    return h(open || !QM.canOpen(id) ? 'a' : 'div', { class: 'case-card' + (open ? '' : ' locked') + (state.done ? ' done' : ''), href: open || !QM.canOpen(id) ? '#' + id : null },
       h('span', { class: 'job-n' }, state.done ? '✓' : c.letter),
-      h('span', {}, h('b', {}, T(c.title)), h('small', {}, state.done ? `${starText(state.stars || 1)} · ${T(O('đã phá', 'solved'))}` : open ? T(c.tag) : T(O('Cần xong trước:', 'Finish first:'))), open ? null : h('span', { class: 'needs' }, need)));
+      h('span', {}, h('b', {}, T(c.title)), h('small', {}, state.done ? `${starText(state.stars || 1)} · ${T(O('đã phá', 'solved'))}` : open ? T(c.tag) : !QM.canOpen(id) ? `🔒 ${T(QM.lib.UI.signIn)}` : T(O('Cần xong trước:', 'Finish first:'))), open || !QM.canOpen(id) ? null : h('span', { class: 'needs' }, need)));
   };
   $('#view').replaceChildren(...[
     h('div', { class: 'hub-head' },
@@ -271,6 +274,7 @@ function hub() {
       h('section', { class: 'hub-map' }, h('div', { html: mapSvg() }),
         h('p', { class: 'legend map-legend' }, h('span', { class: 'key-dot open' }, T(O('Đang chờ bạn', 'Waiting for you'))), h('span', { class: 'key-dot later' }, T(O('Nên làm sau', 'Better later'))), h('span', { class: 'key-dot done' }, T(O('Đã xong', 'Done'))), h('span', { class: 'key-dot case' }, T(O('Vụ việc khó', 'Hard case'))))),
       h('aside', { class: 'hub-side' },
+        QM.access.panel(),
         reviewCard(),
         h('section', { class: 'panel' }, h('h2', {}, T(first ? O('Bắt đầu ở đây', 'Start here') : O('Việc đang chờ', 'Waiting jobs'))),
           first ? h('p', {}, T(O('Linh mở một quán nước nhỏ gần USTH. Mỗi góc quán là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh opens a small drink shop near USTH. Every corner is a subject: you solve it with your own hands, and the consequences stay with the shop.'))) : null,
@@ -281,8 +285,8 @@ function hub() {
           flags.length ? h('ul', {}, flags.map((k) => h('li', {}, T(LEDGER[k])))) : h('p', {}, T(O('Chưa có chuyện gì để lại hậu quả. Quyết định của bạn sẽ được ghi ở đây.', 'Nothing has left a mark yet. Your decisions are written here.'))),
           done || won ? btn(T(O('Chơi lại từ đầu', 'Start over')), () => QM.lib.startOver(), 'ghost') : null))),
     h('section', { class: 'season-row' }, h('h2', {}, T(O('Tất cả các tập', 'All episodes'))),
-      h('ol', { class: 'cards' }, QM.order.map((id, i) => { const e = QM.eps[id]; return enter(h('li', {}, h('a', { href: '#' + id, class: S.done[id] ? 'done' : '' },
-        h('span', { class: 'card-n' }, S.done[id] ? '✓' : String(i + 1)), h('b', {}, T(e.title)), h('span', { class: 'sub' }, T(e.subjectName) + (S.stars[id] ? ` · ${starText(S.stars[id])}` : '')),
+      h('ol', { class: 'cards' }, QM.order.map((id, i) => { const e = QM.eps[id]; return enter(h('li', {}, h('a', { href: '#' + id, class: (S.done[id] ? 'done' : '') + (QM.canOpen(id) ? '' : ' locked') },
+        h('span', { class: 'card-n' }, S.done[id] ? '✓' : QM.canOpen(id) ? String(i + 1) : '🔒'), h('b', {}, T(e.title)), h('span', { class: 'sub' }, T(e.subjectName) + (S.stars[id] ? ` · ${starText(S.stars[id])}` : '')),
         h('span', { class: 'mechline', html: mechIcon(e.mech) + QM.lib.esc(T(MECH[e.mech].name)) }), QM.journey.tag(id))), i * 25); }))),
     h('details', { class: 'why' }, h('summary', {}, T(O('Vì sao thiết kế như vậy', 'Why it is designed this way'))),
       h('div', { class: 'rules' }, RULES.map((r) => h('article', {}, h('h3', {}, T(r[0])), h('p', {}, T(r[1])), h('a', { href: r[3], target: '_blank', rel: 'noopener' }, r[2] + ' ↗'))))),

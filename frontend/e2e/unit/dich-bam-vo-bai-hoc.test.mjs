@@ -89,6 +89,9 @@ const TEP = [
   'src/components/lo-trinh/lo-trinh.module.css',
   // Mini project (/du-an/<id>): nút chặng 52px, nút chạy/phụ 44px, tóm tắt gập 44px.
   'src/components/du-an/du-an.module.css',
+  // T-03 (khách/người dùng): lời mời đăng nhập (`.nutChinh`, `.nutPhu`) và hộp hỏi dữ liệu cũ (`.nut`) đều min-height 44px.
+  'src/components/auth/loi-moi-dang-nhap.module.css',
+  'src/components/auth/hoi-du-lieu-cu.module.css',
 ];
 
 /**

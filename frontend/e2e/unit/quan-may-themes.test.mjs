@@ -22,10 +22,10 @@ function stub() {
   return self;
 }
 
-function load(storage = {}, search = '') {
+function load(storage = {}, search = '', user = null) {
   const memory = new Map(Object.entries(storage));
   const ready = [];
-  const window = { addEventListener() {}, scrollTo() {}, location: { search } };
+  const window = { addEventListener() {}, scrollTo() {}, location: { search }, PE_VAI_TRO: { vaiTro: () => (user ? 'nguoi-dung' : 'khach'), sub: () => user } };
   const context = {
     window, URLSearchParams,
     document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => name === 'DOMContentLoaded' && ready.push(fn) },
@@ -87,10 +87,10 @@ test('khảo sát: gợi ý theo mục tiêu thực tập, câu đoán sai kéo 
 });
 
 test('hồ sơ đã lưu bị hỏng hoặc lạ thì dùng quán nước; ?goi= chỉ để xem, không ghi lại', () => {
-  for (const bad of ['{"profile":5,"bets":"x"}', '{"profile":{"interest":"constructor"}}', '{"profile":{"interest":"__proto__"}}']) assert.equal(load({ 'quanmay.v1': bad }).interest(), 'cafe');
-  const saved = { 'quanmay.v1': JSON.stringify({ profile: { interest: 'music' } }) };
-  assert.equal(load(saved).interest(), 'music');
-  const demo = load(saved, '?goi=football');
+  for (const bad of ['{"profile":5,"bets":"x"}', '{"profile":{"interest":"constructor"}}', '{"profile":{"interest":"__proto__"}}']) assert.equal(load({ 'quanmay.v1:ua1': bad }, '', 'a1').interest(), 'cafe');
+  const saved = { 'quanmay.v1:ua1': JSON.stringify({ profile: { interest: 'music' } }) };
+  assert.equal(load(saved, '', 'a1').interest(), 'music');
+  const demo = load(saved, '?goi=football', 'a1');
   assert.equal(demo.interest(), 'football');
   assert.equal(demo.lib.S.profile.interest, 'music');
   assert.equal(load({}, '?goi=<script>').interest(), 'cafe');

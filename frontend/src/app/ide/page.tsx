@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 
+import CongNguoiDung from '@/components/auth/CongNguoiDung';
+
 import IdeClient from './IdeClient';
 
 export const metadata: Metadata = {
@@ -8,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function IdePage() {
-  return <IdeClient />;
+  // T-03: /ide đóng với khách (đăng nhập để dùng). Khoá ở giao diện — Pyodide vẫn là tệp tĩnh công khai.
+  return (
+    <CongNguoiDung tinhNang="ide" tieuDe="Đăng nhập để dùng Bàn thí nghiệm">
+      <IdeClient />
+    </CongNguoiDung>
+  );
 }

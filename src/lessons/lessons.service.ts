@@ -12,6 +12,7 @@ import { StreakService, toStudyDate } from 'src/common/streak/streak.service';
 import { AchievementsService } from 'src/achievements/achievements.service';
 import { CoursesService } from 'src/courses/courses.service';
 import { TX_OPTIONS } from 'src/common/prisma-tx.options';
+import { KHOA_HOC_THU, laBaiHocThu } from 'src/common/hoc-thu';
 
 // Django: gems = gems + xp_earned (CÙNG giá trị với XP), không phải hằng số.
 const DEFAULT_XP = 50; // Django default khi xpEarned không hợp lệ
@@ -98,6 +99,21 @@ export function withholdSolutionCode(
     step_4: { ...keptStep4, solutionWithheld: true },
   };
 }
+
+/**
+ * Các cột của một bài mà route nội dung trả về. MỘT khai báo dùng cho cả route của người học (có thêm
+ * `lessonProgress`) lẫn route học thử của khách (không có) — hai nơi tự chép thì sớm muộn khuôn JSON lệch nhau,
+ * và frontend đọc cả hai bằng cùng một đoạn mã.
+ */
+const COT_NOI_DUNG_BAI = {
+  id: true,
+  title: true,
+  subtitle: true,
+  module: true,
+  sortOrder: true,
+  xpReward: true,
+  contentJson: true,
+} as const;
 
 @Injectable()
 export class LessonsService {
@@ -223,13 +239,7 @@ export class LessonsService {
       this.prisma.lesson.findFirst({
         where: { courseId, sortOrder: lessonNo },
         select: {
-          id: true,
-          title: true,
-          subtitle: true,
-          module: true,
-          sortOrder: true,
-          xpReward: true,
-          contentJson: true,
+          ...COT_NOI_DUNG_BAI,
           // `take: 1` vì chỉ cần BIẾT có hay không. Khoá chính của
           // lesson_progress là (user_id, lesson_id) nên nhiều nhất cũng một
           // hàng, nhưng đừng dựa vào điều đó: `status` là cột nullable và bộ
@@ -314,6 +324,43 @@ export class LessonsService {
     }
 
     return { ok: true, lesson, completed };
+  }
+
+  // ---------- Học thử cho KHÁCH ----------
+  /**
+   * Nội dung một bài học thử — CÔNG KHAI, CHỈ ĐỌC, không biết người gọi là ai.
+   *
+   * Cố ý KHÔNG nhận `userId` và không chạm `enrollment`, `lessonProgress`, `learningEvent` hay bất cứ phép ghi
+   * nào: khách không để lại dấu vết trong DB (quyết định 21/12/2026). Chỉ một truy vấn `lesson.findFirst`.
+   *
+   * Khuôn trả về GIỐNG `getLessonContent` (`{ ok, lesson, completed }`) để frontend dùng chung một bộ đọc;
+   * `completed` luôn `false` vì khách không có tiến độ. Bài cửa tự kiểm tra (`gate`) vẫn bị giữ lời giải mẫu như
+   * với người học chưa xong bài: khách chưa bao giờ "xong" gì cả.
+   *
+   * Ngoài 1..SO_BAI_HOC_THU → 403 `LOGIN_REQUIRED` (không phải 404): bài đó CÓ, chỉ là dành cho người đã đăng
+   * nhập, và frontend cần mã này để hiện lời mời đăng nhập thay vì trang lỗi.
+   */
+  async getTrialLessonContent(lessonNo: number) {
+    if (!laBaiHocThu(lessonNo)) {
+      throw new ForbiddenException({
+        code: 'LOGIN_REQUIRED',
+        message:
+          'Đăng nhập để học tiếp các bài sau — khách chỉ học thử vài bài đầu',
+      });
+    }
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { courseId: KHOA_HOC_THU, sortOrder: lessonNo },
+      select: COT_NOI_DUNG_BAI,
+    });
+    if (!lesson) throw new NotFoundException('Không tìm thấy bài học');
+
+    return {
+      ok: true,
+      lesson: isSelfTestGateLesson(lesson.contentJson)
+        ? { ...lesson, contentJson: withholdSolutionCode(lesson.contentJson) }
+        : lesson,
+      completed: false,
+    };
   }
 
   async completeLesson(

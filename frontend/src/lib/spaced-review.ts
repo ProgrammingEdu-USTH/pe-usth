@@ -18,6 +18,8 @@
 // chấm trắc nghiệm chạy trong trình duyệt (xem AGENTS.md). Cất nó vào
 // localStorage không mở thêm đường nào.
 
+import { khoHoc } from './kho-hoc.ts';
+
 /** Một câu đang chờ ôn. */
 export type CauOn = {
   /** Mã bài GỐC, để nói "câu này bạn trả lời sai ở bài NP03". */
@@ -95,13 +97,9 @@ export const TRAN_HANG_CHO = 40;
 type Kho = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function khoCucBo(): Kho | null {
-  try {
-    // CHÍNH việc đọc thuộc tính cũng ném được (Chrome ném SecurityError khi
-    // người dùng chặn "site data"), nên try/catch bọc cả phép đọc.
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  // Qua `khoHoc` (T-03): hàng chờ ôn chứa câu trả lời SAI của người học, nên khách không được để lại gì ở máy và người
+  // dùng có ngăn riêng `:u<sub>`. `khoHoc` tự bắt lỗi "site data bị chặn" khi đọc localStorage.
+  return khoHoc;
 }
 
 /** Đọc hàng chờ. KHÔNG BAO GIỜ ném: hỏng kho thì coi như chưa có câu nào. */

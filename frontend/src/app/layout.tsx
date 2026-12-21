@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import HoiDuLieuCu from '@/components/auth/HoiDuLieuCu';
 import { ALL_PRECEDENCES } from '@/components/PageStyles';
 import ThanhTaiPython from '@/components/ThanhTaiPython';
 import { SCRIPT_TRUOC_PAINT } from '@/lib/giao-dien';
@@ -162,6 +163,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TRUOC_PAINT }} />
         {children}
         <ThanhTaiPython />
+        {/* T-03: hỏi người đăng nhập về dữ liệu học cũ không gắn tài khoản (chỉ hiện khi có). */}
+        <HoiDuLieuCu />
       </body>
     </html>
   );

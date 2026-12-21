@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { isGuestUser } from './khach';
 
 /** Parse chuỗi kiểu '8h' / '30m' / '7d' / '45s' → milliseconds. */
 function parseDuration(value: string | undefined, fallbackMs: number): number {
@@ -63,6 +64,9 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Hạn cho TÀI KHOẢN KHÁCH, đọc từ JWT_GUEST_REFRESH_EXPIRES (mặc định 30d).
+   *
+   * LỊCH SỬ (từ 21/12/2026 hạn này KHÔNG CÒN ĐƯỢC CẤP cho ai: khách không có phiên, xem
+   * `rotateAndBlacklist`; giữ lại vì còn đọc được cấu hình và `lifetimeMsFor` vẫn phân biệt theo email).
    *
    * VÌ SAO TÁCH LÀM HAI. Đợt thử nghiệm cố ý KHÔNG bắt đăng nhập, nên với
    * người thử, refresh token CHÍNH LÀ thứ duy nhất giữ tiến độ của họ: hết hạn
@@ -146,13 +150,25 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
   async rotateAndBlacklist(oldToken: string): Promise<RotatedRefreshToken> {
     const session = await this.prisma.authSession.findFirst({
       where: { token: hashToken(oldToken) },
-      // Lấy email TRONG CHÍNH truy vấn này, không phải một vòng DB nữa:
-      // `lifetimeMsFor` cần nó để biết đây là khách hay tài khoản thật, và
-      // đây là đường nóng — mỗi lần refresh của mọi người đều đi qua đây.
-      include: { user: { select: { email: true } } },
+      // Lấy email (và hai cột còn lại của `isGuestUser`) TRONG CHÍNH truy vấn
+      // này, không phải một vòng DB nữa: `lifetimeMsFor` cần email, còn chốt
+      // chặn khách ở dưới cần cả ba, và đây là đường nóng — mỗi lần refresh của
+      // mọi người đều đi qua đây.
+      include: {
+        user: { select: { email: true, password: true, oauthProvider: true } },
+      },
     });
 
     if (!session) {
+      throw new UnauthorizedException();
+    }
+
+    // KHÁCH KHÔNG ĐƯỢC LÀM MỚI PHIÊN (21/12/2026): ai chưa đăng nhập tài khoản thật đều là khách và khách không có
+    // phiên. Hàng khách cũ còn nằm trong DB cùng refresh token 30 ngày của nó — chặn Ở ĐÂY, trước mọi bước cấp,
+    // thì không có token mới nào ra đời. Thu hồi MỌI phiên của hàng đó (không chỉ chuỗi này) để cookie cũ không
+    // còn gì để thử lại; frontend nhận 401 và coi như chưa đăng nhập.
+    if (isGuestUser(session.user)) {
+      await this.revokeAllForUser(session.userId);
       throw new UnauthorizedException();
     }
 
@@ -171,30 +187,35 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
       throw new UnauthorizedException();
     }
 
-    const revoked = await this.prisma.authSession.updateMany({
-      where: { id: session.id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    if (revoked.count === 0) {
-      // Token vừa bị request song song khác rotate — race hợp lệ, chỉ từ chối.
-      throw new UnauthorizedException();
-    }
-
     // Hạn tính lại theo CHỦ tài khoản ở mỗi lần rotate, không kế thừa từ hàng
     // cũ: bảng `auth_sessions` dùng chung với bản Django nên không có cột
     // createdAt để suy ra hạn gốc, và ràng buộc "migration chỉ được THÊM"
     // trong AGENTS.md khiến việc thêm cột chỉ để lưu hạn là không đáng.
     const refreshExpiresInMs = this.lifetimeMsFor(session.user.email);
 
-    return {
-      userId: session.userId,
-      refreshToken: await this.issue(
-        session.userId,
-        session.familyId ?? randomUUID(),
-        refreshExpiresInMs,
-      ),
+    // CẤP TRƯỚC, THU HỒI SAU — thứ tự này là bản sửa, không phải tuỳ ý. Thu hồi trước thì đăng xuất chen vào
+    // giữa hai bước không thấy hàng nào còn sống để thu (token cũ đã thu, token mới chưa có), và token mới ra
+    // đời SAU khi người dùng đã thoát. Cấp trước thì đăng xuất chạy lúc nào cũng chạm được: hoặc thu cả token
+    // mới, hoặc thu token cũ trước và phép compare-and-set dưới đây thua.
+    const moi = await this.issue(
+      session.userId,
+      session.familyId ?? randomUUID(),
       refreshExpiresInMs,
-    };
+    );
+    const revoked = await this.prisma.authSession.updateMany({
+      where: { id: session.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (revoked.count === 0) {
+      // Request song song đã rotate, hoặc vừa đăng xuất: token vừa cấp không được sống.
+      await this.prisma.authSession.updateMany({
+        where: { token: hashToken(moi), revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      throw new UnauthorizedException();
+    }
+
+    return { userId: session.userId, refreshToken: moi, refreshExpiresInMs };
   }
 
   /**
@@ -209,20 +230,7 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
     if (session) await this.revokeFamily(session.id, session.familyId);
   }
 
-  /** Chủ của token CÒN hiệu lực, KHÔNG xoay token — chỉ để biết trình duyệt này đang là ai. */
-  async peekUserId(rawToken: string): Promise<number | null> {
-    const session = await this.prisma.authSession.findFirst({
-      where: {
-        token: hashToken(rawToken),
-        revokedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-      select: { userId: true },
-    });
-    return session?.userId ?? null;
-  }
-
-  /** Thu hồi MỌI phiên của một người: đổi mật khẩu, hoặc tài khoản khách đổi chủ danh tính. */
+  /** Thu hồi MỌI phiên của một người: đổi mật khẩu, hoặc chốt chặn khách ở rotateAndBlacklist. */
   async revokeAllForUser(userId: number): Promise<void> {
     await this.prisma.authSession.updateMany({
       where: { userId, revokedAt: null },

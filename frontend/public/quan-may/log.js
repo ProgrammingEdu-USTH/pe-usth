@@ -48,21 +48,33 @@ async function call(path, options = {}) {
   if (res.status !== 401) return res;
   /* another tab may have refreshed meanwhile: use its token before asking for one */
   let next = token();
-  if (!next || next === used) next = await refresh();
-  if (!next) { stopped = true; return res; }
+  if (next && next === used) next = await refresh();
+  /* signed out, or somebody else signed in: this request belongs to the person before */
+  if (!next || otherPerson(used, next)) { stopped = true; return res; }
   res = await send(next);
   if (res.status === 401) stopped = true;
   return res;
 }
+/* who a token belongs to; the same rules as src/lib/api.ts keep two people on one computer apart */
+const owner = (access) => {
+  try { return String(JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub ?? '') || null; } catch { return null; }
+};
+const otherPerson = (a, b) => !!(owner(a) && owner(b) && owner(a) !== owner(b));
+const oneAtATime = (job) => (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('pe-phien', job) : job());
 function refresh() {
   if (!refreshing) {
-    refreshing = fetch(origin() + '/auth/refresh', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-      .then(async (res) => {
-        const access = res.ok ? (await res.json()).access : null;
-        if (typeof access !== 'string' || !access) return null;
-        try { localStorage.setItem('pe_access', access); } catch { /* private window */ }
-        return access;
-      })
+    const before = token();
+    refreshing = oneAtATime(async () => {
+      if (token() !== before) return token();
+      const res = await fetch(origin() + '/auth/refresh', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}',
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+      const access = res.ok ? (await res.json()).access : null;
+      /* signed out while waiting: never write the old session back */
+      if (token() !== before) return token();
+      if (typeof access !== 'string' || !access) return null;
+      try { localStorage.setItem('pe_access', access); } catch { /* private window */ }
+      return access;
+    })
       .catch(() => null)
       .finally(() => { refreshing = null; });
   }
@@ -89,8 +101,8 @@ function record(kind, screenKey, payload = {}) {
 /* every screen once per change; every job once per visit */
 let lastScreen = '';
 QM.log = (kind, screenKey, payload) => {
-  /* nothing counts as seen before consent: the screen on show is said again once it arrives */
-  if (!granted || stopped) return;
+  /* a guest is never recorded; and nothing counts as seen before consent: the screen on show is said again once it arrives */
+  if (QM.session.guest || !granted || stopped) return;
   if (kind === 'X-Screen.View') {
     const job = screenKey.split('/')[0];
     if (!opened.has(job)) { opened.add(job); record('X-Lesson.Open', job); }
@@ -120,7 +132,8 @@ function banner() {
 }
 
 async function start() {
-  if (!token() || !origin()) return;
+  /* a guest has no account to agree on behalf of: no request at all, not even the question about consent */
+  if (QM.session.guest || !token() || !origin()) return;
   try {
     const res = await call('/api/events/consent');
     if (!res.ok) return;
@@ -130,6 +143,11 @@ async function start() {
     else if (state.shouldAsk === true) banner();
   } catch { /* no network: record nothing */ }
 }
+/* another tab signed out or signed in as someone else: drop what the previous person did, stop */
+window.addEventListener('storage', (e) => {
+  if (e.key !== 'pe_access' || !owner(e.oldValue) || owner(e.oldValue) === owner(e.newValue)) return;
+  granted = false; stopped = true; queue = [];
+});
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 document.addEventListener('DOMContentLoaded', start);

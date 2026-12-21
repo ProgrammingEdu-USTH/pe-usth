@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { LofiButton } from '@/components/ui';
+import { moDuocBai } from '@/lib/quyen-khach';
+import { useVaiTro } from '@/lib/use-vai-tro';
 import {
   buildLessonHref,
   type BookshelfCourse,
@@ -35,6 +37,7 @@ export function BookLessonsSpread({
   onBackToSyllabus,
 }: BookLessonsSpreadProps) {
   const doneSet = new Set(completedNos);
+  const vt = useVaiTro();
 
   const mid = Math.ceil(stage.lessons.length / 2);
   const leftLessons = stage.lessons.slice(0, mid);
@@ -73,7 +76,15 @@ export function BookLessonsSpread({
           </span>
         </span>
         <span className={stateClass}>
-          {isDone ? 'Đã xong' : isCur ? 'Đang học' : 'Sẵn sàng'}
+          {vt === 'khach' && !moDuocBai(vt, course.courseId, lesson.no)
+            ? '🔒 Cần đăng nhập'
+            : isDone
+              ? 'Đã xong'
+              : isCur
+                ? 'Đang học'
+                : vt === 'khach'
+                  ? 'Học thử'
+                  : 'Sẵn sàng'}
         </span>
       </>
     );

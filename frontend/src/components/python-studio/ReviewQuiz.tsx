@@ -3,12 +3,9 @@
 // Ô ĐỀ ÔN TẬP ở màn tổng kết — ĐƯỜNG DUY NHẤT tới hệ thống quiz chấm ở máy chủ.
 //
 // VÌ SAO ĐẶT Ở ĐÂY, và vì sao không đặt ở trang khoá học:
-//  · `apiFetch` gặp 401 là TỰ TẠO tài khoản khách (`ensureGuest`), nên một
-//    trang CÔNG KHAI gọi API nghĩa là mỗi bot quét web sinh một tài khoản
-//    `@guest.local` và ăn hết `THROTTLE_GUEST_LIMIT` (120 lượt/giờ/IP). Trang
-//    chủ và `/courses/*` vì vậy KHÔNG gọi API nào cả — đó là cơ chế thật đang
-//    chặn chuyện đó, không phải một hàm fetch cẩn thận. Màn tổng kết nằm trong
-//    `/lesson/*`, nơi người học đã có danh tính để lưu tiến độ.
+//  · Trang CÔNG KHAI không gọi API (trước T-03 `apiFetch` còn tự tạo tài khoản
+//    khách khi gặp 401). Màn tổng kết nằm trong `/lesson/*`, nơi người học đã
+//    có danh tính để lưu tiến độ — và từ T-03 khách chỉ thấy lời mời đăng nhập.
 //  · Và nó phải nằm SAU khi bài được ghi nhận hoàn thành: pool của
 //    `buildQuestionPool` chỉ gồm bài `lesson_progress.status = 'completed'`,
 //    nên hỏi trước lúc đó là đếm thiếu đúng bài họ vừa học xong.
@@ -16,9 +13,12 @@
 // Ô này KHÔNG được nằm dưới nút "Hoàn thành ✓" của màn tổng kết — xem `extra`
 // trong Recap.tsx. Một đường đi mà người dùng phải cuộn qua nút kết thúc để
 // tìm thì trên thực tế nó không tồn tại, đúng cái bệnh của repo này.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+
+import LoiMoiDangNhap from '@/components/auth/LoiMoiDangNhap';
 
 import { apiFetch } from '@/lib/api';
+import { vaiTro } from '@/lib/auth-session';
 import {
   apDungChon,
   cauCuaCong,
@@ -59,7 +59,19 @@ async function goi(
   }
 }
 
+const khongTheoDoi = () => () => {};
+
+/**
+ * KHÁCH không có đề ôn (T-03): đề ôn là đường chấm ở máy chủ và ghi bài nộp, mà khách không có gì ở máy chủ. Hộp này
+ * chỉ chọn giữa lời mời đăng nhập và ô đề thật; hook của ô đề thật nằm trong `ReviewQuizThat` để không gọi khi là khách.
+ */
 export default function ReviewQuiz({ courseId }: { courseId: string }) {
+  const khach = useSyncExternalStore(khongTheoDoi, () => vaiTro() === 'khach', () => false);
+  if (khach) return <LoiMoiDangNhap tinhNang="de-on" tieuDe="Đề ôn tập" />;
+  return <ReviewQuizThat courseId={courseId} />;
+}
+
+function ReviewQuizThat({ courseId }: { courseId: string }) {
   const [trangThai, setTrangThai] = useState<TrangThaiDeOn | null>(null);
   const [dangDoc, setDangDoc] = useState(true);
   const [de, setDe] = useState<DeOn | null>(null);

@@ -13,6 +13,12 @@ import { test, expect, Page } from '@playwright/test';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
+// T-03: /ide, /du-an, bài khoá tĩnh và các app trong máy tính Góc học đóng với KHÁCH (lời mời đăng nhập). Các ca dưới đo
+// màn của những chỗ đó nên đăng nhập bằng token có claim `loai: 'nguoi-dung'` (API vẫn bị chặn/giả, không cần backend).
+const TOKEN_NGUOI_DUNG = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+const dangNhapGia = (x: { addInitScript: Page['addInitScript'] }) =>
+  x.addInitScript((a) => { try { localStorage.setItem('pe_access', a); } catch { /* sandbox */ } }, TOKEN_NGUOI_DUNG);
+
 type Offender = { sel: string; left: number; right: number };
 type Audit = { vw: number; scrollW: number; offenders: Offender[] };
 
@@ -118,6 +124,7 @@ test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong m
 
 // 28/11/2026: Monaco ~1,2 MB, mạng điện thoại chậm dựng xong sau ~14,6 s. Trong lúc đó phải thấy mã và bấm Chạy được.
 test('/ide điện thoại: trình soạn thảo còn tải thì đã thấy mã và nút Chạy bấm được', async ({ page }) => {
+  await dangNhapGia(page);
   let tha!: () => void;
   const cong = new Promise<void>((r) => (tha = r));
   await page.route('**/monaco/**', async (route) => {
@@ -136,6 +143,7 @@ test('/ide điện thoại: trình soạn thảo còn tải thì đã thấy mã
 // 28/11/2026: thêm mục "Đăng nhập" làm thanh trên tràn ở màn hẹp, mục cuối bị chém sau một thanh cuộn không dấu hiệu;
 // logo cao 25px, mục 37px. Mọi mục phải nằm trong màn và là đích bấm ≥ 44px.
 test('điện thoại: thanh trên không cuộn ngang, mục nào cũng trong màn và cao ≥ 44px', async ({ page }) => {
+  await dangNhapGia(page);
   await page.goto('/ide', { waitUntil: 'domcontentloaded' });
   const nav = page.locator('header nav');
   await expect(nav.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
@@ -236,7 +244,8 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
 // Issue #4: điện thoại dọc phải DÙNG được máy tính. Trước đây khung chỉ 335×201, kèm dòng "hãy xoay ngang".
 test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, Bàn thí nghiệm, Đấu trường', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-  await context.route(/\/(api|auth)\//, (r) => r.abort()); // không cần backend, và không được tạo khách
+  await dangNhapGia(context);
+  await context.route(/\/(api|auth)\//, (r) => r.abort()); // không cần backend (và không có tài khoản khách nào để tạo)
   const page = await context.newPage();
   const loi: string[] = [];
   page.on('pageerror', (e) => loi.push(e.message));
@@ -270,6 +279,7 @@ test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, B
 test('mini project điện thoại: bật Save-Data thì không tự tải Python, tắt thì tải trước', async ({ browser }) => {
   const dem = async (saveData: boolean) => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await dangNhapGia(ctx);
     await ctx.addInitScript((v) => Object.defineProperty(navigator, 'connection', { value: { saveData: v, effectiveType: '4g' } }), saveData);
     let n = 0;
     ctx.on('request', (r) => { if (r.url().includes('/pyodide/')) n += 1; });
@@ -287,6 +297,7 @@ test('mini project điện thoại: bật Save-Data thì không tự tải Pytho
 // #11: bấm Chạy giữa lúc đang tải trước thì dùng tiếp worker đó (wasm chỉ xin MỘT lần) và thấy thanh tiến trình.
 test('mini project điện thoại: Chạy giữa lúc tải trước hiện tiến trình, không tải lại từ đầu', async ({ page, context }) => {
   test.setTimeout(150_000);
+  await dangNhapGia(context);
   let wasm = 0;
   let tha!: () => void;
   const cong = new Promise<void>((r) => (tha = r));
@@ -318,6 +329,7 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
     localStorage.setItem('pe-giao-dien', 'thien-van');
     sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
   });
+  await dangNhapGia(page);
   await page.route('http://localhost:5000/**', (r) => r.abort());
   // Bài hỏng cố ý: màn đọc ném khi dựng, ra error.tsx.
   await page.route('**/static/courses/database/lessons/2.json', (r) =>
@@ -362,6 +374,7 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
 // Issue #49: /, /lo-trinh và trang bài học dùng phông tự lưu trữ, 0 lượt gọi Google Fonts.
 test('phông chữ tự lưu trữ (#49): 0 lượt gọi Google Fonts trên /, /lo-trinh và bài học', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await dangNhapGia(context);
   await context.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
   await context.route('http://localhost:5000/**', (r) => r.abort());
   const cases = [

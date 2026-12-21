@@ -174,7 +174,7 @@ class Table {
 }
 
 class FakePrisma {
-  // 1–3: tài khoản thật (mật khẩu hash, Google). 4: khách — định dạng của AuthService.guest.
+  // 1–3: tài khoản thật (mật khẩu hash, Google). 4: khách CŨ — định dạng `guest_<uuid>@guest.local` mà AuthService.guest từng sinh (đã bỏ 21/12/2026; hàng cũ còn trong DB).
   users: Row[] = [
     {
       id: 1,

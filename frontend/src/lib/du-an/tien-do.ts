@@ -5,6 +5,8 @@
  * Đổi đề hay ca thử thì đổi `phienBan` của project: bản lưu cũ bị bỏ (đúng cách `useLessonDraft` bỏ nháp khi bài đổi
  * `revision`), thay vì cho người học chạy code cũ với đề mới rồi báo "đã xong" sai.
  */
+import { khoHoc } from '../kho-hoc.ts';
+
 export type TienDoLam = { code: string | null; xong: string[] };
 
 export const TIEN_TO_KHOA = 'pe-du-an:';
@@ -14,12 +16,9 @@ export const TRAN_CODE = 20000;
 type Kho = Pick<Storage, 'getItem' | 'setItem'>;
 type Mo = { id: string; phienBan: number; chang: ReadonlyArray<{ id: string }> };
 
+/** Qua `khoHoc` (T-03): khách ghi vào bộ nhớ trang, người dùng ghi vào ngăn `:u<sub>` của mình. */
 function khoMay(): Kho | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 export const khoaLuu = (id: string) => `${TIEN_TO_KHOA}${id}`;

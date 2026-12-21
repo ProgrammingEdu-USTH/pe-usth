@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import CongNguoiDung from '@/components/auth/CongNguoiDung';
 import DuAnLamView from '@/components/du-an/DuAnLamView';
 import PageStyles from '@/components/PageStyles';
 import { LofiRoomBackdrop, LofiRoomTopBar } from '@/components/ui';
@@ -29,7 +30,10 @@ export default async function DuAnLamPage({ params }: Props) {
       <PageStyles hrefs={['/static/css/lo-trinh-tokens.css', '/static/css/lo-trinh-thien-van.css']} />
       <LofiRoomBackdrop />
       <LofiRoomTopBar activeTab="roadmap" />
-      <DuAnLamView du={du} />
+      {/* T-03: mini project đóng với khách. */}
+      <CongNguoiDung tinhNang="du-an" tieuDe="Đăng nhập để làm mini project">
+        <DuAnLamView du={du} />
+      </CongNguoiDung>
     </LofiDarkPageShell>
   );
 }

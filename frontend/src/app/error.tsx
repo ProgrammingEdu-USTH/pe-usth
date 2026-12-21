@@ -38,7 +38,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import PageStyles from '@/components/PageStyles';
-import { hauToNhap, soBaiTuTruyVan, TIEN_TO_NHAP } from '@/lib/nhap-bai';
+import { khoaNhapCuaToi, soBaiTuTruyVan } from '@/lib/nhap-bai';
+import { subTuToken, vaiTroTuToken } from '@/lib/phien-token';
 
 import styles from './error.module.css';
 
@@ -47,12 +48,13 @@ import styles from './error.module.css';
 const DUONG_VE = ['/bookshelf', '/'] as const;
 
 /**
- * Các khoá nháp của ĐÚNG bài mà URL đang nói tới.
+ * Các khoá nháp của ĐÚNG bài mà URL đang nói tới, và CHỈ của người đang đăng nhập (T-03).
  *
- * Trang lỗi không biết `owner` (id học viên nằm trong phản hồi API, mà trang
- * này cố ý không gọi API), nên nó khớp theo HẬU TỐ `:<khoá>:<bài>`. Phép tính
- * `?lesson=` → `sort_order` dùng CHUNG hàm với trang bài học; chép lại nó ở
- * đây là dựng một bản thứ hai sẽ trôi, và khi trôi thì nút này xoá sai bài.
+ * Trước T-03 trang này khớp theo HẬU TỐ `:<khoá>:<bài>` vì không biết `owner`, nên nút xoá nháp xoá nháp của MỌI người
+ * dùng chung trình duyệt cho bài đó. Nay `owner` đọc được từ `sub` của access token (không cần API): khoá nháp dựng
+ * bằng `khoaNhapCuaToi`, khách (không có nháp nào ở máy) và người khác thì không bao giờ bị đụng tới. Phép tính
+ * `?lesson=` → `sort_order` dùng CHUNG hàm với trang bài học; chép lại nó ở đây là dựng một bản thứ hai sẽ trôi, và
+ * khi trôi thì nút này xoá sai bài.
  *
  * Mọi lần đọc `localStorage` đều bọc try/catch: ở chế độ riêng tư nó NÉM chứ
  * không trả null, và một trang lỗi tự ném là thứ không còn đường nào cứu.
@@ -63,13 +65,12 @@ function nhapCuaBaiNay(): string[] {
     const m = /\/lesson\/([^/?#]+)/.exec(duong);
     if (!m) return [];
     const q = new URLSearchParams(globalThis.location?.search ?? '');
-    const hau = hauToNhap(m[1], soBaiTuTruyVan(q.get('lesson') ?? undefined));
-    const ra: string[] = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(`${TIEN_TO_NHAP}:`) && k.endsWith(hau)) ra.push(k);
-    }
-    return ra;
+    const access = localStorage.getItem('pe_access');
+    const sub = vaiTroTuToken(access) === 'nguoi-dung' ? subTuToken(access) : null;
+    if (sub === null) return [];
+    return khoaNhapCuaToi(sub, m[1], soBaiTuTruyVan(q.get('lesson') ?? undefined)).filter(
+      (k) => localStorage.getItem(k) !== null,
+    );
   } catch {
     return [];
   }

@@ -42,7 +42,8 @@ import { useEffect, useRef, useState } from 'react';
 import { hasStoredSession } from '@/lib/course-progress';
 import { buildContent, EMPTY_USER, type LessonMetaRow, type ModuleRow } from '@/lib/goc-hoc';
 import { choSoCoTran } from '@/lib/goc-hoc-cho-so';
-import { laySo, lsGet, phienTrongMay, taiKhoanCua, type KetQua } from '@/lib/so-nguoi-hoc';
+import { khoHoc } from '@/lib/kho-hoc';
+import { laySo, phienTrongMay, taiKhoanCua, type KetQua } from '@/lib/so-nguoi-hoc';
 
 import { initStudyRoom } from './engine';
 import { lofi } from './lofi';
@@ -139,11 +140,12 @@ export default function StudyRoom(props: StudyRoomProps) {
           // đã xem nó, và nó có thể còn đang chạy dở lúc số về.
           boQuaMoDau: muon || daXem,
           ten: {
-            doc: () => lsGet(LS_TEN),
+            // Qua `khoHoc` (T-03): tên là dữ liệu CỦA NGƯỜI nên nằm trong ngăn `:u<sub>`; khách chỉ giữ trong bộ nhớ trang.
+            doc: () => khoHoc.getItem(LS_TEN),
             ghi: (v: string) => {
               try {
-                if (v) localStorage.setItem(LS_TEN, v);
-                else localStorage.removeItem(LS_TEN);
+                if (v) khoHoc.setItem(LS_TEN, v);
+                else khoHoc.removeItem(LS_TEN);
               } catch {
                 /* chế độ riêng tư: không lưu được thì thôi, cảnh vẫn chạy */
               }

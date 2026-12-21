@@ -345,6 +345,12 @@
   text-shadow: none;
 }
 
+.bookKhoa {
+  /* Dấu khoá cho KHÁCH trên khoá chưa học thử được (T-03). Chữ, không chỉ biểu tượng, để người dùng trình đọc màn hình nghe được. */
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .bookCta {
   background: var(--bs-code-amber);
   color: var(--bs-sticky-ink);

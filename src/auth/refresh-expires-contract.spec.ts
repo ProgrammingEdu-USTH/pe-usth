@@ -19,6 +19,12 @@ import { RefreshTokenService } from './refresh-token.service';
 //
 // Không ca nào trong 390 ca trước đó chạm tới con số này — đó là lý do nó lệch
 // được suốt mà vẫn xanh.
+// Hợp đồng này từng đo trên `POST /auth/guest`; từ 21/12/2026 route đó luôn 403 nên đo trên `login` — cùng đường
+// `moveRefreshToCookie`, cùng hai con số (cookie và body) phải khớp. Hạn "khách" của JWT_GUEST_REFRESH_EXPIRES còn
+// được đọc và còn được `lifetimeMsFor` phân biệt theo email, nhưng không còn ai nhận nó: ca nào dưới đây nói về khách
+// là nói về cấu hình, không phải về một đường cấp token.
+const DANG_NHAP = { email: 'a@b.c', password: 'p' } as never;
+
 describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   /** Response giả, chỉ nhớ lại cookie đã đặt. */
   function resGia() {
@@ -44,7 +50,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
    * Mặc định để email KHÔNG phải khách, để các ca cũ vẫn nói về đúng
    * `JWT_REFRESH_EXPIRES` như trước.
    *
-   * Mock `authService.guest()` phải tự tính `refreshExpiresInMs` bằng chính
+   * Mock `authService.login()` phải tự tính `refreshExpiresInMs` bằng chính
    * `lifetimeMsFor` của service thật — AuthService là chỗ quyết hạn trong sản
    * phẩm, còn controller chỉ chuyển tiếp. Trả cứng một số ở đây là mock khẳng
    * định hộ cái đang cần chứng minh.
@@ -59,7 +65,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
     });
     const refreshTokens = new RefreshTokenService({} as never, config);
     const authService = {
-      guest: jest.fn(() =>
+      login: jest.fn(() =>
         Promise.resolve({
           ok: true,
           access: 'A',
@@ -79,7 +85,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   it('nói ra hạn THẬT theo giây, khớp cookie nó vừa đặt — ca bắt lỗi', async () => {
     const { controller, refreshTokens } = dungController('24h');
     const res = resGia();
-    const body = (await controller.guest(res as never)) as {
+    const body = (await controller.login(DANG_NHAP, res as never)) as {
       refreshExpiresIn?: number;
     };
 
@@ -103,7 +109,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
       ['45m', 2_700],
     ] as const) {
       const { controller } = dungController(cauHinh);
-      const body = (await controller.guest(resGia() as never)) as {
+      const body = (await controller.login(DANG_NHAP, resGia() as never)) as {
         refreshExpiresIn?: number;
       };
       expect(body.refreshExpiresIn).toBe(giay);
@@ -115,7 +121,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
     // `max-age=null` làm cookie thành cookie-phiên — mất mốc ngay khi đóng tab.
     for (const rac of [undefined, '', 'tám tiếng', '8 giờ', '8hh']) {
       const { controller } = dungController(rac);
-      const body = (await controller.guest(resGia() as never)) as {
+      const body = (await controller.login(DANG_NHAP, resGia() as never)) as {
         refreshExpiresIn?: number;
       };
       expect(body.refreshExpiresIn).toBe(28_800);
@@ -129,7 +135,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
     // chỉ khác là lần này API khẳng định ngược lại.
     const khach = dungController('8h', 'abc123@guest.local');
     const resK = resGia();
-    const bodyK = (await khach.controller.guest(resK as never)) as {
+    const bodyK = (await khach.controller.login(DANG_NHAP, resK as never)) as {
       refreshExpiresIn?: number;
     };
     expect(bodyK.refreshExpiresIn).toBe(2_592_000);
@@ -139,7 +145,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
 
     const that = dungController('8h', 'admin@example.com');
     const resT = resGia();
-    const bodyT = (await that.controller.guest(resT as never)) as {
+    const bodyT = (await that.controller.login(DANG_NHAP, resT as never)) as {
       refreshExpiresIn?: number;
     };
     expect(bodyT.refreshExpiresIn).toBe(28_800);
@@ -154,7 +160,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
     // tức đúng lỗi đang sửa quay lại qua đường cấu hình gõ sai.
     for (const rac of [undefined, '', 'ba mươi ngày', '30 ngày', '30dd']) {
       const { controller } = dungController('8h', 'x@guest.local', rac);
-      const body = (await controller.guest(resGia() as never)) as {
+      const body = (await controller.login(DANG_NHAP, resGia() as never)) as {
         refreshExpiresIn?: number;
       };
       expect(body.refreshExpiresIn).toBe(2_592_000);
@@ -164,10 +170,10 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   it('KHÔNG để refresh token lọt vào body', async () => {
     // Lý do `moveRefreshToCookie` tồn tại; thêm field mới không được phá nó.
     const { controller } = dungController('24h');
-    const body = (await controller.guest(resGia() as never)) as Record<
-      string,
-      unknown
-    >;
+    const body = (await controller.login(
+      DANG_NHAP,
+      resGia() as never,
+    )) as Record<string, unknown>;
     expect(body).not.toHaveProperty('refresh');
     // `refreshExpiresInMs` là chi tiết nội bộ (milliseconds): hợp đồng ra ngoài
     // là `refreshExpiresIn` tính GIÂY. Để lọt cả hai thì client sớm muộn đọc

@@ -71,14 +71,13 @@ async function moi({ access = null, cookie = '', routes = {}, parent = null } = 
 const ok = (b) => [200, b];
 const ME = 'GET /api/arena/me';
 
-test('chưa có phiên: tạo khách MỘT lần, không gọi refresh vô ích, rồi gọi API kèm Bearer của khách', async () => {
-  const t = await moi({ routes: { 'POST /auth/guest': [[201, { access: 'G1', refreshExpiresIn: 3600 }]], [ME]: [ok({ rating: 1000 })] } });
-  const r = await t.mod.arenaApi.me();
-  assert.equal(r.rating, 1000);
-  assert.deepEqual(t.keys(), ['POST /auth/guest', ME]);
-  assert.equal(t.calls[1].auth, 'Bearer G1');
-  assert.equal(t.store.get('pe_access'), 'G1', 'phiên khách phải dùng CHUNG khoá pe_access với app');
-  assert.match(t.jar(), /pe_has_session=1/, 'proxy.ts của Next đọc cờ này');
+test('chưa có phiên (khách, T-03): KHÔNG tạo tài khoản, không refresh vô ích, trả LOGIN_REQUIRED và không ghi gì', async () => {
+  const t = await moi({ routes: { 'POST /auth/guest': [[201, { access: 'G1', refreshExpiresIn: 3600 }]], [ME]: [[401, null]] } });
+  await assert.rejects(t.mod.arenaApi.me(), (e) => e.code === 'LOGIN_REQUIRED' && e.status === 401);
+  assert.ok(!t.keys().includes('POST /auth/guest'), `khách bị tạo tài khoản: ${t.keys().join(' → ')}`);
+  assert.ok(!t.keys().includes('POST /auth/refresh'), 'chưa có phiên mà vẫn gọi refresh');
+  assert.equal(t.store.get('pe_access') ?? null, null, 'khách mà pe_access bị ghi');
+  assert.doesNotMatch(t.jar(), /pe_has_session=1/);
 });
 
 test('401 → refresh phiên ĐANG CÓ rồi gọi lại; không tạo khách', async () => {
@@ -106,15 +105,15 @@ for (const [tên, loi] of [['503', [503, { error: { status: 503, message: 'bận
   });
 }
 
-test('refresh 401/403 (phiên chết thật) → xoá phiên cũ rồi MỚI tạo khách', async () => {
+test('refresh 401/403 (phiên chết thật) → xoá phiên cũ, thành khách: LOGIN_REQUIRED, KHÔNG tạo tài khoản khách', async () => {
   const t = await moi({
     access: 'DEAD', cookie: 'pe_has_session=1',
-    routes: { [ME]: [[401, null], ok({ rating: 1000 })], 'POST /auth/refresh': [[401, null]], 'POST /auth/guest': [[201, { access: 'G2' }]] },
+    routes: { [ME]: [[401, null]], 'POST /auth/refresh': [[401, null]], 'POST /auth/guest': [[201, { access: 'G2' }]] },
   });
-  assert.equal((await t.mod.arenaApi.me()).rating, 1000);
+  await assert.rejects(t.mod.arenaApi.me(), (e) => e.code === 'LOGIN_REQUIRED');
   // tab khác vừa rotate cookie cũng ra 401 → api.js thử refresh lại đúng một lần trước khi kết luận
-  assert.deepEqual(t.keys(), [ME, 'POST /auth/refresh', 'POST /auth/refresh', 'POST /auth/guest', ME]);
-  assert.equal(t.calls.at(-1).auth, 'Bearer G2');
+  assert.deepEqual(t.keys(), [ME, 'POST /auth/refresh', 'POST /auth/refresh']);
+  assert.equal(t.store.get('pe_access') ?? null, null, 'phiên chết phải bị xoá khỏi máy');
 });
 
 test('trong iframe của app: nhờ __PE_refreshAccess của trang cha, KHÔNG tự gọi /auth/refresh song song', async () => {

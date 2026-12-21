@@ -40,6 +40,19 @@ export function khoaNhap(owner: number, courseId: string, lessonNo: number): str
 }
 
 /**
+ * Mọi khoá nháp của bài này mà NGƯỜI ĐANG ĐĂNG NHẬP (`sub`) sở hữu — và CHỈ của họ (T-03). Trang lỗi dùng nó để xoá nháp:
+ * trước đây nó khớp theo hậu tố nên xoá nháp của MỌI người trên máy cho bài đó.
+ *  · khoá Python: owner là id tài khoản (`sub` của token = `users.id`);
+ *  · khoá tĩnh: owner `-1` (`LOCAL_LEARNER` ở static-courses.ts, `nhap-bai.test` canh hai số bằng nhau) và ngăn `:u<sub>`
+ *    của `kho-hoc.ts` (`hauTo`).
+ * Khách không có nháp nào ở máy nên trang lỗi không gọi hàm này cho khách.
+ */
+export function khoaNhapCuaToi(sub: string, courseId: string, lessonNo: number): string[] {
+  const hau = hauToNhap(courseId, lessonNo);
+  return [`${TIEN_TO_NHAP}:${sub}${hau}`, `${TIEN_TO_NHAP}:-1${hau}:u${sub}`];
+}
+
+/**
  * `?lesson=` (0-based, có thể thiếu/rác) → `sort_order` (đếm từ 1).
  *
  * Mọi đầu vào không phải số nguyên ≥ 0 đều về bài 1: một URL bị cắt hay bị gõ

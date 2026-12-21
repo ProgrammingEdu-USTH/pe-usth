@@ -16,7 +16,7 @@ import {
   displayNameFor,
 } from 'src/leaderboard/leaderboard.helpers';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { isGuestUser } from 'src/auth/auth.service';
+import { isGuestUser } from 'src/auth/khach';
 import {
   ArenaGraderService,
   MAX_QUEUE,
@@ -1128,7 +1128,8 @@ export class ArenaService {
 
   /**
    * Đấu ONLINE (ghép công khai, tạo phòng, vào phòng) chỉ dành cho tài khoản đã đăng nhập.
-   * Khách (tự tạo khi mở trang, xem AuthService.guest) chỉ đấu với máy — trận đó chấm trong trình
+   * Khách (hàng khách CŨ trong DB — từ 21/12/2026 không còn tạo thêm, xem auth/khach.ts; người chưa đăng nhập
+   * thì không có token nên bị chặn từ JwtAuthGuard) chỉ đấu với máy — trận đó chấm trong trình
    * duyệt, không chạm server. Vì sao: Elo/XP của khách mất khi đổi máy hay xoá dữ liệu trình duyệt,
    * và mỗi trình duyệt mới là một khách mới, nên một người mở vài tab ẩn danh là tự ghép với chính
    * mình để cày Elo, đồng thời mỗi lượt nộp tốn một container chấm trên Azure.

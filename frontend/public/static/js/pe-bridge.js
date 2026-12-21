@@ -26,8 +26,8 @@
    * nhập sang cookie, sau đó bị xoá. */
   var LS_LEGACY_REFRESH = 'pe_refresh';
 
-  function getAccess() { try { return localStorage.getItem(LS_ACCESS); } catch (e) { return null; } }
-  function getLegacyRefresh() { try { return localStorage.getItem(LS_LEGACY_REFRESH); } catch (e) { return null; } }
+  function getAccess() { try { return localStorage.getItem(LS_ACCESS); } catch { return null; } }
+  function getLegacyRefresh() { try { return localStorage.getItem(LS_LEGACY_REFRESH); } catch { return null; } }
   function dropLegacyRefresh() { try { localStorage.removeItem(LS_LEGACY_REFRESH); } catch (e) {} }
   /* Cookie CỜ (không chứa token) để proxy.ts của Next đọc được trạng thái
    * "có phiên" từ server — localStorage server không đọc được. Được gia hạn mỗi
@@ -66,6 +66,22 @@
   window.__PE_setTokens = setTokens;
   window.__PE_clearTokens = clearTokens;
 
+  /* T-03: không còn tài khoản khách. Máy còn giữ phiên khách cũ (hoặc token hỏng) thì xoá, người này là KHÁCH — cùng
+   * luật với src/lib/api.ts `boPhienKhachCu` / phien-token.ts `vaiTroTuToken`: token của người thật khi có claim
+   * `loai === 'nguoi-dung'`, hoặc token cũ chưa có claim mà email không phải @guest.local. */
+  (function boPhienKhachCu() {
+    var a = getAccess();
+    if (!a) return;
+    var that = false;
+    try {
+      var p = JSON.parse(atob(a.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      that = p.loai !== undefined
+        ? p.loai === 'nguoi-dung'
+        : typeof p.email === 'string' && !/@guest\.local$/.test(p.email);
+    } catch { that = false; }
+    if (!that) clearTokens();
+  })();
+
   /* credentials:'include' bắt buộc: backend khác origin, thiếu nó trình duyệt
    * không gửi cookie refresh lên và cũng bỏ qua Set-Cookie trả về. */
   function callRefresh() {
@@ -75,6 +91,7 @@
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(legacy ? { refresh: legacy } : {}),
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
     });
   }
 
@@ -88,19 +105,42 @@
       document.cookie.indexOf('pe_has_session=1') !== -1);
   }
 
+  /* PHIÊN TÁCH THEO NGƯỜI — cùng ba luật với src/lib/api.ts (xem chú thích ở lanLuot): việc đụng tới phiên chạy
+   * lần lượt giữa các tab; chỉ ghi token khi pe_access còn như lúc gửi; không phát lại bằng token người khác. */
+  function lanLuot(viec) {
+    var locks = typeof navigator !== 'undefined' && navigator.locks;
+    return locks ? locks.request('pe-phien', viec) : viec();
+  }
+  function chuPhien(access) {
+    try {
+      var p = JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return p.sub == null ? null : String(p.sub);
+    } catch { return null; }
+  }
+  function khacNguoi(a, b) {
+    var x = chuPhien(a), y = chuPhien(b);
+    return x !== null && y !== null && x !== y;
+  }
+
   var _refreshing = null;
   function refreshAccess() {
     if (_refreshing) return _refreshing;
     if (!maybeLoggedIn()) return Promise.resolve(null);
-    _refreshing = callRefresh().then(function (r) {
-      if (r.status !== 401) return r;
-      return new Promise(function (ok) { setTimeout(ok, 400); }).then(callRefresh);
-    }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { clearTokens(); return null; }
-      if (!r.ok) return null;  // lỗi mạng/5xx: giữ token, thử lại sau
-      return r.json().then(function (d) {
-        setTokens(d.access, d.refreshExpiresIn);
-        return d.access;
+    var truoc = getAccess();
+    _refreshing = lanLuot(function () {
+      if (getAccess() !== truoc) return Promise.resolve(getAccess());
+      return callRefresh().then(function (r) {
+        if (r.status !== 401) return r;
+        return new Promise(function (ok) { setTimeout(ok, 400); }).then(callRefresh);
+      }).then(function (r) {
+        return (r.ok ? r.json() : Promise.resolve(null)).then(function (d) {
+          // Phiên đổi giữa lúc chờ (đăng xuất, người khác đăng nhập): không ghi, không xoá.
+          if (getAccess() !== truoc || !maybeLoggedIn()) return getAccess();
+          if (r.status === 401 || r.status === 403) { clearTokens(); return null; }
+          if (!d || !d.access) return null;  // lỗi mạng/5xx: giữ token, thử lại sau
+          setTokens(d.access, d.refreshExpiresIn);
+          return d.access;
+        });
       });
     }).catch(function () { return null; });
     _refreshing.then(function () { _refreshing = null; },
@@ -134,6 +174,7 @@
       toBackend = true;
     }
     opts = opts || {};
+    var dung = getAccess();
     if (toBackend) {
       var headers = new Headers(opts.headers || {});
       var access = getAccess();
@@ -164,7 +205,7 @@
       if (toBackend && resp.status === 401 && !triedRefresh &&
           url.indexOf('/auth/') !== 0) {
         return refreshAccess().then(function (access) {
-          if (!access) return resp;
+          if (!access || khacNguoi(dung, access)) return resp;
           // Xóa header cũ để lần phát lại đính access MỚI (headers.has()
           // ở trên sẽ không ghi đè nếu còn token hết hạn nằm sẵn).
           if (opts.headers && opts.headers.delete) opts.headers.delete('Authorization');

@@ -1,16 +1,19 @@
 /**
- * Đăng nhập / đăng ký / nâng khách thành tài khoản — phần KHÔNG React, để node test được.
+ * Đăng nhập / đăng ký — phần KHÔNG React, để node test được.
  *
- * VÌ SAO ĐĂNG KÝ CÓ HAI ĐƯỜNG (`/auth/register` và `/api/auth/upgrade`): frontend này cho mọi trình duyệt tự nhận một
- * tài khoản KHÁCH (`apiFetch` → POST /auth/guest) và học ngay, tiến độ lưu theo `user_id` của khách. Nếu trang đăng
- * ký luôn gọi `/auth/register` thì nó tạo MỘT user MỚI: tiến độ và XP ở lại tài khoản khách, người học "đăng ký xong
- * thấy mình về 0". `POST /api/auth/upgrade` (BE12; nằm DƯỚI `/api` vì gateway chỉ để ở gốc các path auth kế thừa từ Django, xem PREFIX_EXCLUDED) UPDATE chính hàng của khách nên `user_id` giữ nguyên và tiến độ đi theo.
- * Khách được nhận ra bằng email `@guest.local` trong payload của access token (mọi khách đều có, xem AuthService.guest).
+ * KHÔNG CÒN TÀI KHOẢN KHÁCH (T-03, quyết định của chủ dự án 21/12/2026): chưa đăng nhập tài khoản thật thì là KHÁCH,
+ * và khách không lưu gì ở máy chủ (không user, không tiến độ, không sự kiện). Vì vậy đăng ký luôn đi `/auth/register`,
+ * không còn đường "nâng khách" (`/api/auth/upgrade` giờ trả 403 GUEST_DISABLED) và `apiFetch` không còn tạo khách.
+ * Vai trò đọc từ claim `loai` của access token — xem `phien-token.ts`; bản JS thuần cho trang tĩnh ở `vai-tro.js`.
  *
- * Đăng NHẬP một tài khoản có sẵn thì KHÔNG gộp tiến độ khách vào — backend cố ý không gộp (trùng dữ liệu thì không
- * biết giữ bên nào). Trang phải nói điều đó ra (AuthView), không im lặng.
+ * Đăng NHẬP trên máy còn dữ liệu học cũ không gắn tài khoản thì hộp `HoiDuLieuCu` hỏi đó có phải của người này không.
  */
-import { accessDangLuu, apiFetch, apiOrigin, datPhienTam, luuPhienMoi, xoaPhien } from './api.ts';
+import {
+  accessDangLuu, apiOrigin, datPhienTam, ghiMocDangXuat, hanGiuKhoa, lanLuot, luuPhienMoi, xoaPhien,
+} from './api.ts';
+import { emailTuToken, subTuToken, vaiTroTuToken, type VaiTro } from './phien-token.ts';
+
+export type { VaiTro };
 
 /** Chép NGUYÊN từ `src/auth/dto/register.dto.ts` (backend). Test đọc cả hai tệp và đòi bằng nhau. */
 export const PHONE_REGEX = /^(0\d{9}|\+\d{1,3}\d{9})$/;
@@ -26,16 +29,20 @@ const MANG =
 const KHONG_PHIEN = 'Máy chủ không trả phiên đăng nhập. Thử lại sau ít phút.';
 
 /** Email trong payload của access token — chỉ ĐỌC, không kiểm chữ ký (quyền do server quyết) — hoặc null nếu không đọc được. */
-export function emailTuToken(access: string | null | undefined): string | null {
-  if (!access) return null;
-  try {
-    const payload = access.split('.')[1];
-    if (!payload) return null;
-    const email = (JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { email?: unknown }).email;
-    return typeof email === 'string' ? email : null;
-  } catch {
-    return null;
-  }
+export { emailTuToken };
+
+/**
+ * VAI TRÒ ở trình duyệt (T-03): `'nguoi-dung'` chỉ khi access token đang lưu là của tài khoản THẬT; mọi trường hợp
+ * khác — chưa đăng nhập, token hỏng, phiên tài khoản khách cũ — là `'khach'`. Luật nằm ở `phien-token.ts` (có bản JS
+ * thuần `public/static/js/vai-tro.js` cho trang tĩnh). Đây là chuyện giao diện (hiện gì, lưu ở đâu); quyền thật do máy chủ.
+ */
+export function vaiTro(access: string | null | undefined = accessDangLuu()): VaiTro {
+  return vaiTroTuToken(access);
+}
+
+/** `sub` của người đang đăng nhập (tài khoản thật), hoặc null khi là khách. Hậu tố khoá dữ liệu học dùng nó. */
+export function subHienTai(access: string | null | undefined = accessDangLuu()): string | null {
+  return vaiTroTuToken(access) === 'nguoi-dung' ? subTuToken(access) : null;
 }
 
 export type LoaiTaiKhoan = 'khong' | 'khach' | 'that';
@@ -114,12 +121,16 @@ export async function dangNhap(dinhDanh: string, matKhau: string, nhoPhien = tru
   const d = dinhDanh.trim();
   if (!d || !matKhau) return { ok: false, loi: 'Nhập email hoặc số điện thoại và mật khẩu.' };
   try {
+    // `lanLuot`: đợi lượt refresh đang bay xong, để cookie của người cũ không đè lên cookie vừa đăng nhập.
     // Backend nhận MỘT định danh ở field `email` rồi tự phân biệt email/số điện thoại (AuthService.login).
-    const res = await fetch(`${apiOrigin()}/auth/login`, {
-      ...JSON_POST,
-      body: JSON.stringify({ email: d, password: matKhau, ...(nhoPhien ? {} : { remember: false }) }),
+    return await lanLuot(async () => {
+      const res = await fetch(`${apiOrigin()}/auth/login`, {
+        ...JSON_POST,
+        signal: hanGiuKhoa(),
+        body: JSON.stringify({ email: d, password: matKhau, ...(nhoPhien ? {} : { remember: false }) }),
+      });
+      return xuLy(res, false, !nhoPhien);
     });
-    return await xuLy(res, false, !nhoPhien);
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -165,8 +176,10 @@ export const LY_DO_MANG_XA_HOI: Record<string, string> = {
  */
 export async function nhanPhienMangXaHoi(): Promise<KetQua> {
   try {
-    const res = await fetch(`${apiOrigin()}/auth/refresh`, { ...JSON_POST, body: '{}' });
-    return await xuLy(res, false, false);
+    return await lanLuot(async () => {
+      const res = await fetch(`${apiOrigin()}/auth/refresh`, { ...JSON_POST, signal: hanGiuKhoa(), body: '{}' });
+      return xuLy(res, false, false);
+    });
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -202,15 +215,17 @@ export async function datLaiMatKhau(token: string, matKhau: string, nhapLai: str
   }
 }
 
-export async function dangKy(f: FormDangKy, access: string | null = accessDangLuu()): Promise<KetQua> {
+/**
+ * Đăng ký LUÔN đi `/auth/register`: không còn tài khoản khách để nâng cấp (khách không lưu gì ở máy chủ, nên không có
+ * tiến độ nào để "đi theo"). Token đang lưu không còn quyết đường đi.
+ */
+export async function dangKy(f: FormDangKy): Promise<KetQua> {
   const sai = kiemTraDangKy(f);
   if (sai) return { ok: false, loi: sai };
-  const nangCap = laKhach(access);
   try {
     const opts = { ...JSON_POST, body: JSON.stringify(soanDangKy(f)) };
-    // `apiFetch` (không phải fetch trần) cho upgrade: nó đính Bearer của khách và tự refresh nếu access đã hết hạn.
-    const res = nangCap ? await apiFetch('/api/auth/upgrade', opts) : await fetch(`${apiOrigin()}/auth/register`, opts);
-    return await xuLy(res, nangCap);
+    return await lanLuot(async () =>
+      xuLy(await fetch(`${apiOrigin()}/auth/register`, { ...opts, signal: hanGiuKhoa() }), false));
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -218,14 +233,24 @@ export async function dangKy(f: FormDangKy, access: string | null = accessDangLu
 
 /**
  * Đăng xuất: thu hồi chuỗi phiên ở server (cookie refresh httpOnly đi kèm nhờ `credentials: 'include'`), rồi xoá phiên ở máy.
- * Mất mạng thì VẪN xoá phiên ở máy — người học bấm "Đăng xuất" thì không được còn bị coi là đã đăng nhập. Sau đó lời gọi API
- * kế tiếp tự nhận một tài khoản khách MỚI (apiFetch), tức tiến độ của tài khoản vừa thoát không dính sang phiên này.
+ * Mất mạng thì VẪN xoá phiên ở máy — người học bấm "Đăng xuất" thì không được còn bị coi là đã đăng nhập. Sau đó người này
+ * là KHÁCH (không có phiên nào, và `apiFetch` không còn tạo tài khoản khách): dữ liệu học chỉ-ở-máy của người vừa thoát
+ * nằm trong ngăn `:u<sub>` của họ (`kho-hoc.ts`) nên khách không thấy.
  */
 export async function dangXuat(): Promise<void> {
-  try {
-    await fetch(`${apiOrigin()}/auth/logout`, { ...JSON_POST, body: '{}' });
-  } catch {
-    /* ngoại tuyến: vẫn xoá phiên ở máy */
-  }
+  // Xoá ở máy TRƯỚC, không đợi mạng: lượt refresh / tạo khách đang bay thấy ngay là không được ghi.
+  ghiMocDangXuat();
   xoaPhien();
+  // Bộ nhớ đệm danh sách khoá + tiến độ ghi danh của trang cũ (`main.js`, sessionStorage): của người vừa thoát, không để lại.
+  try {
+    sessionStorage.removeItem('edu_courses_cache_v1');
+  } catch {
+    /* bị chặn */
+  }
+  try {
+    // Gửi SAU lượt đang bay, để cookie máy chủ xoá là cookie mới nhất.
+    await lanLuot(() => fetch(`${apiOrigin()}/auth/logout`, { ...JSON_POST, signal: hanGiuKhoa(), body: '{}' }));
+  } catch {
+    /* ngoại tuyến: phiên ở máy đã xoá rồi */
+  }
 }

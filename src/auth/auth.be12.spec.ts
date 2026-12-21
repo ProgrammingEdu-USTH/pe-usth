@@ -1,14 +1,11 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  HttpException,
-} from '@nestjs/common';
+import { ConflictException, HttpException } from '@nestjs/common';
 import { Prisma } from 'src/generated/prisma';
 import { AuthService } from './auth.service';
 import { LoginAttemptLimiter } from './login-attempt-limiter';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 
-// BE12: không trùng sđt, đăng ký trùng → 409, upgrade giữ user_id (tiến độ), khoá đoán mật khẩu.
+// BE12: không trùng sđt, đăng ký trùng → 409, khoá đoán mật khẩu. (Phần "upgrade giữ user_id" đã bỏ 21/12/2026 cùng tài
+// khoản khách: /auth/upgrade nay luôn 403 GUEST_DISABLED, xem auth.guest.spec.ts.)
 
 type Row = {
   id: number;
@@ -93,16 +90,6 @@ function setup(rows: Row[]) {
   return { svc, prisma, refresh, cache };
 }
 
-const guest = (): Row => ({
-  id: 7,
-  email: 'guest_x@guest.local',
-  phone: null,
-  password: '',
-  name: 'Khách',
-  oauthProvider: null,
-  questionnaireCompleted: true,
-  role: 'Học viên',
-});
 const real = (): Row => ({
   id: 9,
   email: 'a@b.com',
@@ -139,54 +126,6 @@ describe('register — 409', () => {
     await expect(
       svc.register(dto({ phone: '0987654321' })),
     ).rejects.toBeInstanceOf(ConflictException);
-  });
-});
-
-describe('upgrade', () => {
-  it('giữ nguyên user_id (nên giữ tiến độ/xp), đổi email+hash+tên, thu hồi phiên cũ', async () => {
-    const rows = [guest()];
-    const { svc, prisma, refresh, cache } = setup(rows);
-    const out = await svc.upgrade(7, dto({ email: 'New@Mail.com' }), 'old-rt');
-    expect(out).toMatchObject({ upgraded: true, access: 'at', refresh: 'rt' });
-    expect(rows[0]).toMatchObject({
-      id: 7,
-      email: 'new@mail.com',
-      name: 'Nhan',
-    });
-    expect(rows[0].password).toMatch(/^scrypt:/);
-    expect(prisma.user.create).not.toHaveBeenCalled(); // không tạo user mới
-    expect(refresh.revoke).toHaveBeenCalledWith('old-rt');
-    expect(cache.invalidate).toHaveBeenCalledWith(7);
-  });
-
-  it('tài khoản KHÔNG phải khách bị từ chối, dữ liệu không đổi', async () => {
-    const rows = [real()];
-    const { svc } = setup(rows);
-    await expect(
-      svc.upgrade(9, dto({ email: 'z@z.com' })),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(rows[0].email).toBe('a@b.com');
-  });
-
-  it('trùng sđt với tài khoản có sẵn → 409, KHÔNG gộp, khách còn nguyên', async () => {
-    const rows = [guest(), real()];
-    const { svc } = setup(rows);
-    await expect(
-      svc.upgrade(7, dto({ phone: '0912345678' })),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(rows[0].email).toBe('guest_x@guest.local');
-  });
-
-  it('hai upgrade đồng thời: lần sau thấy hàng đã đổi → 403', async () => {
-    const rows = [guest()];
-    const { svc, prisma } = setup(rows);
-    // Cả hai đã đọc được "khách" trước khi ai đó ghi: ép updateMany của lần 2 trượt điều kiện.
-    await svc.upgrade(7, dto({ email: 'one@x.com' }));
-    prisma.user.findUnique.mockResolvedValueOnce(guest());
-    await expect(
-      svc.upgrade(7, dto({ email: 'two@x.com' })),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(rows[0].email).toBe('one@x.com');
   });
 });
 

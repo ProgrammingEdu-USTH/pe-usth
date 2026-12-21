@@ -5,7 +5,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { PrismaClient } from 'src/generated/prisma';
-import { PrismaNeon } from '@prisma/adapter-neon';
+import { taoAdapter } from './tao-adapter';
 import {
   findPendingMigrations,
   readRepoMigrations,
@@ -17,8 +17,8 @@ export class PrismaService
   implements OnModuleDestroy, OnModuleInit
 {
   constructor() {
-    const adapter = new PrismaNeon({
-      connectionString: process.env.DATABASE_URL!,
+    // DB trên máy (localhost) đi PrismaPg, còn lại PrismaNeon — xem tao-adapter.ts.
+    const adapter = taoAdapter(process.env.DATABASE_URL!, {
       // Neon autosuspend: compute "ngủ" sau vài phút không hoạt động và mất
       // ~10s để thức dậy — timeout mặc định ~10s làm request ĐẦU TIÊN sau
       // khoảng lặng luôn 500. Nới lên 30s để sống sót qua cold start.

@@ -2,12 +2,13 @@
 
 // Trang đăng nhập / đăng ký — giao diện "chìa khoá mở cửa Bàn học" của nhánh `test` (DoorAuthView.tsx), nối vào luồng
 // đăng nhập THẬT của `main` (lib/auth-session). Đã bỏ theo yêu cầu 30/11/2026: dòng ghi chú tài khoản khách và chữ thừa
-// của bản `test` (huy hiệu, câu mô tả, chữ dài trên tab/nút); khách đăng ký vẫn giữ tiến độ (đi /api/auth/upgrade).
+// của bản `test` (huy hiệu, câu mô tả, chữ dài trên tab/nút). Từ T-03 (21/12/2026) không còn tài khoản khách để nâng
+// cấp: đăng ký luôn đi /auth/register. `?next=<đường nội bộ>` đưa người học về đúng chỗ họ bị mời đăng nhập.
 // 01/12/2026 nối nốt ba thứ của `test`: "Ghi nhớ phiên học", "Quên mật khẩu?", Google/Facebook. Chúng CHỈ hiện khi máy
 // chủ báo đã bật (GET /api/auth/providers) — chưa cấu hình khoá thì không có nút chết.
 //
 // Mở trang chỉ gọi MỘT lời `providers`, bằng `fetch` trần không token: đây là trang CÔNG KHAI, `apiFetch` gặp 401 sẽ
-// tự tạo tài khoản khách (xem 404).
+// từng tự tạo tài khoản khách (xem 404; nay không còn, nhưng trang công khai vẫn không gọi API ngoài `providers`).
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
@@ -27,7 +28,9 @@ import {
   MAT_KHAU_TOI_THIEU,
   nhanTaiKhoan,
   quenMatKhau,
+  vaiTro,
 } from '@/lib/auth-session';
+import { docDiaChiQuayLai } from '@/lib/quyen-khach';
 
 import tv from './auth-thien-van.module.css';
 import styles from './auth.module.css';
@@ -48,6 +51,13 @@ const docLyDo = () => {
   return q.has('error') || q.has('reason') ? (q.get('reason') ?? 'khac') : '';
 };
 const mayChu = () => '';
+const docLaNguoiDung = () => vaiTro(accessDangLuu()) === 'nguoi-dung';
+const mayChuBool = () => false;
+/** Giữ `?next=` khi đổi tab / thay địa chỉ bằng `replaceState`, để đăng nhập xong vẫn về đúng chỗ. */
+const giuNext = () => {
+  const n = docDiaChiQuayLai(window.location.search);
+  return n ? `?next=${encodeURIComponent(n)}` : '';
+};
 
 export default function AuthView({ mode }: { mode: Mode }) {
   const router = useRouter();
@@ -57,7 +67,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
   const email = useSyncExternalStore(khongTheoDoi, docEmail, mayChu);
   const lyDo = useSyncExternalStore(khongTheoDoi, docLyDo, mayChu);
   // Đã có tài khoản thật thì không hiện form: người này cần ĐĂNG XUẤT (đổi tài khoản), không cần đăng nhập thêm.
-  const that = email !== '' && !email.endsWith('@guest.local');
+  const that = useSyncExternalStore(khongTheoDoi, docLaNguoiDung, mayChuBool);
   const [cong, setCong] = useState(CONG_TAT);
   const [loi, setLoi] = useState('');
   const [xong, setXong] = useState('');
@@ -78,7 +88,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
 
   // Đổi tab giữ nguyên thứ đã gõ (cùng một form), chỉ đổi địa chỉ — `replaceState` không dựng lại trang.
   function chuyenTab(t: Mode) {
-    window.history.replaceState(null, '', `/${t}`);
+    window.history.replaceState(null, '', `/${t}${giuNext()}`);
     setTab(t);
     setQuen(false);
     setLoi('');
@@ -86,7 +96,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
   }
 
   function moQuen(mo: boolean) {
-    window.history.replaceState(null, '', '/login');
+    window.history.replaceState(null, '', `/login${giuNext()}`);
     setQuen(mo);
     setLoi('');
     setXong('');
@@ -97,7 +107,8 @@ export default function AuthView({ mode }: { mode: Mode }) {
     if (dangGui) return;
     const d = new FormData(e.currentTarget);
     const g = (k: string) => String(d.get(k) ?? '');
-    window.history.replaceState(null, '', `/${tab}`); // câu lỗi mạng xã hội trên địa chỉ đã xem xong
+    const quayLai = docDiaChiQuayLai(window.location.search) ?? '/';
+    window.history.replaceState(null, '', `/${tab}${giuNext()}`); // câu lỗi mạng xã hội trên địa chỉ đã xem xong
     setLoi('');
     setXong('');
     setDangGui(true);
@@ -112,7 +123,11 @@ export default function AuthView({ mode }: { mode: Mode }) {
       ? await dangKy({ ten: g('ten'), dinhDanh: g('dinhDanh'), matKhau: g('matKhau'), nhapLai: g('nhapLai') })
       : await dangNhap(g('dinhDanh'), g('matKhau'), nhoPhien);
     if (kq.ok) {
-      router.replace('/');
+      // `next` đã qua `diaChiQuayLaiAnToan` (chỉ đường nội bộ). Đích KHÁC '/' có thể là trang tĩnh ngoài App Router
+      // (Quán Mây `/quan-may#ep4`, máy tính Góc học): điều hướng cứng, vì `router.replace` chỉ biết route của Next
+      // và trang tĩnh còn cần nạp lại để đọc phiên mới.
+      if (quayLai === '/') router.replace('/');
+      else window.location.assign(quayLai);
       return;
     }
     setLoi(kq.loi);

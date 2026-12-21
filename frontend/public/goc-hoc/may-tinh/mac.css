@@ -209,6 +209,10 @@ a{color:inherit}
 .dfoot .btn{height:30px}
 .dempty{display:grid;place-items:center;height:100%;text-align:center;color:rgba(255,255,255,.55);padding:20px}
 .dempty b{display:block;color:#fff;font-size:16px;margin-bottom:4px}
+/* Lời mời đăng nhập cho khách (T-03): hai nút luôn >= 44px, dùng được bằng bàn phím (là thẻ <a>). */
+.dempty.khoa .khoa-nut{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.dempty.khoa .khoa-nut .btn{min-height:44px;height:auto;padding:0 18px;text-decoration:none}
+.dempty.khoa .khoa-nut .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* ── khung màn hình: 16:10 vừa khít iframe, #os 1280×800 co theo nó ── */
 .screen{position:absolute;left:50%;top:50%;width:min(100vw,160vh);aspect-ratio:16/10;transform:translate(-50%,-50%);overflow:hidden;background:#120c24}
 .mac-boot{animation:macOn .55s var(--ease) both}

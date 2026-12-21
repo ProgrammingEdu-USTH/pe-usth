@@ -7,14 +7,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { randomUUID } from 'crypto';
 import { Prisma, User } from 'src/generated/prisma';
 import { extractFields } from 'src/common/filters/prisma-exception/prisma-exception.filter';
 import { LoginAttemptLimiter } from './login-attempt-limiter';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { checkPassword } from 'src/common/security/check-password';
+import { LOAI_NGUOI_DUNG } from 'src/common/security/loai-phien';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 import { CachedUserService } from './cached-user.service';
+import { isGuestUser } from './khach';
 import { LoginDto } from './dto/login.dto';
 import { PHONE_REGEX, RegisterDto } from './dto/register.dto';
 import { RefreshTokenService } from './refresh-token.service';
@@ -33,14 +34,17 @@ function normalizeEmail(email?: string | null): string | undefined {
   return v ? v : undefined;
 }
 
-/** Khách: mật khẩu rỗng + email @guest.local + không OAuth (xem AuthService.guest). */
-export function isGuestUser(
-  u: Pick<User, 'password' | 'email' | 'oauthProvider'>,
-): boolean {
-  return (
-    u.password === '' && u.email.endsWith('@guest.local') && !u.oauthProvider
-  );
-}
+/**
+ * 403 `GUEST_DISABLED` — câu trả lời DUY NHẤT cho mọi đường từng tạo hay nâng tài khoản khách
+ * (`POST /auth/guest`, `POST /auth/upgrade`). Có `code` máy đọc để frontend rẽ nhánh (đi `/auth/register`)
+ * thay vì dò chữ; ném ra để filter của gateway định dạng, không `res.json` thủ công.
+ */
+export const guestDisabled = () =>
+  new ForbiddenException({
+    code: 'GUEST_DISABLED',
+    message:
+      'Không còn tài khoản khách. Hãy đăng ký hoặc đăng nhập để học đầy đủ; chưa đăng nhập thì chỉ học thử được vài bài đầu.',
+  });
 
 const emailTaken = () =>
   new ConflictException(
@@ -177,83 +181,6 @@ export class AuthService {
     };
   }
 
-  // ---------- Tài khoản khách (buổi thử nghiệm với giảng viên/sinh viên) ----------
-  // Frontend đã gỡ trang đăng nhập/đăng ký, nhưng mọi API bài học vẫn đòi JWT
-  // (tiến độ, XP, chấm bài đều gắn user_id). Thay vì mở từng route cho người
-  // lạ, mỗi trình duyệt tự nhận một tài khoản ẩn danh: tiến độ vẫn lưu trên
-  // server như học viên thật và đội dự án đọc lại được số liệu buổi test.
-  //
-  // An toàn:
-  //  · password = '' — checkPassword() trả false cho chuỗi rỗng, nên không ai
-  //    đăng nhập vào tài khoản khách bằng mật khẩu, kể cả qua bản Django.
-  //  · email @guest.local là duy nhất (randomUUID) và nhận diện được để lọc.
-  //    Dọn khách bằng scripts/cleanup-guest-accounts.ts, KHÔNG DELETE thẳng
-  //    users: khoá ngoại RESTRICT làm câu đó vỡ, và LIKE '%@guest.local' trúng
-  //    cả người thật (luật chọn ở ./guest-cleanup.ts).
-  //  · Tắt bằng GUEST_LOGIN=off khi không còn cần (route trả 403).
-  async guest() {
-    if ((process.env.GUEST_LOGIN ?? 'on').toLowerCase() === 'off') {
-      throw new ForbiddenException('Chế độ khách đã tắt');
-    }
-    const id = randomUUID();
-    const user = await this.prisma.user.create({
-      data: {
-        name: `Khách ${id.slice(0, 4).toUpperCase()}`,
-        email: `guest_${id}@guest.local`,
-        password: '',
-        role: DEFAULT_ROLE,
-        // Bỏ bảng hỏi đầu vào: người thử vào thẳng khoá học.
-        questionnaireCompleted: true,
-      },
-    });
-    const tokens = await this.issueTokens(user);
-    return { ok: true, guest: true, needs_questionnaire: false, ...tokens };
-  }
-
-  /**
-   * Nâng khách thành tài khoản thật bằng UPDATE chính hàng users của khách: user_id giữ nguyên
-   * nên lesson_progress, enrollments, xp đi theo mà không cần di chuyển gì. KHÔNG gộp với tài
-   * khoản có sẵn — trùng email/sđt thì 409 để người dùng tự đăng nhập tài khoản kia.
-   * UPDATE có điều kiện (mật khẩu rỗng + đúng email khách) là compare-and-set: hai lần upgrade
-   * đồng thời chỉ một lần thắng.
-   */
-  async upgrade(userId: number, dto: RegisterDto, oldRefresh?: string) {
-    const guest = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!guest || !isGuestUser(guest)) {
-      throw new ForbiddenException('Chỉ tài khoản khách mới nâng cấp được');
-    }
-    const email = normalizeEmail(dto.email);
-    await this.assertFree(email, dto.phone);
-
-    const res = await this.createOr409(async () =>
-      this.prisma.user.updateMany({
-        where: { id: userId, password: '', email: guest.email },
-        data: {
-          name: dto.name,
-          email: email ?? `${dto.phone}@phone.local`,
-          phone: dto.phone ?? null,
-          password: await WerkzeugScryptHasher.encode(dto.password),
-        },
-      }),
-    );
-    if (res.count === 0) {
-      throw new ForbiddenException('Chỉ tài khoản khách mới nâng cấp được');
-    }
-    this.cachedUsers.invalidate(userId);
-
-    // Access token cũ mang email @guest.local: cấp lại cặp mới, thu hồi chuỗi phiên cũ.
-    if (oldRefresh) await this.refreshTokenService.revoke(oldRefresh);
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-    });
-    return {
-      ok: true,
-      upgraded: true,
-      needs_questionnaire: !user.questionnaireCompleted,
-      ...(await this.issueTokens(user)),
-    };
-  }
-
   // ---------- Task 48: logout ----------
 
   async logout(refresh?: string) {
@@ -277,6 +204,13 @@ export class AuthService {
 
     const user = await this.cachedUsers.findById(userId);
     if (!user) throw new UnauthorizedException();
+    // Chốt thứ hai sau `rotateAndBlacklist`: hàng khách không bao giờ có access token, dù cache hay đường nào khác
+    // đưa nó tới đây. 401 (không phải 403) vì với frontend "phiên này chết" là một nghĩa duy nhất. Token mới đã được
+    // cấp ở bước trên nên phải thu hồi luôn, không để lại một phiên sống cho hàng khách.
+    if (isGuestUser(user)) {
+      await this.refreshTokenService.revokeAllForUser(userId);
+      throw new UnauthorizedException();
+    }
 
     return {
       access: await this.signAccessToken(user),
@@ -287,16 +221,11 @@ export class AuthService {
 
   // ---------- Task 55-57: OAuth ----------
 
-  /** Chủ của refresh token còn hiệu lực (cookie đi kèm lượt callback OAuth) — dùng để nhận ra khách đang học. */
-  async guestIdFromRefresh(token?: string): Promise<number | undefined> {
-    if (!token) return undefined;
-    return (await this.refreshTokenService.peekUserId(token)) ?? undefined;
-  }
-
-  async validateOAuthLogin(
-    profile: OAuthProfile,
-    currentUserId?: number,
-  ): Promise<User> {
+  /**
+   * Đăng nhập/đăng ký bằng mạng xã hội. KHÔNG còn nhánh "nâng khách" (21/12/2026): trình duyệt chưa đăng nhập là
+   * khách và khách không có hàng nào trong DB để nâng, nên luôn đi theo profile — liên kết, hoặc tạo tài khoản mới.
+   */
+  async validateOAuthLogin(profile: OAuthProfile): Promise<User> {
     // Bước 1: đã liên kết trước đó -> đăng nhập luôn.
     const linked = await this.prisma.user.findFirst({
       where: {
@@ -353,41 +282,16 @@ export class AuthService {
       isVerified: true,
     };
 
-    // Bước 3: khách đang học đăng nhập mạng xã hội lần đầu -> NÂNG chính tài khoản khách (giữ user_id nên tiến độ và
-    // XP đi theo), như /api/auth/upgrade với email. Chuỗi phiên của khách bị thu hồi hết trước khi cấp phiên mới.
-    if (currentUserId !== undefined) {
-      const guest = await this.prisma.user.findUnique({
-        where: { id: currentUserId },
-      });
-      if (guest && isGuestUser(guest)) {
-        const res = await this.createOr409(() =>
-          this.prisma.user.updateMany({
-            where: {
-              id: guest.id,
-              password: '',
-              email: guest.email,
-              oauthProvider: null,
-            },
-            data,
-          }),
-        );
-        if (res.count === 1) {
-          this.cachedUsers.invalidate(guest.id);
-          await this.refreshTokenService.revokeAllForUser(guest.id);
-          return this.prisma.user.findUniqueOrThrow({
-            where: { id: guest.id },
-          });
-        }
-      }
-    }
-
-    // Bước 4: chưa có gì -> tạo user mới.
+    // Bước 3: chưa có gì -> tạo user mới.
     return this.prisma.user.create({
       data: { ...data, password: '', role: DEFAULT_ROLE },
     });
   }
 
   async issueTokens(user: User): Promise<TokenPair> {
+    // KHÔNG BAO GIỜ cấp token cho tài khoản khách (đăng nhập, đăng ký, OAuth đều đi qua đây). Đặt TRƯỚC mọi thứ
+    // khác để không có refresh token nào được ghi vào DB rồi mới bị từ chối.
+    if (isGuestUser(user)) throw guestDisabled();
     const refreshExpiresInMs = this.refreshTokenService.lifetimeMsFor(
       user.email,
     );
@@ -409,6 +313,8 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      // Khoá vai trò độc lập (xem common/security/loai-phien.ts): JwtStrategy từ chối token thiếu claim này.
+      loai: LOAI_NGUOI_DUNG,
     });
   }
 

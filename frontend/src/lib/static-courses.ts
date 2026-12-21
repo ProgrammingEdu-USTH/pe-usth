@@ -1,8 +1,14 @@
 // Khoá học đóng gói thành tệp tĩnh dưới /static/courses (xem scripts/pe-doc).
 //
 // Chúng dùng CHUNG màn bài học với khoá Python nhưng KHÔNG đụng tới backend:
-// không ghi danh, không tạo tài khoản khách, không ghi nhật ký. Tiến độ nằm
-// trên máy người học. `useLessonData` là chỗ duy nhất rẽ nhánh theo file này.
+// không ghi danh, không ghi nhật ký. Tiến độ nằm trên máy người học. `useLessonData`
+// là chỗ duy nhất rẽ nhánh theo file này.
+//
+// KHÁCH KHÔNG HỌC ĐƯỢC CÁC KHOÁ NÀY (T-03): giao diện hiện lời mời đăng nhập thay vì bài học. Đó là KHOÁ Ở GIAO DIỆN —
+// nội dung vẫn là tệp tĩnh công khai dưới /static/courses, ai biết đường dẫn vẫn tải được. Muốn khoá thật thì phải đưa
+// nội dung qua máy chủ; chủ dự án chưa yêu cầu.
+
+import { khoHoc } from './kho-hoc.ts';
 
 export const STATIC_COURSES = {
   database: { title: 'Database', slug: 'sql' },
@@ -33,12 +39,9 @@ export function doneKey(courseId: StaticCourseId): string {
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** Qua `khoHoc` (T-03): người dùng có ngăn `:u<sub>` riêng; khách không vào được các khoá này (xem `quyen-khach.ts`). */
 function thisBrowser(): Store | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 /** Số bài đã đánh dấu hoàn thành, tăng dần. Dữ liệu hỏng thì coi như chưa có. */

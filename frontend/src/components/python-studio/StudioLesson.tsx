@@ -26,6 +26,7 @@
 //   answer-key.ts     bảng đáp án cho admin (hàm thuần)
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import LoiMoiDangNhap from '@/components/auth/LoiMoiDangNhap';
 import LessonChrome from '@/components/lesson-chrome/LessonChrome';
 import ShellB from '@/components/lesson-chrome/ShellB';
 import c from './studio-chrome.module.css';
@@ -95,6 +96,8 @@ export default function StudioLesson({
     completed,
     loading,
     loadError,
+    gate: khoaKhach,
+    hocThu,
     empty,
     busy,
     message,
@@ -635,6 +638,15 @@ export default function StudioLesson({
       onBack: undefined,
     });
 
+  // KHÁCH (T-03): bài thứ 4 trở đi của khoá Python và cả ba khoá tĩnh đóng, hiện lời mời đăng nhập có `?next=` về lại bài này.
+  if (khoaKhach)
+    return frame(<LoiMoiDangNhap tinhNang={khoaKhach} />, {
+      primaryLabel: 'Về khoá học →',
+      onPrimaryClick: leave,
+      onSeek: undefined,
+      onBack: undefined,
+    });
+
   if (!enrolled && user?.role !== 'admin')
     return frame(
       info(
@@ -665,6 +677,12 @@ export default function StudioLesson({
 
   return frame(
     <>
+      {hocThu && (
+        <div className={c.note} role="status" data-hoc-thu="">
+          <strong>Bạn đang học thử.</strong> Tiến độ và bài làm không được lưu; tải lại trang là làm lại từ đầu.
+          Đăng nhập để lưu tiến độ và mở toàn bộ khoá.
+        </div>
+      )}
       {user?.role === 'admin' && !enrolled && (
         <div className={c.note} role="status">
           <strong>Chế độ xem trước của quản trị viên.</strong> Bạn chưa ghi danh khoá này nên

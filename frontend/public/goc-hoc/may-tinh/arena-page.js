@@ -40,6 +40,28 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('pagehide', () => { try { unmount(); } catch { /* đã gỡ */ } });
 
-mount($('#arStage'), { toast }).catch(() => {
-  $('#arStage').innerHTML = '<p style="padding:20px">Không mở được Đấu trường. Thử Chrome, Edge, Firefox hoặc Safari bản mới.</p>';
-});
+/**
+ * KHÁCH không vào Đấu trường (T-03, kể cả đấu với máy): hiện lời mời đăng nhập, không mount, không gọi API, không tải
+ * Pyodide. Đây là khoá ở giao diện (xem src/lib/quyen-khach.ts); máy chủ vẫn tự từ chối khách ở các route ghi.
+ * `?next=` đưa người học về /may-tinh (trang cha) hoặc về chính trang này khi mở thẳng.
+ */
+function moiDangNhap() {
+  let quayLai = '/may-tinh';
+  try { if (window.parent === window) quayLai = location.pathname + location.search; } catch { /* khác origin */ }
+  const next = encodeURIComponent(quayLai);
+  $('#arStage').innerHTML = '<section data-khoa-khach="arena" style="max-width:520px;margin:48px auto;padding:0 16px;text-align:center">'
+    + '<h2 style="margin:0 0 8px;font-size:22px">Đăng nhập để vào Đấu trường</h2>'
+    + '<p style="margin:0 0 16px;color:var(--mute)">Đấu trường dành cho tài khoản đã đăng nhập.</p>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">'
+    + `<a href="/login?next=${next}" target="_top" class="back" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px">Đăng nhập</a>`
+    + `<a href="/register?next=${next}" target="_top" class="back" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px">Tạo tài khoản</a>`
+    + '</div></section>';
+}
+
+if (window.PE_VAI_TRO && window.PE_VAI_TRO.vaiTro() === 'nguoi-dung') {
+  mount($('#arStage'), { toast }).catch(() => {
+    $('#arStage').innerHTML = '<p style="padding:20px">Không mở được Đấu trường. Thử Chrome, Edge, Firefox hoặc Safari bản mới.</p>';
+  });
+} else {
+  moiDangNhap();
+}

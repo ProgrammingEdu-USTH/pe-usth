@@ -893,3 +893,18 @@ dl.tu dt .kn-chip { font-weight: 800; }
 }
 @keyframes kn-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes kn-up { from { opacity: .6; transform: translateY(28px); } }
+
+/* ---------- khách và người đã đăng nhập (phan-quyen.js) ---------- */
+/* Tập và vụ việc đang khoá với khách: vẫn bấm được (dẫn tới màn mời đăng nhập) nên chỉ mờ đi, không tắt. */
+.eps a.locked, .cards a.locked { opacity: .6; }
+.spot.locked { opacity: .5; }
+.invite { display: grid; gap: 12px; align-content: start; min-height: 0; padding: 18px; }
+.invite h2 { outline: none; }
+.invite p { max-width: 60ch; color: var(--ink-2); }
+.invite .btn, .guest-panel .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; color: var(--ink); }
+.invite .btn.primary, .guest-panel .btn.primary { color: var(--brand-ink); }
+.guest-panel { border-style: dashed; }
+/* câu hỏi về tiến độ cũ: che cả trang, nằm giữa màn */
+.legacy { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 24px)); max-height: 80vh; overflow: auto; display: grid; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--edge); border-radius: 16px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45), 4px 5px 0 var(--drop); font-size: 14px; }
+.legacy b { font: 700 16px/1.3 var(--display); outline: none; }
+.legacy .btn { min-height: 44px; }

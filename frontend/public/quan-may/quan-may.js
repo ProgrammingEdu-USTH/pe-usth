@@ -1,5 +1,5 @@
 /* Quán Mây. Taken from the team prototype (claude.ai artifact f3d755bb, version 1795568344-61d5); edit here from now on.
-   Everything runs in the page and progress stays in this browser. Only static files of this site are
+   Everything runs in the page and progress stays in this browser for a signed-in visitor only (a guest plays the first episode and nothing is kept). Only static files of this site are
    loaded (the Python runtime, on the first run). The one exception is log.js: for a signed-in
    visitor who has agreed, it records which job was open and whether answers and runs were right. */
 (() => {
@@ -12,20 +12,58 @@ const O = (vi, en) => ({ vi, en });
 /* an interest pack (themes.js) may re-tell a sentence before it is shown */
 const T = (o) => { if (o == null) return ''; if (typeof o === 'string') return o; const told = QM.themed(o); return told[S.lang] ?? told.vi; };
 
-/* ---------- saved state ---------- */
+/* ---------- who is playing, and where their progress lives ----------
+   Whoever has not signed in with a real account is a GUEST. A guest leaves nothing in this
+   browser (no progress, no survey answers, no language), because a shared computer must not keep
+   one person's play for the next, and must not show a guest what someone else left. A guest also
+   reads nothing: the old unowned keys may be another person's. A signed-in visitor has a drawer
+   of their own per account, `quanmay.v1:u<id>` and `quanmay.runs.v1:u<id>`.
+   The identity comes from /static/js/vai-tro.js. If that script is missing or answers badly the
+   page treats the visitor as a guest, the side that stores nothing. */
+function whoNow() {
+  try {
+    const role = window.PE_VAI_TRO;
+    if (!role || role.vaiTro() !== 'nguoi-dung') return null;
+    const sub = role.sub();
+    return sub == null || String(sub) === '' ? null : String(sub);
+  } catch { return null; }
+}
+/* who this page was opened for; a page never changes hands, it reloads instead (see watchWho) */
+const OWNER = whoNow();
 const KEY = 'quanmay.v1';
-const S = { lang: 'vi', done: {}, fx: {} };
-try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private window */ }
-if (S.lang !== 'en') S.lang = 'vi';
-if (!S.done || typeof S.done !== 'object') S.done = {};
-if (!S.fx || typeof S.fx !== 'object') S.fx = {};
+const RUNS_KEY = 'quanmay.runs.v1';
+/* The drawer for a base key, or null. Worked out on EVERY read and write, not once: if the person
+   behind the session changed while the page stayed open, null stops the old person's progress from
+   being written into the new person's drawer (the last write on `pagehide` included). */
+const slotKey = (base) => (OWNER && whoNow() === OWNER ? `${base}:u${OWNER}` : null);
+const readSlot = (base) => { const k = slotKey(base); if (!k) return null; try { return localStorage.getItem(k); } catch { return null; } };
+const writeSlot = (base, value) => { const k = slotKey(base); if (!k) return; try { localStorage.setItem(k, JSON.stringify(value)); } catch { /* private window */ } };
+QM.session = { owner: OWNER, guest: OWNER === null, changed: () => whoNow() !== OWNER, slotKey };
+/* A guest plays the first episode only; everything else asks for a sign-in (see world.js, phan-quyen.js). */
+QM.canOpen = (id) => !QM.session.guest || id === QM.order[0];
+
+/* ---------- saved state ---------- */
+const S = {};
 /* What the shop remembers: wrong turns, stars, lasting consequences, cases, code written alone
    (and the hints asked for it), when each episode was finished and how its review went, the last
-   story finished. */
-['slips', 'stars', 'base', 'solo', 'hinted', 'flags', 'cases', 'doneAt', 'review'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
-if (typeof S.last !== 'string') S.last = null;
+   story finished. Read again from the drawer whenever the state is replaced (see phan-quyen.js). */
+function loadState() {
+  Object.keys(S).forEach((k) => delete S[k]);
+  Object.assign(S, { lang: 'vi', done: {}, fx: {} });
+  try {
+    const saved = JSON.parse(readSlot(KEY) || '{}');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) Object.assign(S, saved);
+  } catch { /* damaged: start from the story */ }
+  if (S.lang !== 'en') S.lang = 'vi';
+  if (!S.done || typeof S.done !== 'object') S.done = {};
+  if (!S.fx || typeof S.fx !== 'object') S.fx = {};
+  ['slips', 'stars', 'base', 'solo', 'hinted', 'flags', 'cases', 'doneAt', 'review', 'bets'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
+  if (!S.profile || typeof S.profile !== 'object') S.profile = null;
+  if (typeof S.last !== 'string') S.last = null;
+}
+loadState();
 const SLIP = { money: -60000, rating: -0.05 };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ } };
+const save = () => writeSlot(KEY, S);
 const BASE_HUD = { money: 5000000, rating: 4.0, guests: 0 };
 function hudNow() {
   const v = { ...BASE_HUD };
@@ -104,6 +142,7 @@ const num = (n, d = 1) => n.toLocaleString(locale(), { maximumFractionDigits: d 
 const UI = {
   brand: O('Quán Mây', 'Cloud Café'),
   episodes: O('Các tập', 'Episodes'),
+  signIn: O('Đăng nhập để chơi', 'Sign in to play'),
   ep: O('Tập', 'Episode'),
   phStory: O('Chuyện', 'Story'), phPlay: O('Làm', 'Do'), phChoice: O('Quyết định', 'Decide'), phSolo: O('Viết mã', 'Code'), phDebrief: O('Đúc kết', 'Debrief'),
   next: O('Tiếp', 'Next'), start: O('Vào việc', 'Get to work'), skip: O('Tới câu đoán', 'Go to the guess'),
@@ -159,12 +198,12 @@ const COURSES = {
 };
 const FEEDBACK = 'https://docs.google.com/forms/d/e/1FAIpQLSf_wcVJLeKO9DnNE8UipvRZlhCvJLpmuKihnpX49DVsSv6KJA/viewform';
 
-/* Where each episode stands (screen, level, what was built) survives a reload. */
-const RUNS_KEY = 'quanmay.runs.v1';
-const persist = () => { try { localStorage.setItem(RUNS_KEY, JSON.stringify(QM.runs)); } catch { /* private window */ } };
+/* Where each episode stands (screen, level, what was built) survives a reload, for a signed-in visitor only. */
+const persist = () => writeSlot(RUNS_KEY, QM.runs);
 function restoreRuns() {
+  QM.runs = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(RUNS_KEY) || '{}');
+    const saved = JSON.parse(readSlot(RUNS_KEY) || '{}');
     QM.order.forEach((id) => { const r = saved && saved[id]; if (r && typeof r === 'object' && PHASES.includes(r.phase)) QM.runs[id] = r; });
     QM.caseOrder.forEach((id) => { const r = saved && saved[id]; if (r && typeof r === 'object') QM.runs[id] = r; });
   } catch { /* damaged or unavailable: start from the story */ }
@@ -2190,9 +2229,9 @@ function renderChrome(key) {
   $('#bar').replaceChildren(
     h('a', { class: 'exit', href: '/' }, T(UI.exit)),
     h('a', { class: 'brand', href: '#home', html: '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M9 16a7 7 0 0 1 3-13 9 9 0 0 1 16 0 7 7 0 0 1 3 13Z" class="c1"/><path d="M12 18h16l-2 10a4 4 0 0 1-4 3h-4a4 4 0 0 1-4-3Z" class="c2"/></svg><span>' + esc(T(UI.brand)) + '</span>' }),
-    h('nav', { class: 'eps', 'aria-label': T(UI.episodes) }, QM.seasons.map((s, k) => [k ? h('span', { class: 'gap', 'aria-hidden': 'true' }) : null, s.ids.map((id) => h('a', { href: '#' + id, class: (S.done[id] ? 'done ' : '') + (key === id ? 'on' : ''), title: T(QM.eps[id].title), 'aria-current': key === id ? 'page' : null }, S.done[id] ? '✓' : String(QM.order.indexOf(id) + 1)))]),
+    h('nav', { class: 'eps', 'aria-label': T(UI.episodes) }, QM.seasons.map((s, k) => [k ? h('span', { class: 'gap', 'aria-hidden': 'true' }) : null, s.ids.map((id) => h('a', { href: '#' + id, class: (S.done[id] ? 'done ' : '') + (QM.canOpen(id) ? '' : 'locked ') + (key === id ? 'on' : ''), title: T(QM.eps[id].title) + (QM.canOpen(id) ? '' : ' · ' + T(UI.signIn)), 'aria-current': key === id ? 'page' : null }, S.done[id] ? '✓' : String(QM.order.indexOf(id) + 1)))]),
       QM.caseOrder.length ? h('span', { class: 'gap', 'aria-hidden': 'true' }) : null,
-      QM.caseOrder.map((id) => { const c = QM.cases[id], won = S.cases[id] && S.cases[id].done; return h('a', { href: '#' + id, class: 'case ' + (won ? 'done ' : '') + (key === id ? 'on' : ''), title: T(c.title), 'aria-current': key === id ? 'page' : null }, won ? '✓' : c.letter); })),
+      QM.caseOrder.map((id) => { const c = QM.cases[id], won = S.cases[id] && S.cases[id].done; return h('a', { href: '#' + id, class: 'case ' + (won ? 'done ' : '') + (QM.canOpen(id) ? '' : 'locked ') + (key === id ? 'on' : ''), title: T(c.title) + (QM.canOpen(id) ? '' : ' · ' + T(UI.signIn)), 'aria-current': key === id ? 'page' : null }, won ? '✓' : c.letter); })),
     h('div', { class: 'hud' }, Object.keys(ICON).map((k) => h('span', { class: 'hud-i', title: T(UI[k]) }, h('span', { html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>` }), h('span', { class: 'sr' }, T(UI[k]) + ': '), h('b', { id: 'hud-' + k })))),
     h('div', { class: 'bar-r' }, h('a', { class: 'maplink' + (key === 'map' ? ' on' : ''), href: '#map' }, T(UI.map)),
       h('button', { type: 'button', class: 'lang', 'aria-label': S.lang === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; save(); route(); } }, h('b', { class: S.lang === 'vi' ? 'on' : '' }, 'VI'), h('b', { class: S.lang === 'en' ? 'on' : '' }, 'EN'))));
@@ -2208,7 +2247,9 @@ const RULES = [
 
 function route() {
   const key = location.hash.slice(1);
-  if (QM.eps[key]) { renderChrome(key); renderEpisode(QM.eps[key]); }
+  /* a guest asking for anything but the first episode is invited to sign in; the episode never starts */
+  if ((QM.eps[key] || QM.cases[key]) && !QM.canOpen(key)) { runCleanups(); renderChrome(key); QM.access.invite(key); }
+  else if (QM.eps[key]) { renderChrome(key); renderEpisode(QM.eps[key]); }
   else if (QM.cases && QM.cases[key]) { runCleanups(); renderChrome(key); QM.world.caseView(QM.cases[key]); }
   else if (key === 'map') { renderChrome(key); renderMap(); }
   else { renderChrome('home'); runCleanups(); QM.world.hub(); }
@@ -2221,12 +2262,21 @@ QM.seen = () => {
 };
 window.addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
+/* Somebody else signed in, or the visitor signed out, in another tab: this page belongs to the person
+   before. It has already stopped writing (slotKey), and it reloads to become the new person's page. */
+function watchWho() { if (QM.session.changed()) { try { location.reload(); } catch { /* nothing to reload */ } } }
+window.addEventListener('storage', watchWho);
+window.addEventListener('focus', watchWho);
+window.addEventListener('pageshow', watchWho);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') watchWho(); });
+/* Only the drawer of whoever is playing is rewritten: another account's drawer and the old unowned keys stay as they are. */
 function startOver() {
   S.done = {}; S.fx = {}; S.slips = {}; S.stars = {}; S.base = {}; S.solo = {}; S.hinted = {}; S.doneAt = {}; S.review = {}; S.flags = {}; S.cases = {}; S.last = null; QM.runs = {};
   Object.keys(hudShown).forEach((k) => delete hudShown[k]);
   save(); persist(); route();
 }
 /* what world.js and cases.js build on */
+QM.store = { KEY, RUNS_KEY, slotKey, readSlot, writeSlot, reload() { loadState(); restoreRuns(); } };
 QM.lib = { S, save, persist, $, h, btn, O, T, rich, esc, enter, flip, later, loop, onLeave, runCleanups, calm, money, num, avatar, bubble, scene, updateHud, hudNow, MECH, mechIcon, UI, RULES, FEEDBACK, startOver, route };
 window.QuanMay = QM;
 /* the other scripts register themselves before the first screen is drawn */

@@ -33,6 +33,7 @@
  * logic nằm trong component là logic không có test.
  */
 
+import { khoHoc } from './kho-hoc.ts';
 import { baoTai, mangYeu, tienTrinh } from './tai-python.ts';
 
 export type IdeRunResult = {
@@ -398,16 +399,10 @@ export const MAX_IDE_AUTOSAVE_CHARS = 100_000;
 type KhoDonGian = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function khoCucBo(): KhoDonGian | null {
-  try {
-    // CHÍNH VIỆC ĐỌC `localStorage` cũng ném được, không chỉ getItem/setItem:
-    // Chrome ném SecurityError khi người dùng chặn "site data" cho site này,
-    // và trong iframe không cùng origin thì truy cập thuộc tính này là lỗi.
-    // Vì vậy try/catch bọc cả phép đọc, không phải chỉ bọc lời gọi.
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    // Không có kho thì /ide vẫn phải chạy đúng, chỉ là không nhớ gì.
-    return null;
-  }
+  // Qua `khoHoc` (T-03): mã đang soạn ở /ide có thể chứa bất cứ thứ gì người học dán vào, nên nó nằm trong ngăn
+  // `:u<sub>` của từng người và khách không để lại gì ở máy (và /ide đóng với khách). `khoHoc` tự bắt lỗi khi
+  // Chrome ném SecurityError vì "site data" bị chặn.
+  return khoHoc;
 }
 
 /** Đọc bản tự lưu. null = không có / không đọc được / dài quá trần. */

@@ -14,7 +14,6 @@ import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle, seconds } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorators';
 import {
   FacebookCallbackGuard,
@@ -24,6 +23,7 @@ import {
 import type { User } from 'src/generated/prisma';
 import {
   AuthService,
+  guestDisabled,
   OAUTH_EMAIL_HAS_PASSWORD,
   OAUTH_EMAIL_UNVERIFIED,
   type TokenPair,
@@ -131,44 +131,23 @@ export class AuthController {
     return this.moveRefreshToCookie(res, await this.authService.register(dto));
   }
 
-  // Tài khoản khách cho buổi thử nghiệm (xem AuthService.guest). Quota riêng,
-  // CAO hơn register vì cả lớp ngồi chung một Wi-Fi = chung một IP NAT: 40 máy
-  // mở link cùng lúc không được bị 429. Mỗi trình duyệt chỉ gọi route này một
-  // lần (sau đó dùng refresh cookie), nên quota này vẫn chặn được kẻ spam tạo
-  // tài khoản hàng loạt.
+  // TÀI KHOẢN KHÁCH ĐÃ BỎ (21/12/2026, quyết định sản phẩm): ai chưa đăng nhập tài khoản thật đều là khách, và
+  // khách không được lưu gì vào DB hay cache — nên không còn hàng `users` nào để tạo. Route GIỮ LẠI chứ không xoá:
+  // frontend/bản cũ còn trong tay người học vẫn gọi nó, và một 404 trơ trọi không nói được vì sao. 403 có mã
+  // `GUEST_DISABLED` là câu trả lời; frontend rẽ sang học thử (GET /api/hoc-thu/...) hoặc đăng ký (/auth/register).
+  // Công khai, không throttle riêng: không ghi gì, không tốn gì, quota chung của gateway là đủ.
   @Post('guest')
   @HttpCode(HttpStatus.OK)
-  @Throttle({
-    ip_hour: {
-      limit: Number(process.env.THROTTLE_GUEST_LIMIT ?? 120),
-      ttl: seconds(Number(process.env.THROTTLE_GUEST_TTL_SECONDS ?? 3600)),
-    },
-  })
-  async guest(@Res({ passthrough: true }) res: Response) {
-    return this.moveRefreshToCookie(res, await this.authService.guest());
+  guest(): never {
+    throw guestDisabled();
   }
 
-  // Nâng khách → tài khoản thật, GIỮ tiến độ (xem AuthService.upgrade). Cần JWT của khách nên
-  // @Public(false) đè @Public() của class. Chung hạn mức với register.
+  // /auth/upgrade (nâng khách → tài khoản thật giữ tiến độ) đã bỏ cùng lúc: không còn khách có tiến độ để giữ.
+  // Cũng công khai: khách cũ không còn token hợp lệ, nên đòi JWT ở đây chỉ cho họ 401 thay vì câu trả lời đúng.
   @Post('upgrade')
-  @Public(false)
   @HttpCode(HttpStatus.OK)
-  @Throttle({
-    ip_hour: {
-      limit: Number(process.env.THROTTLE_REGISTER_LIMIT ?? 10),
-      ttl: seconds(Number(process.env.THROTTLE_REGISTER_TTL_SECONDS ?? 60)),
-    },
-  })
-  async upgrade(
-    @CurrentUserId() userId: number,
-    @Body() dto: RegisterDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    return this.moveRefreshToCookie(
-      res,
-      await this.authService.upgrade(userId, dto, readRefreshCookie(req)),
-    );
+  upgrade(): never {
+    throw guestDisabled();
   }
 
   // Spec yêu cầu hỗ trợ CẢ GET và POST /auth/logout.

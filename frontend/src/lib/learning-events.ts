@@ -95,6 +95,7 @@
 // Sàn hỗ trợ `fetch(keepalive)`: Chrome 66 / Edge 15 / Safari 13 /
 // **Firefox 133** (26/11/2024) — Firefox là bên đến muộn, không phải Safari.
 import { apiFetch } from './api.ts';
+import { laDoiNguoi } from './api.ts';
 import {
   GIOI_HAN,
   NGUONG_PHIEN_MS,
@@ -716,4 +717,9 @@ export function batDauGhi(): void {
   };
   document.addEventListener('visibilitychange', khiAn);
   window.addEventListener('pagehide', () => BO_GHI.day());
+  // Người dùng ở máy này đổi (tab khác): bỏ hàng chờ và đóng cổng đồng ý NGAY, trước khi trang tải lại — nếu
+  // không, lượt đẩy lúc `pagehide` gửi sự kiện của người trước bằng token người sau.
+  window.addEventListener('storage', (e) => {
+    if (laDoiNguoi(e)) BO_GHI.datDongY(false);
+  });
 }

@@ -8,7 +8,9 @@
 // bản nháp.
 import { useCallback, useEffect, useState } from 'react';
 
+import { khoHoc } from '@/lib/kho-hoc';
 import { khoaNhap } from '@/lib/nhap-bai';
+import { LOCAL_LEARNER } from '@/lib/static-courses';
 import {
   EMPTY_SCORE,
   initialLessonDraft,
@@ -25,6 +27,17 @@ export type LessonDraftState = {
   /** Gọi khi đã có nội dung bài: nạp lại bản nháp đã lưu của đúng học viên đó. */
   restore: (lesson: Lesson, userId: number, screenCount: number) => void;
 };
+
+/**
+ * Nháp nằm ở đâu theo CHỦ của nó (T-03):
+ *  · 0 = khách học thử: KHÔNG đọc, KHÔNG ghi gì ra máy (tiến độ chỉ trong bộ nhớ trang).
+ *  · `LOCAL_LEARNER` (-1) = nháp khoá tĩnh, chưa gắn tài khoản trong khoá: đi qua `khoHoc` để có ngăn `:u<sub>`.
+ *  · id tài khoản thật: khoá đã gắn theo người từ trước, giữ nguyên localStorage.
+ */
+function khoCuaChu(chu: number): Pick<Storage, 'getItem' | 'setItem'> | null {
+  if (!chu) return null;
+  return chu === LOCAL_LEARNER ? khoHoc : localStorage;
+}
 
 export function useLessonDraft({
   courseId,
@@ -50,7 +63,7 @@ export function useLessonDraft({
       let restored = initialLessonDraft(lesson);
       try {
         const stored = JSON.parse(
-          localStorage.getItem(khoaNhap(user, courseId, lessonNo)) || 'null',
+          khoCuaChu(user)?.getItem(khoaNhap(user, courseId, lessonNo)) || 'null',
         );
         // Đề đổi thì nháp cũ không còn dùng được: mã mang tên hàm cũ, thẻ ghép của khung cũ.
         if (stored && typeof stored.code === 'string' && stored.revision === lesson.revision) {
@@ -82,14 +95,16 @@ export function useLessonDraft({
     if (!key) return;
     const save = setTimeout(() => {
       try {
-        localStorage.setItem(key, JSON.stringify(draft));
+        const kho = khoCuaChu(owner as number);
+        if (!kho) return;
+        kho.setItem(key, JSON.stringify(draft));
         setSaveStatus('Đã lưu bản nháp trên máy');
       } catch {
         setSaveStatus('Không lưu được bản nháp trên trình duyệt này');
       }
     }, 400);
     return () => clearTimeout(save);
-  }, [draft, key]);
+  }, [draft, key, owner]);
 
   return { draft, setDraft, update, saveStatus, restore };
 }

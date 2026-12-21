@@ -124,7 +124,7 @@ function duLieuGia(duong: string): unknown {
     const b = BAI.find((x) => x.sort_order === Number(nd[1]))!;
     return { ok: true, completed: false, lesson: { title: b.title, xpReward: b.xp_reward, contentJson: b.content_json } };
   }
-  if (duong === '/api/user') return { ok: true, id: 1, role: 'student', email: 'fx@guest.local', name: 'Khách thử' };
+  if (duong === '/api/user') return { ok: true, id: 1, role: 'student', email: 'fx@x.vn', name: 'Người thử' };
   if (duong === '/api/enrolled')
     return {
       ok: true,
@@ -223,7 +223,7 @@ for (const th of TO_HOP) {
                 localStorage.setItem('theme', dem ? 'dark' : 'light');
                 sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
                 if (phien) {
-                  localStorage.setItem('pe_access', 'fx');
+                  localStorage.setItem('pe_access', 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s'); // token tài khoản thật (T-03)
                   document.cookie = 'pe_has_session=1; path=/';
                 }
               } catch {

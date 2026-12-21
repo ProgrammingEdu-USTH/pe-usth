@@ -46,11 +46,6 @@ const FE = join(ROOT, 'frontend');
  * `DAP_AN_MAU_KHONG_CHAY`).
  */
 const GIU_DU_CHET = {
-  'frontend/src/lib/learning-events.ts#daDongYGhiNhatKy':
-    'một thành viên của MẶT TIỀN `BO_GHI` (cùng `datDongYGhiNhatKy`, `datBoiCanhBai`, '
-    + '`ghiSuKien`, `ghiSuaMa` — bốn cái kia đang được dùng). Đây là đường ĐỌC trạng '
-    + 'thái đồng ý; gỡ một thành viên của mặt tiền là làm nó khuyết theo kiểu người '
-    + 'sau không đoán được, trong khi lớp nhật ký còn đang TẮT mặc định.',
   'frontend/src/lib/studio-lesson.ts#presentSteps':
     'dựng danh sách bước có dữ liệu cho màn `brief`/`explain` — hai màn mà bộ 179 bài '
     + 'có 0/179, nhưng pe-v4 thì có. Cùng lý do AGENTS.md giữ nguyên `scripts/pe-v4/**`: '

@@ -14,6 +14,7 @@
  */
 
 import { hasStoredSession, PHIEN_TAM } from './course-progress.ts';
+import { vaiTroTuToken } from './phien-token.ts';
 
 const LS_ACCESS = 'pe_access';
 const LS_LEGACY_REFRESH = 'pe_refresh';
@@ -44,6 +45,67 @@ function coPhienLuu(): boolean {
 }
 
 /**
+ * PHIÊN TÁCH THEO NGƯỜI (T-03). Bốn nơi ghi `pe_access` (file này, pe-bridge.js, quan-may/log.js, arena/api.js)
+ * dùng chung ba luật, mỗi nơi chép một bản vì ba nơi kia không import được TypeScript:
+ *   1. Việc đụng tới phiên chạy LẦN LƯỢT giữa mọi tab (Web Locks, khoá `pe-phien`).
+ *   2. Ghi token sau một lời gọi mạng chỉ khi `pe_access` còn đúng như lúc gửi.
+ *   3. Không phát lại lời gọi của người này bằng token của người khác.
+ */
+export function lanLuot<T>(viec: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks;
+  // Trình duyệt không có Web Locks: chạy thẳng, luật 2 và 3 vẫn giữ.
+  return locks ? (locks.request('pe-phien', viec) as Promise<T>) : viec();
+}
+
+/** Lời gọi giữ khoá phải có hạn, nếu không một request treo chặn cả đăng nhập lẫn đăng xuất. */
+export const hanGiuKhoa = (): AbortSignal | undefined => AbortSignal.timeout?.(30_000);
+
+/** Đổi mỗi lần bấm đăng xuất: phân biệt "người dùng đã thoát" với "phiên tự chết" (cái sau thì người học vẫn là chính họ). */
+const MOC_DANG_XUAT = 'pe_dang_xuat';
+export function ghiMocDangXuat(): void {
+  try {
+    localStorage.setItem(MOC_DANG_XUAT, `${Date.now()}.${Math.random()}`);
+  } catch {
+    /* private mode */
+  }
+}
+
+/** `sub` trong access token — chỉ để biết "có còn là người đó không", không quyết quyền. */
+function chuPhien(access: string | null): string | null {
+  try {
+    const payload = access?.split('.')[1];
+    if (!payload) return null;
+    const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown };
+    return sub == null ? null : String(sub);
+  } catch {
+    return null;
+  }
+}
+
+function khacNguoi(a: string | null, b: string | null): boolean {
+  const x = chuPhien(a);
+  const y = chuPhien(b);
+  return x !== null && y !== null && x !== y;
+}
+
+/**
+ * Sự kiện `storage` (tab KHÁC ghi) có phải là "người đang dùng máy đã đổi" không: đăng xuất, hoặc đăng nhập người
+ * khác. Gia hạn token giữ nguyên `sub` nên không tính; trước đó chưa là ai cũng không tính.
+ */
+export function laDoiNguoi(e: { key: string | null; oldValue: string | null; newValue: string | null }): boolean {
+  if (e.key !== LS_ACCESS) return false;
+  const cu = chuPhien(e.oldValue);
+  return cu !== null && cu !== chuPhien(e.newValue);
+}
+
+// Tab cũ đang giữ dữ liệu của người trước trong bộ nhớ: tải lại, không cố dọn từng mảnh.
+if (typeof window !== 'undefined') {
+  window.addEventListener?.('storage', (e: StorageEvent) => {
+    if (laDoiNguoi(e)) window.location.reload();
+  });
+}
+
+/**
  * Refresh access token — dedupe bằng 1 promise đang bay (mirror pe-bridge.js).
  * ROTATE_REFRESH_TOKENS + BLACKLIST nghĩa là 2 lời gọi refresh song song với
  * cùng refresh token → lời gọi sau bị 401 (token đã vào blacklist) và đá user
@@ -59,6 +121,7 @@ function callRefresh(): Promise<Response> {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(legacy ? { refresh: legacy } : {}),
+    signal: hanGiuKhoa(),
   });
 }
 /**
@@ -66,9 +129,8 @@ function callRefresh(): Promise<Response> {
  *
  * Khớp mặc định `JWT_REFRESH_EXPIRES='8h'` trong `src/config/env.validation.ts`.
  * CỐ Ý chọn ngắn: đoán dài hơn hạn thật là trang công khai hiện "Tiếp tục ở bài
- * X" cho một phiên đã chết — bấm vào thì `apiFetch` refresh không được, rơi
- * xuống `ensureGuest()` và người học nhận một tài khoản khách MỚI, tức mất tiến
- * độ. Đoán ngắn hơn thì chỉ mất cái badge, tiến độ còn nguyên.
+ * X" cho một phiên đã chết — bấm vào thì `apiFetch` refresh không được, người học
+ * tụt xuống làm khách giữa chừng, tức mất cái đang làm dở. Đoán ngắn hơn thì chỉ mất cái badge, tiến độ còn nguyên.
  */
 export const HAN_DU_PHONG_GIAY = 8 * 3600;
 
@@ -111,8 +173,7 @@ export function datPhienTam(tam: boolean): void {
 }
 
 /**
- * Lưu phiên mới do `/auth/login`, `/auth/register`, `/api/auth/upgrade` trả về: cùng hai việc `ensureGuest()` làm cho
- * khách (access ở localStorage + cookie mốc), để khoá `pe_access` chỉ được nhắc ở file này. Trả `false` khi response
+ * Lưu phiên mới do `/auth/login`, `/auth/register` trả về: hai việc là access ở localStorage + cookie mốc, để khoá `pe_access` chỉ được nhắc ở file này. Trả `false` khi response
  * không có `access` — người gọi KHÔNG được báo "thành công" khi không có phiên nào được lưu.
  */
 export function luuPhienMoi(d: unknown): boolean {
@@ -152,6 +213,17 @@ export function accessDangLuu(): string | null {
 }
 
 
+/**
+ * Máy còn giữ phiên tài khoản KHÁCH cũ (từ trước T-03) → xoá bằng `xoaPhien`, người này thành khách. Chạy lúc nạp
+ * module và đầu mỗi `apiFetch`. Token hỏng không đọc được cũng bỏ: nó không dùng được vào việc gì. Token cũ chưa có
+ * claim `loai` mà là của người thật thì GIỮ (xem `vaiTroTuToken`): refresh sẽ đổi nó sang token có claim.
+ */
+export function boPhienKhachCu(): void {
+  const access = ls(LS_ACCESS);
+  if (access && vaiTroTuToken(access) === 'khach') xoaPhien();
+}
+if (typeof window !== 'undefined') boPhienKhachCu();
+
 function refreshAccess(): Promise<string | null> {
   if (typeof window !== 'undefined') {
     const w = window as unknown as { __PE_refreshAccess?: () => Promise<string | null> };
@@ -160,67 +232,38 @@ function refreshAccess(): Promise<string | null> {
   if (refreshing) return refreshing;
   // Khách chưa đăng nhập thì không có cookie refresh — khỏi gọi mạng.
   if (!coPhienLuu()) return Promise.resolve(null);
-  refreshing = callRefresh()
-    // Tab khác vừa rotate cùng cookie -> 401; thử lại 1 lần với cookie mới.
-    .then((r) => (r.status === 401 ? new Promise((ok) => setTimeout(ok, 400)).then(callRefresh) : r))
-    .then(async (rr) => {
-      if (rr.status === 401 || rr.status === 403) {
-        xoaPhien();
-        return null;
-      }
-      if (!rr.ok) return null; // lỗi mạng/5xx: giữ token, thử lại sau
-      const d = await rr.json().catch(() => null);
-      if (!d?.access) return null;
-      try {
-        localStorage.setItem(LS_ACCESS, d.access);
-        localStorage.removeItem(LS_LEGACY_REFRESH);
-      } catch {
-        /* private mode */
-      }
-      danhDauPhien(d.refreshExpiresIn);
-      return d.access as string;
-    })
-    .catch(() => null);
+  const truoc = ls(LS_ACCESS);
+  refreshing = lanLuot(async () => {
+    // Lúc xếp hàng, tab khác đã gia hạn / đăng nhập / đăng xuất: dùng đúng cái đang lưu, khỏi gọi mạng.
+    if (ls(LS_ACCESS) !== truoc) return ls(LS_ACCESS);
+    let rr = await callRefresh();
+    // Trình duyệt không có Web Locks: tab khác vừa rotate cùng cookie -> 401; thử lại 1 lần với cookie mới.
+    if (rr.status === 401) {
+      await new Promise((ok) => setTimeout(ok, 400));
+      rr = await callRefresh();
+    }
+    const d = rr.ok ? await rr.json().catch(() => null) : null;
+    // Phiên đã đổi giữa lúc chờ (đăng xuất xoá máy ngay, không đợi khoá): không ghi, cũng không xoá gì.
+    if (ls(LS_ACCESS) !== truoc || !coPhienLuu()) return ls(LS_ACCESS);
+    if (rr.status === 401 || rr.status === 403) {
+      xoaPhien();
+      return null;
+    }
+    if (!d?.access) return null; // lỗi mạng/5xx: giữ token, thử lại sau
+    try {
+      localStorage.setItem(LS_ACCESS, d.access);
+      localStorage.removeItem(LS_LEGACY_REFRESH);
+    } catch {
+      /* private mode */
+    }
+    danhDauPhien(d.refreshExpiresIn);
+    return d.access as string;
+  }).catch(() => null);
   refreshing.then(
     () => { refreshing = null; },
     () => { refreshing = null; },
   );
   return refreshing;
-}
-
-/**
- * Tài khoản khách: frontend không còn trang đăng nhập/đăng ký, nên ai mở link
- * mà chưa có phiên thì tự nhận một tài khoản ẩn danh (POST /auth/guest) và học
- * ngay — tiến độ vẫn lưu trên server. Dedupe bằng một promise đang bay: trang
- * bài học gọi 3 API song song, không được sinh ra 3 tài khoản khách.
- */
-let guesting: Promise<string | null> | null = null;
-
-function ensureGuest(): Promise<string | null> {
-  if (guesting) return guesting;
-  guesting = fetch(`${origin()}/auth/guest`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{}',
-  })
-    .then(async (r) => {
-      if (!r.ok) return null;
-      const d = await r.json().catch(() => null);
-      if (!d?.access) return null;
-      try {
-        localStorage.setItem(LS_ACCESS, d.access);
-      } catch {
-        /* private mode: vẫn dùng được access trong phiên này */
-      }
-      danhDauPhien(d.refreshExpiresIn);
-      return d.access as string;
-    })
-    .catch(() => null)
-    .finally(() => {
-      guesting = null;
-    });
-  return guesting;
 }
 
 export async function apiFetch(path: string, opts: RequestInit = {}): Promise<Response> {
@@ -231,14 +274,22 @@ export async function apiFetch(path: string, opts: RequestInit = {}): Promise<Re
     return fetch(base + path, { ...opts, headers });
   };
 
-  let res = await send(ls(LS_ACCESS));
+  // Phiên tài khoản KHÁCH cũ (còn nằm ở máy từ trước T-03) không còn giá trị gì: bỏ trước khi gửi, để người này là khách.
+  boPhienKhachCu();
+  const dung = ls(LS_ACCESS);
+  const moc = ls(MOC_DANG_XUAT);
+  let res = await send(dung);
   if (res.status === 401) {
-    // Thứ tự: refresh phiên cũ trước (giữ tiến độ của khách đã học hôm qua),
-    // chỉ khi không còn phiên nào mới tạo khách mới. Refresh lỗi TẠM (5xx, 429, mất mạng) thì dấu phiên còn
-    // nguyên: tạo khách lúc đó là ghi đè phiên đang học (khách mất tiến độ, người có tài khoản bị đẩy ra) —
-    // trả 401 cho người gọi, lượt sau thử refresh lại.
-    const access = (await refreshAccess()) ?? (coPhienLuu() ? null : await ensureGuest());
-    if (access) res = await send(access);
+    const daDangXuat = () => ls(MOC_DANG_XUAT) !== moc;
+    // Người dùng đã thoát hoặc đổi: lời gọi này thuộc người trước, trả 401, không phát lại.
+    const boLuot = () => daDangXuat() || khacNguoi(dung, ls(LS_ACCESS));
+    if (boLuot()) return res;
+    // Refresh một lần rồi phát lại. KHÔNG còn tạo tài khoản khách khi không refresh được: người chưa đăng nhập là
+    // khách, và khách không có phiên nào ở máy chủ. Refresh lỗi TẠM (5xx, 429, mất mạng) giữ nguyên dấu phiên, lượt
+    // sau thử lại; 401/403 thì `refreshAccess` đã xoá phiên — người này thành khách.
+    const access = await refreshAccess();
+    if (boLuot()) return res;
+    if (access && !daDangXuat()) res = await send(access);
   }
   return res;
 }

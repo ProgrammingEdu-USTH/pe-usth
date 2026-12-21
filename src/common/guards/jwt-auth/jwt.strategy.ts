@@ -3,11 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { CachedUserService } from 'src/auth/cached-user.service';
+import { isGuestUser } from 'src/auth/khach';
+import { LOAI_NGUOI_DUNG } from 'src/common/security/loai-phien';
 
 export interface JwtPayload {
   sub: number;
   email?: string;
   role?: string;
+  /** Khoá vai trò độc lập (common/security/loai-phien.ts). Thiếu hoặc khác `nguoi-dung` thì token bị từ chối. */
+  loai?: string;
 }
 
 @Injectable()
@@ -33,6 +37,16 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException();
     }
 
+    // Chỉ TÀI KHOẢN THẬT mới có token mang `loai: "nguoi-dung"` (AuthService.signAccessToken). Token thiếu claim là
+    // token ký trước 21/12/2026 — của người thật (hết hạn ≤ 30 phút, frontend tự refresh để lấy token mới) hoặc của
+    // khách cũ (không bao giờ được cấp lại, vì refresh của khách bị chặn). Kiểm TRƯỚC khi chạm cache/DB: token này
+    // không đáng một vòng tra cứu nào.
+    if (payload.loai !== LOAI_NGUOI_DUNG) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại',
+      );
+    }
+
     // Chữ ký hợp lệ KHÔNG có nghĩa user còn tồn tại — token còn hạn (access
     // thường 15p-1h) trong khi tài khoản đã bị xoá vẫn verify được bình thường.
     // Trước đây không check bước này: mọi insert theo @CurrentUserId() (đăng
@@ -43,6 +57,14 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     // mỗi request — đúng mục đích cache này được tạo ra.
     const user = await this.cachedUsers.findById(payload.sub);
     if (!user) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại',
+      );
+    }
+
+    // Đai thứ hai: dù token mang claim, hàng khách cũ vẫn không qua được cổng (claim chỉ ký được cho người thật,
+    // nhưng "chỉ" là lời hứa của chỗ ký — chỗ này là chỗ thi hành).
+    if (isGuestUser(user)) {
       throw new UnauthorizedException(
         'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại',
       );

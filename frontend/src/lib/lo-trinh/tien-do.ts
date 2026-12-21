@@ -2,6 +2,8 @@
  * Trạng thái người học tự đánh dấu trên lộ trình. Lưu TRÊN MÁY họ: chưa có đường nào ở
  * máy chủ nhận ba trạng thái này, và đánh dấu tay không cộng XP, không tính là bài đã xong.
  */
+import { khoHoc } from '../kho-hoc.ts';
+
 export type TrangThai = 'dang' | 'xong' | 'bo';
 export type TienDo = Record<string, TrangThai>;
 
@@ -10,12 +12,9 @@ const HOP_LE: ReadonlySet<string> = new Set(['dang', 'xong', 'bo']);
 
 type Kho = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** Qua `khoHoc` (T-03): khách không lưu được gì ra máy, người dùng có ngăn riêng `:u<sub>`. */
 function khoMay(): Kho | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 /** Dữ liệu hỏng, mục đã bị gỡ khỏi lộ trình hay trạng thái lạ đều bị bỏ qua. */

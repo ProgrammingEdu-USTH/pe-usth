@@ -1,0 +1,63 @@
+/* Hộp hỏi về dữ liệu học CŨ không gắn tài khoản (T-03). Không chặn trang: nằm dưới đáy, đích bấm >= 44px. Tự đủ token
+ * (`--edu-*` kèm màu hệ thống làm dự phòng) vì nó nằm ở layout gốc, trước mọi tệp CSS của từng trang. */
+.hop {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 2000;
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--edu-panel-bg-solid, Canvas);
+  color: var(--edu-t1, CanvasText);
+  border: 1px solid var(--edu-card-line, GrayText);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tieuDe {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.than {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.hangNut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nut {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--edu-panel-bg-solid, Canvas);
+  color: var(--edu-t1, CanvasText);
+  border: 1px solid var(--edu-card-line, GrayText);
+}
+
+.nutChinh {
+  background: var(--edu-t1, CanvasText);
+  color: var(--edu-bg-solid, Canvas);
+  border-color: var(--edu-t1, CanvasText);
+}
+
+.nut:focus-visible {
+  outline: 3px solid var(--edu-t1, CanvasText);
+  outline-offset: 2px;
+}

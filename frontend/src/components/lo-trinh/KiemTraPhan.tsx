@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import LoiMoiDangNhap from '@/components/auth/LoiMoiDangNhap';
 import { apiFetch } from '@/lib/api';
 import {
   daChonHet, docDe, docKetQua, goiDapAn, nhanDiem, thongDiepLoi, viTriDung, type DeOn, type KetQuaCham,
@@ -79,8 +80,8 @@ export default function KiemTraPhan({
   if (!de && coPhien === false) {
     return (
       <section className={styles.kiemTra} aria-label="Kiểm tra cuối phần">
-        <h3>Kiểm tra cuối phần</h3>
-        <p>Cần có tài khoản để làm bài kiểm tra. Học thử một bài là có tài khoản khách, rồi quay lại đây.</p>
+        {/* KHÁCH (T-03): không có tài khoản thì không có phiên, và bài kiểm tra chấm + ghi ở máy chủ. */}
+        <LoiMoiDangNhap tinhNang="kiem-tra-phan" tieuDe="Kiểm tra cuối phần" />
       </section>
     );
   }

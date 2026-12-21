@@ -26,7 +26,12 @@ const URL_MAY = '/goc-hoc/may-tinh/index.html';
 const KHO: Array<[number, number]> = [[844, 390], [667, 375], [390, 844], [768, 1024], [1024, 768]];
 
 /** `api`: bộ trả lời giả cho backend cổng 5000; bỏ trống = máy chủ tắt (connection refused). */
+// T-03: Đấu trường (kể cả đấu với máy) chỉ dành cho tài khoản THẬT; khách chỉ thấy lời mời đăng nhập. Các ca dưới đo
+// Đấu trường nên đăng nhập bằng token có claim `loai: 'nguoi-dung'`; ca khách ở cuối tệp tự dựng context không có token.
+const TOKEN_NGUOI_DUNG = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+
 async function chuanBi(context: BrowserContext, api?: (r: Route) => Promise<void> | void) {
+  await context.addInitScript((a) => { try { localStorage.setItem('pe_access', a); } catch { /* sandbox */ } }, TOKEN_NGUOI_DUNG);
   await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, api ?? ((r) => r.abort('connectionrefused')));
   const gieo: Array<[string, string, string]> = JSON.parse(process.env.ARENA_ABLATE || '[]');
   for (const [duoi, cu, moi] of gieo) {
@@ -113,10 +118,9 @@ test.describe('Đấu trường · cảm ứng', () => {
         return r.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' } });
       }
       const path = new URL(req.url()).pathname;
-      const body = path === '/auth/guest'
-        ? { ok: true, access: 'h.eyJlbWFpbCI6Imd1ZXN0X3hAZ3Vlc3QubG9jYWwifQ.s', refreshExpiresIn: 3600 }
-        : { error: { status: 500, message: 'Đã có lỗi xảy ra, xin vui lòng thử lại sau', detail: null }, request_id: 'req-arena-500' };
-      return r.fulfill({ status: path === '/auth/guest' ? 200 : 500, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+      void path;
+      const body = { error: { status: 500, message: 'Đã có lỗi xảy ra, xin vui lòng thử lại sau', detail: null }, request_id: 'req-arena-500' };
+      return r.fulfill({ status: 500, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     });
     const page = await context.newPage();
     const loi: string[] = [];
@@ -145,7 +149,6 @@ test.describe('Đấu trường · cảm ứng', () => {
       }
       const path = new URL(req.url()).pathname;
       const bodies: Record<string, unknown> = {
-        '/auth/guest': { ok: true, access: 'h.eyJlbWFpbCI6InRoYXRAZXhhbXBsZS5jb20ifQ.s', refreshExpiresIn: 3600 },
         '/api/user': { id: 7, name: 'Người chơi', email: 'that@example.com' },
         '/api/arena/me': { ok: true, rating: 1000, wins: 0, losses: 0, draws: 0, rank: null, graderReady: false },
         '/api/arena/problems': { ok: true, problems: [] },
@@ -277,4 +280,22 @@ test.describe('Đấu trường · cảm ứng', () => {
       await context.close();
     });
   }
+});
+
+// T-03: khách (chưa đăng nhập, hoặc còn token tài khoản khách cũ) vào Đấu trường chỉ thấy lời mời đăng nhập có `?next=`
+// về /may-tinh hoặc chính trang, KHÔNG mount Đấu trường, KHÔNG gọi máy chủ, KHÔNG tạo tài khoản khách.
+test('khách: Đấu trường là lời mời đăng nhập, 0 lời gọi tới máy chủ, nút ≥ 44px', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const goi: string[] = [];
+  await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, (r) => { goi.push(new URL(r.request().url()).pathname); return r.abort('connectionrefused'); });
+  const page = await context.newPage();
+  await page.goto('/goc-hoc/may-tinh/arena.html');
+  const moi = page.locator('[data-khoa-khach="arena"]');
+  await expect(moi).toBeVisible({ timeout: 20_000 });
+  await expect(moi.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', /^\/login\?next=/);
+  await expect(moi.getByRole('link', { name: 'Tạo tài khoản' })).toHaveAttribute('href', /^\/register\?next=/);
+  await expect(page.locator('#arBot')).toHaveCount(0);
+  for (const l of await moi.getByRole('link').all()) expect((await l.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(goi, 'khách mà gọi máy chủ').toEqual([]);
+  await context.close();
 });

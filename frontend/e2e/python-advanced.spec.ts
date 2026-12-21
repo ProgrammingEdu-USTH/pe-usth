@@ -34,6 +34,8 @@ const completions: { lessonNo: number; body: Record<string, unknown> }[] = [];
 const consoleErrors: string[] = [];
 
 async function mockApi(page: Page) {
+  // T-03: khách chỉ học thử bài 1–3 và không ghi danh/hoàn thành; ca này đi hết MỌI bài như người đã đăng nhập.
+  await page.addInitScript((a) => localStorage.setItem('pe_access', a), 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s');
   const json = (route: Route, body: unknown) =>
     route.fulfill({
       status: 200,

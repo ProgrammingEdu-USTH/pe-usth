@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { isGuestUser } from 'src/auth/auth.service';
+import { isGuestUser } from 'src/auth/khach';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ArenaGraderService } from './arena-grader.service';
 import { ArenaHttpError } from './arena.errors';

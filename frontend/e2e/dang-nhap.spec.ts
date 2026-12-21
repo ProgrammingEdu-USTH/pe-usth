@@ -1,19 +1,22 @@
 // Đăng nhập / đăng ký / đăng xuất trên trình duyệt THẬT, API giả bằng page.route — không cần backend hay DB.
 //
 // Canh những thứ mà unit test (lõi `auth-session.ts`) không thấy được:
-//  · trang CÔNG KHAI mở ra KHÔNG gọi một lời nào tới API (bot quét web rơi vào đây; `apiFetch` gặp 401 là tự tạo khách);
+//  · trang CÔNG KHAI mở ra KHÔNG gọi một lời nào tới API (bot quét web rơi vào đây);
 //  · luồng thật: điền form → đúng request → lưu phiên → về trang chủ;
-//  · khách bấm Đăng ký thì request đi `/api/auth/upgrade` KÈM Bearer của khách (giữ tiến độ), không phải `/auth/register`;
+//  · T-03: không còn tài khoản khách — đăng ký LUÔN đi `/auth/register` không kèm Bearer; token khách CŨ còn ở máy bị xoá khi nạp trang;
+//    đăng nhập xong quay về đúng chỗ theo `?next=` (chỉ đường nội bộ);
+//    /ide đóng với khách (lời mời đăng nhập, 0 lời gọi), mở với tài khoản thật;
 //  · người đã đăng nhập vào `/login` thấy nút Đăng xuất chứ không thấy form, và bấm thì phiên ở máy bị xoá.
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
 const ORIGIN = 'http://localhost:3000';
 
-const token = (email: string) =>
-  ['h', Buffer.from(JSON.stringify({ sub: 7, email })).toString('base64url'), 's'].join('.');
+const token = (email: string, loai?: string) =>
+  ['h', Buffer.from(JSON.stringify({ sub: 7, email, ...(loai ? { loai } : {}) })).toString('base64url'), 's'].join('.');
+// Token của tài khoản khách CŨ (trước T-03): nay bị coi là khách và bị xoá khỏi máy khi nạp trang.
 const KHACH = token('guest_0a1b2c3d-0000-4000-8000-000000000000@guest.local');
-const THAT = token('nguoi@dung.vn');
+const THAT = token('nguoi@dung.vn', 'nguoi-dung');
 
 type Goi = { method: string; path: string; auth: string | null; body: unknown };
 
@@ -40,9 +43,9 @@ async function giaApi(page: Page, traLoi: (path: string, method: string) => { st
       auth: await req.headerValue('authorization'),
       body: req.method() === 'POST' ? req.postDataJSON() : null,
     });
-    // Gateway thật không phục vụ /auth/upgrade ở gốc (chỉ /api/auth/upgrade): giả đúng như vậy, không thì spec xanh trong khi production 404.
-    const r = path === '/auth/upgrade'
-      ? { status: 404, body: {} }
+    // T-03: máy chủ thật trả 403 GUEST_DISABLED cho hai đường cũ; frontend không được gọi chúng.
+    const r = path === '/auth/guest' || path === '/api/auth/upgrade'
+      ? { status: 403, body: { error: { code: 'GUEST_DISABLED' } } }
       : /^[/](api[/])?auth[/]/.test(path)
         ? traLoi(path, req.method())
         : { status: 200, body: { ok: true } };
@@ -117,7 +120,7 @@ test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần b
 
 // 02/12/2026 (chủ dự án báo): phiên KHÁCH cũng là "có phiên", nên thẻ hồ sơ góc trái trên từng in
 // "Khách DB8F · 0 XP · đã xong 0/179 bài" như một hồ sơ thật cho người chưa đăng nhập.
-test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: chưa có phiên và phiên khách đều ẩn', async ({ browser }) => {
+test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: chưa có phiên và token khách cũ đều ẩn', async ({ browser }) => {
   for (const [ten, access, hien] of [
     ['chưa có phiên', null, false],
     ['phiên khách', KHACH, false],
@@ -140,12 +143,12 @@ test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: ch
 
 // 02/12/2026 (chủ dự án quyết): /ide chạy trên máy chấm Azure CHỈ với tài khoản thật; khách chạy trong trình duyệt
 // và không gọi mạng; máy chủ lỗi thì chạy lại trong trình duyệt và nói vì sao.
-test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi máy chủ; máy chủ lỗi thì chạy trong trình duyệt', async ({ browser }) => {
+test('/ide: tài khoản thật chạy trên máy chủ; khách bị chặn bằng lời mời đăng nhập (0 lời gọi); máy chủ lỗi thì chạy trong trình duyệt', async ({ browser }) => {
   test.setTimeout(180_000);
   for (const [ten, access, mayChu] of [
     ['tài khoản thật, máy chủ chạy', THAT, 200],
     ['tài khoản thật, máy chủ tắt', THAT, 503],
-    ['khách', KHACH, 200],
+    ['khách', null, 200],
   ] as const) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -168,8 +171,17 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
             ),
           });
     });
-    await coPhien(page, access);
+    if (access) await coPhien(page, access);
     await page.goto('/ide', { waitUntil: 'domcontentloaded' });
+    if (ten === 'khách') {
+      // T-03: /ide đóng với khách — thấy lời mời, không có nút Chạy, không lời gọi máy chủ nào.
+      await expect(page.locator('[data-loi-moi-dang-nhap="ide"]')).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', /\/login\?next=%2Fide/);
+      await expect(page.getByRole('button', { name: /Chạy/ })).toHaveCount(0);
+      expect(goiMayChu).toBe(0);
+      await context.close();
+      continue;
+    }
     await page.getByRole('button', { name: /Chạy/ }).first().click();
     if (ten === 'tài khoản thật, máy chủ chạy') {
       await expect(page.getByText('từ máy chủ')).toBeVisible({ timeout: 15_000 });
@@ -179,10 +191,9 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
       // còn tải cũng là <pre> chứa câu này, khớp nhầm nó thì dòng thông báo bên dưới chỉ được chờ 5 giây.
       await expect(page.getByRole('region', { name: 'Kết quả' }).getByText('Xin chào, Programming EDU!')).toBeVisible({ timeout: 120_000 });
       await expect(page.getByText(/Chạy trên máy chủ/)).toHaveCount(0);
-      if (ten === 'khách') expect(goiMayChu, 'khách không được gọi máy chủ').toBe(0);
-      else await expect(page.getByText(/chưa sẵn sàng, nên mã này đã chạy trong trình duyệt/)).toBeVisible();
+      await expect(page.getByText(/chưa sẵn sàng, nên mã này đã chạy trong trình duyệt/)).toBeVisible();
     }
-    if (ten !== 'khách') expect(goiMayChu, 'tài khoản thật phải thử máy chủ đúng một lần').toBe(1);
+    expect(goiMayChu, 'tài khoản thật phải thử máy chủ đúng một lần').toBe(1);
     await context.close();
   }
 });
@@ -236,9 +247,9 @@ test('đổi tab giữ nguyên thứ đã gõ và đổi địa chỉ; khách kh
   expect(goi.filter((g) => g.path !== '/api/auth/providers'), 'đổi tab mà đã gọi API').toEqual([]);
 });
 
-test('KHÁCH đăng ký: request đi /api/auth/upgrade kèm Bearer của khách, phiên được thay', async ({ page }) => {
+test('KHÁCH đăng ký: request đi /auth/register, KHÔNG Bearer, không đụng /auth/guest hay upgrade; token khách cũ bị xoá', async ({ page }) => {
   await coPhien(page, KHACH);
-  const goi = await giaApi(page, () => ({ status: 200, body: { ok: true, upgraded: true, access: THAT, refreshExpiresIn: 3600 } }));
+  const goi = await giaApi(page, () => ({ status: 200, body: { ok: true, access: THAT, refreshExpiresIn: 3600 } }));
   await page.goto('/register');
   await page.getByLabel('Họ và tên').fill('Lan');
   await page.getByLabel('Email hoặc số điện thoại').fill('lan@dung.vn');
@@ -246,15 +257,15 @@ test('KHÁCH đăng ký: request đi /api/auth/upgrade kèm Bearer của khách,
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau123');
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(`${ORIGIN}/`);
-  const up = goi.find((g) => g.path === '/api/auth/upgrade');
-  expect(up, 'khách đăng ký mà không đi /api/auth/upgrade — tiến độ sẽ ở lại tài khoản khách').toBeTruthy();
-  expect(up?.auth).toBe(`Bearer ${KHACH}`);
-  expect(up?.body).toEqual({ name: 'Lan', password: 'matkhau123', email: 'lan@dung.vn' });
-  expect(goi.some((g) => g.path === '/auth/register')).toBe(false);
+  const dk = goi.find((g) => g.path === '/auth/register');
+  expect(dk, 'đăng ký không đi /auth/register').toBeTruthy();
+  expect(dk?.auth).toBeNull();
+  expect(dk?.body).toEqual({ name: 'Lan', password: 'matkhau123', email: 'lan@dung.vn' });
+  expect(goi.some((g) => g.path === '/api/auth/upgrade' || g.path === '/auth/guest')).toBe(false);
   expect(await luuTru(page)).toBe(THAT);
 });
 
-test('đăng ký trùng email (409): hiện câu backend, KHÔNG thay phiên khách', async ({ page }) => {
+test('đăng ký trùng email (409): hiện câu backend, KHÔNG lưu phiên (token khách cũ đã bị xoá từ lúc nạp trang)', async ({ page }) => {
   await coPhien(page, KHACH);
   await giaApi(page, () => ({ status: 409, body: { error: { message: 'Email đã được sử dụng. Hãy đăng nhập bằng tài khoản đó.' } } }));
   await page.goto('/register');
@@ -264,7 +275,25 @@ test('đăng ký trùng email (409): hiện câu backend, KHÔNG thay phiên kh�
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau123');
   await page.locator('form button[type=submit]').click();
   await expect(page.locator('main').getByRole('alert')).toContainText('đã được sử dụng');
-  expect(await luuTru(page)).toBe(KHACH);
+  expect(await luuTru(page)).toBeNull();
+});
+
+// T-03: Quán Mây gắn `/login?next=%2Fquan-may%23ep4`. Chỉ đường nội bộ được nhận; mọi giá trị khác về `/`.
+test('?next=: đăng nhập xong quay đúng chỗ; next ngoài site (//evil.com, http…) bị bỏ và về trang chủ', async ({ page }) => {
+  await giaApi(page, () => ({ status: 200, body: { ok: true, access: THAT, refreshExpiresIn: 3600 } }));
+  for (const [next, dich] of [
+    ['/ide', /\/ide$/],
+    ['//evil.com', /localhost:3000\/$/],
+    ['https://evil.com/x', /localhost:3000\/$/],
+  ] as const) {
+    await page.evaluate(() => localStorage.removeItem('pe_access')).catch(() => {});
+    await page.goto(`/login?next=${encodeURIComponent(next)}`);
+    await page.getByLabel('Email hoặc số điện thoại').fill('nguoi@dung.vn');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
+    await page.locator('form button[type=submit]').click();
+    await expect(page).toHaveURL(dich);
+    expect(new URL(page.url()).origin).toBe(ORIGIN);
+  }
 });
 
 test('người ĐÃ đăng nhập vào /login: thấy Đăng xuất (không có form); bấm thì thu hồi phiên và xoá access', async ({ page }) => {
@@ -444,4 +473,26 @@ test('Đài thiên văn MỞ (cookie xem trước): bốn màn đổi cảnh, gi
   }
   // Đo trên Windows: hai bản bằng nhau. Chừa 6px vì lofi dùng phông của hệ điều hành còn đài tự mang phông.
   expect(day[1], `đáy nút gửi: lofi ${day[0]}, đài ${day[1]}`).toBeLessThanOrEqual(day[0] + 6);
+});
+
+// T-03: khách chỉ học thử 3 bài đầu của khoá Python. Từ bài 4 trở đi và mọi khoá khác: lời mời đăng nhập, không lời gọi
+// nội dung nào, và hai nút mang `?next=` về đúng bài đang đứng.
+test('khách mở bài 4 của khoá Python và một khoá tĩnh: lời mời đăng nhập có next, KHÔNG gọi API nội dung', async ({ page }) => {
+  const goi = await giaApi(page, () => ({ status: 403, body: { error: { code: 'LOGIN_REQUIRED' } } }));
+  for (const [duong, tinhNang] of [
+    ['/lesson/python_advanced?lesson=3', 'bai-tiep'],
+    ['/lesson/database?lesson=0', 'khoa-tinh'],
+  ] as const) {
+    await page.goto(duong);
+    const moi = page.locator(`[data-loi-moi-dang-nhap="${tinhNang}"]`);
+    await expect(moi, duong).toBeVisible({ timeout: 30_000 });
+    const dangNhap = moi.getByRole('link', { name: 'Đăng nhập' });
+    await expect(dangNhap).toHaveAttribute('href', `/login?next=${encodeURIComponent(duong)}`);
+    await expect(moi.getByRole('link', { name: 'Tạo tài khoản' })).toHaveAttribute('href', `/register?next=${encodeURIComponent(duong)}`);
+    expect((await dangNhap.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const noiDung = goi.filter((g) => /\/(lessons|hoc-thu|user|enrolled|enroll)\b/.test(g.path));
+  expect(noiDung, 'khách bị chặn mà vẫn gọi API nội dung / hồ sơ').toEqual([]);
+  expect(goi.some((g) => g.path === '/auth/guest' || g.method !== 'GET' && g.path.startsWith('/api/'))).toBe(false);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'theme' && !k.startsWith('pe-giao-dien') && !k.startsWith('pe-goc-hoc')))).toEqual([]);
 });

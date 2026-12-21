@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { HealthController } from './health.controller';
+import { Logger } from '@nestjs/common';
+import { HealthController, describeDbError } from './health.controller';
 
 describe('HealthController', () => {
   let controller: HealthController;
@@ -85,7 +86,9 @@ describe('HealthController', () => {
    */
   describe('GET /health/ready — readiness cho giám sát ngoài', () => {
     const resGia = () => {
-      const r = { status: jest.fn() } as unknown as import('express').Response & {
+      const r = {
+        status: jest.fn(),
+      } as unknown as import('express').Response & {
         status: jest.Mock;
       };
       return r;
@@ -103,7 +106,9 @@ describe('HealthController', () => {
 
     // CA BẮT LỖI CHÍNH: đổi 503 thành 200 ở health.controller.ts thì ca này trượt.
     it('DB chết: trả 503 — KHÁC /health, vốn vẫn 200', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('28P01 password authentication failed'));
+      prisma.$queryRaw.mockRejectedValue(
+        new Error('28P01 password authentication failed'),
+      );
       const res = resGia();
       await expect(controller.ready(res)).resolves.toEqual({
         status: 503,
@@ -116,7 +121,10 @@ describe('HealthController', () => {
     it('cùng một sự cố: /health 200 còn /health/ready 503 — đúng chỗ phân vai', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('DB down'));
       const res = resGia();
-      const [live, ready] = [await controller.check(), await controller.ready(res)];
+      const [live, ready] = [
+        await controller.check(),
+        await controller.ready(res),
+      ];
       expect(live.status).toBe(200);
       expect(ready.status).toBe(503);
     });
@@ -131,5 +139,26 @@ describe('HealthController', () => {
       const body = JSON.stringify(await controller.ready(res));
       expect(body).not.toMatch(/neondb_owner|password|authentication/i);
     });
+  });
+
+  // Lỗi adapter Neon hay có message RỖNG: log "Health check DB thất bại: " trống
+  // trơn nên không phân biệt được sai mật khẩu / sai host / hết hạn mức.
+  it('log nêu nguyên nhân kể cả khi message rỗng (name, code, cause)', async () => {
+    const goc = Object.assign(new Error('ENOTFOUND host'), {
+      code: 'ENOTFOUND',
+    });
+    const loi = new Error('', { cause: goc });
+    loi.name = 'DriverAdapterError';
+    const spy = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    prisma.$queryRaw.mockRejectedValue(loi);
+    await controller.ready({ status: jest.fn() } as never);
+    expect(String(spy.mock.calls[0][0])).toContain('DriverAdapterError');
+    expect(String(spy.mock.calls[0][0])).toContain('ENOTFOUND');
+    spy.mockRestore();
+  });
+
+  it('describeDbError không ném với giá trị lạ', () => {
+    expect(describeDbError(undefined)).toBe('không rõ nguyên nhân');
+    expect(describeDbError('chuỗi')).toBe('chuỗi');
   });
 });

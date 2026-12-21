@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Logger } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { HealthController, describeDbError } from './health.controller';
 
 describe('HealthController', () => {
@@ -22,11 +22,50 @@ describe('HealthController', () => {
     expect(controller).toBeDefined();
   });
 
+  // T-06: smoke-prod.mjs đọc trường này để biết Render đã chạy commit mới chưa.
+  it('/health trả SHA bản dựng 7 ký tự từ RENDER_GIT_COMMIT', async () => {
+    const cu = process.env.RENDER_GIT_COMMIT;
+    process.env.RENDER_GIT_COMMIT = 'c8d2fe9a1b2c3d4e5f60718293a4b5c6d7e8f901';
+    try {
+      await expect(controller.check()).resolves.toMatchObject({
+        build: 'c8d2fe9',
+      });
+    } finally {
+      if (cu === undefined) delete process.env.RENDER_GIT_COMMIT;
+      else process.env.RENDER_GIT_COMMIT = cu;
+    }
+  });
+
+  describe('/health/proxy (đo TRUST_PROXY_HOPS)', () => {
+    const cu = process.env.HEALTH_PROXY_PROBE;
+    afterEach(() => {
+      if (cu === undefined) delete process.env.HEALTH_PROXY_PROBE;
+      else process.env.HEALTH_PROXY_PROBE = cu;
+    });
+    const req = {
+      ip: '198.51.100.7',
+      headers: { 'x-forwarded-for': '198.51.100.7, 10.0.0.2' },
+    } as never;
+
+    it('mặc định 404 như route không tồn tại', () => {
+      delete process.env.HEALTH_PROXY_PROBE;
+      expect(() => controller.proxy(req)).toThrow(NotFoundException);
+    });
+
+    it('HEALTH_PROXY_PROBE=true thì trả số mục, không trả IP nào', () => {
+      process.env.HEALTH_PROXY_PROBE = 'true';
+      const r = controller.proxy(req);
+      expect(r.forwardedEntries).toBe(2);
+      expect(JSON.stringify(r)).not.toContain('198.51');
+    });
+  });
+
   it('trả về ok kèm trạng thái db khi query được database', async () => {
     await expect(controller.check()).resolves.toEqual({
       status: 200,
       message: 'ok',
       db: 'up',
+      build: 'unknown',
     });
     expect(prisma.$queryRaw).toHaveBeenCalled();
   });
@@ -42,6 +81,7 @@ describe('HealthController', () => {
       status: 200,
       message: 'ok',
       db: 'down',
+      build: 'unknown',
     });
   });
 

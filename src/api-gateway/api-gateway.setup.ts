@@ -3,6 +3,7 @@ import { CorsMiddleware } from 'src/common/middleware/cors/cors.middleware';
 import { OverloadProtectionMiddleware } from 'src/common/middleware/overload-protection/overload-protection.middleware';
 import { RequestIdMiddleware } from 'src/common/middleware/request-id/request-id.middleware';
 import { SecurityHeadersMiddleware } from 'src/common/middleware/security-headers/security-headers.middleware';
+import { applyTrustProxy, trustProxyHops } from './trust-proxy';
 
 /**
  * Prefix '/api' áp cho toàn bộ route nghiệp vụ.
@@ -17,6 +18,7 @@ export const API_PREFIX = 'api';
  * Các route KHÔNG mang prefix '/api' (theo đúng path gốc bản Django):
  *  - /health        : liveness cho trình điều phối (luôn 200)
  *  - /health/ready  : readiness cho giám sát ngoài (503 khi DB chết)
+ *  - /health/proxy  : phép đo số hop proxy, 404 trừ khi HEALTH_PROXY_PROBE=true
  *  - /auth/*        : nhóm auth nằm ở root, không thuộc namespace /api
  */
 const PREFIX_EXCLUDED = [
@@ -25,6 +27,8 @@ const PREFIX_EXCLUDED = [
   // dạng đường dẫn. Khác /health ở chỗ nó TRẢ 503 khi DB chết — xem chú thích
   // trong health.controller.ts, và ĐỪNG trỏ Health Check Path của Render vào đây.
   { path: 'health/ready', method: RequestMethod.GET },
+  // Đo TRUST_PROXY_HOPS trên Render (T-06). Mặc định 404 — xem trust-proxy.ts.
+  { path: 'health/proxy', method: RequestMethod.GET },
   { path: 'auth/login', method: RequestMethod.POST },
   { path: 'auth/register', method: RequestMethod.POST },
   { path: 'auth/logout', method: RequestMethod.ALL },
@@ -42,19 +46,14 @@ export function setupApiGateway(app: INestApplication): void {
   // Không bật thì sau reverse proxy (nginx/Render/Railway/Cloudflare) MỌI người
   // dùng đều mang IP của proxy -> dùng chung một bucket rate-limit, người thứ 21
   // đăng nhập trong 1 phút đã bị 429 dù không ai làm gì sai. Rate-limit theo IP
-  // cũng mất tác dụng chống dò mật khẩu.
-  //
-  // Giá trị là SỐ HOP proxy, KHÔNG dùng `true`: `true` khiến Express tin toàn bộ
-  // chuỗi X-Forwarded-For, kẻ tấn công chỉ cần bịa header là có IP mới mỗi
-  // request và vượt qua rate-limit hoàn toàn. Chạy trực tiếp không proxy -> 0.
-  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
-  if (trustProxyHops > 0) {
-    (
-      app.getHttpAdapter().getInstance() as {
-        set: (k: string, v: unknown) => void;
-      }
-    ).set('trust proxy', trustProxyHops);
-  }
+  // cũng mất tác dụng chống dò mật khẩu. Số hop đúng cho Render phải ĐO bằng
+  // /health/proxy — xem trust-proxy.ts và docs/HAN-MUC-VA-PROXY.md.
+  applyTrustProxy(
+    app.getHttpAdapter().getInstance() as {
+      set: (k: string, v: unknown) => void;
+    },
+    trustProxyHops(),
+  );
 
   // Middleware hạ tầng đăng ký qua app.use() TOÀN CỤC, không qua
   // consumer.forRoutes('*'): setGlobalPrefix bên dưới sẽ prefix path middleware

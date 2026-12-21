@@ -123,8 +123,16 @@ export const envValidationSchema = Joi.object({
   // CAO hơn số proxy thật là hướng nguy hiểm — req.ip rơi vào phần
   // X-Forwarded-For do client tự bịa, vượt được mọi rate-limit theo IP. Không
   // nhận 'true' vì cùng lý do (xem api-gateway.setup.ts). Giá trị đúng cho
-  // production phải ĐO, không suy luận — xem runner/README.md mục TRUST_PROXY_HOPS.
+  // production phải ĐO, không suy luận — đo bằng GET /health/proxy, cách làm ở
+  // docs/HAN-MUC-VA-PROXY.md (trước đây chú thích này trỏ runner/README.md, tệp không tồn tại).
   TRUST_PROXY_HOPS: Joi.number().integer().min(0).max(3).default(0),
+  // Bật GET /health/proxy trong lúc đo số hop. Chỉ nhận đúng 'true'/'false': gõ 'yes' hay
+  // 'True' mà route vẫn 404 thì người đo tưởng đo hỏng, nên từ chối khởi động cho rõ.
+  HEALTH_PROXY_PROBE: Joi.string().valid('true', 'false').optional(),
+  // SHA bản dựng cho /health khi KHÔNG chạy trên Render (Render tự đặt RENDER_GIT_COMMIT).
+  BUILD_SHA: Joi.string()
+    .pattern(/^[0-9a-f]{7,40}$/i)
+    .optional(),
 
   DATABASE_URL: Joi.string().required(),
   DIRECT_URL: Joi.string().required(),

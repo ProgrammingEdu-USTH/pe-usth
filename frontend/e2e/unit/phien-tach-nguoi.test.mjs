@@ -47,6 +47,22 @@ const window = {
 Object.assign(globalThis, { window, document });
 Object.defineProperty(globalThis, 'localStorage', { value: ls, configurable: true, writable: true });
 
+// Web Locks: trình duyệt nào cũng có; Node 24 có `navigator.locks`, Node 22 (CI) thì KHÔNG. Thiếu nó thì ca "hai tab" và
+// "đăng nhập đợi refresh" chạy không có khoá, sai so với trình duyệt (không phải lỗi sản phẩm). Bản giả: hàng đợi FIFO
+// theo tên khoá, giữ tới khi `viec()` xong (đúng ngữ nghĩa `locks.request(name, cb)` ở chế độ exclusive).
+if (!globalThis.navigator?.locks) {
+  const hang = new Map();
+  const locks = {
+    request(ten, viec) {
+      const truoc = hang.get(ten) ?? Promise.resolve();
+      const xong = truoc.then(() => viec());
+      hang.set(ten, xong.then(() => {}, () => {}));
+      return xong;
+    },
+  };
+  Object.defineProperty(globalThis.navigator, 'locks', { value: locks, configurable: true });
+}
+
 const tabA = await import('../../src/lib/api.ts?tab=a');
 const tabB = await import('../../src/lib/api.ts?tab=b');
 const phien = await import('../../src/lib/auth-session.ts');

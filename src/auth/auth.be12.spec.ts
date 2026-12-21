@@ -31,6 +31,7 @@ type W = {
 
 function setup(rows: Row[]) {
   const prisma = {
+    survey: { findMany: jest.fn(() => Promise.resolve([])) },
     user: {
       findMany: jest.fn(({ where }: { where: W }) =>
         Promise.resolve(

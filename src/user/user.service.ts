@@ -11,7 +11,7 @@ import { checkPassword } from 'src/common/security/check-password';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 import { CachedUserService } from 'src/auth/cached-user.service';
 import { ChangePasswordDto, SurveyDto, UpdateProfileDto } from './dto/user.dto';
-import { pickRoadmapTemplate } from './pick-roadmap-template';
+import { hasSurveyed } from './has-surveyed';
 
 @Injectable()
 export class UserService {
@@ -27,11 +27,8 @@ export class UserService {
 
     // Loại bỏ password khỏi response — không bao giờ trả hash ra ngoài.
     const { password: _password, ...safe } = user;
-    return {
-      ...safe,
-      needs_questionnaire: !user.questionnaireCompleted,
-      first_login: !user.questionnaireCompleted,
-    };
+    const needs = !(await hasSurveyed(this.prisma, userId));
+    return { ...safe, needs_questionnaire: needs, first_login: needs };
   }
 
   // ---------- Task 67 ----------
@@ -195,44 +192,39 @@ export class UserService {
   }
 
   // ---------- Task 73-74 ----------
+  // Không sinh roadmap ở đây (bản cũ tạo một lộ trình rỗng): dựng lộ trình là
+  // việc của #31. Bấm "Để sau" vẫn lưu một hàng, vì
+  // roadmaps.generated_from_survey_id bắt buộc phải có.
   async submitSurvey(userId: number, dto: SurveyDto) {
-    const template = pickRoadmapTemplate(dto);
-    // ID cố định theo user -> gọi lại nhiều lần chỉ update, không sinh bản trùng.
-    const roadmapId = `u${userId}_generated`;
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      // Bước 1: lưu survey + đánh dấu đã hoàn thành khảo sát.
-      const survey = await tx.survey.create({
-        data: { userId, dataJson: dto as unknown as Prisma.InputJsonValue },
+    const skipped = dto.skipped === true;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.survey.create({
+        data: { userId, dataJson: { ...dto } },
       });
-
-      await tx.user.update({
-        where: { id: userId },
-        data: { questionnaireCompleted: true },
-      });
-
-      // Bước 2: sinh roadmap cá nhân từ template (idempotent).
-      await tx.roadMap.upsert({
-        where: { id: roadmapId },
-        create: {
-          id: roadmapId,
-          userId,
-          generatedFromSurveyId: survey.id,
-          source: 'generated',
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-          nodesJson: [],
-          edgesJson: [],
-        },
-        update: {
-          generatedFromSurveyId: survey.id,
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-        },
-      });
-
-      return { ok: true, template, roadmap_id: roadmapId };
+      // Cột cũ vẫn ghi vì DB dùng chung với bản Django.
+      if (!skipped) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { questionnaireCompleted: true },
+        });
+      }
     });
 
     this.cachedUsers.invalidate(userId);
-    return result;
+    return { ok: true, skipped };
+  }
+
+  /** Câu trả lời mới nhất của CHÍNH người gọi; chưa có thì null. */
+  async getSurvey(userId: number) {
+    const row = await this.prisma.survey.findFirst({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { dataJson: true, createdAt: true },
+    });
+    return {
+      ok: true,
+      survey: row?.dataJson ?? null,
+      created_at: row?.createdAt ?? null,
+    };
   }
 }

@@ -18,6 +18,7 @@ import { CachedUserService } from './cached-user.service';
 import { LoginDto } from './dto/login.dto';
 import { PHONE_REGEX, RegisterDto } from './dto/register.dto';
 import { RefreshTokenService } from './refresh-token.service';
+import { hasSurveyed } from 'src/user/has-surveyed';
 
 /** Khớp default của Django: backend/accounts/models.py -> role = 'Học viên'. */
 const DEFAULT_ROLE = 'Học viên';
@@ -141,7 +142,7 @@ export class AuthService {
     return {
       ok: true,
       name: user.name,
-      needs_questionnaire: !user.questionnaireCompleted,
+      needs_questionnaire: !(await hasSurveyed(this.prisma, user.id)),
       ...tokens,
     };
   }
@@ -172,7 +173,7 @@ export class AuthService {
     const tokens = await this.issueTokens(user);
     return {
       ok: true,
-      needs_questionnaire: !user.questionnaireCompleted,
+      needs_questionnaire: !(await hasSurveyed(this.prisma, user.id)),
       ...tokens,
     };
   }
@@ -249,7 +250,7 @@ export class AuthService {
     return {
       ok: true,
       upgraded: true,
-      needs_questionnaire: !user.questionnaireCompleted,
+      needs_questionnaire: !(await hasSurveyed(this.prisma, user.id)),
       ...(await this.issueTokens(user)),
     };
   }

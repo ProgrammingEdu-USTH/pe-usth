@@ -1,11 +1,17 @@
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import {
   emptyToUndefined,
@@ -61,95 +67,56 @@ export class ChangePasswordDto {
   new!: string;
 }
 
-/**
- * Câu hỏi nhiều lựa chọn gửi lên MẢNG (hoặc mảng rỗng khi người dùng không
- * chọn gì — ví dụ câu "ngôn ngữ đã biết" bị ẩn khi chọn "chưa có kinh nghiệm").
- * Quy về chuỗi ngăn cách ', ' và bỏ hẳn trường khi rỗng, thay vì để
- * ValidationPipe báo "language must be a string" — câu người dùng không hiểu.
- */
-const toCommaString = ({ value }: { value: unknown }) => {
-  if (Array.isArray(value)) {
-    const joined = value
-      .filter((v): v is string => typeof v === 'string' && v.trim() !== '')
-      .join(', ');
-    return joined === '' ? undefined : joined;
-  }
-  return typeof value === 'string' && value.trim() === '' ? undefined : value;
-};
+/** Mảng học (#108). `nhieu-mang` kèm `areas` xếp theo thứ tự thích. */
+export const AREAS = ['du-lieu', 'ai', 'database', 'mon-hoc'] as const;
+export const CAREER_TARGETS = [...AREAS, 'nhieu-mang'] as const;
+export const INTERESTS = ['music', 'game', 'football', 'cafe'] as const;
 
-/**
- * Khảo sát định hướng — PHẢI khai đủ 11 trường của form questionaire.
- *
- * ValidationPipe chạy với forbidNonWhitelisted:true nên bất kỳ trường nào form
- * gửi lên mà DTO không khai đều làm cả request 400 ("property X should not
- * exist") — trước đây DTO chỉ có 5/11 trường nên KHÔNG AI hoàn thành được khảo
- * sát. Ba trường career_target/language/domain là đầu vào của
- * pickRoadmapTemplate; số còn lại chỉ lưu vào surveys.data_json để phân tích.
- *
- * Câu chọn nhiều đáp án (purpose, goal, language, domain, skill_detail) có thể
- * đến dưới dạng mảng — @Transform(toCommaString) quy hết về chuỗi, nên MỌI
- * trường đều khai @IsString kèm message tiếng Việt (message mặc định của
- * class-validator là tiếng Anh, người dùng cuối không hiểu).
- */
+// Lỗi chỉ nêu TÊN trường, không lặp lại giá trị người gửi.
 const INVALID = (field: string) => ({
   message: `Câu trả lời cho "${field}" không hợp lệ`,
 });
+const INVALID_EACH = (field: string) => ({ ...INVALID(field), each: true });
+// shortcut: skill_detail, time, year chỉ kiểm HÌNH DẠNG mã; đổi sang @IsIn khi
+// Giao_Trinh_PE#14 chốt danh sách giá trị.
+const CODE = /^[a-z0-9_-]{1,40}$/;
 
+/** Khảo sát định hướng. `skipped: true` là bấm "Để sau". */
 export class SurveyDto {
   @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('nghề nghiệp'))
-  job?: string;
+  @IsBoolean(INVALID('skipped'))
+  skipped?: boolean;
 
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('mục đích học'))
-  purpose?: string;
-
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('kinh nghiệm'))
-  experience?: string;
-
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('ngôn ngữ đã biết'))
-  language?: string;
-
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('trình độ'))
-  level?: string;
-
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('kỹ năng muốn học'))
-  skill_detail?: string;
-
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('mục tiêu'))
-  goal?: string;
-
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('lĩnh vực quan tâm'))
-  domain?: string;
-
-  @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('định hướng nghề nghiệp'))
+  // Bắt buộc trừ khi bấm "Để sau": body rỗng không được tính là đã khảo sát.
+  @ValidateIf(
+    (o: SurveyDto) => o.skipped !== true || o.career_target !== undefined,
+  )
+  @IsIn(CAREER_TARGETS, INVALID('career_target'))
   career_target?: string;
 
-  /** Số giờ học mỗi tuần. */
   @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('thời gian học mỗi tuần'))
+  @IsArray(INVALID('areas'))
+  @ArrayUnique(INVALID('areas'))
+  @IsIn(AREAS, INVALID_EACH('areas'))
+  areas?: string[];
+
+  @IsOptional()
+  @IsArray(INVALID('skill_detail'))
+  @ArrayMaxSize(30, INVALID('skill_detail'))
+  @Matches(CODE, INVALID_EACH('skill_detail'))
+  skill_detail?: string[];
+
+  @IsOptional()
+  @IsString(INVALID('time'))
+  @Matches(CODE, INVALID('time'))
   time?: string;
 
-  /** Mốc thời gian muốn đạt mục tiêu. */
   @IsOptional()
-  @Transform(toCommaString)
-  @IsString(INVALID('thời hạn đạt mục tiêu'))
-  timeline?: string;
+  @IsIn(INTERESTS, INVALID('interest'))
+  interest?: string;
+
+  @IsOptional()
+  @IsString(INVALID('year'))
+  @Matches(CODE, INVALID('year'))
+  year?: string;
 }

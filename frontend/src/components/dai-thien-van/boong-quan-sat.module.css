@@ -342,7 +342,9 @@
   .lopNhan { right: 0; }
   .nhan b { font-size: 18px; }
   .so { width: 21px; height: 21px; font-size: 13px; }
-  .lai { left: 0; right: 0; bottom: 6px; justify-content: center; padding: 0 12px; }
+  .lai { left: 0; right: 0; bottom: 6px; justify-content: space-between; padding: 0 12px; } /* cửa sổ hẹp dùng chuột: hai nút về hai mép, khỏi che tên khoá */
+  .choChuot { display: none; }
+  .choTay { flex: 1; }
   .meo { font-size: 13px; text-align: center; }
   .boong[data-ghe] .meo { display: none; } /* sổ ngay bên dưới đã kể từng chặng theo cùng con số */
   .sotay { position: relative; order: 2; flex: none; width: 100%; max-width: 640px; margin: 0 auto; padding: 6px 18px 32px; border: 0; overflow: visible; background: none; }

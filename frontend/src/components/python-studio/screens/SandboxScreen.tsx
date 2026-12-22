@@ -12,6 +12,8 @@ import ShellB from '@/components/lesson-chrome/ShellB';
 import { keoVaoMan } from '@/lib/keo-vao-man';
 import { ghiSuKien, ghiSuaMa } from '@/lib/learning-events';
 import { giaiThichLoi } from '@/lib/loi-python';
+import { catMa, layMaCu } from '@/lib/ma-cu';
+import { isStaticCourse } from '@/lib/static-courses';
 import { toCodeLines } from '@/lib/py-highlight';
 
 import c from '../studio-chrome.module.css';
@@ -21,6 +23,7 @@ import type { LessonScreenProps } from './props';
 
 type Props = Pick<
   LessonScreenProps,
+  | 'courseId'
   | 'lesson'
   | 'scr'
   | 'metaLabel'
@@ -74,6 +77,7 @@ function consoleLines(result: RunResult | null, code: string): ConsoleLine[] | n
 }
 
 export default function SandboxScreen({
+  courseId,
   lesson,
   scr,
   metaLabel,
@@ -103,6 +107,12 @@ export default function SandboxScreen({
   const contracts = four?.contracts ?? [];
   const gate = Boolean(four?.gate);
   const boss = Boolean(lesson.play?.boss);
+  // Mã đang có trong ô là chữ của người học: không trống, không phải khung cho sẵn, không phải lời giải mẫu.
+  const maDangViet = [four?.starterCode, four?.solutionCode].some((m) => m?.trim() === draft.code.trim())
+    ? ''
+    : draft.code.trim();
+  // `Array.isArray`: bản nháp trong máy là dữ liệu ngoài, đừng để một khoá lạ làm hỏng cả màn bài tập.
+  const maCuaToi = Array.isArray(draft.maCuaToi) ? draft.maCuaToi : [];
 
   return (
     <ShellB
@@ -245,27 +255,22 @@ export default function SandboxScreen({
                     },
                   });
                   // Nút này đứng cách "Chạy thử" 10px, và trước đây một cú chạm nhầm là mất hẳn mã đang viết.
-                  const dangViet = draft.code.trim();
-                  const giuLai =
-                    dangViet && dangViet !== (four.starterCode ?? '').trim() && dangViet !== four.solutionCode!.trim();
-                  update({
-                    code: four.solutionCode!,
-                    solutionUsed: true,
-                    assisted: true,
-                    ...(giuLai ? { maCuaToi: draft.code } : {}),
-                  });
+                  const giu = maDangViet ? catMa(maCuaToi, draft.code) : maCuaToi;
+                  update({ code: four.solutionCode!, solutionUsed: true, assisted: true, maCuaToi: giu });
                   setMessage(
-                    `Đã chèn lời giải mẫu, điểm lượt này tối đa ${boss ? 60 : 80}%.` +
-                      (giuLai ? ' Mã của bạn vẫn còn: bấm "Lấy lại mã của tôi".' : ' Hãy đọc hiểu trước khi nộp.'),
+                    // Khoá tĩnh (Machine Learning…) không có điểm, nên không doạ trừ thứ không tồn tại.
+                    `Đã chèn lời giải mẫu${isStaticCourse(courseId) ? '' : `, điểm lượt này tối đa ${boss ? 60 : 80}%`}.` +
+                      (giu.length ? ' Mã của bạn vẫn còn: bấm "Lấy lại mã của tôi".' : ' Hãy đọc hiểu trước khi nộp.'),
                   );
                 }
               : undefined
           }
           onRestoreMine={
-            draft.maCuaToi !== undefined && draft.maCuaToi !== draft.code
+            maCuaToi.length
               ? () => {
-                  update({ code: draft.maCuaToi, maCuaToi: undefined });
-                  setMessage('Đã lấy lại mã của bạn.');
+                  const cu = layMaCu(maCuaToi, maDangViet ? draft.code : null)!;
+                  update({ code: cu.ma, maCuaToi: cu.conLai });
+                  setMessage(`Đã lấy lại mã của bạn.${cu.conLai.length ? ' Bấm lần nữa để xem bản khác.' : ''}`);
                 }
               : undefined
           }

@@ -114,6 +114,9 @@ export default function SandboxEditor({
   // true → false chứ không lúc bấm: trong lúc chạy nút "■ Dừng" phải còn trong tầm tay.
   const ketQuaRef = useRef<HTMLDivElement>(null);
   const dangChayRef = useRef(false);
+  // Hình của lần chạy vừa bấm còn đang giải mã. Quay lại màn này sau đó thì `<img>` dựng lại và cũng bắn `onLoad`, nhưng
+  // lúc ấy không ai vừa bấm gì: cuộn là kéo người học khỏi đề bài họ đang mở lại để đọc.
+  const choHinhRef = useRef(false);
   const cuonToiKetQua = (nguong?: number) => {
     const el = ketQuaRef.current;
     if (!el) return;
@@ -128,6 +131,7 @@ export default function SandboxEditor({
   useEffect(() => {
     const vuaXong = dangChayRef.current && !running;
     dangChayRef.current = running;
+    if (running) choHinhRef.current = true;
     if (vuaXong) cuonToiKetQua();
   }, [running]);
 
@@ -318,11 +322,14 @@ export default function SandboxEditor({
                   // Hình đứng dưới ô kết quả và chỉ có chiều cao sau khi giải mã xong, nên cuộn thêm ở đây.
                   onLoad={
                     i === 0
-                      ? (e) =>
+                      ? (e) => {
+                          if (!choHinhRef.current) return;
+                          choHinhRef.current = false;
                           cuonToiKetQua(
                             e.currentTarget.getBoundingClientRect().bottom -
                               (ketQuaRef.current?.getBoundingClientRect().top ?? 0),
-                          )
+                          );
+                        }
                       : undefined
                   }
                   // Người dùng trình đọc màn hình không thấy được biểu đồ; nói ra

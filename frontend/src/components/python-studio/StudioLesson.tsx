@@ -113,6 +113,8 @@ export default function StudioLesson({
   const d = draftState.draft;
   const update = draftState.update;
   const saveStatus = draftState.saveStatus;
+  const nhapHong = saveStatus.startsWith('Không');
+  const [daDocNhapHong, setDaDocNhapHong] = useState(false);
 
   const screens = useMemo(() => (lesson ? buildScreens(lesson) : []), [lesson]);
 
@@ -512,8 +514,9 @@ export default function StudioLesson({
             ? `${courseName} · ` + (lesson?.step_1?.brief?.title || meta?.title)
             : `${courseName} Studio`)
         }
-        // Lưu nháp thành công thì giữ đúng câu của Figma; chỉ đổi khi có lỗi.
-        saveLabel={saveStatus.startsWith('Không') ? saveStatus : '✓ Tiến độ tự lưu'}
+        // Lưu nháp thành công thì giữ đúng câu của Figma; chỉ đổi khi có lỗi. Nhãn này bị cắt ở phần lớn khổ màn (nhường
+        // chỗ cho nút), nên lỗi còn phải nói ở `message` bên dưới: đó là thứ duy nhất báo rằng bài sẽ mất khi tải lại.
+        saveLabel={nhapHong ? 'Chưa lưu được' : '✓ Tiến độ tự lưu'}
         onClose={leave}
         primaryLabel={cta.label}
         primaryTone={cta.tone}
@@ -587,7 +590,12 @@ export default function StudioLesson({
             <ConsentLine granted={consent.granted} open={consentBox === 'opened'} onToggle={toggleConsentBox} />
           ) : null
         }
-        message={<LessonMessage text={message} onDismiss={() => setMessage('')} />}
+        message={
+          <LessonMessage
+            text={message || (nhapHong && !daDocNhapHong ? `${saveStatus}: tải lại trang là mất phần đang làm.` : '')}
+            onDismiss={() => (message ? setMessage('') : setDaDocNhapHong(true))}
+          />
+        }
       >
         {/* Ô ÔN GIÃN CÁCH, chỉ ở MÀN ĐẦU của bài: hỏi giữa chừng là cắt ngang
             mạch đang đọc. Đứng NGOÀI luồng màn nên nó không

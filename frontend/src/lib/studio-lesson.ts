@@ -923,8 +923,8 @@ export type LessonDraft = {
    */
   recall?: string;
   solutionUsed: boolean;
-  /** Mã của người học ngay trước khi lời giải mẫu đè lên, để lấy lại được. */
-  maCuaToi?: string;
+  /** Các bản mã của người học bị lời giải mẫu đè lên, để lấy lại được (lib/ma-cu.ts). */
+  maCuaToi?: string[];
   /** Màn hình đã qua, theo `LessonScreen.key`. */
   done: Record<string, boolean>;
   /** Đã bấm "Nộp & Chấm điểm" ít nhất một lần — mở khoá lời giải ở cửa tự kiểm tra. */

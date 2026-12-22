@@ -201,7 +201,7 @@ test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đá
   const tin = [];
   const cu = { self: globalThis.self, fetch: globalThis.fetch };
   globalThis.self = { postMessage: (m) => tin.push(m) };
-  globalThis.fetch = async () => new Response('');
+  globalThis.fetch = async (u) => new Response('', { status: String(u).endsWith('.csv') ? 503 : 200 });
   globalThis.pyodideGia = {
     loadPyodide: async () => ({
       runPythonAsync: async () => {},
@@ -224,4 +224,10 @@ test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đá
   await goi({ ...YEU_CAU, packages: ['pandas'], viec: 8 });
   assert.deepEqual(tin.map((m) => [m.type, m.viec]), [['loading', 8], ['ready', 8], ['result', 8], ['idle', 8]]);
   assert.equal(tin[2].output, 'ok');
+  const csv = await goi({ ...YEU_CAU, dataFiles: ['don_hang.csv'], viec: 9 });
+  assert.deepEqual([csv.boWorker, /don_hang\.csv/.test(csv.error)], [false, true], 'CSV hỏng mà bắt khởi động lại Python');
+  // Thẻ mở từ trước lúc deploy không biết `viec`: lượt Chạy đã tới thì lượt nạp sẵn phải tự im, chỉ được báo rảnh.
+  tin.length = 0;
+  await Promise.all([{ type: 'warmup', packages: [], viec: 10 }, { ...YEU_CAU, viec: 11 }].map((data) => globalThis.self.onmessage({ data })));
+  assert.deepEqual(tin.filter((m) => m.viec === 10).map((m) => m.type), ['idle']);
 });

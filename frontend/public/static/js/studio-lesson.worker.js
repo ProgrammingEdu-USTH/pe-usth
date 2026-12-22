@@ -184,6 +184,13 @@ async function napRuntime() {
   return runtime;
 }
 
+/**
+ * Số lượt chạy THẬT đã tới: nạp sẵn xong mà số đã đổi thì im. React bản mới đã tự lọc bằng `viec`; dòng này cho thẻ mở từ
+ * trước lúc deploy: React cũ dựng worker mới (tệp này không giữ cache) và không biết `viec`, nên 'ready' của lượt nạp sẵn
+ * bấm giờ 5 giây trong lúc thư viện còn đang tải.
+ */
+let soViec = 0;
+
 self.onmessage = async ({ data }) => {
   // Trả kèm số của lượt đã gửi việc. Người học bấm Chạy giữa lúc nạp sẵn thì hai lượt cùng ở trong worker này: không có
   // số thì 'ready' của lượt nạp sẵn bấm giờ 5 giây hộ lượt Chạy, và lỗi của nó bị đọc thành kết quả của lượt Chạy. Đếm
@@ -193,13 +200,15 @@ self.onmessage = async ({ data }) => {
   // Làm ấm: nạp runtime rồi báo rảnh, KHÔNG chấm gì. Phía React gửi tin này
   // lúc học viên vừa mở bài, trong khi họ còn đang đọc các màn đầu.
   if (data && data.type === 'warmup') {
+    const luc = soViec;
     try {
       const { py } = await getRuntime();
       // Bài có khai packages: tải + import luôn lúc học viên còn đọc các màn đầu.
       if (Array.isArray(data.packages)) await warmPackages(py, packagesFor(py, data.packages.map(String), ''));
-      bao({ type: 'ready' });
+      if (soViec === luc) bao({ type: 'ready' });
       bao({ type: 'idle' });
     } catch (error) {
+      if (soViec !== luc) return;
       bao({
         type: 'result',
         tests: [],
@@ -212,6 +221,7 @@ self.onmessage = async ({ data }) => {
     return;
   }
 
+  soViec += 1;
   try {
     const tests = Array.isArray(data.tests) ? data.tests : [];
     const forbid = Array.isArray(data.forbid) ? data.forbid : [];
@@ -260,7 +270,10 @@ self.onmessage = async ({ data }) => {
     // nên một file 1,29 MB tải sau đó sẽ ăn vào hạn chạy của họ. Trước 'ready'
     // thì nó nằm trong hạn NẠP (readyMs 60 s), đúng chỗ của việc tải thư viện —
     // cùng bài học mà `loadPackage` đã học được (xem warmPackages).
-    const fileDuLieu = dataFiles.length ? await taiDuLieu(dataFiles) : [];
+    // Hỏng ở đây thì Python vẫn lành: giữ worker lại, đừng bắt lần sau khởi động từ đầu vì một tệp CSV.
+    const fileDuLieu = dataFiles.length
+      ? await taiDuLieu(dataFiles).catch((loi) => { throw Object.assign(loi, { conTot: true }); })
+      : [];
     // Print nào lọt ra ngoài bộ chấm (hiếm) vẫn được giữ lại để hiện cho học
     // viên. Dọn trước mỗi lần chạy vì runtime nay dùng lại giữa các lần.
     box.stray = '';
@@ -294,7 +307,7 @@ self.onmessage = async ({ data }) => {
       version: '',
       // Ném ở đây là runtime chưa nạp xong, thư viện dở dang, hoặc Pyodide đã sập: chạy tiếp trong worker này không chắc
       // đúng nữa. Lỗi trong mã người học không đi đường này, bộ chấm bắt lấy và trả về như một kết quả thường.
-      boWorker: true,
+      boWorker: error.conTot !== true,
     });
   }
 };

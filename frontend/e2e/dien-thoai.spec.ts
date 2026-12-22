@@ -756,6 +756,10 @@ test('/ide trên máy tính, link lạ: chọn ví dụ rồi Ctrl+Z không đư
   for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+z');
   await page.waitForTimeout(300);
   await expect(dong).not.toContainText('ma cua link');
+  // Cú đầu của lần bấm đúp thay "Lấy lại" bằng nút "cho chạy" ngay dưới con trỏ: cú sau không được thành câu trả lời.
+  await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).dblclick();
+  await expect(dong).toContainText('ma cua link');
+  await expect(page.getByRole('button', { name: '▶ Chạy' })).toBeDisabled();
   await page.context().close();
 });
 

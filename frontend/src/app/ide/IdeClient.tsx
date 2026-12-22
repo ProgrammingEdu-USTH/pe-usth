@@ -325,7 +325,12 @@ export default function IdeClient() {
   // "Đếm ngược mấy giây cuối" bên dưới.
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /**
+   * Lúc bấm Chạy hoặc "Lấy lại" gần nhất. Cả hai cú bấm đều đưa một nút KHÁC tới đúng chỗ ngón tay (Dừng, "cho chạy"), nên
+   * cú thứ hai của một lần bấm đúp phải bị bỏ qua.
+   */
   const bamLucRef = useRef(-Infinity);
+  const laBamDup = useCallback(() => performance.now() - bamLucRef.current < 500, []);
   /** Request đang chờ máy chủ (tài khoản thật) — "■ Dừng" huỷ nó. */
   const mayChuRef = useRef<AbortController | null>(null);
   // Ô kết quả, và cờ "lần chạy này do người học bấm, kết quả về thì kéo ô vào
@@ -435,9 +440,11 @@ export default function IdeClient() {
     thayMa(ma, dang === null ? ds : catMa(ds, dang));
   }, [maDangGiu, thayMa]);
   const layLai = useCallback(() => {
+    if (laBamDup()) return;
+    bamLucRef.current = performance.now();
     const cu = layMaCu(gopMaCu(loadIdeMaCu(), maCuRef.current), maDangGiu());
     if (cu) thayMa(cu.ma, cu.conLai);
-  }, [maDangGiu, thayMa]);
+  }, [laBamDup, maDangGiu, thayMa]);
   /** ✕: bỏ các đoạn đang hiện ở đây, chừa lại phần một thẻ khác vừa cất mà người học chưa thấy. */
   const boMaCu = useCallback(() => {
     const cuaTheKhac = loadIdeMaCu().filter((m) => !maCuRef.current.includes(m));
@@ -668,11 +675,11 @@ export default function IdeClient() {
   const stop = useCallback(() => {
     // Chạy đổi thành Dừng ngay dưới ngón tay: cú thứ hai của một lần chạm đúp từng dừng luôn chương trình rồi báo
     // nhầm là "vòng lặp chưa chạm tới điều kiện dừng" (đo 22/12/2026: dừng sau 0,19 s, mã chỉ có một dòng print).
-    if (performance.now() - bamLucRef.current < 500) return;
+    if (laBamDup()) return;
     // Đang chờ máy chủ: huỷ request — backend thấy kết nối đóng thì giết container.
     if (mayChuRef.current) mayChuRef.current.abort();
     else stopInBrowser();
-  }, []);
+  }, [laBamDup]);
 
   /**
    * "Tôi tin đoạn mã này — cho chạy": tin VÀ chạy, một cú bấm.
@@ -683,10 +690,11 @@ export default function IdeClient() {
    * Bản tự lưu đang mang dấu "mã lạ" thì ghi lại ngay: `luu` chỉ chạy khi mã ĐỔI, nên không ghi là lần mở sau hỏi lại.
    */
   const tinVaChay = useCallback(() => {
+    if (laBamDup()) return;
     datMaLa(false);
     if (loadIdeCode() === ghiDauLa(codeRef.current, true)) saveIdeCode(codeRef.current);
     void run();
-  }, [datMaLa, run]);
+  }, [datMaLa, laBamDup, run]);
 
   /**
    * Đếm ngược mấy giây cuối. Mốc lấy bằng `performance.now()` — đồng hồ ĐƠN

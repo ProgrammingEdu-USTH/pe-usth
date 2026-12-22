@@ -130,6 +130,9 @@ export default function PracticeScreen({
           className={c.practiceInput}
           value={typed}
           spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
           placeholder="Viết câu trả lời (hoặc đoạn code) của bạn…"
           // Lưu vào bản nháp như mọi màn khác (useLessonDraft tự ghi xuống
           // localStorage sau 400 ms). Không gọi clearChecked(): màn này không

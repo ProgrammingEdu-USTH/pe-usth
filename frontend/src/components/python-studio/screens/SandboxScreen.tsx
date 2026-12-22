@@ -2,11 +2,14 @@
 
 // S4 · Thử thách độc lập: đề bài, mô tả hàm, file cấp sẵn, ô soạn mã + console
 // và các ca kiểm thử. Màn duy nhất có nút "Nộp & Chấm điểm".
+import { useRef } from 'react';
+
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import { ConsoleLine } from '@/components/lesson-chrome/exercises/Console';
 import HintSheet from '@/components/lesson-chrome/exercises/HintSheet';
 import SandboxEditor from '@/components/lesson-chrome/exercises/SandboxEditor';
 import ShellB from '@/components/lesson-chrome/ShellB';
+import { keoVaoMan } from '@/lib/keo-vao-man';
 import { ghiSuKien, ghiSuaMa } from '@/lib/learning-events';
 import { giaiThichLoi } from '@/lib/loi-python';
 import { toCodeLines } from '@/lib/py-highlight';
@@ -60,7 +63,9 @@ function consoleLines(result: RunResult | null, code: string): ConsoleLine[] | n
     const runnable = code.split('\n').some((line) => line.trim() && !line.trim().startsWith('#'));
     lines.push({
       text: runnable
-        ? 'Chương trình chạy xong, không in ra gì (thêm print() để xem kết quả).'
+        ? result.tests.length
+          ? 'Chương trình chạy xong. Không in ra gì cũng được: bài này chấm bằng các ca kiểm thử bên dưới.'
+          : 'Chương trình chạy xong, không in ra gì (thêm print() để xem kết quả).'
         : 'Chưa có lệnh nào để chạy — ô soạn mã đang trống hoặc chỉ có dòng chú thích.',
       tone: 'muted',
     });
@@ -86,6 +91,7 @@ export default function SandboxScreen({
   procedure: procedureUi,
 }: Props) {
   const four = lesson.step_4;
+  const khungMaRef = useRef<HTMLDivElement>(null);
   // Truyền chế độ: 49/179 bài không có ca chấm nào, nên nhãn phần phải nói
   // "Thực hành trên máy" / "Chạy thử" thay vì hứa một bài tập được chấm.
   const mode = sandboxMode(lesson);
@@ -201,6 +207,7 @@ export default function SandboxScreen({
         </div>
       )}
       {showEditorOf(lesson) && (
+        <div ref={khungMaRef}>
         <SandboxEditor
           filename="main.py"
           langTag={runtimeStatus || 'CPython'}
@@ -237,8 +244,28 @@ export default function SandboxScreen({
                       again: Boolean(draft.solutionUsed),
                     },
                   });
-                  update({ code: four.solutionCode!, solutionUsed: true, assisted: true });
-                  setMessage('Đã chèn lời giải mẫu. Hãy đọc hiểu trước khi nộp.');
+                  // Nút này đứng cách "Chạy thử" 10px, và trước đây một cú chạm nhầm là mất hẳn mã đang viết.
+                  const dangViet = draft.code.trim();
+                  const giuLai =
+                    dangViet && dangViet !== (four.starterCode ?? '').trim() && dangViet !== four.solutionCode!.trim();
+                  update({
+                    code: four.solutionCode!,
+                    solutionUsed: true,
+                    assisted: true,
+                    ...(giuLai ? { maCuaToi: draft.code } : {}),
+                  });
+                  setMessage(
+                    `Đã chèn lời giải mẫu, điểm lượt này tối đa ${boss ? 60 : 80}%.` +
+                      (giuLai ? ' Mã của bạn vẫn còn: bấm "Lấy lại mã của tôi".' : ' Hãy đọc hiểu trước khi nộp.'),
+                  );
+                }
+              : undefined
+          }
+          onRestoreMine={
+            draft.maCuaToi !== undefined && draft.maCuaToi !== draft.code
+              ? () => {
+                  update({ code: draft.maCuaToi, maCuaToi: undefined });
+                  setMessage('Đã lấy lại mã của bạn.');
                 }
               : undefined
           }
@@ -269,6 +296,7 @@ export default function SandboxScreen({
           }
           disabled={busy}
         />
+        </div>
       )}
       {hint.open && hints.length > 0 && (
         <HintSheet
@@ -288,8 +316,10 @@ export default function SandboxScreen({
           }))}
           openIndex={hint.index}
           onUnlock={hint.onUnlock}
-          onBackToCode={() => hint.onClose()}
-          onContinueWriting={() => hint.onClose()}
+          onBackToCode={() => {
+            hint.onClose();
+            keoVaoMan(khungMaRef.current, { tuDau: true });
+          }}
         />
       )}
     </ShellB>

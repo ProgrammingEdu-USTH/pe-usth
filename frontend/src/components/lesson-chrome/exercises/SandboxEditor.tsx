@@ -29,6 +29,8 @@ export interface SandboxEditorProps {
   onStop: () => void;
   /** Có lời giải mẫu thì hiện nút xem — bài nào không có thì bỏ trống. */
   onShowSolution?: () => void;
+  /** Đã chèn lời giải mẫu đè lên mã của người học: đường lấy lại mã đó. */
+  onRestoreMine?: () => void;
   consoleLines: ConsoleLine[] | null;
   consoleMeta?: string;
   /**
@@ -80,6 +82,7 @@ export default function SandboxEditor({
   onRun,
   onStop,
   onShowSolution,
+  onRestoreMine,
   consoleLines,
   consoleMeta,
   figures,
@@ -90,6 +93,9 @@ export default function SandboxEditor({
   noTestsHint = 'Bài này không có ca kiểm thử tự động',
 }: SandboxEditorProps) {
   const passed = tests.filter((t) => t.status === 'pass').length;
+  const truot = tests.find((t) => t.status === 'fail');
+  // Python báo lỗi thì dòng lỗi đứng đầu ô kết quả đã là câu trả lời; tóm tắt ca trượt lúc đó chỉ đẩy nó xuống.
+  const coLoi = Boolean(consoleLines?.some((l) => l.tone === 'err'));
   const hintId = useId();
   // Tab trong ô này thụt lề chứ không nhảy focus, nên tự nó là một BẪY BÀN PHÍM
   // (WCAG 2.1.2): người dùng bàn phím vào được mà không ra được. Cách thoát quen
@@ -104,19 +110,21 @@ export default function SandboxEditor({
   // true → false chứ không lúc bấm: trong lúc chạy nút "■ Dừng" phải còn trong tầm tay.
   const ketQuaRef = useRef<HTMLDivElement>(null);
   const dangChayRef = useRef(false);
-  useEffect(() => {
-    const vuaXong = dangChayRef.current && !running;
-    dangChayRef.current = running;
-    if (!vuaXong) return;
+  const cuonToiKetQua = (nguong?: number) => {
     const el = ketQuaRef.current;
     if (!el) return;
     const thanhDuoi = document.querySelector('[data-thanh-duoi]');
     const caoThay = thanhDuoi ? thanhDuoi.getBoundingClientRect().top : window.innerHeight;
     const r = el.getBoundingClientRect();
-    const delta = doCuonKetQua(r.top, r.bottom, caoThay);
+    const delta = doCuonKetQua(r.top, r.bottom, caoThay, nguong);
     if (delta <= 0) return;
     const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: delta, behavior: giamChuyenDong ? 'auto' : 'smooth' });
+  };
+  useEffect(() => {
+    const vuaXong = dangChayRef.current && !running;
+    dangChayRef.current = running;
+    if (vuaXong) cuonToiKetQua();
   }, [running]);
 
   return (
@@ -132,6 +140,10 @@ export default function SandboxEditor({
           aria-label="Trình soạn mã Python"
           aria-describedby={hintId}
           spellCheck={false}
+          // Bàn phím điện thoại mặc định viết hoa đầu dòng: `print` thành `Print` rồi báo NameError.
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
           placeholder={placeholder}
           value={code}
           disabled={disabled}
@@ -200,6 +212,11 @@ export default function SandboxEditor({
             Xem lời giải mẫu
           </button>
         )}
+        {onRestoreMine && (
+          <button type="button" className={styles.chip} onClick={onRestoreMine}>
+            ↩ Lấy lại mã của tôi
+          </button>
+        )}
         {/* Kết quả chấm phải được ĐỌC LÊN: trước đây chỉ có màu và dấu ✓/✕ đổi,
             người dùng trình đọc màn hình bấm "Chạy thử" rồi không biết gì xảy ra. */}
         <span className={styles.runHint} role="status">
@@ -245,6 +262,16 @@ export default function SandboxEditor({
       )}
 
       <div ref={ketQuaRef} className={stale ? styles.staleResult : undefined}>
+        {/* Bảng ca kiểm thử nằm dưới ô kết quả, trên điện thoại là ngoài màn: chỉ thấy "không in ra gì" mà không biết
+            sai ở đâu. Câu này là thứ đầu tiên hiện ra sau khi chạy. */}
+        {truot && !coLoi && !running && (
+          <p className={styles.failSummary}>
+            <strong>
+              Đạt {passed}/{tests.length} ca.
+            </strong>{' '}
+            {truot.label}{truot.detail ? `: ${truot.detail}` : ''}
+          </p>
+        )}
         <Console
           title="KẾT QUẢ CHẠY"
           meta={consoleMeta}
@@ -278,6 +305,16 @@ export default function SandboxEditor({
                 <img
                   key={i}
                   src={`data:image/png;base64,${png}`}
+                  // Hình đứng dưới ô kết quả và chỉ có chiều cao sau khi giải mã xong, nên cuộn thêm ở đây.
+                  onLoad={
+                    i === 0
+                      ? (e) =>
+                          cuonToiKetQua(
+                            e.currentTarget.getBoundingClientRect().bottom -
+                              (ketQuaRef.current?.getBoundingClientRect().top ?? 0),
+                          )
+                      : undefined
+                  }
                   // Người dùng trình đọc màn hình không thấy được biểu đồ; nói ra
                   // thứ duy nhất chắc chắn đúng là nó là hình thứ mấy của lần
                   // chạy nào. Nội dung biểu đồ thì console và `notes` đã tả.

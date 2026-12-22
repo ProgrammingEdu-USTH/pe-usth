@@ -1,0 +1,260 @@
+// Lỗi giao diện chỉ thấy khi dựng cả trang ở khổ điện thoại 390×664 (chiều cao thật của trình duyệt khi còn thanh địa chỉ).
+// API giả bằng `page.route`, dữ liệu bài lấy từ bản dựng thật: 0 lượt gọi tới production, không tạo tài khoản khách.
+//   cd frontend && npx playwright test -c e2e/playwright.config.ts dien-thoai
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+const API = process.env.E2E_API_URL || 'http://localhost:5000';
+const ORIGIN = new URL(process.env.E2E_BASE_URL || 'http://localhost:3000').origin;
+
+type Mcq = { mcq?: unknown[] };
+type Row = { lesson_code: string; sort_order: number; title: string; xp_reward: number; content_json: { step_2?: Mcq } };
+const rows: Row[] = JSON.parse(
+  readFileSync(join(__dirname, '..', '..', 'scripts', 'pe-da', 'out', 'lessons.json'), 'utf8'),
+).lessons;
+
+test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+async function giaApi(page: Page) {
+  const daHoanThanh: number[] = [];
+  const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
+  await page.route(`${API}/**`, async (route: Route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS')
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' },
+      });
+    const p = new URL(req.url()).pathname;
+    const tra = (body: unknown) =>
+      route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+    if (p === '/api/events/consent') return tra({ ok: true, shouldAsk: false, granted: false, version: 0 });
+    const noiDung = /\/lessons\/(\d+)\/content$/.exec(p);
+    if (noiDung) {
+      const r = rows.find((x) => x.sort_order === Number(noiDung[1]))!;
+      return tra({ ok: true, completed: false, lesson: { title: r.title, xpReward: r.xp_reward, contentJson: r.content_json } });
+    }
+    const xong = /\/lessons\/(\d+)\/complete$/.exec(p);
+    if (xong) {
+      daHoanThanh.push(Number(xong[1]));
+      return tra({ ok: true, xpGained: 15, alreadyCompleted: false, newAchievements: [] });
+    }
+    if (p === '/api/enrolled')
+      return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: rows.length }] });
+    return tra({ ok: true, id: 1, role: 'user', email: 'fx@guest.local', name: 'Khách thử', access: 'fx', streak: 0 });
+  });
+  return daHoanThanh;
+}
+
+/** Mở PY01 ngay ở màn bài tập chấm. `traLoi`: kết quả lần chấm đầu của từng câu trắc nghiệm, thiếu mục là chưa trả lời. */
+async function moBaiTap(page: Page, traLoi: boolean[], ma = 'revenue = cups * 15\n') {
+  await page.addInitScript(([kq, ma]: [boolean[], string]) => {
+    const done: Record<string, boolean> = {};
+    const firstTry: Record<string, boolean> = {};
+    kq.forEach((dung, i) => {
+      firstTry[`s2-mcq-${i}`] = dung;
+      if (dung) done[`s2-mcq-${i}`] = true;
+    });
+    localStorage.setItem(
+      'pe-studio-lesson-v1:1:python_advanced:1',
+      JSON.stringify({ step: 14, code: ma, done, score: { points: 0, combo: 0, bestCombo: 0, attempts: {}, firstTry } }),
+    );
+  }, [traLoi, ma] as [boolean[], string]);
+  await page.goto('/lesson/python_advanced?lesson=0');
+  await expect(page.getByLabel('Trình soạn mã Python')).toBeVisible({ timeout: 30_000 });
+}
+
+const nutChinh = (page: Page) => page.locator('[data-cta="primary"]');
+
+test('bài tập chấm: đã trả lời sai một câu trắc nghiệm thì vẫn nộp và hoàn thành được', async ({ page }) => {
+  const daHoanThanh = await giaApi(page);
+  await moBaiTap(page, [false, true, true]);
+  await nutChinh(page).tap();
+  await expect(nutChinh(page)).toHaveText('Bài 2 →', { timeout: 90_000 });
+  expect(daHoanThanh).toEqual([1]);
+});
+
+test('bài tập chấm: còn câu chưa trả lời thì lời báo hiện ngay trên nút Nộp, không nằm dưới đáy trang', async ({ page }) => {
+  await giaApi(page);
+  await moBaiTap(page, [true, true]);
+  await nutChinh(page).tap();
+  const loi = page.getByRole('status').filter({ hasText: /Màn \d+ chưa làm xong/ });
+  await expect(loi).toBeInViewport({ ratio: 1 });
+  const [a, b] = await Promise.all([loi.boundingBox(), nutChinh(page).boundingBox()]);
+  expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y);
+  // Nhãn trạng thái của ca kiểm thử là một dòng chữ, không phải một ô cao 44px trống.
+  const cao = await page.getByText('• Chưa chạy').first().evaluate((el) => el.getBoundingClientRect().height);
+  expect(cao).toBeLessThan(32);
+});
+
+/** Khối nằm trọn giữa thanh trên và thanh nút dưới, tức người vừa chạm nhìn thấy nó. */
+async function thayTrongMan(page: Page, chu: string | RegExp) {
+  const o = page.locator('main').getByText(chu).first();
+  await expect(o).toBeVisible({ timeout: 90_000 });
+  await expect
+    .poll(async () => {
+      const [r, tren, duoi] = await Promise.all([
+        o.boundingBox(),
+        page.locator('header').first().boundingBox(),
+        page.locator('[data-thanh-duoi]').boundingBox(),
+      ]);
+      return r!.y >= tren!.y + tren!.height - 1 && r!.y + r!.height <= duoi!.y + 1;
+    }, { message: `"${chu}" phải nằm trong tầm nhìn` })
+    .toBe(true);
+}
+
+test('bài tập chấm: nộp sai thì thấy ngay ca nào sai và vì sao; dòng lỗi Python đọc được', async ({ page }) => {
+  await giaApi(page);
+  await moBaiTap(page, [true, true, true], 'revenue = cups * 10\n');
+  await nutChinh(page).tap();
+  await thayTrongMan(page, /^Đạt \d\/\d ca\./);
+  await thayTrongMan(page, /Cần có .+ nhưng nhận/);
+
+  const ma = page.getByLabel('Trình soạn mã Python');
+  await expect(ma).toHaveAttribute('autocapitalize', 'off'); // không thì điện thoại gõ thành `Print`
+  await ma.fill('print(abc)');
+  await page.getByRole('button', { name: 'Chạy thử' }).tap();
+  const dong = page.getByRole('log').getByText(/NameError/).first();
+  await expect(dong).toBeVisible({ timeout: 60_000 });
+  const tuongPhan = await dong.evaluate((el) => {
+    const rgb = (s: string) => s.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+    const sang = (c: number[]) => {
+      const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    let nen: Element | null = el;
+    while (nen && getComputedStyle(nen).backgroundColor === 'rgba(0, 0, 0, 0)') nen = nen.parentElement;
+    const [a, b] = [sang(rgb(getComputedStyle(el).color)), sang(rgb(getComputedStyle(nen!).backgroundColor))];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(tuongPhan).toBeGreaterThan(4.5);
+});
+
+test('bài tập chấm: mở gợi ý thì gợi ý vào màn, xem lời giải mẫu thì lấy lại được mã của mình', async ({ page }) => {
+  await giaApi(page);
+  await moBaiTap(page, [true, true, true], '# mã tôi đang viết\nrevenue = cups\n');
+  await page.getByRole('button', { name: /Gợi ý/ }).tap();
+  await thayTrongMan(page, /^💡 /);
+  await page.getByRole('button', { name: /Đã hiểu, quay lại làm bài/ }).tap();
+  const ma = page.getByLabel('Trình soạn mã Python');
+  await expect(ma).toBeInViewport({ ratio: 0.9 });
+
+  await page.getByRole('button', { name: 'Xem lời giải mẫu' }).tap();
+  await expect(ma).not.toHaveValue(/mã tôi đang viết/);
+  await page.getByRole('button', { name: /Lấy lại mã của tôi/ }).tap();
+  await expect(ma).toHaveValue(/mã tôi đang viết/);
+});
+
+test('bài học nằm ngang: nút chính không đè nút Quay lại, nút phụ nằm trọn trong màn', async ({ page }) => {
+  await giaApi(page);
+  await moBaiTap(page, [true, true, true]);
+  for (const [width, height] of [[568, 320], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(async () => {
+        const hop = (ten: RegExp) => page.locator('[data-thanh-duoi]').getByRole('button', { name: ten }).boundingBox();
+        const [lui, chinh, phu] = await Promise.all([hop(/Quay lại/), hop(/Nộp/), hop(/Gợi ý/)]);
+        return lui!.x + lui!.width <= chinh!.x && chinh!.x + chinh!.width <= phu!.x && phu!.x + phu!.width <= width;
+      }, { message: `${width}×${height}` })
+      .toBe(true);
+  }
+});
+
+/** Mở một bài của khoá Python ở đúng màn `step`. Bản nháp không có `code` thì trang bỏ qua. */
+async function moManHoc(page: Page, bai: number, step: number) {
+  await page.addInitScript(([bai, step]) => {
+    localStorage.setItem(`pe-studio-lesson-v1:1:python_advanced:${bai}`, JSON.stringify({ step, code: '' }));
+  }, [bai, step]);
+  await page.goto(`/lesson/python_advanced?lesson=${bai - 1}`);
+  await expect(page.locator('header').getByText(new RegExp(`${step}/`))).toBeVisible({ timeout: 30_000 });
+}
+
+test('trắc nghiệm: chấm xong thì lời giải thích nằm trọn trên thanh nút', async ({ page }) => {
+  await giaApi(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await moManHoc(page, 1, 6);
+  await page.locator('main button[aria-pressed]').first().tap();
+  await nutChinh(page).tap();
+  const the = page.locator('main [role="status"]').first();
+  await expect
+    .poll(async () => {
+      const [t, duoi] = await Promise.all([the.boundingBox(), page.locator('[data-thanh-duoi]').boundingBox()]);
+      return Boolean(t) && t!.y + t!.height <= duoi!.y;
+    })
+    .toBe(true);
+});
+
+test('bảng từng bước: thấy cột "Sau đó" mà không phải vuốt ngang', async ({ page }) => {
+  await giaApi(page);
+  await moManHoc(page, 81, 2);
+  await page.getByRole('button', { name: /Xem từng bước/ }).first().tap();
+  const o = page.locator('form', { has: page.getByRole('button', { name: 'Mở bảng' }) });
+  await o.locator('input').fill('1');
+  await o.getByRole('button', { name: 'Mở bảng' }).tap();
+  const bang = page.getByRole('table', { name: /Từng bước chạy/ });
+  await expect(bang.getByRole('cell').first()).toBeVisible();
+  const tran = await bang.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth);
+  expect(tran).toBeLessThanOrEqual(1);
+});
+
+test('màn tổng kết: chữ cách mép giấy, nhãn nút cuối nằm trên một dòng', async ({ page }) => {
+  await page.goto('/lesson/database?lesson=0');
+  for (let i = 0; i < 20 && !/Đánh dấu/.test(await nutChinh(page).innerText()); i++) {
+    const truoc = await page.locator('header').innerText();
+    await nutChinh(page).tap();
+    await expect(page.locator('header')).not.toHaveText(truoc);
+  }
+  await expect(nutChinh(page)).toHaveText(/Đánh dấu đã hoàn thành/);
+  const do_ = await page.evaluate(() => {
+    const giay = document.querySelector('[data-gh-page]')!;
+    const mep = giay.getBoundingClientRect().left + parseFloat(getComputedStyle(giay).borderLeftWidth);
+    const o = document.querySelector('[data-gh-pair] textarea')!.getBoundingClientRect();
+    const nut = document.querySelector('[data-cta="primary"]')!;
+    const chu = document.createRange();
+    chu.selectNodeContents(nut);
+    return { le: o.left - mep, soDong: new Set([...chu.getClientRects()].map((r) => Math.round(r.top))).size };
+  });
+  expect(do_.le).toBeGreaterThanOrEqual(12);
+  expect(do_.soDong).toBe(1);
+});
+
+// Nút tuyết chỉ có trong mùa, và chính nó lấy mất chỗ của dải mục.
+const MUA_TUYET = new Date('2026-12-24T12:00:00+07:00');
+
+test('thanh trên các trang trong phòng: thấy mục đang mở, không mục nào chui dưới nút tuyết', async ({ page }) => {
+  await page.clock.setFixedTime(MUA_TUYET);
+  for (const [duong, muc] of [
+    ['/lo-trinh', 'Lộ trình'],
+    ['/bookshelf', 'Khoá học'],
+    ['/du-an/bao-cao-doanh-thu', 'Lộ trình'],
+  ]) {
+    await page.goto(duong, { waitUntil: 'domcontentloaded' });
+    const dai = page.getByRole('navigation', { name: 'Các khu trong phòng' });
+    await expect(page.getByRole('switch', { name: 'Tuyết rơi' })).toBeVisible();
+    await expect(dai).toHaveAttribute('data-khuat', 'hai');
+    await expect
+      .poll(async () => {
+        const [k, m] = await Promise.all([dai.boundingBox(), dai.getByText(muc, { exact: true }).boundingBox()]);
+        return Math.abs(m!.x + m!.width / 2 - (k!.x + k!.width / 2));
+      }, { message: `${duong}: "${muc}" phải nằm giữa dải` })
+      .toBeLessThan(3);
+    const [k, t] = await Promise.all([dai.boundingBox(), page.getByRole('switch', { name: 'Tuyết rơi' }).boundingBox()]);
+    expect(k!.x + k!.width, duong).toBeLessThanOrEqual(t!.x);
+    expect(await dai.evaluate((el) => getComputedStyle(el).fontFamily), duong).toMatch(/sans-serif/);
+  }
+});
+
+test('đăng ký: nút tuyết không đè lên thẻ', async ({ page }) => {
+  await page.clock.setFixedTime(MUA_TUYET);
+  await page.goto('/register');
+  const nut = page.getByRole('switch', { name: 'Tuyết rơi' });
+  await expect(nut).toBeVisible();
+  const de = await nut.evaluate((el) => {
+    const a = el.getBoundingClientRect();
+    const b = document.querySelector('form')!.parentElement!.getBoundingClientRect();
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  });
+  expect(de).toBe(false);
+});

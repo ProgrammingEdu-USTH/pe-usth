@@ -440,10 +440,14 @@ export function doanDuocOutput(block: ReadBlock): boolean {
  * hỏi hai lần trên một màn là đúng loại ma sát mà repo đã từ chối khi quyết
  * "khối đã có `trace` thì không dựng thêm cổng output". Hình thứ hai trong cùng
  * màn gần như luôn là biến thể để SO với hình đầu; che nó là phá phép so.
+ *
+ * PHẢI CÓ KHỐI CODE ĐỨNG TRƯỚC, vì có code thì mới có gì để đoán. Khoá Python: 71/71 hình đầu màn có code. Khoá Database
+ * Advanced: 24 hình là bảng các bước bằng chữ, đứng một mình, mà cổng vẫn hỏi "trục ngang là gì, mấy cột".
  */
 export function doanDuocHinh(khoi: ReadBlock[], i: number): boolean {
   if (khoi[i]?.type !== 'figure') return false;
-  return khoi.findIndex((b) => b.type === 'figure') === i;
+  const truoc = khoi.slice(0, i);
+  return truoc.some((b) => b.type === 'code') && !truoc.some((b) => b.type === 'figure');
 }
 
 export type Step1 = {
@@ -919,6 +923,8 @@ export type LessonDraft = {
    */
   recall?: string;
   solutionUsed: boolean;
+  /** Mã của người học ngay trước khi lời giải mẫu đè lên, để lấy lại được. */
+  maCuaToi?: string;
   /** Màn hình đã qua, theo `LessonScreen.key`. */
   done: Record<string, boolean>;
   /** Đã bấm "Nộp & Chấm điểm" ít nhất một lần — mở khoá lời giải ở cửa tự kiểm tra. */

@@ -139,7 +139,7 @@ export default function LessonChrome({
     <div className={styles.chrome} data-tv-surface="" data-gh-room="" data-khoa={khoa}>
       {/* Màn đọc: tuyết thưa, chỉ rơi ở khoảng trống hai bên cuốn sách. Điện thoại không có khoảng trống nên chỉ có tuyết đọng. */}
       <SnowLayer from={1000} />
-      <header className={styles.topBar} data-gh-bar="">
+      <header className={styles.topBar} data-thanh-tren="" data-gh-bar="">
         <div className={styles.topBarInner}>
           <button
             type="button"

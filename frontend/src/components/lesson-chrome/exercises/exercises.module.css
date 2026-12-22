@@ -126,6 +126,13 @@
   color: var(--st-syn-plain);
   white-space: pre-wrap;
 }
+/* Dòng dài tự xuống dòng thì phần sau thụt sâu hơn chính nó hai ký tự. Để về sát lề thì ở điện thoại nó đứng thẳng cột với
+   lệnh bên ngoài khối, dễ đọc nhầm thành một lệnh mới. `--thut` là số khoảng trắng đầu dòng, CodeBlock.tsx đếm. */
+.codeThut {
+  composes: codeText;
+  padding-left: calc((var(--thut, 0) + 2) * 1ch);
+  text-indent: calc((var(--thut, 0) + 2) * -1ch);
+}
 .codeText :global(.kw) {
   color: var(--st-syn-keyword);
 }
@@ -200,6 +207,9 @@
   composes: optionCard;
   border-color: var(--ds-violet);
   background: var(--ds-violet-tint);
+}
+.optionMain {
+  overflow-wrap: anywhere;
 }
 .optionMain code {
   font-family: 'JetBrains Mono', monospace;
@@ -384,6 +394,9 @@
   background: var(--edu-panel-bg-solid);
   border-radius: 8px;
   padding: 4px 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   cursor: pointer;
@@ -394,6 +407,76 @@
     border-color: var(--st-slot-border);
     background: var(--ds-violet-tint);
   }
+}
+
+.failSummary {
+  margin: 0 0 10px;
+  border-radius: 12px;
+  background: var(--st-err-bg);
+  color: var(--st-err-text);
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ── Gợi ý từng tầng (HintSheet) ─────────────────────────────── */
+.hintSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+.hintCard {
+  background: var(--edu-panel-bg-solid);
+  border: 1px solid var(--edu-sidebar-border);
+  border-radius: 12px;
+  padding: 4px 16px;
+}
+.hintToggle {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--edu-t1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.hintToggle:disabled {
+  cursor: default;
+}
+.hintUnlock {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--edu-accent-soft);
+  color: var(--edu-accent-text);
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.hintBody {
+  padding-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--edu-t2);
+}
+.hintBack {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--edu-sidebar-border);
+  background: var(--edu-card-bg);
+  color: var(--edu-t1);
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* Nhãn kết quả của một ca kiểm thử. Không dùng `.chip`: đó là NÚT nên cao tối thiểu 44px, mà nhãn này không bấm được,
@@ -532,11 +615,13 @@
 }
 .consoleRowOk {
   composes: consoleRow;
-  color: var(--st-ok-line);
+  color: var(--ds-code-str);
 }
+/* Màu lỗi của NỀN CODE, không phải --st-err-text: token đó là đỏ sẫm pha cho giấy sáng, trên nền nâu đen này chỉ còn
+   2,35:1 nên người học không đọc được chính dòng báo lỗi. */
 .consoleRowErr {
   composes: consoleRow;
-  color: var(--st-err-text);
+  color: var(--ds-mark-sanguine);
 }
 .consoleRowMuted {
   composes: consoleRow;
@@ -622,18 +707,21 @@
 .editorHint {
   composes: srOnly;
 }
-/* `~` chứ không `+`: mẹo đứng SAU hàng nút để lúc nó biến mất không nút nào xê dịch. */
-.codeCard:focus-within ~ .editorHint {
-  position: static;
-  width: auto;
-  height: auto;
-  margin: 0 0 12px;
-  overflow: visible;
-  clip: auto;
-  white-space: normal;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--edu-t3);
+/* `~` chứ không `+`: mẹo đứng SAU hàng nút để lúc nó biến mất không nút nào xê dịch. Máy chỉ có cảm ứng thì không hiện:
+   bàn phím ảo không có Tab lẫn Escape, dòng này chỉ đẩy kết quả xuống. */
+@media (any-pointer: fine) {
+  .codeCard:focus-within ~ .editorHint {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 12px;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--edu-t3);
+  }
 }
 
 /* Vòng focus của ô soạn mã. Bản trước đặt outline:none NỘI TUYẾN trong
@@ -896,7 +984,8 @@ textarea.codeBody { min-height: 248px; }
 
 .recapFinish {
   width: 100%;
-  height: 52px;
+  min-height: 52px;
+  padding: 8px 20px;
   border-radius: 999px;
   border: 0;
   background: var(--ds-action);

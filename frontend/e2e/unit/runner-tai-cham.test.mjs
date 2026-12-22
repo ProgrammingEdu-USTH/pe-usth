@@ -116,3 +116,87 @@ test('bấm Chạy giữa lúc đang tải thư viện: dùng tiếp worker đó
   worker[0].onmessage({ data: { type: 'result', tests: [], output: '1', error: '', duration: 1, version: '3.14' } });
   assert.equal((await kq).output, '1');
 });
+
+const xong = (w, them = {}) => {
+  w.onmessage({ data: { type: 'ready' } });
+  w.onmessage({ data: { type: 'result', tests: [], output: '1', error: '', duration: 1, version: '3.14', ...them } });
+  w.onmessage?.({ data: { type: 'idle' } });
+};
+
+test('tải sẵn thư viện mà rớt mạng: bỏ worker đó, lần Chạy sau dựng worker mới rồi giữ lại dùng tiếp', async (t) => {
+  const { worker } = dungSan(t);
+  const r = new PyodideRunner();
+  r.prewarm(['pandas']);
+  worker[0].onmessage({ data: { type: 'result', tests: [], output: '', error: 'chưa tải được thư viện pandas', boWorker: true } });
+  assert.equal(worker[0].song, false, 'giữ worker có pandas dở dang thì lần Chạy nào cũng No module named pandas');
+  const yeuCau = { ...YEU_CAU, packages: ['pandas'] };
+  const lan1 = r.run(yeuCau);
+  xong(worker[1]);
+  assert.equal((await lan1).output, '1');
+  const lan2 = r.run(yeuCau);
+  assert.equal(worker.length, 2, 'một lần rớt mạng làm mọi lần Chạy sau khởi động lại Python từ đầu');
+  xong(worker[1]);
+  assert.equal((await lan2).output, '1');
+});
+
+test('rớt mạng lúc tải thư viện SAU khi bấm Chạy: báo lỗi rồi bỏ worker, bấm lại là tải lại', async (t) => {
+  const { worker } = dungSan(t);
+  const r = new PyodideRunner();
+  r.prewarm([]);
+  worker[0].onmessage({ data: { type: 'idle' } });
+  const kq = r.run({ ...YEU_CAU, packages: ['pandas'] });
+  worker[0].onmessage({ data: { type: 'loading', packages: ['pandas'] } });
+  worker[0].onmessage({ data: { type: 'result', tests: [], output: '', error: 'chưa tải được thư viện pandas', version: '', boWorker: true } });
+  assert.match((await kq).error, /chưa tải được thư viện/);
+  assert.equal(worker[0].song, false);
+  r.run({ ...YEU_CAU, packages: ['pandas'] });
+  assert.equal(worker.length, 2);
+});
+
+test('bài có file dữ liệu: tải file chậm không bị tính vào 5 giây, vòng lặp vô hạn vẫn bị cắt', async (t) => {
+  const { worker, cho } = dungSan(t);
+  const r = new PyodideRunner();
+  r.prewarm([]);
+  worker[0].onmessage({ data: { type: 'idle' } });
+  const kq = r.run({ ...YEU_CAU, dataFiles: ['don_hang.csv'] });
+  cho(20);
+  assert.equal(worker[0].song, true, 'mạng chậm bị báo nhầm là vòng lặp vô hạn');
+  worker[0].onmessage({ data: { type: 'ready' } });
+  cho(5);
+  assert.match((await kq).error, /vượt giới hạn 5 giây/);
+});
+
+test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đánh dấu là đã có', async (t) => {
+  const nguon = readFileSync(new URL('../../public/static/js/studio-lesson.worker.js', import.meta.url), 'utf8')
+    .replace("import { dem, demTai } from './dem-tai.js';", 'const dem = {}; const demTai = () => {};')
+    .replace("import(PYODIDE_DIR + 'pyodide.mjs')", 'globalThis.pyodideGia');
+  let rot = true;
+  const ham = { // thứ `py.globals.get` trả về trong Pyodide
+    _studio_preload: () => JSON.stringify(rot ? ["pandas: No module named 'numpy'"] : []),
+    _studio_main: () => JSON.stringify({ tests: [], output: 'ok', error: '', version: '3.14' }),
+  };
+  const tin = [];
+  const cu = { self: globalThis.self, fetch: globalThis.fetch };
+  globalThis.self = { postMessage: (m) => tin.push(m) };
+  globalThis.fetch = async () => new Response('');
+  globalThis.pyodideGia = {
+    loadPyodide: async () => ({
+      runPythonAsync: async () => {},
+      loadPackage: async () => {}, // rớt mạng mà vẫn không ném, đúng nếp của Pyodide
+      globals: { get: (ten) => Object.assign((...a) => ham[ten](...a), { destroy() {} }) },
+      pyodide_py: { code: { find_imports: () => ({ toJs: () => ['pandas'], destroy() {} }) } },
+    }),
+  };
+  t.after(() => { Object.assign(globalThis, cu); delete globalThis.pyodideGia; });
+  await import(`data:text/javascript;base64,${Buffer.from(nguon).toString('base64')}`);
+  const goi = async (data) => { tin.length = 0; await globalThis.self.onmessage({ data }); return tin.at(-1); };
+
+  const nap = await goi({ type: 'warmup', packages: ['pandas'] });
+  assert.match(nap.error, /chưa tải được thư viện pandas/, 'nạp sẵn hỏng mà vẫn báo rảnh');
+  const chay = await goi({ ...YEU_CAU, packages: ['pandas'] });
+  assert.equal(chay.boWorker, true);
+  assert.match(chay.error, /chưa tải được thư viện pandas/);
+  rot = false;
+  assert.equal((await goi({ ...YEU_CAU, packages: ['pandas'] })).type, 'idle');
+  assert.equal(tin.find((m) => m.type === 'result').output, 'ok');
+});

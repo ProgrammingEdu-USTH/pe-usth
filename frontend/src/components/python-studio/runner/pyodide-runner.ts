@@ -122,8 +122,9 @@ export class PyodideRunner implements Runner {
     this.phase = 'running';
     this.send(request, false);
     // Worker nguội chạy code NGAY, nên 5 giây tính từ đây. Worker vừa dựng thì
-    // còn phải nạp runtime: chờ `ready` rồi mới bấm đồng hồ 5 giây.
-    this.arm(warm ? this.limits.execMs : this.limits.readyMs);
+    // còn phải nạp runtime: chờ `ready` rồi mới bấm đồng hồ 5 giây. Bài có file dữ liệu cũng vậy: worker tải file
+    // (tới 1,29 MB) trước `ready`, tính 5 giây từ đây thì mạng chậm bị báo nhầm là vòng lặp vô hạn.
+    this.arm(warm && !request.dataFiles?.length ? this.limits.execMs : this.limits.readyMs);
     if (!warm) baoTai(tienTrinh(this.daTai, this.packages));
     return promise;
   }
@@ -196,7 +197,7 @@ export class PyodideRunner implements Runner {
     });
   }
 
-  private receive(data: ({ type?: string; bytes?: number } & Partial<RunResult>) | null) {
+  private receive(data: ({ type?: string; bytes?: number; boWorker?: boolean } & Partial<RunResult>) | null) {
     if (data?.type === 'progress') {
       const nhanThem = (data.bytes ?? 0) > this.daTai;
       this.daTai = data.bytes ?? 0;
@@ -218,6 +219,9 @@ export class PyodideRunner implements Runner {
     }
     if (data?.type === 'ready') {
       // Runtime đã nạp xong: từ giờ là code của học viên chạy → bấm 5 giây.
+      // Worker đang phát hành luôn giữ runtime, nên tới đây là biết dùng lại được. Chờ `idle` thì muộn: `result` về trước
+      // nó, nên máy không nạp sẵn (mạng yếu, hoặc nạp sẵn hỏng) chạy xong là bị bỏ worker, lần nào bấm cũng khởi động lại.
+      if (this.kind === 'unknown') this.kind = 'reusable';
       if (this.pending) {
         baoTai(null);
         this.arm(this.limits.execMs);
@@ -240,8 +244,9 @@ export class PyodideRunner implements Runner {
     }
     // Còn lại là `result`.
     if (!this.pending) {
-      // Kết quả cho lượt warmup ⇒ worker thuộc loại một-lượt.
-      this.kind = 'oneshot';
+      // Kết quả cho lượt warmup ⇒ worker thuộc loại một-lượt. Trừ khi nó là LỖI (rớt mạng giữa lúc nạp sẵn): coi là
+      // một-lượt thì từ đó mỗi lần bấm Chạy lại khởi động Python từ đầu, vì một lần rớt mạng đã qua.
+      if (!data?.error) this.kind = 'oneshot';
       this.clearTimer();
       this.kill();
       this.phase = 'none';
@@ -249,7 +254,7 @@ export class PyodideRunner implements Runner {
     }
     const result = (data ?? failed(NO_RUNTIME)) as RunResult;
     this.finish(result, result.version ? `CPython ${result.version}` : '');
-    if (this.kind === 'reusable') {
+    if (this.kind === 'reusable' && !data?.boWorker) {
       this.phase = 'idle'; // giữ worker lại cho lượt sau
     } else {
       this.kill();

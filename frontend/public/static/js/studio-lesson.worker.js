@@ -140,10 +140,18 @@ async function warmPackages(py, names) {
   if (!names.length) return;
   await py.loadPackage(names, { messageCallback: () => {}, errorCallback: () => {} });
   const preload = py.globals.get('_studio_preload');
+  let hong;
   try {
-    preload(JSON.stringify(names));
+    hong = JSON.parse(preload(JSON.stringify(names)));
   } finally {
     preload.destroy();
+  }
+  // `loadPackage` không ném khi một wheel rớt mạng, nó chỉ làm lần import ở trên hỏng. Đánh dấu "đã tải" lúc đó thì mọi
+  // lần Chạy sau đều ra "No module named 'pandas'" tới khi tải lại trang. Cũng không thử lại trong runtime này được:
+  // Pyodide coi gói đã về là xong, không tải nốt gói phụ thuộc bị rớt. Nên báo `boWorker` để React dựng worker mới.
+  if (hong.length) {
+    const loi = new Error(`chưa tải được thư viện ${names.join(', ')}. Kiểm tra mạng rồi bấm Chạy lại.`);
+    throw Object.assign(loi, { boWorker: true });
   }
   names.forEach((name) => warmed.add(name));
 }
@@ -289,6 +297,7 @@ self.onmessage = async ({ data }) => {
       error: `Không chạy được Python: ${error.message}`,
       duration: 0,
       version: '',
+      boWorker: error.boWorker === true,
     });
   }
 };

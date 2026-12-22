@@ -1458,6 +1458,18 @@ export function firstUnfinished(
 }
 
 /**
+ * Số thứ tự (từ 1) của màn còn chặn việc NỘP bài tập, 0 là không màn nào.
+ *
+ * Phải hỏi cùng một luật với màn tổng kết. Bản trước đọc thẳng `done`, nên ai trả lời sai MỘT câu trắc nghiệm rồi đi tiếp
+ * bằng "Đã xem đáp án →" thì tới bài tập không nộp được nữa, dù nút vẫn sáng.
+ */
+export function manChanNopBai(screens: LessonScreen[], d: LessonDraft): number {
+  const oSandbox = screens.findIndex((x) => x.kind === 'sandbox');
+  const chan = firstUnfinished(screens.slice(0, Math.max(0, oSandbox)), d);
+  return chan ? screens.indexOf(chan) + 1 : 0;
+}
+
+/**
  * Màn xa nhất thanh tiến độ cho nhảy TỚI. Màn đã giải quyết thì mở, nên câu
  * trả lời sai cũng không khoá đường nhảy về phía trước — người học vừa đi qua
  * nó bằng nút CTA thì bấm lại trên thanh tiến độ phải tới được.

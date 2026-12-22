@@ -43,6 +43,13 @@ const O_GO = [
     vi: 'ô soạn file Python của mini project (/du-an/<id>)',
   },
   {
+    lop: 'codeArea',
+    sel: '.codeArea',
+    css: 'src/components/code-input/code-input.module.css',
+    tsx: 'src/components/code-input/CodeField.tsx',
+    vi: 'ô soạn mã của /ide trên màn cảm ứng, thay cho Monaco',
+  },
+  {
     lop: 'practiceInput',
     sel: '.practiceInput',
     css: 'src/components/python-studio/studio-chrome.module.css',
@@ -295,6 +302,7 @@ const DA_PHU = {
   'src/app/ide/IdeClient.tsx': 2, // `.select` + `.fallbackInput`, cả hai ở ide.module.css
   'src/components/auth/truong-nhap.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
   'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
+  'src/components/code-input/CodeField.tsx': 1, // `.codeArea` ở code-input.module.css (O_GO)
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,
   'src/components/man-chao/ManChao.tsx': 1, // `.oTen` ở man-chao.module.css (O_GO)

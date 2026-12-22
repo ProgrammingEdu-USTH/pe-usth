@@ -93,6 +93,8 @@ const TEP = [
   'src/components/man-chao/man-chao.module.css',
   // Nút "Vào bài 1 / Học tiếp" dưới bìa sách: 44px.
   'src/components/bookshelf/vao-bai.module.css',
+  // Hàng phím ký hiệu của ô soạn mã trên màn cảm ứng (/ide và bài tập trong bài học): mỗi phím cao 44px.
+  'src/components/code-input/code-input.module.css',
 ];
 
 /**

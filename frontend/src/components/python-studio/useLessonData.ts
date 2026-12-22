@@ -393,6 +393,8 @@ export function useLessonData({
           }
         }
         if (typeof body.xpGained === 'number') setXpGained(body.xpGained);
+        // Không gán thì thanh trên vẫn ghi chuỗi 0 ngày cho tới lần tải lại sau.
+        if (typeof body.streak === 'number') setStreak(body.streak);
         if (Array.isArray(body.newAchievements) && body.newAchievements.length)
           setAwards(body.newAchievements as Award[]);
         setMessage(

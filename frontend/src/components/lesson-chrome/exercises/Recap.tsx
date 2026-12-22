@@ -19,6 +19,9 @@ export interface RecapProps {
   stats: RecapStat[];
   facts: string[];
   onFinish: () => void;
+  /** Nhãn của nút cuối. Trang bài học truyền ĐÚNG nhãn của nút dưới đáy, vì hai nút chạy cùng một việc. */
+  finishLabel?: string;
+  finishDisabled?: boolean;
   /**
    * Thêm một ô nữa vào màn tổng kết, dựng TRƯỚC nút "Hoàn thành ✓".
    *
@@ -110,6 +113,8 @@ export default function Recap({
   stats,
   facts,
   onFinish,
+  finishLabel = 'Hoàn thành\u00a0✓',
+  finishDisabled,
   extra,
   hoiTruoc,
   soSao,
@@ -179,9 +184,10 @@ export default function Recap({
       <button
         type="button"
         onClick={onFinish}
+        disabled={finishDisabled}
         className={styles.recapFinish}
       >
-        Hoàn thành <span aria-hidden="true">✓</span>
+        {finishLabel}
       </button>
       </div>
     </div>

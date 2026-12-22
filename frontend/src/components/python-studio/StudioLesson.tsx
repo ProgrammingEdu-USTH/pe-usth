@@ -378,7 +378,8 @@ export default function StudioLesson({
       if (missing) goTo(screens.indexOf(missing) + 1);
       return;
     }
-    if (action === 'complete') return void complete();
+    // Tiêu đề đổi thành "Đã hoàn thành bài học!" ở đầu trang, còn nút vừa bấm ở cuối: không cuộn thì không ai thấy.
+    if (action === 'complete') return void complete().then(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     if (action === 'submit') return run(true);
     if (action === 'check') {
       if (!scr || !lesson) return;
@@ -723,6 +724,8 @@ export default function StudioLesson({
           xpGained={xpGained}
           xpReward={meta?.xpReward ?? 0}
           onFinish={() => doAction(primary().action)}
+          finishLabel={primary().label}
+          finishDisabled={primary().disabled}
         />
       )}
       {adminKey && (

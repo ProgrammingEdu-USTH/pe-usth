@@ -40,6 +40,7 @@
 :root[data-giao-dien="thien-van"] .ngan .muc,
 :root[data-giao-dien="thien-van"] .ngan-cuoi > a,
 :root[data-giao-dien="thien-van"] .season-h,
+:root[data-giao-dien="thien-van"] .side .stars,
 :root[data-giao-dien="thien-van"] .ep-head > div:not(.ep-meta) { --ink: var(--ink-nen); --ink-2: var(--ink-nen-2); color: var(--ink-nen); }
 :root[data-giao-dien="thien-van"] #bar .brand,
 :root[data-giao-dien="thien-van"] #bar .maplink { color: var(--ink-nen); }
@@ -47,6 +48,7 @@
 :root[data-giao-dien="thien-van"] #bar .lui,
 :root[data-giao-dien="thien-van"] .lane-h { color: var(--ink-nen-2); }
 :root[data-giao-dien="thien-van"] .why a,
+:root[data-giao-dien="thien-van"] .side a.lesson,
 :root[data-giao-dien="thien-van"] .feedback-line a { color: var(--link-nen); }
 :root[data-giao-dien="thien-van"] .countdown b,
 :root[data-giao-dien="thien-van"] #view .phases .on button { color: var(--accent-nen); }

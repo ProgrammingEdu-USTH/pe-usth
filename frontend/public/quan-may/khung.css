@@ -2,6 +2,11 @@
    Tệp riêng, nạp SAU quan-may.css: phòng SQL (/lab-sql/ad01.html) dùng chung quan-may.css, kể cả .ep-head và .phases, nên sửa thẳng ở đó là
    đổi luôn phòng SQL. Phần dựng DOM ở khung.js; mực cho chữ trên trời đêm ở quan-may-thien-van.css. */
 
+/* Windows: bước ngắn không có thanh cuộn, bước dài thì có; không chừa sẵn chỗ thì cả trang nhảy ngang mỗi lần đổi bước. */
+@media (hover: hover) and (pointer: fine) {
+  html { scrollbar-gutter: stable; }
+}
+
 /* ---------- thanh trên ---------- */
 #bar { flex-wrap: nowrap; gap: 10px; min-height: 56px; padding-block: 5px 7px; }
 #bar .brand { min-height: 44px; }
@@ -69,12 +74,23 @@
 }
 .acts .btn.primary { min-height: 52px; border-radius: 14px; font-size: 16.5px; }
 
+/* Đúc kết: thẻ cao theo nội dung (bài ghép chỉ có ba hàng, khung 470px của bước Làm để trống nửa dưới); cảnh ở cột phải chỉ để trang trí nên
+   nhường chỗ cho nút "Về sơ đồ quán". Mọi thứ khác trong cột, kể cả đầu tập, cao tối đa 564px (tập 3). */
+.ph-debrief .stage { min-height: 0; }
 @media (min-width: 901px) {
   .ph-choice .stage { min-height: 340px; }
+  .ph-debrief .scene-mini .scene { max-height: calc(100vh - 580px); }
+}
+@media (min-width: 901px) and (max-height: 699px) {
+  .ph-debrief .scene-mini { display: none; }
 }
 /* cột phải cao hơn màn mà bám thì nút ở cuối cột bị giấu tới tận cuối trang: chỉ bám khi màn đủ cao */
 @media (min-width: 901px) and (min-height: 760px) {
   .ep-grid:not(.ph-intro, .ph-solo) .side { position: sticky; top: 72px; }
+}
+/* phần đọc của Đúc kết dài hơn hai màn: cột phải đã thu gọn ở trên, bám theo được thì nút đi tiếp luôn ở trong tầm mắt */
+@media (min-width: 901px) and (min-height: 600px) {
+  .ph-debrief .side { position: sticky; top: 72px; }
 }
 @media (max-width: 760px) {
   .ke { display: none; }

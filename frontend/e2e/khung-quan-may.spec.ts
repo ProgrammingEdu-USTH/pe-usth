@@ -24,7 +24,7 @@ test('điện thoại 390×844: thanh trên một hàng; cảnh, lời thoại v
 });
 
 // 1536×730 là khung nhìn Chrome đo được trên một máy xách tay Windows phóng 125%: bản đầu của khung này bị cắt nút Tiếp 12px ở đúng khổ đó.
-test('máy xách tay màn thấp: nút chính nằm trọn trong màn, cả lúc kể chuyện lẫn lúc đoán', async ({ page }) => {
+test('máy xách tay màn thấp: nút chính nằm trọn trong màn, lúc kể chuyện, lúc đoán và lúc đúc kết', async ({ page }) => {
   for (const viewport of [{ width: 1536, height: 730 }, { width: 1366, height: 650 }]) {
     await page.setViewportSize(viewport);
     await page.goto('/quan-may');
@@ -37,6 +37,24 @@ test('máy xách tay màn thấp: nút chính nằm trọn trong màn, cả lúc
     await page.getByRole('button', { name: 'Tới câu đoán' }).click();
     await expect(page.locator('.guess-list')).toBeVisible();
     expect(await day(), `đoán ${viewport.height}`).toBeLessThanOrEqual(viewport.height);
+
+    // Đúc kết của tập 3 có cột phải dài nhất. Bản đầu: nút về sơ đồ quán nằm dưới mép màn 119px, thẻ ghép trống 186px phía dưới.
+    for (const xong of [false, true]) {
+      await page.evaluate((x) => {
+        localStorage.setItem('quanmay.runs.v1', JSON.stringify({ ep3: { phase: 'debrief' } }));
+        localStorage.setItem('quanmay.v1', JSON.stringify({ lang: 'vi', done: x ? { ep3: true } : {}, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }));
+        Storage.prototype.setItem = () => {}; // rời trang thì trang tự lưu lượt đang chơi, đè mất hai dòng trên
+      }, xong);
+      await page.goto('about:blank');
+      await page.goto('/quan-may#ep3');
+      await expect(page.locator('.ep-grid.ph-debrief')).toBeVisible(); // không thì đang đo nhầm màn Chuyện
+      const o = await page.evaluate(() => {
+        const the = document.querySelector('.stage')!;
+        return { nut: document.querySelector('.acts .btn')!.getBoundingClientRect().bottom, trong: the.getBoundingClientRect().bottom - the.lastElementChild!.getBoundingClientRect().bottom };
+      });
+      expect(o.nut, `đúc kết ${viewport.height}, xong: ${xong}`).toBeLessThanOrEqual(viewport.height);
+      expect(o.trong, 'thẻ trống phía dưới').toBeLessThanOrEqual(24);
+    }
   }
 });
 

@@ -245,13 +245,13 @@ html[data-tuyet] #tuyetMai{opacity:1}
 .pcal .ring{stroke-width:7}
 .pcal .bnote{position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff6dd;border-radius:4px;rotate:-4deg;box-shadow:0 8px 14px rgba(40,20,20,.3);font-family:var(--f-hand);color:#5a2a1c}
 .pcal .bnote b{font-weight:400;font-size:46px;line-height:.9;display:block}.pcal .bnote small{font-size:22px;color:#8a4a30;display:block}
+.pcal .bnote svg{width:42px;height:42px;stroke:#e0552f;stroke-width:2.4;fill:rgba(255,160,90,.25);position:static}
 @media (max-width:820px),(max-height:500px){
   .pcal .bnote{gap:8px}
   .pcal .bnote b{font-size:30px}
   .pcal .bnote small{font-size:16px;line-height:1.1}
   .pcal .bnote svg{width:30px;height:30px;flex:none}
 }
-.pcal .bnote svg{width:42px;height:42px;stroke:#e0552f;stroke-width:2.4;fill:rgba(255,160,90,.25);position:static}
 
 /* sticky-note notifications (room space) */
 #notes{width:2752px;height:1536px;pointer-events:none;filter:brightness(var(--b));transition:opacity .35s}
@@ -310,8 +310,9 @@ html[data-tuyet] #tuyetMai{opacity:1}
 #calPop.peek{width:min(342px,calc(100% - 32px));padding:18px 20px}
 #calPop:not(.peek) #calX{display:none}
 /* Lịch đang mở (hay một màn đang mở): cột nút, thẻ hồ sơ và đồ vật chỉ MỜ đi chứ vẫn nhận cú chạm. Chạm để đóng lịch thì trúng
-   thẻ "Bắt đầu học" vô hình ở dưới và bị đưa thẳng vào bài học. */
-.away :is(#side,#hint,#profile),.away #hotHit .o *{pointer-events:none}
+   thẻ "Bắt đầu học" vô hình ở dưới và bị đưa thẳng vào bài học. Không dùng .away: lúc uống cà phê cũng có lớp đó mà cột nút
+   vẫn hiện nguyên. */
+.an-cot :is(#side,#hint,#profile),.an-cot #hotHit .o *{pointer-events:none}
 #calPop.peek h4{font-size:24px}
 #scrim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,rgba(14,10,24,.35),rgba(10,7,18,.72));opacity:0;pointer-events:none}
 #tags{position:absolute;inset:0;pointer-events:none}

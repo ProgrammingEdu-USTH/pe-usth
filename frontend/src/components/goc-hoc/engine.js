@@ -754,12 +754,12 @@ const blurHole = $('#blurHole'), blurFull = $('#blurFull'), scrim = $('#scrim');
 function anim(el,k,o){ return el.animate(k,{fill:'forwards',easing:EASE,...o}).finished; }
 function setHole(r){ const f=FOCUS[r]; const cx=(f[0]+f[2])/2, cy=(f[1]+f[3])/2, rx=(f[2]-f[0])*0.9+60, ry=(f[3]-f[1])*0.9+60;
   const m = `radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px, transparent 55%, #000 100%)`; blurHole.style.webkitMaskImage = m; blurHole.style.maskImage = m; }
-function uiOut(){ const d = RM?1:380;
+function uiOut(){ const d = RM?1:380; app.classList.add('an-cot'); /* cột nút mờ hẳn thì thôi nhận cú chạm, xem scene.css */
   return Promise.all([anim($('#side'),[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(40px)'}],{duration:d}),
     anim($('#profile'),[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-16px)'}],{duration:d}),
     anim($('#hint'),[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(16px)'}],{duration:d}),
     anim(tagsEl,[{opacity:1},{opacity:0}],{duration:d*0.6})]); }
-function uiIn(){ const d = RM?1:700; [$('#side'),$('#profile'),$('#hint')].forEach((el,i)=>anim(el,[{opacity:0,transform:i===0?'translateX(30px)':i===1?'translateY(-12px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:d,delay:RM?0:i*90}));
+function uiIn(){ const d = RM?1:700; app.classList.remove('an-cot'); [$('#side'),$('#profile'),$('#hint')].forEach((el,i)=>anim(el,[{opacity:0,transform:i===0?'translateX(30px)':i===1?'translateY(-12px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:d,delay:RM?0:i*90}));
   anim(tagsEl,[{opacity:0},{opacity:1}],{duration:d,delay:RM?0:300}); }
 /* "Khoá học" là Tủ sách (/bookshelf), không còn màn kệ riêng trong phòng. Cả hai
    đường mở màn (`go` từ phòng, `sibling` từ tab bên trong một màn) đi qua đây.
@@ -1023,9 +1023,10 @@ function bigCal(){
     <div class="bnote" style="left:${(p0[0]+(p1[0]-p0[0])*0.2)*sx}px;top:${(p0[1]+(p1[1]-p0[1])*0.22)*sx}px;width:${(p1[0]-p0[0])*0.6*sx}px;height:${(p1[1]-p0[1])*0.56*sx}px"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg><div><b>${CAL_NOTE.to}</b><small>${CAL_NOTE.nho}</small></div></div>`;
   heldEl.appendChild(d); return d;
 }
-let peeking = false;
+let peeking = false, lichCoMuc = false; /* lần mở lịch này có thêm mục lịch sử không */
 async function peekCal(){
-  if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; peeking = true; ghiHash('calendar');
+  if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; peeking = true;
+  lichCoMuc = location.hash !== '#calendar'; ghiHash('calendar');
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo(); room.style.translate='0px 0px';
   uiOut(); setHole('calendar');
   anim(blurHole,[{opacity:0},{opacity:1}],{duration:RM?1:900});
@@ -1044,7 +1045,10 @@ async function peekCal(){
 async function unpeek(){
   if (!peeking || busy) return; busy = true; const pop = $('#calPop');
   /* Lùi đúng mục mình đã thêm lúc mở, đừng thêm mục nữa: thêm thì Back sau đó về `#calendar` mà không có gì hiện ra. */
-  if (location.hash === '#calendar') history.back();
+  if (location.hash === '#calendar'){
+    /* Vào thẳng bằng `/#calendar` thì không có mục nào của mình: lùi là rời hẳn trang chủ. */
+    if (lichCoMuc) history.back(); else history.replaceState(null, '', location.pathname + location.search);
+  }
   await pop.animate([{opacity:1},{opacity:0}],{duration:RM?1:200}).finished; pop.hidden = true; pop.classList.remove('peek');
   const big = heldEl.querySelector('.pcal');
   anim(blurFull,[{opacity:1},{opacity:0}],{duration:RM?1:500}); anim(scrim,[{opacity:.6},{opacity:0}],{duration:RM?1:500});

@@ -340,11 +340,12 @@ function renderProject(){
   const ta=$("#pcode");ta.value=code;const fitEd=()=>{$("#pgut").textContent=ta.value.split("\n").map((_,i)=>i+1).join("\n");ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};fitEd();
   ta.onfocus=()=>ta.closest(".pwork").classList.remove("xem");
   ta.oninput=()=>{st.code=ta.value;psave();fitEd()};
-  const chen=t=>{ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,"end");ta.oninput()};
+  // execCommand (tự bắn "input") là cách duy nhất chèn chữ mà Ctrl+Z còn chạy: bài tự lưu từng phím, mất hoàn tác là mất bài
+  const chen=t=>{if(!document.execCommand("insertText",false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,"end");ta.oninput()}};
   // Enter giữ thụt lề của dòng trên, sau dấu ":" thụt thêm (như ô soạn mã của Đấu trường): bàn phím điện thoại không có Tab
   ta.onkeydown=e=>{if(e.key==="Tab"){e.preventDefault();chen("    ")}
     else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runP(false)}
-    else if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();const s=ta.selectionStart,d=ta.value.slice(ta.value.lastIndexOf("\n",s-1)+1,s);chen("\n"+/^\s*/.exec(d)[0]+(/:\s*$/.test(d)?"    ":""))}
+    else if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){const s=ta.selectionStart,d=ta.value.slice(ta.value.lastIndexOf("\n",s-1)+1,s),thut=/^\s*/.exec(d)[0]+(/:\s*$/.test(d)?"    ":"");if(thut){e.preventDefault();chen("\n"+thut)}}
     else if(e.key==="Escape")e.stopPropagation()};
   if($("#pindent")){$("#pindent").onpointerdown=e=>e.preventDefault();$("#pindent").onclick=()=>{ta.focus({preventScroll:true});chen("    ")}}
   // Bài tự lưu từng phím nên thay cả ô là mất hẳn bài đang viết (điện thoại không có Ctrl Z): hỏi lại bằng cú chạm thứ hai

@@ -74,7 +74,13 @@ export default function ArenaOverlay({ originRef }: Props) {
     const onPop = () => {
       if (!coMucRef.current) return;
       const w = frameRef.current?.contentWindow as CuaSoArena | null | undefined;
-      if (w?.peRoiDuoc && !w.peRoiDuoc()) {
+      let giu = false;
+      try {
+        giu = Boolean(w?.peRoiDuoc && !w.peRoiDuoc());
+      } catch {
+        // Mất mạng thì khung là trang lỗi của trình duyệt, khác origin nên đọc là ném. Không có trận nào để giữ.
+      }
+      if (giu) {
         window.history.pushState(null, '');
         return;
       }

@@ -130,10 +130,10 @@
 .boong[data-ghe] .tien { transform: translate3d(0, 125%, 0) scale(1.25); }
 
 /* ── nhãn trong cảnh ── */
-.lopNhan { position: absolute; z-index: 2; inset: 0; right: var(--cot); pointer-events: none; animation: hien .7s ease-out; } /* hiện cùng nhịp với cảnh sống */
-@keyframes hien { from { opacity: 0; } }
+.lopNhan { position: absolute; z-index: 2; inset: 0; right: var(--cot); pointer-events: none; transition: opacity .7s ease-out; }
+@starting-style { .lopNhan { opacity: 0; } } /* lần đầu hiện cùng nhịp với cảnh sống */
 .lopNhan .nhan, .soNut { left: 0; top: 0; visibility: hidden; }
-.boong[data-bay] .lopNhan { opacity: 0; }
+.boong[data-bay] .lopNhan { opacity: 0; transition: none; }
 .nhan {
   --m: #F6C566;
   position: absolute;
@@ -362,6 +362,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cuon, .khungSong canvas, .tien, .nhan::before { transition: none; }
-  .lopNhan { animation: none; }
+  .cuon, .khungSong canvas, .tien, .nhan::before, .lopNhan { transition: none; }
 }

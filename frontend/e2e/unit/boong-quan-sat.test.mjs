@@ -196,5 +196,5 @@ test('CSS: chỉ chạm chính trang này, đích bấm ≥ 44px, không hoạt 
     assert.match(r?.than ?? '', /min-height\s*:\s*(?:4[4-9]|5\d)px/, `${sel}: sàn 44px`);
   }
   assert.doesNotMatch(CSS, /\binfinite\b|@keyframes/);
-  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.cuon, \.khungSong canvas, \.tien, \.nhan::before \{ transition: none; \}/);
+  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.cuon, \.khungSong canvas, \.tien, \.nhan::before, \.lopNhan \{ transition: none; \}/);
 });

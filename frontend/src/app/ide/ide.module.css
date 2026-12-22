@@ -352,6 +352,7 @@
   cursor: pointer;
 }
 .restoredAction { padding: 5px 14px; font-weight: 600; }
+.restoredAction:disabled { opacity: 0.6; cursor: progress; }
 .restoredClose { width: 26px; height: 26px; line-height: 1; }
 /* Guard con trỏ thật — xem `.run:hover` phía trên. */
 @media (hover: hover) and (pointer: fine) {

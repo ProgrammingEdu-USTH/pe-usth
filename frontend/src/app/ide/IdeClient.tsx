@@ -429,8 +429,9 @@ export default function IdeClient() {
       tuLinkRef.current = false;
       window.history.replaceState(null, '', window.location.pathname);
     }
-    // Mã lạ rời ô thì xoá luôn lịch sử hoàn tác: để lại thì Ctrl+Z đưa nó về dưới danh nghĩa đoạn mã không phải hỏi.
-    if (maLaRef.current && !la) monacoRef.current?.editor.setValue(ma);
+    // Một trong hai bên là mã lạ thì xoá luôn lịch sử hoàn tác. Để lại thì Ctrl+Z, Ctrl+Y đưa mã của link (kể cả link khác)
+    // về mà không hỏi, hoặc hỏi nhầm về chính mã của người học.
+    if (maLaRef.current || la) monacoRef.current?.editor.setValue(ma);
     datMaLa(la);
     updateCode(ma);
   }, [datMaCu, datMaLa, updateCode]);
@@ -569,6 +570,9 @@ export default function IdeClient() {
   const run = useCallback(async () => {
     if (abortRef.current) return; // đang chạy: bỏ qua cú bấm thứ hai
     if (maLaRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
+    // Chốt đoạn mã ngay lúc bấm. Đọc lại `codeRef` sau khi chờ máy chủ thì chạy phải đoạn vừa thay vào, kể cả đoạn từ link
+    // mà cổng ở trên chưa hề xét (soát 22/12/2026).
+    const ma = codeRef.current;
     touchFieldRef.current?.blur(); // hạ bàn phím ảo xuống, nếu không nó che đúng ô kết quả
     const controller = new AbortController();
     abortRef.current = controller;
@@ -587,7 +591,7 @@ export default function IdeClient() {
         const may = new AbortController();
         mayChuRef.current = may;
         const t0 = performance.now();
-        const r = await chayTrenMayChu(codeRef.current, { fetcher: apiFetch, signal: may.signal });
+        const r = await chayTrenMayChu(ma, { fetcher: apiFetch, signal: may.signal });
         mayChuRef.current = null;
         if (controller.signal.aborted) return;
         if (r.kind === 'ok') {
@@ -614,7 +618,7 @@ export default function IdeClient() {
       }
       setState({ status: 'running', canStop: true, startedAt: performance.now(), dangTai: true });
       // Trần 15 s của Pyodide chỉ tính từ lúc worker báo đã chạy mã.
-      const result = await runInBrowser(codeRef.current, () => {
+      const result = await runInBrowser(ma, () => {
         if (controller.signal.aborted) return;
         setSecondsLeft(null);
         setState({ status: 'running', canStop: true, startedAt: performance.now() });
@@ -790,8 +794,8 @@ export default function IdeClient() {
                 type="button"
                 className={canStop ? styles.stop : styles.run}
                 onClick={canStop ? stop : () => void run()}
-                disabled={(running && !canStop) || askLink}
-                title={askLink ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy' : undefined}
+                disabled={running ? !canStop : askLink}
+                title={askLink && !running ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy' : undefined}
               >
                 {canStop ? '■ Dừng' : running ? 'Đang chạy…' : '▶ Chạy'}
                 {!running && <kbd className={styles.kbd}>Ctrl+Enter</kbd>}
@@ -813,6 +817,7 @@ export default function IdeClient() {
                 type="button"
                 className={styles.restoredAction}
                 onClick={tinVaChay}
+                disabled={running} // lần chạy trước chưa xong thì "cho chạy" không chạy được gì
               >
                 Tôi tin đoạn mã này — cho chạy
               </button>

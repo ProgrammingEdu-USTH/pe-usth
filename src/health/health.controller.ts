@@ -59,11 +59,11 @@ export class HealthController {
    * Liveness: tiến trình còn sống. KHÔNG hỏi DB, nên không nói gì về DB.
    *
    * Tới 23/12/2026 đường này chạy `SELECT 1` (gộp còn tối đa một lượt mỗi 5
-   * giây). Đường kiểm sức khoẻ của Render bị gọi vài giây một lần suốt lúc máy
-   * chủ thức, và mỗi lượt giữ ấm từ ngoài cũng vào đây, nên Neon không bao giờ
-   * được nghỉ. Gói Free cho 100 CU-giờ mỗi tháng và chỉ thôi tính khi DB rảnh 5
-   * phút: máy chủ thức 16 giờ/ngày là ít nhất 4 CU-giờ/ngày (ước tính với cỡ
-   * nhỏ nhất 0,25 CU), cạn quanh ngày 25, và khi cạn thì mọi API chết tới kỳ sau.
+   * giây). Render gọi đường kiểm sức khoẻ vài giây một lần suốt lúc máy chủ
+   * thức, nên Neon không bao giờ được nghỉ. Gói Free cho 100 CU-giờ mỗi tháng và
+   * chỉ thôi tính khi DB rảnh 5 phút: máy chủ thức 16 giờ/ngày là ít nhất 4
+   * CU-giờ/ngày (ước tính với cỡ nhỏ nhất 0,25 CU), cạn quanh ngày 25, và khi
+   * cạn thì mọi API chết tới kỳ sau.
    *
    * Muốn biết DB thì gọi `/health/ready`. Đừng thêm lại `db` vào đây bằng kết
    * quả đã lưu: một chữ "up" từ ba giờ trước tệ hơn không nói gì.

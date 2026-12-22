@@ -369,6 +369,16 @@
   }
 }
 
+/* Điện thoại đứng: thẻ rộng gần hết màn nên nút tuyết ghim ở góc nằm đè lên góc thẻ (390×664, thẻ đăng ký). Cho nó đứng
+   ngay dưới thẻ. */
+@media (max-width: 560px) {
+  .cua > :global(.tuyet-nut[data-goc]) {
+    position: static;
+    order: 1;
+    margin-top: 14px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gat button,
   .oNhap {

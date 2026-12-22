@@ -12,7 +12,7 @@
 (() => {
 'use strict';
 const QM = window.QuanMay;
-const { $, h, O, T, UI } = QM.lib;
+const { S, save, calm, still, $, h, O, T, UI } = QM.lib;
 
 const LIST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>';
 let drawer = null, opener = null, shown = null;
@@ -54,6 +54,27 @@ function neighbour(id, step) {
   return h('a', { class: 'ke', href: '#' + other, title: label, 'aria-label': label }, step < 0 ? '‹' : '›');
 }
 
+/* NÚT TẠM DỪNG. Hơi nước, đèn nháy, cây lay và hàng khách của tập 4 chạy mãi ngay cạnh lời thoại; người khó tập trung cần dừng được mà không phải
+ * biết tới cài đặt của hệ điều hành (WCAG 2.2.2). Dừng thứ CHẠY MÃI và đường lướt của máy quay; phản hồi ngắn sau một cú bấm thì giữ.
+ * Máy đã xin giảm chuyển động thì không còn gì để dừng, nên không có nút. */
+const MOVING = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>', STOPPED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="day" d="M8 5.5v13L18.5 12Z"/></svg>';
+function hold() {
+  const root = document.documentElement;
+  if (S.still) root.dataset.yen = '1'; else delete root.dataset.yen;
+}
+hold();
+function pauseButton() {
+  if (calm) return '';
+  const el = h('button', { type: 'button', class: 'yen', 'aria-label': T(O('Tạm dừng chuyển động', 'Pause motion')), onclick: () => { S.still = !S.still; save(); hold(); show(); } });
+  const show = () => {
+    el.setAttribute('aria-pressed', String(still()));
+    el.setAttribute('title', T(still() ? O('Chuyển động đang tắt. Bấm để bật lại', 'Motion is off. Press to turn it back on') : O('Tạm dừng chuyển động', 'Pause motion')));
+    el.innerHTML = still() ? STOPPED : MOVING;
+  };
+  show();
+  return el;
+}
+
 /* gọi ở cuối renderChrome(): key là tập, vụ việc, 'map' hoặc 'home' */
 QM.frame = (key) => {
   const bar = $('#bar'), inside = Boolean(QM.eps[key] || QM.cases[key]);
@@ -78,8 +99,8 @@ QM.frame = (key) => {
   if (inside) {
     brand.prepend(h('span', { class: 'lui', 'aria-hidden': 'true' }, '‹'));
     brand.setAttribute('aria-label', `${T(UI.brand)}: ${T(O('về sơ đồ quán', 'back to the shop map'))}`);
-    bar.replaceChildren(brand, opener, neighbour(key, -1), neighbour(key, 1), hud, drawer);
-  } else bar.replaceChildren(exit, brand, opener, hud, lang, drawer);
+    bar.replaceChildren(brand, opener, neighbour(key, -1), neighbour(key, 1), hud, h('div', { class: 'bar-r' }, pauseButton()), drawer);
+  } else bar.replaceChildren(exit, brand, opener, hud, h('div', { class: 'bar-r' }, pauseButton(), lang), drawer);
   /* đứng ở nút mở trước đã: <dialog> trả tiêu điểm về nơi nó được mở */
   if (again) { opener.focus(); open(); lang.focus(); }
 };

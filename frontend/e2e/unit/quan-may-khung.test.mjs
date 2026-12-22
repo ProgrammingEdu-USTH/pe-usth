@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { moiRule } from './_css-rule.mjs';
 
 const text = (path) => readFileSync(new URL(`../../public/quan-may/${path}`, import.meta.url), 'utf8');
 const HTML = text('index.html');
@@ -38,13 +39,17 @@ class Nut {
     return this.children.flatMap((c) => [...(c.khop(gan) && (!xa || c.closest(xa)) ? [c] : []), ...c.querySelectorAll(s)]);
   }
   querySelector(s) { return this.querySelectorAll(s)[0] ?? null; }
+  animate() {}
+  remove() { if (this.cha) this.cha.kids = this.cha.kids.filter((x) => x !== this); }
+  get lastChild() { return this.kids.at(-1) ?? null; }
   focus() { this.dem.focus = (this.dem.focus || 0) + 1; }
   scrollIntoView() {}
   showModal() { this.open = true; }
   close() { if (this.open) { this.open = false; this.ban('close'); } }
 }
 
-function mo(hash, luu = {}) {
+/** `giam`: máy đã xin giảm chuyển động (mọi truy vấn media đều khớp). `ngau`: thay Math.random cho phần mô phỏng. */
+function mo(hash, luu = {}, { giam = true, ngau } = {}) {
   const kho = new Map(Object.entries(luu)), san = [], win = {}, cuon = [];
   const [bar, view, goc] = ['header', 'main', 'html'].map((t) => new Nut(t));
   const document = {
@@ -52,16 +57,17 @@ function mo(hash, luu = {}) {
     createElement: (t) => new Nut(t), createTextNode: (chu) => ({ nodeType: 3, chu: String(chu) }),
     querySelector: (s) => (s === '#bar' ? bar : s === '#view' ? view : s === '#view h1' ? view.querySelector('h1') : null),
   };
-  const window = { addEventListener: (ten, fn) => { win[ten] = fn; }, scrollTo: (x, y) => cuon.push(y), matchMedia: () => ({ matches: true }) };
+  const window = { addEventListener: (ten, fn) => { win[ten] = fn; }, scrollTo: (x, y) => cuon.push(y), matchMedia: () => ({ matches: giam }) };
   const context = {
     window, document, location: { hash }, matchMedia: window.matchMedia,
     localStorage: { getItem: (k) => kho.get(k) ?? null, setItem: (k, v) => void kho.set(k, v), removeItem: (k) => void kho.delete(k) },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
   };
   vm.createContext(context);
+  if (ngau != null) vm.runInContext(`Math.random = () => ${ngau}`, context);
   for (const [filename, source] of SOURCES) vm.runInContext(source, context, { filename });
   san.forEach((fn) => fn());
-  return { QM: window.QuanMay, bar, view, cuon, di: (h) => { context.location.hash = h; win.hashchange(); } };
+  return { QM: window.QuanMay, bar, view, goc, kho, cuon, di: (h) => { context.location.hash = h; win.hashchange(); } };
 }
 const trongNgan = (n) => Boolean(n.closest('dialog'));
 const lienKet = (bar) => bar.querySelectorAll('a').filter((a) => !trongNgan(a));
@@ -174,9 +180,54 @@ test('không màn nào in chữ "null" ra cho người học', () => {
   assert.deepEqual([...new Set(loi)], []);
 });
 
+// WCAG 2.2.2: thứ tự chuyển động quá 5 giây cạnh nội dung khác thì phải dừng được. Hơi nước, đèn nháy và cây lay chạy ở mọi màn.
+test('nút tạm dừng: đổi trạng thái tại chỗ, nhớ cho lần sau; máy đã xin giảm chuyển động thì không có nút', () => {
+  const { bar, goc, kho, cuon } = mo('#ep2', {}, { giam: false });
+  const nut = () => bar.querySelector('.yen');
+  assert.ok(!trongNgan(nut()), 'nút phải ở ngoài ngăn kéo: đang bị làm phiền thì không đi tìm');
+  assert.match(nut().getAttribute('aria-label'), /Tạm dừng chuyển động/);
+  assert.equal(nut().getAttribute('aria-pressed'), 'false');
+  assert.ok(!('yen' in goc.dataset));
+  const truoc = nut(), hinh = truoc.html;
+  truoc.ban('click');
+  assert.equal(nut(), truoc, 'không dựng lại màn: người học đang đọc dở');
+  assert.deepEqual([nut().getAttribute('aria-pressed'), goc.dataset.yen, JSON.parse(kho.get('quanmay.v1')).still, cuon.length], ['true', '1', true, 0]);
+  assert.notEqual(nut().html, hinh, 'hình của nút phải nói đang dừng hay đang chạy');
+
+  const lanSau = mo('', { 'quanmay.v1': kho.get('quanmay.v1') }, { giam: false });
+  assert.equal(lanSau.goc.dataset.yen, '1', 'mở lại trang vẫn phải đứng yên ngay từ đầu');
+  const o = lanSau.bar.querySelector('.yen');
+  assert.equal(o.getAttribute('aria-pressed'), 'true');
+  o.ban('click');
+  assert.ok(!('yen' in lanSau.goc.dataset));
+  assert.equal(o.getAttribute('aria-pressed'), 'false');
+  assert.equal(mo('#ep2').bar.querySelector('.yen'), null);
+  // Lớp tuyết của cả trang (đợt Giáng sinh) gắn nút của nó vào .bar-r: chỗ ấy phải còn ở cả hai kiểu thanh trên.
+  for (const hash of ['', '#ep2']) assert.ok(!trongNgan(mo(hash).bar.querySelector('.bar-r')), hash);
+});
+
+test('mọi hoạt ảnh chạy mãi trong CSS của trang đều có tên trong luật tạm dừng', () => {
+  const css = [...HTML.matchAll(/rel="stylesheet" href="\/quan-may\/([\w-]+\.css)"/g)].flatMap((m) => moiRule(text(m[1])));
+  const cuoi = (s) => s.replace(/^:root\[[^\]]*\]\s*/, '');
+  const dung = css.filter((r) => /animation-play-state:\s*paused/.test(r.than)).flatMap((r) => r.sels);
+  assert.ok(dung.length && dung.every((s) => s.startsWith(':root[data-yen]')), 'luật tạm dừng chỉ khớp khi đã bấm nút');
+  const chayMai = css.filter((r) => /\banimation:[^;]*\binfinite\b/.test(r.than)).flatMap((r) => r.sels).map(cuoi);
+  assert.ok(chayMai.length >= 7, `mới bóc được ${chayMai.length}`);
+  assert.deepEqual(chayMai.filter((s) => !dung.map(cuoi).includes(s)), []);
+});
+
+// Tắt chuyển động thì hàng khách ở tập 4 hiện như sau hai giờ. Bản cũ nhảy một bước 120 phút: mỗi người pha chỉ kịp phục vụ một khách nên 6 khách/giờ
+// (quán pha được 12) hoá ra có hơn mười người đứng chờ, tức trái ngược với đường cong ngay phía trên.
+test('tắt chuyển động: hàng khách mô phỏng ở tập 4 khớp với bài học, không phình ra vì bước nhảy', () => {
+  const doi = ({ view }) => Number(view.querySelector('.q-out').textContent.match(/đang chờ (\d+)/)[1]);
+  const luot = (them) => ({ 'quanmay.runs.v1': JSON.stringify({ ep4: { phase: 'choice', beat: 0, ...them } }) });
+  assert.ok(doi(mo('#ep4', luot({}), { ngau: 0.5 })) <= 1, '6 khách/giờ, một người pha');
+  assert.ok(doi(mo('#ep4', luot({ revealed: true, two: true }), { ngau: 0.5 })) <= 1, '11 khách/giờ, hai người pha');
+});
+
 test('khung.css đứng sau quan-may.css, trước bản đêm; phòng SQL dùng chung quan-may.css thì không nạp nó', () => {
   const css = [...HTML.matchAll(/rel="stylesheet" href="\/quan-may\/([\w-]+\.css)"/g)].map((m) => m[1]);
-  assert.deepEqual(css, ['quan-may.css', 'khung.css', 'quan-may-thien-van.css']);
+  assert.deepEqual(css, ['quan-may.css', 'khung.css', 'canh.css', 'quan-may-thien-van.css']);
   const lab = readFileSync(new URL('../../public/lab-sql/ad01.html', import.meta.url), 'utf8');
-  assert.ok(lab.includes('/quan-may/quan-may.css') && !lab.includes('khung.css'));
+  assert.ok(lab.includes('/quan-may/quan-may.css') && !lab.includes('khung.css') && !lab.includes('canh.css'));
 });

@@ -161,6 +161,8 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
         <BookCoverStage
           course={course}
           doneCount={progress.completedNos.length}
+          currentLessonNo={progress.currentLessonNo}
+          directLessonHref={directLessonHref}
           isExiting={isReturningToShelf}
           onOpenBook={() => {
             if (!isReturningToShelf) setStep('syllabus');

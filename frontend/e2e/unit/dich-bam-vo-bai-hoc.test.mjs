@@ -89,6 +89,10 @@ const TEP = [
   'src/components/lo-trinh/lo-trinh.module.css',
   // Mini project (/du-an/<id>): nút chặng 52px, nút chạy/phụ 44px, tóm tắt gập 44px.
   'src/components/du-an/du-an.module.css',
+  // Màn chào của trang chủ: nút Chạy 48px, "Vào bài 1" 64px, mọi liên kết và ô tên 44px.
+  'src/components/man-chao/man-chao.module.css',
+  // Nút "Vào bài 1 / Học tiếp" dưới bìa sách: 44px.
+  'src/components/bookshelf/vao-bai.module.css',
 ];
 
 /**

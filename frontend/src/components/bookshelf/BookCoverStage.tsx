@@ -1,24 +1,35 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { LofiButton, LofiProgressBar } from '@/components/ui';
 import { BookPropsDisplay, CourseEmblemIcon } from './BookPropsDisplay';
 import type { BookshelfCourse } from './bookshelf-catalog';
 import styles from './bookshelf.module.css';
+import vaoBai from './vao-bai.module.css';
 
 export interface BookCoverStageProps {
   course: BookshelfCourse;
   doneCount: number;
+  /** Bài nên học tiếp (đếm từ 1); null = chưa xong bài nào hoặc chưa đọc được tiến độ. */
+  currentLessonNo?: number | null;
+  /** Đích của nút vào thẳng bài (`resolveDirectLessonHref`, cùng đích với trang giới thiệu khoá). */
+  directLessonHref?: string | null;
   isExiting?: boolean;
   onOpenBook: () => void;
 }
 
 /**
  * Bước 1 của mỗi khoá: Bìa sách cứng ở trung tâm kèm 4 đồ vật đặc trưng hai bên.
+ *
+ * Nút chính đi THẲNG vào bài: từ bìa tới bài 1 từng là ba lần bấm (mở sách, chọn chặng, chọn bài), và người mới chưa có
+ * cơ sở nào để chọn chặng. "Mở sách" vẫn ở cạnh cho người muốn xem chương trình trước.
  */
 export function BookCoverStage({
   course,
   doneCount,
+  currentLessonNo = null,
+  directLessonHref = null,
   isExiting = false,
   onOpenBook,
 }: BookCoverStageProps) {
@@ -77,15 +88,13 @@ export function BookCoverStage({
 
         </button>
 
-        <div className={styles.coverCtaWrap}>
-          <LofiButton
-            type="button"
-            size="md"
-            disabled={isExiting}
-            className={styles.ctaThemedBtn}
-            rightIcon={<span aria-hidden="true">→</span>}
-            onClick={onOpenBook}
-          >
+        <div className={`${styles.coverCtaWrap} ${vaoBai.hang}`}>
+          {directLessonHref && (
+            <Link href={directLessonHref} className={vaoBai.nut}>
+              {currentLessonNo === null ? 'Vào bài 1' : `Học tiếp bài ${currentLessonNo}`}
+            </Link>
+          )}
+          <LofiButton type="button" size="md" disabled={isExiting} onClick={onOpenBook}>
             Mở sách
           </LofiButton>
         </div>

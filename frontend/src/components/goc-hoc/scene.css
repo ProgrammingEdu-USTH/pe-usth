@@ -383,6 +383,17 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .acc a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;font-weight:600;font-size:14px;color:inherit;text-decoration:none}
 .acc a.chinh{background:var(--amber);color:#3a1d14;border-color:transparent}
 @media (hover: hover) and (pointer: fine){.acc a:hover{filter:brightness(1.1)}}
+/* NGƯỜI MỚI (engine.js `apDungSo` đặt lớp `.moi`): giấu mọi ô đếm và mục chỉ có nghĩa sau bài đầu tiên. */
+.moi .pill.dn,.moi .pill.xpp,.moi .pill.bd,.moi #badge,.moi .hero .prog,.moi .hero .pct,.moi .today>:not(.fb),
+.moi .mi[data-go="practice"],.moi .mi[data-go="achievements"],.moi .mi[data-go="phone"]{display:none}
+.moi .hero{padding-right:84px}
+.moi .hero .row{position:absolute;right:18px;bottom:0;top:0;margin:0}
+.moi #calNote{display:none}
+/* Thẻ "Khoá đang học" chỉ còn link góp ý: bỏ vỏ thẻ, đừng bỏ link — đợt thử nghiệm sống nhờ nó. */
+.moi .today{padding:0 4px;background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* MÀN CHÀO đang mở: cột điều khiển của phòng nhường chỗ, đèn trong phòng tắt hẳn tới khi `pe:bat-den`. */
+html[data-chao] :is(#side,#hint,#profile,#skip,#tags){visibility:hidden}
+.cho-den :is(#bulbG,#lampHalo,#lampPool,#phoneGlow,#cityG,#notes){visibility:hidden}
 .menu{display:flex;flex-direction:column;gap:8px}
 .mi{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:11px 14px;border-radius:16px;transition:transform .4s var(--ease),background .3s,border-color .3s}
 a.mi{color:inherit;text-decoration:none;box-sizing:border-box}

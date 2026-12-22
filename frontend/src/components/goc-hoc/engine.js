@@ -596,13 +596,24 @@ function runIntro(){
   introTimer.push(setTimeout(countUp,2200));
   introTimer.push(setTimeout(()=>{ drawCal(); finishIntro(); },3100));
 }
+/* MÀN CHÀO đang mở (components/man-chao): giữ phòng TỐI tới khi người mới chạy xong dòng code đầu tiên, rồi mới bật đèn.
+   Dừng ở khung hình đầu của `runIntro` thay vì tự dựng một "phòng tối" thứ hai: lúc bật đèn là chính màn mở đầu đó chạy. */
+function choDen(){
+  runIntro();
+  introAnims.forEach(a=>a.pause()); introTimer.forEach(clearTimeout); introTimer=[];
+  app.classList.add('intro','cho-den');
+  /* Hoạt ảnh tạm dừng vẫn GIỮ `opacity:1` và thắng style nội tuyến, nên phải huỷ nó thì .72 mới ăn: phòng tối mà còn nhận
+     ra bàn học, laptop và cửa sổ. */
+  const dk=$('#dark'); dk.getAnimations().forEach(a=>a.cancel()); dk.style.opacity=.72; dk.style.setProperty('--r','-700px');
+}
+on(window,'pe:bat-den',()=>{ if (!app.classList.contains('cho-den')) return; app.classList.remove('cho-den'); runIntro(); });
 $('#skip').addEventListener('click',()=>{ finishIntro(); countUp(); drawCal(); });
 /* ESC: thoát màn / bỏ qua intro — NHƯNG không khi người học đang GÕ. Panel "Hỏi gợi ý"
  * (`#hintIn`) và ô tên (`#tenIn`) là hai ô gõ của cảnh; Esc trong đó từng gọi `back()` /
  * `finishIntro()` và đá người ta khỏi màn đang nhập dở. Bắt `tagName` chứ không bắt id:
  * ô gõ thứ ba thêm vào sau cũng được che. Phát hiện khi soát nhánh `test` (33834e6). */
 function onEscape(e){
-  if (e.key!=='Escape' || e.defaultPrevented) return;
+  if (e.key!=='Escape' || e.defaultPrevented || app.classList.contains('cho-den')) return;
   const t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
   if (tag==='input' || tag==='textarea' || tag==='select' || (t && t.isContentEditable)) return;
   if (!$('#demo').hidden){ closeDemo(); $('#demoBtn').focus(); return; }
@@ -1082,6 +1093,10 @@ function apDungSo(){
   T('pillDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL}`);
   T('pillXp', SO(USER.xp));
   T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
+  /* NGƯỜI MỚI: chưa xong bài nào thì chưa có gì để đếm, để xếp hạng hay để ôn. Trước 22/12/2026 họ gặp năm dấu "—" và ba
+     câu báo thiếu phiên ngay màn đầu. scene.css (`.moi`) giấu các mục đó tới khi xong bài đầu tiên; đường tới chúng
+     (#practice, #achievements, #phone, vật trong phòng) vẫn mở. Có phiên mà CHƯA ĐỌC ĐƯỢC số thì không phải người mới. */
+  app.classList.toggle('moi', CO_PHIEN ? USER.lessonsDone === 0 : true);
   /* Hàng đăng nhập: người đã có tài khoản thật thì ẩn (họ đăng xuất trong hồ sơ). */
   const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
   /* Thẻ hồ sơ góc trái trên: CHỈ tài khoản thật. Phiên khách (@guest.local, tự tạo khi mở bài học) cũng là
@@ -1184,6 +1199,7 @@ const start = () => {
   layout();
   const h = hashRoute();
   if (h){ finishIntro(); countUp(); drawCal(); go(h); }
+  else if (document.documentElement.getAttribute('data-chao')==='toi') choDen();
   /* Dựng LẠI vì số thật về sau mốc chờ (StudyRoom.tsx, lib/goc-hoc-cho-so.ts):
      người học đã xem màn mở đầu — có khi nó còn đang chạy dở — nên vào thẳng
      trạng thái cuối, không bật đèn lần hai. */

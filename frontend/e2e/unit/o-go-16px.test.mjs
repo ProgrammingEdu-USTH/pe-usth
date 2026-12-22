@@ -82,6 +82,13 @@ const O_GO = [
     tsx: 'src/components/auth/truong-nhap.tsx',
     vi: 'ô của trang đăng nhập / đăng ký / quên mật khẩu — giao diện nhánh test viết 13px, ở đây giữ sàn 16px',
   },
+  {
+    lop: 'oTen',
+    sel: '.oTen',
+    css: 'src/components/man-chao/man-chao.module.css',
+    tsx: 'src/components/man-chao/ManChao.tsx',
+    vi: 'ô tên trong ba dòng code của màn chào — ô gõ ĐẦU TIÊN mà người mới chạm trên điện thoại',
+  },
 ];
 
 /** Hai ô còn lại dưới 16px, CỐ Ý không sửa — xem lý do ở ghi chú của ca cuối. */
@@ -290,6 +297,7 @@ const DA_PHU = {
   'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,
+  'src/components/man-chao/ManChao.tsx': 1, // `.oTen` ở man-chao.module.css (O_GO)
   'src/components/python-studio/screens/PracticeScreen.tsx': 1,
   'src/components/python-studio/screens/ReadScreen.tsx': 2,
   'src/components/python-studio/screens/StepTrace.tsx': 1, // dùng chung `.tracePredictInput`

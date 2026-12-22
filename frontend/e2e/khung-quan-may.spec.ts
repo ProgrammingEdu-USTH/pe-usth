@@ -3,12 +3,25 @@
 // nên cùng tên là nạp luôn bộ unit.
 import { expect, test, type Page } from '@playwright/test';
 
+/** Mở thẳng một màn với tiến độ dựng sẵn. Rời trang thì trang tự lưu lượt đang chơi, nên khoá setItem kẻo nó đè mất phần vừa dựng. */
+async function moMan(page: Page, id: string, luot: object, thiet: Record<string, string> = {}) {
+  await page.goto('/quan-may');
+  await page.evaluate(([i, l, t]) => {
+    localStorage.setItem('quanmay.runs.v1', JSON.stringify({ [i as string]: l }));
+    localStorage.setItem('quanmay.v1', JSON.stringify({ lang: 'vi', done: {}, fx: {} }));
+    for (const [k, v] of Object.entries(t)) localStorage.setItem(k, v);
+    Storage.prototype.setItem = () => {};
+  }, [id, luot, thiet] as const);
+  await page.goto('about:blank');
+  await page.goto(`/quan-may#${id}`);
+}
+
 const cao = (page: Page, sel: string) => page.locator(sel).evaluate((x) => x.getBoundingClientRect().height);
 
 test('điện thoại 390×844: thanh trên một hàng; cảnh, lời thoại và nút Tiếp cùng nằm trong một màn', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/quan-may#ep1');
-  await expect(page.locator('.stage svg.scene')).toBeVisible();
+  await expect(page.locator('.stage .scene-wrap')).toBeVisible();
   // Bản cũ: thanh trên 200px, cảnh bắt đầu sau y = 500 và bị hàng nút phía dưới che.
   expect(await cao(page, '#bar')).toBeLessThanOrEqual(60);
   const o = await page.evaluate(() => {
@@ -25,6 +38,111 @@ test('điện thoại 390×844: thanh trên một hàng; cảnh, lời thoại v
   await page.setViewportSize({ width: 390, height: 664 });
   const thap = await page.evaluate(() => ({ thoai: document.querySelector('.talk')!.getBoundingClientRect().bottom, nut: document.querySelector('.acts')!.getBoundingClientRect().top }));
   expect(thap.thoai, 'lời thoại khi thanh địa chỉ đang hiện').toBeLessThanOrEqual(thap.nut);
+
+  // Câu đoán: cả ba phương án phải thấy ngay. Bản trước giấu phương án thứ ba sau hàng nút, 38px ở 390×844 và 116px ở 390×664 (tập 5).
+  for (const [width, height] of [[390, 844], [390, 664], [360, 740]]) {
+    await page.setViewportSize({ width, height });
+    await moMan(page, 'ep5', { phase: 'intro', beat: 99 });
+    await expect(page.locator('.guess-list > *')).toHaveCount(3);
+    const doan = await page.evaluate(() => ({ cuoi: document.querySelector('.guess-list > :last-child')!.getBoundingClientRect().bottom, nut: document.querySelector('.acts')!.getBoundingClientRect().top }));
+    expect(doan.cuoi, `phương án thứ ba ở ${width}×${height}`).toBeLessThanOrEqual(doan.nut);
+  }
+});
+
+// Bản vẽ rộng 640 tới 760 thu vừa điện thoại thì chữ trong hình còn 5,7 tới 6,8px. Biểu đồ và sơ đồ mạng có bản dọc; cảnh chuyện có máy quay.
+test('điện thoại: chữ trong hình đọc được, bảng và thang điểm không bị cắt hay sập', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const doan = Array.from({ length: 21 }, (_, i) => 5 + i * 0.9);
+  const man: [string, object, string][] = [
+    ['ep6', { phase: 'intro', beat: 0 }, '.stage .iso-pill text'],
+    ['ep4', { phase: 'play', guess: doan, revealed: true, two: true }, '.stage .chart text'],
+    ['ep9', { phase: 'play', level: 1, one: true }, '.stage svg text'],
+    ['ep6', { phase: 'play', level: 1 }, '.stage svg text'],
+  ];
+  for (const [id, luot, sel] of man) {
+    await moMan(page, id, luot);
+    await expect(page.locator(sel).first()).toBeAttached();
+    // máy quay lướt 0,45 + 0,9 giây; đo sau khi nó dừng
+    const nho = () => page.locator(sel).evaluateAll((xs) => Math.min(...xs.filter((x) => x.textContent!.trim()).map((x) => {
+      const m = (x as SVGTextElement).getScreenCTM()!;
+      return parseFloat(getComputedStyle(x).fontSize) * Math.hypot(m.c, m.d);
+    })));
+    await expect.poll(nho, { message: `${id} ${sel}` }).toBeGreaterThanOrEqual(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${id} tràn ngang`).toBeLessThanOrEqual(0);
+  }
+  // Bảng đơn hàng sáu cột nằm trọn trong thẻ: cột cuối là số tiền thực thu, đúng thứ phải nhìn.
+  await moMan(page, 'ep3', { phase: 'play' });
+  const thua = await page.locator('.stage').evaluate((the) => Math.max(...[...the.querySelectorAll('.tr > *')].map((x) => x.getBoundingClientRect().right)) - the.getBoundingClientRect().right);
+  expect(thua).toBeLessThanOrEqual(0);
+  // Ba thang điểm ở tập 10 từng sập còn 0px vì trùng tên lớp với thanh "Sẵn sàng thực tập".
+  await moMan(page, 'ep10', { phase: 'play', picks: [0, 1] });
+  const thang = await page.locator('.stage .meter .mbar').evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect()).map((r) => [Math.round(r.width), Math.round(r.height)]));
+  expect(thang).toHaveLength(3);
+  for (const [rong, day] of thang) { expect(rong).toBeGreaterThan(120); expect(day).toBeGreaterThan(8); }
+});
+
+test('nút tạm dừng: mọi hoạt ảnh chạy mãi đứng lại và vẫn đứng sau khi tải lại, ngăn kéo vẫn mở được; giảm chuyển động thì không có nút', async ({ page, context, baseURL }) => {
+  const mai = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect!.getTiming().iterations === Infinity).map((a) => a.playState));
+  // bản đêm có thêm sao nhấp nháy và mây trôi, và viết animation dạng tắt SAU luật tạm dừng
+  for (const dem of [false, true]) {
+    await context.clearCookies();
+    if (dem) await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: baseURL! }]);
+    await page.goto('/quan-may');
+    await page.evaluate((d) => { localStorage.clear(); if (d) localStorage.setItem('pe-giao-dien', 'thien-van'); }, dem);
+    await page.goto('about:blank');
+    await page.goto('/quan-may#ep2');
+    const nut = page.getByRole('button', { name: 'Tạm dừng chuyển động' });
+    const chay = await mai();
+    expect(chay.length, `đêm: ${dem}`).toBeGreaterThan(dem ? 8 : 5);
+    expect(new Set(chay)).toEqual(new Set(['running']));
+    await nut.click();
+    await expect(nut).toHaveAttribute('aria-pressed', 'true');
+    expect(new Set(await mai()), `đêm: ${dem}`).toEqual(new Set(['paused']));
+    await page.reload();
+    await expect(nut).toHaveAttribute('aria-pressed', 'true');
+    expect(new Set(await mai())).toEqual(new Set(['paused']));
+    await page.getByRole('button', { name: /Các tập/ }).click();
+    await expect.poll(() => page.getByRole('dialog', { name: 'Các tập' }).evaluate((x) => x.getBoundingClientRect().left)).toBe(0);
+    await page.keyboard.press('Escape');
+    await nut.click();
+    expect(new Set(await mai())).toEqual(new Set(['running']));
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('.mo-ngan')).toBeVisible();
+  await expect(page.locator('.yen')).toHaveCount(0);
+});
+
+// Bản đêm dùng một biến mực cho cả chữ trên giấy lẫn chữ trên trời: hộp nào quên đổi mực thì chữ đen trên nền xanh đen. Danh sách nhiệm vụ, nhãn thanh
+// trượt, bảng số liệu và nút xin gợi ý từng ở mức 1,0 tới 2,2:1.
+test('bản đêm: chữ đứng thẳng trên trời đọc được ở màn Làm, Viết mã và vụ việc', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: baseURL! }]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const vu = { passed: [], data: [], miss: 0, hints: [], seed: 5 };
+  const xong = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`ep${i + 1}`, true])); // vụ việc chỉ mở khi đã xong các tập nó cần
+  for (const [id, luot] of [['ep2', { phase: 'play' }], ['ep2', { phase: 'solo' }], ['ep8', { phase: 'play' }], ['ep9', { phase: 'play', level: 1, one: true }], ['ep6', { phase: 'play', level: 1 }],
+    ['case-a', { ...vu, stage: 0 }], ['case-b', { ...vu, stage: 1 }], ['case-b', { ...vu, stage: 2 }], ['case-c', { ...vu, stage: 3 }]] as [string, object][]) {
+    await moMan(page, id, luot, { 'pe-giao-dien': 'thien-van', 'quanmay.v1': JSON.stringify({ lang: 'vi', done: xong, fx: {} }) });
+    await expect(page.locator('html')).toHaveAttribute('data-giao-dien', 'thien-van');
+    await expect(page.locator('.ep-grid')).toBeVisible();
+    const mo = await page.evaluate(() => {
+      const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const px = (c: string) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const sang = (c: number[]) => c.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const troi = sang(px(getComputedStyle(document.documentElement).getPropertyValue('--bg')));
+      const ra: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>('#view *')) {
+        if (el.closest('svg, .sr, :disabled') || !el.getClientRects().length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
+        let giay = false; // chỉ hỏi chữ nằm THẲNG trên trời; chữ trên thẻ giấy đã có ca tương phản của token
+        for (let x: HTMLElement | null = el; x && x !== document.body; x = x.parentElement) if (px(getComputedStyle(x).backgroundColor)[3] > 0 && !x.matches('.acts')) giay = true;
+        if (giay) continue;
+        const chu = sang(px(getComputedStyle(el).color)), ti = (Math.max(chu, troi) + 0.05) / (Math.min(chu, troi) + 0.05);
+        if (ti < 4.5) ra.push(`${ti.toFixed(1)} ${el.className || el.tagName}: ${el.textContent!.trim().slice(0, 30)}`);
+      }
+      return ra;
+    });
+    expect(mo, `${id} ${JSON.stringify(luot)}`).toEqual([]);
+  }
 });
 
 // 1536×730 là khung nhìn Chrome đo được trên một máy xách tay Windows phóng 125%: bản đầu của khung này bị cắt nút Tiếp 12px ở đúng khổ đó.
@@ -36,7 +154,7 @@ test('máy xách tay màn thấp: nút chính nằm trọn trong màn, lúc kể
     const nut = page.locator('.acts');
     const day = () => nut.evaluate((x) => x.getBoundingClientRect().bottom);
     if (await page.locator('.guess-list').count()) await page.getByRole('button', { name: 'Nghe lại chuyện' }).click();
-    await expect(page.locator('.stage svg.scene')).toBeVisible();
+    await expect(page.locator('.stage .scene-wrap')).toBeVisible();
     expect(await day(), `chuyện ${viewport.height}`).toBeLessThanOrEqual(viewport.height);
     await page.getByRole('button', { name: 'Tới câu đoán' }).click();
     await expect(page.locator('.guess-list')).toBeVisible();
@@ -44,13 +162,7 @@ test('máy xách tay màn thấp: nút chính nằm trọn trong màn, lúc kể
 
     // Đúc kết của tập 3 có cột phải dài nhất. Bản đầu: nút về sơ đồ quán nằm dưới mép màn 119px, thẻ ghép trống 186px phía dưới.
     for (const xong of [false, true]) {
-      await page.evaluate((x) => {
-        localStorage.setItem('quanmay.runs.v1', JSON.stringify({ ep3: { phase: 'debrief' } }));
-        localStorage.setItem('quanmay.v1', JSON.stringify({ lang: 'vi', done: x ? { ep3: true } : {}, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }));
-        Storage.prototype.setItem = () => {}; // rời trang thì trang tự lưu lượt đang chơi, đè mất hai dòng trên
-      }, xong);
-      await page.goto('about:blank');
-      await page.goto('/quan-may#ep3');
+      await moMan(page, 'ep3', { phase: 'debrief' }, { 'quanmay.v1': JSON.stringify({ lang: 'vi', done: xong ? { ep3: true } : {}, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }) });
       await expect(page.locator('.ep-grid.ph-debrief')).toBeVisible(); // không thì đang đo nhầm màn Chuyện
       const o = await page.evaluate(() => {
         const the = document.querySelector('.stage')!;

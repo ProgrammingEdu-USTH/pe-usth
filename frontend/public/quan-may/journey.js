@@ -76,7 +76,7 @@ function readiness() {
   return h('section', { class: 'panel readiness' },
     h('h2', {}, T(O('Sẵn sàng thực tập', 'Internship readiness'))),
     h('p', {}, h('b', {}, `${passed}/${items.length} `), T(O('bài bạn đã tự viết trên đề lạ', 'tasks written alone on an unseen problem'))),
-    h('div', { class: 'meter', 'aria-hidden': 'true' }, items.map((x) => h('i', { class: x.done ? 'ok' : '' }))),
+    h('div', { class: 'ready-bar', 'aria-hidden': 'true' }, items.map((x) => h('i', { class: x.done ? 'ok' : '' }))),
     h('ul', {}, items.map((x) => h('li', {}, h('a', { href: '#' + x.id }, `${x.done ? '✓ ' : ''}${skill(x.id)}`), h('small', {}, ` ${name(x.id)}${x.done && x.clean ? T(O(' · không gợi ý', ' · no hints')) : ''}`)))),
     h('p', {}, T(O('Web, mạng và bảo mật chưa có bài tự viết. Tiếp theo: ', 'Web, networking and security have no write-it-alone task yet. Next: ')), h('a', { href: '#ep10' }, T(O('tập phỏng vấn', 'the interview episode'))), '.'));
 }

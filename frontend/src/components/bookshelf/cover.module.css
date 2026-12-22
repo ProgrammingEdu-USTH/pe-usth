@@ -1,0 +1,98 @@
+/* ══ BÌA SÁCH ══ Ảnh vẽ tay của một cuốn sách (scripts/tu-sach). Hộp .cover là đúng MẶT BÌA; ảnh tràn ra
+   ngoài hộp cho cạnh trên và ruột giấy. Mọi kích thước theo phần trăm hoặc cqw nên cuốn trên kệ và cuốn ở màn bìa là một. */
+
+.cover {
+  position: relative;
+  display: block;
+  width: var(--cover);
+  aspect-ratio: 651 / 900;
+  container-type: inline-size;
+  transform-origin: 50% 100%;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cover * {
+  box-sizing: border-box;
+}
+
+/* Khung ảnh 750×1000, mặt bìa cách mép trái và mép dưới 20 đơn vị. */
+.photo {
+  position: absolute;
+  left: calc(-20 / 651 * 100%);
+  bottom: calc(-20 / 900 * 100%);
+  width: calc(750 / 651 * 100%);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Dải trên cùng của khung ảnh: cao 170 trên 1000. */
+.photo .cap {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* Khung bóng 1000×1040, mặt bìa ở (60, 60). */
+.shadow {
+  position: absolute;
+  top: calc(-60 / 900 * 100%);
+  left: calc(-60 / 651 * 100%);
+  display: block;
+  width: calc(1000 / 651 * 100%);
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+
+.gold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.faceText {
+  position: absolute;
+  inset: 8.5cqw 8cqw 7.5cqw 17cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  color: var(--bs-ink);
+}
+
+.coverName {
+  font-size: 14cqw;
+  line-height: 1;
+}
+
+.coverFacts {
+  align-self: stretch;
+  margin-top: auto;
+  font-size: max(10.5px, 6.6cqw);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Cuốn nhỏ (kệ trên điện thoại): số chặng xuống dòng và đè lên tranh. Số bài là đủ, số chặng đọc ở trang trong. */
+@container (max-width: 126px) {
+  .coverMore {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover {
+    transition: none;
+  }
+}

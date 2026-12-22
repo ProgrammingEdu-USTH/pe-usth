@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import SnowLayer from '@/components/snow/SnowLayer';
 import { LofiProgressBar } from '@/components/ui';
 import { BookCoverArt } from './BookCoverArt';
 import {
@@ -220,6 +221,7 @@ export function BookshelfCabinet() {
       style={shelfVars}
     >
       <SceneImage name="ke" />
+      <SnowLayer above avoid={`.${styles.cabinetHead}, .${styles.bookLabel}, .${styles.soon}`} />
       {/* Kệ của "Đài thiên văn": theme ẩn cảnh 3D nên sách cần ván để đứng. Lofi không hiện. */}
       <span className={styles.board} data-ke="" aria-hidden="true" />
       <span className={styles.board} data-ke="" aria-hidden="true" />

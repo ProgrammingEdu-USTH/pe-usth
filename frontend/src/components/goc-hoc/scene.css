@@ -161,6 +161,12 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
    này theo giờ trong ngày. */
 .khongSao .star,.khongDenPho .city{animation-play-state:paused}
 @keyframes fall{from{transform:translateY(-960px)}to{transform:translateY(0)}}
+/* Tuyết ngoài cửa sổ (engine.js, "tuyết mùa lễ"): sau khung cửa, trước trời và phố. Đang mưa thì thôi tuyết. */
+#tuyetMai{width:2752px;height:1536px;pointer-events:none;opacity:0;transition:opacity 1.2s}
+html[data-tuyet] #tuyetMai{opacity:1}
+#tuyetCua{left:1046px!important;top:160px!important;width:788px;height:926px;z-index:auto;inset:auto}
+.rain #tuyetCua{opacity:0}
+.bong{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(closest-side,#fff 30%,rgba(240,246,255,.7) 60%,transparent)}
 #win{left:1036px!important;top:158px!important;width:806px;height:930px;perspective:2600px;perspective-origin:50% 45%;pointer-events:none}
 .sash{position:absolute;top:0;width:403px;height:930px;transition:transform 1.9s cubic-bezier(.3,.08,.2,1)}
 .sash .tex{position:absolute;inset:0;background-size:403px 930px;filter:brightness(var(--b)) saturate(var(--s))}

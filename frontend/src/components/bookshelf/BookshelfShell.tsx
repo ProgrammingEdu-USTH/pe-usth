@@ -2,6 +2,8 @@
 
 import React, { useEffect } from 'react';
 
+import SnowButton from '@/components/snow/SnowButton';
+import SnowLayer from '@/components/snow/SnowLayer';
 import { LofiRoomBackdrop } from '@/components/ui';
 import type { BookshelfSlug } from './bookshelf-catalog';
 import { DeskImage } from './SceneImage';
@@ -53,8 +55,13 @@ export function BookshelfShell({
   return (
     // data-tv-surface + data-tu-sach + data-phong-dem: xem chú thích cùng tên ở BookshelfHubView.
     <div className={`${styles.wrap} ${cover ? styles.wrapCover : ''}`} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
-      <LofiRoomBackdrop />
-      {!cover && <DeskImage />}
+      <LofiRoomBackdrop snow={false} />
+      {!cover && (
+        <>
+          <DeskImage />
+          <SnowLayer above avoid={`.${styles.title}, .${styles.hint}`} />
+        </>
+      )}
 
       <div className={styles.front}>
         <header className={styles.top}>
@@ -62,7 +69,10 @@ export function BookshelfShell({
             <span aria-hidden="true">←</span> {backLabel}
           </button>
           <h1 className={styles.title}>{title}</h1>
-          <div className={styles.hint}>{hintText}</div>
+          <div className={styles.side}>
+            <div className={styles.hint}>{hintText}</div>
+            <SnowButton />
+          </div>
         </header>
 
         <main className={styles.main}>{children}</main>

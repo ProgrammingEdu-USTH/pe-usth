@@ -97,6 +97,8 @@ const TEP = [
   'src/components/bookshelf/shell.module.css',
   // Hàng phím ký hiệu của ô soạn mã trên màn cảm ứng (/ide và bài tập trong bài học): mỗi phím cao 44px.
   'src/components/code-input/code-input.module.css',
+  // Nút tắt/bật tuyết mùa lễ, có mặt ở mọi màn: 44×44.
+  'src/components/snow/snow.css',
 ];
 
 /**

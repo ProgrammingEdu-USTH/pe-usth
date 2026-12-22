@@ -2,6 +2,8 @@ import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
 import { datGiaoDien, docDotTv, docGiaoDien } from '@/lib/giao-dien';
 import { taoGhiChu } from '@/lib/goc-hoc-ghi-chu';
+import { startSnow } from '@/lib/snow/engine';
+import { snowOffered, snowState, snowTired, subscribeSnow, toggleSnow } from '@/lib/snow/state';
 
 /*
  * Góc học PE — động cơ cảnh, port từ artifact cùng tên.
@@ -446,13 +448,14 @@ function toggleWindow(force){
   bulbEls.forEach(b=>b.firstChild.getAnimations().forEach(a=>a.playbackRate = windowOpen?1.7:1));
   mayAnims.forEach((a) => { a.playbackRate = windowOpen ? MAY_TOC_MO / MAY_TOC : 1; });
   clearInterval(leafTimer);
-  if (windowOpen && !RM){ leafTimer = setInterval(spawnLeaf, 650); toast('Đã mở cửa sổ. Gió vào phòng rồi.'); }
+  if (windowOpen && !RM){ leafTimer = setInterval(spawnLeaf, 650); toast(snowState() ? 'Đã mở cửa sổ. Tuyết bay vào phòng rồi.' : 'Đã mở cửa sổ. Gió vào phòng rồi.'); }
 }
 const leafG = $('#leafG');
 function spawnLeaf(){
   if (route || document.hidden) return;
-  const el = document.createElement('div'); el.className='leaf';
-  const pink = Math.random()<.65; el.style.background = pink ? (Math.random()<.5?'#ffc3d4':'#ffd9e3') : (Math.random()<.5?'#9cc58a':'#b9d79a');
+  const tuyet = snowState() === 'roi';
+  const el = document.createElement('div'); el.className = tuyet ? 'bong' : 'leaf';
+  const pink = Math.random()<.65; if (!tuyet) el.style.background = pink ? (Math.random()<.5?'#ffc3d4':'#ffd9e3') : (Math.random()<.5?'#9cc58a':'#b9d79a');
   const x = 1120 + Math.random()*640, y = 220 + Math.random()*560; const dx = (Math.random()<.5?-1:1)*(220+Math.random()*520), dy = 420+Math.random()*420;
   const r0 = Math.random()*360, r1 = r0 + (Math.random()<.5?-1:1)*(240+Math.random()*360), sc = 1.4+Math.random()*1.2, d = 5200+Math.random()*2600;
   leafG.appendChild(el);
@@ -1048,12 +1051,34 @@ $('#tod').addEventListener('input',e=>{ if (realTime) setReal(false); sangMoc(nu
 demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ setReal(false); sangMoc(+b.dataset.h); setTOD(+b.dataset.h, true); }));
 $('#tReal').addEventListener('click',()=>setReal(!realTime));
 $('#tWin').addEventListener('click',()=>toggleWindow());
-tog($('#tRain'), v=>app.classList.toggle('rain',v));
-const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); });
+tog($('#tRain'), v=>{ app.classList.toggle('rain',v); nghiTuyet(); });
+const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); nghiTuyet(); });
 // Giao diện của BÀI HỌC (không phải của cảnh này): chỉ ghi lựa chọn, bài học và trang khoá
 // học đọc nó khi mở. Nguồn sự thật là `lib/giao-dien.ts` — cùng nơi script trước-paint đọc.
 const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>{ datGiaoDien(v?'thien-van':'lofi'); if (v && docDotTv()) location.assign('/'); });
 $('#tIntro').addEventListener('click',()=>{ closeDemo(); runIntro(); });
+/* ---------- tuyết mùa lễ ----------
+   Rơi trong khung kính, vẽ theo toạ độ PHÒNG (788×926) nên hạt phải to và nhanh gấp 1/L.s cho vừa mắt sau khi thu nhỏ.
+   Nghỉ khi cửa sổ bị che (đang mở một màn), khi trời mưa và khi giảm chuyển động. */
+let tuyet = null, tuyetTan = null;   // tuyetTan: máy cũ đang mờ dần, bật lại thì phải dừng nó ngay để không có hai máy
+const tTuyet = $('#tTuyet'), tuyetCua = $('#tuyetCua');
+function nghiTuyet(){ if (tuyet) tuyet.rest(RM || app.classList.contains('away') || app.classList.contains('rain')); }
+function tanXong(){ if (tuyetTan){ window.clearTimeout(tuyetTan.hen); tuyetTan.may.stop(); tuyetTan = null; } }
+function xepTuyet(){
+  const roi = snowState() === 'roi';
+  tTuyet.hidden = !snowOffered(); tTuyet.setAttribute('aria-pressed', String(roi));
+  tuyetCua.toggleAttribute('data-roi', roi);
+  if (roi && !tuyet){
+    tanXong();
+    tuyet = startSnow(tuyetCua, snowTired, { size: 1.15/L.s, amount: 6.5, wind: 16,
+      measure: () => ({ w: 788, h: 926, density: L.s * Math.min(window.devicePixelRatio || 1, 1.5) }) });
+    nghiTuyet();
+  } else if (!roi && tuyet){ tuyetTan = { may: tuyet, hen: window.setTimeout(tanXong, 650) }; tuyet = null; }
+}
+tTuyet.addEventListener('click', toggleSnow);
+{ const soi = new MutationObserver(nghiTuyet); soi.observe(app, { attributes:true, attributeFilter:['class'] }); offs.push(()=>soi.disconnect()); }
+offs.push(()=>{ tanXong(); if (tuyet) tuyet.stop(); });
+
 /* ---------- nhạc lofi: loa trên bệ cửa và nút ở cột phải cùng điều khiển một bản ---------- */
 const LOA = GROUPS.find(G=>G.g==='speaker');
 function veNhac(){
@@ -1197,6 +1222,7 @@ const img = $('#roomImg');
 const start = () => {
   if (dead) return;
   layout();
+  offs.push(subscribeSnow(xepTuyet)); xepTuyet();
   const h = hashRoute();
   if (h){ finishIntro(); countUp(); drawCal(); go(h); }
   else if (document.documentElement.getAttribute('data-chao')==='toi') choDen();

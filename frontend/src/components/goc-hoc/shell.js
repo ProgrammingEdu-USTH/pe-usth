@@ -1,3 +1,5 @@
+import { TUYET_MAI } from './tuyet-mai.js';
+
 /*
  * Markup TĨNH của cảnh (bộ icon + #app). engine.js làm nó sống.
  *
@@ -39,6 +41,7 @@ export const SHELL_HTML = /* html */ `
   <div id="cam">
     <div id="room">
       <img id="roomImg" src="/goc-hoc/room.webp" alt="Góc học: bàn học trước cửa sổ, có laptop, cốc cà phê, cuốn sổ, điện thoại, bảng ghim lộ trình, lịch treo tường, kệ sách và kệ cúp">
+      ${TUYET_MAI}
       <div id="items"></div>
       <div id="tMul"></div><div id="tDim"></div><div id="tScr"></div>
       <div id="skyWrap" aria-hidden="true"><div id="sgrad"></div><div id="sun"></div><div id="stars"></div><div id="moon"></div><div class="cl" id="clB"></div><div class="cl" id="clR"></div></div>
@@ -47,6 +50,7 @@ export const SHELL_HTML = /* html */ `
         <defs><clipPath id="clipOpen"><rect x="1046" y="160" width="788" height="926"/></clipPath></defs>
         <g clip-path="url(#clipOpen)"><rect x="1040" y="150" width="800" height="950" fill="#27305e" opacity=".22"/><g id="dropG"></g></g>
       </svg>
+      <canvas id="tuyetCua" class="tuyet-lop" aria-hidden="true"></canvas>
       <div id="win" aria-hidden="true"><div class="sash l" id="sashL"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-l-g.webp" alt=""></div><div class="sash r" id="sashR"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-r-g.webp" alt=""></div></div>
       <img id="swag" src="/goc-hoc/swag.webp" alt="">
       <div id="itemsTop"></div>
@@ -138,6 +142,7 @@ export const SHELL_HTML = /* html */ `
     <h4>Khung cảnh</h4>
     <button class="tg" id="tWin" aria-pressed="false">Mở cửa sổ<span class="sw"></span></button>
     <button class="tg" id="tRain" aria-pressed="false">Mưa ngoài cửa sổ<span class="sw"></span></button>
+    <button class="tg" id="tTuyet" aria-pressed="false" hidden><span>Tuyết rơi<small>Tắt ở đây là tắt trên cả web</small></span><span class="sw"></span></button>
     <button class="tg" id="tRm" aria-pressed="false">Giảm chuyển động<span class="sw"></span></button>
     <h4>Giao diện</h4>
     <button class="tg" id="tTv" aria-pressed="false"><span>Đài thiên văn<small>Trang chủ, khoá học và bài học</small></span><span class="sw"></span></button>

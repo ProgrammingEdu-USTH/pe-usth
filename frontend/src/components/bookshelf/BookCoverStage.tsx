@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
+import SnowLayer from '@/components/snow/SnowLayer';
+
 import { BookCoverArt } from './BookCoverArt';
 import type { BookshelfCourse } from './bookshelf-catalog';
 import { SceneImage } from './SceneImage';
@@ -55,6 +57,7 @@ export function BookCoverStage({
   return (
     <div className={`${styles.stage} ${isExiting ? styles.exiting : styles.entering}`} style={coverVars}>
       <SceneImage name="bia" />
+      <SnowLayer above avoid="header h1, main h2, main p" />
       <button
         type="button"
         className={`${styles.book} ${opening ? styles.opening : ''}`}

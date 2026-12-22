@@ -47,6 +47,13 @@ for (const [width, height] of [
     const tran = await m.evaluate((el) => [el, el.querySelector('[translate=no]')!].map((x) => x.scrollWidth - x.clientWidth));
     expect(tran, 'tràn ngang [màn, khối mã]').toEqual([0, 0]);
 
+    // Phông của máy rộng hẹp khác nhau: runner CI thiếu phông của trang và "Tạo tài khoản" bị cắt ở 360 và 320px, còn máy
+    // có sẵn phông đó thì không thấy gì. Giãn chữ theo WCAG 1.4.12 để ca này bắt được lỗi ấy trên MỌI máy.
+    await page.addStyleTag({ content: '* { letter-spacing: .12em !important; }' });
+    for (const ten of ['Đăng nhập', 'Tạo tài khoản']) {
+      await expect(m.getByRole('link', { name: ten }), 'chữ giãn rộng').toBeInViewport({ ratio: 1 });
+    }
+
     // Căn phòng phía sau còn đủ nút nhưng mắt không thấy: bàn phím không được đi lạc vào đó.
     await expect.poll(() => page.evaluate(() => document.querySelector('#side')?.closest('[inert]') !== null)).toBe(true);
     expect(goi).toEqual([]);

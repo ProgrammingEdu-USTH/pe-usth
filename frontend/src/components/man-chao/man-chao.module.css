@@ -323,11 +323,16 @@
       calc(16px + env(safe-area-inset-left, 0px));
     background: linear-gradient(color-mix(in srgb, var(--ground) 82%, transparent) 55%, transparent);
   }
+  /* Tên thương hiệu nhường chỗ, hai lối tài khoản thì không: phông của máy (lúc phông của trang chưa về) có thể rộng hơn
+     hẳn, và ở 360px nó từng đẩy "Tạo tài khoản" ra ngoài mép. CI bắt được vì runner không cài sẵn phông của trang. */
   .dau p {
+    min-width: 0;
     margin-top: 11px;
   }
   .dau b {
+    overflow: hidden;
     font-size: 15px;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .dau span {

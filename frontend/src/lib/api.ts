@@ -14,6 +14,7 @@
  */
 
 import { hasStoredSession, PHIEN_TAM } from './course-progress.ts';
+import { KHOA_CHUP } from './ho-so/kieu.ts';
 
 const LS_ACCESS = 'pe_access';
 const LS_LEGACY_REFRESH = 'pe_refresh';
@@ -119,6 +120,7 @@ export function luuPhienMoi(d: unknown): boolean {
   const access = (d as { access?: unknown } | null)?.access;
   if (typeof access !== 'string' || !access) return false;
   try {
+    localStorage.removeItem(KHOA_CHUP); // bản chụp là của người dùng máy trước đó
     localStorage.setItem(LS_ACCESS, access);
   } catch {
     /* private mode: phiên này vẫn dùng được, tải lại thì mất */
@@ -135,6 +137,7 @@ export function xoaPhien(): void {
   try {
     localStorage.removeItem(LS_ACCESS);
     localStorage.removeItem(LS_LEGACY_REFRESH);
+    localStorage.removeItem(KHOA_CHUP);
   } catch {
     /* private mode */
   }

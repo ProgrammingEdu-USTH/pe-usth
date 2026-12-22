@@ -29,3 +29,13 @@ test('mọi app trong APPS của máy tính đều có hình SVG trong ICON (kh�
   assert.deepEqual(thieu, [], `app thiếu hình: ${thieu.join(', ')} — biểu tượng và Dock sẽ in chữ "undefined"`);
   assert.ok(khoaApp.includes('arena'), 'Đấu trường phải có trong APPS');
 });
+
+test('Sổ Học: nút tên bài mở đúng bài đó trong giáo trình', () => {
+  const khoa = JSON.parse(readFileSync(join(HERE, '..', '..', '..', 'scripts', 'pe-da', 'out', 'lessons.json'), 'utf8')).lessons;
+  const thuTu = new Map(khoa.map((l) => [l.lesson_code, l.sort_order - 1]));
+  const dau = Function(`return ${MAC.match(/^const BAI_DAU=(\{[^}]*\});/m)[1]}`)();
+  const tuDien = MAC.slice(MAC.indexOf('const DICT'), MAC.indexOf('const SUBJECTS'));
+  const ma = [...tuDien.matchAll(/"([A-Z]{2})(\d\d) · [^"]*"\]/g)];
+  assert.ok(ma.length >= 40, `chỉ đọc được ${ma.length} mục từ điển`);
+  for (const [, phan, so] of ma) assert.equal(dau[phan] + Number(so) - 1, thuTu.get(phan + so), `${phan}${so} mở nhầm bài`);
+});

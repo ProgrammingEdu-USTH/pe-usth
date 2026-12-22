@@ -268,11 +268,11 @@ function playHTML(m) {
       : q.oppAnswered ? `<b>${esc(m.opponent?.name ?? 'Đối thủ')} đã trả lời!</b>` : 'Chọn một đáp án. Trả lời nhanh được cộng thêm điểm.';
   return `${vsHTML(m)}
     <div class="qz-timer"><div class="tr"><i id="qzBar"></i></div><span id="qzLeft"></span></div>
-    <div class="qz-card"><h3>Đoạn code này in ra gì?</h3><pre class="qz-code">${hlPy(q.code)}</pre></div>
+    <div class="qz-hai"><div class="qz-card"><h3>Đoạn code này in ra gì?</h3><pre class="qz-code">${hlPy(q.code)}</pre></div>
     <div class="qz-opts">${q.opts.map((o, i) => {
       const cls = reveal ? (i === q.answer ? 'right' : i === picked ? 'wrong' : '') : i === picked ? 'pick' : '';
       const them = reveal && q.oppChoice === i ? `<em>${esc(initials(m.opponent?.name))}</em>` : '';
-      return `<button class="qz-opt ${cls}" data-o="${i}" ${reveal || picked != null ? 'disabled' : ''}><pre>${esc(o)}</pre>${them}</button>`; }).join('')}</div>
+      return `<button class="qz-opt ${cls}" data-o="${i}" ${reveal || picked != null ? 'disabled' : ''}><pre>${esc(o)}</pre>${them}</button>`; }).join('')}</div></div>
     <div class="qz-stat">${stat}</div>
     <div class="qz-foot"><button class="ar-link" id="qzForfeit">${now() < S.sureUntil ? 'Bấm lần nữa để đầu hàng' : 'Đầu hàng'}</button></div>`;
 }
@@ -312,6 +312,9 @@ function render() {
     root.innerHTML = !m ? lobbyHTML() : m.status === 'waiting' ? waitingHTML(m) : m.status === 'finished' ? resultHTML(m) : playHTML(m);
     wire(m);
     const now0 = k.split('|')[0];
+    // sang câu mới (hoặc sang màn khác) thì về đầu: 15 giây đang chạy, đừng bắt người chơi tự cuộn đi tìm đề
+    const cau = now0 + (m?.current ?? '');
+    if (cau !== S.cau) { S.cau = cau; const o = root.closest('.arena'); if (o) o.scrollTop = 0; }
     if (!RM && now0 !== was) root.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
     if (!RM && m?.phase === 'reveal') root.querySelector('.qz-opt.right')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 420 });
   }

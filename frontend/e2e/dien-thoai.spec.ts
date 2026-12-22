@@ -380,3 +380,74 @@ test('đăng ký khi bàn phím đang mở: phím "Tiếp" sang ô kế, sai ô 
   const phong = (o: ReturnType<Page['locator']>) => o.evaluate((el) => getComputedStyle(el).fontFamily);
   expect(await phong(page.getByRole('heading', { level: 1 }))).toBe(await phong(page.getByRole('link', { name: /Học không cần tài khoản/ })));
 });
+
+/** Mở một app của Máy tính Góc học. Máy chủ coi như đang tắt: đấu với máy và Bàn thí nghiệm vẫn phải dùng được. */
+async function moMayTinh(page: Page, app: 'arena' | 'project') {
+  await page.route(`${API}/**`, (r) => r.abort());
+  await page.goto('/may-tinh');
+  const may = page.frameLocator('iframe[title="Máy tính Góc học"]');
+  await may.locator(`.ic[data-app="${app}"]`).tap();
+  return app === 'arena' ? page.frameLocator('iframe[title="Đấu trường"]') : may;
+}
+
+for (const [ten, width, height] of [['dọc 390×664', 390, 664], ['ngang 667×375', 667, 375]] as const) {
+  test(`Đoán output, ${ten}: bốn đáp án nằm trong màn và trông như nút bấm`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const dau = await moMayTinh(page, 'arena');
+    await dau.locator('[data-mode="quiz"]').tap();
+    await dau.locator('#qzBot').tap();
+    const dapAn = dau.locator('.qz-opt');
+    await expect(dapAn).toHaveCount(4);
+    for (const o of await dapAn.all()) await expect(o).toBeInViewport({ ratio: 1 });
+    await expect(dapAn.first()).toHaveCSS('border-top-width', /^[1-9]/);
+  });
+}
+
+test('Đấu trường: Back giữa trận thì hỏi lại rồi mới đóng, vẫn ở trang máy tính; trận sau không mở ra bài dở của đề cũ', async ({ page }) => {
+  let dau = await moMayTinh(page, 'arena');
+  await dau.locator('[data-at="practice"]').tap();
+  await dau.locator('[data-bot]').first().tap();
+  await dau.locator('#arCode').fill('def solve():\n    return "bai do dang"');
+  await page.goBack();
+  await expect(dau.getByText(/Bấm lần nữa để rời/)).toBeVisible();
+  await expect(dau.locator('#arCode')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('iframe[title="Đấu trường"]')).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/may-tinh');
+
+  await page.reload();
+  dau = await moMayTinh(page, 'arena');
+  await dau.locator('[data-at="practice"]').tap();
+  await dau.locator('[data-bot]').nth(1).tap();
+  await expect(dau.locator('#arCode')).toBeVisible();
+  await expect(dau.locator('#arCode')).not.toHaveValue(/bai do dang/);
+});
+
+test('Bàn thí nghiệm: chấm xong thấy kết quả ngay, Enter giữ thụt lề, "Mã ban đầu" hỏi lại trước khi xoá bài', async ({ page }) => {
+  const may = await moMayTinh(page, 'project');
+  await may.locator('[data-p="1"]').tap();
+  const ma = may.locator('#pcode');
+  await ma.fill('for i in range(2):');
+  await ma.press('Enter');
+  await ma.pressSequentially('print(i)');
+  await expect(ma).toHaveValue('for i in range(2):\n    print(i)');
+
+  await may.locator('#ptest').tap();
+  await expect(may.locator('#pcon')).toContainText('ca đạt', { timeout: 40_000 });
+  await expect(may.getByText('KẾT QUẢ', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(may.getByText(/ca đạt/)).toBeInViewport();
+
+  await may.locator('#preset').tap();
+  await expect(ma).toHaveValue('for i in range(2):\n    print(i)');
+  await may.locator('#preset').tap();
+  await expect(ma).toHaveValue(/BANG_GIA/);
+});
+
+test('Bàn thí nghiệm: xoay ngang thì ô soạn mã đủ cao để viết, máy dọc thấp thì đủ rộng', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const may = await moMayTinh(page, 'project');
+  const o = may.locator('.ped');
+  await expect.poll(async () => (await o.boundingBox())?.height).toBeGreaterThanOrEqual(110);
+  await page.setViewportSize({ width: 375, height: 553 });
+  await expect.poll(async () => (await o.boundingBox())?.width).toBeGreaterThanOrEqual(340);
+});

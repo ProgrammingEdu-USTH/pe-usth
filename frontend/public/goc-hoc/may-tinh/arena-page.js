@@ -1,6 +1,6 @@
 // Trang Đấu trường đứng riêng (arena.html). Xem chú thích openArena() trong mac.js về việc vì sao Arena
 // không còn là một cửa sổ trong máy tính.
-import { mount, unmount } from './arena/index.js';
+import { mount, unmount, status } from './arena/index.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -24,7 +24,19 @@ function host() {
   try { return window.parent !== window && window.parent.location.origin === location.origin ? window.parent : null; } catch { return null; }
 }
 
+/** Đang trong trận thì cú bấm đầu chỉ báo, cú thứ hai trong 3 giây mới rời. Trang cha gọi hàm này khi người chơi bấm
+ *  nút Back của điện thoại (ArenaOverlay): trước đây Back bỏ luôn trận và về Góc học. */
+let choRoiDen = 0;
+function roiDuoc() {
+  if (!status().live || Date.now() < choRoiDen) return true;
+  choRoiDen = Date.now() + 3000;
+  toast('Bạn đang trong trận. Bấm lần nữa để rời.');
+  return false;
+}
+window.peRoiDuoc = roiDuoc;
+
 function back() {
+  if (!roiDuoc()) return;
   const h = host();
   if (h) h.postMessage({ type: 'pe-arena:close' }, location.origin);
   else location.href = 'index.html';

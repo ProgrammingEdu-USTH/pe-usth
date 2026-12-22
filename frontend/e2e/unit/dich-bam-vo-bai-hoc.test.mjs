@@ -99,6 +99,8 @@ const TEP = [
   'src/components/code-input/code-input.module.css',
   // Nút tắt/bật tuyết mùa lễ, có mặt ở mọi màn: 44×44.
   'src/components/snow/snow.css',
+  // Bắt lỗi AI (/bat-loi-ai): nút chính 48px, hai lựa chọn và chip đầu vào 44px, tóm tắt gập 44px.
+  'src/components/bat-loi-ai/bat-loi-ai.module.css',
 ];
 
 /**

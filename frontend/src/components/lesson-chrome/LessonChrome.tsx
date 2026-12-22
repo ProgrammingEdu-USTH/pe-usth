@@ -86,6 +86,8 @@ export interface LessonChromeProps {
   /** Thông báo vừa phát sinh ("Hãy hoàn thành…", "Chưa lưu được…"), đứng sát trên hàng nút: người học vừa bấm ở đó nên
    *  đang nhìn ở đó. Đặt cuối trang bài thì ở 390×664 nó nằm dưới đáy 700px và cú bấm trông như không ăn. */
   message?: React.ReactNode;
+  /** Một dòng ở chân trang giấy, dưới nội dung của mọi màn (trạng thái ghi lại quá trình học). */
+  pageFoot?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -113,6 +115,7 @@ export default function LessonChrome({
   wide,
   notice,
   message,
+  pageFoot,
   children,
 }: LessonChromeProps) {
   // Hướng của lần đổi màn: đi LÙI thì màn mới chỉ mờ vào (`.stepEnter[data-huong]`
@@ -246,6 +249,7 @@ export default function LessonChrome({
           <div key={step} className={styles.stepEnter} data-huong={lui ? 'lui' : undefined}>
             {children}
           </div>
+          {pageFoot}
           {/* Số trang của cuốn sách (goc-hoc-lesson.css): mỗi màn là một lần mở,
               hai trang. Chỉ để nhìn — vị trí trong bài đã đọc được ở thanh trên. */}
           <span data-gh-folio="trai" aria-hidden="true">

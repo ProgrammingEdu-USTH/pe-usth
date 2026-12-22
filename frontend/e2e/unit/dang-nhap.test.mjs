@@ -209,6 +209,10 @@ test('apiFetch: refresh bị TỪ CHỐI (401) thì phiên đã chết, mới t�
   assert.equal(res.status, 200);
   assert.ok(goi.some((g) => g.url.endsWith('/auth/guest')));
   assert.equal(kho.get('pe_access'), 'tok-khach-moi');
+  // Rút lại đồng ý chỉ có nghĩa với đúng tài khoản đang mở: phiên chết thì báo 401, không ghi vào một khách mới.
+  const chiPhienNay = hetHan(401);
+  assert.equal((await apiFetch('/api/events/consent', { method: 'POST' }, { taoKhach: false })).status, 401);
+  assert.ok(!chiPhienNay.some((g) => g.url.endsWith('/auth/guest')));
   kho.clear();
   document.cookie = '';
 });
@@ -270,8 +274,12 @@ test('dangXuat: POST /auth/logout kèm cookie, rồi xoá phiên ở máy (acces
 test('dangXuat: MẤT MẠNG vẫn xoá phiên ở máy (người bấm Đăng xuất không được còn bị coi là đã đăng nhập)', async () => {
   globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
   kho.set('pe_access', THAT);
-  await dangXuat();
+  const cu = globalThis.document;
+  const ghi = [];
+  globalThis.document = { get cookie() { return ''; }, set cookie(v) { ghi.push(v); } };
+  await dangXuat().finally(() => { globalThis.document = cu; });
   assert.equal(kho.has('pe_access'), false);
+  assert.ok(ghi.some((v) => /^pe_da_hoi=;.*max-age=0/.test(v)), 'người dùng máy kế tiếp phải được hỏi đồng ý ghi nhật ký');
 });
 
 // ── 01/12/2026: ghi nhớ phiên, quên mật khẩu, Google/Facebook ──
@@ -317,6 +325,10 @@ test('donPhienTam: chỉ dọn khi có cờ mà cookie phiên đã mất (trình
   assert.equal(dong.da, true);
   assert.equal(kho.has('pe_access'), false);
   assert.match(dong.doc.cookie, /pe_has_session=;.*max-age=0/);
+  const ghi = [];
+  kho.set('pe_tam', '1');
+  donPhienTam(globalThis.localStorage, { get cookie() { return ''; }, set cookie(v) { ghi.push(v); } });
+  assert.ok(ghi.some((v) => /^pe_da_hoi=;.*max-age=0/.test(v)), 'người ngồi sau phải được hỏi đồng ý');
   kho.clear();
   kho.set('pe_access', THAT);
   assert.equal(donPhienTam(globalThis.localStorage, { cookie: '' }), false, 'không có cờ mà vẫn đăng xuất');

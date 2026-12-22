@@ -11,6 +11,7 @@
  * biết giữ bên nào). Trang phải nói điều đó ra (AuthView), không im lặng.
  */
 import { accessDangLuu, apiFetch, apiOrigin, datPhienTam, luuPhienMoi, xoaPhien } from './api.ts';
+import { quenDaHoi } from './da-hoi-dong-y.ts';
 
 /** Chép NGUYÊN từ `src/auth/dto/register.dto.ts` (backend). Test đọc cả hai tệp và đòi bằng nhau. */
 export const PHONE_REGEX = /^(0\d{9}|\+\d{1,3}\d{9})$/;
@@ -230,6 +231,7 @@ export async function dangKy(f: FormDangKy, access: string | null = accessDangLu
  * kế tiếp tự nhận một tài khoản khách MỚI (apiFetch), tức tiến độ của tài khoản vừa thoát không dính sang phiên này.
  */
 export async function dangXuat(): Promise<void> {
+  quenDaHoi(); // người dùng máy này kế tiếp phải được hỏi, không thừa hưởng "đã hỏi" của người vừa thoát
   try {
     await fetch(`${apiOrigin()}/auth/logout`, { ...JSON_POST, body: '{}' });
   } catch {

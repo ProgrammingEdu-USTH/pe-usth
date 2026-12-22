@@ -3,7 +3,7 @@
  * rộng, máy vẽ nổi và người dùng không xin giảm chuyển động (`troi/bac.ts`, quyết định D7); chỗ khác dùng ảnh toàn cảnh
  * chụp từ chính bộ vẽ này.
  */
-import { boDieuToc } from '../nhip.ts';
+import { boDieuToc, boNhipVe } from '../nhip.ts';
 import type { BacVe } from '../troi/bac.ts';
 import { cong, nhan as nhanV, type V3 } from '../troi/khong-gian.ts';
 import { GIOI_HAN, HUONG_DAU, MOC, chieu, giuaHai, heTruc, mayBoong, mayMoc, muot, type MayQuay } from './dia-ly.ts';
@@ -54,7 +54,12 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
   }
 
   let dpr: number = Math.min(window.devicePixelRatio || 1, muc.dpr);
+  const nhipVe = boNhipVe(ve.gl);
+  let nungXong = false;
+  /** Khung đầu tiên đã vẽ XONG trên card. Lần vẽ đầu card còn dịch shader, có máy mất vài giây: đổi cảnh trước lúc đó thì
+      nhãn của cảnh sống nằm trên ảnh toàn cảnh, lệch chỗ. */
   let san = false;
+  let daVeLanDau = false;
   let raf = 0;
   let truoc = 0;
   /** Giờ của cảnh: đứng lại khi người học tạm dừng chuyển động. */
@@ -103,16 +108,21 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
   const lap = (now: number) => {
     raf = 0;
     if (!song || document.hidden) return;
+    if (nhipVe.ban(now)) {
+      danh();
+      return;
+    }
+    if (daVeLanDau && !san) {
+      san = true;
+      op.onSan();
+    }
     const dt = truoc ? Math.min(0.1, (now - truoc) / 1000) : 0;
     truoc = now;
-    if (!san) {
+    if (!nungXong) {
       // Nung từng dải một khung một lần: trang không đứng khựng lúc mở.
-      if (ve.buoc()) {
-        san = true;
-        op.onSan();
-      }
+      nungXong = ve.buoc();
       danh();
-      if (!san) return;
+      if (!nungXong) return;
     }
     if (!dungYen) t += dt;
     // Đuổi theo đích: mượt khi kéo, tới hẳn trong khoảng nửa giây.
@@ -145,9 +155,11 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
       tt.gan[i] += (gan - tt.gan[i]) * k;
     });
     ve.ve(may, t, dpr, op.lech(), tt);
+    nhipVe.daVe(now);
+    daVeLanDau = true;
     op.onKhung({ ngang: khoa === null ? hien.ngang - HUONG_DAU.ngang : 0, doc: khoa === null ? hien.doc - HUONG_DAU.doc : 0 });
     if (!dungYen && !bay && dt > 0) doNhip(dt);
-    if (!dungYen || bay || lechCon > 0.005) danh();
+    if (!dungYen || bay || !san || lechCon > 0.005) danh();
   };
   /** Xin một khung. Đang tạm dừng thì chỉ vẽ khi có thay đổi. */
   const danh = () => {

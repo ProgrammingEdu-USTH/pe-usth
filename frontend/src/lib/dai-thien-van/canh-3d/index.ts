@@ -21,7 +21,7 @@ import { CHO_TRONG, FOV, quangTex, sprite } from './chung';
 import { dungHe } from './he';
 import { loVe } from './lo-ve';
 import { dungNen } from './nen';
-import { boDieuToc } from '../nhip';
+import { boDieuToc, boNhipVe } from '../nhip';
 
 export type Chieu = { x: number; y: number; hien: boolean };
 
@@ -238,10 +238,16 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     if (!dungYen && !bay) doNhip(dt);
   };
 
+  const nhipVe = boNhipVe(ve.getContext() as WebGL2RenderingContext);
   const lap = (t: number) => {
     raf = 0;
     if (!song || document.hidden) return;
+    if (nhipVe.ban(t)) {
+      raf = requestAnimationFrame(lap);
+      return;
+    }
     mot(t);
+    nhipVe.daVe(t);
     if (!dungYen || bay) raf = requestAnimationFrame(lap);
   };
   const veLai = () => {

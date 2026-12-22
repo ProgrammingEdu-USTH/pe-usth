@@ -242,6 +242,7 @@ export async function taoBoVe(canvas: HTMLCanvasElement, bai: readonly (readonly
   const nangH = chuan([-0.55, 0.75, 0.25]);
 
   return {
+    gl,
     ten: String(gl.getParameter(tenCard ? tenCard.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
     hinh,
     /** Một bước nung mỗi khung; true khi trời và hành tinh đã đủ. */

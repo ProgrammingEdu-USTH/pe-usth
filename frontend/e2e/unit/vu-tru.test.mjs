@@ -26,7 +26,7 @@ import {
   tangTren,
   thoiGianBay,
 } from '../../src/lib/dai-thien-van/vu-tru.ts';
-import { boDieuToc } from '../../src/lib/dai-thien-van/nhip.ts';
+import { boDieuToc, boNhipVe } from '../../src/lib/dai-thien-van/nhip.ts';
 import { veDuoc3d } from '../../src/lib/dai-thien-van/may-ve-duoc.ts';
 import { boChuThich, moiRule } from './_css-rule.mjs';
 
@@ -297,6 +297,36 @@ test('máy không theo nổi: 90 khung > 26 ms thì bớt nét, vẫn > 33 ms th
   assert.match(BA, /if \(!dungYen && !bay\) doNhip\(dt\);/, 'không đo lúc đang bay hay đứng yên');
   assert.match(BA, /if \(bac === 2\) \{\s*op\.onHong\(\);/);
   assert.match(BA, /Math\.min\(window\.devicePixelRatio \|\| 1, 1\.6\)/);
+});
+
+test('màn 144 Hz với card tích hợp: không đưa khung mới khi card còn bận, và không dày quá 72 khung mỗi giây', () => {
+  // Card giả: mỗi khung mất `ms`; tới giờ thì rào báo xong.
+  const chay = (ms, hz) => {
+    let gio = 0;
+    let xongLuc = 0;
+    const gl = {
+      SYNC_STATUS: 1, UNSIGNALED: 2, SIGNALED: 3, SYNC_GPU_COMMANDS_COMPLETE: 4,
+      fenceSync: () => ({ xong: (xongLuc = Math.max(xongLuc, gio) + ms) }),
+      getSyncParameter: (r) => (gio >= r.xong ? 3 : 2),
+      deleteSync() {},
+      flush() {},
+    };
+    const nhip = boNhipVe(gl);
+    let khung = 0;
+    let treo = 0;
+    for (let i = 0; i < hz * 4; i += 1) {
+      gio = (i * 1000) / hz;
+      if (nhip.ban(gio)) continue;
+      nhip.daVe(gio);
+      khung += 1;
+      treo = Math.max(treo, xongLuc - gio); // việc đang chờ card, ms
+    }
+    return { moiGiay: khung / 4, treo };
+  };
+  assert.deepEqual([chay(5, 60).moiGiay, chay(5, 120).moiGiay, chay(5, 144).moiGiay], [60, 60, 72]);
+  for (const ms of [10, 18, 40]) assert.ok(chay(ms, 144).treo < ms + 0.01, `card ${ms} ms một khung: hàng chờ dồn lên`);
+  assert.ok(chay(18, 144).moiGiay >= 48);
+  assert.match(BA, /if \(nhipVe\.ban\(t\)\) \{\s*raf = requestAnimationFrame\(lap\);\s*return;\s*\}\s*mot\(t\);\s*nhipVe\.daVe\(t\);/);
 });
 
 test('màn rộng mới phủ kín cửa sổ: dưới ngưỡng, danh sách vẫn là danh sách', () => {

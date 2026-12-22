@@ -27,3 +27,28 @@ export function boDieuToc(haBac: (bac: 1 | 2) => void) {
     }
   };
 }
+
+/** Khoảng nghỉ tối thiểu giữa hai khung (ms): màn 60 và 90 Hz vẽ mọi lượt, 120 Hz còn 60, 144 Hz còn 72. */
+const NGHI = 10.5;
+
+/**
+ * Đưa khung mới cho card chỉ khi card đã vẽ xong khung trước, và không dày hơn `NGHI`.
+ * Vì sao: màn 144 Hz gọi mỗi 6,9 ms mà card tích hợp cần khoảng 10 ms một khung, nên hàng chờ đầy dần rồi cả trang đứng
+ * 150–320 ms, lặp lại mỗi 0,8 giây (đo ngày 22/12/2026 trên Intel UHD 630). Nhịp trung bình vẫn đẹp nên
+ * `boDieuToc` không thấy. Vẽ thưa hơn mà đều thì không khựng lần nào.
+ */
+export function boNhipVe(gl: WebGL2RenderingContext) {
+  let rao: WebGLSync | null = null;
+  let luc = -Infinity;
+  return {
+    /** Lượt này nên bỏ qua: quá sát khung trước, hoặc card còn bận với nó. */
+    ban: (now: number) => now - luc < NGHI || (rao !== null && gl.getSyncParameter(rao, gl.SYNC_STATUS) === gl.UNSIGNALED),
+    /** Gọi ngay sau khi vẽ một khung. */
+    daVe(now: number) {
+      if (rao) gl.deleteSync(rao);
+      rao = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      luc = now;
+    },
+  };
+}

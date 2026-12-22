@@ -196,5 +196,8 @@ test('CSS: chỉ chạm chính trang này, đích bấm ≥ 44px, không hoạt 
     assert.match(r?.than ?? '', /min-height\s*:\s*(?:4[4-9]|5\d)px/, `${sel}: sàn 44px`);
   }
   assert.doesNotMatch(CSS, /\binfinite\b|@keyframes/);
+  // Cảnh sống đang bay mà có transition chạy cùng thì card tích hợp không kịp ghép hình: mỗi chuyến khựng 270 ms (đo trên UHD 630).
+  assert.match(CSS, /\.boong\[data-canh='co'\] \.tien \{ transition: none; transform: [^}]*var\(--rut, 0\)/);
+  assert.match(TSX, /setProperty\('--rut', quay\.rut\.toFixed\(3\)\)/);
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.cuon, \.khungSong canvas, \.tien, \.nhan::before, \.lopNhan \{ transition: none; \}/);
 });

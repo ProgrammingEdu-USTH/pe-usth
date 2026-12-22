@@ -14,7 +14,7 @@ export type TuyChon = {
   /** Tâm hình dời khỏi giữa khung bao nhiêu (-1..1): cột chữ che mất một phần bên phải. */
   lech: () => [number, number];
   /** Sau mỗi khung: nơi gọi đặt lại nhãn. `quay` là góc đã quay so với lúc đầu (độ), cho lớp tiền cảnh. */
-  onKhung: (quay: { ngang: number; doc: number }) => void;
+  onKhung: (quay: { ngang: number; doc: number; /** 0 = đứng ở boong, 1 = đã rời boong. */ rut: number }) => void;
   /** Khung đủ đẹp đầu tiên đã lên. */
   onSan: () => void;
   onToi: () => void;
@@ -69,6 +69,9 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
   /** Góc người xem chọn (đích) và góc đang hiện (đuổi theo đích). */
   const dich = { ngang: HUONG_DAU.ngang, doc: HUONG_DAU.doc, phong: 1 };
   const hien = { ...dich };
+  /** Tiền cảnh rút khỏi khung tới đâu. Đi theo từng khung VẼ, không bằng transition: transition bắt trình duyệt ghép hình ở đủ
+      nhịp màn (144 Hz) cùng lúc card đang vẽ cảnh, hàng chờ đầy và mỗi chuyến bay khựng 270 ms (đo 22/12/2026, UHD 630). */
+  let rut = 0;
   let bay: { tu: MayQuay; t0: number; ms: number } | null = null;
   let may: MayQuay = mayBoong(hien.ngang, hien.doc, 1.6);
   let keo: { id: number; x: number; y: number; xa: number } | null = null;
@@ -143,6 +146,9 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
         may.goc += 9 * Math.sin(Math.PI * muot(u)); // mở góc giữa đường bay cho ra cảm giác lao tới
       }
     }
+    const rutToi = khoa === null ? 0 : 1;
+    rut += (rutToi - rut) * k;
+    lechCon = Math.max(lechCon, Math.abs(rutToi - rut));
     // Con trỏ càng gần một mốc thì mốc càng sáng.
     MOC.forEach((_, i) => {
       let gan = khoa === i ? 1 : 0;
@@ -157,7 +163,7 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
     ve.ve(may, t, dpr, op.lech(), tt);
     nhipVe.daVe(now);
     daVeLanDau = true;
-    op.onKhung({ ngang: khoa === null ? hien.ngang - HUONG_DAU.ngang : 0, doc: khoa === null ? hien.doc - HUONG_DAU.doc : 0 });
+    op.onKhung({ ngang: khoa === null ? hien.ngang - HUONG_DAU.ngang : 0, doc: khoa === null ? hien.doc - HUONG_DAU.doc : 0, rut });
     if (!dungYen && !bay && dt > 0 && nhipVe.deu()) doNhip(dt);
     if (!dungYen || bay || !san || lechCon > 0.005) danh();
   };
@@ -272,6 +278,7 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
       Object.assign(dich, k === null && cu !== null ? { ngang: MOC[cu].phuongVi * 0.45, doc: HUONG_DAU.doc, phong: 1 } : { ngang: 0, doc: 0, phong: 1 });
       Object.assign(hien, dich);
       bay = { tu, t0: performance.now(), ms: dungYen ? 0 : ms };
+      if (!bay.ms) rut = k === null ? 0 : 1;
       danh();
     },
     ketThucBay() {

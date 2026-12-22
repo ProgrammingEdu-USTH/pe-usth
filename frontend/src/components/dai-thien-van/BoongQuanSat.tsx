@@ -202,6 +202,7 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
                 onKhung: (quay) => {
                   san.current?.style.setProperty('--qx', quay.ngang.toFixed(2));
                   san.current?.style.setProperty('--qy', quay.doc.toFixed(2));
+                  san.current?.style.setProperty('--rut', quay.rut.toFixed(3));
                   const c = song.current;
                   const lop = lopNhan.current;
                   if (!c || !lop) return;

@@ -51,6 +51,7 @@ import { EDITOR_LOAD_TIMEOUT_MS, editorLoadPhase } from '@/lib/editor-load-gate'
 import { dangKyGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 import { ideCodeHref, readIdeCodeFromHash } from '@/lib/ide-handoff';
 import { canKeoKetQua } from '@/lib/ide-output-scroll';
+import { giaiThichLoi } from '@/lib/loi-python';
 import { accessDangLuu, apiFetch } from '@/lib/api';
 import { chayTrenMayChu, IDE_MAY_CHU_PYTHON, nenChayMayChu } from '@/lib/ide-may-chu';
 import { dinhNghiaThemeThienVan, MONACO_THIEN_VAN_DEM, MONACO_THIEN_VAN_NGAY } from '@/lib/monaco-thien-van';
@@ -243,14 +244,21 @@ const ERROR_TITLES: Record<Extract<RunState, { status: 'error' }>['kind'], strin
  * chữ nào khác nhau. Dải "đã khôi phục" thì KHÁC: nó là chữ thật trong HTML,
  * nên nó bật lên trong effect, sau hydration (xem `restored` bên dưới).
  */
-function initialOpening(): { code: string; source: IdeCodeSource } {
-  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default' };
-  return pickIdeOpeningCode({
+function initialOpening(): { code: string; source: IdeCodeSource; maCu: string | null } {
+  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default', maCu: null };
+  const daLuu = loadIdeCode();
+  const mo = pickIdeOpeningCode({
     hashCode: readIdeCodeFromHash(window.location.hash),
-    savedCode: loadIdeCode(),
+    savedCode: daLuu,
     defaultCode: DEFAULT_CODE,
   });
+  // Link thắng bản tự lưu, nhưng bản nháp đang có phải lấy lại được chứ không lặng lẽ biến mất.
+  return { ...mo, maCu: mo.source === 'hash' && daLuu !== mo.code && laMaCuaToi(daLuu) ? daLuu : null };
 }
+
+/** Mã người học tự viết: khác ví dụ mặc định và mọi ví dụ có sẵn. Chỉ thứ này mới đáng giữ hộ khi bị thay. */
+const laMaCuaToi = (ma: string | null): ma is string =>
+  Boolean(ma?.trim()) && ma !== DEFAULT_CODE && !IDE_EXAMPLES.some((v) => v.code === ma);
 
 export default function IdeClient() {
   const [opening] = useState(initialOpening);
@@ -281,6 +289,7 @@ export default function IdeClient() {
   // "Đếm ngược mấy giây cuối" bên dưới.
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const bamLucRef = useRef(-Infinity);
   /** Request đang chờ máy chủ (tài khoản thật) — "■ Dừng" huỷ nó. */
   const mayChuRef = useRef<AbortController | null>(null);
   // Ô kết quả, và cờ "lần chạy này do người học bấm, kết quả về thì kéo ô vào
@@ -347,13 +356,42 @@ export default function IdeClient() {
     askLinkRef.current = askLink;
   }, [askLink]);
 
+  /** Mã vừa bị một ví dụ, ví dụ mặc định hoặc link thay chỗ. Ô chọn ví dụ nằm sát nút Chạy: chạm nhầm là mất cả bài. */
+  const [maCu, setMaCu] = useState(opening.maCu);
+  const tuLinkRef = useRef(opening.source === 'hash');
+  /** Trong ô không còn là mã của link nữa: gỡ `#code` để lần tải lại đọc bản tự lưu. */
+  const thoiLink = useCallback(() => {
+    if (!tuLinkRef.current) return;
+    tuLinkRef.current = false;
+    setLinkTrusted(true);
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
+  /** Thay cả đoạn mã, cất đoạn đang có nếu người học tự viết nó. */
+  const thayMa = useCallback((ma: string) => {
+    if (codeRef.current !== ma) setMaCu(laMaCuaToi(codeRef.current) ? codeRef.current : null);
+    thoiLink();
+    updateCode(ma);
+  }, [thoiLink, updateCode]);
+
   // Ghi có HOÃN: `setItem` là lời gọi đồng bộ trên main thread, ghi mỗi phím
   // nghĩa là tuần tự hoá lại cả bài sau từng ký tự. Mỗi lần `code` đổi, hẹn
   // lại từ đầu — nên một câu gõ liền mạch chỉ tốn đúng một lượt ghi.
+  //
+  // Mở từ link thì phần sửa đi vào CẢ địa chỉ: `#code=` thắng bản tự lưu, nên trước đây tải lại trang (điện thoại hết bộ
+  // nhớ cũng tự tải lại) là về đúng đoạn trong link và bản sửa mất. Chưa sửa gì thì chưa ghi, để không đè bản nháp cũ.
+  const luu = useCallback((ma: string) => {
+    if (tuLinkRef.current) {
+      if (ma === opening.code) return;
+      const href = ideCodeHref(ma);
+      // Component bị gỡ sau khi địa chỉ đã là trang khác: đừng viết đè địa chỉ của trang đó.
+      if (href && window.location.pathname === '/ide') window.history.replaceState(null, '', href);
+    }
+    saveIdeCode(ma);
+  }, [opening]);
   useEffect(() => {
-    const hen = setTimeout(() => saveIdeCode(code), IDE_AUTOSAVE_DEBOUNCE_MS);
+    const hen = setTimeout(() => luu(code), IDE_AUTOSAVE_DEBOUNCE_MS);
     return () => clearTimeout(hen);
-  }, [code]);
+  }, [code, luu]);
 
   // Chốt sổ khi rời trang. Thiếu bước này thì đúng mấy ký tự cuối — thứ người
   // ta vừa gõ xong rồi F5 — là thứ bị mất, tức là mất đúng cái mà tự lưu tồn
@@ -363,7 +401,7 @@ export default function IdeClient() {
   // ra khỏi bộ nhớ đệm back/forward, và Safari trên iOS gần như không bắn nó
   // khi người dùng chuyển app. `pagehide` bắn cả khi trang chỉ bị ĐÓNG BĂNG.
   useEffect(() => {
-    const luuNgay = () => saveIdeCode(codeRef.current);
+    const luuNgay = () => luu(codeRef.current);
     window.addEventListener('pagehide', luuNgay);
     return () => {
       window.removeEventListener('pagehide', luuNgay);
@@ -371,17 +409,17 @@ export default function IdeClient() {
       // pagehide lần nào.
       luuNgay();
     };
-  }, []);
+  }, [luu]);
 
   /** "Dùng ví dụ mặc định": bỏ bản tự lưu và quay về ví dụ gốc. */
   const dungViDuMacDinh = useCallback(() => {
-    updateCode(DEFAULT_CODE);
+    thayMa(DEFAULT_CODE);
     clearIdeCode();
     setRestoreDismissed(true);
     // Effect ghi-có-hoãn ở trên sẽ lưu lại chính DEFAULT_CODE sau 800 ms. Vô
     // hại: `pickIdeOpeningCode` so bản lưu với ví dụ mặc định và coi trùng là
     // 'default', nên lần mở sau không báo "đã khôi phục" nữa.
-  }, [updateCode]);
+  }, [thayMa]);
 
   // --- LƯỚI AN TOÀN KHI KHÔNG NẠP ĐƯỢC TRÌNH SOẠN THẢO ---------------------
   // Ba tín hiệu đi vào editorLoadPhase() (src/lib/editor-load-gate.ts, có test):
@@ -452,6 +490,7 @@ export default function IdeClient() {
     if (askLinkRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
     const controller = new AbortController();
     abortRef.current = controller;
+    bamLucRef.current = performance.now();
     keoKetQuaRef.current = true;
     // Pyodide ngay trong trình duyệt — đường DUY NHẤT từ 25/10/2026. Nhánh gửi
     // lên `POST /api/python/run` đã đi cùng `src/python-runner/`.
@@ -552,6 +591,9 @@ export default function IdeClient() {
    * bình thường bị cắt, không phải một lỗi.
    */
   const stop = useCallback(() => {
+    // Chạy đổi thành Dừng ngay dưới ngón tay: cú thứ hai của một lần chạm đúp từng dừng luôn chương trình rồi báo
+    // nhầm là "vòng lặp chưa chạm tới điều kiện dừng" (đo 22/12/2026: dừng sau 0,19 s, mã chỉ có một dòng print).
+    if (performance.now() - bamLucRef.current < 500) return;
     // Đang chờ máy chủ: huỷ request — backend thấy kết nối đóng thì giết container.
     if (mayChuRef.current) mayChuRef.current.abort();
     else stopInBrowser();
@@ -634,7 +676,7 @@ export default function IdeClient() {
                   value=""
                   onChange={(e) => {
                     const ex = IDE_EXAMPLES.find((x) => x.id === e.target.value);
-                    if (ex) updateCode(ex.code);
+                    if (ex) thayMa(ex.code);
                   }}
                 >
                   <option value="">Ví dụ test…</option>
@@ -710,6 +752,31 @@ export default function IdeClient() {
                 className={styles.restoredClose}
                 onClick={() => setRestoreDismissed(true)}
                 aria-label="Ẩn thông báo khôi phục"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {hydrated && !askLink && maCu !== null && (
+            <div className={styles.restored} role="status">
+              <span>Đoạn mã bạn viết trước đó vẫn còn.</span>
+              <button
+                type="button"
+                className={styles.restoredAction}
+                onClick={() => {
+                  thoiLink();
+                  updateCode(maCu);
+                  setMaCu(null);
+                }}
+              >
+                Lấy lại mã của tôi
+              </button>
+              <button
+                type="button"
+                className={styles.restoredClose}
+                onClick={() => setMaCu(null)}
+                aria-label="Ẩn thông báo mã cũ"
               >
                 ✕
               </button>
@@ -839,6 +906,8 @@ function Output({ state }: { state: RunState }) {
   // Bị cắt thì KHÔNG có mã thoát nào để nói (tiến trình không bao giờ thoát),
   // nên `timedOut` — đặt true cho cả hết giờ và nút Dừng — vẫn là cờ đúng ở đây.
   const ranOk = !result.timedOut && !result.outputTruncated;
+  // In nhiều rồi mới lỗi thì traceback ở tít dưới phần in ra: nói tên lỗi và số dòng ngay ở đầu khung.
+  const loi = out.text.split('\n').length > 8 ? giaiThichLoi(result.stderr) : null;
   return (
     <>
       <div className={styles.meta}>
@@ -854,6 +923,11 @@ function Output({ state }: { state: RunState }) {
       </div>
 
       {result.ghiChu && <p className={styles.hint}>{result.ghiChu}</p>}
+      {loi && (
+        <p className={`${styles.notice} ${styles.noticeError}`}>
+          {loi.ten}{loi.dong !== null && ` ở dòng ${loi.dong}`}: chi tiết nằm cuối phần in ra.
+        </p>
+      )}
       <CutNotice result={result} />
       {result.exitCode === 137 && (
         <div className={`${styles.notice} ${styles.noticeWarn}`}>

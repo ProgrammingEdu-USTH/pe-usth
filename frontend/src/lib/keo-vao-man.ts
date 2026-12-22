@@ -46,9 +46,14 @@ export function tamNhin(): TamNhin {
   };
 }
 
-export function keoVaoMan(el: Element | null, tuyChon?: { canThay?: number; tuDau?: boolean }) {
+/** `den`: khối cần thấy chạy từ đầu `el` tới đáy của phần tử này (hàng nút bước cùng phần bảng ngay dưới nó). */
+export function keoVaoMan(
+  el: Element | null,
+  { den, ...tuyChon }: { canThay?: number; tuDau?: boolean; den?: Element | null } = {},
+) {
   if (!el) return;
-  const top = doKeoVaoMan(el.getBoundingClientRect(), tamNhin(), tuyChon);
+  const { top: dau, bottom } = el.getBoundingClientRect();
+  const top = doKeoVaoMan({ top: dau, bottom: den ? den.getBoundingClientRect().bottom : bottom }, tamNhin(), tuyChon);
   if (!top) return;
   const giam = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollBy({ top, behavior: giam ? 'auto' : 'smooth' });

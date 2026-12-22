@@ -492,3 +492,71 @@ test('phòng SQL: bấm dòng ở sổ dưới cùng vẫn thấy câu phản h�
   await expect(page.locator('.vv-tin')).toContainText('2 lần thanh toán');
   await expect(page.locator('tr[data-don="101"] td').last()).toHaveCSS('background-color', 'rgb(216, 239, 217)');
 });
+
+const maHoa = (ma: string) => Buffer.from(ma, 'utf8').toString('base64url');
+const oMa = (page: Page) => page.getByRole('region', { name: 'Trình soạn thảo mã Python' }).getByRole('textbox');
+
+/** Mở /ide với một đoạn mã đã tự lưu, chờ ô soạn sẵn sàng. */
+async function moIde(page: Page, ma: string) {
+  await giaApi(page);
+  await page.addInitScript((m) => {
+    if (!sessionStorage.getItem('da-gieo')) localStorage.setItem('pe_ide_code', m);
+    sessionStorage.setItem('da-gieo', '1');
+  }, ma);
+  await page.goto('/ide');
+  await oMa(page).waitFor({ state: 'attached' });
+}
+const maDaLuu = (page: Page) => page.evaluate(() => localStorage.getItem('pe_ide_code'));
+
+test('/ide: "Xem từng bước" đưa hàng nút bước vào màn', async ({ page }) => {
+  await moIde(page, 'tong = 0\nfor i in range(3):\n    tong += i\nprint(tong)\n');
+  await page.getByRole('button', { name: 'Xem từng bước' }).tap();
+  await expect(page.getByRole('button', { name: 'Bước sau' })).toBeInViewport({ ratio: 1, timeout: 40_000 });
+});
+
+test('/ide: in nhiều rồi mới lỗi thì tên lỗi và số dòng nằm ngay đầu khung kết quả, khung không cao vô hạn', async ({ page }) => {
+  await moIde(page, 'for i in range(300):\n    print(i)\nprint(chua_co)\n');
+  await page.getByRole('button', { name: /Chạy/ }).tap();
+  await expect(page.getByText('NameError ở dòng 3')).toBeInViewport({ ratio: 1, timeout: 40_000 });
+  expect((await page.getByRole('region', { name: 'Kết quả' }).boundingBox())!.height).toBeLessThan(664);
+});
+
+test('/ide: chạm đúp nút Chạy không dừng chương trình', async ({ page }) => {
+  await moIde(page, 'import time\ntime.sleep(1)\nprint("xong roi")\n');
+  const nut = page.getByRole('button', { name: /Chạy|Dừng/ });
+  await nut.tap();
+  await nut.tap();
+  await expect(page.getByRole('region', { name: 'Kết quả' })).toContainText('xong roi', { timeout: 40_000 });
+});
+
+test('/ide: mã của mình không mất khi mở từ bài học, khi tải lại, hay khi chạm nhầm một ví dụ', async ({ page }) => {
+  await moIde(page, 'nhap_cu = 1\n');
+  await page.goto('/?ghe'); // đổi hẳn trang để lần mở sau là một lần tải mới
+  await page.goto(`/ide#code=${maHoa('tu_bai_hoc = 2\n')}`);
+  await page.getByRole('button', { name: /cho chạy/ }).tap();
+  await expect(page.getByRole('button', { name: 'Lấy lại mã của tôi' })).toBeVisible();
+
+  await oMa(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('sua_them = 3');
+  await expect.poll(() => maDaLuu(page)).toContain('sua_them = 3');
+  await page.reload();
+  await oMa(page).waitFor({ state: 'attached' });
+  await page.waitForTimeout(1_200); // quá nhịp tự lưu 800 ms: bản cũ ghi đè đúng lúc này
+  expect(await maDaLuu(page)).toContain('sua_them = 3');
+
+  await page.locator('select').selectOption({ index: 1 });
+  await expect.poll(() => maDaLuu(page)).not.toContain('sua_them');
+  await page.getByRole('button', { name: 'Lấy lại mã của tôi' }).tap();
+  await expect.poll(() => maDaLuu(page)).toContain('sua_them = 3');
+});
+
+for (const [width, height, cao] of [[320, 568, 180], [360, 640, 130], [640, 360, 90]]) {
+  test(`thanh trên của /ide ở ${width}px: mục nào cũng thấy trọn, thanh không ăn hết màn`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await moIde(page, 'x = 1\n');
+    for (const muc of await page.getByRole('navigation', { name: 'Khu vực chính' }).getByRole('link').all())
+      await expect(muc).toBeInViewport({ ratio: 1 });
+    expect((await page.getByRole('banner').boundingBox())!.height).toBeLessThanOrEqual(cao);
+  });
+}

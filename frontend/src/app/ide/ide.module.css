@@ -379,6 +379,8 @@
   /* Một cột: khung kết quả nằm dưới khung mã, chỉ mép trên cùng còn đọng tuyết. */
   .split > .muTrai { right: 6px; width: auto; }
   .split > .muPhai { display: none; }
+  /* Khung kết quả từng cao theo phần in ra: in 300 dòng là 6389px, lỗi và "Xem từng bước" nằm sau mười màn cuộn. */
+  .outputBody { max-height: 60svh; }
 }
 
 @media (max-width: 639.98px) {

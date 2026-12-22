@@ -243,7 +243,7 @@ const nextConfig: NextConfig = {
       // Ảnh cảnh Góc học: trang chủ tải ~100 tệp, mặc định `public/` bắt hỏi lại từng tệp mỗi lần vào
       // (đo 26/11/2026: 95 lượt 304, ảnh hiện sau phòng ~1,8 s). Một ngày dùng lại, tuần sau vừa dùng
       // vừa hỏi lại. Tên tệp không ghim phiên bản nên KHÔNG immutable. Thư mục may-tinh đứng ngoài: có worker.
-      ...["/goc-hoc/items/:path*", "/goc-hoc/:name.webp"].map((source) => ({
+      ...["/goc-hoc/items/:path*", "/goc-hoc/:name.webp", "/tu-sach/:name.webp"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),

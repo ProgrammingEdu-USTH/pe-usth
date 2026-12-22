@@ -10,6 +10,8 @@
 // 25/11/2026 cùng trang bài SQL cũ mà nó đo; hai spec đó cần trang /login đã gỡ.
 import { defineConfig } from '@playwright/test';
 
+const BASE = process.env.E2E_BASE_URL || 'http://localhost:3000';
+
 export default defineConfig({
   testDir: '.',
   timeout: 120_000,
@@ -19,7 +21,10 @@ export default defineConfig({
   // trình duyệt và treo runner.
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
-    baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000',
+    baseURL: BASE,
+    // Mặc định là máy ĐÃ QUA màn chào của trang chủ (lib/man-chao.ts): mọi spec đo Góc học ở `/` đo chính căn phòng.
+    // `man-chao.spec.ts` xoá cờ này để đóng vai người mới.
+    storageState: { cookies: [], origins: [{ origin: new URL(BASE).origin, localStorage: [{ name: 'pe-da-chao', value: '1' }] }] },
     viewport: { width: 1600, height: 1000 },
     headless: true,
     trace: 'retain-on-failure',

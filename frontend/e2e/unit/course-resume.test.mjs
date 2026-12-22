@@ -42,3 +42,22 @@ test('logo ở SiteHeader: chữ nhìn thấy khớp phần đầu của aria-la
   assert.equal(hienRa, 'Programming EDU', 'chữ nhìn thấy của logo phải có khoảng trắng giữa hai từ — nếu không axe đọc "ProgrammingEDU"');
   assert.ok(m[1].startsWith(hienRa), `aria-label "${m[1]}" phải BẮT ĐẦU bằng chữ nhìn thấy "${hienRa}"`);
 });
+
+test('trang khoá trên Tủ sách (#5): từ bìa và từ trang trong đều vào thẳng bài học; mục lục có lối riêng', () => {
+  const nha = (tep) => doc(join(FE, 'src', 'components', 'bookshelf', tep));
+  const view = nha('CourseBookView.tsx');
+  assert.match(view, /resolveDirectLessonHref\(/, 'CourseBookView phải tính link vào thẳng bài bằng resolveDirectLessonHref');
+  assert.equal(
+    [...view.matchAll(/directLessonHref=\{directLessonHref\}/g)].length, 2,
+    'cả màn bìa lẫn sách mở phải nhận cùng một đích',
+  );
+  assert.match(
+    nha('BookCoverStage.tsx'), /<Link href=\{directLessonHref\} className=\{styles\.primary\}>/,
+    'nút chính trên màn bìa ("Vào bài 1" / "Học tiếp bài N") phải là liên kết thẳng tới bài',
+  );
+  assert.match(nha('BookCoverStage.tsx'), /onClick=\{onOpenBook\}>\s*Mở sách/, 'phải có nút riêng "Mở sách" cho người muốn xem mục lục trước');
+  for (const tep of ['BookSpreads.tsx', 'BookScroll.tsx']) {
+    assert.match(nha(tep), /<Link href=\{directLessonHref\}/, `${tep}: nút học tiếp phải dẫn thẳng tới bài`);
+    assert.match(nha(tep), /Mục lục/, `${tep}: mở sách ra phải thấy mục lục`);
+  }
+});

@@ -355,3 +355,28 @@ test('Góc học, màn Ôn tập: nói đề ôn ở đâu, bấm được vào 
   await expect(page.locator('.pclone')).toHaveCount(0);
   await expect(page.locator('#practice a[href*="/lesson/python_advanced?lesson=0"], .spread a[href*="lesson=0"]').first()).toBeVisible();
 });
+
+test('đăng ký khi bàn phím đang mở: phím "Tiếp" sang ô kế, sai ô nào thì về ô đó và đọc được câu lỗi', async ({ page }) => {
+  await giaApi(page);
+  await page.goto('/register');
+  await page.waitForLoadState('networkidle');
+  await page.setViewportSize({ width: 390, height: 340 }); // phần màn còn thấy khi bàn phím mở
+  const ten = page.getByLabel('Họ và tên');
+  const dinhDanh = page.getByLabel('Email hoặc số điện thoại');
+  await expect(ten).toHaveAttribute('enterkeyhint', 'next');
+  await ten.fill('Lan');
+  await ten.press('Enter');
+  await expect(dinhDanh).toBeFocused();
+
+  await dinhDanh.fill('12345');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
+  const nhapLai = page.getByLabel('Xác nhận mật khẩu', { exact: true });
+  await nhapLai.fill('matkhau123');
+  await nhapLai.press('Enter');
+  await expect(dinhDanh).toBeFocused();
+  await expect(dinhDanh).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText(/phải có 10 số/)).toBeInViewport({ ratio: 1 });
+
+  const phong = (o: ReturnType<Page['locator']>) => o.evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(await phong(page.getByRole('heading', { level: 1 }))).toBe(await phong(page.getByRole('link', { name: /Học không cần tài khoản/ })));
+});

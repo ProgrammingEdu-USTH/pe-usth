@@ -96,11 +96,18 @@ test('kiemTraDangKy: từng nhánh lỗi, và form đúng thì null', () => {
   assert.equal(kiemTraDangKy(F), null);
   assert.equal(kiemTraDangKy({ ...F, dinhDanh: '0912345678' }), null);
   assert.equal(kiemTraDangKy({ ...F, dinhDanh: '+84912345678' }), null);
-  assert.match(kiemTraDangKy({ ...F, ten: '  ' }), /tên/i);
-  assert.match(kiemTraDangKy({ ...F, dinhDanh: '' }), /email hoặc số điện thoại/i);
-  assert.match(kiemTraDangKy({ ...F, dinhDanh: '12345' }), /10 số/);
-  assert.match(kiemTraDangKy({ ...F, matKhau: 'ngan', nhapLai: 'ngan' }), /ít nhất 8/);
-  assert.match(kiemTraDangKy({ ...F, nhapLai: 'khac' }), /chưa giống/);
+  // Tên ô đi kèm câu lỗi: trang dùng nó để in lỗi ngay dưới ô và đưa người gõ về đúng ô (bàn phím điện thoại che đáy form).
+  for (const [sua, o, cau] of [
+    [{ ten: '  ' }, 'ten', /tên/i],
+    [{ dinhDanh: '' }, 'dinhDanh', /email hoặc số điện thoại/i],
+    [{ dinhDanh: '12345' }, 'dinhDanh', /10 số/],
+    [{ matKhau: 'ngan', nhapLai: 'ngan' }, 'matKhau', /ít nhất 8/],
+    [{ nhapLai: 'khac' }, 'nhapLai', /chưa giống/],
+  ]) {
+    const sai = kiemTraDangKy({ ...F, ...sua });
+    assert.equal(sai.o, o);
+    assert.match(sai.loi, cau);
+  }
 });
 
 test('soanDangKy: có @ là email, không thì phone; tên được cắt khoảng trắng', () => {

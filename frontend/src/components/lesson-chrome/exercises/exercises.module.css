@@ -396,6 +396,16 @@
   }
 }
 
+/* Nhãn kết quả của một ca kiểm thử. Không dùng `.chip`: đó là NÚT nên cao tối thiểu 44px, mà nhãn này không bấm được,
+   thành ra chữ dính mép trên của một ô trống. */
+.testStatus {
+  flex-shrink: 0;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* ── Trạng thái sau khi bấm "Kiểm tra" ───────────────────────── */
 .optionCorrect {
   composes: optionCard;

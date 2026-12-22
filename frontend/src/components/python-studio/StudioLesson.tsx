@@ -30,7 +30,7 @@ import LessonChrome from '@/components/lesson-chrome/LessonChrome';
 import ShellB from '@/components/lesson-chrome/ShellB';
 import c from './studio-chrome.module.css';
 import AdminAnswerKey from './AdminAnswerKey';
-import LessonOverlays from './LessonOverlays';
+import LessonOverlays, { LessonMessage } from './LessonOverlays';
 import { answerKeyFor } from './answer-key';
 import { primaryCta, secondaryCta, type Action, type Cta } from './cta';
 import { useLessonRun } from './useCodeRunner';
@@ -569,6 +569,7 @@ export default function StudioLesson({
            `consent?.shouldAsk` chứ không `!consent?.granted`: người đã TỪ CHỐI cũng là `granted: false` nhưng KHÔNG
            được hỏi lại — xem `canHoiLai()` ở backend. `consent === null` (chưa đọc xong) cũng không hiện. */
         notice={consent?.shouldAsk ? <ConsentBanner onDecide={decideConsent} /> : null}
+        message={<LessonMessage text={message} onDismiss={() => setMessage('')} />}
       >
         {/* Ô ÔN GIÃN CÁCH, chỉ ở MÀN ĐẦU của bài: hỏi giữa chừng là cắt ngang
             mạch đang đọc. Đứng NGOÀI luồng màn nên nó không
@@ -600,8 +601,6 @@ export default function StudioLesson({
           onCelebrateEnd={() => setCelebrate(0)}
           awards={awards}
           onDismissAwards={() => setAwards([])}
-          message={message}
-          onDismissMessage={() => setMessage('')}
         />
       </LessonChrome>
     );

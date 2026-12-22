@@ -362,6 +362,11 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
   html:not([data-theme="thien-van"]) [data-gh-spread] > [data-gh-page]::after {
     display: none;
   }
+
+  /* Màn tổng kết và ngộ nhận không có thẻ ShellB nên không có lề của thẻ: chữ dính mép giấy. */
+  html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-pair] {
+    padding: 14px 10px 0;
+  }
 }
 
 /* Bí danh --st-* thế var() tại nơi khai (xem studio-tokens.css), nên bề mặt đổi

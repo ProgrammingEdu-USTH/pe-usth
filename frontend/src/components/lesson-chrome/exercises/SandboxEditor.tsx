@@ -324,8 +324,8 @@ export default function SandboxEditor({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                       <span style={{ color: 'var(--edu-t1)' }}>{t.label}</span>
                       <span
-                        className={styles.chip}
-                        style={{ background: style.bg, color: style.text, border: 0, cursor: 'default', flexShrink: 0 }}
+                        className={styles.testStatus}
+                        style={{ background: style.bg, color: style.text }}
                       >
                         {style.label}
                       </span>

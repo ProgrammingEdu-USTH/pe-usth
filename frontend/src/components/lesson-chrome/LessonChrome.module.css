@@ -25,6 +25,12 @@
   background: var(--st-page-bg);
 }
 
+/* Nút không thừa hưởng phông của trang, trình duyệt cho nó Arial: "Xem kết quả", "Chạy thử", "Hoàn thành" hiện lệch hẳn
+   chữ xung quanh. `:where` để mọi lớp tự đặt phông (mã, mono) vẫn thắng. */
+:where(.chrome) button {
+  font-family: inherit;
+}
+
 /* Ô NHẬP NHIỀU DÒNG của mọi màn bài học tính bề rộng GỒM CẢ padding/viền.
    Trang bài học không nạp `style.css` (chỗ duy nhất có `* { box-sizing:
    border-box }`), nên <textarea> giữ mặc định content-box — mà cả bốn ô ở đây

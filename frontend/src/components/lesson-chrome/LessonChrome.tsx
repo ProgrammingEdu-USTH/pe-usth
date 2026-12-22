@@ -83,6 +83,9 @@ export interface LessonChromeProps {
   wide?: boolean;
   /** Thông báo kiểu cookie đứng ngay trên thanh nút (hộp xin đồng ý); nằm TRONG thanh dưới để phép đo đáy màn tính cả nó. */
   notice?: React.ReactNode;
+  /** Thông báo vừa phát sinh ("Hãy hoàn thành…", "Chưa lưu được…"), đứng sát trên hàng nút: người học vừa bấm ở đó nên
+   *  đang nhìn ở đó. Đặt cuối trang bài thì ở 390×664 nó nằm dưới đáy 700px và cú bấm trông như không ăn. */
+  message?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -109,6 +112,7 @@ export default function LessonChrome({
   doneSteps,
   wide,
   notice,
+  message,
   children,
 }: LessonChromeProps) {
   // Hướng của lần đổi màn: đi LÙI thì màn mới chỉ mờ vào (`.stepEnter[data-huong]`
@@ -257,9 +261,13 @@ export default function LessonChrome({
           tập chấm đo nó để biết ô kết quả vừa về có nằm sau thanh không (SandboxEditor). */}
       <footer className={styles.bottomBar} data-thanh-duoi="" data-gh-bar="">
         {notice}
-        {/* data-co-nut-phu: có nút phụ (Gợi ý / Chọn lại) thì ở khổ điện thoại nhãn
-            "Tiến độ tự lưu" nhường chỗ — xem `.bottomBarInner[data-co-nut-phu]`. */}
-        <div className={styles.bottomBarInner} data-co-nut-phu={secondaryLabel ? '1' : undefined}>
+        {message}
+        {/* data-co-nut-phu: có nút phụ (Gợi ý / Chọn lại), hoặc nhãn nút chính dài quá một dòng ("Đánh dấu đã hoàn
+            thành ✓"), thì ở khổ điện thoại nhãn "Tiến độ tự lưu" nhường chỗ — xem `.bottomBarInner[data-co-nut-phu]`. */}
+        <div
+          className={styles.bottomBarInner}
+          data-co-nut-phu={secondaryLabel || primaryLabel.length > 20 ? '1' : undefined}
+        >
           {/* Ô trái giữ nguyên MỘT ô của lưới 3 cột, nếu không nút chính lệch
               khỏi giữa thanh. Nút quay lại đứng trước nhãn lưu vì nó là thứ
               người ta đi tìm; nhãn lưu chỉ để đọc. */}

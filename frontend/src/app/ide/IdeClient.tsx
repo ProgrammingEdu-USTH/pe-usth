@@ -738,7 +738,7 @@ export default function IdeClient() {
               </button>
             </div>
           )}
-          {restored && (
+          {restored && maCu === null && (
             <div className={styles.restored} role="status">
               <span>
                 Đã khôi phục đoạn mã bạn gõ lần trước trên máy này. Bản tự lưu nằm trong trình

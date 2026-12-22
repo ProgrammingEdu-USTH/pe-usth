@@ -481,6 +481,8 @@
   .fallbackInput { font-size: 16px; }
   /* `<select>` cũng làm iOS phóng trang khi focus nếu < 16px; `.select` là 14px. */
   .select { font-size: 16px; }
+  /* Màn chạm không có Ctrl+Enter; nhãn này đẩy nút Chạy xuống hàng thứ hai khi cầm ngang. */
+  .kbd { display: none; }
 
   /* SÀN 44px CHO ĐÍCH BẤM. Luật của chính repo (xem `not-found.module.css`),
    * và nó chưa bao giờ được áp ở trang này. Đo trên production 390×844

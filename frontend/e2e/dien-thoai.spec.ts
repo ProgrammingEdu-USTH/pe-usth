@@ -560,3 +560,41 @@ for (const [width, height, cao] of [[320, 568, 180], [360, 640, 130], [640, 360,
     expect((await page.getByRole('banner').boundingBox())!.height).toBeLessThanOrEqual(cao);
   });
 }
+
+test('mini project: chấm xong thấy kết quả, "Chặng sau" đưa đề mới vào màn, không mời bấm Ctrl + Enter', async ({ page }) => {
+  await page.goto('/du-an/bao-cao-doanh-thu');
+  await page.getByRole('button', { name: /^Chạy và chấm chặng 1/ }).tap();
+  const kq = page.getByRole('region', { name: 'Kết quả chấm' });
+  await expect(kq).toBeVisible({ timeout: 40_000 });
+  await expect(kq.locator('p').first()).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Ctrl + Enter')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Chặng sau →' }).tap();
+  await expect(page.getByRole('region', { name: 'Chặng 2' }).getByRole('heading')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('region', { name: 'Chặng 2' }).getByRole('heading')).toBeFocused();
+});
+
+/** Tương phản WCAG của một màu chữ trên nền có alpha, khi phía sau nền đó là giấy sáng (trường hợp xấu nhất). */
+function tuongPhanTrenGiay(chu: string, nen: string) {
+  const so = (m: string) => (m.match(/[\d.]+/g) || []).map(Number);
+  const [r, g, b, a = 1] = so(nen);
+  const giay = [250, 240, 220];
+  const sang = (c: number[]) => {
+    const [x, y, z] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+  };
+  const [l1, l2] = [sang(so(chu).slice(0, 3)), sang([r, g, b].map((v, i) => v * a + giay[i] * (1 - a)))];
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+test('trang nền giấy: chữ trên thanh điều hướng vẫn đọc được khi cuộn qua tờ giấy sáng', async ({ page }) => {
+  for (const duong of ['/lo-trinh', '/lo-trinh/backend', '/du-an/bao-cao-doanh-thu']) {
+    await page.goto(duong);
+    const dai = page.getByRole('navigation', { name: 'Các khu trong phòng' });
+    const [chu, nen] = await dai.evaluate((el) => [
+      getComputedStyle(el.querySelector('a:not([aria-current])')!).color,
+      getComputedStyle(el).backgroundColor,
+    ]);
+    expect(tuongPhanTrenGiay(chu, nen), duong).toBeGreaterThanOrEqual(4.5);
+  }
+});

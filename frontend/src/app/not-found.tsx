@@ -27,6 +27,8 @@ import Link from 'next/link';
 
 import PageStyles from '@/components/PageStyles';
 
+import SnowButton from '@/components/snow/SnowButton';
+import SnowLayer from '@/components/snow/SnowLayer';
 import styles from './not-found.module.css';
 
 // Đường về phải là route CÓ THẬT. Cả hai đều có trong `src/app`:
@@ -41,6 +43,8 @@ export default function NotFound() {
     <>
       <PageStyles hrefs={['/static/css/edu-theme.css']} />
       <main className={styles.wrap} data-tv-surface="">
+        <SnowLayer tone="trang" avoid={`.${styles.wrap} > :not(canvas, button)`} />
+        <SnowButton tone="trang" corner />
         <p className={styles.ma}>404</p>
         <h1 className={styles.tieuDe}>Không có trang này</h1>
         <p className={styles.than}>

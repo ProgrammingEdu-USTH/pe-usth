@@ -30,6 +30,9 @@ import {
 } from '@/lib/auth-session';
 
 import tv from './auth-thien-van.module.css';
+import SnowButton from '@/components/snow/SnowButton';
+import SnowCap from '@/components/snow/SnowCap';
+import SnowLayer from '@/components/snow/SnowLayer';
 import styles from './auth.module.css';
 import { CanhBao, O, OMatKhau } from './truong-nhap';
 
@@ -129,7 +132,10 @@ export default function AuthView({ mode }: { mode: Mode }) {
 
   return (
     <main className={`${styles.cua} ${tv.cua}`} data-tv-surface="2">
-      <div className={`${styles.the} ${tv.the}`}>
+      <SnowLayer amount={1.4} size={1.3} />
+      <SnowButton corner />
+      <div className={`${styles.the} ${tv.the}`} data-tuyet-bot-kinh="">
+        <SnowCap inset={10} height={24} />
         <header className={styles.dau}>
           <h1 className={styles.tieuDe}>
             {that ? 'Bạn đang đăng nhập' : quen ? 'Quên mật khẩu' : <ChuTheoNen lofi="Mở cửa vào Bàn học" dai="Mở cửa Đài thiên văn" />}

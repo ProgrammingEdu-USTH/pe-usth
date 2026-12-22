@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LofiButton, LofiRoomBackdrop } from '@/components/ui';
+import SnowButton from '@/components/snow/SnowButton';
 import type { BookshelfSlug } from './bookshelf-catalog';
 import styles from './bookshelf.module.css';
 // Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
@@ -58,7 +59,7 @@ export function BookshelfShell({
   return (
     // data-tv-surface + data-tu-sach + data-phong-dem: xem chú thích cùng tên ở BookshelfHubView.
     <div className={styles.pageWrap} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
-      <LofiRoomBackdrop />
+      <LofiRoomBackdrop textOnBackdrop={`.${styles.topTitle}, .${styles.topHint}`} />
 
       <div className={styles.shellForeground}>
         <header className={styles.topBar}>
@@ -88,7 +89,10 @@ export function BookshelfShell({
           </div>
 
           <h1 className={styles.topTitle}>{title}</h1>
-          <div className={styles.topHint}>{hintText}</div>
+          <div className={styles.topRight}>
+            <div className={styles.topHint}>{hintText}</div>
+            <SnowButton />
+          </div>
         </header>
 
         <main className={styles.mainArea}>{children}</main>

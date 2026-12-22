@@ -19,6 +19,7 @@ a{color:inherit}
 .os{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;overflow:hidden;font:13px/1.45 var(--f);color:var(--text)}
 .wall{position:absolute;inset:0;background:radial-gradient(60% 50% at 78% 18%,rgba(201,179,255,.2),transparent 70%),linear-gradient(180deg,#120c24 0%,#241a46 46%,#4a2f63 74%,#7a4560 100%)}
 .wall canvas{position:absolute;left:0;bottom:0;width:100%;height:46%;image-rendering:pixelated}
+.wall .tuyet-lop{height:100%;image-rendering:auto}
 .moon{position:absolute;right:13%;top:13%;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6ee,#f3dcc0 60%,#d9b98f);box-shadow:0 0 70px rgba(255,236,200,.45)}
 .wall .st{position:absolute;width:2px;height:2px;background:#fff6ee;border-radius:50%}
 .menubar{position:absolute;left:0;right:0;top:0;height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:rgba(28,18,48,.42);backdrop-filter:blur(14px) saturate(1.3);color:#fff;font-size:13px;z-index:900}
@@ -248,6 +249,8 @@ a{color:inherit}
 .cmp .pwr{width:44px;height:44px}
 .fsb{display:grid;place-items:center;width:26px;height:26px;opacity:.85}.fsb svg{width:14px;height:14px}
 .cmp .fsb{width:44px;height:44px}
+.menubar .r .tuyet-may svg{display:block}.tuyet-may svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.tuyet-may .gach{opacity:0}.tuyet-may[aria-checked="false"] .gach{opacity:1}.tuyet-may[aria-checked="false"] .bong{opacity:.45}
 .cmp .appmenu{top:46px;min-width:240px}
 .cmp .appmenu button{min-height:44px;padding:0 14px}
 .cmp .icons{left:0;right:0;top:56px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:10px;padding:0 12px}

@@ -95,11 +95,17 @@
 }
 @media (min-width: 861px) {
   .themeSlot {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     position: absolute;
     right: 23px;
     top: 50%;
     transform: translateY(-50%);
+  }
+  /* Mùa tuyết có thêm nút tắt tuyết: lề phải rộng thêm đúng một nút, để pill streak không chui xuống dưới nó. */
+  .topBarInner:has(:global(.tuyet-nut)) {
+    padding-right: 142px;
   }
 }
 

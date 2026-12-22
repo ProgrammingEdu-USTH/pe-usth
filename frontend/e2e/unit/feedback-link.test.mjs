@@ -23,7 +23,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { FEEDBACK_FORM_URL, feedbackFormHref, feedbackHref } from '../../src/lib/feedback-link.ts';
+import { FEEDBACK_FORM_URL, feedbackFormHref, feedbackHref, lessonFeedbackHref } from '../../src/lib/feedback-link.ts';
 
 test('chưa đặt biến môi trường thì KHÔNG hiện thẻ', () => {
   // Đây là trạng thái hôm nay (13/10/2026): form chưa tạo, biến chưa đặt.
@@ -95,6 +95,19 @@ test('URL Google Form thật thì hiện thẻ, giữ nguyên địa chỉ', () 
   // Dạng rút gọn forms.gle và http trần cũng chấp nhận.
   assert.equal(feedbackHref('https://forms.gle/aBcDeFgHiJkLmNoP'), 'https://forms.gle/aBcDeFgHiJkLmNoP');
   assert.equal(feedbackHref('http://example.test/form'), 'http://example.test/form');
+});
+
+test('góp ý trong bài mang theo mã bài, chưa có form riêng thì dùng form chung', () => {
+  const mau = 'https://docs.google.com/forms/d/e/x/viewform?entry.1={bai}';
+  assert.equal(
+    lessonFeedbackHref('python_advanced PD01', mau),
+    'https://docs.google.com/forms/d/e/x/viewform?entry.1=python_advanced%20PD01',
+  );
+  // Tên bài lạ không được chen thêm tham số vào form.
+  assert.equal(new URL(lessonFeedbackHref('a&entry.2=b#c', mau)).searchParams.get('entry.2'), null);
+  assert.equal(lessonFeedbackHref('PD01', undefined), feedbackFormHref());
+  assert.equal(lessonFeedbackHref('PD01', ''), null);
+  assert.equal(lessonFeedbackHref('PD01', 'javascript:alert(1)'), null);
 });
 
 /*

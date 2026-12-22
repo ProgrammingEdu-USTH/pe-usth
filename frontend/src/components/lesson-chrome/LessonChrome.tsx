@@ -80,6 +80,8 @@ export interface LessonChromeProps {
   wide?: boolean;
   /** Thông báo kiểu cookie đứng ngay trên thanh nút (hộp xin đồng ý); nằm TRONG thanh dưới để phép đo đáy màn tính cả nó. */
   notice?: React.ReactNode;
+  /** Form góp ý về bài đang mở (`lessonFeedbackHref`). null thì không dựng liên kết. */
+  gopY?: string | null;
   children: React.ReactNode;
 }
 
@@ -106,6 +108,7 @@ export default function LessonChrome({
   doneSteps,
   wide,
   notice,
+  gopY,
   children,
 }: LessonChromeProps) {
   // Hướng của lần đổi màn: đi LÙI thì màn mới chỉ mờ vào (`.stepEnter[data-huong]`
@@ -245,6 +248,15 @@ export default function LessonChrome({
           </span>
         </div>
       </main>
+
+      {/* Cuối nội dung chứ không trong thanh nút: người đọc hết màn mới gặp, không tranh chỗ với nút chính. */}
+      {gopY && (
+        <aside className={styles.gopY} data-gh-bar="">
+          <a className={styles.gopYLink} href={gopY} target="_blank" rel="noreferrer">
+            Bài này có chỗ khó hiểu hay bị lỗi? Góp ý ↗
+          </a>
+        </aside>
+      )}
 
       {/* `data-thanh-duoi`: mép TRÊN của thanh này là đáy phần màn người học thấy được — màn bài
           tập chấm đo nó để biết ô kết quả vừa về có nằm sau thanh không (SandboxEditor). */}

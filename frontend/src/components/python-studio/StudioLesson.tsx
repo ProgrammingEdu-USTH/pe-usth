@@ -40,6 +40,7 @@ import { useLessonProgress } from './useLessonProgress';
 import LessonScreenView from './screens';
 import { ICON } from './screens/chrome';
 import { datBoiCanhBai, dayNgay, ghiSuKien } from '@/lib/learning-events';
+import { lessonFeedbackHref } from '@/lib/feedback-link';
 import { ketQuaLaCu } from '@/lib/run-freshness';
 import { isStaticCourse, STATIC_COURSES } from '@/lib/static-courses';
 import { datLaiCauOn, layCauOn, themCauSai, xoaCauOn, type CauOn } from '@/lib/spaced-review';
@@ -62,6 +63,11 @@ import {
   screenVerdict,
   type LessonScreen,
 } from '@/lib/studio-lesson';
+
+// Bài không mang mã riêng. Tiêu đề có dạng "PD01 · Series: một cột dữ liệu có nhãn", nên lấy phần trước dấu chấm giữa;
+// không có thì rơi về "bài <số>". Đừng thêm một trường vào content_json chỉ để có một chuỗi hiển thị.
+const maBaiCua = (title: string | undefined, lessonNo: number) =>
+  (title?.split('·')[0] ?? '').trim() || `bài ${lessonNo}`;
 
 export default function StudioLesson({
   courseId,
@@ -399,11 +405,7 @@ export default function StudioLesson({
         const mcq = scr.kind === 'mcq' ? lesson.step_2?.mcq?.[scr.index ?? 0] : null;
         if (mcq && !v.correct && d.score?.firstTry?.[scr.key] === undefined)
           themCauSai(courseId, {
-            // `StudioLesson` không mang mã bài. Tiêu đề có dạng
-            // "PD01 · Series: một cột dữ liệu có nhãn", nên lấy phần trước dấu
-            // chấm giữa; không có thì rơi về "bài <số>". Đừng thêm một trường
-            // vào content_json chỉ để có một chuỗi hiển thị.
-            maBai: (lesson.title?.split('·')[0] ?? '').trim() || `bài ${lessonNo}`,
+            maBai: maBaiCua(lesson.title, lessonNo),
             lessonNo,
             key: scr.key,
             question: mcq.question,
@@ -511,6 +513,7 @@ export default function StudioLesson({
         // Lưu nháp thành công thì giữ đúng câu của Figma; chỉ đổi khi có lỗi.
         saveLabel={saveStatus.startsWith('Không') ? saveStatus : '✓ Tiến độ tự lưu'}
         onClose={leave}
+        gopY={lesson ? lessonFeedbackHref(`${courseId} ${maBaiCua(lesson.title, lessonNo)}`) : null}
         primaryLabel={cta.label}
         primaryTone={cta.tone}
         primaryDisabled={cta.disabled}

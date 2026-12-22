@@ -584,6 +584,21 @@ button.segment::after {
   }
 }
 
+.gopY {
+  display: flex;
+  justify-content: center;
+  background: var(--edu-panel-bg-solid);
+}
+.gopYLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--edu-t3);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .bottomBar {
   /* min-height chứ không height: hộp xin đồng ý (prop `notice`) đứng trong thanh, ngay trên hàng nút. */
   min-height: var(--st-action-h);

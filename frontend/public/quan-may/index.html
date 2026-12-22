@@ -10,6 +10,33 @@
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<!-- Mạng chập chờn làm rơi MỘT tệp là trang trắng, không một lời: các tệp dưới gọi lẫn nhau. Đứng đầu và viết thẳng ở đây
+     để không phụ thuộc chính thứ đang tải hỏng. log.js được bỏ qua: thiếu nó trang vẫn chơi được, và trình chặn quảng cáo hay chặn tên này. -->
+<script>
+(function () {
+  var shown = false;
+  addEventListener('error', function (event) {
+    var el = event.target, url = el && (el.src || el.href);
+    if (shown || !url || !/\/quan-may\/[\w-]+\.(js|css)(\?|$)/.test(url) || /\/log\.js/.test(url)) return;
+    shown = true;
+    var show = function () {
+      var box = document.createElement('section');
+      box.id = 'load-error';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'box-sizing:border-box;width:calc(100% - 32px);max-width:32rem;margin:15vh auto 0;padding:24px;font:16px/1.6 system-ui,sans-serif;color:#221d17;background:#fffaf1;border:2px solid #2b241d;border-radius:16px';
+      box.innerHTML = '<h1 style="margin:0 0 8px;font-size:22px">Quán Mây chưa tải xong</h1>'
+        + '<p style="margin:0 0 8px">Mạng bị ngắt giữa chừng nên trang thiếu một phần. Tiến độ đã lưu trên máy này vẫn còn.</p>'
+        + '<p lang="en" style="margin:0 0 16px;color:#5a5146">The page did not finish loading. Your saved progress is still here.</p>'
+        + '<button type="button" style="min-height:44px;padding:0 20px;font:inherit;font-weight:700;color:#fff;background:#1d6f5c;border:0;border-radius:999px;cursor:pointer">Tải lại trang · Reload</button>'
+        + ' <a href="/" style="display:inline-block;padding:9px 12px;color:#9a3c0a">Về Góc học</a>';
+      box.querySelector('button').addEventListener('click', function () { location.reload(); });
+      document.getElementById('app').hidden = true;
+      document.body.insertBefore(box, document.body.firstChild);
+    };
+    if (document.getElementById('app')) show(); else document.addEventListener('DOMContentLoaded', show);
+  }, true);
+})();
+</script>
 <!-- Giao diện đã chọn: đồng bộ, TRƯỚC CSS để không chớp màu; pe-config phải đi trước móc. -->
 <script src="/pe-config.js"></script><script src="/static/js/giao-dien-tinh.js"></script>
 <link rel="stylesheet" href="/quan-may/quan-may.css">

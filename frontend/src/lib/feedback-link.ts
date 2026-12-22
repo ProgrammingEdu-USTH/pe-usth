@@ -74,3 +74,18 @@ export const FEEDBACK_FORM_URL =
 export function feedbackFormHref(): string | null {
   return feedbackHref(process.env.NEXT_PUBLIC_FEEDBACK_URL ?? FEEDBACK_FORM_URL);
 }
+
+/**
+ * Link góp ý đặt NGAY TRONG bài học, mang theo mã bài để nhóm biết người học đang nói về bài nào.
+ *
+ * `mau` là link điền sẵn của Google Form, chỗ điền mã bài viết là `{bai}`, ví dụ `…/viewform?entry.123={bai}`.
+ * Chưa có form đó thì dùng form chung: góp ý không kèm mã bài vẫn hơn không có đường góp ý. Chuỗi RỖNG là cố ý tắt,
+ * cùng luật với `feedbackFormHref`. Thay `{bai}` TRƯỚC khi qua `feedbackHref` vì `new URL` mã hoá dấu ngoặc ở phần đường dẫn.
+ */
+export function lessonFeedbackHref(
+  bai: string,
+  mau: string | undefined = process.env.NEXT_PUBLIC_LESSON_FEEDBACK_URL,
+): string | null {
+  if (mau === undefined) return feedbackFormHref();
+  return feedbackHref(mau.replaceAll('{bai}', encodeURIComponent(bai)));
+}

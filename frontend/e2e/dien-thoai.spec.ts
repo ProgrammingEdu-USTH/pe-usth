@@ -145,6 +145,62 @@ test('bài tập chấm: mở gợi ý thì gợi ý vào màn, xem lời giải
   await expect(ma).not.toHaveValue(/mã tôi đang viết/);
   await page.getByRole('button', { name: /Lấy lại mã của tôi/ }).tap();
   await expect(ma).toHaveValue(/mã tôi đang viết/);
+
+  // Xem lời giải hai lần liền: lần hai từng cất bản nháp của lời giải đè lên mã của người học.
+  await page.getByRole('button', { name: 'Xem lời giải mẫu' }).tap();
+  await ma.fill('# sửa thử lời giải\n');
+  await page.getByRole('button', { name: 'Xem lời giải mẫu' }).tap();
+  for (const ban of [/sửa thử lời giải/, /mã tôi đang viết/]) {
+    await page.getByRole('button', { name: /Lấy lại mã của tôi/ }).tap();
+    await expect(ma).toHaveValue(ban);
+  }
+});
+
+test('bài tập vẽ hình: chạy xong thì thấy hình, còn quay lại màn thì đề bài đứng yên chứ không tự cuộn xuống hình cũ', async ({ page }) => {
+  await giaApi(page);
+  await moBaiTap(page, [true, true, true], 'import matplotlib.pyplot as plt\nplt.plot([1, 2])\nplt.show()\n');
+  await page.getByRole('button', { name: 'Chạy thử' }).tap();
+  const hinh = page.getByAltText('Hình do chương trình vừa vẽ');
+  await expect(hinh).toBeVisible({ timeout: 90_000 });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+
+  await page.getByRole('button', { name: 'Quay lại' }).tap();
+  await expect(hinh).toBeHidden();
+  await nutChinh(page).tap();
+  await expect(hinh).toBeAttached();
+  await page.waitForTimeout(800); // đủ cho một lượt cuộn mượt nếu nó lỡ chạy
+  expect(await page.evaluate(() => scrollY)).toBeLessThan(20);
+});
+
+test('khoá không chấm điểm: xem lời giải mẫu không bị doạ trừ điểm', async ({ page }) => {
+  const tep = join(__dirname, '..', 'public', 'static', 'courses', 'machine_learning', 'lessons', '1.json');
+  const { revision } = JSON.parse(readFileSync(tep, 'utf8')).contentJson;
+  await page.addInitScript((revision) => {
+    localStorage.setItem('pe-studio-lesson-v1:-1:machine_learning:1', JSON.stringify({ step: 99, code: '', revision }));
+  }, revision);
+  await page.goto('/lesson/machine_learning?lesson=0');
+  await page.locator('[data-cta="back"]').tap();
+  await page.getByRole('button', { name: 'Xem lời giải mẫu' }).tap();
+  const bao = page.locator('[data-thanh-duoi]').getByText(/Đã chèn lời giải mẫu/);
+  await expect(bao).toBeInViewport({ ratio: 1 });
+  await expect(bao).not.toContainText('%');
+});
+
+test('máy không cho lưu bản nháp: câu báo đọc được ở mọi khổ, không bị cắt cùng nhãn "Tiến độ tự lưu"', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('đầy', 'QuotaExceededError');
+    };
+  });
+  await page.goto('/lesson/database?lesson=0');
+  const bao = page.locator('[data-thanh-duoi]').getByText(/Không lưu được bản nháp/);
+  for (const [width, height] of [[390, 664], [820, 1180], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await expect(bao, `${width}px`).toBeInViewport({ ratio: 1 });
+    expect((await bao.boundingBox())!.width, `${width}px`).toBeGreaterThan(200);
+  }
+  await page.getByRole('button', { name: 'Đóng thông báo' }).tap();
+  await expect(bao).toBeHidden();
 });
 
 test('bài học nằm ngang: nút chính không đè nút Quay lại, nút phụ nằm trọn trong màn', async ({ page }) => {
@@ -204,7 +260,7 @@ test('màn tổng kết: chữ cách mép giấy, nhãn nút cuối nằm trên 
   for (let i = 0; i < 20 && !/Đánh dấu/.test(await nutChinh(page).innerText()); i++) {
     const truoc = await page.locator('header').innerText();
     await nutChinh(page).tap();
-    await expect(page.locator('header')).not.toHaveText(truoc);
+    await expect(page.locator('header')).not.toHaveText(truoc, { useInnerText: true }); // `truoc` là innerText
   }
   await expect(nutChinh(page)).toHaveText(/Đánh dấu đã hoàn thành/);
   const do_ = await page.evaluate(() => {
@@ -300,6 +356,7 @@ test('Góc học, tờ lịch: nằm trọn trong màn, chạm để đóng khô
   };
   await moLich();
   await expect(page.locator('.pcal')).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator('.pcal .bnote svg')).toHaveCSS('width', '30px');
   await expect(page.locator('#calPop')).toBeInViewport({ ratio: 0.99 });
   // Hiện xong mới nhận cú chạm: chờ hết hoạt ảnh của hộp chữ.
   await page.locator('#calPop').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
@@ -313,6 +370,20 @@ test('Góc học, tờ lịch: nằm trọn trong màn, chạm để đóng khô
   await page.evaluate(() => history.back());
   await expect(page.locator('#calPop')).toBeHidden({ timeout: 10_000 });
   expect(new URL(page.url()).pathname).toBe('/');
+
+  // Vào thẳng bằng địa chỉ có sẵn #calendar: đóng lịch không được lùi ra trang trước đó.
+  await page.goto('/lo-trinh');
+  await page.goto('/#calendar');
+  await moLich();
+  await page.locator('#calX').click();
+  await expect(page.locator('#app')).not.toHaveClass(/away/, { timeout: 10_000 });
+  expect(new URL(page.url()).pathname).toBe('/');
+
+  // Nhấc cốc cà phê thì cột nút vẫn hiện nguyên, nên vẫn phải bấm được.
+  await page.getByRole('button', { name: /^Cốc cà phê/ }).dispatchEvent('click');
+  await expect(page.locator('#app')).toHaveClass(/away/);
+  // Đọc MỘT lần: `toHaveCSS` tự thử lại tới 5 giây, đủ để cốc về chỗ và luật sai cũng thành đúng.
+  expect(await page.locator('#side').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('auto');
 });
 
 test('Góc học: ghi chú nằm trọn trong màn và đóng được, bật nhạc thì có nút tắt', async ({ page }) => {
@@ -375,7 +446,7 @@ test('đăng ký khi bàn phím đang mở: phím "Tiếp" sang ô kế, sai ô 
   await nhapLai.press('Enter');
   await expect(dinhDanh).toBeFocused();
   await expect(dinhDanh).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByText(/phải có 10 số/)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('main').getByRole('alert').filter({ hasText: /phải có 10 số/ })).toBeInViewport({ ratio: 1 });
 
   const phong = (o: ReturnType<Page['locator']>) => o.evaluate((el) => getComputedStyle(el).fontFamily);
   expect(await phong(page.getByRole('heading', { level: 1 }))).toBe(await phong(page.getByRole('link', { name: /Học không cần tài khoản/ })));
@@ -423,6 +494,17 @@ test('Đấu trường: Back giữa trận thì hỏi lại rồi mới đóng, 
   await expect(dau.locator('#arCode')).not.toHaveValue(/bai do dang/);
 });
 
+test('Đấu trường mất mạng lúc mở: Back vẫn đóng được trang lỗi, không kẹt', async ({ page }) => {
+  await page.route('**/arena.html*', (r) => r.abort('internetdisconnected'));
+  await moMayTinh(page, 'arena');
+  const khung = page.locator('iframe[title="Đấu trường"]');
+  await expect(khung).toHaveCount(1);
+  await page.waitForTimeout(600); // khung kịp thành trang lỗi khác origin
+  await page.evaluate(() => history.back());
+  await expect(khung).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/may-tinh');
+});
+
 test('Bàn thí nghiệm: chấm xong thấy kết quả ngay, Enter giữ thụt lề, "Mã ban đầu" hỏi lại trước khi xoá bài', async ({ page }) => {
   const may = await moMayTinh(page, 'project');
   await may.locator('[data-p="1"]').tap();
@@ -430,6 +512,13 @@ test('Bàn thí nghiệm: chấm xong thấy kết quả ngay, Enter giữ thụ
   await ma.fill('for i in range(2):');
   await ma.press('Enter');
   await ma.pressSequentially('print(i)');
+  await expect(ma).toHaveValue('for i in range(2):\n    print(i)');
+  // Lỡ xoá hết rồi mới Enter: Ctrl+Z vẫn phải đưa bài về, vì bài tự lưu từng phím nên không còn bản nào khác.
+  await ma.press('ControlOrMeta+a');
+  await ma.press('Delete');
+  await ma.pressSequentially('if 1:');
+  await ma.press('Enter');
+  for (let i = 0; i < 12 && !/print/.test(await ma.inputValue()); i++) await ma.press('ControlOrMeta+z');
   await expect(ma).toHaveValue('for i in range(2):\n    print(i)');
 
   await may.locator('#ptest').tap();
@@ -471,6 +560,14 @@ test('phòng SQL: chấm xong thấy kết quả ngay; đạt rồi thì nút đ
   const kq = page.locator('.ketqua');
   await expect(kq.locator('table')).toBeInViewport({ ratio: 1 });
   await expect(kq).not.toContainText(/null$/);
+
+  // Bấm chạy rồi quay lại gõ ngay: kết quả về không được giật tiêu điểm khỏi ô.
+  await page.evaluate(() => {
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Chạy thử')!.click();
+    document.querySelector<HTMLTextAreaElement>('textarea.code')!.focus();
+  });
+  await expect(kq.locator('table')).toBeVisible();
+  await expect(page.locator('textarea.code')).toBeFocused();
 
   const dapAn = await page.evaluate(() => (window as unknown as { LabSqlAd01: { DAP_AN: string } }).LabSqlAd01.DAP_AN);
   await page.locator('textarea.code').fill(dapAn);
@@ -523,9 +620,9 @@ test('/ide: in nhiều rồi mới lỗi thì tên lỗi và số dòng nằm ng
 
 test('/ide: chạm đúp nút Chạy không dừng chương trình', async ({ page }) => {
   await moIde(page, 'import time\ntime.sleep(1)\nprint("xong roi")\n');
-  const nut = page.getByRole('button', { name: /Chạy|Dừng/ });
-  await nut.tap();
-  await nut.tap();
+  // Hai cú chạm vào cùng một chỗ, không đi tìm lại nút ở giữa: máy CI chậm thì lần tìm đó dài hơn cả một lần chạm đúp.
+  const o = (await page.getByRole('button', { name: /Chạy/ }).boundingBox())!;
+  for (let i = 0; i < 2; i++) await page.touchscreen.tap(o.x + o.width / 2, o.y + o.height / 2);
   await expect(page.getByRole('region', { name: 'Kết quả' })).toContainText('xong roi', { timeout: 40_000 });
 });
 
@@ -534,7 +631,7 @@ test('/ide: mã của mình không mất khi mở từ bài học, khi tải l�
   await page.goto('/?ghe'); // đổi hẳn trang để lần mở sau là một lần tải mới
   await page.goto(`/ide#code=${maHoa('tu_bai_hoc = 2\n')}`);
   await page.getByRole('button', { name: /cho chạy/ }).tap();
-  await expect(page.getByRole('button', { name: 'Lấy lại mã của tôi' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lấy lại mã trước đó' })).toBeVisible();
 
   await oMa(page).focus();
   await page.keyboard.press('ControlOrMeta+End');
@@ -545,10 +642,34 @@ test('/ide: mã của mình không mất khi mở từ bài học, khi tải l�
   await page.waitForTimeout(1_200); // quá nhịp tự lưu 800 ms: bản cũ ghi đè đúng lúc này
   expect(await maDaLuu(page)).toContain('sua_them = 3');
 
-  await page.locator('select').selectOption({ index: 1 });
+  // Tải lại là một lần mở link nữa, nên lại hỏi. Xem liền HAI ví dụ: ví dụ thứ hai từng xoá chỗ cất, đúng lúc dải vừa báo
+  // là mã vẫn còn. Cả bản sửa lẫn bản nháp có từ trước khi mở link đều phải lấy lại được.
+  await page.getByRole('button', { name: /cho chạy/ }).tap();
+  for (const index of [1, 2]) await page.locator('select').selectOption({ index });
   await expect.poll(() => maDaLuu(page)).not.toContain('sua_them');
-  await page.getByRole('button', { name: 'Lấy lại mã của tôi' }).tap();
-  await expect.poll(() => maDaLuu(page)).toContain('sua_them = 3');
+  const layLai = page.getByRole('button', { name: 'Lấy lại mã trước đó' });
+  for (const ban of ['sua_them = 3', 'nhap_cu = 1', 'sua_them = 3']) {
+    await layLai.tap();
+    await expect.poll(() => maDaLuu(page)).toContain(ban);
+  }
+});
+
+test('/ide mở từ link lạ: chọn ví dụ hay lấy lại mã cũ không mở đường chạy mã của link mà bỏ qua câu hỏi', async ({ page }) => {
+  await moIde(page, 'nhap_cu = 1\n');
+  await page.goto('/?ghe');
+  await page.goto(`/ide#code=${maHoa('print("ma cua link")\n')}`);
+  const chay = page.getByRole('button', { name: '▶ Chạy' });
+  await expect(chay).toBeDisabled();
+  await page.locator('select').selectOption({ index: 1 });
+  await expect.poll(() => maDaLuu(page)).not.toContain('nhap_cu');
+  await expect(chay).toBeDisabled();
+
+  // Lần mở sau chỉ còn mã của chính người học để lấy lại, không có đoạn của link.
+  await page.goto('/?ghe');
+  await page.goto('/ide');
+  await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).tap();
+  await expect.poll(() => maDaLuu(page)).toContain('nhap_cu = 1');
+  expect(await page.evaluate(() => Object.values(localStorage).join())).not.toContain('ma cua link');
 });
 
 for (const [rong, height, cao] of [[[320], 568, 180], [[360, 384, 390], 640, 130], [[640], 360, 90]] as const) {

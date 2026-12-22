@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import TenNoiVe from '@/components/dai-thien-van/TenNoiVe';
 import SnowButton from '@/components/snow/SnowButton';
+import { mepKhuat, type MepKhuat } from '@/lib/mep-khuat';
 import SnowLayer from '@/components/snow/SnowLayer';
 import styles from './lofi-room-chrome.module.css';
 
@@ -57,15 +58,11 @@ const ROOM_TABS: Array<{ id: LofiRoomTab; label: string; href: string }> = [
  */
 function useDaiCuon(activeTab: LofiRoomTab) {
   const ref = useRef<HTMLElement>(null);
-  const [khuat, setKhuat] = useState<'trai' | 'phai' | 'hai'>();
+  const [khuat, setKhuat] = useState<MepKhuat>();
   useEffect(() => {
     const dai = ref.current;
     if (!dai) return;
-    const xemMep = () => {
-      const trai = dai.scrollLeft > 4;
-      const phai = dai.scrollLeft + dai.clientWidth < dai.scrollWidth - 4;
-      setKhuat(trai && phai ? 'hai' : trai ? 'trai' : phai ? 'phai' : undefined);
-    };
+    const xemMep = () => setKhuat(mepKhuat(dai));
     // Canh lại mỗi lần dải đổi bề rộng: nút tuyết chỉ hiện sau khi trang chạy và lấy mất 52px của dải.
     const canhGiua = () => {
       const muc = dai.querySelector('[aria-current]')?.getBoundingClientRect();
@@ -96,7 +93,7 @@ export function LofiRoomTopBar({
 }: LofiRoomTopBarProps) {
   const { ref: daiRef, khuat } = useDaiCuon(activeTab);
   return (
-    <header className={styles.topBar}>
+    <header className={styles.topBar} data-thanh-tren="">
       <Link href="/" className={styles.topBack}>
         <svg className={styles.topIcon} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 18l-6-6 6-6" />

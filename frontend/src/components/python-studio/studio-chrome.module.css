@@ -687,6 +687,8 @@
 }
 
 .theoryBlock {
+  /* Biểu thức dài không dấu cách phải gãy được: `html` cắt phần tràn nên chữ mất hẳn, không cuộn tới được. */
+  overflow-wrap: anywhere;
   background: var(--edu-panel-bg-solid);
   border: 1px solid var(--edu-sidebar-border);
   border-radius: 14px;
@@ -940,6 +942,25 @@
 .readTable {
   overflow-x: auto;
 }
+/* Còn cột nằm khuất ở phía nào thì mép phía đó mờ dần (BangCuon.tsx): ở 390px có 35/61 bảng của khoá Database rộng hơn
+   khung, 11 bảng mất hẳn một cột mà nhìn như đã đủ. */
+.readTable[data-khuat='trai'] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 40px);
+  mask-image: linear-gradient(90deg, transparent, black 40px);
+}
+.readTable[data-khuat='phai'] {
+  -webkit-mask-image: linear-gradient(270deg, transparent, black 40px);
+  mask-image: linear-gradient(270deg, transparent, black 40px);
+}
+.readTable[data-khuat='hai'] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 40px, black calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, transparent, black 40px, black calc(100% - 40px), transparent);
+}
+.readTable + .readTableNhac {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--edu-t3);
+}
 
 .readTable table {
   width: 100%;
@@ -959,6 +980,12 @@
   background: var(--edu-card-bg);
   color: var(--edu-t1);
   font-weight: 600;
+}
+@media (max-width: 560px) {
+  .readTable th,
+  .readTable td {
+    padding: 7px 8px;
+  }
 }
 
 /* ── SƠ ĐỒ bằng DOM (khối `diagram` của màn đọc) ────────────────────────────
@@ -1335,16 +1362,74 @@
   overflow-wrap: anywhere;
 }
 
+/* Bảng nằm trên GIẤY: màu chuỗi của khung code (--st-syn-string) ở đây chỉ được 1,36:1, chữ in ra gần như vô hình. */
 .traceOut code {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--st-syn-string);
+  font-weight: 700;
+  color: var(--edu-t1);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .traceElided td {
   color: var(--edu-t3);
   font-size: 12px;
   text-align: center;
+}
+
+/* ĐIỆN THOẠI: mỗi bước một khối dọc, lệnh ở trên, "Sau đó" ngay dưới. Bảng ba cột phải vuốt ngang ở 56/56 bài (trung vị
+   775px trong khung 310px) và 53/56 bài có cột "Sau đó" nằm hẳn ngoài màn, tức đúng thứ câu dự đoán vừa hỏi. Lệnh dài thì
+   xuống dòng và giữ thụt đầu dòng. */
+@media (max-width: 560px) {
+  .traceTable table,
+  .traceTable caption,
+  .traceTable tbody,
+  .traceElided,
+  .traceElided td {
+    display: block;
+  }
+  .traceTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .traceBuoc {
+    display: grid;
+    grid-template-columns: 3.6em minmax(0, 1fr);
+    margin-bottom: 8px;
+  }
+  .traceTable .traceBuoc th {
+    grid-row: 1 / span 2;
+    padding: 6px 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .traceTable .traceBuoc td {
+    border-left: 0;
+  }
+  .traceTable .traceBuoc .traceSau {
+    min-width: 0;
+    border-top: 0;
+    background: var(--edu-panel-bg-solid);
+  }
+  .traceBuoc .traceSau::before {
+    content: 'Sau đó';
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--edu-t3);
+  }
+  .traceCode {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* Ô đoán chiếm trọn hàng: chung hàng với nút thì nó chỉ còn khoảng 220px, câu trả lời dài không thấy hết. */
+  .tracePredictInput {
+    flex-basis: 100%;
+  }
 }
 
 /* Người dùng đã nói họ không muốn chuyển động thì KHÔNG có chuyển động nào —
@@ -1725,6 +1810,11 @@
    ~1230px của cột rộng rồi nhoè chữ trên trục. */
 .readFigure {
   margin: 0;
+}
+
+.readFigure a {
+  display: block;
+  cursor: zoom-in;
 }
 
 .readFigure img {

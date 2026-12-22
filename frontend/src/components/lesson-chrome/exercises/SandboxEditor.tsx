@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import CodeKeys from '@/components/code-input/CodeKeys';
 import { useCodeTyping } from '@/components/code-input/use-code-typing';
 import { doCuonKetQua } from '@/lib/ide-output-scroll';
+import { tamNhin } from '@/lib/keo-vao-man';
 import { NHAN_KET_QUA_CU } from '@/lib/run-freshness';
 
 import styles from './exercises.module.css';
@@ -130,7 +131,9 @@ export default function SandboxEditor({
     const thanhDuoi = document.querySelector('[data-thanh-duoi]');
     const caoThay = thanhDuoi ? thanhDuoi.getBoundingClientRect().top : window.innerHeight;
     const r = el.getBoundingClientRect();
-    const delta = doCuonKetQua(r.top, r.bottom, caoThay, nguong);
+    let delta = doCuonKetQua(r.top, r.bottom, caoThay, nguong);
+    // Hình cao hơn màn (điện thoại nằm ngang) thì lỗi và ca trượt được ưu tiên: chúng đứng đầu ô, đừng cuộn qua.
+    if (truot || coLoi) delta = Math.min(delta, r.top - tamNhin().tren);
     if (delta <= 0) return;
     const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: delta, behavior: giamChuyenDong ? 'auto' : 'smooth' });

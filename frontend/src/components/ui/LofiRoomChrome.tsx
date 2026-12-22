@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import TenNoiVe from '@/components/dai-thien-van/TenNoiVe';
 import SnowButton from '@/components/snow/SnowButton';
@@ -52,6 +52,40 @@ const ROOM_TABS: Array<{ id: LofiRoomTab; label: string; href: string }> = [
 ];
 
 /**
+ * Dải mục khu vực dài 630px mà điện thoại chỉ chừa cho nó khoảng 200px: đưa mục đang mở vào giữa dải, và cho biết còn mục
+ * khuất ở phía nào để CSS làm mờ mép phía đó.
+ */
+function useDaiCuon(activeTab: LofiRoomTab) {
+  const ref = useRef<HTMLElement>(null);
+  const [khuat, setKhuat] = useState<'trai' | 'phai' | 'hai'>();
+  useEffect(() => {
+    const dai = ref.current;
+    if (!dai) return;
+    const xemMep = () => {
+      const trai = dai.scrollLeft > 4;
+      const phai = dai.scrollLeft + dai.clientWidth < dai.scrollWidth - 4;
+      setKhuat(trai && phai ? 'hai' : trai ? 'trai' : phai ? 'phai' : undefined);
+    };
+    // Canh lại mỗi lần dải đổi bề rộng: nút tuyết chỉ hiện sau khi trang chạy và lấy mất 52px của dải.
+    const canhGiua = () => {
+      const muc = dai.querySelector('[aria-current]')?.getBoundingClientRect();
+      const khung = dai.getBoundingClientRect();
+      if (muc) dai.scrollLeft += muc.left + muc.width / 2 - (khung.left + khung.width / 2);
+      xemMep();
+    };
+    canhGiua();
+    dai.addEventListener('scroll', xemMep, { passive: true });
+    const coGian = new ResizeObserver(canhGiua);
+    coGian.observe(dai);
+    return () => {
+      dai.removeEventListener('scroll', xemMep);
+      coGian.disconnect();
+    };
+  }, [activeTab]);
+  return { ref, khuat };
+}
+
+/**
  * Thanh điều hướng trên cùng khớp thanh #topbar của Góc học (scene.css).
  */
 export function LofiRoomTopBar({
@@ -60,6 +94,7 @@ export function LofiRoomTopBar({
   totalLessons = 179,
   xp = null,
 }: LofiRoomTopBarProps) {
+  const { ref: daiRef, khuat } = useDaiCuon(activeTab);
   return (
     <header className={styles.topBar}>
       <Link href="/" className={styles.topBack}>
@@ -69,7 +104,7 @@ export function LofiRoomTopBar({
         <TenNoiVe />
       </Link>
 
-      <nav className={styles.topTabs} aria-label="Các khu trong phòng">
+      <nav ref={daiRef} className={styles.topTabs} data-khuat={khuat} aria-label="Các khu trong phòng">
         {ROOM_TABS.map((tab) => {
           const isActive = tab.id === activeTab;
           return (

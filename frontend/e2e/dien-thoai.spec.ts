@@ -258,3 +258,100 @@ test('đăng ký: nút tuyết không đè lên thẻ', async ({ page }) => {
   });
   expect(de).toBe(false);
 });
+
+/** Góc học của một người đã xong 3 bài, đứng hạng 11. Số lấy từ route gộp giả nên không cần backend. */
+async function moGocHoc(page: Page, hash = '') {
+  await giaApi(page);
+  const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
+  await page.route(`${API}/api/me/overview`, (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fallback()
+      : route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: cors,
+          body: JSON.stringify({
+            enrolled: [{ courseId: 'python_advanced', id: 'python_advanced', completedLessonNumbers: [1, 2, 3], totalLessons: rows.length }],
+            xp: 45,
+            name: 'Khách thử',
+            achievements: [],
+            leaderboard: {
+              entries: Array.from({ length: 11 }, (_, i) => ({ rank: i + 1, name: `Học viên ${i + 1}`, value: 200 - i * 10, is_me: i === 10 })),
+            },
+          }),
+        }),
+  );
+  await page.addInitScript(() => {
+    sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
+    localStorage.setItem('pe_access', 'fx');
+  });
+  await page.goto(`/${hash}`);
+  await expect(page.locator('#app')).not.toHaveClass(/intro/, { timeout: 15_000 });
+}
+
+test('Góc học, tờ lịch: nằm trọn trong màn, chạm để đóng không bị đưa vào bài học, Back chỉ đóng lịch', async ({ page }) => {
+  await moGocHoc(page);
+  // Chỗ thẻ "Bắt đầu học" đứng khi chưa mở lịch: đó là chỗ ngón tay hay chạm để đóng.
+  const the = (await page.locator('.hero').boundingBox())!;
+  const moLich = async () => {
+    await page.getByRole('button', { name: /^Lịch/ }).dispatchEvent('click');
+    await expect(page.locator('#calPop')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#calPop')).toHaveCSS('opacity', '1');
+  };
+  await moLich();
+  await expect(page.locator('.pcal')).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator('#calPop')).toBeInViewport({ ratio: 0.99 });
+  // Hiện xong mới nhận cú chạm: chờ hết hoạt ảnh của hộp chữ.
+  await page.locator('#calPop').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await page.touchscreen.tap(the.x + the.width / 2, the.y + 6);
+  await expect(page.locator('#calPop')).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('#app')).not.toHaveClass(/away/, { timeout: 10_000 });
+  expect(new URL(page.url()).pathname).toBe('/');
+
+  await moLich();
+  await page.locator('#calPop').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() => history.back());
+  await expect(page.locator('#calPop')).toBeHidden({ timeout: 10_000 });
+  expect(new URL(page.url()).pathname).toBe('/');
+});
+
+test('Góc học: ghi chú nằm trọn trong màn và đóng được, bật nhạc thì có nút tắt', async ({ page }) => {
+  await moGocHoc(page);
+  await page.getByRole('button', { name: 'Ghi chú trên bàn' }).tap();
+  const hop = (await page.locator('#notePop').boundingBox())!;
+  expect(hop.x).toBeGreaterThanOrEqual(0);
+  expect(hop.x + hop.width).toBeLessThanOrEqual(390);
+  await page.getByRole('button', { name: 'Đóng ghi chú' }).tap();
+  await expect(page.locator('#notePop')).toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: /^Loa/ }).dispatchEvent('click');
+  const tat = page.getByRole('button', { name: 'Tắt nhạc lofi', exact: true });
+  await expect(tat).toBeInViewport({ ratio: 1 });
+  await tat.tap();
+  await expect(tat).toBeHidden();
+});
+
+test('Góc học, bảng xếp hạng: thấy được nhiều dòng chứ không phải một vạch trắng', async ({ page }) => {
+  await moGocHoc(page, '#phone');
+  await page.locator('[data-pt="rank"]').tap();
+  const soDong = () =>
+    page.evaluate(() => {
+      const v = document.querySelector('#pvRank')!.getBoundingClientRect();
+      const me = document.querySelector('#pvRank .me')!.getBoundingClientRect();
+      const day = Math.min(v.bottom, me.top, innerHeight);
+      return [...document.querySelectorAll('#pvRank .lb li')].filter((li) => {
+        const r = li.getBoundingClientRect();
+        return r.top >= v.top && r.bottom <= day && getComputedStyle(li.parentElement!).overflowY !== 'auto';
+      }).length;
+    });
+  await expect.poll(soDong).toBeGreaterThanOrEqual(3);
+});
+
+test('Góc học, màn Ôn tập: nói đề ôn ở đâu, bấm được vào bài đã xong, không bị trang giấy che khi giảm chuyển động', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await moGocHoc(page);
+  await page.locator('[data-go="practice"]').tap();
+  await expect(page.getByText(/Đề ôn nằm ở màn cuối của bài đã xong/)).toBeInViewport();
+  await expect(page.locator('#flip')).toBeHidden();
+  await expect(page.locator('.pclone')).toHaveCount(0);
+  await expect(page.locator('#practice a[href*="/lesson/python_advanced?lesson=0"], .spread a[href*="lesson=0"]').first()).toBeVisible();
+});

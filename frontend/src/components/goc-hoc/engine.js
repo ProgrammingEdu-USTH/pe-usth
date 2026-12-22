@@ -386,7 +386,7 @@ function placeUI(){
   GROUPS.forEach(G=>{ const [x,y]=w2s((G.box[0]+G.box[2])/2, G.box[1]); Object.assign(G.tag.style,{left:x+'px',top:y+'px'}); });
   const [px,py] = w2s(1765,1290); Object.assign(rankTag.style,{left:px+'px',top:py+'px'});
   const demo = $('#demo'); demo.style.right = (L.mobile && !L.ngang ? 16 : (L.W - L.sideLeft + 4))+'px'; demo.style.top = (L.ngang ? 12 : 64)+'px';
-  const pop = $('#calPop'); const [cx,cy] = w2s(966,560); pop.style.left = Math.min(cx+22, (peeking?L.W-16:L.sideLeft)-(peeking?312:262))+'px'; pop.style.top = Math.max(12,cy)+'px';
+  const pop = $('#calPop'); const [cx,cy] = w2s(966,560); if (!peeking){ pop.style.left = Math.min(cx+22, L.sideLeft-262)+'px'; pop.style.top = Math.max(12,cy)+'px'; }
   if (notePop.classList.contains('on') && popNote) placeNotePop(popNote);
 }
 
@@ -505,7 +505,7 @@ function removeNote(n, fromAdd){
 }
 function nextNote(){ if (!GHI_CHU.length) return; addNote(GHI_CHU[poolI++ % GHI_CHU.length]); }
 function placeNotePop(n){
-  const r = n.el.getBoundingClientRect(); const w = 268;
+  const r = n.el.getBoundingClientRect(); const w = notePop.offsetWidth;
   let x = r.left + r.width/2 - w/2; x = Math.max(12, Math.min(x, L.sideLeft - w - 12));
   notePop.style.left = x+'px'; notePop.style.top = Math.max(12, r.top - notePop.offsetHeight - 14)+'px';
 }
@@ -520,7 +520,12 @@ notePop.addEventListener('pointerenter',()=>clearTimeout(popT));
 notePop.addEventListener('pointerleave',()=>{ if (!popPinned) popT=setTimeout(hidePop,220); });
 $('#npGo').addEventListener('click',()=>{ const n=popNote; if (!n) return; hidePop(true); if (n.go) { removeNote(n); go(n.go[0], {...n.go[1]}); } else removeNote(n); });
 $('#npDel').addEventListener('click',()=>{ const n=popNote; if (n) removeNote(n); });
-on(document,'pointerdown',e=>{ if (popPinned && !notePop.contains(e.target) && !e.target.closest('.snote')) hidePop(true); });
+/* Chạm ra ngoài là để ĐÓNG. Trên màn cảm ứng cú chạm đó còn rơi tiếp vào vật trong phòng: đóng ghi chú mà bị đưa sang trang
+   Lộ trình. Chỉ nuốt khi chạm vào cảnh; chạm vào nút ở cột dưới vẫn là bấm nút. */
+function nuotCham(){ const chan = e=>{ e.stopPropagation(); e.preventDefault(); };
+  document.addEventListener('click', chan, {capture:true, once:true}); setTimeout(()=>document.removeEventListener('click', chan, true), 500); }
+on(document,'pointerdown',e=>{ if (popPinned && !notePop.contains(e.target) && !e.target.closest('.snote')){ hidePop(true); if (L.mobile && e.target.closest('#hotHit')) nuotCham(); } });
+$('#npX').addEventListener('click',()=>hidePop(true));
 $('#bellBtn').addEventListener('click',()=>{ if (!notes.length) return toast('Chưa có ghi chú mới');
   notes.forEach((n,i)=>!RM && n.el.animate([{transform:'none'},{transform:'translateY(-10px) rotate(-4deg)'},{transform:'none'}],{duration:500,delay:i*80,easing:EASE}));
   popPinned = true; showPop(notes[notes.length-1]); });
@@ -654,9 +659,9 @@ function body(r){
       <p class="hw">${done == null ? 'Chưa đọc được tiến độ của bạn, nên chưa biết. Mở một bài học là máy có phiên và chỗ này tự có số.'
         : moDuoc ? `Rồi. Bạn đã xong ${done} bài, đủ để sinh một đề ôn.`
         : `Chưa. Cần xong 2 bài (bạn đang có ${done}) vì mỗi bài chỉ góp 3 câu, mà một đề cần ít nhất 5 câu.`}</p>
-      <p class="hw" style="margin-top:12px">Đề ôn nằm ở màn tổng kết — màn cuối — của bài đã xong, ngay trên nút “Hoàn thành”.</p></div>
+      <p class="hw" style="margin-top:12px">Đề ôn nằm ở màn cuối của bài đã xong, ngay dưới phần tóm tắt. Bấm một bài để mở lại.</p></div>
       <div class="leafp r"><h3>Bài đã xong</h3>
-      ${xong.length ? `<ul class="plist">${xong.slice(-6).reverse().map(l=>`<li><span class="s d"></span><span>${esc(l.title)}<small>Bài ${l.no}${l.code?` · ${esc(l.code)}`:''}</small></span><span class="x">+${l.xp||0}</span></li>`).join('')}</ul>`
+      ${xong.length ? `<ul class="plist">${xong.slice(-6).reverse().map(l=>`<li><a href="${lessonHref(l.no)}"><span class="s d"></span><span>${esc(l.title)}<small>Bài ${l.no}${l.code?` · ${esc(l.code)}`:''}</small></span><span class="x">+${l.xp||0}</span></a></li>`).join('')}</ul>`
         : `<p class="hw">${done == null ? (CO_PHIEN ? 'Chưa đọc được tiến độ của bạn.' : 'Chưa có phiên học trên máy này.') : 'Chưa có bài nào. Xong bài đầu tiên là nó hiện ở đây.'}</p>`}
       </div><div class="flip" id="flip"></div></div></div>`;
   }
@@ -834,7 +839,12 @@ async function reveal(r, fresh){
   page.classList.add('live'); wirePage(r, fresh);
   const top = $('#topbar'); if (fresh) anim(top,[{opacity:0,transform:'translateY(-12px)'},{opacity:1,transform:'none'}],{duration:RM?1:600,delay:RM?0:250}); else top.style.opacity=1;
   const sa = page.querySelector('.stagearea');
-  if (RM){ await anim(sa,[{opacity:0},{opacity:1}],{duration:200}); return; }
+  if (RM){
+    /* Không có hoạt ảnh thì cũng không có lúc nào gỡ trang giấy đang lật và bản sao của đồ vật: chúng nằm lại, che nửa phải
+       cuốn sổ. Dọn ngay ở đây. */
+    const flip = $('#flip'); if (flip) flip.style.display = 'none';
+    PK.clone?.remove(); PK.clone = null;
+    await anim(sa,[{opacity:0},{opacity:1}],{duration:200}); return; }
   const head = sa.querySelector('.pghead'); if (head) anim(head,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:600,delay:450});
   if (opts.pick && PK.clone){
     await pickHandoff(r, sa);
@@ -992,8 +1002,11 @@ async function sipMug(){
 
 /* ---------- zoom in (wall / bulky objects): the calendar ---------- */
 function bigCal(){
-  const h = Math.min(L.H*0.8, 660), w = h*CAL.src.w/CAL.src.h; const d = document.createElement('div'); d.className='pcal';
-  Object.assign(d.style,{left:Math.max(16, L.W*0.44 - w/2 - 150)+'px', top:(L.H/2 - h/2)+'px', width:w+'px', height:h+'px'});
+  /* Điện thoại dọc: tờ lịch chặn theo BỀ NGANG và chừa chỗ cho hộp chữ ở dưới. Chỉ chặn theo chiều cao thì ở 390px nó tràn
+     32px, mất cột Chủ nhật, và hộp chữ đè lên hai hàng ngày đầu. */
+  const doc = L.mobile && !L.ngang, tiLe = CAL.src.w/CAL.src.h;
+  const h = doc ? Math.min((L.W-32)/tiLe, L.H-210) : Math.min(L.H*0.8, 660), w = h*tiLe; const d = document.createElement('div'); d.className='pcal';
+  Object.assign(d.style,{left:(doc ? (L.W-w)/2 : Math.max(16, L.W*0.44 - w/2 - 150))+'px', top:(doc ? 16 : L.H/2 - h/2)+'px', width:w+'px', height:h+'px'});
   const p0 = CAL.src.pic.slice(0,2), p1 = CAL.src.pic.slice(2); const sx = w/CAL.src.w;
   d.innerHTML = `<img src="/goc-hoc/items/page/calendar.webp" alt=""><svg viewBox="0 0 ${CAL.src.w} ${CAL.src.h}">${calSVG(CAL.src.cells, CAL.src.labels, CAL.src.cw, CAL.src.cw*0.3, false)}</svg>
     <div class="bnote" style="left:${(p0[0]+(p1[0]-p0[0])*0.2)*sx}px;top:${(p0[1]+(p1[1]-p0[1])*0.22)*sx}px;width:${(p1[0]-p0[0])*0.6*sx}px;height:${(p1[1]-p0[1])*0.56*sx}px"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg><div><b>${CAL_NOTE.to}</b><small>${CAL_NOTE.nho}</small></div></div>`;
@@ -1001,7 +1014,7 @@ function bigCal(){
 }
 let peeking = false;
 async function peekCal(){
-  if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; peeking = true;
+  if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; peeking = true; ghiHash('calendar');
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo(); room.style.translate='0px 0px';
   uiOut(); setHole('calendar');
   anim(blurHole,[{opacity:0},{opacity:1}],{duration:RM?1:900});
@@ -1012,12 +1025,15 @@ async function peekCal(){
   await big.animate([{transform:`translate(${r.x-t.left}px,${r.y-t.top}px) scale(${r.w/t.width})`, transformOrigin:'0 0'},{transform:'translateY(-14px) rotate(-1.5deg)', transformOrigin:'0 0', offset:.7},{transform:'none', transformOrigin:'0 0'}],{duration:RM?1:850, easing:EASE, fill:'backwards'}).finished;
   big.querySelectorAll('.ring').forEach((p,i)=>p.animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:RM?1:380, delay:RM?0:i*90, easing:'ease-out', fill:'backwards'}));
   const pop = $('#calPop'); pop.classList.add('peek'); pop.hidden = false;
-  const bt = big.getBoundingClientRect(); pop.style.left = Math.min(bt.right+20, L.W-320)+'px'; pop.style.top = (bt.top+bt.height*0.42)+'px';
+  const bt = big.getBoundingClientRect(), doc = L.mobile && !L.ngang;
+  pop.style.left = (doc ? 16 : Math.min(bt.right+20, L.W-pop.offsetWidth-16))+'px'; pop.style.top = (doc ? bt.bottom+12 : bt.top+bt.height*0.42)+'px';
   pop.animate([{opacity:0, transform:'translateX(-14px) scale(.96)'},{opacity:1, transform:'none'}],{duration:RM?1:450, delay:RM?0:500, easing:EASE, fill:'backwards'});
   busy = false;
 }
 async function unpeek(){
   if (!peeking || busy) return; busy = true; const pop = $('#calPop');
+  /* Lùi đúng mục mình đã thêm lúc mở, đừng thêm mục nữa: thêm thì Back sau đó về `#calendar` mà không có gì hiện ra. */
+  if (location.hash === '#calendar') history.back();
   await pop.animate([{opacity:1},{opacity:0}],{duration:RM?1:200}).finished; pop.hidden = true; pop.classList.remove('peek');
   const big = heldEl.querySelector('.pcal');
   anim(blurFull,[{opacity:1},{opacity:0}],{duration:RM?1:500}); anim(scrim,[{opacity:.6},{opacity:0}],{duration:RM?1:500});
@@ -1028,6 +1044,8 @@ async function unpeek(){
   await tweenCam({tx:0,ty:0,k:1}, RM?0:900);
   uiIn(); app.classList.remove('away'); placeUI(); peeking = false; busy = false;
 }
+
+$('#calX').addEventListener('click', unpeek);
 
 /* ---------- scene settings ---------- */
 const demo = $('#demo'), demoBtn = $('#demoBtn');
@@ -1075,6 +1093,7 @@ function veNhac(){
   $('#music').classList.toggle('playing', dang); app.classList.toggle('coNhac', dang);
   $('#musicBtn').innerHTML = `<svg class="i"><use href="#i-${dang?'pause':'play'}"/></svg>`;
   $('#musicBtn').setAttribute('aria-label', dang?'Tắt nhạc lofi':'Phát nhạc lofi');
+  $('#nhacBtn').hidden = !dang;
   $('#musicTxt').textContent = dang ? 'Nhạc lofi · đang phát' : 'Nhạc lofi · đang tắt';
   LOA.label = dang ? 'Loa · Tắt nhạc lofi' : 'Loa · Bật nhạc lofi'; LOA.tag.textContent = LOA.label; LOA.hit.setAttribute('aria-label', LOA.label);
 }
@@ -1084,6 +1103,7 @@ function batNhac(bat){
   veNhac();
 }
 $('#musicBtn').addEventListener('click',()=>batNhac(!lofi.playing));
+$('#nhacBtn').addEventListener('click',()=>batNhac(false));
 $('#music').addEventListener('pointerenter',()=>lightRoute('speaker',true));
 $('#music').addEventListener('pointerleave',()=>lightRoute('speaker',false));
 veNhac();
@@ -1193,6 +1213,8 @@ function laiTheoHash(){
      yên — bấm Back hai lần nhanh là thấy. Thử lại tối đa ~4 giây rồi thôi. */
   if (busy){ if (hashThu++ < 12) setTimeout(laiTheoHash, 350); return; }
   hashThu = 0;
+  /* Lịch phóng to không phải một màn, nhưng Back của điện thoại phải đóng nó chứ không rời khỏi trang chủ. */
+  if (peeking){ if (location.hash !== '#calendar') unpeek().then(laiTheoHash); return; }
   const h = hashRoute();
   if (h && h !== route){ if (route) sibling(h); else go(h); }
   else if (!h && route) back();

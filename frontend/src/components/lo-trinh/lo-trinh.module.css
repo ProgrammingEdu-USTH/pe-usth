@@ -1966,6 +1966,11 @@
   text-decoration: none;
 }
 
+/* Lối phụ: nền giấy, để mini project vẫn là nút nổi nhất của màn. */
+.lamPhu {
+  background: var(--lt-paper-hi);
+}
+
 .lamDuAn b {
   font-size: 15px;
 }

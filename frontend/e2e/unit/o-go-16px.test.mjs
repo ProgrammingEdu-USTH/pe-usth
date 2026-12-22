@@ -29,6 +29,20 @@ const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/
 /** Ô gõ nào, ở tệp nào, chọn bằng selector nào. */
 const O_GO = [
   {
+    lop: 'oGo',
+    sel: '.oGo',
+    css: 'src/components/bat-loi-ai/bat-loi-ai.module.css',
+    tsx: 'src/components/bat-loi-ai/OVao.tsx',
+    vi: 'ô gõ đầu vào của Bắt lỗi AI',
+  },
+  {
+    lop: 'oDan',
+    sel: '.oDan',
+    css: 'src/components/bat-loi-ai/bat-loi-ai.module.css',
+    tsx: 'src/components/bat-loi-ai/TongHopView.tsx',
+    vi: 'ô dán mã phiếu của người tổ chức buổi thử',
+  },
+  {
     lop: 'codeBody',
     sel: 'textarea.codeBody',
     css: 'src/components/lesson-chrome/exercises/exercises.module.css',
@@ -299,6 +313,8 @@ const boCtDong = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$
 
 /** Tệp -> số ô gõ, và sàn 16px được canh ở đâu. */
 const DA_PHU = {
+  'src/components/bat-loi-ai/OVao.tsx': 1, // `.oGo` ở bat-loi-ai.module.css (O_GO)
+  'src/components/bat-loi-ai/TongHopView.tsx': 2, // `.oDan` và ô chọn lớp `.oGo`, cùng tệp CSS (O_GO)
   'src/app/ide/IdeClient.tsx': 2, // `.select` + `.fallbackInput`, cả hai ở ide.module.css
   'src/components/auth/truong-nhap.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
   'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)

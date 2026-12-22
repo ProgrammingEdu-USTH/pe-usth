@@ -77,10 +77,10 @@ html[data-tuyet] .tuyet-mu {
 .tuyet-nut .gach {
   opacity: 0;
 }
-.tuyet-nut[aria-pressed='false'] .gach {
+.tuyet-nut[aria-checked='false'] .gach {
   opacity: 1;
 }
-.tuyet-nut[aria-pressed='false'] .bong {
+.tuyet-nut[aria-checked='false'] .bong {
   opacity: 0.45;
 }
 .tuyet-nut:focus-visible {

@@ -250,7 +250,7 @@ a{color:inherit}
 .fsb{display:grid;place-items:center;width:26px;height:26px;opacity:.85}.fsb svg{width:14px;height:14px}
 .cmp .fsb{width:44px;height:44px}
 .menubar .r .tuyet-may svg{display:block}.tuyet-may svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
-.tuyet-may .gach{opacity:0}.tuyet-may[aria-pressed="false"] .gach{opacity:1}.tuyet-may[aria-pressed="false"] .bong{opacity:.45}
+.tuyet-may .gach{opacity:0}.tuyet-may[aria-checked="false"] .gach{opacity:1}.tuyet-may[aria-checked="false"] .bong{opacity:.45}
 .cmp .appmenu{top:46px;min-width:240px}
 .cmp .appmenu button{min-height:44px;padding:0 14px}
 .cmp .icons{left:0;right:0;top:56px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:10px;padding:0 12px}

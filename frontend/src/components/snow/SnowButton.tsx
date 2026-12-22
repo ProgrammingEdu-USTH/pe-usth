@@ -13,20 +13,23 @@ type Props = {
   className?: string;
 };
 
-/** Nút tắt/bật tuyết; chỉ có mặt trong mùa. */
+/**
+ * Công tắc tuyết; chỉ có mặt trong mùa. `role="switch"` chứ không `aria-pressed`: trên màn bài học `aria-pressed` là dấu của
+ * phương án trả lời, e2e `python-advanced` đếm theo dấu đó và từng bấm nhầm vào nút này.
+ */
 export default function SnowButton({ tone = 'toi', corner, className }: Props) {
   const falling = useSnow() === 'roi';
   if (!useSnowOffered()) return null;
-  const label = falling ? 'Tắt tuyết' : 'Bật tuyết';
   return (
     <button
       type="button"
       className={`tuyet-nut ${className ?? ''}`}
       data-nen={tone}
       data-goc={corner ? '' : undefined}
-      aria-label={label}
-      title={label}
-      aria-pressed={falling}
+      role="switch"
+      aria-label="Tuyết rơi"
+      aria-checked={falling}
+      title={falling ? 'Tắt tuyết' : 'Bật tuyết'}
       onClick={toggleSnow}
     >
       <SnowIcon />

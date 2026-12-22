@@ -21,6 +21,8 @@ if ('tren' in cfg) canvas.dataset.tren = '';
 
 const button = document.createElement('button');
 button.type = 'button';
+button.setAttribute('role', 'switch');
+button.setAttribute('aria-label', 'Tuyết rơi');
 button.className = cfg.nutLop || 'tuyet-nut';
 button.innerHTML = ICON;
 button.addEventListener('click', toggleSnow);
@@ -78,8 +80,7 @@ const look = () => {
   const next = pageTone();
   button.hidden = !snowOffered();
   button.dataset.nen = next;
-  button.setAttribute('aria-pressed', String(falling));
-  button.setAttribute('aria-label', falling ? 'Tắt tuyết' : 'Bật tuyết');
+  button.setAttribute('aria-checked', String(falling));
   button.title = falling ? 'Tắt tuyết' : 'Bật tuyết';
   const run = falling && innerWidth >= Number(cfg.tu || 0);
   canvas.toggleAttribute('data-roi', run);

@@ -166,6 +166,29 @@ test('bài có file dữ liệu: tải file chậm không bị tính vào 5 giâ
   assert.match((await kq).error, /vượt giới hạn 5 giây/);
 });
 
+test('bấm Chạy đúng lúc lượt nạp sẵn sắp xong: tin muộn của lượt đó không được tính cho lượt Chạy', async (t) => {
+  const { worker, cho } = dungSan(t);
+  const r = new PyodideRunner();
+  r.prewarm(['pandas']);
+  const kq = r.run({ ...YEU_CAU, packages: ['pandas'], dataFiles: ['don_hang.csv'] });
+  const [nap, chay] = worker[0].nhan.map((m) => m.viec);
+  worker[0].onmessage({ data: { type: 'ready', viec: nap } });
+  worker[0].onmessage({ data: { type: 'result', viec: nap, error: 'lỗi của lượt nạp sẵn' } });
+  cho(20); // còn đang tải file dữ liệu
+  assert.equal(worker[0].song, true, 'ready của lượt nạp sẵn bấm giờ 5 giây hộ, hoặc lỗi của nó thành kết quả');
+  worker[0].onmessage({ data: { type: 'ready', viec: chay } });
+  worker[0].onmessage({ data: { type: 'result', viec: chay, tests: [], output: '1', error: '', duration: 1, version: '3.14' } });
+  assert.equal((await kq).output, '1');
+});
+
+test('worker nhờ được gói nào thì bộ chấm phải biết thử import gói đó', () => {
+  const doc = (ten) => readFileSync(new URL(`../../public/static/js/${ten}`, import.meta.url), 'utf8');
+  const goi = [...doc('studio-lesson.worker.js').match(/^const PACKAGES = \{(.*)\};$/m)[1].matchAll(/(\w+): '/g)].map((m) => m[1]);
+  const thu = doc('studio-harness.py').match(/^_PRELOAD = \{[\s\S]*?\)\}$/m)[0];
+  assert.ok(goi.length >= 4, `chỉ đọc được ${goi}`);
+  assert.deepEqual(goi.filter((ten) => !thu.includes(`'${ten}': (`)), [], 'gói này rớt mạng vẫn bị coi là đã tải');
+});
+
 test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đánh dấu là đã có', async (t) => {
   const nguon = readFileSync(new URL('../../public/static/js/studio-lesson.worker.js', import.meta.url), 'utf8')
     .replace("import { dem, demTai } from './dem-tai.js';", 'const dem = {}; const demTai = () => {};')
@@ -191,12 +214,14 @@ test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đá
   await import(`data:text/javascript;base64,${Buffer.from(nguon).toString('base64')}`);
   const goi = async (data) => { tin.length = 0; await globalThis.self.onmessage({ data }); return tin.at(-1); };
 
-  const nap = await goi({ type: 'warmup', packages: ['pandas'] });
+  const nap = await goi({ type: 'warmup', packages: ['pandas'], viec: 7 });
   assert.match(nap.error, /chưa tải được thư viện pandas/, 'nạp sẵn hỏng mà vẫn báo rảnh');
+  assert.equal(nap.viec, 7, 'không trả kèm số thì React không biết tin này của lượt nào');
   const chay = await goi({ ...YEU_CAU, packages: ['pandas'] });
   assert.equal(chay.boWorker, true);
   assert.match(chay.error, /chưa tải được thư viện pandas/);
   rot = false;
-  assert.equal((await goi({ ...YEU_CAU, packages: ['pandas'] })).type, 'idle');
-  assert.equal(tin.find((m) => m.type === 'result').output, 'ok');
+  await goi({ ...YEU_CAU, packages: ['pandas'], viec: 8 });
+  assert.deepEqual(tin.map((m) => [m.type, m.viec]), [['loading', 8], ['ready', 8], ['result', 8], ['idle', 8]]);
+  assert.equal(tin[2].output, 'ok');
 });

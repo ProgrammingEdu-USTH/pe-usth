@@ -18,6 +18,7 @@
 //   nhận về: [{ type: 'loading' }]  { type: 'ready' }  rồi  { type: 'result', ...RunResult }
 //   'loading' = worker đang tải/import thư viện của bài (numpy, pandas…): đồng hồ
 //   quay về mốc nạp runtime, 5 giây chỉ bắt đầu ở 'ready'.
+//   Tin nào cũng kèm `viec` = số của lượt nó trả lời; tin của lượt cũ bị bỏ qua. `boWorker` = đừng dùng lại worker này.
 //
 // Worker hôm nay là loại MỘT-LƯỢT: nó nạp Pyodide bên trong `onmessage`, chấm,
 // rồi coi như xong — chưa giữ runtime lại được. Nên lớp này tự dò:
@@ -69,6 +70,8 @@ export class PyodideRunner implements Runner {
   private daTai = 0;
   /** Thư viện đã nhờ worker hiện tại tải. */
   private daNho = new Set<StudioPackage>();
+  /** Số của lượt vừa gửi. Worker trả kèm số này, nên tin muộn của lượt nạp sẵn không bị đọc thành tin của lượt Chạy. */
+  private viec = 0;
 
   constructor(private readonly limits: RunLimits = DEFAULT_LIMITS) {}
 
@@ -191,13 +194,15 @@ export class PyodideRunner implements Runner {
       // json.loads nổ, và nổ ở chỗ không ai nghĩ tới.
       contract: request.contract ?? null,
       tienTrinh: true,
+      viec: (this.viec += 1),
       // Worker biết giữ runtime sẽ hiểu cờ này là "chỉ nạp, chưa chấm gì".
       // Worker một-lượt không biết nó: nó chấm code rỗng với 0 ca — vô hại.
       ...(warmup ? { type: 'warmup' } : null),
     });
   }
 
-  private receive(data: ({ type?: string; bytes?: number; boWorker?: boolean } & Partial<RunResult>) | null) {
+  private receive(data: ({ type?: string; bytes?: number; boWorker?: boolean; viec?: number } & Partial<RunResult>) | null) {
+    if (data?.viec !== undefined && data.viec !== this.viec) return;
     if (data?.type === 'progress') {
       const nhanThem = (data.bytes ?? 0) > this.daTai;
       this.daTai = data.bytes ?? 0;

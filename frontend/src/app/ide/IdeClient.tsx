@@ -41,10 +41,12 @@ import {
   IdeRunnerError,
   type IdeCodeSource,
   loadIdeCode,
+  loadIdeMaCu,
   needsLinkConfirm,
   pickIdeOpeningCode,
   runInBrowser,
   saveIdeCode,
+  saveIdeMaCu,
   stopInBrowser,
   warmIdeRunner,
 } from '@/lib/ide-runner';
@@ -53,6 +55,7 @@ import { dangKyGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 import { ideCodeHref, readIdeCodeFromHash } from '@/lib/ide-handoff';
 import { canKeoKetQua } from '@/lib/ide-output-scroll';
 import { giaiThichLoi } from '@/lib/loi-python';
+import { catMa, layMaCu } from '@/lib/ma-cu';
 import { accessDangLuu, apiFetch } from '@/lib/api';
 import { chayTrenMayChu, IDE_MAY_CHU_PYTHON, nenChayMayChu } from '@/lib/ide-may-chu';
 import { dinhNghiaThemeThienVan, MONACO_THIEN_VAN_DEM, MONACO_THIEN_VAN_NGAY } from '@/lib/monaco-thien-van';
@@ -260,8 +263,8 @@ const ERROR_TITLES: Record<Extract<RunState, { status: 'error' }>['kind'], strin
  * chữ nào khác nhau. Dải "đã khôi phục" thì KHÁC: nó là chữ thật trong HTML,
  * nên nó bật lên trong effect, sau hydration (xem `restored` bên dưới).
  */
-function initialOpening(): { code: string; source: IdeCodeSource; maCu: string | null } {
-  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default', maCu: null };
+function initialOpening(): { code: string; source: IdeCodeSource; maCu: string[] } {
+  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default', maCu: [] };
   const daLuu = loadIdeCode();
   const mo = pickIdeOpeningCode({
     hashCode: readIdeCodeFromHash(window.location.hash),
@@ -269,7 +272,9 @@ function initialOpening(): { code: string; source: IdeCodeSource; maCu: string |
     defaultCode: DEFAULT_CODE,
   });
   // Link thắng bản tự lưu, nhưng bản nháp đang có phải lấy lại được chứ không lặng lẽ biến mất.
-  return { ...mo, maCu: mo.source === 'hash' && daLuu !== mo.code && laMaCuaToi(daLuu) ? daLuu : null };
+  const cu = loadIdeMaCu();
+  const them = mo.source === 'hash' && laMaCuaToi(daLuu) ? catMa(cu, daLuu) : cu;
+  return { ...mo, maCu: them.filter((m) => m !== mo.code) };
 }
 
 /** Mã người học tự viết: khác ví dụ mặc định và mọi ví dụ có sẵn. Chỉ thứ này mới đáng giữ hộ khi bị thay. */
@@ -372,22 +377,51 @@ export default function IdeClient() {
     askLinkRef.current = askLink;
   }, [askLink]);
 
-  /** Mã vừa bị một ví dụ, ví dụ mặc định hoặc link thay chỗ. Ô chọn ví dụ nằm sát nút Chạy: chạm nhầm là mất cả bài. */
+  /** Các đoạn mã bị ví dụ hoặc link thay chỗ (lib/ma-cu.ts). Ô chọn ví dụ nằm sát nút Chạy: chạm nhầm là mất cả bài. */
   const [maCu, setMaCu] = useState(opening.maCu);
-  const tuLinkRef = useRef(opening.source === 'hash');
-  /** Trong ô không còn là mã của link nữa: gỡ `#code` để lần tải lại đọc bản tự lưu. */
-  const thoiLink = useCallback(() => {
-    if (!tuLinkRef.current) return;
-    tuLinkRef.current = false;
-    setLinkTrusted(true);
-    window.history.replaceState(null, '', window.location.pathname);
+  const maCuRef = useRef(maCu);
+  const datMaCu = useCallback((ds: string[]) => {
+    maCuRef.current = ds;
+    setMaCu(ds);
+    saveIdeMaCu(ds);
   }, []);
-  /** Thay cả đoạn mã, cất đoạn đang có nếu người học tự viết nó. */
-  const thayMa = useCallback((ma: string) => {
-    if (codeRef.current !== ma) setMaCu(laMaCuaToi(codeRef.current) ? codeRef.current : null);
-    thoiLink();
+  // Mở từ link: bản nháp cũ còn trong kho tự lưu tới lần sửa đầu tiên thôi, nên phải cất ngay sang chỗ riêng.
+  useEffect(() => {
+    if (opening.source === 'hash' && opening.maCu.length) saveIdeMaCu(opening.maCu);
+  }, [opening]);
+
+  const tuLinkRef = useRef(opening.source === 'hash');
+  /** Đã ghi bản sửa của mã trong link chưa. Rồi thì hoàn tác về đúng mã gốc cũng phải ghi, kẻo tải lại ra bản đã bỏ. */
+  const daGhiLinkRef = useRef(false);
+  /**
+   * Mã đang mở, nếu đáng cất. Mã từ link mà người học CHƯA nói là tin thì không: cất rồi đưa lại dưới tên "đoạn mã trước
+   * đó" là mở một đường chạy nó mà bỏ qua câu hỏi ở `askLink`.
+   */
+  const maDangGiu = useCallback((): string | null => {
+    const dang = codeRef.current;
+    if (askLinkRef.current && (tuLinkRef.current || dang === opening.code)) return null;
+    return laMaCuaToi(dang) ? dang : null;
+  }, [opening]);
+  /**
+   * Thay cả đoạn mã và thôi theo link: gỡ `#code` để lần tải lại đọc bản tự lưu. KHÔNG đánh dấu là đã tin link: mã trong
+   * link còn quay lại được bằng Ctrl+Z, nên chỉ `tinVaChay` mới được bỏ câu hỏi.
+   */
+  const thayMa = useCallback((ma: string, ds: string[]) => {
+    datMaCu(ds.filter((m) => m !== ma));
+    if (tuLinkRef.current) {
+      tuLinkRef.current = false;
+      window.history.replaceState(null, '', window.location.pathname);
+    }
     updateCode(ma);
-  }, [thoiLink, updateCode]);
+  }, [datMaCu, updateCode]);
+  const moViDu = useCallback((ma: string) => {
+    const dang = maDangGiu();
+    thayMa(ma, dang === null ? maCuRef.current : catMa(maCuRef.current, dang));
+  }, [maDangGiu, thayMa]);
+  const layLai = useCallback(() => {
+    const cu = layMaCu(maCuRef.current, maDangGiu());
+    if (cu) thayMa(cu.ma, cu.conLai);
+  }, [maDangGiu, thayMa]);
 
   // Ghi có HOÃN: `setItem` là lời gọi đồng bộ trên main thread, ghi mỗi phím
   // nghĩa là tuần tự hoá lại cả bài sau từng ký tự. Mỗi lần `code` đổi, hẹn
@@ -397,10 +431,13 @@ export default function IdeClient() {
   // nhớ cũng tự tải lại) là về đúng đoạn trong link và bản sửa mất. Chưa sửa gì thì chưa ghi, để không đè bản nháp cũ.
   const luu = useCallback((ma: string) => {
     if (tuLinkRef.current) {
-      if (ma === opening.code) return;
+      if (ma === opening.code && !daGhiLinkRef.current) return;
+      daGhiLinkRef.current = true;
       const href = ideCodeHref(ma);
       // Component bị gỡ sau khi địa chỉ đã là trang khác: đừng viết đè địa chỉ của trang đó.
       if (href && window.location.pathname === '/ide') window.history.replaceState(null, '', href);
+    } else if (askLinkRef.current && ma === opening.code) {
+      return; // Ctrl+Z về mã của link chưa được tin: ghi thành bản tự lưu là lần mở sau hết hỏi
     }
     saveIdeCode(ma);
   }, [opening]);
@@ -429,13 +466,13 @@ export default function IdeClient() {
 
   /** "Dùng ví dụ mặc định": bỏ bản tự lưu và quay về ví dụ gốc. */
   const dungViDuMacDinh = useCallback(() => {
-    thayMa(DEFAULT_CODE);
+    moViDu(DEFAULT_CODE);
     clearIdeCode();
     setRestoreDismissed(true);
     // Effect ghi-có-hoãn ở trên sẽ lưu lại chính DEFAULT_CODE sau 800 ms. Vô
     // hại: `pickIdeOpeningCode` so bản lưu với ví dụ mặc định và coi trùng là
     // 'default', nên lần mở sau không báo "đã khôi phục" nữa.
-  }, [thayMa]);
+  }, [moViDu]);
 
   // --- LƯỚI AN TOÀN KHI KHÔNG NẠP ĐƯỢC TRÌNH SOẠN THẢO ---------------------
   // Ba tín hiệu đi vào editorLoadPhase() (src/lib/editor-load-gate.ts, có test):
@@ -696,7 +733,7 @@ export default function IdeClient() {
                   value=""
                   onChange={(e) => {
                     const ex = IDE_EXAMPLES.find((x) => x.id === e.target.value);
-                    if (ex) thayMa(ex.code);
+                    if (ex) moViDu(ex.code);
                   }}
                 >
                   <option value="">Mở một ví dụ…</option>
@@ -758,7 +795,7 @@ export default function IdeClient() {
               </button>
             </div>
           )}
-          {restored && maCu === null && (
+          {restored && maCu.length === 0 && (
             <div className={styles.restored} role="status">
               <span>
                 Đã khôi phục đoạn mã bạn gõ lần trước trên máy này. Bản tự lưu nằm trong trình
@@ -778,25 +815,17 @@ export default function IdeClient() {
             </div>
           )}
 
-          {hydrated && !askLink && maCu !== null && (
+          {hydrated && !askLink && maCu.length > 0 && (
             <div className={styles.restored} role="status">
-              <span>Đoạn mã bạn viết trước đó vẫn còn.</span>
-              <button
-                type="button"
-                className={styles.restoredAction}
-                onClick={() => {
-                  thoiLink();
-                  updateCode(maCu);
-                  setMaCu(null);
-                }}
-              >
-                Lấy lại mã của tôi
+              <span>Vẫn còn {maCu.length > 1 ? `${maCu.length} ` : ''}đoạn mã trước đó.</span>
+              <button type="button" className={styles.restoredAction} onClick={layLai}>
+                Lấy lại mã trước đó
               </button>
               <button
                 type="button"
                 className={styles.restoredClose}
-                onClick={() => setMaCu(null)}
-                aria-label="Ẩn thông báo mã cũ"
+                onClick={() => datMaCu([])}
+                aria-label="Bỏ đoạn mã trước đó"
               >
                 ✕
               </button>

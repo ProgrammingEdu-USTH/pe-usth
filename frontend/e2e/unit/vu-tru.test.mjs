@@ -294,9 +294,32 @@ test('máy không theo nổi: 90 khung > 26 ms thì bớt nét, vẫn > 33 ms th
   assert.deepEqual(chay([90, 30]), [1]);
   assert.deepEqual(chay([90, 30], [90, 30], [900, 80]), [1], 'bậc 1 chịu được tới 33 ms');
   assert.deepEqual(chay([90, 40], [90, 40], [900, 80]), [1, 2]);
-  assert.match(BA, /if \(!dungYen && !bay\) doNhip\(dt\);/, 'không đo lúc đang bay hay đứng yên');
+  assert.match(BA, /if \(!dungYen && !bay && nhipVe\.deu\(\)\) doNhip\(dt\);/, 'không đo lúc đang bay hay đứng yên');
   assert.match(BA, /if \(bac === 2\) \{\s*op\.onHong\(\);/);
   assert.match(BA, /Math\.min\(window\.devicePixelRatio \|\| 1, 1\.6\)/);
+});
+
+test('cửa sổ bị che (mỗi giây một lượt gọi) không bị tính là máy yếu; card yếu thật thì có', () => {
+  const gl = (xong) => ({ SYNC_STATUS: 1, UNSIGNALED: 2, fenceSync: () => ({}), getSyncParameter: () => (xong() ? 3 : 2), deleteSync() {}, flush() {} });
+  const biChe = boNhipVe(gl(() => true));
+  const deu = [0, 7, 14, 1014, 2014, 2028, 2042].map((t) => {
+    if (biChe.ban(t)) return null;
+    biChe.daVe(t);
+    return biChe.deu();
+  });
+  assert.deepEqual(deu, [false, null, true, false, false, true, true]);
+  // Card cần 300 ms một khung nhưng trình duyệt vẫn gọi đều: phải được đo để hạ bậc.
+  let gio = 0;
+  let den = 0;
+  const yeu = boNhipVe(gl(() => gio >= den));
+  const ra = [];
+  for (; gio < 1300; gio += 7) {
+    if (yeu.ban(gio)) continue;
+    yeu.daVe(gio);
+    den = gio + 300;
+    ra.push(yeu.deu());
+  }
+  assert.deepEqual(ra, [false, true, true, true, true]);
 });
 
 test('màn 144 Hz với card tích hợp: không đưa khung mới khi card còn bận, và không dày quá 72 khung mỗi giây', () => {

@@ -235,7 +235,7 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     else ve.render(canh, may);
     op.onKhung();
 
-    if (!dungYen && !bay) doNhip(dt);
+    if (!dungYen && !bay && nhipVe.deu()) doNhip(dt);
   };
 
   const nhipVe = boNhipVe(ve.getContext() as WebGL2RenderingContext);

@@ -158,7 +158,7 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
     nhipVe.daVe(now);
     daVeLanDau = true;
     op.onKhung({ ngang: khoa === null ? hien.ngang - HUONG_DAU.ngang : 0, doc: khoa === null ? hien.doc - HUONG_DAU.doc : 0 });
-    if (!dungYen && !bay && dt > 0) doNhip(dt);
+    if (!dungYen && !bay && dt > 0 && nhipVe.deu()) doNhip(dt);
     if (!dungYen || bay || !san || lechCon > 0.005) danh();
   };
   /** Xin một khung. Đang tạm dừng thì chỉ vẽ khi có thay đổi. */

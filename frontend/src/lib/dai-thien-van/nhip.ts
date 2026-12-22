@@ -40,15 +40,29 @@ const NGHI = 10.5;
 export function boNhipVe(gl: WebGL2RenderingContext) {
   let rao: WebGLSync | null = null;
   let luc = -Infinity;
+  let goi = -Infinity;
+  let ngat = false;
+  let khungMoi = false;
   return {
     /** Lượt này nên bỏ qua: quá sát khung trước, hoặc card còn bận với nó. */
-    ban: (now: number) => now - luc < NGHI || (rao !== null && gl.getSyncParameter(rao, gl.SYNC_STATUS) === gl.UNSIGNALED),
+    ban(now: number) {
+      if (khungMoi) ngat = khungMoi = false;
+      if (now - goi > 250) ngat = true;
+      goi = now;
+      return now - luc < NGHI || (rao !== null && gl.getSyncParameter(rao, gl.SYNC_STATUS) === gl.UNSIGNALED);
+    },
+    /**
+     * Khung vừa vẽ có đo được sức máy không. Cửa sổ bị che thì trình duyệt chỉ gọi mỗi giây một lượt: đó là trang bị
+     * bóp, không phải card yếu. Tính cả nó thì mở cửa sổ khác một lúc là cảnh bị hạ nét tới hết phiên.
+     */
+    deu: () => !ngat,
     /** Gọi ngay sau khi vẽ một khung. */
     daVe(now: number) {
       if (rao) gl.deleteSync(rao);
       rao = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       luc = now;
+      khungMoi = true;
     },
   };
 }

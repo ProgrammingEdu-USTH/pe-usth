@@ -178,7 +178,7 @@ test('cảnh sống chỉ tải sau khi máy và màn đạt (D7), và dừng kh
   assert.doesNotMatch(TSX, /^import (?!type )[^;]*boong\/(?:canh|ve|shader-boong)'/m, 'import tĩnh kéo bộ vẽ vào điện thoại');
   assert.match(CANH, /if \(!song \|\| document\.hidden\) return;/);
   assert.match(CANH, /if \(!dungYen \|\| bay \|\| !san \|\| lechCon > 0\.005\) danh\(\);/, 'tạm dừng mà không có gì đổi thì không vẽ');
-  assert.match(CANH, /if \(!dungYen && !bay && dt > 0\) doNhip\(dt\);/, 'không đo nhịp lúc bay hay đứng yên');
+  assert.match(CANH, /if \(!dungYen && !bay && dt > 0 && nhipVe\.deu\(\)\) doNhip\(dt\);/, 'không đo nhịp lúc bay hay đứng yên');
   // Đổi từ ảnh sang cảnh sống chỉ khi khung đầu đã vẽ xong trên card: sớm hơn thì nhãn nằm lệch trên ảnh cũ.
   const lap = CANH.slice(CANH.indexOf('const lap = '), CANH.indexOf('const danh = '));
   const thuTu = ['if (nhipVe.ban(now)) {', 'if (daVeLanDau && !san) {', 'op.onSan();', 've.buoc()', 've.ve(', 'nhipVe.daVe(now);', 'daVeLanDau = true;'].map((m) => lap.indexOf(m));

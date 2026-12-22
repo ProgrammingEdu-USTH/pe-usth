@@ -174,7 +174,8 @@
   .navLink { padding: 0 6px; }
 }
 /* 360px: ba mục vừa đúng một hàng. 320px: hai nút tròn đứng cạnh tên, không rơi xuống hàng riêng (thanh cao 230px). */
-@media (max-width: 379.98px) {
+/* 400 chứ không 380: máy Android 384px từng rớt "Đăng nhập" xuống hàng thứ hai (đo 380–385px: thanh cao 172, không phải 128). */
+@media (max-width: 399.98px) {
   .brand { font-size: 18px; }
   .navLink { padding: 0 4px; font-size: 15px; }
 }

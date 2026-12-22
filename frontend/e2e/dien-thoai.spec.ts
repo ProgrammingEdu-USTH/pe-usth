@@ -551,13 +551,15 @@ test('/ide: mã của mình không mất khi mở từ bài học, khi tải l�
   await expect.poll(() => maDaLuu(page)).toContain('sua_them = 3');
 });
 
-for (const [width, height, cao] of [[320, 568, 180], [360, 640, 130], [640, 360, 90]]) {
-  test(`thanh trên của /ide ở ${width}px: mục nào cũng thấy trọn, thanh không ăn hết màn`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
+for (const [rong, height, cao] of [[[320], 568, 180], [[360, 384, 390], 640, 130], [[640], 360, 90]] as const) {
+  test(`thanh trên của /ide ở ${rong.join(', ')}px: mục nào cũng thấy trọn, thanh không ăn hết màn`, async ({ page }) => {
     await moIde(page, 'x = 1\n');
-    for (const muc of await page.getByRole('navigation', { name: 'Khu vực chính' }).getByRole('link').all())
-      await expect(muc).toBeInViewport({ ratio: 1 });
-    expect((await page.getByRole('banner').boundingBox())!.height).toBeLessThanOrEqual(cao);
+    for (const width of rong) {
+      await page.setViewportSize({ width, height });
+      for (const muc of await page.getByRole('navigation', { name: 'Khu vực chính' }).getByRole('link').all())
+        await expect(muc).toBeInViewport({ ratio: 1 });
+      expect((await page.getByRole('banner').boundingBox())!.height, `${width}px`).toBeLessThanOrEqual(cao);
+    }
   });
 }
 

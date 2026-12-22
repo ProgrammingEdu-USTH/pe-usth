@@ -181,6 +181,13 @@
   font-size: 13.5px;
 }
 
+/* Laptop thấp: người đang học cần thanh tiến độ và nút "Học tiếp" trong màn đầu hơn là câu giới thiệu khoá. */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .bookLabel:has(.bookProgress) .shelfLine {
+    display: none;
+  }
+}
+
 .bookCta {
   display: inline-flex;
   align-items: center;

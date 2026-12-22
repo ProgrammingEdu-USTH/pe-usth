@@ -333,7 +333,7 @@ quan-may-thien-van 7 · read-diagram 12 · read-guess 19 · read-trace 17 · rea
 recap-recall 7 · review-quiz 34 · run-stale 15 · sandbox-cuon-ket-qua 7 · session-marker 5 ·
 so-nguoi-hoc 4 · spaced-review 18 · static-courses 9 · studio-lesson 44 · tai-python 4 ·
 tracer-limits 7 · tracer-web-sync 5 · trang-404 6 · trang-loi 12 · trap-leak 3 · troi 21 ·
-tu-luu-tru-phong-chu 3 · vu-tru 23 · worker-csp 7 = 1129.
+tu-luu-tru-phong-chu 3 · tuyet 5 · vu-tru 23 · worker-csp 7 = 1134.
 Lịch sử các lần số ca đổi ("Mốc trước là 736; …") nằm ở [BAY-DA-GAP.md](BAY-DA-GAP.md), phần 2 — mỗi dòng ghi VÌ SAO con số đổi. Khối phân rã ở trên là số HIỆN TẠI; thêm/bớt một tệp test thì sửa CẢ hàng mốc nền LẪN khối này (`node scripts/dem-ca-test.mjs` in đúng khuôn).
 
 **Đếm phân rã bằng `sed`, đừng bằng `grep -E "^. pass"`** — dòng tổng kết của

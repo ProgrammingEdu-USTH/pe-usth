@@ -57,6 +57,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { COOKIE_DA_HOI, daHoi, nhoDaHoi, quenDaHoi } from '../../src/lib/da-hoi-dong-y.ts';
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FE = join(HERE, '..', '..');
 const ROOT = join(FE, '..');
@@ -130,9 +132,11 @@ test('KHÔNG có nút đóng (×) và KHÔNG tự tắt sau một khoảng thờ
     !/onDismiss|setTimeout|×|&times;/.test(ma),
     'hộp này không được đóng/tự tắt',
   );
-  // Ba nút là quá một: chỉ "Đồng ý" và "Không, cảm ơn".
-  const soNut = (ma.match(/<button/g) ?? []).length;
-  assert.equal(soNut, 2);
+  // Ba nút là quá một: lúc trang TỰ hỏi chỉ có "Đồng ý" và "Không, cảm ơn". "Đóng lại" chỉ dựng khi người học tự mở hộp
+  // (`focus`) hoặc đã trả lời mà máy chủ không ghi được (`chuaLuu`): không có nó là mắc kẹt với hộp (22/12/2026).
+  const DONG_LAI = /\{focus \|\| chuaLuu \? \(\s*<button type="button" className=\{c\.dongNut\}[\s\S]*?<\/button>\s*\) : null\}/;
+  assert.match(ma, DONG_LAI);
+  assert.equal((ma.replace(DONG_LAI, '').match(/<button/g) ?? []).length, 2);
 });
 
 test('không chặn bài học — `aria-modal` phải là false', () => {
@@ -194,22 +198,18 @@ test('hộp hiện theo `shouldAsk`, không theo `!granted`', () => {
   // Người đã TỪ CHỐI cũng là `granted: false`. Dùng `!granted` là hỏi lại họ ở
   // mỗi lần mở bài — và một hộp hiện lại mãi thì sự đồng ý nó thu được không
   // còn tự nguyện.
-  assert.ok(
-    /consent\?\.shouldAsk\s*\?\s*<ConsentBanner/.test(SHELL),
-    'StudioLesson phải dựng hộp theo consent?.shouldAsk',
-  );
-  assert.ok(
-    !/!consent\?\.granted\s*\?\s*<ConsentBanner/.test(SHELL),
-    'không được dựng hộp theo !granted',
-  );
+  // Từ 22/12/2026 hộp đi theo `consentBox`, và chỉ có MỘT chỗ đặt nó thành "trang tự hỏi": khi `shouldAsk`.
+  assert.match(SHELL, /notice=\{\s*consentBox \? \(\s*<ConsentBanner\s/);
+  assert.match(HOOK, /if \(dongY\.shouldAsk && !daHoi\(dongY\.version\)\) setConsentBox\('asked'\);/);
+  assert.equal((boChuThich(HOOK).match(/setConsentBox\('asked'\)/g) ?? []).length, 1);
+  assert.doesNotMatch(boChuThich(HOOK) + boChuThich(SHELL), /!(?:consent|dongY)\??\.granted/, 'không được dựng hộp theo !granted');
 });
 
 test('`consent === null` (chưa đọc xong) KHÔNG hiện hộp', () => {
-  // `consent?.shouldAsk` với `consent === null` ra `undefined` → falsy → không
-  // hiện. Ca này khoá việc giữ `?.` — đổi sang `consent.shouldAsk` là vừa ném
-  // lúc chưa nạp xong, vừa (nếu ai thêm giá trị khởi tạo `shouldAsk: true`)
-  // làm hộp loé lên một nhịp ở MỌI lần mở bài, kể cả của người đã trả lời.
+  // Khởi tạo khác `null` là hộp (hoặc dòng trạng thái) loé lên một nhịp ở MỌI
+  // lần mở bài, kể cả của người đã trả lời. Dòng ở chân trang bài phải giữ `?.`.
   assert.ok(/const \[consent, setConsent\] = useState<TrangThaiDongY \| null>\(null\)/.test(HOOK));
+  assert.match(HOOK, /useState<LessonData\['consentBox'\]>\(null\)/);
   assert.ok(/consent\?\./.test(SHELL), 'phải giữ optional chaining');
 });
 
@@ -251,7 +251,7 @@ test('quyết định lấy trạng thái từ MÁY CHỦ TRẢ VỀ, không t�
   // gửi thì hộp biến mất trong khi chưa có bản ghi nào — người học tưởng đã trả
   // lời xong, và lớp ghi hoặc bật sai hoặc tắt sai.
   assert.ok(
-    /const tt = await guiQuyetDinhDongY\(granted\);\s*\n\s*setConsent\(tt\);/.test(HOOK),
+    /const tt = await guiQuyetDinhDongY\(granted\);\s*if \(!tt\) return false;\s*setConsent\(tt\);/.test(boChuThich(HOOK)),
     'decideConsent phải setConsent bằng kết quả máy chủ trả về',
   );
   assert.ok(
@@ -315,4 +315,58 @@ test('cột "KHÔNG ghi" KHÔNG bị gập — gập nó là chôn nửa ngườ
   const trongDetails = /<details\b[^>]*>[\s\S]*?<\/details>/.exec(ma)[0];
   assert.ok(!/khongThu/.test(trongDetails), '`khongThu` không được nằm trong <details>');
   assert.ok(/MO_TA_PHAM_VI\.khongThu\.map/.test(ma), 'cột KHÔNG ghi vẫn phải được dựng');
+});
+
+// ---------------------------------------------------------------------------
+// 6. CHỈ TỰ HỎI MỘT LẦN, VÀ ĐỔI Ý ĐƯỢC (22/12/2026)
+// ---------------------------------------------------------------------------
+
+test('cookie "đã hỏi": lần đầu hỏi, sau đó thôi; bản mô tả đổi phiên bản thì hỏi lại', () => {
+  const doc = { cookie: 'pe_has_session=1' };
+  assert.equal(daHoi('2026-11-19', doc), false);
+  assert.equal(doc.cookie, 'pe_has_session=1', 'mới đọc thì chưa ghi gì');
+  nhoDaHoi('2026-11-19', doc, true);
+  assert.equal(doc.cookie, `${COOKIE_DA_HOI}=2026-11-19; path=/; max-age=15552000; SameSite=Lax; Secure`);
+  const sau = { cookie: `a=1; ${COOKIE_DA_HOI}=2026-11-19; b=2` };
+  assert.equal(daHoi('2026-11-19', sau), true);
+  assert.equal(daHoi('2027-01-01', sau), false, 'phiên bản mới phải được hỏi lại');
+  nhoDaHoi('2027-01-01', sau, false);
+  assert.doesNotMatch(sau.cookie, /Secure/, 'http (máy phát triển) mà đặt Secure là cookie không lưu được');
+  // Máy chủ cũ không báo phiên bản: hỏi như trước, không ghi một cookie rỗng.
+  const cu = { cookie: `${COOKIE_DA_HOI}=` };
+  assert.equal(daHoi('', cu), false);
+  nhoDaHoi('', cu);
+  assert.equal(cu.cookie, `${COOKIE_DA_HOI}=`);
+  quenDaHoi(sau);
+  assert.match(sau.cookie, new RegExp(`^${COOKIE_DA_HOI}=; path=/; max-age=0`));
+  // Ghi khi hộp ĐÃ HIỆN, không phải lúc vừa nạp xong: bấm Back giữa lúc tải thì bài sau vẫn phải hỏi.
+  assert.match(BANNER, /useEffect\(\(\) => nhoDaHoi\(version\), \[version\]\)/);
+  assert.doesNotMatch(boChuThich(HOOK) + boChuThich(SHELL), /nhoDaHoi/);
+});
+
+test('bấm "Không" thì trang này dừng ghi TRƯỚC khi gọi mạng, và câu trả lời không rơi vào một tài khoản khách mới', () => {
+  const gui = LIB.slice(LIB.indexOf('export async function guiQuyetDinhDongY'));
+  assert.match(gui, /if \(!granted\) datDongYGhiNhatKy\(false\);\s*try \{\s*const res = await apiFetch\(/);
+  assert.match(gui.slice(0, gui.indexOf('if (!res.ok)')), /\{ taoKhach: false \}/);
+});
+
+test('cookie KHÔNG thay được sự đồng ý: không chứa câu trả lời, và không chỗ nào đọc nó để mở cổng ghi', () => {
+  const COOKIE = boChuThich(doc(join(FE, 'src', 'lib', 'da-hoi-dong-y.ts')));
+  assert.doesNotMatch(COOKIE, /granted|datDongY|userId|email|localStorage/);
+  assert.doesNotMatch(boChuThich(LIB), /da-hoi-dong-y|document\.cookie/, 'log-consent chỉ nghe máy chủ');
+});
+
+test('chưa lưu được thì nói ra: `null` tách khỏi "đã ghi", hộp ở lại', () => {
+  const gui = LIB.slice(LIB.indexOf('export async function guiQuyetDinhDongY'));
+  assert.match(gui, /if \(!res\.ok\) throw/, 'máy chủ trả lỗi cũng phải đi qua nhánh đóng cổng');
+  assert.match(gui, /catch \{\s*datDongYGhiNhatKy\(false\);\s*return null;/);
+  assert.match(BANNER, /setChuaLuu\(!\(await onDecide\(granted\)\)\)/);
+  assert.doesNotMatch(CSS, /\.chuaLuu:empty \{[^}]*display: none/, 'vùng status phải ở sẵn trong cây trợ năng');
+});
+
+test('có chỗ đổi ý ở mọi màn: dòng trạng thái theo MÁY CHỦ, mở lại đúng hộp này', () => {
+  assert.match(SHELL, /consent\?\.version && consentBox !== 'asked' \? \(\s*<ConsentLine granted=\{consent\.granted\}/);
+  const DONG = doc(join(FE, 'src', 'components', 'python-studio', 'ConsentLine.tsx'));
+  assert.match(DONG, /aria-expanded=\{open\}/);
+  assert.match(CSS, /\.dongNut \{[^}]*min-height: 44px/);
 });

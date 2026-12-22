@@ -592,7 +592,8 @@ export default function StudioLesson({
         }
         message={
           <LessonMessage
-            text={message || (nhapHong && !daDocNhapHong ? `${saveStatus}: tải lại trang là mất phần đang làm.` : '')}
+            // Hộp xin đồng ý đang mở thì đợi: hai khối chồng nhau chừa lại cho bài 195 trên 664px (đo 22/12/2026).
+            text={message || (nhapHong && !daDocNhapHong && !consentBox ? `${saveStatus}: tải lại trang là mất phần đang làm.` : '')}
             onDismiss={() => (message ? setMessage('') : setDaDocNhapHong(true))}
           />
         }

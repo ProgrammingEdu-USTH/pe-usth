@@ -117,9 +117,16 @@ export default function SandboxEditor({
   // Hình của lần chạy vừa bấm còn đang giải mã. Quay lại màn này sau đó thì `<img>` dựng lại và cũng bắn `onLoad`, nhưng
   // lúc ấy không ai vừa bấm gì: cuộn là kéo người học khỏi đề bài họ đang mở lại để đọc.
   const choHinhRef = useRef(false);
-  const cuonToiKetQua = (nguong?: number) => {
+  const hinhRef = useRef<HTMLImageElement>(null);
+  const cuonToiKetQua = () => {
     const el = ketQuaRef.current;
     if (!el) return;
+    // Hình có thể giải mã xong TRƯỚC effect bên dưới. Hai lượt cuộn mượt mà mỗi lượt nhắm một đích thì lượt sau thắng, và
+    // hình nằm trọn dưới thanh nút (đo 22/12/2026, 390×664), nên lượt nào cũng phải tính tới hình đã có.
+    const hinh = hinhRef.current;
+    const nguong = hinh?.complete && hinh.naturalHeight
+      ? hinh.getBoundingClientRect().bottom - el.getBoundingClientRect().top
+      : undefined;
     const thanhDuoi = document.querySelector('[data-thanh-duoi]');
     const caoThay = thanhDuoi ? thanhDuoi.getBoundingClientRect().top : window.innerHeight;
     const r = el.getBoundingClientRect();
@@ -320,15 +327,13 @@ export default function SandboxEditor({
                   key={i}
                   src={`data:image/png;base64,${png}`}
                   // Hình đứng dưới ô kết quả và chỉ có chiều cao sau khi giải mã xong, nên cuộn thêm ở đây.
+                  ref={i === 0 ? hinhRef : undefined}
                   onLoad={
                     i === 0
-                      ? (e) => {
+                      ? () => {
                           if (!choHinhRef.current) return;
                           choHinhRef.current = false;
-                          cuonToiKetQua(
-                            e.currentTarget.getBoundingClientRect().bottom -
-                              (ketQuaRef.current?.getBoundingClientRect().top ?? 0),
-                          );
+                          cuonToiKetQua();
                         }
                       : undefined
                   }

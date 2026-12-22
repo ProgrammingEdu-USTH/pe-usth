@@ -439,7 +439,7 @@ test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 m
     const p = new URL(req.url()).pathname;
     const tra = (body: unknown) =>
       route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
-    if (p === '/api/events/consent') return tra({ ok: true, shouldAsk: true, granted: false, version: 1 });
+    if (p === '/api/events/consent') return tra({ ok: true, shouldAsk: true, granted: false, version: '2026-11-19' });
     const nd = /\/lessons\/(\d+)\/content$/.exec(p);
     if (nd) {
       const r = lessons.find((x) => x.sort_order === Number(nd[1]))!;
@@ -456,6 +456,7 @@ test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 m
     [360, 640],
   ]) {
     await page.setViewportSize({ width, height });
+    await page.context().clearCookies(); // hộp chỉ tự hiện một lần mỗi trình duyệt (`pe_da_hoi`)
     await page.goto('/lesson/python_advanced?lesson=0');
     const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
     await expect(hop).toBeVisible({ timeout: 30_000 });
@@ -483,6 +484,7 @@ test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 m
       localStorage.setItem('pe_access', 'fx');
       (window as unknown as { __PE_API_ORIGIN?: string }).__PE_API_ORIGIN = base;
     }, api);
+    await page.context().clearCookies();
     await page.goto('/quan-may', { waitUntil: 'domcontentloaded' });
     const qmHop = page.locator('section.consent[role="dialog"]');
     await expect(qmHop).toBeVisible({ timeout: 15_000 });

@@ -101,23 +101,84 @@ QM.log = (kind, screenKey, payload) => {
 };
 
 /* ---------- consent ---------- */
-function banner() {
+/* The question comes up by itself once per browser. The cookie holds the version of the wording that was
+   shown, never the answer: the answer is on the server, and no answer still means nothing is recorded.
+   Same cookie as the lessons (frontend/src/lib/da-hoi-dong-y.ts). */
+function firstTime(version) {
+  /* an older server names no version: ask the old way, every visit */
+  if (typeof version !== 'string' || !version) return true;
+  const mark = `pe_da_hoi=${encodeURIComponent(version)}`;
+  if (String(document.cookie || '').split(';').some((c) => c.trim() === mark)) return false;
+  document.cookie = `${mark}; path=/; max-age=15552000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  return true;
+}
+
+let box = null, note = null, known = {};
+const both = (vi, en) => [h('span', { lang: 'vi' }, vi), h('span', { lang: 'en' }, en)];
+function learned(state) {
+  const before = granted;
+  known = state;
+  granted = state.granted === true;
+  if (granted && !before) { lastScreen = ''; opened.clear(); QM.seen(); }
+  drawNote();
+}
+/* one quiet line under every screen: on or off, and the way to change it later */
+function drawNote() {
+  if (note) note.remove();
+  note = null;
+  if (typeof known.version !== 'string' || !known.version || (box && !box.inline)) return;
+  note = h('p', { class: 'consent-note' },
+    h('button', { type: 'button', 'aria-expanded': box ? 'true' : 'false', onclick: () => { if (box) shut(); else ask(true); } },
+      h('span', {}, known.granted === true ? both('Ghi lại quá trình học: đang bật', 'Learning record: on') : both('Ghi lại quá trình học: đang tắt', 'Learning record: off')),
+      h('u', {}, box ? both('Đóng lại', 'Close') : both('Thay đổi', 'Change'))));
+  document.querySelector('#app').append(note);
+  if (box) document.querySelector('#app').append(box.el);
+}
+/* the line is redrawn, so the keyboard is handed back to it by hand */
+function shut(state) {
+  const back = box && box.inline;
+  if (box) box.el.remove();
+  box = null;
+  if (state) learned(state); else drawNote();
+  if (back && note) note.querySelector('button').focus();
+}
+/* inline: the visitor opened it from the line, so it sits under that line instead of over the page */
+function ask(inline) {
+  const say = h('p', { class: 'consent-say', role: 'status' });
   const decide = (yes) => {
-    box.remove();
+    if (say.dataset.busy) return;
+    say.dataset.busy = '1';
+    say.textContent = '';
+    /* "no" takes effect here at once, whatever the network does */
+    if (!yes) { granted = false; queue = []; }
     call('/api/events/consent', { method: 'POST', body: JSON.stringify({ granted: yes }) })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((state) => { granted = !!(state && state.granted === true); if (granted) { lastScreen = ''; opened.clear(); QM.seen(); } })
-      .catch(() => {});
+      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+      .then(shut)
+      .catch(() => {
+        delete say.dataset.busy;
+        say.textContent = T(O('Chưa lưu được lựa chọn của bạn. Hãy thử lại sau ít phút.', 'Your choice was not saved. Please try again in a few minutes.'));
+        /* they did answer: do not leave the box stuck over the page. Opened from the line, the line closes it. */
+        if (!inline && !el.dataset.closable) {
+          el.dataset.closable = '1';
+          row.prepend(h('button', { type: 'button', class: 'consent-close', onclick: () => shut() }, T(O('Đóng lại', 'Close'))));
+        }
+      });
   };
-  const box = h('section', { class: 'consent', role: 'dialog', 'aria-label': CONSENT.tieuDe, lang: 'vi' },
+  /* two equal buttons, "no" first: agreeing must not be the easier press (same rule as ConsentBanner.tsx) */
+  const row = h('div', { class: 'row' }, btn(T(O('Không', 'No')), () => decide(false)), btn(T(O('Đồng ý', 'Agree')), () => decide(true)));
+  const el = h('section', { class: 'consent' + (inline ? ' inline' : ''), role: 'dialog', tabindex: '-1', 'aria-label': CONSENT.tieuDe, lang: 'vi' },
     h('div', { class: 'consent-body' },
       h('b', {}, CONSENT.tieuDe),
       h('p', {}, CONSENT.dungDeLam, ' ', CONSENT.hanLuu),
       h('ul', { class: 'no' }, CONSENT.khongThu.map((line) => h('li', {}, line))),
       h('p', {}, CONSENT.rutLai),
       h('details', {}, h('summary', {}, 'Ghi lại những gì'), h('ul', {}, CONSENT.thu.map((line) => h('li', {}, line))))),
-    h('div', { class: 'row' }, btn(T(O('Đồng ý', 'Agree')), () => decide(true), 'primary'), btn(T(O('Không', 'No')), () => decide(false))));
-  document.querySelector('#app').append(box);
+    say,
+    row);
+  box = { el, inline };
+  document.querySelector('#app').append(el);
+  drawNote();
+  if (inline) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
 }
 
 async function start() {
@@ -126,9 +187,8 @@ async function start() {
     const res = await call('/api/events/consent');
     if (!res.ok) return;
     const state = await res.json();
-    granted = state.granted === true;
-    if (granted) QM.seen();
-    else if (state.shouldAsk === true) banner();
+    learned(state);
+    if (!granted && state.shouldAsk === true && firstTime(state.version)) ask(false);
   } catch { /* no network: record nothing */ }
 }
 window.addEventListener('pagehide', flush);

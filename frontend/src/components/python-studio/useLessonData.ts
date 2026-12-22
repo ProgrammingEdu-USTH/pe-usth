@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { apiFetch, asList, findEnrollment } from '@/lib/api';
+import { daHoi } from '@/lib/da-hoi-dong-y';
 import { la403ChuaGhiDanh } from '@/lib/lesson-load';
 import {
   batDauGhi,
@@ -87,7 +88,11 @@ export type LessonData = {
    * đó là hiện hộp loé lên một nhịp ở mỗi lần mở bài của người đã trả lời.
    */
   consent: TrangThaiDongY | null;
-  decideConsent: (granted: boolean) => Promise<void>;
+  /** `false` = máy chủ chưa ghi được: hộp ở lại và nói ra. */
+  decideConsent: (granted: boolean) => Promise<boolean>;
+  /** Hộp xin đồng ý đang mở vì đâu: trang TỰ hỏi lần đầu, hay người học bấm dòng ở chân trang bài. */
+  consentBox: 'asked' | 'opened' | null;
+  toggleConsentBox: () => void;
 };
 
 export function useLessonData({
@@ -117,6 +122,7 @@ export function useLessonData({
   // `{ shouldAsk: false }` = đã đọc, và câu trả lời là "đừng hỏi". Gộp hai thứ
   // này là hiện hộp loé lên một nhịp ở mỗi lần mở bài của người đã trả lời.
   const [consent, setConsent] = useState<TrangThaiDongY | null>(null);
+  const [consentBox, setConsentBox] = useState<LessonData['consentBox']>(null);
   const [xpGained, setXpGained] = useState<number | null>(null);
 
   const json = useCallback(
@@ -230,6 +236,9 @@ export function useLessonData({
         napTrangThaiDongY(),
       ]);
       setConsent(dongY);
+      // `shouldAsk` chứ không `!granted`: người đã TỪ CHỐI cũng là `granted: false` nhưng KHÔNG được hỏi lại — xem
+      // `canHoiLai()` ở backend. Người CHƯA trả lời thì chỉ TỰ hỏi một lần mỗi trình duyệt, không ở mọi bài.
+      if (dongY.shouldAsk && !daHoi(dongY.version)) setConsentBox('asked');
       let enrollment = findEnrollment(asList(enrolledBody, 'enrolled'), courseId);
       // Trang khoá học nay là danh mục tĩnh, không còn nút "Đăng ký" — mở bài
       // là tự ghi danh, để người thử vào thẳng nội dung. Ghi danh lặp lại an
@@ -332,8 +341,14 @@ export function useLessonData({
    */
   const decideConsent = useCallback(async (granted: boolean) => {
     const tt = await guiQuyetDinhDongY(granted);
+    // Chưa ghi được thì giữ hộp và trạng thái cũ: ẩn đi là người vừa rút lại tưởng đã rút xong.
+    if (!tt) return false;
     setConsent(tt);
+    setConsentBox(null);
+    return true;
   }, []);
+
+  const toggleConsentBox = useCallback(() => setConsentBox((cu) => (cu ? null : 'opened')), []);
 
   const enroll = useCallback(async () => {
     setBusy(true);
@@ -429,8 +444,10 @@ export function useLessonData({
     reload: load,
     enroll,
     complete,
-    /** `null` khi chưa đọc xong; `shouldAsk` quyết định có hiện hộp hay không. */
+    /** `null` khi chưa đọc xong; `shouldAsk` cùng cookie quyết định có TỰ hiện hộp hay không. */
     consent,
     decideConsent,
+    consentBox,
+    toggleConsentBox,
   };
 }

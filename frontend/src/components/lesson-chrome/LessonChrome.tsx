@@ -83,6 +83,8 @@ export interface LessonChromeProps {
   wide?: boolean;
   /** Thông báo kiểu cookie đứng ngay trên thanh nút (hộp xin đồng ý); nằm TRONG thanh dưới để phép đo đáy màn tính cả nó. */
   notice?: React.ReactNode;
+  /** Một dòng ở chân trang giấy, dưới nội dung của mọi màn (trạng thái ghi lại quá trình học). */
+  pageFoot?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -109,6 +111,7 @@ export default function LessonChrome({
   doneSteps,
   wide,
   notice,
+  pageFoot,
   children,
 }: LessonChromeProps) {
   // Hướng của lần đổi màn: đi LÙI thì màn mới chỉ mờ vào (`.stepEnter[data-huong]`
@@ -242,6 +245,7 @@ export default function LessonChrome({
           <div key={step} className={styles.stepEnter} data-huong={lui ? 'lui' : undefined}>
             {children}
           </div>
+          {pageFoot}
           {/* Số trang của cuốn sách (goc-hoc-lesson.css): mỗi màn là một lần mở,
               hai trang. Chỉ để nhìn — vị trí trong bài đã đọc được ở thanh trên. */}
           <span data-gh-folio="trai" aria-hidden="true">

@@ -144,5 +144,7 @@ test('bìa sách Python: "Vào bài 1" đi thẳng vào bài, "Mở sách" vẫn
   await page.getByRole('button', { name: 'Mở sách', exact: true }).click();
   // Trong sách mở (#5): nút học vẫn vào thẳng bài, và mục lục hiện ra ngay, không phải bấm thêm lần nào.
   await expect(page.getByRole('heading', { name: 'Mục lục' })).toBeVisible({ timeout: 15_000 });
+  // Bìa còn đang lật thì màn bìa vẫn nằm dưới (đã `inert`), nên có hai nút cùng tên trong chốc lát.
+  await expect(page.locator('[data-lat]')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Vào bài 1' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=0');
 });

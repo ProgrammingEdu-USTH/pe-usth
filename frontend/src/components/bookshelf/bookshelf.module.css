@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   TỦ SÁCH (/bookshelf): cảnh kệ gỗ dựng 3D, bốn cuốn sách đứng trong cảnh, nhãn dưới mép kệ, và chuyến bay của cuốn sách
+   TỦ SÁCH (/bookshelf): cảnh kệ gỗ vẽ tay, bốn cuốn sách đứng trong cảnh, nhãn dưới mép kệ, và chuyến bay của cuốn sách
    sang màn bìa. Chỉ dùng biến CSS (--bs-*), không viết mã màu hex cứng. Cảnh: scene.module.css. Bìa: cover.module.css.
 
    ĐƠN VỊ: `--u` là bề dài một đơn vị của cảnh. Chỗ đứng của sách (`--m-*` cảnh ngang, `--d-*` cảnh dọc) do scene-place.ts
@@ -50,6 +50,13 @@
   min-height: calc((var(--m-van) + var(--m-mep)) * var(--u) + 208px);
 }
 
+/* Màn rộng thì nhãn không quá hai dòng mô tả: bớt lề để màn 1536×674 không cuộn thêm vài chục điểm vô nghĩa. */
+@media (min-width: 1360px) {
+  .cabinet {
+    min-height: calc((var(--m-van) + var(--m-mep)) * var(--u) + 156px);
+  }
+}
+
 /* Ván của "Đài thiên văn", chỉ theme đó bật lên: một tấm dưới bốn cuốn, thêm một tấm khi kệ chia tầng. */
 .board {
   display: none;
@@ -86,6 +93,13 @@
   line-height: 1.5;
 }
 
+/* Chỗ hẹp hơn thì câu này đâm vào dây thông treo tường; cuốn sách và chữ "Mở sách" đã nói việc cần làm. */
+@media (max-width: 1359.98px) {
+  .cabinetSub {
+    display: none;
+  }
+}
+
 .cabinetHead,
 .bookLabel,
 .soon {
@@ -108,8 +122,7 @@
   width: calc(var(--w) * var(--u));
 }
 
-.slot,
-.landing {
+.slot {
   --x: var(--m-x);
   --w: var(--m-w);
   --van: var(--m-van);
@@ -130,16 +143,24 @@
 
 .stand {
   --cover: 100%;
+  position: relative;
   display: block;
 }
 
+/* Nhấc nhẹ và nghiêng một chút, như ngón tay vừa móc vào đầu gáy; bóng ở lại trên ván. */
 .bookLink:focus-visible [data-bia] {
-  transform: translateY(-10px);
+  transform: translateY(-10px) rotate(-1.2deg);
+}
+
+/* Nhấn xuống là lún lại ngay: phản hồi có trước cả khi chuyến bay bắt đầu. */
+.bookLink:active [data-bia] {
+  transform: translateY(-3px) scale(0.985);
+  transition-duration: 0.09s;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .bookLink:hover [data-bia] {
-    transform: translateY(-10px);
+  .bookLink:hover:not(:active) [data-bia] {
+    transform: translateY(-12px) rotate(-1.5deg);
   }
   .bookLink:hover .bookCtaQuiet {
     text-decoration-color: currentColor;
@@ -266,10 +287,6 @@
     font-size: 25px;
     line-height: 1.36;
   }
-  /* Cuốn sách và chữ "Mở sách" đã nói việc cần làm; giữ dòng này thì nó đè lên gáy cuốn đầu. */
-  .cabinetSub {
-    display: none;
-  }
   .slot {
     --x: var(--d-x);
     --w: var(--d-w);
@@ -337,151 +354,39 @@
   }
 }
 
-/* ── Sách bay từ kệ sang chỗ của nó ở màn bìa, và bay ngược về ── */
-/* Chỗ của cuốn sách ở màn bìa, tính từ mép trên của MÀN: cùng công thức với .book ở cover-stage.module.css. */
-.landing {
-  --u: max(100vw / 1600, min(100vh / 860, 100vw / 1400), 0.72px);
-  --cover: 100%;
-  position: fixed;
-  top: calc((var(--van) - var(--w) * 900 / 651) * var(--u));
-  left: calc(50% + var(--x) * var(--u));
-  width: calc(var(--w) * var(--u));
-  aspect-ratio: 651 / 900;
+/* ── Rút sách và cất sách (BookStage.tsx lo đường bay) ── */
+.slotAway .stand {
   visibility: hidden;
-  pointer-events: none;
 }
 
-@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 639.98px) {
-  .landing {
-    --u: max(min(100vw, 560px) / 390, 100vw / 700);
-    --x: var(--d-x);
-    --w: var(--d-w);
-    --van: var(--d-van);
-  }
-}
-
-@media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {
-  .landing {
-    --u: 100vw / 1600;
-  }
-}
-
-.pullOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  pointer-events: none;
-}
-
-.pullOverlay::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--bs-canh);
-  opacity: 0;
-  animation: pullBackdropIn 0.56s ease-in forwards;
-}
-
-.pullBook {
-  /* Lớp này dựng thẳng vào <body> nên phải tự khai phông chữ. */
-  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
-  visibility: visible;
-  will-change: transform;
-  transform-origin: left bottom;
-  animation: pullBookOut 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.slotPulled [data-bia] {
-  opacity: 0;
-}
-
-.slotPulled .bookLink {
+.slotAway .bookLink {
   outline: 0;
 }
 
-.slotSettled [data-bia] {
-  animation: coverSettle 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes pullBackdropIn {
-  to {
-    opacity: 0.86;
-  }
-}
-
-@keyframes pullBookOut {
-  0% {
-    transform: translate(var(--pull-dx, 0px), var(--pull-dy, 0px)) scale(var(--pull-scale, 0.5));
-  }
-  30% {
-    transform: translate(var(--pull-dx, 0px), calc(var(--pull-dy, 0px) - 30px))
-      scale(calc(var(--pull-scale, 0.5) * 1.06)) rotate(-2deg);
-  }
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-}
-
-.pullOverlayReturn::before {
-  animation: putBackdropOut 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.pullBookReturn {
-  animation: putBookBack 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes putBackdropOut {
-  from {
-    opacity: 0.86;
-  }
-}
-
-@keyframes putBookBack {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  70% {
-    transform: translate(var(--pull-dx, 0px), calc(var(--pull-dy, 0px) - 30px))
-      scale(calc(var(--pull-scale, 0.5) * 1.06)) rotate(-2deg);
-  }
-  100% {
-    transform: translate(var(--pull-dx, 0px), var(--pull-dy, 0px)) scale(var(--pull-scale, 0.5));
-  }
-}
-
-/* Chữ lùi đi khi cuốn sách rời kệ; cảnh nền đứng yên, lớp phủ ở trên lo phần tối. */
+/* Chữ lùi đi trước khi các lớp bắt đầu trượt: chữ bị phóng to thì rối mắt hơn là đẹp. */
+.topBar,
 .cabinetHead,
 .bookLabel,
 .soon {
-  transition: opacity 0.24s ease;
+  transition: opacity 0.18s ease;
 }
 
-.cabinetPulling .cabinetHead,
-.cabinetPulling .bookLabel,
-.cabinetPulling .soon {
+:global([data-bay='pull']) :is(.topBar, .cabinetHead, .bookLabel, .soon),
+:global([data-bay='return']) :is(.topBar, .cabinetHead, .bookLabel, .soon) {
   opacity: 0;
 }
 
-.cabinetPulling,
-.cabinetReturning {
+:global([data-bay]) .cabinet {
   pointer-events: none;
 }
 
-@keyframes coverSettle {
-  from {
-    transform: translateY(-8px);
-  }
+:global([data-bay]) .cabinet [data-lop] {
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pullOverlay::before,
-  .pullOverlayReturn::before,
-  .pullBook,
-  .pullBookReturn,
-  .slotSettled [data-bia] {
-    animation: none;
-  }
-  .cabinetHead,
+  .topBar,
+    .cabinetHead,
   .bookLabel,
   .soon {
     transition: none;

@@ -1,5 +1,5 @@
 /* ══ SÁCH MỞ ══ Hai trang giấy trên bìa vải (màn rộng) và một tờ giấy cuộn (điện thoại). Bìa vải, xấp giấy và chỗ trang
-   cong xuống gáy là một ảnh dựng 3D (scripts/tu-sach); chữ thì đọc như một trang in. Màu chỉ lấy từ --bs-*. */
+   cong xuống gáy là một ảnh vẽ tay (scripts/tu-sach); chữ thì đọc như một trang in. Màu chỉ lấy từ --bs-*. */
 
 .sr {
   position: absolute;
@@ -17,7 +17,6 @@
   width: min(1180px, 100% - 104px);
   height: min(780px, 100dvh - 112px);
   margin: auto;
-  perspective: 2600px;
   color: var(--bs-paper-ink);
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
   animation: moSach 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -131,6 +130,43 @@
   outline-offset: -2px;
 }
 
+/* ── bìa đang lật (BookLid.tsx): nửa trái của sách chưa có thật, tấm bìa mang nó tới ── */
+/* Đã vào màn bằng bìa lật thì thôi hoạt ảnh vào màn thường. */
+.book.still,
+.sheet.still {
+  animation: none;
+}
+
+.book.turning,
+.sheet.turning {
+  will-change: transform;
+  pointer-events: none;
+}
+
+.turning > .case {
+  clip-path: inset(-60px -60px -60px 50%);
+}
+
+.turning > .pageLeft {
+  visibility: hidden;
+}
+
+.book > [data-khop] {
+  inset: -20px -29px -20px 50%;
+}
+
+/* Mặt trong của bìa là nửa trái của cùng cuốn sách mở: ảnh rộng gấp đôi tấm bìa, chỉ lộ nửa đầu. */
+.caseLeft {
+  inset: 0 auto 0 0;
+  width: 200%;
+  filter: none;
+}
+
+.lidPage {
+  inset: 20px 0 20px 29px;
+  width: auto;
+}
+
 /* ── tờ đang lật ── */
 .leaf {
   position: absolute;
@@ -140,11 +176,15 @@
   width: 50%;
   transform-style: preserve-3d;
   transform-origin: left center;
-  animation: latToi 0.5s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+  /* Lật phẳng, không phối cảnh: tờ giấy hẹp dần rồi mở sang bên kia, mép ngoài hơi nhấc lên giữa đường. `rotate` và
+     `transform` là hai thuộc tính riêng nên mỗi cái một đường cong, không bị khựng ở mốc 50%. */
+  animation:
+    latToi 0.6s cubic-bezier(0.42, 0.04, 0.16, 1) forwards,
+    nhacMep 0.6s ease-in-out;
 }
 
 .leafBack {
-  animation-name: latLui;
+  animation-name: latLui, nhacMep;
 }
 
 .face {
@@ -159,7 +199,7 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, var(--bs-shadow), transparent 60%);
-  animation: bongLat 0.5s ease-in-out forwards;
+  animation: bongLat 0.6s ease-in-out forwards;
 }
 
 .faceBack {
@@ -168,16 +208,22 @@
 
 @keyframes latToi {
   to {
-    transform: rotateY(-180deg);
+    rotate: y -180deg;
   }
 }
 
 @keyframes latLui {
   from {
-    transform: rotateY(-180deg);
+    rotate: y -180deg;
   }
   to {
-    transform: rotateY(0);
+    rotate: y 0deg;
+  }
+}
+
+@keyframes nhacMep {
+  50% {
+    transform: skewY(-5deg);
   }
 }
 
@@ -639,6 +685,14 @@
 }
 
 /* Bìa vải viền ba mép, rồi hai đường mép giấy: vẫn là cuốn sách vừa bấm vào, nhìn từ trên xuống. */
+.sheet.turning {
+  position: relative;
+}
+
+.sheet > [data-khop] {
+  inset: -7px -7px auto;
+}
+
 .sheet::before {
   content: '';
   display: block;

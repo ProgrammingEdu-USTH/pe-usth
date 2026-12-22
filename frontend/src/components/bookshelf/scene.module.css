@@ -10,8 +10,17 @@
   width: calc(var(--canh-w) * var(--u));
   transform: translateX(-50%);
   pointer-events: none;
-  /* Màn cao hơn cảnh thì chân cảnh tan vào nền trang. */
-  mask-image: linear-gradient(#000 82%, transparent);
+}
+
+/* Lớp xa (tường) giữ chỗ cho khung, lớp gần (ván kệ, đèn, cây) nằm đúng lên trên. Chân tường đã vẽ tan vào màu nền trang
+   (--bs-canh) ngay trong ảnh: dùng mask-image thì trình duyệt phải cắt lại cả cảnh ở mỗi khung hình lúc hai lớp trượt. */
+.scene picture {
+  display: block;
+}
+
+.scene [data-lop='gan'] {
+  position: absolute;
+  inset: 0;
 }
 
 .scene img {

@@ -20,6 +20,8 @@ export interface BookshelfShellProps {
   cover?: boolean;
   hintText?: string;
   courseTheme?: BookshelfSlug;
+  /** Bìa đang lật: tên khoá và gợi ý phím đợi tới khi sách nằm yên rồi mới hiện. */
+  turning?: boolean;
   children: React.ReactNode;
 }
 
@@ -34,6 +36,7 @@ export function BookshelfShell({
   cover = false,
   hintText,
   courseTheme,
+  turning = false,
   children,
 }: BookshelfShellProps) {
   useEffect(() => {
@@ -54,14 +57,11 @@ export function BookshelfShell({
 
   return (
     // data-tv-surface + data-tu-sach + data-phong-dem: xem chú thích cùng tên ở BookshelfHubView.
-    <div className={`${styles.wrap} ${cover ? styles.wrapCover : ''}`} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
+    <div className={`${styles.wrap} ${cover ? styles.wrapCover : ''}`} data-course={courseTheme} data-lat={turning || undefined} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
       <LofiRoomBackdrop snow={false} />
-      {!cover && (
-        <>
-          <DeskImage />
-          <SnowLayer above avoid={`.${styles.title}, .${styles.hint}`} />
-        </>
-      )}
+      {!cover && <DeskImage />}
+      {/* Lúc bìa đang lật thì tuyết của BookStage còn rơi; hai máy tuyết cùng lúc là thừa. */}
+      {!cover && !turning && <SnowLayer above avoid={`.${styles.title}, .${styles.hint}`} />}
 
       <div className={styles.front}>
         <header className={styles.top}>

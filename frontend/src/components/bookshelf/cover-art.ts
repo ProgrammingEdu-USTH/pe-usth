@@ -1,5 +1,5 @@
 /**
- * Tranh bìa của bốn khoá, vẽ bằng hàm. Bìa thật là ẢNH dựng 3D (scripts/tu-sach dùng chính các hàm này làm khuôn in),
+ * Tranh bìa của bốn khoá, vẽ bằng hàm. Bìa thật là ẢNH vẽ sẵn (scripts/tu-sach gọi chính các hàm này),
  * còn ở đây hàm lo phần ảnh không làm được: khoanh đúng mảnh của chặng đã xong để dát vàng, và in tranh lên trang giấy.
  * Số mảnh bằng số chặng của khoá.
  */

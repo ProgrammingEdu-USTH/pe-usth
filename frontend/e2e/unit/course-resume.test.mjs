@@ -55,7 +55,7 @@ test('trang khoá trên Tủ sách (#5): từ bìa và từ trang trong đều v
     nha('BookCoverStage.tsx'), /<Link href=\{directLessonHref\} className=\{styles\.primary\}>/,
     'nút chính trên màn bìa ("Vào bài 1" / "Học tiếp bài N") phải là liên kết thẳng tới bài',
   );
-  assert.match(nha('BookCoverStage.tsx'), /onClick=\{open\}>\s*Mở sách/, 'phải có nút riêng "Mở sách" cho người muốn xem mục lục trước');
+  assert.match(nha('BookCoverStage.tsx'), /onClick=\{onOpenBook\}>\s*Mở sách/, 'phải có nút riêng "Mở sách" cho người muốn xem mục lục trước');
   for (const tep of ['BookSpreads.tsx', 'BookScroll.tsx']) {
     assert.match(nha(tep), /<Link href=\{directLessonHref\}/, `${tep}: nút học tiếp phải dẫn thẳng tới bài`);
     assert.match(nha(tep), /Mục lục/, `${tep}: mở sách ra phải thấy mục lục`);

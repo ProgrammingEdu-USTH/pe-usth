@@ -68,7 +68,7 @@ test('màn bìa sách: bìa đứng trước chữ, và mọi khổ điện tho�
   assert.ok(tsx.indexOf('<BookCoverArt') > 0 && tsx.indexOf('<BookCoverArt') < tsx.indexOf('styles.words'), 'bìa phải đứng trước chữ trong DOM');
   const css = doc('components/bookshelf/cover-stage.module.css');
   const { bia } = JSON.parse(doc('components/bookshelf/scene-layout.json'));
-  // Từ 22/12/2026 cuốn sách đứng trong cảnh 3D, bề cao của nó theo bề NGANG màn. Dọc: dưới mép kệ còn đủ chỗ cho mô tả
+  // Từ 22/12/2026 cuốn sách đứng trong cảnh vẽ, bề cao của nó theo bề NGANG màn. Dọc: dưới mép kệ còn đủ chỗ cho mô tả
   // và nút đầu (đo được 190px khi máy thấp đã bớt một câu). Ngang: cả cuốn sách lẫn mặt kệ nằm trong màn, chữ đứng cạnh nên có cùng bề cao.
   const doc_ = khoi(css, '@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 639.98px) {');
   assert.match(doc_, /--u: max\(min\(100vw, 560px\) \/ 390, 100vw \/ 700\);/);

@@ -5,15 +5,15 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* Chân trang nối liền chân cảnh kệ gỗ. */
-  --bs-extras-bg: #140a07;
+  /* Chân trang nối liền chân tường của cảnh kệ sách. */
+  --bs-extras-bg: #1a0f1d;
   --bs-extras-fg: #fff6ee;
   --bs-extras-soft: #dccbbd;
-  --bs-extras-line: #4a3326;
+  --bs-extras-line: #44304c;
   --bs-extras-accent: #ffd08a;
-  --bs-extras-accent-tint: #3d2a1e;
-  /* Màu của cảnh kệ gỗ ở chỗ tối nhất: nền trang dưới chân cảnh. */
-  --bs-canh: #0f0706;
+  --bs-extras-accent-tint: #3a2734;
+  /* Màu chân tường của cảnh kệ sách (scripts/tu-sach vẽ tường tan vào đúng màu này): nền trang dưới chân cảnh. */
+  --bs-canh: #1a0f1d;
   /* Nền phòng Lofi & lớp phủ đồng bộ với #scrim trong scene.css */
   --bs-bg: #0d0b13;
   --bs-scrim-center: rgba(14, 10, 24, 0.35);
@@ -91,12 +91,12 @@
   --bs-foil-deep: #8a5a12;
 }
 
-/* Kính và mặt nút trên cảnh gỗ: nâu ấm, vì tím của phòng đêm đặt lên gỗ óc chó thành vết bẩn. Bám `:root:has()` chứ
+/* Kính và mặt nút trên cảnh kệ sách: đặc hơn ở phòng đêm vì phía sau là cửa sổ và đèn. Bám `:root:has()` chứ
    không khai thẳng trên [data-tu-sach]: khai trên phần tử con thì bảng màu của "Đài thiên văn" (đặt ở <html>) hết hiệu lực. */
 :root:has([data-tu-sach]) {
-  --bs-glass: rgba(30, 15, 9, 0.88);
-  --bs-glass-hi: rgba(70, 38, 24, 0.78);
-  --bs-surface: rgba(28, 14, 9, 0.8);
+  --bs-glass: rgba(33, 20, 40, 0.88);
+  --bs-glass-hi: rgba(74, 50, 84, 0.8);
+  --bs-surface: rgba(29, 18, 36, 0.84);
 }
 
 /* Khoá 1: Python — vải xanh hải quân */

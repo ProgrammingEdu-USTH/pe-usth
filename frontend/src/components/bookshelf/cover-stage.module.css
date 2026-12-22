@@ -1,6 +1,6 @@
 /* ══ MÀN BÌA ══ Cuốn sách đứng trên kệ gỗ cạnh cây đèn, và một lời mời. Màn rộng: sách trái, chữ phải trên tường gỗ. Điện
    thoại: sách trên, chữ và nút dưới mép kệ, trong tầm ngón cái. Chỗ đứng của sách: scene-place.ts. `--u` và công thức chỗ
-   đứng phải giống .landing ở bookshelf.module.css, vì sách bay từ kệ tới đúng ô này. */
+   đứng phải giống .layer và .fly ở book-stage.module.css, vì sách bay từ kệ tới đúng ô này. */
 
 .stage {
   --u: max(100vw / 1600, min(100vh / 860, 100vw / 1400), 0.72px);
@@ -13,7 +13,7 @@
   position: relative;
   flex: 1;
   width: 100%;
-  min-height: calc((var(--van) + var(--mep)) * var(--u));
+  min-height: calc((var(--van) + 36) * var(--u));
 }
 
 .book {
@@ -33,7 +33,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  perspective: 1800px;
 }
 
 .book:focus-visible {
@@ -43,57 +42,18 @@
 
 @media (hover: hover) and (pointer: fine) {
   .book:not(:disabled):hover :global([data-bia]) {
-    transform: translateY(-6px);
+    transform: translateY(-6px) rotate(-1deg);
   }
 }
 
-/* ── bìa lật quanh gáy, lộ trang lót; hết nhịp này thì trang trong thay vào ── */
-.inside,
-.lid {
-  display: none;
+.book:active :global([data-bia]) {
+  transform: scale(0.99);
+  transition-duration: 0.09s;
 }
 
-.opening .inside {
-  display: block;
-  position: absolute;
-  inset: 0.8% 0.6% 0.8% 6%;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(90deg, var(--bs-paper-spine), transparent 22%), var(--bs-paper);
-}
-
-.opening .lid {
-  display: block;
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform-origin: 6% center;
-  animation: moBia 0.52s cubic-bezier(0.55, 0.06, 0.4, 1) forwards;
-}
-
-.lidFront,
-.lidBack {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-}
-
-/* Cắt đúng mặt bìa (651×900) ra khỏi khung ảnh 750×1000. */
-.lidFront {
-  background-position: calc(20 / 99 * 100%) 80%;
-  background-size: calc(750 / 651 * 100%) auto;
-}
-
-.lidBack {
-  border: solid var(--bs-cover);
-  border-width: 1.6% 0;
-  background: linear-gradient(270deg, var(--bs-paper-spine), transparent 16%), var(--bs-paper-edge);
-  transform: rotateY(180deg);
-}
-
-@keyframes moBia {
-  to {
-    transform: rotateY(-158deg);
-  }
+/* Cuốn sách đang ở lớp khác (đang bay, đang mở): chỗ của nó ở đây để trống. */
+.away {
+  visibility: hidden;
 }
 
 /* ── lời mời ── */
@@ -105,7 +65,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: min(460px, 560 * var(--u));
+  /* dừng trước khung cửa sổ trong cảnh */
+  width: min(460px, 500 * var(--u));
   height: calc(var(--cao) * var(--u));
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 0, 0, 0.4);
 }
@@ -137,6 +98,7 @@
   margin: 4px 0 0;
   font-size: 15px;
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .actions {
@@ -188,17 +150,52 @@
   }
 }
 
-/* ── vào và ra: sách đứng yên (nó vừa bay tới, hoặc sắp bay đi), chỉ chữ và cảnh hiện ra rồi lùi đi ── */
-.entering .words {
-  animation: hienChu 0.36s ease-out both;
+/* ── vào và ra: cuốn sách do lớp khác vẽ, ở đây chỉ có chữ và cảnh ── */
+.words > * {
+  --i: 0;
+}
+.words > :nth-child(3),
+.words > :nth-child(4) {
+  --i: 1;
+}
+.words > :nth-child(5) {
+  --i: 2;
+}
+
+.entering .words > *,
+.arriving[data-hien] .words > *,
+.closing:not(.returning) .words > * {
+  animation: hienChu 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 55ms) both;
+}
+
+.arriving:not([data-hien]) .words,
+.returning .words {
+  opacity: 0;
 }
 
 .entering > :global([data-canh]) {
   animation: hienCanh 0.4s ease-out both;
 }
 
-.exiting .words {
-  animation: anChu 0.2s ease-in forwards;
+/* Mở sách: màn bìa ở lại sau lưng cuốn sách rồi tan sang mặt bàn. Gập sách thì ngược lại. */
+.opening,
+.returning {
+  position: fixed;
+  /* --cuon: trang đã cuộn bao nhiêu lúc bấm (nút "Mở sách" nằm dưới màn đầu ở điện thoại thấp). */
+  inset: var(--cuon, 0px) 0 0;
+  z-index: 0;
+}
+
+.opening .words {
+  animation: anChu 0.16s ease-in forwards;
+}
+
+.opening > :global([data-canh]) {
+  animation: anCanh 0.34s ease-out 0.04s both;
+}
+
+.returning > :global([data-canh]) {
+  animation: anCanh 0.34s ease-out 0.24s reverse both;
 }
 
 @keyframes hienCanh {
@@ -207,10 +204,16 @@
   }
 }
 
+@keyframes anCanh {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes hienChu {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
 }
 
@@ -313,10 +316,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .entering .words,
-  .entering > :global([data-canh]),
-  .exiting .words,
-  .opening .lid {
+  .entering .words > *,
+  .arriving[data-hien] .words > *,
+  .closing:not(.returning) .words > *,
+  .entering > :global([data-canh]) {
     animation: none;
   }
 }

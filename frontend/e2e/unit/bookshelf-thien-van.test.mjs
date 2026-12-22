@@ -93,15 +93,20 @@ test('đường tới: tệp được nạp sau bảng token, hai khung màn kha
     /return \(\s*<svg /,
     'theme ẩn lớp dát vàng của lofi bằng `[data-bia] > svg`',
   );
-  assert.equal([...doc('src/components/bookshelf/SceneImage.tsx').matchAll(/<picture [^>]*data-canh=/g)].length, 2, 'cảnh kệ và mặt bàn');
+  assert.equal([...doc('src/components/bookshelf/SceneImage.tsx').matchAll(/<(?:div|picture) [^>]*data-canh=/g)].length, 2, 'cảnh kệ và mặt bàn');
+  assert.match(bia, /className=\{styles\.shadow\} data-bia-anh=""/, 'bóng của cuốn sách lofi sẽ nằm lại dưới bìa của theme');
   assert.match(doc('src/components/bookshelf/BookSpreads.tsx'), /data-mo=""/);
-  assert.equal([...doc('src/components/bookshelf/BookCoverStage.tsx').matchAll(/data-bia-lat=""/g)].length, 2, 'trang lót và tấm bìa lật');
+  // Tấm bìa đang lật dựng từ chính BookCoverArt nên theo luật [data-bia]; vẽ riêng là nó hiện tranh lofi giữa theme.
+  assert.match(doc('src/components/bookshelf/BookLid.tsx'), /<BookCoverArt/);
   assert.match(doc('src/components/bookshelf/BookCoverStage.tsx'), /<span data-dat-vang="">/);
   const tu = doc('src/components/bookshelf/BookshelfCabinet.tsx');
   assert.match(tu, /className=\{styles\.bookLink\}\s+data-sach=""/);
   assert.equal([...tu.matchAll(/<span className=\{styles\.board\} data-ke="" aria-hidden="true" \/>/g)].length, 2);
-  // Cuốn bay ra giữa màn nằm NGOÀI [data-tu-sach]: vì thế luật của bìa không được đòi tổ tiên đó.
-  assert.match(tu, /createPortal\([\s\S]*?<BookCoverArt[\s\S]*?document\.body,/);
+  // Cuốn đang bay nằm ở layout, NGOÀI [data-tu-sach]: vì thế luật của bìa không được đòi tổ tiên đó.
+  assert.match(doc('src/app/bookshelf/layout.tsx'), /<BookStage [^>]*>\{children\}<\/BookStage>/);
+  const san = doc('src/components/bookshelf/BookStage.tsx');
+  assert.match(san, /\{children\}\s*<\/div>\s*<div className=\{styles\.layer\}[\s\S]*?<BookCoverArt/);
+  assert.doesNotMatch(san, /data-tu-sach/);
   assert.ok(
     RULE.some((r) => r.media === null && r.sels.includes(`${CONG} [data-bia-chu]`) && /color: #FFF8EA;/.test(r.than)),
     'mất luật chữ trên bìa',
@@ -196,8 +201,8 @@ test('mỗi bìa một tranh, và luật của bìa sống cả khi cuốn sách
   // Chỉ rê chuột và tiêu điểm được đòi [data-tu-sach]: cuốn đang bay không có hai trạng thái đó.
   const nhot = dungBia.filter((s) => s.startsWith(`${CONG} [data-tu-sach] `) && !s.includes('[data-sach]'));
   assert.deepEqual(nhot, [], 'giữa chuyến bay bìa sẽ đổi lại thành tranh lofi');
-  // Bìa, cảnh kệ, lớp dát vàng và tấm bìa lật của lofi là ẢNH dựng 3D: còn sót một thứ là hai cuốn sách chồng lên nhau.
-  for (const m of ['[data-bia-anh]', '[data-bia] > svg', '[data-bia-lat]', '[data-canh]']) {
+  // Bìa, bóng, cảnh kệ và lớp dát vàng của lofi là ẢNH: còn sót một thứ là hai cuốn sách chồng lên nhau.
+  for (const m of ['[data-bia-anh]', '[data-bia] > svg', '[data-canh]']) {
     assert.match(than(`${CONG} ${m}`), /display: none;/, `${m} của lofi còn hiện`);
   }
   assert.match(than(`${CONG} [data-mo]`), /border-image: none;/, 'sách mở của lofi còn hiện');

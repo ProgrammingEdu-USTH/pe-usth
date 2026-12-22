@@ -128,11 +128,10 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
 }
 
 /* ── bìa: mỗi khoá một tập bản đồ sao ── */
-/* Khung 651×900 trùng mặt bìa lofi nên tỉ lệ giữ nguyên. Lofi là ảnh dựng 3D (cuốn sách, cảnh kệ, lớp dát vàng, tấm bìa
-   lật); ở đây tranh bản đồ sao phủ lên `data-bia-mat`, và mọi thứ của ảnh lofi phải ẩn, kể cả cho cuốn đang bay. */
+/* Khung 651×900 trùng mặt bìa lofi nên tỉ lệ giữ nguyên. Lofi là ảnh vẽ sẵn (cuốn sách, bóng, tuyết đọng, cảnh kệ, lớp
+   dát vàng); ở đây tranh bản đồ sao phủ lên `data-bia-mat`, và mọi thứ của ảnh lofi phải ẩn, kể cả cho cuốn đang bay. */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-anh],
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] > svg,
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-lat],
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-canh] {
   display: none;
 }

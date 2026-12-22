@@ -114,9 +114,50 @@ for (const [ten, cam, w, h, san] of [['laptop thấp', false, 1366, 650, 24], ['
   });
 }
 
-test('giảm chuyển động: bấm mở sách là vào ngay, không hoạt ảnh nào chạy', async ({ page }) => {
+// Cuốn sách bay ở layout, còn kệ và màn bìa là hai trang: chỗ nối hỏng thì cuốn sách mất hẳn, hoặc kệ kẹt ở nửa chừng.
+test('bấm vào khoá: sách bay sang màn bìa rồi cất về đúng khe, không để lại lớp nào đang dở', async ({ page }) => {
+  const loi: string[] = [];
+  page.on('pageerror', (e) => loi.push(String(e)));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/bookshelf', { waitUntil: 'load' });
+  const cuon = page.locator('[data-course="sql"] [data-bia]').first();
+  const truoc = await cuon.boundingBox();
+  const bay = page.locator('div[data-bay]');
+
+  await page.locator('a[href="/bookshelf/sql"]').click();
+  await expect(bay.first()).toBeAttached();
+  await expect(page).toHaveURL(/\/bookshelf\/sql$/);
+  await expect(bay).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mở sách Database', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Vào bài 1' })).toBeVisible();
+
+  await page.getByRole('link', { name: /Tủ sách$/ }).or(page.getByRole('button', { name: /Tủ sách$/ })).first().click();
+  await expect(page).toHaveURL(/\/bookshelf$/);
+  await page.mouse.move(2, 760); // rời con trỏ khỏi kệ, kẻo cuốn sách nhấc lên vì rê chuột
+  await expect(bay).toHaveCount(0);
+  await expect(cuon).toBeVisible();
+  await expect.poll(async () => JSON.stringify(await cuon.boundingBox())).toBe(JSON.stringify(truoc));
+  const lop = await page.locator('[data-lop]').evaluateAll((ds) =>
+    ds.filter((d) => d.closest('main')).map((d) => [getComputedStyle(d).opacity, getComputedStyle(d).transform].join(' ')),
+  );
+  expect(lop.length).toBeGreaterThanOrEqual(3);
+  expect([...new Set(lop)]).toEqual(['1 none']);
+  expect(loi).toEqual([]);
+});
+
+test('giảm chuyển động: bấm vào khoá và mở sách là vào ngay, không hoạt ảnh nào chạy', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/bookshelf/python', { waitUntil: 'load' });
+  await page.goto('/bookshelf', { waitUntil: 'load' });
+  await page.evaluate(() => {
+    const w = window as unknown as { daBay: boolean };
+    w.daBay = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-bay]')) w.daBay = true;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  await page.locator('a[href="/bookshelf/python"]').click();
+  await expect(page.getByRole('button', { name: 'Mở sách Python' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { daBay: boolean }).daBay)).toBe(false);
   await page.getByRole('button', { name: 'Mở sách', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mục lục' })).toBeVisible({ timeout: 1_000 });
   await page.keyboard.press('ArrowRight');

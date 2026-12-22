@@ -1,5 +1,5 @@
-/* ══ BÌA SÁCH ══ Ảnh dựng 3D của một cuốn sách bìa vải ép nhũ (scripts/tu-sach). Hộp .cover là đúng MẶT BÌA; ảnh tràn ra
-   ngoài hộp cho gáy và ruột giấy. Mọi kích thước theo phần trăm hoặc cqw nên cuốn trên kệ và cuốn ở màn bìa là một. */
+/* ══ BÌA SÁCH ══ Ảnh vẽ tay của một cuốn sách (scripts/tu-sach). Hộp .cover là đúng MẶT BÌA; ảnh tràn ra
+   ngoài hộp cho cạnh trên và ruột giấy. Mọi kích thước theo phần trăm hoặc cqw nên cuốn trên kệ và cuốn ở màn bìa là một. */
 
 .cover {
   position: relative;
@@ -7,6 +7,7 @@
   width: var(--cover);
   aspect-ratio: 651 / 900;
   container-type: inline-size;
+  transform-origin: 50% 100%;
   transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -26,6 +27,24 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Dải trên cùng của khung ảnh: cao 170 trên 1000. */
+.photo .cap {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* Khung bóng 1000×1040, mặt bìa ở (60, 60). */
+.shadow {
+  position: absolute;
+  top: calc(-60 / 900 * 100%);
+  left: calc(-60 / 651 * 100%);
+  display: block;
+  width: calc(1000 / 651 * 100%);
+  max-width: none;
+  height: auto;
+  pointer-events: none;
 }
 
 .gold {

@@ -18,6 +18,8 @@ export interface OpenBookProps {
   initialLessonNo: number | null;
   /** Mở bằng cú bấm vào bìa: đưa tiêu điểm vào trang vừa mở. */
   focusOnOpen: boolean;
+  /** Bìa đang lật ra hoặc gập vào: dựng tấm bìa và giấu những gì nó chưa lật tới. */
+  turning: 'open' | 'close' | null;
   /** Báo chỗ đang xem để ghi vào địa chỉ: vào bài rồi bấm Quay lại thì trở về đúng trang này. */
   onMove: (stageIdx: number | null, lessonNo: number | null) => void;
 }

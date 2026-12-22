@@ -31,6 +31,8 @@
 }
 
 .top {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 1360px;
   margin: 0 auto;
@@ -85,9 +87,9 @@
   padding: 0;
 }
 
-/* Khổ rộng đã có tên khoá lớn cạnh cuốn sách. */
-.wrapCover .title {
-  visibility: hidden;
+/* Nút lùi và nút tuyết hiện dần: lúc trang này thay vào, cuốn sách còn đang bay tới. */
+.wrapCover .top {
+  animation: hienDan 0.32s ease-out both;
 }
 
 .side {
@@ -95,6 +97,43 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.title,
+.hint {
+  transition: opacity 0.24s ease;
+}
+
+.wrap[data-lat] .title,
+.wrap[data-lat] .hint {
+  opacity: 0;
+  transition: none;
+}
+
+@keyframes hienDan {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapCover .top {
+    animation: none;
+  }
+}
+
+/* Khổ rộng đã có tên khoá lớn cạnh cuốn sách. */
+.wrapCover .title {
+  visibility: hidden;
+}
+
+/* Khung của cuốn sách đang mở. Nằm trên màn bìa trong lúc bìa đang lật (màn bìa lúc đó đứng yên phía sau). */
+.openWrap {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .hint {
@@ -146,5 +185,12 @@
   /* Tờ giấy của sách mở chạm đáy màn: chừa lề dưới là hở một dải nền phòng dưới nút học tiếp. */
   .main:has([data-trang-giay]) {
     padding-bottom: 0;
+  }
+}
+
+/* Điện thoại xoay ngang ở màn bìa: tên đã in to trên sách, còn chỗ này là dây thông treo tường. */
+@media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {
+  .wrapCover .title {
+    visibility: hidden;
   }
 }

@@ -3,6 +3,7 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 
+import { BookLid } from './BookLid';
 import type { BookshelfCourse, BookshelfLessonItem } from './bookshelf-catalog';
 import { buildSpreads, findSpread, pageSize, type Spread } from './book-pages';
 import { CoverDrawing } from './CoverDrawing';
@@ -32,6 +33,7 @@ export function BookSpreads({
   initialStageIdx,
   initialLessonNo,
   focusOnOpen,
+  turning,
   onMove,
 }: OpenBookProps) {
   // Chuỗi chứ không phải đối tượng: useSyncExternalStore so bằng Object.is, đối tượng mới mỗi lần là vẽ lại vô tận.
@@ -40,6 +42,7 @@ export function BookSpreads({
     const [rows, chars] = size.split('/').map(Number);
     return buildSpreads(course.stages, { rows, chars });
   }, [course.stages, size]);
+  const [hinged] = useState(turning === 'open');
   const [anchor, setAnchor] = useState({ stageIdx: initialStageIdx, lessonNo: initialLessonNo });
   const [flip, setFlip] = useState<{ low: number; high: number; back: boolean; id: number } | null>(null);
   const headRef = useRef<HTMLHeadingElement>(null);
@@ -206,11 +209,12 @@ export function BookSpreads({
 
   return (
     <div
-      className={styles.book}
+      className={`${styles.book} ${turning ? styles.turning : ''} ${hinged ? styles.still : ''}`}
+      data-cuon="hai-trang"
       role="group"
       aria-label={`Sách ${course.title}, đang mở`}
     >
-      {/* Cuốn sách mở dựng 3D: bìa vải, hai xấp giấy, trang cong xuống gáy. border-image kéo giãn phần giữa, giữ nguyên bốn mép. */}
+      {/* Ảnh cuốn sách mở: bìa, hai xấp giấy, trang cong xuống gáy. border-image kéo giãn phần giữa, giữ nguyên bốn mép. */}
       <div
         className={styles.case}
         style={{ '--anh-mo': `url(/tu-sach/mo-${course.slug}.webp)` } as CSSProperties}
@@ -225,7 +229,7 @@ export function BookSpreads({
         <div className={styles.pageBody}>{rightPage(high)}</div>
       </section>
 
-      <div className={styles.foot}>
+      <div className={styles.foot} data-hien-sau="">
         <button type="button" className={styles.turn} disabled={at === 0} onClick={() => go(at - 1)}>
           <span aria-hidden="true">←</span> Trang trước
         </button>
@@ -255,7 +259,16 @@ export function BookSpreads({
         </div>
       )}
 
-      <nav className={styles.tabs} aria-label="Các chặng">
+      {turning && (
+        <BookLid course={course} doneStages={doneStages}>
+          <div className={`${styles.case} ${styles.caseLeft}`} style={{ '--anh-mo': `url(/tu-sach/mo-${course.slug}.webp)` } as CSSProperties} />
+          <div className={`${styles.page} ${styles.lidPage}`}>
+            <div className={styles.pageBody}>{leftPage(here, false)}</div>
+          </div>
+        </BookLid>
+      )}
+
+      <nav className={styles.tabs} aria-label="Các chặng" data-hien-sau="">
         <button type="button" aria-current={stageHere === null ? 'page' : undefined} onClick={() => go(0)}>
           <span aria-hidden="true">≡</span>
           <span className={styles.sr}>Mục lục</span>

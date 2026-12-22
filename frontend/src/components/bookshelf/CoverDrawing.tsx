@@ -51,10 +51,7 @@ export function CoverDrawing({ slug, stageCount, doneStages = [], spotlight, cla
   );
 }
 
-/**
- * Lớp nhũ vàng đè lên ảnh bìa: cùng cuốn sách nhưng dựng với tranh ép vàng, chỉ lộ ra ở mảnh của chặng đã xong. Khung ảnh
- * rộng hơn mặt bìa (750×1000 so với 651×900), nên ảnh phải lùi đúng chừng đó thì hai lớp mới khớp.
- */
+/** Lớp nhũ vàng đè lên tranh bìa, chỉ lộ ra ở mảnh của chặng đã xong; viền mực của ảnh bên dưới vẫn còn nguyên. */
 export function GoldPieces({
   slug,
   stageCount,
@@ -75,7 +72,12 @@ export function GoldPieces({
           <g key={i}>{draw(pieces[i] ?? [], '#fff', '#000')}</g>
         ))}
       </mask>
-      <image href={`/tu-sach/vang-${slug}.webp`} x="-20" y="-80" width="750" height="1000" mask={`url(#${id})`} />
+      <linearGradient id={`${id}v`} x1="0" y1="0" x2="1" y2="1">
+        {['hi', '', 'hi', '', 'hi'].map((tone, i) => (
+          <stop key={i} offset={`${i * 25}%`} stopColor={`var(--bs-foil${tone && `-${tone}`})`} />
+        ))}
+      </linearGradient>
+      <rect width="651" height="900" fill={`url(#${id}v)`} mask={`url(#${id})`} />
     </svg>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
+import { BookLid } from './BookLid';
 import { Outcomes } from './BookSpreads';
 import { CoverDrawing } from './CoverDrawing';
 import { LessonRow, lessonState } from './LessonRow';
@@ -20,11 +21,13 @@ export function BookScroll({
   directLessonHref,
   initialStageIdx,
   initialLessonNo,
+  turning,
   onMove,
 }: OpenBookProps) {
   const done = useMemo(() => new Set(completedNos), [completedNos]);
   const doneStages = course.stages.flatMap((s, i) => (s.lessons.every((l) => done.has(l.no)) ? [i] : []));
   const currentStage = course.stages.findIndex((s) => s.lessons.some((l) => l.no === currentLessonNo));
+  const [hinged] = useState(turning === 'open');
   // null = chưa ai chạm: mở chặng đang học (tiến độ về sau lượt vẽ đầu nên phải suy ra, không chép vào state).
   const [picked, setPicked] = useState<number | null>(initialStageIdx);
   const open = picked ?? Math.max(0, currentStage);
@@ -55,7 +58,8 @@ export function BookScroll({
     : undefined;
 
   return (
-    <div className={styles.sheet}>
+    <div className={`${styles.sheet} ${turning ? styles.turning : ''} ${hinged ? styles.still : ''}`} data-cuon="to">
+      {turning && <BookLid course={course} doneStages={doneStages} />}
       <div className={styles.sheetPaper} data-trang-giay="">
         <div className={styles.sheetTop}>
           <div>

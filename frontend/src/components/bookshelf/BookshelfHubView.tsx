@@ -25,11 +25,13 @@ export function BookshelfHubView() {
     // của phong-thien-van.css.
     <div className={styles.hubStandaloneWrap} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
       <LofiRoomBackdrop snow={false} />
-      <LofiRoomTopBar
-        activeTab="courses"
-        lessonsDone={pySnap.source === 'api' ? pySnap.completedNos.length : null}
-        totalLessons={totalLessons}
-      />
+      <div className={styles.topBar}>
+        <LofiRoomTopBar
+          activeTab="courses"
+          lessonsDone={pySnap.source === 'api' ? pySnap.completedNos.length : null}
+          totalLessons={totalLessons}
+        />
+      </div>
       <main className={styles.hubStandaloneMain}>
         <BookshelfCabinet />
       </main>

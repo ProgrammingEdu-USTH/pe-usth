@@ -38,7 +38,8 @@
 .arena *,.ar-vsfx *{box-sizing:border-box}
 .arena svg.i,.ar-vsfx svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .arena :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:10px}
-.arena button,.ar-review-dialog button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+/* :where để phép đặt lại này nhẹ hơn mọi lớp: trước đây nó xoá viền, nền và lề của .qz-opt, .ar-level (đáp án trông như chữ thường) */
+:where(.arena,.ar-review-dialog) button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 
 /* lớp chung của trang PE-3d, chỉ trong Arena */
 .arena .btn,.ar-review-dialog .btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--ink);color:var(--ar-on-light);font-weight:600;font-size:13px;flex:none;text-decoration:none}
@@ -81,6 +82,10 @@
 
 /* chưa biết người chơi là ai (lần kết nối đầu) thì không vẽ một khung rỗng */
 .arena .ar-accbar:empty{display:none}
+/* `.arena .btn{display:inline-flex}` thắng thuộc tính hidden: nút "Đấu với máy thay" hiện ngay giây đầu */
+.arena [hidden]{display:none!important}
+/* đang đoán output (15 giây mỗi câu): bỏ đầu trang, thanh tài khoản và khung báo nối máy chủ để bốn đáp án nằm trong màn */
+.arena.ar-live .pghead,.arena.ar-live .ar-accbar,.arena.ar-live #arConn{display:none}
 /* cửa sổ thấp (điện thoại xoay ngang: ~390 px): bỏ phần trang trí, phòng thi cao theo nội dung và cả
    .arena cuộn — để đề bị cắt còn 130 px trong một ô cuộn riêng là không đọc nổi */
 @container arena (max-height: 560px){
@@ -98,4 +103,14 @@
   .arena .ar-result h2{font-size:38px}
   .arena .ar-radar{width:100px;height:100px}
   .arena .ar-tab{max-height:none}
+  .arena .qz-vs{padding:4px 12px;margin-bottom:8px}
+  .arena .qz-vs .av,.arena .qz-vs .p small{display:none}
+  .arena .qz-vs .mid{display:flex;align-items:baseline;gap:10px}
+  .arena .qz-timer{margin-bottom:8px}
+}
+/* thấp nhưng rộng (điện thoại ngang): code một bên, bốn đáp án một bên, không thì 375 px chiều cao không thấy đáp án nào */
+@container arena (max-height: 560px) and (min-width: 600px){
+  .arena .qz-hai{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}
+  .arena .qz-hai .qz-opts{grid-template-columns:1fr;gap:6px}
+  .touch .arena .qz-hai .qz-opt{min-height:44px;padding:8px 14px}
 }

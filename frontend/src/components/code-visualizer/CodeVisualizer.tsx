@@ -37,6 +37,7 @@ import {
 } from '@/lib/trace';
 
 import { traceInBrowser } from '@/lib/ide-trace';
+import { keoVaoMan } from '@/lib/keo-vao-man';
 
 import styles from './CodeVisualizer.module.css';
 
@@ -103,6 +104,7 @@ export default function CodeVisualizer({
   editorRef,
   triggerHost,
   showSource = false,
+  locked = false,
 }: {
   /**
    * Nội dung editor MỚI NHẤT. Nhận ref chứ không nhận chuỗi `code`: IdeClient
@@ -125,6 +127,8 @@ export default function CodeVisualizer({
   triggerHost?: HTMLElement | null;
   /** In vài dòng mã quanh dòng đang chạy: máy cảm ứng không có Monaco để tô, và ô mã đã trôi khỏi màn. */
   showSource?: boolean;
+  /** Mã từ link chưa được xác nhận. Ghi vết cũng là CHẠY mã, nên khoá cùng nút Chạy. */
+  locked?: boolean;
 }) {
   const [state, setState] = useState<State>({ status: 'idle' });
   const [index, setIndex] = useState(0);
@@ -133,6 +137,7 @@ export default function CodeVisualizer({
   const [playing, setPlaying] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const veRef = useRef<HTMLDivElement | null>(null);
   /** Lần đổi bước gần nhất (performance.now) — để đo nhịp bấm thật của người dùng. */
   const lastMoveRef = useRef<number | null>(null);
 
@@ -145,8 +150,18 @@ export default function CodeVisualizer({
   );
   const step = steps[index];
 
+  // Nút mở nằm ở thanh công cụ, bảng nằm dưới cả ô mã lẫn ô kết quả: ghi vết xong thì đưa hàng nút bước (hoặc câu báo
+  // lỗi) vào màn. Máy hẹp thì thêm một khúc bảng ngay dưới, vì ở đó không có Monaco cạnh bên để nhìn dòng đang chạy.
+  useEffect(() => {
+    if (state.status !== 'ready' && state.status !== 'error') return;
+    const hep = window.matchMedia('(max-width: 899.98px)').matches;
+    keoVaoMan(veRef.current, { tuDau: true, canThay: hep ? 380 : 120, den: panelRef.current });
+  }, [state]);
+
   const start = useCallback(async () => {
     if (abortRef.current) return; // đang chạy: bỏ qua cú bấm thứ hai
+    // Bàn phím ảo còn mở thì che đúng bảng sắp hiện ra.
+    if (window.matchMedia('(pointer: coarse)').matches) (document.activeElement as HTMLElement | null)?.blur();
     const controller = new AbortController();
     abortRef.current = controller;
     const code = codeRef.current;
@@ -292,8 +307,10 @@ export default function CodeVisualizer({
       type="button"
       className={styles.start}
       onClick={() => void start()}
-      disabled={state.status === 'loading'}
-      title="Chạy một lượt rồi bước qua từng dòng của chính đoạn mã đang soạn"
+      disabled={state.status === 'loading' || locked}
+      title={locked
+        ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy'
+        : 'Chạy một lượt rồi bước qua từng dòng của chính đoạn mã đang soạn'}
     >
       {state.status === 'loading'
         ? 'Đang ghi vết…'
@@ -361,6 +378,7 @@ export default function CodeVisualizer({
           className={`${styles.notice} ${
             state.kind === 'infra' ? styles.noticeWarn : styles.noticeError
           }`}
+          ref={veRef}
           role="alert"
         >
           <p>{state.message}</p>
@@ -397,6 +415,7 @@ export default function CodeVisualizer({
               className={`${styles.notice} ${
                 notice.kind === 'error' ? styles.noticeError : styles.noticeWarn
               }`}
+              ref={veRef}
               role="status"
             >
               <p>{notice.text}</p>
@@ -409,7 +428,7 @@ export default function CodeVisualizer({
             </p>
           ) : (
             <>
-              <div className={styles.controls}>
+              <div className={styles.controls} ref={notice ? undefined : veRef}>
                 <div className={styles.buttons} role="group" aria-label="Điều khiển bước">
                   <button
                     type="button"

@@ -35,7 +35,7 @@ function load(storage = {}, extra = {}) {
   const window = { addEventListener() {}, scrollTo() {}, ...extra.window };
   const context = {
     window,
-    document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => name === 'DOMContentLoaded' && ready.push(fn) },
+    document: { cookie: '', querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => name === 'DOMContentLoaded' && ready.push(fn), ...extra.document },
     location: { hash: extra.hash || '' },
     localStorage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v) },
     matchMedia: () => ({ matches: true }),
@@ -49,6 +49,7 @@ function load(storage = {}, extra = {}) {
   for (const [filename, source] of SOURCES) vm.runInContext(source, context, { filename });
   ready.forEach((fn) => fn());
   window.QuanMay.memory = memory;
+  window.QuanMay.document = context.document;
   return window.QuanMay;
 }
 
@@ -385,7 +386,7 @@ test('Python và SQL chỉ nạp từ chính site này và chỉ khi người h�
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
 const reply = (status, body = {}) => ({ ok: status < 300, status, json: async () => body });
 /** Trang đã có (hoặc chưa có) phiên, với một máy chủ giả ghi lại mọi lượt gọi. */
-async function visit({ access = 'tok', consent = { granted: true, shouldAsk: false }, answer, hash } = {}) {
+async function visit({ access = 'tok', consent = { granted: true, shouldAsk: false }, answer, hash, document } = {}) {
   const calls = [];
   const fetch = async (url, options = {}) => {
     calls.push({ url, ...options });
@@ -393,7 +394,7 @@ async function visit({ access = 'tok', consent = { granted: true, shouldAsk: fal
     return url.endsWith('/consent') ? reply(200, consent) : reply(202);
   };
   let n = 0;
-  const QM = load(access ? { pe_access: access } : {}, { fetch, window: { __PE_API_ORIGIN: 'https://api.test', crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` } }, hash });
+  const QM = load(access ? { pe_access: access } : {}, { fetch, window: { __PE_API_ORIGIN: 'https://api.test', crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` } }, hash, document });
   await settle();
   return { QM, calls, sent: () => calls.filter((c) => c.url.endsWith('/api/events')).flatMap((c) => JSON.parse(c.body).events) };
 }
@@ -492,6 +493,37 @@ test('lời xin đồng ý giống từng chữ lời mà bản ghi đồng ý d
   assert.deepEqual(plain(QM.logKit.CONSENT), plain(site));
 });
 
+test('câu xin đồng ý tự hiện một lần: chung cookie với bài học, và cookie không thay câu trả lời', async () => {
+  const { nhoDaHoi } = await import('../../src/lib/da-hoi-dong-y.ts');
+  const consent = { granted: false, shouldAsk: true, version: '2026-11-19' };
+  /* `h()` đặt className cho hộp: đếm số hộp đã dựng. */
+  const open = async (cookie, extra = {}) => {
+    const boxes = [];
+    const document = { cookie, createElement: () => { const el = stub(); return new Proxy(el, { set: (_, k, v) => { if (k === 'className' && /^consent( |$)/.test(v)) boxes.push(v); el[k] = v; return true; } }); } };
+    const page = await visit({ consent: { ...consent, ...extra }, document });
+    page.QM.log('Submit', 'ep7/alone', { passed: true });
+    page.QM.logKit.flush();
+    return { ...page, boxes, cookie: () => page.QM.document.cookie };
+  };
+  const first = await open('');
+  assert.deepEqual(first.boxes, ['consent']);
+  const lesson = { cookie: '' };
+  nhoDaHoi(consent.version, lesson, false);
+  assert.equal(first.cookie(), lesson.cookie, 'hai bản chép phải ghi cùng một cookie');
+  const again = await open('a=1; pe_da_hoi=2026-11-19');
+  assert.deepEqual(again.boxes, [], 'đã hỏi rồi thì không tự hiện nữa');
+  assert.deepEqual((await open('pe_da_hoi=2026-11-19', { version: '2027-01-01' })).boxes, ['consent'], 'bản mô tả mới thì hỏi lại');
+  assert.deepEqual((await open('', { granted: false, shouldAsk: false })).boxes, [], 'đã từ chối thì không hỏi');
+  for (const page of [first, again]) assert.equal(page.sent().length, 0, 'chưa trả lời thì không ghi gì');
+});
+
+test('hai nút xin đồng ý ngang nhau, "Không" đứng trước', () => {
+  const log = SOURCES.find(([f]) => f === 'log.js')[1];
+  const row = /const row = h\('div', \{ class: 'row' \}, (btn\(.*)\);/.exec(log)[1];
+  assert.doesNotMatch(row, /'(primary|ghost|big)'/);
+  assert.ok(row.indexOf('decide(false)') < row.indexOf('decide(true)'));
+});
+
 test('ôn sau 7 ngày: chỉ tập đã xong đủ một tuần và chưa ôn', () => {
   const QM = load();
   const { S } = QM.lib;
@@ -546,7 +578,10 @@ test('dữ liệu đã lưu bị hỏng không làm trang chết', () => {
 
 test('chỉ tệp ghi nhật ký gọi mạng; không dẫn ra bản nháp ngoài site, và có đường tới trang', () => {
   assert.ok(FILES.length >= 7);
-  assert.doesNotMatch(JS, /XMLHttpRequest|sendBeacon|WebSocket|\beval\(|new Function|document\.cookie/);
+  assert.doesNotMatch(JS, /XMLHttpRequest|sendBeacon|WebSocket|\beval\(|new Function/);
+  /* cookie duy nhất của trang: "đã hỏi đồng ý", chỉ ở log.js */
+  assert.deepEqual(SOURCES.filter(([, source]) => /document\.cookie/.test(source)).map(([file]) => file), ['log.js']);
+  assert.equal([...JS.matchAll(/document\.cookie\s*=[^=]/g)].length, 1);
   assert.deepEqual(SOURCES.filter(([, source]) => /\bfetch\(/.test(source)).map(([file]) => file), ['log.js']);
   const log = SOURCES.find(([f]) => f === 'log.js')[1];
   assert.deepEqual([...new Set([...log.matchAll(/'(\/(?:api|auth)\/[\w/]*)'/g)].map((m) => m[1]))].sort(), ['/api/events', '/api/events/consent', '/auth/refresh']);

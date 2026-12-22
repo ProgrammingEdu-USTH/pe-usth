@@ -202,6 +202,10 @@
   line-height: 1.1;
 }
 
+.chang h2:focus {
+  outline: none; /* nhận focus từ mã để trình đọc màn hình đọc, không phải đích bấm */
+}
+
 .chang h2 small {
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
   font-size: 12px;
@@ -406,6 +410,12 @@ textarea.codeSoan {
   .nutChang:hover,
   .nutChay:hover:not(:disabled) {
     filter: brightness(1.05);
+  }
+}
+
+@media (pointer: coarse) {
+  .phim {
+    display: none;
   }
 }
 

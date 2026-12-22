@@ -352,6 +352,7 @@
   cursor: pointer;
 }
 .restoredAction { padding: 5px 14px; font-weight: 600; }
+.restoredAction:disabled { opacity: 0.6; cursor: progress; }
 .restoredClose { width: 26px; height: 26px; line-height: 1; }
 /* Guard con trỏ thật — xem `.run:hover` phía trên. */
 @media (hover: hover) and (pointer: fine) {
@@ -400,6 +401,8 @@
   .outputPane { order: 6; grid-column: 1 / -1; min-height: 200px; }
   /* `.split` là `display: contents` nên lớp tuyết đọng mất chỗ bám; điện thoại chỉ còn tuyết rơi phía sau. */
   .split > :is(.muTrai, .muPhai) { display: none; }
+  /* Khung kết quả từng cao theo phần in ra: in 300 dòng là 6389px, lỗi và "Xem từng bước" nằm sau mười màn cuộn. */
+  .outputBody { max-height: 60svh; }
 }
 .touchPane .editorBody { padding: 0; }
 .touchPane .xemTruoc { position: static; }
@@ -502,6 +505,8 @@
   .fallbackInput { font-size: 16px; }
   /* `<select>` cũng làm iOS phóng trang khi focus nếu < 16px; `.select` là 14px. */
   .select { font-size: 16px; }
+  /* Màn chạm không có Ctrl+Enter; nhãn này đẩy nút Chạy xuống hàng thứ hai khi cầm ngang. */
+  .kbd { display: none; }
 
   /* SÀN 44px CHO ĐÍCH BẤM. Luật của chính repo (xem `not-found.module.css`),
    * và nó chưa bao giờ được áp ở trang này. Đo trên production 390×844

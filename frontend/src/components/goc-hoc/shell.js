@@ -89,6 +89,7 @@ export const SHELL_HTML = /* html */ `
       <div class="pill glass xpp" title="Tổng XP"><svg class="i"><use href="#i-bolt"/></svg><span id="pillXp">—</span>&nbsp;XP</div>
       <div class="pill glass bd" title="Huy hiệu"><svg class="i"><use href="#i-medal"/></svg><span id="pillBadge">—</span></div>
       <span class="sp"></span>
+      <button class="ib glass" id="nhacBtn" aria-label="Tắt nhạc lofi" hidden><svg class="i"><use href="#i-pause"/></svg></button>
       <button class="ib glass" id="bellBtn" aria-label="Ghi chú trên bàn"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="badge">0</span></button>
       <button class="ib glass" id="demoBtn" aria-label="Tùy chỉnh khung cảnh" aria-expanded="false"><svg class="i"><use href="#i-sliders"/></svg></button>
     </div>
@@ -126,9 +127,11 @@ export const SHELL_HTML = /* html */ `
   <div id="calPop" class="glass" hidden>
     <h4 id="calPopT">Lịch tháng</h4>
     <p id="calPopB"></p>
+    <button class="btn ghost" id="calX">Đóng lịch</button>
   </div>
 
   <div id="notePop" class="glass" role="dialog" aria-label="Chi tiết ghi chú">
+    <button class="dx" id="npX" aria-label="Đóng ghi chú">✕</button>
     <div class="k" id="npK"></div><h4 id="npT"></h4><p id="npB"></p>
     <div class="row"><button class="btn" id="npGo"></button><button class="btn ghost" id="npDel">Gỡ ghi chú</button></div>
   </div>

@@ -34,7 +34,7 @@ import SnowButton from '@/components/snow/SnowButton';
 import SnowCap from '@/components/snow/SnowCap';
 import SnowLayer from '@/components/snow/SnowLayer';
 import styles from './auth.module.css';
-import { CanhBao, O, OMatKhau } from './truong-nhap';
+import { CanhBao, denChoSai, KHONG_LOI, O, OMatKhau, sangOKe } from './truong-nhap';
 
 type Mode = 'login' | 'register';
 
@@ -62,12 +62,13 @@ export default function AuthView({ mode }: { mode: Mode }) {
   // Đã có tài khoản thật thì không hiện form: người này cần ĐĂNG XUẤT (đổi tài khoản), không cần đăng nhập thêm.
   const that = email !== '' && !email.endsWith('@guest.local');
   const [cong, setCong] = useState(CONG_TAT);
-  const [loi, setLoi] = useState('');
+  const [loi, setLoi] = useState(KHONG_LOI);
   const [xong, setXong] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [nhoPhien, setNhoPhien] = useState(true);
   const [quen, setQuen] = useState(false);
-  const loiHien = loi || (lyDo ? (LY_DO_MANG_XA_HOI[lyDo] ?? LY_DO_MANG_XA_HOI.khac) : '');
+  const loiO = (o: string) => (loi.o === o ? loi.chu : undefined);
+  const loiHien = loi.chu ? (loi.o ? '' : loi.chu) : (lyDo ? (LY_DO_MANG_XA_HOI[lyDo] ?? LY_DO_MANG_XA_HOI.khac) : '');
 
   useEffect(() => {
     let song = true;
@@ -84,30 +85,36 @@ export default function AuthView({ mode }: { mode: Mode }) {
     window.history.replaceState(null, '', `/${t}`);
     setTab(t);
     setQuen(false);
-    setLoi('');
+    setLoi(KHONG_LOI);
     setXong('');
   }
 
   function moQuen(mo: boolean) {
     window.history.replaceState(null, '', '/login');
     setQuen(mo);
-    setLoi('');
+    setLoi(KHONG_LOI);
     setXong('');
+  }
+
+  function baoLoi(form: HTMLFormElement, { loi: chuLoi, o }: { loi: string; o?: string }) {
+    setLoi({ chu: chuLoi, o });
+    denChoSai(form, o);
   }
 
   async function guiDi(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (dangGui) return;
-    const d = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const d = new FormData(form);
     const g = (k: string) => String(d.get(k) ?? '');
     window.history.replaceState(null, '', `/${tab}`); // câu lỗi mạng xã hội trên địa chỉ đã xem xong
-    setLoi('');
+    setLoi(KHONG_LOI);
     setXong('');
     setDangGui(true);
     if (quen) {
       const kq = await quenMatKhau(g('email'));
       if (kq.ok) setXong(kq.loi);
-      else setLoi(kq.loi);
+      else baoLoi(form, kq);
       setDangGui(false);
       return;
     }
@@ -118,7 +125,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
       router.replace('/');
       return;
     }
-    setLoi(kq.loi);
+    baoLoi(form, kq);
     setDangGui(false);
   }
 
@@ -153,7 +160,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
           </LofiButton>
         ) : quen ? (
           <form key="quen" className={styles.form} onSubmit={guiDi} noValidate aria-busy={dangGui}>
-            <O nhan="Email đã đăng ký" hinh="✉️" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} />
+            <O nhan="Email đã đăng ký" hinh="✉️" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="send" loi={loiO('email')} />
             <CanhBao loi={loiHien} xong={xong} />
             <LofiButton type="submit" variant="primary" size="lg" className={`${styles.nutGui} ${tv.nutChinh}`} loading={dangGui}>
               {dangGui ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
@@ -172,8 +179,8 @@ export default function AuthView({ mode }: { mode: Mode }) {
               ))}
             </div>
 
-            <form key="chinh" className={styles.form} onSubmit={guiDi} noValidate aria-busy={dangGui}>
-              {dk && <O nhan="Họ và tên" hinh="👤" name="ten" type="text" autoComplete="name" maxLength={100} placeholder="ví dụ: Nguyễn Văn A" />}
+            <form key="chinh" className={styles.form} onSubmit={guiDi} onKeyDown={sangOKe} noValidate aria-busy={dangGui}>
+              {dk && <O nhan="Họ và tên" hinh="👤" name="ten" type="text" autoComplete="name" maxLength={100} placeholder="ví dụ: Nguyễn Văn A" enterKeyHint="next" loi={loiO('ten')} />}
               <O
                 nhan="Email hoặc số điện thoại"
                 hinh="✉️"
@@ -185,6 +192,8 @@ export default function AuthView({ mode }: { mode: Mode }) {
                 autoCorrect="off"
                 spellCheck={false}
                 placeholder="tenban@example.com"
+                enterKeyHint="next"
+                loi={loiO('dinhDanh')}
               />
               <OMatKhau
                 nhan="Mật khẩu"
@@ -193,8 +202,10 @@ export default function AuthView({ mode }: { mode: Mode }) {
                 autoComplete={dk ? 'new-password' : 'current-password'}
                 minLength={dk ? MAT_KHAU_TOI_THIEU : undefined}
                 placeholder={dk ? `Tối thiểu ${MAT_KHAU_TOI_THIEU} ký tự` : undefined}
+                enterKeyHint={dk ? 'next' : 'go'}
+                loi={loiO('matKhau')}
               />
-              {dk && <OMatKhau nhan="Xác nhận mật khẩu" hinh="🔑" name="nhapLai" autoComplete="new-password" />}
+              {dk && <OMatKhau nhan="Xác nhận mật khẩu" hinh="🔑" name="nhapLai" autoComplete="new-password" enterKeyHint="go" loi={loiO('nhapLai')} />}
 
               {!dk && (cong.ghiNho || cong.quenMatKhau) && (
                 <div className={styles.hangPhu}>

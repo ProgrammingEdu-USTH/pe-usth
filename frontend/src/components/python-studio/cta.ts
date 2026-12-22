@@ -98,7 +98,7 @@ export function primaryCta(ctx: CtaContext): Cta {
     // Bài lab desktop / bài quy trình không có ca chấm nào chạy được trong
     // trình duyệt, nên hoàn thành do người học tự xác nhận ở đây.
     return {
-      label: busy ? 'Đang lưu…' : 'Đánh dấu đã hoàn thành ✓',
+      label: busy ? 'Đang lưu…' : 'Đánh dấu đã hoàn thành\u00a0✓',
       tone: 'accent',
       disabled: busy,
       action: 'complete',

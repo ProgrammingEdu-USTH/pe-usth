@@ -357,10 +357,10 @@ test('StudioLesson dùng CÙNG một cờ `completed` cho cả vẽ lẫn bấm'
 // / "Đã xem đáp án →" xuống HAI dòng (chữ cao 34–36px so với 17px) và nhãn "Tiến
 // độ tự lưu" cũng gãy hai dòng. Màn không có nút phụ thì nút chính 202px, một dòng.
 
-test('thanh dưới đánh dấu "có nút phụ" bằng data-co-nut-phu, đúng khi có secondaryLabel', () => {
+test('thanh dưới mang data-co-nut-phu khi có nút phụ, hoặc khi nhãn nút chính dài quá một dòng', () => {
   assert.ok(
-    boChuThich(CHROME).includes("data-co-nut-phu={secondaryLabel ? '1' : undefined}"),
-    'bottomBarInner phải mang data-co-nut-phu khi có nút phụ — CSS dựa vào nó để nhường chỗ cho nút chính',
+    boChuThich(CHROME).includes("data-co-nut-phu={secondaryLabel || primaryLabel.length > 20 ? '1' : undefined}"),
+    'bottomBarInner phải mang data-co-nut-phu trong cả hai trường hợp — CSS dựa vào nó để nhường chỗ cho nút chính',
   );
 });
 

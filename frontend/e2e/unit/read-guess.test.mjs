@@ -346,8 +346,10 @@ test('khoá nháp mang CẢ chỉ số màn — thiếu nó là đoán ở màn 
 // hình thuộc module 4, tức gần như toàn bộ phần trực quan hoá không có cổng nào.
 test('cổng hình chỉ dựng ở hình ĐẦU của mỗi màn', () => {
   const f = (t) => ({ type: t });
-  const man = [f('paragraph'), f('figure'), f('code'), f('figure')];
+  const man = [f('code'), f('figure'), f('code'), f('figure')];
   assert.equal(doanDuocHinh(man, 1), true);
+  // Không có code đứng trước thì không có gì để đoán: 24 hình của khoá Database Advanced là bảng các bước bằng chữ.
+  assert.equal(doanDuocHinh([f('paragraph'), f('figure')], 1), false, 'hình đứng một mình cũng bị hỏi trục ngang');
   assert.equal(doanDuocHinh(man, 3), false, 'hình thứ hai cũng bị che — mất phép so');
   assert.equal(doanDuocHinh(man, 0), false);
   assert.equal(doanDuocHinh(man, 2), false, 'khối code bị coi là hình');

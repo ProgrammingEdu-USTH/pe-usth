@@ -19,6 +19,7 @@
   --bs-scrim-center: rgba(14, 10, 24, 0.35);
   --bs-scrim-edge: rgba(10, 7, 18, 0.72);
   --bs-glass: rgba(30, 21, 42, 0.58);
+  --bs-glass-dac: rgba(30, 21, 42, 0.92); /* thanh nổi trên giấy sáng */
   --bs-glass-hi: rgba(52, 38, 68, 0.68);
   --bs-glass-line: rgba(255, 236, 220, 0.14);
   --bs-glass-line-hi: rgba(255, 236, 220, 0.28);

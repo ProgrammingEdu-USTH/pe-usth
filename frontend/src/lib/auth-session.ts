@@ -11,6 +11,7 @@
  * biết giữ bên nào). Trang phải nói điều đó ra (AuthView), không im lặng.
  */
 import { accessDangLuu, apiFetch, apiOrigin, datPhienTam, luuPhienMoi, xoaPhien } from './api.ts';
+import { quenDaHoi } from './da-hoi-dong-y.ts';
 
 /** Chép NGUYÊN từ `src/auth/dto/register.dto.ts` (backend). Test đọc cả hai tệp và đòi bằng nhau. */
 export const PHONE_REGEX = /^(0\d{9}|\+\d{1,3}\d{9})$/;
@@ -19,7 +20,8 @@ export const MAT_KHAU_TOI_DA = 128;
 export const TEN_TOI_DA = 100;
 
 export type FormDangKy = { ten: string; dinhDanh: string; matKhau: string; nhapLai: string };
-export type KetQua = { ok: true; nangCap: boolean } | { ok: false; loi: string };
+/** `o`: tên ô sai trong form. Có nó thì trang in câu lỗi ngay dưới ô và đưa người gõ về đúng ô đó. */
+export type KetQua = { ok: true; nangCap: boolean } | { ok: false; loi: string; o?: string };
 
 const MANG =
   'Không kết nối được máy chủ. Nếu máy chủ vừa được đánh thức thì đợi khoảng 30 giây rồi thử lại.';
@@ -71,20 +73,26 @@ export function loiTuPhanHoi(status: number, body: unknown): string {
   return 'Chưa thực hiện được. Thử lại sau.';
 }
 
+type Sai = { o: keyof FormDangKy; loi: string };
+
+function saiMatKhau(matKhau: string, nhapLai: string): Sai | null {
+  if (matKhau.length < MAT_KHAU_TOI_THIEU) return { o: 'matKhau', loi: `Mật khẩu phải có ít nhất ${MAT_KHAU_TOI_THIEU} ký tự.` };
+  if (matKhau.length > MAT_KHAU_TOI_DA) return { o: 'matKhau', loi: `Mật khẩu tối đa ${MAT_KHAU_TOI_DA} ký tự.` };
+  if (matKhau !== nhapLai) return { o: 'nhapLai', loi: 'Hai mật khẩu chưa giống nhau.' };
+  return null;
+}
+
 /** Kiểm trước khi gọi mạng — cùng luật với backend để người học khỏi chờ một vòng chỉ để nghe "mật khẩu ngắn". */
-export function kiemTraDangKy(f: FormDangKy): string | null {
+export function kiemTraDangKy(f: FormDangKy): Sai | null {
   const ten = f.ten.trim();
   const d = f.dinhDanh.trim();
-  if (!ten) return 'Nhập tên của bạn.';
-  if (ten.length > TEN_TOI_DA) return `Tên tối đa ${TEN_TOI_DA} ký tự.`;
-  if (!d) return 'Nhập email hoặc số điện thoại.';
+  if (!ten) return { o: 'ten', loi: 'Nhập tên của bạn.' };
+  if (ten.length > TEN_TOI_DA) return { o: 'ten', loi: `Tên tối đa ${TEN_TOI_DA} ký tự.` };
+  if (!d) return { o: 'dinhDanh', loi: 'Nhập email hoặc số điện thoại.' };
   if (!d.includes('@') && !PHONE_REGEX.test(d)) {
-    return 'Số điện thoại phải có 10 số (VD: 0912345678) hoặc +mã quốc gia và 9 số.';
+    return { o: 'dinhDanh', loi: 'Số điện thoại phải có 10 số (VD: 0912345678) hoặc +mã quốc gia và 9 số.' };
   }
-  if (f.matKhau.length < MAT_KHAU_TOI_THIEU) return `Mật khẩu phải có ít nhất ${MAT_KHAU_TOI_THIEU} ký tự.`;
-  if (f.matKhau.length > MAT_KHAU_TOI_DA) return `Mật khẩu tối đa ${MAT_KHAU_TOI_DA} ký tự.`;
-  if (f.matKhau !== f.nhapLai) return 'Hai mật khẩu chưa giống nhau.';
-  return null;
+  return saiMatKhau(f.matKhau, f.nhapLai);
 }
 
 /** Body gửi lên: có `@` là email, không thì số điện thoại (backend đòi ít nhất một trong hai). */
@@ -112,7 +120,7 @@ async function xuLy(res: Response, nangCap: boolean, phienTam = false): Promise<
  */
 export async function dangNhap(dinhDanh: string, matKhau: string, nhoPhien = true): Promise<KetQua> {
   const d = dinhDanh.trim();
-  if (!d || !matKhau) return { ok: false, loi: 'Nhập email hoặc số điện thoại và mật khẩu.' };
+  if (!d || !matKhau) return { ok: false, loi: 'Nhập email hoặc số điện thoại và mật khẩu.', o: d ? 'matKhau' : 'dinhDanh' };
   try {
     // Backend nhận MỘT định danh ở field `email` rồi tự phân biệt email/số điện thoại (AuthService.login).
     const res = await fetch(`${apiOrigin()}/auth/login`, {
@@ -172,9 +180,11 @@ export async function nhanPhienMangXaHoi(): Promise<KetQua> {
   }
 }
 
-export async function quenMatKhau(email: string): Promise<{ ok: boolean; loi: string }> {
+type KetQuaNgan = { ok: boolean; loi: string; o?: string };
+
+export async function quenMatKhau(email: string): Promise<KetQuaNgan> {
   const e = email.trim();
-  if (!e.includes('@')) return { ok: false, loi: 'Nhập email đã đăng ký.' };
+  if (!e.includes('@')) return { ok: false, loi: 'Nhập email đã đăng ký.', o: 'email' };
   try {
     const res = await fetch(`${apiOrigin()}/api/auth/forgot-password`, { ...JSON_POST, body: JSON.stringify({ email: e }) });
     const body: unknown = await res.json().catch(() => null);
@@ -186,10 +196,9 @@ export async function quenMatKhau(email: string): Promise<{ ok: boolean; loi: st
   }
 }
 
-export async function datLaiMatKhau(token: string, matKhau: string, nhapLai: string): Promise<{ ok: boolean; loi: string }> {
-  if (matKhau.length < MAT_KHAU_TOI_THIEU) return { ok: false, loi: `Mật khẩu phải có ít nhất ${MAT_KHAU_TOI_THIEU} ký tự.` };
-  if (matKhau.length > MAT_KHAU_TOI_DA) return { ok: false, loi: `Mật khẩu tối đa ${MAT_KHAU_TOI_DA} ký tự.` };
-  if (matKhau !== nhapLai) return { ok: false, loi: 'Hai mật khẩu chưa giống nhau.' };
+export async function datLaiMatKhau(token: string, matKhau: string, nhapLai: string): Promise<KetQuaNgan> {
+  const sai = saiMatKhau(matKhau, nhapLai);
+  if (sai) return { ok: false, ...sai };
   try {
     const res = await fetch(`${apiOrigin()}/api/auth/reset-password`, {
       ...JSON_POST,
@@ -204,7 +213,7 @@ export async function datLaiMatKhau(token: string, matKhau: string, nhapLai: str
 
 export async function dangKy(f: FormDangKy, access: string | null = accessDangLuu()): Promise<KetQua> {
   const sai = kiemTraDangKy(f);
-  if (sai) return { ok: false, loi: sai };
+  if (sai) return { ok: false, ...sai };
   const nangCap = laKhach(access);
   try {
     const opts = { ...JSON_POST, body: JSON.stringify(soanDangKy(f)) };
@@ -222,6 +231,7 @@ export async function dangKy(f: FormDangKy, access: string | null = accessDangLu
  * kế tiếp tự nhận một tài khoản khách MỚI (apiFetch), tức tiến độ của tài khoản vừa thoát không dính sang phiên này.
  */
 export async function dangXuat(): Promise<void> {
+  quenDaHoi(); // người dùng máy này kế tiếp phải được hỏi, không thừa hưởng "đã hỏi" của người vừa thoát
   try {
     await fetch(`${apiOrigin()}/auth/logout`, { ...JSON_POST, body: '{}' });
   } catch {

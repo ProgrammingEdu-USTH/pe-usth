@@ -67,6 +67,8 @@ export class PyodideRunner implements Runner {
   private disposed = false;
   /** Byte runtime + thư viện worker hiện tại đã tải. */
   private daTai = 0;
+  /** Thư viện đã nhờ worker hiện tại tải. */
+  private daNho = new Set<StudioPackage>();
 
   constructor(private readonly limits: RunLimits = DEFAULT_LIMITS) {}
 
@@ -76,8 +78,9 @@ export class PyodideRunner implements Runner {
   prewarm(packages?: StudioPackage[]): void {
     if (packages) this.packages = packages;
     if (mangYeu()) return; // tải khi họ bấm Chạy, không tải hộ
-    // Nội dung bài về SAU khi runtime đã nạp sẵn (thường gặp): worker đang rỗi
-    // thì gửi thêm một lượt warmup chỉ để tải + import thư viện của bài.
+    // Nội dung bài về SAU khi runtime đã nạp sẵn: worker đang rỗi thì gửi thêm
+    // một lượt warmup chỉ để tải + import thư viện của bài. Về TRƯỚC (thường gặp
+    // hơn) thì `receive` gọi lại hàm này lúc worker báo `idle`.
     if (this.worker && this.phase === 'idle' && this.kind === 'reusable' && packages?.length && !this.pending) {
       this.phase = 'warming';
       this.send({ code: '', tests: [], forbid: [], files: [], stdin: [], packages }, true);
@@ -148,6 +151,7 @@ export class PyodideRunner implements Runner {
     const instance = new Worker(WORKER_URL, { type: 'module' });
     this.worker = instance;
     this.daTai = 0;
+    this.daNho = new Set();
     instance.onmessage = ({ data }) => {
       if (this.worker !== instance) return; // thông điệp của worker đã bị bỏ
       this.receive(data);
@@ -167,6 +171,7 @@ export class PyodideRunner implements Runner {
   }
 
   private send(request: RunRequest, warmup: boolean) {
+    request.packages?.forEach((ten) => this.daNho.add(ten));
     this.worker?.postMessage({
       code: request.code,
       tests: request.tests,
@@ -226,6 +231,10 @@ export class PyodideRunner implements Runner {
       if (!this.pending) {
         this.clearTimer();
         this.phase = 'idle';
+        // Nội dung bài thường về TRONG LÚC runtime còn đang nạp: `prewarm(['pandas'])` lúc đó chỉ kịp ghi tên thư
+        // viện. Không nhờ tải ở đây thì chẳng ai nhờ nữa, và lần bấm Chạy đầu tiên của mọi bài numpy/pandas phải
+        // ngồi chờ tải + import. Không gửi sớm hơn: `idle` của lượt đầu sẽ bị đọc nhầm là xong cả thư viện.
+        if (this.packages.some((ten) => !this.daNho.has(ten))) this.prewarm(this.packages);
       }
       return;
     }

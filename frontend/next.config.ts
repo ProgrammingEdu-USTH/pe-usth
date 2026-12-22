@@ -243,10 +243,18 @@ const nextConfig: NextConfig = {
       // Ảnh cảnh Góc học: trang chủ tải ~100 tệp, mặc định `public/` bắt hỏi lại từng tệp mỗi lần vào
       // (đo 26/11/2026: 95 lượt 304, ảnh hiện sau phòng ~1,8 s). Một ngày dùng lại, tuần sau vừa dùng
       // vừa hỏi lại. Tên tệp không ghim phiên bản nên KHÔNG immutable. Thư mục may-tinh đứng ngoài: có worker.
-      ...["/goc-hoc/items/:path*", "/goc-hoc/:name.webp", "/tu-sach/:name.webp"].map((source) => ({
+      ...["/goc-hoc/items/:path*", "/goc-hoc/:name.webp", "/tu-sach/:name.webp", "/lo-trinh/:name.webp", "/static/tuyet/:name.webp"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),
+      {
+        // Phông tự lưu trữ (#49). Đo production 23/12/2026: `max-age=0, must-revalidate`, nên MỖI trang mở ra là 5 tới 8
+        // lượt hỏi lại, và vì `font-display: swap` chữ hiện bằng phông máy rồi nhảy sang phông thật, lượt nào cũng vậy.
+        // 30 ngày chứ không immutable: tên tệp không ghim phiên bản. Đổi bản phông thì đặt tên mới; quên thì người đã
+        // vào vẫn đọc được bằng bản cũ, không có gì vỡ.
+        source: "/static/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }],
+      },
       // Ảnh và phông của Đài thiên văn: cùng lý lẽ với ảnh Góc học ở trên (tên không ghim phiên bản nên không immutable).
       // Khi đợt 2 còn khoá, máy không mang cookie nhận 404 ở các đường này (rewrite beforeFiles ở trên). Header vẫn
       // khớp thì chính cái 404 đó bị giữ một ngày, và bật xem trước xong ảnh vẫn vỡ: chỉ gửi cho máy được vào.

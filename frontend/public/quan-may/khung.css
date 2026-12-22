@@ -110,6 +110,8 @@
   #view .ep-head { gap: 6px; padding-block: 9px 8px; }
   #view .phases { gap: 5px; } #view .phases button { padding-inline: 0; font-size: clamp(11px, 3.1vw, 12px); }
   .acts .btn.primary { flex-basis: 150px; }
+  /* Đúc kết của tập đã xong có ba nút trong hàng dính đáy: hai nút phụ chung một hàng, không thì chúng che mất 170px của bài vừa học */
+  .ph-debrief .acts .btn.primary { flex-basis: 100%; } .ph-debrief .acts .btn.ghost { flex: 1 1 0; min-width: 0; padding-inline: 10px; font-size: 13.5px; line-height: 1.3; white-space: normal; }
   /* nhãn và câu chảy chung một dòng: đứng thành hai cột thì câu một dòng hoá ba dòng */
   #view .context { display: block; } #view .context > b { margin-right: 8px; }
 }

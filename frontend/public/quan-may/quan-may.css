@@ -284,7 +284,7 @@ table.tries2 { width: 100%; border-collapse: collapse; font-size: 12.5px; font-v
 .chart .ln.one { stroke: var(--s-one); stroke-width: 3; } .chart .ln.two { stroke: var(--s-two); stroke-width: 3; }
 .chart .pen { fill: var(--s-guess); stroke: var(--surface); stroke-width: 2; }
 .chart .anchor { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
-.chart .note, .chart .end { fill: var(--ink); font: 700 12px var(--body); }
+.chart .note, .chart .end { fill: var(--ink); font: 700 12px var(--body); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; } /* viền giấy: đường tự vẽ đi ngang chữ vẫn đọc được */
 .chart .gap { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 4; }
 .chart .xline { stroke: var(--ink-3); stroke-width: 1; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; min-height: 20px; }

@@ -40,3 +40,14 @@
 @media (max-width: 620px) and (max-height: 825px) {
   .ph-intro:has(.guess-list) .stage { display: none; }
 }
+/* ĐIỆN THOẠI CẦM NGANG (cao 330 tới 430px): xếp dọc thì hàng nút dính đáy luôn che cảnh, không lúc nào thấy đủ cảnh, lời thoại và nút Tiếp. Để cảnh bên trái,
+   lời và nút bên phải: cuộn qua đầu tập một lần là cả ba nằm trong một màn, các nhịp sau không phải cuộn nữa. */
+@media (min-width: 621px) and (max-height: 480px) {
+  #bar { position: static; }
+  .ep-grid.ph-intro:not(:has(.guess-list)) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; max-width: 920px; }
+  .context:has(+ .ph-intro:not(:has(.guess-list))) { max-width: 920px; }
+  .ph-intro:not(:has(.guess-list)) > * > * { grid-column: 2; }
+  .ph-intro:not(:has(.guess-list)) .stage { grid-column: 1; grid-row: 1 / span 4; }
+  .ph-intro:not(:has(.guess-list)) .scene-wrap { height: clamp(200px, 100vh - 40px, 330px); }
+  .ph-intro:not(:has(.guess-list)) .acts { position: static; }
+}

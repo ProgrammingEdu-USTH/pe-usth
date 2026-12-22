@@ -123,8 +123,6 @@ test('nút tạm dừng: mọi hoạt ảnh chạy mãi đứng lại và vẫn 
   await expect(page.locator('.yen')).toHaveCount(0);
 });
 
-// Bản đêm dùng một biến mực cho cả chữ trên giấy lẫn chữ trên trời: hộp nào quên đổi mực thì chữ đen trên nền xanh đen. Danh sách nhiệm vụ, nhãn thanh
-// trượt, bảng số liệu và nút xin gợi ý từng ở mức 1,0 tới 2,2:1.
 test('mùa lễ: có thêm nút bông tuyết thì thanh trên của máy cảm ứng vẫn không gãy thêm hàng; tạm dừng thì tuyết thôi rơi', async ({ browser }) => {
   // Đứng yên ở 24/12: ngoài mùa thì trang không có nút bông tuyết, ca này sẽ xanh mà không đo gì.
   const muaLe = new Date('2026-12-24T03:00:00Z');
@@ -157,6 +155,68 @@ test('mùa lễ: có thêm nút bông tuyết thì thanh trên của máy cảm 
   await ban.close();
 });
 
+// Các khổ đo sẵn (360, 390, 1280, 1366) đều đạt trong khi từ 621 tới 760px nút ngôn ngữ nằm ngoài màn và cả trang kéo ngang được; bản tiếng Anh thì tới
+// 790px. Nên quét cả dải, ở mùa lễ vì lúc đó thanh dài nhất.
+test('mọi bề ngang từ 360 tới 1100px: thanh trên không tràn, chữ không gãy dòng, trong tập từ 621px là một hàng', async ({ browser }) => {
+  const may = await browser.newContext({ viewport: { width: 700, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await may.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-24T03:00:00Z'));
+  const khac = [621, 761, 801, 901];
+  const rong = [...Array.from({ length: 38 }, (_, i) => 360 + i * 20), ...khac];
+  for (const lang of ['vi', 'en']) {
+    for (const [id, luot] of [['', {}], ['ep10', { phase: 'debrief', beat: 1 }], ['ep10', { phase: 'intro', beat: 0 }]] as const) {
+      await moMan(page, id, luot, { 'quanmay.v1': JSON.stringify({ lang, done: {}, fx: {} }) });
+      await expect(page.locator('#bar .tuyet-nut')).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      const hong: string[] = [];
+      for (const width of rong) {
+        await page.setViewportSize({ width, height: 800 });
+        const o = await page.evaluate(() => {
+          const thay = [...document.querySelectorAll('#bar *')].filter((x) => !x.closest('dialog') && x.getClientRects().length);
+          return {
+            mep: Math.max(...thay.map((x) => x.getBoundingClientRect().right)),
+            keo: document.documentElement.scrollWidth,
+            cao: document.querySelector('#bar')!.getBoundingClientRect().height,
+            gay: thay.filter((x) => x.matches('.brand > span:last-child')).some((x) => x.getBoundingClientRect().height > 30),
+          };
+        });
+        if (o.mep > width || o.keo > width) hong.push(`${width}: tràn ${Math.round(Math.max(o.mep, o.keo) - width)}px`);
+        if (o.gay) hong.push(`${width}: tên quán gãy dòng`);
+        if (o.cao > (id && width > 620 ? 60 : 112)) hong.push(`${width}: thanh cao ${Math.round(o.cao)}px`);
+      }
+      expect(hong, `${lang} ${id || 'sơ đồ quán'} ${JSON.stringify(luot)}`).toEqual([]);
+    }
+  }
+  await may.close();
+});
+
+// Màn cao 360px mà xếp dọc thì hàng nút dính đáy luôn che cảnh: không lúc nào thấy đủ cảnh, lời thoại và nút Tiếp.
+test('điện thoại cầm ngang: ở mọi nhịp truyện, cảnh, lời thoại và nút Tiếp nằm vừa trong một màn', async ({ browser }) => {
+  for (const [width, height] of [[667, 375], [740, 360], [932, 360]]) {
+    const may = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await may.newPage();
+    for (const id of ['ep1', 'ep6', 'ep10']) {
+      await moMan(page, id, { phase: 'intro', beat: 0 });
+      await expect(page.locator('.stage .scene-wrap')).toBeVisible();
+      let nhip = 0;
+      for (; await page.locator('.guess-list').count() === 0; nhip++) {
+        const o = await page.evaluate(() => {
+          const xs = ['.stage', '.talk', '.acts'].map((s) => document.querySelector(s)!.getBoundingClientRect());
+          return { can: Math.max(...xs.map((r) => r.bottom)) - Math.min(...xs.map((r) => r.top)), canh: xs[0].height, che: (xs[2].top < xs[0].bottom && xs[2].left < xs[0].right) || xs[2].top < xs[1].bottom };
+        });
+        expect(o.can, `${id} nhịp ${nhip} ở ${width}×${height}`).toBeLessThanOrEqual(height);
+        expect(o.canh).toBeGreaterThanOrEqual(200);
+        expect(o.che, 'hàng nút đè lên cảnh hoặc lời thoại').toBe(false);
+        await page.locator('.acts .btn.primary').click();
+      }
+      expect(nhip).toBeGreaterThan(2);
+    }
+    await may.close();
+  }
+});
+
+// Bản đêm dùng một biến mực cho cả chữ trên giấy lẫn chữ trên trời: hộp nào quên đổi mực thì chữ đen trên nền xanh đen. Danh sách nhiệm vụ, nhãn thanh
+// trượt, bảng số liệu và nút xin gợi ý từng ở mức 1,0 tới 2,2:1.
 test('bản đêm: chữ đứng thẳng trên trời đọc được ở màn Làm, Viết mã và vụ việc', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: baseURL! }]);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -8,8 +8,10 @@
 }
 
 /* ---------- thanh trên ---------- */
-#bar { flex-wrap: nowrap; gap: 10px; min-height: 56px; padding-block: 5px 7px; }
-#bar .brand { min-height: 44px; }
+/* Giữ flex-wrap: wrap của quan-may.css: bề ngang nào chưa tính tới thì thanh thêm một hàng, chứ không đẩy nút ra ngoài màn. Số hàng ở từng khổ do
+   các mốc phía dưới lo; khung-quan-may.spec.ts quét mọi bề ngang từ 360 tới 1100px. */
+#bar { gap: 10px; min-height: 56px; padding-block: 5px 7px; }
+#bar .brand { min-height: 44px; white-space: nowrap; }
 .trong-tap .brand { gap: 6px; }
 .lui { font: 700 26px/1 var(--body); color: var(--ink-2); }
 .mo-ngan { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 15px 0 12px; border: 1.5px solid var(--edge); border-radius: 99px; background: var(--surface); color: var(--ink); box-shadow: 2px 3px 0 var(--drop); font: 600 14px/1 var(--body); white-space: nowrap; }
@@ -93,20 +95,31 @@
 @media (min-width: 901px) and (min-height: 600px) {
   .ph-debrief .side { position: sticky; top: 72px; }
 }
+/* Máy tính bảng cầm dọc, điện thoại cầm ngang. Bản đầu giữ nguyên thanh của máy tính tới tận 621px: ở 700px nút ngôn ngữ nằm ngoài màn, cả trang
+   kéo ngang được. */
+@media (max-width: 900px) {
+  /* trong tập: hình cái ly là đường về sơ đồ quán */
+  .trong-tap .brand > span:last-child { display: none; }
+  #bar .hud { gap: 6px; } #bar .hud-i { padding-inline: 7px; }
+  /* Mùa lễ có thêm nút bông tuyết ở đây: nút ngôn ngữ chỉ ghi thứ tiếng sẽ chuyển sang. */
+  #bar > .bar-r { gap: 6px; } #bar > .bar-r .lang { min-width: 44px; justify-content: center; } #bar > .bar-r .lang .on { display: none; }
+}
+/* Sơ đồ quán: hai hàng có chủ đích (đường đi ở trên, số liệu và nút ở dưới), không bám mép trên vì hai hàng bám thì che mất gần một phần ba màn ngang. */
+@media (max-width: 800px) {
+  #bar:not(.trong-tap) { position: static; }
+  #bar:not(.trong-tap) .hud { flex: 1 1 calc(100% - 180px); margin-left: 0; }
+}
 @media (max-width: 760px) {
-  .ke { display: none; }
+  .ke, .trong-tap .hud-i:first-child > span:first-child { display: none; }
+  /* Ba con số của quán chỉ đổi ở Quyết định, Đúc kết và trong vụ việc; ở các bước khác chúng chỉ chiếm chỗ. */
+  #app:has(.ph-intro, .ph-play, .ph-solo) .trong-tap .hud { display: none; }
 }
 @media (max-width: 620px) {
-  #bar { flex-wrap: wrap; justify-content: space-between; gap: 8px 6px; }
-  /* trong tập: hình cái ly là đường về sơ đồ quán, nút "Các tập" chiếm phần còn lại */
-  .trong-tap .brand > span:last-child { display: none; }
+  #bar { justify-content: space-between; gap: 8px 6px; }
+  /* trong tập: nút "Các tập" chiếm phần còn lại của hàng */
   .trong-tap .mo-ngan { flex: 1; } .trong-tap .mo-ngan b { margin-left: auto; padding-left: 0; border-left: 0; }
-  #bar .hud { order: 0; flex: 1; width: auto; gap: 6px; } #bar .hud-i { padding-inline: 6px; }
-  .trong-tap .hud { order: 1; flex: 0 0 100%; }
-  /* Mùa lễ có thêm nút bông tuyết ở đây: nút ngôn ngữ chỉ ghi thứ tiếng sẽ chuyển sang, để thanh khỏi gãy thành ba hàng. */
-  #bar > .bar-r { gap: 6px; } #bar > .bar-r .lang { min-width: 44px; justify-content: center; } #bar > .bar-r .lang .on { display: none; }
-  /* Ba con số của quán chỉ đổi ở Quyết định, Đúc kết và trong vụ việc; ở các bước khác chúng chỉ đẩy cảnh xuống. */
-  #app:has(.ph-intro, .ph-play, .ph-solo) .trong-tap .hud { display: none; }
+  #bar .hud { order: 0; flex: 1; width: auto; } #bar .hud-i { padding-inline: 6px; }
+  #bar.trong-tap .hud { order: 1; flex: 0 0 100%; }
   #view .ep-head { gap: 6px; padding-block: 9px 8px; }
   #view .phases { gap: 5px; } #view .phases button { padding-inline: 0; font-size: clamp(11px, 3.1vw, 12px); }
   .acts .btn.primary { flex-basis: 150px; }
@@ -117,7 +130,7 @@
 }
 /* sơ đồ quán: ba con số, bông tuyết, nút tạm dừng và nút ngôn ngữ chung một hàng, tới tận máy 360px */
 @media (max-width: 430px) {
-  #bar .hud { gap: 4px; } #bar .hud-i { gap: 4px; padding-inline: 5px; } #bar .hud-i:first-child svg { display: none; }
+  #bar .hud { gap: 4px; } #bar .hud-i { gap: 4px; padding-inline: 5px; } #bar .hud-i:first-child > span:first-child { display: none; }
   :root[lang="en"] #bar .brand > span:last-child { display: none; } /* chữ Anh dài hơn: giữ hình cái ly, bỏ tên quán */
 }
 @media (max-width: 380px) {

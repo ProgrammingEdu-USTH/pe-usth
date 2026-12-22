@@ -10,6 +10,7 @@ test('đài còn khoá: không cookie xem trước thì 404, kể cả lần đ�
   expect(chua.status()).toBe(404);
   expect(chua.headers()['cache-control'] ?? '').not.toContain('max-age=86400');
   expect((await page.goto('/dai-thien-van'))!.status()).toBe(404);
+  expect((await page.goto('/dai-thien-van/phong'))!.status()).toBe(404);
   expect((await page.goto('/dai-thien-van?tv-thu=1'))!.status(), 'tham số trên URL không được mở cổng ở máy chủ').toBe(404);
   // Trang 404 vẫn chạy script trước-paint, nên cookie đã được ghi cho lần tải sau.
   await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value).toBe('1');
@@ -37,7 +38,7 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
     [1100, 600],
   ]) {
     await page.setViewportSize({ width, height });
-    const r = await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
+    const r = await page.goto('/dai-thien-van/phong', { waitUntil: 'networkidle' });
     expect(r!.status()).toBe(200);
     const so = page.getByRole('navigation', { name: 'Sổ quan trắc' });
     await expect(so.getByRole('link', { name: /Mở bài PY01/ })).toBeInViewport({ ratio: 1 });
@@ -94,7 +95,7 @@ test('cảnh: 6 hoạt ảnh vô hạn ở máy tính, 2 ở bố cục danh sá
     );
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?tv-thu=1', { waitUntil: 'domcontentloaded' });
-  await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
+  await page.goto('/dai-thien-van/phong', { waitUntil: 'networkidle' });
   await expect.poll(() => dangChay(true)).toBe(6);
 
   await page.getByRole('button', { name: 'Tạm dừng chuyển động' }).click();
@@ -115,7 +116,7 @@ test('cảnh: 6 hoạt ảnh vô hạn ở máy tính, 2 ở bố cục danh sá
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
+    await page.goto('/dai-thien-van/phong', { waitUntil: 'networkidle' });
     await expect.poll(() => dangChay(false), { message: `${width}px, giảm chuyển động` }).toBe(0);
   }
 });
@@ -124,7 +125,7 @@ test('cảnh: mỗi vật là một liên kết mang tên đích, tên luôn hi�
   await page.route(`${API}/**`, (route) => route.abort());
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?tv-thu=1', { waitUntil: 'domcontentloaded' });
-  await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
+  await page.goto('/dai-thien-van/phong', { waitUntil: 'networkidle' });
   for (const [ten, dich] of [
     [/^Tủ sách · \d+ quyển$/, '/bookshelf'],
     [/^Bàn thí nghiệm$/, '/ide'],

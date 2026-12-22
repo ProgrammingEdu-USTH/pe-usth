@@ -26,7 +26,7 @@ import {
   tangTren,
   thoiGianBay,
 } from '../../src/lib/dai-thien-van/vu-tru.ts';
-import { boDieuToc } from '../../src/lib/dai-thien-van/canh-3d/nhip.ts';
+import { boDieuToc, boNhipVe } from '../../src/lib/dai-thien-van/nhip.ts';
 import { veDuoc3d } from '../../src/lib/dai-thien-van/may-ve-duoc.ts';
 import { boChuThich, moiRule } from './_css-rule.mjs';
 
@@ -203,11 +203,12 @@ test('chữ tiến độ trên trang đi qua hook dùng chung với Tủ sách: 
   assert.ok(!/apiFetch/.test(TSX), 'tiến độ chỉ đi qua hook dùng chung (hook đã chặn khi chưa có phiên)');
 });
 
-test('đường sai trả 404; màn mới của đợt 2 khai bề mặt "2"; phòng quan trắc có lối vào vũ trụ', () => {
+test('đường sai trả 404; màn mới của đợt 2 khai bề mặt "2"; phòng quan trắc và boong có lối vào vũ trụ', () => {
   assert.match(TRANG, /if \(!docViTri\(duong, he\)\) notFound\(\);/);
   assert.match(TRANG, /\.\.\.\(DAI_LA_TRANG_CHU && duong\.length < 2 \? \{\} : \{ robots: \{ index: false \} \}\)/);
   assert.match(TSX, /<main\s+className=\{css\.vt\}\s+data-tv-surface="2"/);
-  assert.match(doc('src/app/dai-thien-van/page.tsx'), /const LOI_RA = \{ ten: 'Vũ trụ khoá học', href: GOC_VU_TRU \};/);
+  assert.match(doc('src/app/dai-thien-van/phong/page.tsx'), /const LOI_RA = \{ ten: 'Vũ trụ khoá học', href: GOC_VU_TRU \};/);
+  assert.match(doc('src/components/dai-thien-van/BoongQuanSat.tsx'), /\['Bản đồ mọi bài', GOC_VU_TRU\]/);
 });
 
 test('đích bấm của chữ và nút ≥ 44px, và CSS của vũ trụ chỉ chạm được chính nó', () => {
@@ -293,9 +294,62 @@ test('máy không theo nổi: 90 khung > 26 ms thì bớt nét, vẫn > 33 ms th
   assert.deepEqual(chay([90, 30]), [1]);
   assert.deepEqual(chay([90, 30], [90, 30], [900, 80]), [1], 'bậc 1 chịu được tới 33 ms');
   assert.deepEqual(chay([90, 40], [90, 40], [900, 80]), [1, 2]);
-  assert.match(BA, /if \(!dungYen && !bay\) doNhip\(dt\);/, 'không đo lúc đang bay hay đứng yên');
+  assert.match(BA, /if \(!dungYen && !bay && nhipVe\.deu\(\)\) doNhip\(dt\);/, 'không đo lúc đang bay hay đứng yên');
   assert.match(BA, /if \(bac === 2\) \{\s*op\.onHong\(\);/);
   assert.match(BA, /Math\.min\(window\.devicePixelRatio \|\| 1, 1\.6\)/);
+});
+
+test('cửa sổ bị che (mỗi giây một lượt gọi) không bị tính là máy yếu; card yếu thật thì có', () => {
+  const gl = (xong) => ({ SYNC_STATUS: 1, UNSIGNALED: 2, fenceSync: () => ({}), getSyncParameter: () => (xong() ? 3 : 2), deleteSync() {}, flush() {} });
+  const biChe = boNhipVe(gl(() => true));
+  const deu = [0, 7, 14, 1014, 2014, 2028, 2042].map((t) => {
+    if (biChe.ban(t)) return null;
+    biChe.daVe(t);
+    return biChe.deu();
+  });
+  assert.deepEqual(deu, [false, null, true, false, false, true, true]);
+  // Card cần 300 ms một khung nhưng trình duyệt vẫn gọi đều: phải được đo để hạ bậc.
+  let gio = 0;
+  let den = 0;
+  const yeu = boNhipVe(gl(() => gio >= den));
+  const ra = [];
+  for (; gio < 1300; gio += 7) {
+    if (yeu.ban(gio)) continue;
+    yeu.daVe(gio);
+    den = gio + 300;
+    ra.push(yeu.deu());
+  }
+  assert.deepEqual(ra, [false, true, true, true, true]);
+});
+
+test('màn 144 Hz với card tích hợp: không đưa khung mới khi card còn bận, và không dày quá 72 khung mỗi giây', () => {
+  // Card giả: mỗi khung mất `ms`; tới giờ thì rào báo xong.
+  const chay = (ms, hz) => {
+    let gio = 0;
+    let xongLuc = 0;
+    const gl = {
+      SYNC_STATUS: 1, UNSIGNALED: 2, SIGNALED: 3, SYNC_GPU_COMMANDS_COMPLETE: 4,
+      fenceSync: () => ({ xong: (xongLuc = Math.max(xongLuc, gio) + ms) }),
+      getSyncParameter: (r) => (gio >= r.xong ? 3 : 2),
+      deleteSync() {},
+      flush() {},
+    };
+    const nhip = boNhipVe(gl);
+    let khung = 0;
+    let treo = 0;
+    for (let i = 0; i < hz * 4; i += 1) {
+      gio = (i * 1000) / hz;
+      if (nhip.ban(gio)) continue;
+      nhip.daVe(gio);
+      khung += 1;
+      treo = Math.max(treo, xongLuc - gio); // việc đang chờ card, ms
+    }
+    return { moiGiay: khung / 4, treo };
+  };
+  assert.deepEqual([chay(5, 60).moiGiay, chay(5, 120).moiGiay, chay(5, 144).moiGiay], [60, 60, 72]);
+  for (const ms of [10, 18, 40]) assert.ok(chay(ms, 144).treo < ms + 0.01, `card ${ms} ms một khung: hàng chờ dồn lên`);
+  assert.ok(chay(18, 144).moiGiay >= 48);
+  assert.match(BA, /if \(nhipVe\.ban\(t\)\) \{\s*raf = requestAnimationFrame\(lap\);\s*return;\s*\}\s*mot\(t\);\s*nhipVe\.daVe\(t\);/);
 });
 
 test('màn rộng mới phủ kín cửa sổ: dưới ngưỡng, danh sách vẫn là danh sách', () => {

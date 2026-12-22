@@ -293,9 +293,9 @@ export const BAN_DO = [
   },
   {
     // Dựng và chạy được, nhưng người học chưa tới được: cổng đợt 2 của "Đài thiên văn" còn đóng.
-    id: 'phong-quan-trac',
-    ten: 'Phòng quan trắc: trang chủ của giao diện "Đài thiên văn"',
-    thucHien: 'frontend/src/components/dai-thien-van/PhongQuanTrac.tsx',
+    id: 'boong-quan-sat',
+    ten: 'Boong quan sát: trang chủ của giao diện "Đài thiên văn"',
+    thucHien: 'frontend/src/components/dai-thien-van/BoongQuanSat.tsx',
     mount: 'frontend/src/app/dai-thien-van/page.tsx',
     manHinh: '/dai-thien-van',
     // Đọc đúng hằng số cổng: ngày mở đợt 2, con số lên 1 và chiều hai của luật đòi xoá lời khai dưới đây.
@@ -308,6 +308,25 @@ export const BAN_DO = [
     toiThieu: 0,
     chuaCoDuongToi:
       'Còn tối, chờ PR mở đợt 2 (TV-91): hằng số THIEN_VAN_DOT_2 còn false nên /dai-thien-van trả 404 cho máy ' +
+      'không mang cookie xem trước pe-tv-thu.',
+  },
+  {
+    // Trang chủ cũ của giao diện này, nay là một nơi đi tới từ Boong quan sát. Cùng cổng đợt 2.
+    id: 'phong-quan-trac',
+    ten: 'Phòng quan trắc của giao diện "Đài thiên văn"',
+    thucHien: 'frontend/src/components/dai-thien-van/PhongQuanTrac.tsx',
+    mount: 'frontend/src/app/dai-thien-van/phong/page.tsx',
+    manHinh: '/dai-thien-van/phong',
+    // Đọc đúng hằng số cổng: ngày mở đợt 2, con số lên 1 và chiều hai của luật đòi xoá lời khai dưới đây.
+    dem: () =>
+      /export const THIEN_VAN_DOT_2: boolean = true;/.test(
+        readFileSync(new URL('../frontend/src/lib/giao-dien.ts', import.meta.url), 'utf8'),
+      )
+        ? 1
+        : 0,
+    toiThieu: 0,
+    chuaCoDuongToi:
+      'Còn tối, chờ PR mở đợt 2 (TV-91): hằng số THIEN_VAN_DOT_2 còn false nên /dai-thien-van/phong trả 404 cho máy ' +
       'không mang cookie xem trước pe-tv-thu.',
   },
   {

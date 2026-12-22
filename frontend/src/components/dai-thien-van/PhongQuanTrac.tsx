@@ -195,6 +195,9 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             </p>
             <h1 className={css.sr}>Phòng quan trắc</h1>
             <span className={css.gian} />
+            <Link className={css.nutDau} href="/dai-thien-van">
+              ‹ Boong quan sát
+            </Link>
             <button
               type="button"
               className={css.nutDau}

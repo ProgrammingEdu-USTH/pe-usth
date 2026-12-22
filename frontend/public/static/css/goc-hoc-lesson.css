@@ -123,6 +123,12 @@ html:not([data-theme="thien-van"]) [data-gh-bar] {
   backdrop-filter: blur(10px);
 }
 
+/* Tuyết rơi sau hai thanh thì kính mờ phải tính lại mỗi khung hình: máy không có GPU rớt còn 20-38 khung/giây cho tới
+ * khi tuyết tự tắt. Nền thanh đã đục 90% nên bỏ kính không ai thấy khác. */
+html[data-tuyet="roi"]:not([data-theme="thien-van"]) [data-gh-bar] {
+  backdrop-filter: none;
+}
+
 html:not([data-theme="thien-van"]) [data-gh-spread] {
   padding-top: 24px;
   padding-bottom: 24px;

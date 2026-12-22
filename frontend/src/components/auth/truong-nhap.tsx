@@ -54,7 +54,8 @@ export function O({ nhan, hinh, phai, loi, ...props }: OProps) {
         {phai}
       </div>
       {loi && (
-        <p id={`${id}-loi`} className={styles.loi}>
+        // role="alert": ô sai đang giữ sẵn tiêu điểm thì focus() không đổi gì, trình đọc màn hình sẽ im.
+        <p id={`${id}-loi`} className={styles.loi} role="alert">
           <span aria-hidden="true">⚠️</span>
           <span>{loi}</span>
         </p>

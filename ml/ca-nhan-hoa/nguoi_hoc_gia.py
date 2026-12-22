@@ -93,6 +93,18 @@ def lo_cho(rng, cum_biet: np.ndarray, dt: DoThi) -> np.ndarray:
     return np.where(k, rng.random(k.shape) >= hong, rng.random(k.shape) < le)
 
 
+def rong(ham):
+    """Bản để HUẤN LUYỆN: mỗi nhóm lệch một mức chung khác nhau và có thêm một phần người chưa biết gì.
+
+    Vì sao: vòng 1 học từ các nhóm nắm trung bình một phần tư số bài, nên gặp lớp gần như người mới thì bảo bỏ quá tay. Lớp
+    thật nằm ở đâu thì chưa ai biết, vậy phải cho mô hình thấy cả dải.
+    """
+    def moi(rng, n, dt):
+        return ham(rng, n, dt, dich=rng.uniform(-2.0, 0.5), trang=rng.uniform(0, 0.8))
+    moi.__name__ = ham.__name__ + "_rong"
+    return moi
+
+
 def nang_luc(rng, n, nam, lech_nam=None) -> np.ndarray:
     """n×6: năng lực từng mảng, có phần chung giữa các mảng và nhích lên theo năm học."""
     tb = rng.normal([0.0, -1.0, -1.2, -0.8, -2.0, -1.6], 0.5)
@@ -132,16 +144,22 @@ def _thu_tu(can: list[np.ndarray]) -> list[int]:
     return ra
 
 
-def q1_theo_do_thi(rng, n, dt):
+def co_nen(rng, n, trang) -> np.ndarray:
+    """n×1: False là người chưa học gì. `trang=0` thì không tốn số ngẫu nhiên nào, để vòng 1 chạy lại vẫn ra số cũ."""
+    return (rng.random(n) >= trang)[:, None] if trang else np.ones((n, 1), bool)
+
+
+def q1_theo_do_thi(rng, n, dt, dich=0.0, trang=0.0):
     nam = nam_hoc(rng, n)
-    z = lo_cho(rng, cum_theo_do_thi(rng, nang_luc(rng, n, nam), dt), dt)
+    z = lo_cho(rng, cum_theo_do_thi(rng, nang_luc(rng, n, nam) + dich, dt) & co_nen(rng, n, trang), dt)
     return z, khai_khao_sat(rng, z, nam, dt)
 
 
-def q2_nang_luc(rng, n, dt):
+def q2_nang_luc(rng, n, dt, dich=0.0, trang=0.0):
     nam = nam_hoc(rng, n)
     kho = -1.2 + 4.0 * dt.sau_dau + rng.normal(0, 0.4, dt.U)
-    z = lo_cho(rng, rng.random((n, dt.U)) < sig(1.7 * (nang_luc(rng, n, nam)[:, dt.mang] - kho)), dt)
+    k = rng.random((n, dt.U)) < sig(1.7 * (nang_luc(rng, n, nam)[:, dt.mang] + dich - kho))
+    z = lo_cho(rng, k & co_nen(rng, n, trang), dt)
     return z, khai_khao_sat(rng, z, nam, dt)
 
 

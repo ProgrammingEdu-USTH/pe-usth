@@ -18,6 +18,7 @@ TEN = (
     "khai_khong_trong",            # cụm nằm trong một việc KHÔNG được khai
     "khai_khong_tren",             # cụm cần tới một việc KHÔNG được khai
     "khai_khac",                   # có khai việc khác, dù không liên quan tới cụm này
+    "khai_khong_viec_nao",         # có trả lời khảo sát mà không chọn việc nào
     "tu_ma_dung", "tu_ma_sai", "tu_tl_dung", "tu_tl_sai",          # bằng chứng ngay trong cụm
     "sau_ma_dung", "sau_tl_dung",  # làm đúng thứ CẦN tới cụm này
     "truoc_ma_sai", "truoc_tl_sai",  # làm sai thứ mà cụm này CẦN tới
@@ -25,8 +26,6 @@ TEN = (
     "ngoai_dung", "ngoai_sai",     # đúng, sai ở mảng khác
     "hoc_dung", "hoc_sai",         # phần của cụm đã học, đúng hoặc sai lần đầu
 )
-# Dữ kiện suy qua quan hệ học trước; bỏ hết thì thành "mô hình không đồ thị".
-QUA_DO_THI = tuple(t for t in TEN if t.startswith(("sau_ma", "sau_tl", "truoc")) or t == "khai_khong_tren")
 
 
 def bao_hoa(x):
@@ -56,6 +55,7 @@ def dac_trung(q: QuanThe, dt: DoThi) -> np.ndarray:
     dat("khai_co", khai_co)
     dat("khai_khong_trong", np.maximum((khong[:, :, None] * trong[None]).max(1) - khai_co, 0))
     dat("khai_khong_tren", (khong[:, :, None] * tren[None]).max(1))
+    dat("khai_khong_viec_nao", (hoi & (q.khai.moc.sum(1, keepdims=True) == 0)).astype(np.float32))
     dat("khai_khac", bao_hoa(co.sum(1))[:, None] * (1 - khai_co))
 
     for ten, m in (("tu_ma_dung", q.ma_dung), ("tu_ma_sai", q.ma_sai), ("tu_tl_dung", q.tl_dung), ("tu_tl_sai", q.tl_sai)):
@@ -75,6 +75,13 @@ def dac_trung(q: QuanThe, dt: DoThi) -> np.ndarray:
     dat("hoc_dung", (q.hoc_dung @ G) / dt.so_bai)
     dat("hoc_sai", (q.hoc_sai @ G) / dt.so_bai)
     return x
+
+
+def co_lam_dung(q: QuanThe, dt: DoThi) -> np.ndarray:
+    """n×U: người này đã làm đúng ít nhất một mục ngay trong cụm, hoặc một mục cần tới cụm này."""
+    G = np.zeros((dt.L, dt.U), np.float32)
+    G[np.arange(dt.L), dt.cum] = 1
+    return ((q.ma_dung + q.tl_dung + q.hoc_dung) @ (G + (dt.sau >= 0.5))) > 0
 
 
 def nhan(q: QuanThe, dt: DoThi) -> tuple[np.ndarray, np.ndarray]:

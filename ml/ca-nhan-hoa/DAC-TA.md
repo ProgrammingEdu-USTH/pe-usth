@@ -83,3 +83,49 @@ Mọi dòng dưới đây sửa khi mới chỉ thấy số của Q1 và Q2 (ph�
 
 Thêm hai dữ kiện vào mô hình (đúng, sai ở cụm khác cùng mảng; đúng, sai ở mảng khác) và bỏ hai dữ kiện gần như bằng 0,
 cũng chỉ dựa trên phần để dành của Q1 và Q2.
+
+## Vòng 2, chốt TRƯỚC khi mở bốn quần thể mới
+
+Vòng 1 mô hình trượt điều kiện 2 và 3 (`ket-qua/vong-1/`), web giữ luật. Mọi lựa chọn dưới đây chỉnh trên Q1 tới Q6 với hạt
+giống khác, nên từ vòng này Q3 tới Q6 cũng là quần thể đã thấy. Chỉ Q7 tới Q10 được tính khi xét điều kiện.
+
+### Đổi gì và vì sao
+
+1. **Câu hỏi nhanh bắt người học tự gõ kết quả của một đoạn mã**, thay vì chọn đáp án. Đoán trúng còn 0 tới 8% thay vì 10 tới 35%
+   (giả định, chưa đo trên người thật). Với câu chọn đáp án, bốn câu không đủ để mô hình nói chắc điều gì.
+2. **Mô hình chính là kho người mẫu** (`kho_mau.py`) thay hồi quy logistic. Cùng một câu đúng có nghĩa khác nhau tuỳ những câu
+   trước; cộng dồn từng dữ kiện không giữ được điều đó. Bản hồi quy vẫn nằm trong bảng.
+3. **Dữ liệu học trải rộng hơn**: mỗi nhóm lệch một mức khác nhau và có 0 tới 80% người chưa biết gì (`rong`).
+4. **Không bỏ bài chỉ vì lời khai.** Muốn bảo bỏ một cụm phải có ít nhất một câu làm đúng ở cụm đó hoặc ở thứ cần tới nó, và
+   con số phải quá 0,8. Điểm hoà vốn của tỉ lệ 3:1 là 0,75; phần dôi để chừa chỗ cho việc người thật khác người mẫu.
+5. **Thêm đối thủ "Luật có kiểm"**: chỉ bỏ bài khi đã có câu đúng đỡ, không cần mô hình. Đây là luật web sẽ chạy nếu mô hình trượt.
+6. **Thêm "Kho người mẫu không biết đồ thị"**: người mẫu chỉ lấy từ Q2, nơi đồ thị không có vai trò, để biết đồ thị góp bao nhiêu.
+7. Năm câu hỏi thay vì bốn.
+
+### Quần thể chỉ để đo
+
+| Quần thể | Người viết | Nội dung được giao |
+|---|---|---|
+| Q7 sau kỳ một | Tác giả độc lập thứ hai | Sinh viên vừa xong kỳ một, có môn nhập môn lập trình |
+| Q8 nhiều ngành | Tác giả độc lập thứ hai | Lớp trộn nhiều ngành |
+| Q9 trả lời cẩu thả | Tác giả độc lập thứ ba | Có người đoán bừa, có người nhờ AI hoặc bạn trả lời hộ |
+| Q10 khoảng cách lớn | Tác giả độc lập thứ ba | Phần lớn mới tinh, một số ít đã giỏi |
+
+Hai tác giả chỉ biết giao diện hàm và đồ thị, không đọc mã mô hình. Người viết mô hình chưa mở hai tệp đó. Q9 khai mức đoán trúng
+cho câu CHỌN ĐÁP ÁN; đổi sang câu phải gõ thì nhân 0,15 cho người đoán bừa (mức khai không quá 0,5) và giữ nguyên cho người nhờ
+trả lời hộ (trên 0,5).
+
+### Điều kiện, đo với năm câu hỏi
+
+1. **Brier**: mọi cách dùng cùng năm câu do luật chọn; mô hình thấp hơn luật chỉnh mức ở ít nhất 3 trong 4 quần thể, khoảng tin
+   cậy không chứa 0.
+2. **Chi phí 3:1 đo như lúc chạy thật**: luật hỏi theo cách của luật, mô hình tự chọn câu hỏi. Ở từng quần thể, so với luật nào
+   tốt hơn trong hai luật (chỉnh mức, có kiểm); thấp hơn ở ít nhất 3 trong 4, khoảng tin cậy không chứa 0.
+3. **Bỏ nhầm** như lúc chạy thật: trung bình bốn quần thể không quá 15% số bài được bảo bỏ, không quần thể nào quá 25% (từ mức đó
+   trở lên thì bỏ bài không còn lợi), và mỗi quần thể ít bài bỏ nhầm hơn luật có kiểm.
+4. **ECE** trên phần để dành của đúng hỗn hợp đã học không quá 0,03.
+
+Chỉ chạy một lần. Trượt thì web chạy bằng luật có kiểm và bảng vẫn công bố nguyên.
+
+Nới so với vòng 1: điều kiện 3 trước đây đòi 15% ở MỌI quần thể. Trên quần thể gần như không ai biết gì, vài bài lẻ đủ đẩy tỉ lệ
+quá 15% dù số bài rất ít, nên nay là trung bình, kèm trần 25% cho từng quần thể. Bảng vẫn in tỉ lệ của từng quần thể.

@@ -1,16 +1,16 @@
-"""Năm cách đoán "đã nắm cụm nào", cùng một giao diện: `khop(q)` rồi `doan(q) -> n×U` xác suất."""
+"""Các đối thủ của mô hình, cùng một giao diện: `khop(q)` rồi `doan(q) -> n×U` xác suất và `bo_qua(q) -> n×U`."""
 from __future__ import annotations
 
 import numpy as np
 
-from dac_trung import QUA_DO_THI, TEN, dac_trung, nhan
+from dac_trung import TEN, co_lam_dung, dac_trung, nhan
 from do_thi import MOC, DoThi
 from nguoi_hoc_gia import MUC_TIEU, QuanThe, sig
 
 # Dấu bắt buộc: làm đúng không bao giờ kéo con số xuống, làm sai không bao giờ đẩy lên. Học từ dữ liệu giả lập mà ra dấu
 # ngược thì đó là nhiễu, và câu giải thích cho người học sẽ vô lý.
 DAU = {t: 1 for t in ("khai_co", "khai_khac", "tu_ma_dung", "tu_tl_dung", "sau_ma_dung", "sau_tl_dung", "hoc_dung", "mang_dung", "ngoai_dung")}
-DAU |= {t: -1 for t in ("khai_khong_trong", "khai_khong_tren", "tu_ma_sai", "tu_tl_sai", "truoc_ma_sai", "truoc_tl_sai", "mang_sai", "ngoai_sai")}
+DAU |= {t: -1 for t in ("khai_khong_trong", "khai_khong_tren", "khai_khong_viec_nao", "tu_ma_sai", "tu_tl_sai", "truoc_ma_sai", "truoc_tl_sai", "mang_sai", "ngoai_sai")}
 
 
 def so_bai_duong(q: QuanThe, dt: DoThi) -> np.ndarray:
@@ -75,7 +75,7 @@ class LuatTay(CachDoan):
     0 sai ngay trong cụm · 1 đúng ngay trong cụm · 2 đúng ở thứ cần tới cụm này · 3 sai ở thứ mà cụm này cần ·
     4 khai đã làm được · 5 có khảo sát nhưng không khai · 6 không có thông tin. Vừa đúng vừa sai thì bên nhiều hơn thắng.
     """
-    ten = "Luật tay (đang chạy)"
+    ten = "Luật tin lời khai"
     MUC = np.array([0.35, 0.90, 0.90, 0.10, 0.70, 0.10, 0.10])
 
     def __init__(self, dt: DoThi):
@@ -104,8 +104,8 @@ class LuatTay(CachDoan):
     def doan(self, q):
         return self.MUC[self.truong_hop(q)]
 
-    def bo_qua(self, q):
-        """Web đang chạy (ghepLoTrinh) bỏ mọi bài mà việc đã khai kéo theo, không kiểm; ở đây thêm phần đã trả lời đúng."""
+    def bo_qua(self, q, gia=3.0):
+        """Bộ ghép lộ trình của #136 bỏ mọi bài mà việc đã khai kéo theo, không kiểm; ở đây thêm phần đã trả lời đúng."""
         return np.isin(self.truong_hop(q), (1, 2, 4))
 
 
@@ -130,8 +130,17 @@ class LuatChinhMuc(LuatTay):
     bo_qua = CachDoan.bo_qua
 
 
-class MoHinh(CachDoan):
-    ten = "Mô hình"
+class LuatCoKiem(LuatChinhMuc):
+    """Không tin lời khai: chỉ bỏ bài khi người học đã trả lời đúng ở cụm đó hoặc ở thứ cần tới nó."""
+    ten = "Luật có kiểm"
+
+    def bo_qua(self, q, gia=3.0):
+        return np.isin(self.truong_hop(q), (1, 2))
+
+
+class HoiQuy(CachDoan):
+    """Mô hình của vòng 1, giữ lại để so."""
+    ten = "Hồi quy logistic"
 
     def __init__(self, dt: DoThi, bo: tuple[str, ...] = (), ten: str | None = None):
         self.dt, self.ten = dt, ten or self.ten
@@ -153,6 +162,6 @@ class MoHinh(CachDoan):
     def doan(self, q):
         return sig(dac_trung(q, self.dt) @ self.b)
 
-
-def moi_cach(dt: DoThi):
-    return [TiLeChung(dt), LuatTay(dt), LuatChinhMuc(dt), MoHinh(dt, QUA_DO_THI, "Mô hình bỏ đồ thị"), MoHinh(dt)]
+    def bo_qua(self, q, gia=3.0):
+        """Hai khoá: con số đủ cao VÀ đã có một câu làm đúng đỡ cho cụm đó. Lời khai một mình không bao giờ đủ để bỏ bài."""
+        return (self.doan(q) > gia / (gia + 1)) & co_lam_dung(q, self.dt)

@@ -1,4 +1,4 @@
-"""Chọn câu hỏi nhanh tiếp theo: hai cách, để so với nhau."""
+"""Hỏi nhanh: cách chọn câu của luật, và vòng hỏi chung cho mọi cách chọn. Cách của mô hình ở `kho_mau.py`."""
 from __future__ import annotations
 
 import numpy as np
@@ -7,13 +7,9 @@ from dac_trung import chua_biet_truc_tiep
 from do_thi import DoThi
 from nguoi_hoc_gia import MUC_TIEU, QuanThe, tra_loi
 
-GIA_BO_NHAM = 3.0
-DOAN, TRUOT = 0.2, 0.1  # mức đoán trúng và trượt tay mà bộ chọn câu GIẢ ĐỊNH; người thật có thể khác
-
-
-def chi_phi(p, gia=GIA_BO_NHAM):
-    """Chi phí mong đợi của quyết định tốt nhất ở mức p: bỏ qua thì sợ bỏ nhầm, bắt học thì sợ học thừa."""
-    return np.minimum(gia * (1 - p), p)
+# Khoảng đoán trúng và trượt tay của người giả lập. "ma" là câu phải tự gõ kết quả của một đoạn mã (gần như không đoán trúng
+# được), "tl" là câu chọn đáp án có sẵn. Đây là giả định, chưa đo trên người thật.
+KHOANG = {"ma": ((0.0, 0.08), (0.05, 0.30)), "tl": ((0.10, 0.35), (0.03, 0.20))}
 
 
 def bai_dai_dien(dt: DoThi, duong: np.ndarray) -> np.ndarray:
@@ -39,28 +35,6 @@ def chon_theo_luat(luat, q: QuanThe, dt, dd, da_hoi) -> np.ndarray:
     return ra
 
 
-def chon_theo_mo_hinh(mh, q: QuanThe, dt, dd, da_hoi, so_bai) -> np.ndarray:
-    """Hỏi câu mà câu trả lời, dù đúng hay sai, làm giảm chi phí mong đợi nhiều nhất trên lộ trình của người đó."""
-    p = mh.doan(q)
-    nay = (chi_phi(p) * so_bai).sum(1)
-    loi = np.full((q.n, dt.U), -np.inf)
-    for u in range(dt.U):
-        hang = np.where((dd[:, u] >= 0) & ~da_hoi[:, u])[0]
-        if not len(hang):
-            continue
-        bai = dd[hang, u]
-        pd = DOAN + (1 - DOAN - TRUOT) * p[hang, u]
-        sau = np.zeros(len(hang))
-        for dung, xs in ((True, pd), (False, 1 - pd)):
-            con = cat(q, hang)
-            (con.tl_dung if dung else con.tl_sai)[np.arange(len(hang)), bai] += 1
-            sau += xs * (chi_phi(mh.doan(con)) * so_bai[hang]).sum(1)
-        loi[hang, u] = nay[hang] - sau
-    ra = loi.argmax(1)
-    ra[~np.isfinite(loi.max(1))] = -1
-    return ra
-
-
 def cat(q: QuanThe, i) -> QuanThe:
     from nguoi_hoc_gia import Khai
     k = Khai(q.khai.da_hoi[i], q.khai.nam[i], q.khai.moc[i], q.khai.muc_tieu[i])
@@ -68,25 +42,32 @@ def cat(q: QuanThe, i) -> QuanThe:
                    *(None if v is None else v[i] for v in (q.doan, q.truot)))
 
 
-def hoi(q: QuanThe, dt: DoThi, chon, so_cau: int, hat: int, bai_ngau_nhien=False) -> QuanThe:
-    """Hỏi `so_cau` câu rồi trả hồ sơ đã có câu trả lời. Cùng `hat` thì cùng người, cùng bài ra cùng câu trả lời với mọi cách chọn."""
+def hoi(q: QuanThe, dt: DoThi, chon, so_cau, hat: int, kieu="ma"):
+    """Hỏi `so_cau` câu rồi trả hồ sơ đã có câu trả lời; đưa một dãy mốc thì trả dict {mốc: hồ sơ}.
+
+    Cùng `hat` thì cùng người, cùng bài ra cùng câu trả lời với mọi cách chọn câu.
+    """
+    moc = (so_cau,) if isinstance(so_cau, int) else tuple(so_cau)
     q = cat(q, np.arange(q.n))
     rng = np.random.default_rng(hat)
-    doan, truot = rng.uniform(0.10, 0.35, q.nhom.max() + 1)[q.nhom], rng.uniform(0.03, 0.20, q.nhom.max() + 1)[q.nhom]
+    doan, truot = (rng.uniform(*k, q.nhom.max() + 1)[q.nhom] for k in KHOANG[kieu])
     doan = doan if q.doan is None else q.doan
     truot = truot if q.truot is None else q.truot
     san = tra_loi(rng, q.nam_bai, doan[:, None], truot[:, None])
     dd = np.stack([bai_dai_dien(dt, dt.duong(m)) for m in MUC_TIEU])[q.khai.muc_tieu]
     da_hoi = np.zeros((q.n, dt.U), bool)
-    for _ in range(so_cau):
+    ra = {0: cat(q, np.arange(q.n))} if 0 in moc else {}
+    for k in range(1, max(moc) + 1):
         u = chon(q, dd, da_hoi)
         i = np.where(u >= 0)[0]
         l = dd[i, u[i]]
         d = san[i, l]
-        q.tl_dung[i[d], l[d]] += 1
-        q.tl_sai[i[~d], l[~d]] += 1
+        getattr(q, f"{kieu}_dung")[i[d], l[d]] += 1
+        getattr(q, f"{kieu}_sai")[i[~d], l[~d]] += 1
         da_hoi[i, u[i]] = True
-    return q
+        if k in moc:
+            ra[k] = cat(q, np.arange(q.n))
+    return ra[so_cau] if isinstance(so_cau, int) else ra
 
 
 def bai_tren_duong(q: QuanThe, dt: DoThi) -> np.ndarray:

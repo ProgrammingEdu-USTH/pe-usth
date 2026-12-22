@@ -178,6 +178,16 @@ test('bài tập vẽ hình: chạy xong thì thấy hình, còn quay lại màn
   expect(await page.evaluate(() => scrollY)).toBeLessThan(20);
 });
 
+test('bài tập vẽ hình, máy nằm ngang: hình cao hơn màn thì dòng lỗi vẫn thấy, không bị cuộn qua', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await giaApi(page);
+  await moBaiTap(page, [true, true, true], 'import matplotlib.pyplot as plt\nplt.plot([1, 2])\nplt.titel("a")\n');
+  await page.getByRole('button', { name: 'Chạy thử' }).tap();
+  await expect(page.getByAltText('Hình do chương trình vừa vẽ')).toBeAttached({ timeout: 90_000 });
+  await page.waitForTimeout(800); // cuộn mượt xong
+  await thayTrongMan(page, /AttributeError/);
+});
+
 test('khoá không chấm điểm: xem lời giải mẫu không bị doạ trừ điểm', async ({ page }) => {
   const tep = join(__dirname, '..', 'public', 'static', 'courses', 'machine_learning', 'lessons', '1.json');
   const { revision } = JSON.parse(readFileSync(tep, 'utf8')).contentJson;
@@ -429,6 +439,30 @@ test('Góc học, máy bật giảm chuyển động: chạm để đóng lịch
   expect(new URL(page.url()).pathname).toBe('/');
   await page.touchscreen.tap(cham.x, cham.y); // chỉ nuốt đúng một cú: cú sau vẫn phải ăn
   await expect(page).toHaveURL(/\/lesson\//);
+});
+
+test('Góc học trên máy tính: bấm vào cốc đang nhấc không mở trang khác, chuột phải đóng lịch không nuốt phím Enter', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false })).newPage();
+  await moGocHoc(page);
+  const phong = page.locator('#app');
+  await page.getByRole('button', { name: /^Cốc cà phê/ }).dispatchEvent('click');
+  await expect(phong).toHaveClass(/away/);
+  await page.waitForTimeout(1_800); // cốc đã ở giữa màn, đằng sau nó là quầy Quán Mây
+  await page.mouse.click(637, 444);
+  await expect(phong).not.toHaveClass(/away/, { timeout: 10_000 });
+  await page.waitForTimeout(1_500); // đủ cho máy quay lia xong rồi chuyển trang, nếu cú bấm được hẹn lại
+  expect(new URL(page.url()).pathname).toBe('/');
+
+  await page.getByRole('button', { name: /^Lịch/ }).dispatchEvent('click');
+  await expect(page.locator('#calPop')).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(600);
+  await page.mouse.click(30, 780, { button: 'right' });
+  await expect(phong).not.toHaveClass(/away/, { timeout: 10_000 });
+  await page.waitForTimeout(600);
+  await page.locator('#side').getByRole('button', { name: /Ôn tập/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#page')).toHaveClass(/live/, { timeout: 10_000 });
+  await page.context().close();
 });
 
 test('Góc học: ghi chú nằm trọn trong màn và đóng được, bật nhạc thì có nút tắt', async ({ page }) => {
@@ -760,7 +794,55 @@ test('/ide trên máy tính, link lạ: chọn ví dụ rồi Ctrl+Z không đư
   await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).dblclick();
   await expect(dong).toContainText('ma cua link');
   await expect(page.getByRole('button', { name: '▶ Chạy' })).toBeDisabled();
+  // Chiều ngược lại: Ctrl+Z từng đưa ví dụ về dưới câu hỏi của link, trả lời xong thì Ctrl+Y đưa mã của link về chạy luôn.
+  await dong.click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.waitForTimeout(300);
+  await expect(dong).toContainText('ma cua link');
+  // Hai link khác nhau: tin link này không có nghĩa là Ctrl+Z được chạy luôn link kia.
+  await page.locator('select').selectOption({ index: 1 });
+  await page.goto('/?ghe');
+  await page.goto(`/ide#code=${maHoa('print("link thu hai")\n')}`);
+  await expect(dong).toContainText('link thu hai', { timeout: 40_000 });
+  await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).click();
+  await expect(dong).toContainText('ma cua link');
+  await dong.click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.waitForTimeout(300);
+  await expect(dong).not.toContainText('link thu hai');
   await page.context().close();
+});
+
+test('/ide, đang chờ máy chủ chạy ví dụ mà lấy mã của link về: không chạy nhầm sang mã đó, nút Dừng vẫn bấm được', async ({ page }) => {
+  await giaApi(page);
+  let tha = () => {};
+  const cho = new Promise<void>((xong) => (tha = xong));
+  await page.route(`${API}/api/python/run`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    await cho;
+    return route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' },
+      body: JSON.stringify({ error: { status: 503, message: 'tắt', code: 'GRADER_OFFLINE' } }),
+    });
+  });
+  // Tài khoản thật thì /ide hỏi máy chủ trước, hỏng mới chạy trong trình duyệt.
+  const than = Buffer.from(JSON.stringify({ email: 'nguoi@dung.vn', exp: 4_102_444_800 })).toString('base64url');
+  await page.addInitScript((t) => localStorage.setItem('pe_access', t), `x.${than}.x`);
+  await page.goto(`/ide#code=${maHoa('print("ma cua link")\n')}`);
+  await page.locator('select').selectOption({ index: 1 });
+  await page.getByRole('button', { name: '▶ Chạy' }).tap();
+  await expect(page.getByRole('button', { name: '■ Dừng' })).toBeVisible();
+  await page.waitForTimeout(600); // quá khoảng chống chạm đúp
+  await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).tap();
+  await expect(oMa(page)).toHaveValue(/ma cua link/);
+  await expect(page.getByRole('button', { name: '■ Dừng' })).toBeEnabled();
+  tha();
+  const ketQua = page.getByRole('region', { name: 'Kết quả' });
+  await expect(ketQua).toContainText('Tổng tiền: 75000', { timeout: 60_000 });
+  await expect(ketQua).not.toContainText('ma cua link');
+  await expect(page.getByRole('button', { name: '▶ Chạy' })).toBeDisabled();
 });
 
 test('/ide mở hai thẻ: thẻ cũ chọn ví dụ không xoá đoạn mã thẻ kia vừa cất', async ({ page }) => {

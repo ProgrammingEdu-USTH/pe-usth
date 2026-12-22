@@ -68,9 +68,15 @@ export function dungDoThi() {
   for (const k of ['database', 'database_advanced']) {
     for (const [ma] of bai[k]) {
       const dau = readFileSync(goc(`scripts/pe-doc/source/${k}/${ma}.md`), 'utf8').split('\n').slice(0, 6).join(' ');
-      const kq = /(Điều kiện trước|Đã học):\s*([^.]*?)(?:\.\s|$)/.exec(dau);
+      /* Câu kết thúc ở dấu chấm có khoảng trắng theo sau; dấu chấm trong `tệp.sql` không phải hết câu.
+         "Học cùng" (các bài USTH*) cũng là cần trước: mở một mình thì bài nói về thứ người học chưa gặp. */
+      const kq = /(?:(?:Điều kiện trước|Đã học):\s*|Học cùng\s+)(.*?)(?:\.\s|$)/.exec(dau);
       if (!kq) continue;
-      for (const tok of kq[2].split(/[,;]|\bvà\b/)) for (const c of moKhoang(tok.trim())) if (c) noi(ma, c);
+      /* `\b` của JavaScript không coi "à" là chữ, nên /\bvà\b/ không bao giờ khớp: tách bằng khoảng trắng. */
+      for (const tho of kq[1].split(/[,;]|\svà\s/)) {
+        const tok = tho.trim().replace(/\s+(?:của|trong) bộ 85 bài.*$/, '');
+        for (const c of moKhoang(tok)) if (c) noi(ma, c);
+      }
     }
   }
 

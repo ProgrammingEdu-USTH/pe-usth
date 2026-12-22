@@ -87,6 +87,7 @@ test('bài tập đạt mà lượt lưu hỏng (máy chủ khởi động lại
   await nutChinh(page).tap();
   await expect(nutChinh(page)).toHaveText('Lưu lại kết quả', { timeout: 90_000 });
   await expect(page.getByText(/Chưa lưu được tiến độ/)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Bạn đã làm đạt bài tập.')).toBeVisible(); // chứ không bảo đi nộp lần nữa
   expect(daHoanThanh).toEqual([]);
   await nutChinh(page).tap();
   await expect(nutChinh(page)).toHaveText('Bài 2 →');

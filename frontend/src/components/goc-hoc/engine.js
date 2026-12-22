@@ -428,6 +428,7 @@ function activate(G, key){
   if (G.route==='calendar') return peekCal();
   if (G.route==='mug') return sipMug();
   if (G.route==='speaker') return batNhac(!lofi.playing);
+  if (dangNhap) return; /* cốc đang nhấc không nhận chạm: cú chạm vào nó rơi xuống vật phía sau, đừng hẹn mở vật đó */
   const pk = {phone:'phone', practice:'notebook', achievements: key || G.keys[0]}[G.route];
   go(G.route, Object.assign(G.route==='phone'?{tab:'me'}:{}, pk?{pick:pk}:{}));
 }
@@ -444,7 +445,8 @@ on(document,'pointerdown',e=>{ const p=$('#calPop'); if (!p.hidden && !p.contain
 function nuotClick(){
   const nuot = e=>{ e.preventDefault(); e.stopPropagation(); };
   document.addEventListener('click', nuot, {capture:true, once:true});
-  ['pointerdown','pointercancel'].forEach(k=>document.addEventListener(k, ()=>document.removeEventListener('click', nuot, true), {capture:true, once:true}));
+  /* Chuột phải đóng được lịch mà không sinh ra click: có phím hay cú bấm khác là thôi chờ, kẻo nuốt nhầm cú đó. */
+  ['pointerdown','pointercancel','keydown'].forEach(k=>document.addEventListener(k, ()=>document.removeEventListener('click', nuot, true), {capture:true, once:true}));
 }
 
 /* ---------- window & breeze ---------- */
@@ -794,6 +796,7 @@ async function sangTrang(r){
 on(window,'pageshow',e=>{ if (!e.persisted || !busy || route) return;
   setCam({tx:0,ty:0,k:1}); uiIn(); app.classList.remove('away'); busy = false; });
 async function go(r, o={}){
+  henDi = null; /* mục bấm sau cùng mới là chỗ người học muốn tới */
   if (r==='courses') return veTuSach();
   if (r==='learn') return vaoBai();
   /* Dấu trang cũ `#roadmap`: thay mục history rồi đi, không thì nút Back đẩy người ta quay lại đây mãi. */

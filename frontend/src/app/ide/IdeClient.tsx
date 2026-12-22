@@ -39,6 +39,8 @@ import {
   IDE_OUTPUT_CAP_CHARS,
   IDE_RUN_TIMEOUT_MS,
   IdeRunnerError,
+  docDauLa,
+  ghiDauLa,
   type IdeCodeSource,
   loadIdeCode,
   loadIdeMaCu,
@@ -52,10 +54,10 @@ import {
 } from '@/lib/ide-runner';
 import { EDITOR_LOAD_TIMEOUT_MS, editorLoadPhase } from '@/lib/editor-load-gate';
 import { dangKyGiaoDien, docGiaoDien } from '@/lib/giao-dien';
-import { ideCodeHref, readIdeCodeFromHash } from '@/lib/ide-handoff';
+import { coDauLa, ideCodeHref, readIdeCodeFromHash, themDauLa } from '@/lib/ide-handoff';
 import { canKeoKetQua } from '@/lib/ide-output-scroll';
 import { giaiThichLoi } from '@/lib/loi-python';
-import { catMa, layMaCu } from '@/lib/ma-cu';
+import { catMa, gopMaCu, layMaCu } from '@/lib/ma-cu';
 import { accessDangLuu, apiFetch } from '@/lib/api';
 import { chayTrenMayChu, IDE_MAY_CHU_PYTHON, nenChayMayChu } from '@/lib/ide-may-chu';
 import { dinhNghiaThemeThienVan, MONACO_THIEN_VAN_DEM, MONACO_THIEN_VAN_NGAY } from '@/lib/monaco-thien-van';
@@ -263,22 +265,35 @@ const ERROR_TITLES: Record<Extract<RunState, { status: 'error' }>['kind'], strin
  * chữ nào khác nhau. Dải "đã khôi phục" thì KHÁC: nó là chữ thật trong HTML,
  * nên nó bật lên trong effect, sau hydration (xem `restored` bên dưới).
  */
-function initialOpening(): { code: string; source: IdeCodeSource; maCu: string[] } {
-  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default', maCu: [] };
-  const daLuu = loadIdeCode();
+function initialOpening(): { code: string; source: IdeCodeSource; la: boolean; maCu: string[] } {
+  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default', la: false, maCu: [] };
+  const luu = loadIdeCode();
+  const daLuu = luu === null ? null : docDauLa(luu);
   const mo = pickIdeOpeningCode({
     hashCode: readIdeCodeFromHash(window.location.hash),
-    savedCode: daLuu,
+    savedCode: daLuu?.ma,
     defaultCode: DEFAULT_CODE,
   });
+  // Bản đã tin rồi sửa tiếp nằm ở cả địa chỉ lẫn bản tự lưu. Tải lại thì hai bản trùng chữ, và bản tự lưu nói là đã tin: hỏi
+  // lại chỉ làm phiền, mà hai bản cùng chữ khác dấu còn đẩy nhau chiếm chỗ trong các đoạn đã cất.
+  const daTin = daLuu !== null && !daLuu.la && daLuu.ma === mo.code;
+  const la = mo.source === 'hash'
+    ? !daTin && (needsLinkConfirm(mo.source) || coDauLa(window.location.hash))
+    : mo.source === 'autosave' && daLuu!.la;
   // Link thắng bản tự lưu, nhưng bản nháp đang có phải lấy lại được chứ không lặng lẽ biến mất.
   const cu = loadIdeMaCu();
-  const them = mo.source === 'hash' && laMaCuaToi(daLuu) ? catMa(cu, daLuu) : cu;
-  return { ...mo, maCu: them.filter((m) => m !== mo.code) };
+  const them = mo.source === 'hash' && laMaCuaToi(daLuu?.ma) ? catMa(cu, luu!) : cu;
+  return { ...mo, la, maCu: them.filter((m) => m !== ghiDauLa(mo.code, la)) };
+}
+
+/** Cất mã đang mở vào `#code=`, cùng cơ chế nút "Thử ngay trong IDE" (src/lib/ide-handoff.ts). */
+function ghiVaoDiaChi(ma: string, la: boolean) {
+  const href = ideCodeHref(ma);
+  if (href) window.history.replaceState(null, '', la ? themDauLa(href) : href);
 }
 
 /** Mã người học tự viết: khác ví dụ mặc định và mọi ví dụ có sẵn. Chỉ thứ này mới đáng giữ hộ khi bị thay. */
-const laMaCuaToi = (ma: string | null): ma is string =>
+const laMaCuaToi = (ma: string | null | undefined): ma is string =>
   Boolean(ma?.trim()) && ma !== DEFAULT_CODE && !IDE_EXAMPLES.some((v) => v.code === ma);
 
 export default function IdeClient() {
@@ -347,7 +362,6 @@ export default function IdeClient() {
    */
   const hydrated = useSyncExternalStore(subscribeHydrated, getHydrated, getHydratedServer);
   const [restoreDismissed, setRestoreDismissed] = useState(false);
-  const restored = hydrated && opening.source === 'autosave' && !restoreDismissed;
 
   /**
    * Mã đến từ một ĐƯỜNG LINK (`/ide#code=…`) và sắp chạy trong trình duyệt của
@@ -362,20 +376,21 @@ export default function IdeClient() {
    * Đây KHÔNG phải lớp phòng thật — lớp thật là tách origin. Nó chỉ cắt chuỗi
    * "gửi link, người kia bấm Chạy, xong" bằng một lần hỏi, và chỉ hỏi đúng ca
    * đáng hỏi. Mã người học tự gõ hoặc khôi phục từ máy họ thì không hỏi.
+   *
+   * Câu hỏi đi theo ĐOẠN MÃ đang nằm trong ô, không theo trang: thay bằng ví dụ có sẵn thì hết hỏi, lấy đoạn của link về
+   * thì hỏi lại. Chỉ `tinVaChay` mới đổi một đoạn mã từ "lạ" sang "đã tin".
    */
-  const [linkTrusted, setLinkTrusted] = useState(false);
-  const askLink = hydrated && !linkTrusted
-    && needsLinkConfirm(opening.source);
+  const [maLa, setMaLa] = useState(opening.la);
+  const askLink = hydrated && maLa;
+  const restored = hydrated && !maLa && opening.source === 'autosave' && !restoreDismissed;
   // `run` là useCallback rỗng deps (xem codeRef ở trên, cùng lý do): đọc state
   // trong đó là đọc bản của lần render đầu, tức cú bấm NGAY sau khi xác nhận sẽ
   // vẫn thấy "chưa xác nhận". Gương ra ref để nó luôn đọc giá trị mới nhất.
-  // Gương qua effect chứ không gán thẳng lúc render: React 19 chặn ghi ref
-  // trong thân component (`react-hooks/purity`), và lý do của nó đúng — ghi lúc
-  // render thì một lần render bị bỏ dở vẫn để lại dấu vết.
-  const askLinkRef = useRef(askLink);
-  useEffect(() => {
-    askLinkRef.current = askLink;
-  }, [askLink]);
+  const maLaRef = useRef(maLa);
+  const datMaLa = useCallback((la: boolean) => {
+    maLaRef.current = la;
+    setMaLa(la);
+  }, []);
 
   /** Các đoạn mã bị ví dụ hoặc link thay chỗ (lib/ma-cu.ts). Ô chọn ví dụ nằm sát nút Chạy: chạm nhầm là mất cả bài. */
   const [maCu, setMaCu] = useState(opening.maCu);
@@ -394,34 +409,41 @@ export default function IdeClient() {
   /** Đã ghi bản sửa của mã trong link chưa. Rồi thì hoàn tác về đúng mã gốc cũng phải ghi, kẻo tải lại ra bản đã bỏ. */
   const daGhiLinkRef = useRef(false);
   /**
-   * Mã đang mở, nếu đáng cất. Mã từ link mà người học CHƯA nói là tin thì không: cất rồi đưa lại dưới tên "đoạn mã trước
-   * đó" là mở một đường chạy nó mà bỏ qua câu hỏi ở `askLink`.
+   * Mã đang mở, nếu đáng cất. Mã từ link chưa được tin CŨNG cất, kèm dấu, vì người học có thể đã viết tiếp vào đó: không
+   * cất là mất bài (soát 22/12/2026), cất mà không dấu là lấy về chạy được không ai hỏi.
    */
-  const maDangGiu = useCallback((): string | null => {
-    const dang = codeRef.current;
-    if (askLinkRef.current && (tuLinkRef.current || dang === opening.code)) return null;
-    return laMaCuaToi(dang) ? dang : null;
-  }, [opening]);
-  /**
-   * Thay cả đoạn mã và thôi theo link: gỡ `#code` để lần tải lại đọc bản tự lưu. KHÔNG đánh dấu là đã tin link: mã trong
-   * link còn quay lại được bằng Ctrl+Z, nên chỉ `tinVaChay` mới được bỏ câu hỏi.
-   */
-  const thayMa = useCallback((ma: string, ds: string[]) => {
-    datMaCu(ds.filter((m) => m !== ma));
+  const maDangGiu = useCallback(
+    () => (laMaCuaToi(codeRef.current) ? ghiDauLa(codeRef.current, maLaRef.current) : null),
+    [],
+  );
+  /** Thay cả đoạn mã và thôi theo link: gỡ `#code` để lần tải lại đọc bản tự lưu. */
+  const thayMa = useCallback((moi: string, ds: string[]) => {
+    const { ma, la } = docDauLa(moi);
+    datMaCu(ds.filter((m) => m !== moi));
     if (tuLinkRef.current) {
       tuLinkRef.current = false;
       window.history.replaceState(null, '', window.location.pathname);
     }
+    // Mã lạ rời ô thì xoá luôn lịch sử hoàn tác: để lại thì Ctrl+Z đưa nó về dưới danh nghĩa đoạn mã không phải hỏi.
+    if (maLaRef.current && !la) monacoRef.current?.editor.setValue(ma);
+    datMaLa(la);
     updateCode(ma);
-  }, [datMaCu, updateCode]);
+  }, [datMaCu, datMaLa, updateCode]);
   const moViDu = useCallback((ma: string) => {
+    const ds = gopMaCu(loadIdeMaCu(), maCuRef.current);
     const dang = maDangGiu();
-    thayMa(ma, dang === null ? maCuRef.current : catMa(maCuRef.current, dang));
+    thayMa(ma, dang === null ? ds : catMa(ds, dang));
   }, [maDangGiu, thayMa]);
   const layLai = useCallback(() => {
-    const cu = layMaCu(maCuRef.current, maDangGiu());
+    const cu = layMaCu(gopMaCu(loadIdeMaCu(), maCuRef.current), maDangGiu());
     if (cu) thayMa(cu.ma, cu.conLai);
   }, [maDangGiu, thayMa]);
+  /** ✕: bỏ các đoạn đang hiện ở đây, chừa lại phần một thẻ khác vừa cất mà người học chưa thấy. */
+  const boMaCu = useCallback(() => {
+    const cuaTheKhac = loadIdeMaCu().filter((m) => !maCuRef.current.includes(m));
+    datMaCu([]);
+    saveIdeMaCu(cuaTheKhac);
+  }, [datMaCu]);
 
   // Ghi có HOÃN: `setItem` là lời gọi đồng bộ trên main thread, ghi mỗi phím
   // nghĩa là tuần tự hoá lại cả bài sau từng ký tự. Mỗi lần `code` đổi, hẹn
@@ -433,13 +455,10 @@ export default function IdeClient() {
     if (tuLinkRef.current) {
       if (ma === opening.code && !daGhiLinkRef.current) return;
       daGhiLinkRef.current = true;
-      const href = ideCodeHref(ma);
       // Component bị gỡ sau khi địa chỉ đã là trang khác: đừng viết đè địa chỉ của trang đó.
-      if (href && window.location.pathname === '/ide') window.history.replaceState(null, '', href);
-    } else if (askLinkRef.current && ma === opening.code) {
-      return; // Ctrl+Z về mã của link chưa được tin: ghi thành bản tự lưu là lần mở sau hết hỏi
+      if (window.location.pathname === '/ide') ghiVaoDiaChi(ma, maLaRef.current);
     }
-    saveIdeCode(ma);
+    saveIdeCode(ghiDauLa(ma, maLaRef.current));
   }, [opening]);
   useEffect(() => {
     const hen = setTimeout(() => luu(code), IDE_AUTOSAVE_DEBOUNCE_MS);
@@ -536,14 +555,13 @@ export default function IdeClient() {
    * trị đang có thì trình duyệt coi là không đổi và không tải lại gì.
    */
   const retryEditor = useCallback(() => {
-    const href = ideCodeHref(codeRef.current);
-    if (href) window.history.replaceState(null, '', href);
+    ghiVaoDiaChi(codeRef.current, maLaRef.current);
     window.location.reload();
   }, []);
 
   const run = useCallback(async () => {
     if (abortRef.current) return; // đang chạy: bỏ qua cú bấm thứ hai
-    if (askLinkRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
+    if (maLaRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
     touchFieldRef.current?.blur(); // hạ bàn phím ảo xuống, nếu không nó che đúng ô kết quả
     const controller = new AbortController();
     abortRef.current = controller;
@@ -659,19 +677,16 @@ export default function IdeClient() {
   /**
    * "Tôi tin đoạn mã này — cho chạy": tin VÀ chạy, một cú bấm.
    *
-   * Trước đây nút này chỉ `setLinkTrusted(true)` — dải cảnh báo biến mất và
-   * KHÔNG có gì chạy, dù nhãn hứa "cho chạy". Người dùng phải bấm Chạy lần nữa.
+   * Trước đây nút này chỉ bỏ dải cảnh báo và KHÔNG có gì chạy, dù nhãn hứa
+   * "cho chạy". Người dùng phải bấm Chạy lần nữa.
    *
-   * Ghi thẳng vào `askLinkRef` chứ không chờ effect gương nó: state mới chưa
-   * tới `run()` trong cùng một lượt, nên không ghi ref thì `run()` vẫn thấy
-   * "chưa xác nhận" và lại không chạy gì. Ghi ref TRONG event handler là hợp lệ
-   * — luật `react-hooks/purity` chỉ chặn ghi trong thân component lúc render.
+   * Bản tự lưu đang mang dấu "mã lạ" thì ghi lại ngay: `luu` chỉ chạy khi mã ĐỔI, nên không ghi là lần mở sau hỏi lại.
    */
   const tinVaChay = useCallback(() => {
-    setLinkTrusted(true);
-    askLinkRef.current = false;
+    datMaLa(false);
+    if (loadIdeCode() === ghiDauLa(codeRef.current, true)) saveIdeCode(codeRef.current);
     void run();
-  }, [run]);
+  }, [datMaLa, run]);
 
   /**
    * Đếm ngược mấy giây cuối. Mốc lấy bằng `performance.now()` — đồng hồ ĐƠN
@@ -815,7 +830,7 @@ export default function IdeClient() {
             </div>
           )}
 
-          {hydrated && !askLink && maCu.length > 0 && (
+          {hydrated && maCu.length > 0 && (
             <div className={styles.restored} role="status">
               <span>Vẫn còn {maCu.length > 1 ? `${maCu.length} ` : ''}đoạn mã trước đó.</span>
               <button type="button" className={styles.restoredAction} onClick={layLai}>
@@ -824,7 +839,7 @@ export default function IdeClient() {
               <button
                 type="button"
                 className={styles.restoredClose}
-                onClick={() => datMaCu([])}
+                onClick={boMaCu}
                 aria-label="Bỏ đoạn mã trước đó"
               >
                 ✕
@@ -910,7 +925,7 @@ export default function IdeClient() {
           {/* Xem từng bước: chạy MỘT lượt trong cùng sandbox rồi bước qua vết
               cục bộ. Toàn bộ nằm trong component — xem
               frontend/src/components/code-visualizer/CodeVisualizer.tsx. */}
-          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} showSource={touch} />
+          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} showSource={touch} locked={askLink} />
         </main>
       </div>
     </>

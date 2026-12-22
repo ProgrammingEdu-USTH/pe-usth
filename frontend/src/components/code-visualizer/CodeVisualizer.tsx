@@ -104,6 +104,7 @@ export default function CodeVisualizer({
   editorRef,
   triggerHost,
   showSource = false,
+  locked = false,
 }: {
   /**
    * Nội dung editor MỚI NHẤT. Nhận ref chứ không nhận chuỗi `code`: IdeClient
@@ -126,6 +127,8 @@ export default function CodeVisualizer({
   triggerHost?: HTMLElement | null;
   /** In vài dòng mã quanh dòng đang chạy: máy cảm ứng không có Monaco để tô, và ô mã đã trôi khỏi màn. */
   showSource?: boolean;
+  /** Mã từ link chưa được xác nhận. Ghi vết cũng là CHẠY mã, nên khoá cùng nút Chạy. */
+  locked?: boolean;
 }) {
   const [state, setState] = useState<State>({ status: 'idle' });
   const [index, setIndex] = useState(0);
@@ -304,8 +307,10 @@ export default function CodeVisualizer({
       type="button"
       className={styles.start}
       onClick={() => void start()}
-      disabled={state.status === 'loading'}
-      title="Chạy một lượt rồi bước qua từng dòng của chính đoạn mã đang soạn"
+      disabled={state.status === 'loading' || locked}
+      title={locked
+        ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy'
+        : 'Chạy một lượt rồi bước qua từng dòng của chính đoạn mã đang soạn'}
     >
       {state.status === 'loading'
         ? 'Đang ghi vết…'

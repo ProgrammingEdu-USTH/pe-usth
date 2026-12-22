@@ -449,6 +449,16 @@ export function clearIdeCode(kho: KhoDonGian | null = khoCucBo()): void {
   }
 }
 
+/**
+ * Dấu đứng trước đoạn mã đến từ link mà người học CHƯA nói là tin. Đánh dấu ngay trong chuỗi đem lưu, nên bản tự lưu và
+ * các đoạn đã cất luôn đi cùng câu trả lời "có phải hỏi trước khi chạy không". Trước đây sửa một chữ trong mã của link là
+ * nó thành "mã của bạn", lần mở sau chạy mà không ai hỏi. Ký tự này không gõ được, và `decodeIdeCode` không nhận nó.
+ */
+const DAU_MA_LA = '\u0001';
+export const ghiDauLa = (ma: string, la: boolean): string => (la ? DAU_MA_LA + ma : ma);
+export const docDauLa = (luu: string): { ma: string; la: boolean } =>
+  luu.startsWith(DAU_MA_LA) ? { ma: luu.slice(DAU_MA_LA.length), la: true } : { ma: luu, la: false };
+
 /** Khoá của các đoạn mã bị thay chỗ (lib/ma-cu.ts). Tách khỏi bản tự lưu vì bản tự lưu bị ghi đè 800 ms sau khi thay. */
 export const IDE_MA_CU_KEY = 'pe_ide_code_cu';
 

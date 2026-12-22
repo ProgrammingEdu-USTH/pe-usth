@@ -153,7 +153,7 @@ Luật chơi, sinh ra từ phản hồi người thử ngày 26/11 ("đáp án c
 - Không tự tạo tài khoản; ngoài `log.js` không tệp nào gọi API; chỉ nạp tệp tĩnh cùng nguồn (Python qua `/static/js/ide.worker.js`, khoảng 6 MB;
   SQL qua `sql-worker.js` dùng sql.js của `lab-sql/vendor`), CHỈ khi người học bấm chạy lần đầu. Mã và chữ người học gõ không rời trình duyệt. Tiến độ ở `localStorage`
   (`quanmay.v1`, `quanmay.runs.v1`). Phông tải từ Google Fonts.
-- **Cho sinh viên năm 2–3** (`journey.js`): dòng "dành cho ai", số tháng ước tính tới kỳ thực tập theo năm học đã khai
+- **Cho sinh viên năm nhất** (`journey.js`; chủ dự án chốt 22/12/2026 cho đợt thử, trước đó ghi năm 2–3): dòng "dành cho ai", khảo sát chọn sẵn Năm 1 (`themes.js`), số tháng ước tính tới kỳ thực tập theo năm học đã khai
   (giả định thực tập hè sau năm 3, ghi rõ trên trang), lộ trình ba chặng vẽ hình, thẻ "Sẵn sàng thực tập" chỉ đếm bài
   TỰ VIẾT đã qua, và nhãn "có phần tự viết mã" ở tập có bước đó.
 - **Đo lường** (`log.js`, 30/11/2026): CHỈ khi trình duyệt đã có phiên của site VÀ máy chủ báo tài khoản đã đồng ý

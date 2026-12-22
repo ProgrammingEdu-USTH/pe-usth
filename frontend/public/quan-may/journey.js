@@ -1,4 +1,4 @@
-/* Quán Mây for someone one or two years from an internship: who the shop is for, how far the
+/* Quán Mây for a first-year student (Founder, 22/12/2026; it said years 2–3 before): who the shop is for, how far the
    internship is, the learner's route in three drawn legs, and what they can already write alone. */
 (() => {
 'use strict';
@@ -41,7 +41,7 @@ function monthsToInternship(year, now = new Date()) {
 function audience() {
   const months = monthsToInternship(S.profile && S.profile.year);
   return h('div', { class: 'for-whom' },
-    h('p', {}, T(O('Dành cho sinh viên CNTT năm 2–3: thấy mã của mình chạy thành hình, rồi tự viết khi không còn hình.', 'For ICT students in years 2–3: watch your code move the shop, then write it with the picture gone.'))),
+    h('p', {}, T(O('Dành cho sinh viên năm nhất: thấy mã của mình chạy thành hình, rồi tự viết khi không còn hình.', 'For first-year students: watch your code move the shop, then write it with the picture gone.'))),
     months == null ? null : h('p', { class: 'countdown' },
       h('b', {}, months ? T(O(`Còn khoảng ${months} tháng`, `About ${months} months`)) : T(O('Đang là lúc thực tập', 'Internship time'))),
       h('span', {}, T(O('ước tính nếu bạn thực tập vào hè sau năm 3', 'assuming an internship in the summer after year 3')))));

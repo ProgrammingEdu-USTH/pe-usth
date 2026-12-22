@@ -77,7 +77,7 @@ QM.areaOf = (id) => AREA[id];
 /* ---------- the intake ---------- */
 let editing = false;
 function intake() {
-  const picked = { interest: 'cafe', year: '2', goal: 'web', ...(S.profile || {}) };
+  const picked = { interest: 'cafe', year: '1', goal: 'web', ...(S.profile || {}) };
   const groups = CHOICES.map((c) => {
     const row = h('div', { class: 'picks', role: 'group', 'aria-label': T(c.ask) });
     const draw = () => row.replaceChildren(...c.options.map(([v, label]) => h('button', { type: 'button', class: 'pick', 'data-k': c.key, 'data-v': v, 'aria-pressed': String(picked[c.key] === v), onclick: () => { picked[c.key] = v; draw(); } }, T(label))));

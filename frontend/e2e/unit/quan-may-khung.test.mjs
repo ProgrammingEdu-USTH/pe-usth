@@ -85,13 +85,17 @@ test('trong một tập: 13 mục rời thanh trên, vào ngăn kéo, và mục 
   assert.ok(!trongNgan(bar.querySelector('.hud')), 'ba con số của quán phải còn thấy: hậu quả của một lựa chọn hiện ở đó');
 });
 
-test('hai đầu danh sách không có nút đi vào chỗ trống; ở sơ đồ quán vẫn thấy đường ra và ngôn ngữ', () => {
+test('hai đầu danh sách không có nút đi vào chỗ trống; ở sơ đồ quán vẫn thấy đường ra, ngôn ngữ, và lời mở đầu nói với năm nhất', () => {
   assert.deepEqual(lienKet(mo('#ep1').bar).map((a) => a.getAttribute('href')), ['#home', '#ep2']);
   assert.deepEqual(lienKet(mo('#case-c').bar).map((a) => a.getAttribute('href')), ['#home', '#case-b']);
-  const { bar } = mo('');
+  const { bar, view } = mo('');
   assert.deepEqual(lienKet(bar).map((a) => a.getAttribute('href')), ['/', '#home']);
   assert.ok(!trongNgan(bar.querySelector('.lang')));
   assert.equal(bar.querySelectorAll('.eps a').length, 13);
+  // Đợt thử là sinh viên năm nhất (chủ dự án chốt 22/12/2026): lời mở đầu nói với họ và khảo sát chọn sẵn đúng năm của họ.
+  assert.match(view.querySelector('.for-whom').textContent, /sinh viên năm nhất/);
+  const chonSan = view.querySelectorAll('.pick').filter((n) => n.getAttribute('data-k') === 'year' && n.getAttribute('aria-pressed') === 'true');
+  assert.deepEqual(chonSan.map((n) => n.getAttribute('data-v')), ['1']);
 });
 
 test('ngăn kéo: mở, đóng khi chọn cả tập đang mở, đổi ngôn ngữ thì không văng ra', () => {

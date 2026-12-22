@@ -37,6 +37,10 @@ describe('khảo sát định hướng (#108)', () => {
     ['career_target', { career_target: 'gia-tri-la' }],
     ['career_target', {}],
     ['areas', { career_target: 'nhieu-mang', areas: ['gia-tri-la'] }],
+    ['areas', { career_target: 'ai', areas: ['ai'] }],
+    ['areas', { career_target: 'nhieu-mang', areas: ['ai', 'ai'] }],
+    ['areas', { career_target: 'nhieu-mang', areas: ['mon-hoc'] }],
+    ['skill_detail', { career_target: 'ai', skill_detail: ['a', 'a'] }],
     ['interest', { career_target: 'ai', interest: 'gia-tri-la' }],
     ['time', { career_target: 'ai', time: 'x'.repeat(41) }],
   ])('400 nêu đúng trường %s, không lặp lại giá trị', async (field, body) => {

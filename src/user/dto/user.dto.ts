@@ -11,7 +11,11 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  Validate,
   ValidateIf,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  ValidationArguments,
 } from 'class-validator';
 import {
   emptyToUndefined,
@@ -68,8 +72,9 @@ export class ChangePasswordDto {
 }
 
 /** Mảng học (#108). `nhieu-mang` kèm `areas` xếp theo thứ tự thích. */
-export const AREAS = ['du-lieu', 'ai', 'database', 'mon-hoc'] as const;
-export const CAREER_TARGETS = [...AREAS, 'nhieu-mang'] as const;
+// `mon-hoc` là mục tiêu, không phải mảng (bộ ghép lộ trình #136 chỉ biết ba mảng).
+export const AREAS = ['du-lieu', 'ai', 'database'] as const;
+export const CAREER_TARGETS = [...AREAS, 'mon-hoc', 'nhieu-mang'] as const;
 export const INTERESTS = ['music', 'game', 'football', 'cafe'] as const;
 
 // Lỗi chỉ nêu TÊN trường, không lặp lại giá trị người gửi.
@@ -80,6 +85,18 @@ const INVALID_EACH = (field: string) => ({ ...INVALID(field), each: true });
 // shortcut: skill_detail, time, year chỉ kiểm HÌNH DẠNG mã; đổi sang @IsIn khi
 // Giao_Trinh_PE#14 chốt danh sách giá trị.
 const CODE = /^[a-z0-9_-]{1,40}$/;
+
+/** `areas` chỉ hỏi khi chọn "nhiều mảng" (#106 điểm 1). */
+@ValidatorConstraint({ name: 'areasOnlyWithMulti' })
+class AreasOnlyWithMulti implements ValidatorConstraintInterface {
+  validate(_value: unknown, args: ValidationArguments): boolean {
+    const o = args.object as SurveyDto;
+    return o.areas === undefined || o.career_target === 'nhieu-mang';
+  }
+  defaultMessage(): string {
+    return 'Câu trả lời cho "areas" chỉ hợp lệ khi chọn nhiều mảng';
+  }
+}
 
 /** Khảo sát định hướng. `skipped: true` là bấm "Để sau". */
 export class SurveyDto {
@@ -97,12 +114,14 @@ export class SurveyDto {
   @IsOptional()
   @IsArray(INVALID('areas'))
   @ArrayUnique(INVALID('areas'))
+  @Validate(AreasOnlyWithMulti)
   @IsIn(AREAS, INVALID_EACH('areas'))
   areas?: string[];
 
   @IsOptional()
   @IsArray(INVALID('skill_detail'))
   @ArrayMaxSize(30, INVALID('skill_detail'))
+  @ArrayUnique(INVALID('skill_detail'))
   @Matches(CODE, INVALID_EACH('skill_detail'))
   skill_detail?: string[];
 

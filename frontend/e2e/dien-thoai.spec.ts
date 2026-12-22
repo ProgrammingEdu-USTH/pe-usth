@@ -76,6 +76,24 @@ test('bài tập chấm: đã trả lời sai một câu trắc nghiệm thì v�
   expect(daHoanThanh).toEqual([1]);
 });
 
+test('bài tập đạt mà lượt lưu hỏng (máy chủ khởi động lại): nút cuối bài lưu lại được, không kẹt', async ({ page }) => {
+  const daHoanThanh = await giaApi(page);
+  let lan = 0;
+  await page.route(`${API}/api/lessons/1/complete`, (route) =>
+    route.request().method() === 'POST' && lan++ === 0
+      ? route.fulfill({ status: 503, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' }, body: '{}' })
+      : route.fallback());
+  await moBaiTap(page, [true, true, true]);
+  await nutChinh(page).tap();
+  await expect(nutChinh(page)).toHaveText('Lưu lại kết quả', { timeout: 90_000 });
+  await expect(page.getByText(/Chưa lưu được tiến độ/)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Bạn đã làm đạt bài tập.')).toBeVisible(); // chứ không bảo đi nộp lần nữa
+  expect(daHoanThanh).toEqual([]);
+  await nutChinh(page).tap();
+  await expect(nutChinh(page)).toHaveText('Bài 2 →');
+  expect(daHoanThanh).toEqual([1]);
+});
+
 test('bài tập chấm: còn câu chưa trả lời thì lời báo hiện ngay trên nút Nộp, không nằm dưới đáy trang', async ({ page }) => {
   await giaApi(page);
   await moBaiTap(page, [true, true]);

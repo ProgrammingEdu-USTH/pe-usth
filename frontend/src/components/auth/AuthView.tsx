@@ -43,6 +43,8 @@ const CHU = {
   register: { gat: 'Đăng ký', nut: 'Tạo tài khoản', hinh: '✨' },
 } as const;
 
+const CHO_LAU = 'Máy chủ đang bận hoặc vừa thức dậy, có thể mất tới một phút. Bạn cứ chờ, không cần bấm lại hay tải lại trang.';
+
 // Đọc localStorage / địa chỉ mà không qua effect: server luôn thấy rỗng, client đọc lại sau hydrate (không lệch HTML).
 const khongTheoDoi = () => () => {};
 const docEmail = () => emailTuToken(accessDangLuu()) ?? '';
@@ -65,6 +67,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
   const [loi, setLoi] = useState(KHONG_LOI);
   const [xong, setXong] = useState('');
   const [dangGui, setDangGui] = useState(false);
+  const [choLau, setChoLau] = useState(false);
   const [nhoPhien, setNhoPhien] = useState(true);
   const [quen, setQuen] = useState(false);
   const loiO = (o: string) => (loi.o === o ? loi.chu : undefined);
@@ -79,6 +82,18 @@ export default function AuthView({ mode }: { mode: Mode }) {
       song = false;
     };
   }, []);
+
+  // Chờ LÂU thì nói đang chờ gì, cùng mốc 6 giây với màn bài học. Máy chủ vừa thức dậy mất khoảng 47 giây (đo production
+  // 23/12/2026), cả lớp đăng nhập cùng lúc cũng cỡ đó; suốt lúc ấy nút chỉ ghi "Đang gửi…" nên người ta tải lại trang.
+  useEffect(() => {
+    if (!dangGui) return;
+    const hen = setTimeout(() => setChoLau(true), 6000);
+    return () => {
+      clearTimeout(hen);
+      setChoLau(false);
+    };
+  }, [dangGui]);
+  const cho = choLau ? CHO_LAU : '';
 
   // Đổi tab giữ nguyên thứ đã gõ (cùng một form), chỉ đổi địa chỉ — `replaceState` không dựng lại trang.
   function chuyenTab(t: Mode) {
@@ -161,7 +176,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
         ) : quen ? (
           <form key="quen" className={styles.form} onSubmit={guiDi} noValidate aria-busy={dangGui}>
             <O nhan="Email đã đăng ký" hinh="✉️" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="send" loi={loiO('email')} />
-            <CanhBao loi={loiHien} xong={xong} />
+            <CanhBao loi={loiHien} xong={xong} cho={cho} />
             <LofiButton type="submit" variant="primary" size="lg" className={`${styles.nutGui} ${tv.nutChinh}`} loading={dangGui}>
               {dangGui ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
             </LofiButton>
@@ -223,7 +238,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
                 </div>
               )}
 
-              <CanhBao loi={loiHien} />
+              <CanhBao loi={loiHien} cho={cho} />
 
               <LofiButton type="submit" variant="primary" size="lg" className={`${styles.nutGui} ${tv.nutChinh}`} loading={dangGui} rightIcon={<span className={tv.chiLofi}>{chu.hinh}</span>}>
                 {dangGui ? 'Đang gửi…' : chu.nut}

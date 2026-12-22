@@ -93,6 +93,32 @@ test('mở /login và /register KHÔNG gọi API; ô nhập đủ nhãn và đ�
   }
 });
 
+// 22/12/2026: máy chủ vừa thức dậy mất khoảng 47 giây, mà nút chỉ ghi "Đang gửi…" nên người ta tưởng hỏng và tải lại.
+test('chờ đăng nhập quá 6 giây thì nói đang chờ gì; nhanh thì không, và có kết quả thì câu đó tự mất', async ({ page }) => {
+  await page.clock.install();
+  await giaApi(page, () => ({ status: 401, body: { error: 'Sai mật khẩu' } }));
+  let tha!: () => void;
+  const giu = new Promise<void>((r) => (tha = r));
+  // Đăng ký SAU giaApi nên thắng nó: giữ lại lượt đăng nhập, rồi mới trả cho giaApi xử lý.
+  await page.route(`${API}/auth/login`, async (route) => {
+    await giu;
+    return route.fallback();
+  });
+  await page.goto('/login');
+  await page.getByLabel('Email hoặc số điện thoại').fill('nguoi@dung.vn');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
+  await page.locator('form button[type=submit]').click();
+  await expect(page.locator('form button[type=submit]')).toContainText('Đang gửi…');
+  const cauCho = page.getByText('Máy chủ đang bận hoặc vừa thức dậy');
+  await page.clock.fastForward(5000);
+  await expect(cauCho).toBeHidden();
+  await page.clock.fastForward(1500);
+  await expect(cauCho).toBeInViewport({ ratio: 1 });
+  tha();
+  await expect(page.locator('main [role=alert]')).toContainText('mật khẩu không đúng');
+  await expect(cauCho).toBeHidden();
+});
+
 // 30/11/2026: người dùng không tìm thấy đăng nhập — lối vào chỉ nằm trong hồ sơ. Trang chủ phải HIỆN hai nút ngay,
 // không cần bấm hay cuộn (máy tính và điện thoại); tài khoản thật thì ẩn.
 test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần bấm; đã đăng nhập thì ẩn', async ({ page }) => {

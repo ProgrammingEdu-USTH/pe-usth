@@ -18,6 +18,7 @@
 //   nhận về: [{ type: 'loading' }]  { type: 'ready' }  rồi  { type: 'result', ...RunResult }
 //   'loading' = worker đang tải/import thư viện của bài (numpy, pandas…): đồng hồ
 //   quay về mốc nạp runtime, 5 giây chỉ bắt đầu ở 'ready'.
+//   Tin nào cũng kèm `viec` = số của lượt nó trả lời; tin của lượt cũ bị bỏ qua. `boWorker` = đừng dùng lại worker này.
 //
 // Worker hôm nay là loại MỘT-LƯỢT: nó nạp Pyodide bên trong `onmessage`, chấm,
 // rồi coi như xong — chưa giữ runtime lại được. Nên lớp này tự dò:
@@ -58,7 +59,7 @@ export class PyodideRunner implements Runner {
   private kind: 'unknown' | 'reusable' | 'oneshot' = 'unknown';
   private prewarmed = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  /** Đồng hồ đang đếm là mốc nạp runtime (true) hay mốc chạy code (false). */
+  /** Đồng hồ đang đếm là mốc nạp runtime (true, tính từ byte gần nhất) hay mốc chạy code (false). */
   private waitingForRuntime = false;
   private pending: {
     settle: (result: RunResult | null) => void;
@@ -67,6 +68,10 @@ export class PyodideRunner implements Runner {
   private disposed = false;
   /** Byte runtime + thư viện worker hiện tại đã tải. */
   private daTai = 0;
+  /** Thư viện đã nhờ worker hiện tại tải. */
+  private daNho = new Set<StudioPackage>();
+  /** Số của lượt vừa gửi. Worker trả kèm số này, nên tin muộn của lượt nạp sẵn không bị đọc thành tin của lượt Chạy. */
+  private viec = 0;
 
   constructor(private readonly limits: RunLimits = DEFAULT_LIMITS) {}
 
@@ -76,8 +81,9 @@ export class PyodideRunner implements Runner {
   prewarm(packages?: StudioPackage[]): void {
     if (packages) this.packages = packages;
     if (mangYeu()) return; // tải khi họ bấm Chạy, không tải hộ
-    // Nội dung bài về SAU khi runtime đã nạp sẵn (thường gặp): worker đang rỗi
-    // thì gửi thêm một lượt warmup chỉ để tải + import thư viện của bài.
+    // Nội dung bài về SAU khi runtime đã nạp sẵn: worker đang rỗi thì gửi thêm
+    // một lượt warmup chỉ để tải + import thư viện của bài. Về TRƯỚC (thường gặp
+    // hơn) thì `receive` gọi lại hàm này lúc worker báo `idle`.
     if (this.worker && this.phase === 'idle' && this.kind === 'reusable' && packages?.length && !this.pending) {
       this.phase = 'warming';
       this.send({ code: '', tests: [], forbid: [], files: [], stdin: [], packages }, true);
@@ -119,8 +125,9 @@ export class PyodideRunner implements Runner {
     this.phase = 'running';
     this.send(request, false);
     // Worker nguội chạy code NGAY, nên 5 giây tính từ đây. Worker vừa dựng thì
-    // còn phải nạp runtime: chờ `ready` rồi mới bấm đồng hồ 5 giây.
-    this.arm(warm ? this.limits.execMs : this.limits.readyMs);
+    // còn phải nạp runtime: chờ `ready` rồi mới bấm đồng hồ 5 giây. Bài có file dữ liệu cũng vậy: worker tải file
+    // (tới 1,29 MB) trước `ready`, tính 5 giây từ đây thì mạng chậm bị báo nhầm là vòng lặp vô hạn.
+    this.arm(warm && !request.dataFiles?.length ? this.limits.execMs : this.limits.readyMs);
     if (!warm) baoTai(tienTrinh(this.daTai, this.packages));
     return promise;
   }
@@ -148,6 +155,7 @@ export class PyodideRunner implements Runner {
     const instance = new Worker(WORKER_URL, { type: 'module' });
     this.worker = instance;
     this.daTai = 0;
+    this.daNho = new Set();
     instance.onmessage = ({ data }) => {
       if (this.worker !== instance) return; // thông điệp của worker đã bị bỏ
       this.receive(data);
@@ -167,6 +175,7 @@ export class PyodideRunner implements Runner {
   }
 
   private send(request: RunRequest, warmup: boolean) {
+    request.packages?.forEach((ten) => this.daNho.add(ten));
     this.worker?.postMessage({
       code: request.code,
       tests: request.tests,
@@ -185,15 +194,22 @@ export class PyodideRunner implements Runner {
       // json.loads nổ, và nổ ở chỗ không ai nghĩ tới.
       contract: request.contract ?? null,
       tienTrinh: true,
+      viec: (this.viec += 1),
       // Worker biết giữ runtime sẽ hiểu cờ này là "chỉ nạp, chưa chấm gì".
       // Worker một-lượt không biết nó: nó chấm code rỗng với 0 ca — vô hại.
       ...(warmup ? { type: 'warmup' } : null),
     });
   }
 
-  private receive(data: ({ type?: string; bytes?: number } & Partial<RunResult>) | null) {
+  private receive(data: ({ type?: string; bytes?: number; boWorker?: boolean; viec?: number } & Partial<RunResult>) | null) {
+    if (data?.viec !== undefined && data.viec !== this.viec) return;
     if (data?.type === 'progress') {
+      const nhanThem = (data.bytes ?? 0) > this.daTai;
       this.daTai = data.bytes ?? 0;
+      // Còn byte về là còn chờ, như /ide. Trước 23/12/2026 hạn 60 giây tính từ lúc BẮT ĐẦU tải: cả lớp mở bài cùng
+      // lúc trên một Wi-Fi thì mỗi máy phải kéo ~6 MB, hết 60 giây là worker bị giết giữa chừng, lượt sau tải lại từ
+      // đầu và lại bị giết. Người học thấy "Tải Python quá lâu" mãi dù mạng vẫn chạy.
+      if (nhanThem && this.timer && this.waitingForRuntime) this.arm(this.limits.readyMs);
       if (this.pending && this.waitingForRuntime) baoTai(tienTrinh(this.daTai, this.packages));
       return;
     }
@@ -208,6 +224,9 @@ export class PyodideRunner implements Runner {
     }
     if (data?.type === 'ready') {
       // Runtime đã nạp xong: từ giờ là code của học viên chạy → bấm 5 giây.
+      // Worker đang phát hành luôn giữ runtime, nên tới đây là biết dùng lại được. Chờ `idle` thì muộn: `result` về trước
+      // nó, nên máy không nạp sẵn (mạng yếu, hoặc nạp sẵn hỏng) chạy xong là bị bỏ worker, lần nào bấm cũng khởi động lại.
+      if (this.kind === 'unknown') this.kind = 'reusable';
       if (this.pending) {
         baoTai(null);
         this.arm(this.limits.execMs);
@@ -221,13 +240,18 @@ export class PyodideRunner implements Runner {
       if (!this.pending) {
         this.clearTimer();
         this.phase = 'idle';
+        // Nội dung bài thường về TRONG LÚC runtime còn đang nạp: `prewarm(['pandas'])` lúc đó chỉ kịp ghi tên thư
+        // viện. Không nhờ tải ở đây thì chẳng ai nhờ nữa, và lần bấm Chạy đầu tiên của mọi bài numpy/pandas phải
+        // ngồi chờ tải + import. Không gửi sớm hơn: `idle` của lượt đầu sẽ bị đọc nhầm là xong cả thư viện.
+        if (this.packages.some((ten) => !this.daNho.has(ten))) this.prewarm(this.packages);
       }
       return;
     }
     // Còn lại là `result`.
     if (!this.pending) {
-      // Kết quả cho lượt warmup ⇒ worker thuộc loại một-lượt.
-      this.kind = 'oneshot';
+      // Kết quả cho lượt warmup ⇒ worker thuộc loại một-lượt. Trừ khi nó là LỖI (rớt mạng giữa lúc nạp sẵn): coi là
+      // một-lượt thì từ đó mỗi lần bấm Chạy lại khởi động Python từ đầu, vì một lần rớt mạng đã qua.
+      if (!data?.error) this.kind = 'oneshot';
       this.clearTimer();
       this.kill();
       this.phase = 'none';
@@ -235,7 +259,7 @@ export class PyodideRunner implements Runner {
     }
     const result = (data ?? failed(NO_RUNTIME)) as RunResult;
     this.finish(result, result.version ? `CPython ${result.version}` : '');
-    if (this.kind === 'reusable') {
+    if (this.kind === 'reusable' && !data?.boWorker) {
       this.phase = 'idle'; // giữ worker lại cho lượt sau
     } else {
       this.kill();

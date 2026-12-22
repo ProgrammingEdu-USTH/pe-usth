@@ -24,6 +24,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { preload } from 'react-dom';
 
 import CodeField from '@/components/code-input/CodeField';
 import CodeVisualizer, { type MonacoHandle } from '@/components/code-visualizer/CodeVisualizer';
@@ -123,6 +124,10 @@ const getMonacoRejectedServer = () => false;
 const Editor = dynamic(
   async () => {
     const mod = await import('@monaco-editor/react');
+    // Monaco chỉ gắn CSS của nó (391 KB) SAU khi tải và chạy xong phần JS, mà `onMount` không chờ CSS. Đo 23/12/2026
+    // ở 1366×768, mạng 10 Mbps: khung mã hiện không kiểu chữ ~70 ms rồi nhảy 64px (CLS 0,23, ngưỡng tốt là 0,1);
+    // mạng chậm hơn thì đứng hỏng lâu hơn. Xin trước để CSS về cùng lúc với JS.
+    preload(`${MONACO_VS_PATH}/editor/editor.main.css`, { as: 'style' });
     mod.loader.config({ paths: { vs: MONACO_VS_PATH } });
     mod.loader.init().catch(() => {
       monacoRejected = true;

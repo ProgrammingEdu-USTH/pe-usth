@@ -88,7 +88,7 @@ export function OMatKhau(props: OProps) {
 }
 
 /** Dòng báo lỗi / báo xong. Vùng lỗi luôn nằm trong cây trợ năng để được đọc khi có chữ. */
-export function CanhBao({ loi, xong }: { loi: string; xong?: string }) {
+export function CanhBao({ loi, xong, cho }: { loi: string; xong?: string; cho?: string }) {
   return (
     <>
       <div className={styles.canhBao} role="alert" aria-live="assertive">
@@ -99,10 +99,10 @@ export function CanhBao({ loi, xong }: { loi: string; xong?: string }) {
           </p>
         )}
       </div>
-      {xong && (
+      {(xong || cho) && (
         <p className={styles.xong} role="status">
-          <span aria-hidden="true">✓</span>
-          <span>{xong}</span>
+          <span aria-hidden="true">{xong ? '✓' : '⏳'}</span>
+          <span>{xong || cho}</span>
         </p>
       )}
     </>

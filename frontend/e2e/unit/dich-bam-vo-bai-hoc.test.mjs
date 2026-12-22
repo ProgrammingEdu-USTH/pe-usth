@@ -89,6 +89,14 @@ const TEP = [
   'src/components/lo-trinh/lo-trinh.module.css',
   // Mini project (/du-an/<id>): nút chặng 52px, nút chạy/phụ 44px, tóm tắt gập 44px.
   'src/components/du-an/du-an.module.css',
+  // Màn chào của trang chủ: nút Chạy 48px, "Vào bài 1" 64px, mọi liên kết và ô tên 44px.
+  'src/components/man-chao/man-chao.module.css',
+  // Màn bìa: cả cuốn sách là một nút, hai nút 52px. Sách mở: nhãn chặng ở mép giấy, mục lục, bài, nút học tiếp ở đáy.
+  'src/components/bookshelf/cover-stage.module.css',
+  'src/components/bookshelf/book.module.css',
+  'src/components/bookshelf/shell.module.css',
+  // Hàng phím ký hiệu của ô soạn mã trên màn cảm ứng (/ide và bài tập trong bài học): mỗi phím cao 44px.
+  'src/components/code-input/code-input.module.css',
   // Nút tắt/bật tuyết mùa lễ, có mặt ở mọi màn: 44×44.
   'src/components/snow/snow.css',
 ];

@@ -370,25 +370,47 @@
   .stop { transition: none; }
 }
 
+/* ── Màn hẹp: một cột, và hàng nút nằm NGAY DƯỚI ô mã ──────────────────────
+   Trước bản này thứ tự là: ô chọn, hai nút, ô mã cao 55vh, rồi kết quả. Gõ xong phải kéo ngược lên tìm nút Chạy, chạy
+   xong phải kéo xuống tìm kết quả (đo 390×844: ô kết quả bắt đầu ở y = 780). Nay gõ, bấm, đọc nằm liền nhau.
+
+   `display: contents` để ba khung bọc biến mất và mọi thứ thành con trực tiếp của `.main`; `order` xếp lại hàng. Hai cột
+   cố định nên phông tải xong cũng không làm nút xuống dòng. */
 @media (max-width: 899.98px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 55vh minmax(220px, auto);
-    height: auto;
+  .main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
   }
-  /* Một cột: khung kết quả nằm dưới khung mã, chỉ mép trên cùng còn đọng tuyết. */
-  .split > .muTrai { right: 6px; width: auto; }
-  .split > .muPhai { display: none; }
+  .toolbar,
+  .actions,
+  .split { display: contents; }
+  .main > * { grid-column: 1 / -1; order: 7; margin-top: 0; }
+  .title { order: 1; align-self: center; }
+  .exampleLabel { order: 1; }
+  .select { width: 100%; }
+  .main > .restored { order: 2; margin: 0; }
+  .editorPane { order: 3; grid-column: 1 / -1; height: 55vh; }
+  .touchPane { height: auto; }
+  .visualizeSlot > button,
+  .run,
+  .stop { order: 4; width: 100%; padding: 0 8px; justify-content: center; }
+  .countdown { order: 5; grid-column: 1 / -1; text-align: right; }
+  .outputPane { order: 6; grid-column: 1 / -1; min-height: 200px; }
+  /* `.split` là `display: contents` nên lớp tuyết đọng mất chỗ bám; điện thoại chỉ còn tuyết rơi phía sau. */
+  .split > :is(.muTrai, .muPhai) { display: none; }
 }
+.touchPane .editorBody { padding: 0; }
+.touchPane .xemTruoc { position: static; }
 
 @media (max-width: 639.98px) {
   .main { padding: 0 16px 40px; }
   .title { font-size: 24px; }
   .kbd { display: none; }
-  /* Ô chọn ví dụ luôn chiếm trọn một hàng: nếu không, phông web tải xong làm các nút xuống dòng khác đi
-     và đẩy cả khung soạn thảo (phần còn lại của CLS ở trên). */
-  .actions > :first-child { flex: 1 0 100%; }
-  .actions > :first-child .select { width: 100%; }
+}
+@media (max-width: 359.98px) {
+  .visualizeSlot > button { padding: 0 4px; font-size: 13.5px; white-space: nowrap; }
 }
 
 /* Điện thoại nằm ngang (màn thấp): tiêu đề trang nhường chỗ cho mã — vẫn còn cho trình đọc màn hình. Đo 844×390:
@@ -402,8 +424,8 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .toolbar { justify-content: flex-end; margin-bottom: 8px; }
-  .split { grid-template-rows: calc(100dvh - 64px) minmax(220px, auto); height: auto; min-height: 0; }
+  .exampleLabel { grid-column: 1 / -1; }
+  .touchPane .paneHead { display: none; }
 }
 
 /* Chỗ nút "Xem từng bước" được portal vào (xem IdeClient + CodeVisualizer).
@@ -476,6 +498,7 @@
  * giá phải trả ghi ở `exercises.module.css`. `o-go-16px.test.mjs` canh sàn này. */
 /* Cả máy tính bảng nằm ngang (≥ 1024px, cảm ứng): đo 1024×768, nút 42px và ô chọn 14px. */
 @media (max-width: 1023.98px), (pointer: coarse) {
+  .kbd { display: none; }
   .fallbackInput { font-size: 16px; }
   /* `<select>` cũng làm iOS phóng trang khi focus nếu < 16px; `.select` là 14px. */
   .select { font-size: 16px; }

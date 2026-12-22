@@ -1,0 +1,48 @@
+{
+  "ke": {
+    "mt": {
+      "rong": 1600,
+      "cao": 900,
+      "van": 478,
+      "sach": {
+        "python": {"x": 212, "w": 224},
+        "sql": {"x": 478, "w": 204},
+        "database-advanced": {"x": 718, "w": 204},
+        "machine-learning": {"x": 958, "w": 204}
+      },
+      "mep": 54
+    },
+    "dt": {
+      "rong": 700,
+      "cao": 1030,
+      "le": 155,
+      "van": [352, 570, 930],
+      "sach": {
+        "python": {"x": 22, "w": 154, "tang": 0},
+        "sql": {"x": 22, "w": 100, "tang": 1},
+        "database-advanced": {"x": 144, "w": 100, "tang": 1},
+        "machine-learning": {"x": 266, "w": 100, "tang": 1}
+      },
+      "mep": 30
+    }
+  },
+  "bia": {
+    "mt": {
+      "rong": 1600,
+      "cao": 900,
+      "van": 640,
+      "x": 330,
+      "w": 362,
+      "mep": 76
+    },
+    "dt": {
+      "rong": 700,
+      "cao": 900,
+      "le": 155,
+      "van": 404,
+      "x": 80,
+      "w": 226,
+      "mep": 48
+    }
+  }
+}

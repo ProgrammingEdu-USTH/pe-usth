@@ -183,6 +183,20 @@
   const khung = (stage, side) => h('div', { class: 'ep-grid' }, h('div', { class: 'main-col' }, stage, KN.row('lab')), h('aside', { class: 'side' }, ...side));
   const tiep = (n) => () => { st.ph = n; st.max = Math.max(st.max, n); ve(); };
   const ghi = (t) => h('p', { class: 'ghi', html: rich(t) });
+  /* Đưa khối vừa hiện vào màn. Trên điện thoại nó nằm dưới ô soạn, sau hàng nút dính: chạm "Chạy thử" mà màn hình đứng yên thì
+     người học tưởng nút hỏng. Bỏ focus trước để bàn phím gập lại. Khối đã nằm trọn trong màn thì không cuộn. */
+  function dua(el) {
+    const dang = document.activeElement;
+    if (dang && dang.tagName === 'TEXTAREA') dang.blur();
+    const nut = view.querySelector('.acts');
+    const chan = nut && getComputedStyle(nut).position === 'sticky' ? nut.offsetHeight : 0;
+    const day = innerHeight - chan - 8;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 8 && r.bottom <= day) return;
+    const xuong = r.height > day - 8 ? r.top - 8 : r.bottom - day;
+    const it = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scrollBy({ top: r.top < 8 ? r.top - 8 : xuong, behavior: it ? 'auto' : 'smooth' });
+  }
   const nhoBam = (tr, f) => { tr.addEventListener('click', f); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); };
 
   /* ---------- sổ của quán: ba bảng THẬT, để người học luôn thấy mình đang nói về dữ liệu nào ---------- */
@@ -391,28 +405,41 @@
     const goiY = h('div');
     const veGoiY = () => goiY.replaceChildren(...D.goiY.slice(0, st.goiY).map((g, i) => h('p', { class: 'hint' }, h('b', null, `Gợi ý ${i + 1}`), g.replace(/^Tầng \d: /, ''))));
     veGoiY();
-    const nutY = btn('Gợi ý', () => { st.goiY++; veGoiY(); nutY.disabled = st.goiY >= D.goiY.length; }, '', { disabled: st.goiY >= D.goiY.length });
+    const nutY = btn('Gợi ý', () => { st.goiY++; veGoiY(); nutY.disabled = st.goiY >= D.goiY.length; dua(goiY.lastChild); }, '', { disabled: st.goiY >= D.goiY.length });
     const mau = h('div');
-    const nutMau = btn('Xem lời giải mẫu', () => { st.xemMau = true; mau.replaceChildren(h('p', { class: 'ghi' }, 'Lời giải mẫu (một cách viết, không phải cách duy nhất):'), h('pre', { class: 'code' }, D.DAP_AN)); nutMau.disabled = true; });
+    const nutMau = btn('Xem lời giải mẫu', () => { st.xemMau = true; mau.replaceChildren(h('p', { class: 'ghi' }, 'Lời giải mẫu (một cách viết, không phải cách duy nhất):'), h('pre', { class: 'code' }, D.DAP_AN)); nutMau.disabled = true; dua(mau); });
     if (st.xemMau) { nutMau.disabled = true; mau.replaceChildren(h('p', { class: 'ghi' }, 'Lời giải mẫu (một cách viết, không phải cách duy nhất):'), h('pre', { class: 'code' }, D.DAP_AN)); }
+    // Đạt rồi thì "Xong tập này" thế chỗ "Chấm bài" ngay trong hàng nút luôn thấy; sửa câu SQL thì "Chấm bài" trở lại.
+    // Hai nút đứng cùng chỗ nên cú chạm thứ hai của một lần chạm đúp bị bỏ qua, không thì nó nhảy thẳng tới màn cuối.
+    const acts = h('div', { class: 'acts' });
+    const veActs = (dat) => {
+      const luc = performance.now();
+      acts.replaceChildren(btn('Chạy thử', () => tmp('chay')), dat
+        ? btn('Xong tập này →', () => { if (performance.now() - luc > 600) tiep(4)(); }, 'primary')
+        : btn('Chấm bài', () => tmp('cham'), 'primary'));
+      acts.dataset.dat = dat ? '1' : '';
+    };
+    o.addEventListener('input', () => { if (acts.dataset.dat) veActs(false); });
     const tmp = async (op) => {
       ra.replaceChildren(h('p', { class: 'ghi' }, 'Đang chạy…'));
       try {
         const r = await goi(op, o.value);
-        if (op === 'chay') { ra.replaceChildren(bang(r.bang)); return; }
+        if (op === 'chay') { ra.replaceChildren(bang(r.bang)); dua(ra); return; }
         st.soCham++; st.khung = { chinh: r.datChinh, an: r.datAn }; veGoals(); veBar();
         if (r.dat) { st.sao.dat = true; st.sao.sach = st.goiY === 0 && !st.xemMau; veBar(); }
-        ra.replaceChildren(h('p', { class: 'ghi', html: rich((r.dat ? '**Đúng.** ' : '') + D.viPhanHoi(r.phanHoi)) }), r.bang ? bang(r.bang) : null,
-          r.dat ? btn('Xong tập này →', tiep(4), 'primary') : null);
+        veActs(r.dat);
+        ra.replaceChildren(h('p', { class: 'ghi', html: rich((r.dat ? '**Đúng.** ' : '') + D.viPhanHoi(r.phanHoi)) }));
+        if (r.bang) ra.append(bang(r.bang)); // replaceChildren(null) in ra chữ "null", ngay trong bài dạy về NULL
       } catch (e) { ra.replaceChildren(h('p', { class: 'ghi' }, D.viLoi(e.message))); }
+      dua(ra);
     };
     const stage = h('section', { class: 'stage' },
       // Tên bảng và cột lúc nào cũng thấy (đang gõ SQL thì cần đúng cái này); dữ liệu thì gập, để ô gõ không bị đẩy khỏi màn hình.
       h('p', { class: 'luoc-do', html: Object.entries(D.HIEN_THI).map(([ten, b]) => `<code>${ten}</code>(${b.cot.join(', ')})`).join(' · ') }),
       h('details', { class: 'goi' }, h('summary', null, 'Sổ của quán (dữ liệu)'), soQuan()),
-      hopDong(false), o, h('div', { class: 'pane' }, ra, mau));
-    return khung(stage, [noi, goals, h('div', { class: 'ctl' }, goiY),
-      h('div', { class: 'acts' }, btn('Chạy thử', () => tmp('chay')), btn('Chấm bài', () => tmp('cham'), 'primary'), nutY, nutMau)]);
+      hopDong(false), o, h('div', { class: 'pane' }, ra, h('div', { class: 'giup' }, nutY, nutMau), goiY, mau));
+    veActs(false);
+    return khung(stage, [noi, goals, acts]);
   }
 
   function manXong() {

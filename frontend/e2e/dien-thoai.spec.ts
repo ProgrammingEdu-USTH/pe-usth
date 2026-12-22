@@ -451,3 +451,44 @@ test('Bàn thí nghiệm: xoay ngang thì ô soạn mã đủ cao để viết, 
   await page.setViewportSize({ width: 375, height: 553 });
   await expect.poll(async () => (await o.boundingBox())?.width).toBeGreaterThanOrEqual(340);
 });
+
+/** Phòng SQL, đi nhanh tới bước Viết. */
+async function moVietSql(page: Page) {
+  await page.goto('/lab-sql/ad01.html');
+  await page.getByRole('button', { name: 'Sang bước đoán →' }).tap();
+  await page.locator('#so-hang').fill('4');
+  await page.locator('#so-tong').fill('200');
+  await page.getByRole('button', { name: 'Chốt hai con số' }).tap();
+  await page.getByRole('button', { name: 'Thử tự tay →' }).tap();
+  await page.locator('.gat').nth(0).tap();
+  await page.locator('.gat').nth(1).tap();
+  await page.getByRole('button', { name: 'Tự viết lại câu này →' }).tap();
+}
+
+test('phòng SQL: chấm xong thấy kết quả ngay; đạt rồi thì nút đi tiếp ở ngay hàng nút dính', async ({ page }) => {
+  await moVietSql(page);
+  await page.getByRole('button', { name: 'Chấm bài' }).tap();
+  const kq = page.locator('.ketqua');
+  await expect(kq.locator('table')).toBeInViewport({ ratio: 1 });
+  await expect(kq).not.toContainText(/null$/);
+
+  const dapAn = await page.evaluate(() => (window as unknown as { LabSqlAd01: { DAP_AN: string } }).LabSqlAd01.DAP_AN);
+  await page.locator('textarea.code').fill(dapAn);
+  await page.getByRole('button', { name: 'Chấm bài' }).tap();
+  await expect(kq.getByText('Đúng.')).toBeInViewport({ ratio: 1 });
+  const tiep = page.getByRole('button', { name: 'Xong tập này →' });
+  await expect(tiep).toBeInViewport({ ratio: 1 });
+
+  await page.waitForTimeout(700); // nút bỏ qua cú chạm thứ hai của một lần chạm đúp
+  await tiep.tap();
+  const [loi, mai] = await Promise.all([page.locator('.talk').boundingBox(), page.locator('.mai').boundingBox()]);
+  expect(loi!.y).toBeLessThan(mai!.y);
+});
+
+test('phòng SQL: bấm dòng ở sổ dưới cùng vẫn thấy câu phản hồi, dòng đúng đổi màu ngay', async ({ page }) => {
+  await page.goto('/lab-sql/ad01.html');
+  for (const d of await page.locator('tr[data-don="101"]').all()) await d.tap();
+  await expect(page.locator('.vv-tin')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.vv-tin')).toContainText('2 lần thanh toán');
+  await expect(page.locator('tr[data-don="101"] td').last()).toHaveCSS('background-color', 'rgb(216, 239, 217)');
+});

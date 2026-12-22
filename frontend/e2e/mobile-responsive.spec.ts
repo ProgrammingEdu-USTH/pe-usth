@@ -144,7 +144,7 @@ test('trang chủ dẫn vào Tủ sách, đường khoá học cũ chuyển về
   await page.goto('/courses/python_advanced?lesson=19', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/bookshelf\/python\?lesson=19$/);
   // `?lesson=` mở đúng mục lục của chặng chứa bài đó (bài 20 thuộc chặng 2).
-  await expect(page.getByRole('link', { name: /Bài 20 · Lấy một phần tử/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Bài 20 · Lấy một phần tử/ })).toBeInViewport();
 
   // `/ide` phải còn một lối vào THẤY ĐƯỢC cho người chưa mở bài nào.
   await page.goto('/bookshelf', { waitUntil: 'domcontentloaded' });
@@ -175,8 +175,9 @@ test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong m
     .toEqual({ coTrong: true, ngoaiChay: 0 });
 });
 
-// 28/11/2026: Monaco ~1,2 MB, mạng điện thoại chậm dựng xong sau ~14,6 s. Trong lúc đó phải thấy mã và bấm Chạy được.
-test('/ide điện thoại: trình soạn thảo còn tải thì đã thấy mã và nút Chạy bấm được', async ({ page }) => {
+// 28/11/2026: Monaco ~1,2 MB, mạng chậm dựng xong sau ~14,6 s. Trong lúc đó phải thấy mã và bấm Chạy được.
+// Màn cảm ứng không dùng Monaco nữa: xem `sach-va-go-ma.spec.ts`.
+test('/ide cửa sổ hẹp dùng chuột: trình soạn thảo còn tải thì đã thấy mã và nút Chạy bấm được', async ({ page }) => {
   let tha!: () => void;
   const cong = new Promise<void>((r) => (tha = r));
   await page.route('**/monaco/**', async (route) => {

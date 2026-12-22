@@ -1,38 +1,32 @@
 /* ══════════════════════════════════════════════════════════════════════
-   BOOKSHELF MODULE STYLES
-   Chỉ sử dụng CSS variables (--bs-*, --ds-*) — không viết mã màu hex cứng.
-   Nền dùng LofiRoomBackdrop (đồng bộ góc học mờ mờ) + vùng cuộn giữ scrollbar.
+   TỦ SÁCH (/bookshelf): cảnh kệ gỗ vẽ tay, bốn cuốn sách đứng trong cảnh, nhãn dưới mép kệ, và chuyến bay của cuốn sách
+   sang màn bìa. Chỉ dùng biến CSS (--bs-*), không viết mã màu hex cứng. Cảnh: scene.module.css. Bìa: cover.module.css.
+
+   ĐƠN VỊ: `--u` là bề dài một đơn vị của cảnh. Chỗ đứng của sách (`--m-*` cảnh ngang, `--d-*` cảnh dọc) do scene-place.ts
+   đọc từ scene-layout.json, cùng tệp mà bộ dựng ảnh đọc.
    ══════════════════════════════════════════════════════════════════════ */
-
-.pageWrap {
-  position: relative;
-  min-height: 100vh;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  background: transparent;
-  color: var(--bs-ink);
-  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
-  box-sizing: border-box;
-}
-
-.shellForeground {
-  position: relative;
-  z-index: 2;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
 
 .hubStandaloneWrap {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: clip;
+  background: var(--bs-canh);
   color: var(--bs-ink);
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
   box-sizing: border-box;
+}
+
+.hubStandaloneWrap * {
+  box-sizing: border-box;
+}
+
+/* Nền phòng mờ chỉ còn cho "Đài thiên văn" (theme bật lại): lofi có cảnh kệ sách phủ kín. Ẩn thì trình duyệt khỏi tải ảnh. */
+.hubStandaloneWrap > [data-nen-phong] {
+  display: none;
 }
 
 .hubStandaloneMain {
@@ -40,1728 +34,361 @@
   z-index: 2;
   flex: 1;
   width: 100%;
-  padding: 78px max(16px, env(safe-area-inset-right, 0px)) 28px
-    max(16px, env(safe-area-inset-left, 0px));
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  box-sizing: border-box;
 }
 
-.topBar {
+.cabinet {
+  /* Phủ kín bề ngang; cửa sổ cao thì phóng cảnh theo bề cao để không thừa nửa màn tối, dừng trước khi cây đèn ra khỏi mép. */
+  --u: max(100vw / 1600, min(100vh / 860, 100vw / 1400), 0.78px);
+  --canh-w: 1600;
+  --x: var(--m-x);
+  --w: var(--m-w);
+  --van: var(--m-van);
+  --mep: var(--m-mep);
+  position: relative;
   width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 18px 24px 10px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  z-index: 5;
+  /* mặt kệ, mép kệ, rồi nhãn cao nhất (tên, hai dòng mô tả, tiến độ, nút) */
+  min-height: calc((var(--m-van) + var(--m-mep)) * var(--u) + 208px);
 }
 
-.topLeft {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+/* Màn rộng thì nhãn không quá hai dòng mô tả: bớt lề để màn 1536×674 không cuộn thêm vài chục điểm vô nghĩa. */
+@media (min-width: 1360px) {
+  .cabinet {
+    min-height: calc((var(--m-van) + var(--m-mep)) * var(--u) + 156px);
+  }
 }
 
-.topTitle {
-  justify-self: center;
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--bs-ink);
-  letter-spacing: -0.01em;
-  text-align: center;
-}
-
-.topHint {
-  justify-self: end;
-  font-size: 13px;
-  color: var(--bs-ink-soft);
-  text-align: right;
-}
-
-.mainArea {
-  flex: 1;
+/* Ván của "Đài thiên văn", chỉ theme đó bật lên: một tấm dưới bốn cuốn, thêm một tấm khi kệ chia tầng. */
+.board {
+  display: none;
+  position: absolute;
+  top: calc(var(--m-van) * var(--u));
+  left: 0;
   width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 10px 24px 32px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  box-sizing: border-box;
+  height: calc(var(--mep) * var(--u));
 }
 
-/* ──────────────────────────────────────────────────────────────────────
-   1. CHIẾC TỦ SÁCH CĂN GIỮA (DÙNG CHUNG TRONG GÓC HỌC & /bookshelf)
-   Sách quay bìa ra, dùng tranh vẽ tay của Góc học; chữ là chữ thật.
-   ────────────────────────────────────────────────────────────────────── */
-
-.cabinetCenterWrap {
-  /* Bề rộng một cuốn; cuốn đầu kệ lớn hơn một chút. */
-  --cover: clamp(132px, 13vw, 168px);
-  --cover-big: calc(var(--cover) * 1.2);
-  width: 100%;
-  max-width: 940px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.cabinetInRoom {
-  padding-top: 6px;
-}
-
+/* ── tiêu đề, đứng trên tường gỗ phía trên cuốn đầu tiên ── */
 .cabinetHead {
-  padding: 0 6px;
+  position: absolute;
+  bottom: calc(100% - 140 * var(--u));
+  left: calc(50% - 588 * var(--u));
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
 }
 
 .cabinetTitle {
   margin: 0;
-  font-family: var(--f-display, 'Be Vietnam Pro', system-ui, sans-serif);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.05;
-  color: var(--bs-ink);
+  font-family: 'Literata', Georgia, serif;
+  font-size: clamp(30px, 2.4vw, 44px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 .cabinetSub {
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  color: var(--bs-ink-soft);
-}
-
-.shelves {
-  display: flex;
-  flex-direction: column;
-}
-
-.shelf,
-.soonShelf {
   margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Chỗ hẹp hơn thì câu này đâm vào dây thông treo tường; cuốn sách và chữ "Mở sách" đã nói việc cần làm. */
+@media (max-width: 1359.98px) {
+  .cabinetSub {
+    display: none;
+  }
+}
+
+.cabinetHead,
+.bookLabel,
+.soon {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 14px rgba(0, 0, 0, 0.45);
+}
+
+/* ── sách trên kệ ── */
+.shelf {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.shelf {
-  display: flex;
-  align-items: stretch;
-  padding: 0 12px;
+.slot {
+  --cao: calc(var(--w) * 900 / 651);
+  position: absolute;
+  top: calc((var(--van) - var(--cao)) * var(--u));
+  left: calc(50% + var(--x) * var(--u));
+  z-index: 1;
+  width: calc(var(--w) * var(--u));
 }
 
 .slot {
-  flex: 1 1 0;
-  min-width: 0;
+  --x: var(--m-x);
+  --w: var(--m-w);
+  --van: var(--m-van);
 }
 
 .bookLink {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: block;
+  border-radius: 6px;
   color: inherit;
   text-decoration: none;
-  border-radius: 12px;
+  -webkit-tap-highlight-color: var(--bs-glass-line);
 }
 
 .bookLink:focus-visible {
   outline: 2px solid var(--bs-accent);
-  outline-offset: 2px;
+  outline-offset: 6px;
 }
 
-/* Mọi cuốn đứng bằng đáy trên cùng một mặt kệ. */
 .stand {
-  position: relative;
-  z-index: 1;
-  height: calc(var(--cover-big) * 900 / 651);
-  display: flex;
-  align-items: flex-end;
-}
-
-.cover {
+  --cover: 100%;
   position: relative;
   display: block;
-  width: var(--cover);
-  aspect-ratio: 651 / 900;
-  container-type: inline-size;
-  filter: drop-shadow(0 16px 14px var(--bs-shadow));
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.slotFeatured .cover {
-  width: var(--cover-big);
+/* Nhấc nhẹ và nghiêng một chút, như ngón tay vừa móc vào đầu gáy; bóng ở lại trên ván. */
+.bookLink:focus-visible [data-bia] {
+  transform: translateY(-10px) rotate(-1.2deg);
 }
 
-.bookLink:focus-visible .cover {
-  transform: translateY(-10px);
+/* Nhấn xuống là lún lại ngay: phản hồi có trước cả khi chuyến bay bắt đầu. */
+.bookLink:active [data-bia] {
+  transform: translateY(-3px) scale(0.985);
+  transition-duration: 0.09s;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .bookLink:hover .cover {
-    transform: translateY(-10px);
+  .bookLink:hover:not(:active) [data-bia] {
+    transform: translateY(-12px) rotate(-1.5deg);
+  }
+  .bookLink:hover .bookCtaQuiet {
+    text-decoration-color: currentColor;
+  }
+  .bookLink:hover .bookCta {
+    filter: brightness(1.08);
   }
 }
 
-.coverArt {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.coverFace {
-  position: absolute;
-  top: 14%;
-  right: 15%;
-  bottom: 12%;
-  left: 11%;
+.bookLabel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  color: var(--bs-ink);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  align-items: flex-start;
+  margin-top: calc(var(--mep) * var(--u));
+  font-size: 14.5px;
+  line-height: 1.45;
 }
 
-.coverIcon svg {
-  display: block;
-  width: 24cqw;
-  height: 24cqw;
-}
-
-.emblemSky {
-  fill: var(--bs-code-blue);
-}
-
-.emblemSun {
-  fill: var(--bs-code-amber);
-}
-
-.emblemEye {
-  fill: var(--bs-bg);
-}
-
-.emblemLine {
-  fill: none;
-  stroke: var(--bs-paper);
-  stroke-width: 2;
-}
-
-.emblemNet path {
-  fill: none;
-  stroke: var(--bs-code-pink);
-  stroke-width: 1.4;
-}
-
-.emblemNet circle {
-  fill: var(--bs-ink);
-}
-
-.coverName {
-  margin-top: auto;
-  font-size: 12.4cqw;
-  font-weight: 800;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-
-.coverFacts {
-  align-self: stretch;
-  margin-top: auto;
-  padding-top: 4cqw;
-  border-top: 1px solid rgba(255, 233, 203, 0.55);
-  font-size: max(10.5px, 6.6cqw);
+.bookName {
+  font-family: 'Literata', Georgia, serif;
+  /* "Database Advanced" phải nằm trên một dòng, nếu không nút của nó lệch khỏi hàng. */
+  font-size: clamp(17px, 1.2vw, 23px);
   font-weight: 600;
   line-height: 1.3;
+  white-space: nowrap;
 }
 
-/* Thanh kệ vẽ tay: bốn ô cạnh nhau cắt bốn khúc liền nhau của một bức tranh. */
-.plank {
-  position: relative;
-  align-self: stretch;
-  height: 38px;
-  margin-top: -6px;
-  background: url('/bookshelf/plank.webp') 0 0 / 400% 100% no-repeat;
-  box-shadow: 0 16px 22px var(--bs-shadow);
-}
-
-.slot:nth-child(2) .plank {
-  background-position: 33.333% 0;
-}
-
-.slot:nth-child(3) .plank {
-  background-position: 66.667% 0;
-}
-
-.slot:nth-child(4) .plank {
-  background-position: 100% 0;
-}
-
-.slot:first-child .plank {
-  border-radius: 5px 0 0 5px;
-}
-
-.slot:last-child .plank {
-  border-radius: 0 5px 5px 0;
-}
-
-.bookLabel {
-  width: 100%;
-  max-width: 220px;
-  padding: 12px 8px 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  text-align: center;
-  color: var(--bs-ink);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+.shelfLine {
+  margin-top: 4px;
+  text-wrap: pretty;
 }
 
 .bookProgress {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 13.5px;
 }
 
-.bookCta,
-.bookCtaQuiet {
+/* Laptop thấp: người đang học cần thanh tiến độ và nút "Học tiếp" trong màn đầu hơn là câu giới thiệu khoá. */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .bookLabel:has(.bookProgress) .shelfLine {
+    display: none;
+  }
+}
+
+.bookCta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
-  padding: 0 20px;
-  border: 1px solid var(--bs-code-amber);
-  border-radius: 999px;
-  font-size: 13.5px;
+  margin-top: 14px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--bs-code-amber);
+  color: var(--bs-sticky-ink);
+  font-size: 15px;
   font-weight: 700;
   text-shadow: none;
 }
 
-.bookCta {
-  background: var(--bs-code-amber);
-  color: var(--bs-sticky-ink);
+/* Chỉ cuốn đầu có nút đặc: bốn nút như nhau thì người mới không biết nên bắt đầu từ đâu. */
+.bookCtaQuiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--bs-code-amber);
+  font-weight: 600;
+  text-decoration: underline transparent;
+  text-underline-offset: 5px;
+  white-space: pre;
 }
 
-.bookCtaQuiet {
-  background: var(--bs-surface);
-  color: var(--bs-code-amber);
+/* ── ba cuốn sắp ra mắt: nằm chồng trong ảnh, tên ở đây ── */
+.soon {
+  position: absolute;
+  top: calc((var(--van) + var(--mep)) * var(--u));
+  left: calc(50% + 398 * var(--u));
+  z-index: 1;
 }
 
 .soonHead {
-  margin: 10px 14px 0;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bs-wood-label);
+  margin: 0;
+  font-family: 'Literata', Georgia, serif;
+  font-size: clamp(17px, 1.2vw, 23px);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-.soonShelf {
-  position: relative;
-  z-index: 1;
+.soonList {
   display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 56px;
-  padding: 6px 0 0;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  list-style: none;
 }
 
-.soonBook .cover {
-  width: 96px;
-  filter: drop-shadow(0 10px 10px var(--bs-shadow)) saturate(0.8);
+.soonList li:not(:last-child)::after {
+  content: ',';
+  margin-right: 0.35em;
 }
 
-.soonBook .coverName {
-  margin: auto 0;
-  font-size: 15cqw;
-}
-
-.plankLong {
-  height: 34px;
-  margin: -6px 12px 0;
-  border-radius: 5px;
-  background: url('/bookshelf/plank.webp') center / 100% 100% no-repeat;
-  box-shadow: 0 16px 22px var(--bs-shadow);
-}
-
-/* Điện thoại: cuốn đầu nằm ngang với nhãn, các cuốn còn lại xếp hai cột. */
-@media (max-width: 700px) {
-  .cabinetCenterWrap {
-    --cover: min(136px, 36vw);
-    --cover-big: min(132px, 36vw);
+/* ── điện thoại và máy tính bảng dọc: ba tầng kệ ── */
+@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 799.98px) {
+  .cabinet {
+    --u: max(min(100vw, 560px) / 390, 100vw / 700);
+    --canh-w: 700;
+    --van: var(--d-van);
+    --mep: var(--d-mep);
+    min-height: calc((var(--d-van) + var(--d-mep)) * var(--u) + 86px);
   }
-
-  .shelf {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 14px 10px;
-    padding: 0;
+  .cabinetHead {
+    bottom: calc(100% - 126 * var(--u));
+    left: calc(50% - 173 * var(--u));
+    flex-direction: column;
+    gap: 0;
   }
-
-  .slotFeatured {
-    grid-column: 1 / -1;
+  .cabinetTitle {
+    font-size: 25px;
+    line-height: 1.36;
   }
-
-  .slotFeatured .bookLink {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    column-gap: 14px;
-    align-content: start;
+  .slot {
+    --x: var(--d-x);
+    --w: var(--d-w);
+    --van: var(--d-van);
   }
-
-  .slotFeatured .stand {
-    grid-area: 1 / 1;
-    padding-left: 12px;
-  }
-
-  .slotFeatured .plank {
-    grid-area: 2 / 1 / 3 / -1;
-  }
-
+  /* Cuốn đầu: sách trái, lời mời phải, cả hai trên cùng một tầng kệ. */
   .slotFeatured .bookLabel {
-    grid-area: 1 / 2;
-    align-self: end;
-    align-items: flex-start;
-    padding: 0 4px 14px 0;
-    text-align: left;
+    position: absolute;
+    bottom: 6px;
+    left: calc(100% + 26 * var(--u));
+    width: calc(158 * var(--u));
+    margin: 0;
+    font-size: 15px;
   }
-
-  .stand {
-    height: auto;
+  .slotFeatured .bookName {
+    font-size: 21px;
   }
-
-  .slot:nth-child(n) .plank {
-    border-radius: 5px;
-    background-position: center;
-    background-size: 100% 100%;
+  .slotFeatured .bookCta {
+    align-self: stretch;
+    min-height: 48px;
+    padding: 0 10px;
   }
-
-  /* Ba cuốn sau cuốn đầu: cuốn lẻ cuối đứng giữa. */
-  .slot:last-child:nth-child(even) {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc(50% - 5px);
+  .slot:not(.slotFeatured) .bookLabel {
+    font-size: 13px;
   }
-
-  .soonShelf {
-    gap: 16px;
+  .slot:not(.slotFeatured) .bookName {
+    /* luôn chừa hai dòng: tên một dòng và tên hai dòng thì ba nút vẫn thẳng hàng */
+    min-height: 2.5em;
+    font-size: 14.5px;
+    line-height: 1.25;
+    white-space: normal;
   }
-
-  .soonBook .cover {
-    width: 86px;
+  /* Cột 100px: dòng mô tả vỡ thành năm dòng. Nó có ở màn bìa, một chạm là tới. */
+  .slot:not(.slotFeatured) .shelfLine {
+    display: none;
   }
-
-  .plankLong {
-    margin: -6px 0 0;
+  .soon {
+    left: calc(50% - 173 * var(--u));
+  }
+  .board {
+    top: calc(var(--d-van-1) * var(--u));
+  }
+  .board + .board {
+    top: calc(var(--d-van-2) * var(--u));
   }
 }
 
-/* ── Sách bay ra khỏi kệ ── */
-.pullOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 48%, var(--bs-scrim-center), var(--bs-scrim-edge));
-  animation: pullBackdropIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* ── điện thoại xoay ngang: vẫn một hàng năm chỗ như máy tính, vì cảnh dọc chỉ còn hiện được nửa cuốn đầu ── */
+@media (max-width: 1023.98px) and (min-width: 800px) and (orientation: landscape) {
+  .cabinet {
+    --u: 100vw / 1240;
+  }
+  .cabinetHead {
+    bottom: calc(100% - 152 * var(--u));
+  }
+  .cabinetTitle {
+    font-size: 23px;
+  }
+  .bookLabel {
+    font-size: 13.5px;
+  }
+  .bookName,
+  .soonHead {
+    font-size: 15px;
+  }
 }
 
-.pullBook {
-  /* Lớp này dựng thẳng vào <body> nên phải tự khai phông chữ. */
-  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
-  width: min(340px, calc(100vw - 64px));
-  will-change: transform;
-  animation: pullBookOut 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* ── Rút sách và cất sách (BookStage.tsx lo đường bay) ── */
+.slotAway .stand {
+  visibility: hidden;
 }
 
-.pullBook .cover {
-  width: 100%;
-}
-
-.slotPulled .cover {
-  opacity: 0;
-}
-
-.slotPulled .bookLink {
+.slotAway .bookLink {
   outline: 0;
 }
 
-.slotSettled .cover {
-  animation: coverSettle 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes pullBackdropIn {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes pullBookOut {
-  0% {
-    transform: translate(var(--pull-dx, 0px), var(--pull-dy, 0px)) scale(var(--pull-scale, 0.5));
-  }
-  30% {
-    transform: translate(var(--pull-dx, 0px), calc(var(--pull-dy, 0px) - 30px))
-      scale(calc(var(--pull-scale, 0.5) * 1.1)) rotate(-4deg);
-  }
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-}
-
-.pullOverlayReturn {
-  animation: putBackdropOut 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.pullBookReturn {
-  animation: putBookBack 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes putBackdropOut {
-  0% {
-    opacity: 1;
-  }
-  68% {
-    opacity: 0.82;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes putBookBack {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  70% {
-    transform: translate(var(--pull-dx, 0px), calc(var(--pull-dy, 0px) - 30px))
-      scale(calc(var(--pull-scale, 0.5) * 1.1)) rotate(-4deg);
-  }
-  100% {
-    transform: translate(var(--pull-dx, 0px), var(--pull-dy, 0px)) scale(var(--pull-scale, 0.5));
-  }
-}
-
+/* Chữ lùi đi trước khi các lớp bắt đầu trượt: chữ bị phóng to thì rối mắt hơn là đẹp. */
+.topBar,
 .cabinetHead,
-.shelves {
-  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+.bookLabel,
+.soon {
+  transition: opacity 0.18s ease;
 }
 
-.cabinetPulling .cabinetHead,
-.cabinetPulling .shelves {
-  opacity: 0.32;
-  transform: scale(0.975);
-  filter: blur(2px);
+:global([data-bay='pull']) :is(.topBar, .cabinetHead, .bookLabel, .soon),
+:global([data-bay='return']) :is(.topBar, .cabinetHead, .bookLabel, .soon) {
+  opacity: 0;
+}
+
+:global([data-bay]) .cabinet {
   pointer-events: none;
 }
 
-.cabinetReturning .cabinetHead,
-.cabinetReturning .shelves {
-  animation: cabinetWake 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  pointer-events: none;
-}
-
-@keyframes coverSettle {
-  0% {
-    transform: translateY(-8px);
-  }
-  100% {
-    transform: none;
-  }
-}
-
-@keyframes cabinetWake {
-  0% {
-    opacity: 0.32;
-    transform: scale(0.975);
-    filter: blur(2px);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
-
-.ctaThemedBtn {
-  background: var(--bs-cta-bg) !important;
-  color: var(--bs-cta-ink) !important;
-  border-color: transparent !important;
-  font-weight: 700 !important;
-}
-
-/* ──────────────────────────────────────────────────────────────────────
-   2. TRANG BÌA SÁCH + 4 ĐỒ VẬT (/bookshelf/[courseSlug] · bước cover)
-   ────────────────────────────────────────────────────────────────────── */
-
-.coverStage {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(300px, 380px) minmax(220px, 1fr);
-  gap: 28px;
-  align-items: center;
-  max-width: 1220px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.propsColumn {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 36px;
-}
-
-.propCard {
-  background: var(--bs-code-bg);
-  border: 1px solid var(--bs-code-border);
-  border-radius: 14px;
-  padding: 14px 16px;
-  box-shadow: 0 14px 30px var(--bs-shadow);
-  font-size: 12.5px;
-  color: var(--bs-ink);
-}
-
-.propTermHeader {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  color: var(--bs-ink-muted);
-  font-size: 11px;
-}
-
-.termDots {
-  display: inline-flex;
-  gap: 5px;
-  margin-right: 6px;
-}
-
-.termDot1,
-.termDot2,
-.termDot3 {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.termDot1 {
-  background: var(--bs-code-pink);
-}
-.termDot2 {
-  background: var(--bs-code-amber);
-}
-.termDot3 {
-  background: var(--bs-code-green);
-}
-
-.propCode {
-  margin: 0;
-  font-family: var(--f-mono, ui-monospace, monospace);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--bs-ink);
-  white-space: pre-wrap;
-}
-
-.codeOutput {
-  color: var(--bs-code-green);
-}
-
-.codeAccent {
-  color: var(--bs-code-amber);
-}
-
-.libChipsTitle {
-  margin: 0 0 10px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bs-ink-muted);
-}
-
-.libChipsGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.libChip {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--bs-primary);
-  background: var(--bs-primary-soft);
-  color: var(--bs-ink);
-  font-family: var(--f-mono, ui-monospace, monospace);
-  font-size: 11.5px;
-}
-
-/* Sửa lỗi đè chữ bảng SQL: tách rõ footer bên dưới bảng */
-.sqlTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.sqlTable th {
-  text-align: left;
-  padding: 5px 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--bs-ink-soft);
-  font-weight: 600;
-}
-
-.sqlTable td {
-  padding: 5px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  color: var(--bs-ink);
-}
-
-.sqlRowMatch td {
-  background: var(--bs-primary-soft);
-  color: var(--bs-ink);
-}
-
-.sqlTableFoot {
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px dashed var(--bs-surface-border);
-  font-size: 11.5px;
-  color: var(--bs-accent);
-  font-weight: 600;
-}
-
-.sqlStickyNote {
-  position: relative;
-  background: var(--bs-sticky-bg);
-  color: var(--bs-sticky-ink);
-  border-radius: 8px;
-  padding: 16px 16px 14px;
-  box-shadow: 0 14px 28px var(--bs-shadow);
-  transform: rotate(-1.5deg);
-}
-
-.sqlStickyNote::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 44px;
-  height: 16px;
-  background: var(--bs-tape-bg);
-  border-radius: 2px;
-}
-
-.sqlStickyPre {
-  margin: 0 0 8px;
-  font-family: var(--f-mono, ui-monospace, monospace);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--bs-sticky-ink);
-  white-space: pre-wrap;
-}
-
-.sqlStickyCap {
-  font-size: 11px;
-  opacity: 0.8;
-}
-
-.propShelfWrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.propSvgHolder {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 92px;
-  padding-bottom: 2px;
-}
-
-.miniPlank {
-  width: 100%;
-  height: 10px;
-  background: var(--bs-wood);
-  border-radius: 4px;
-  box-shadow: 0 6px 14px var(--bs-shadow);
-  position: relative;
-}
-
-.miniPlank::before,
-.miniPlank::after {
-  content: '';
-  position: absolute;
-  top: 10px;
-  width: 10px;
-  height: 10px;
-  background: var(--bs-wood-dark);
-}
-
-.miniPlank::before {
-  left: 20px;
-}
-
-.miniPlank::after {
-  right: 20px;
-}
-
-.propShelfCaption {
-  margin-top: 14px;
-  font-size: 12px;
-  color: var(--bs-ink-soft);
-  text-align: center;
-}
-
-/* Bìa sách trung tâm */
-.coverCenterCol {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-
-.hardCoverBtn {
-  position: relative;
-  width: 100%;
-  min-height: 448px;
-  border: 0;
-  border-radius: 10px 18px 18px 10px;
-  background: linear-gradient(160deg, var(--bs-cover), var(--bs-cover-deep));
-  color: var(--bs-ink);
-  padding: 24px 26px 28px 34px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  cursor: pointer;
-  box-shadow:
-    inset 18px 0 0 rgba(0, 0, 0, 0.16),
-    8px 8px 0 var(--bs-paper-edge),
-    0 24px 52px var(--bs-shadow);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  box-sizing: border-box;
-}
-
-.hardCoverBtn:focus-visible {
-  transform: translateY(-4px);
-  outline: 2px solid var(--bs-accent);
-  outline-offset: 4px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .hardCoverBtn:hover {
-  transform: translateY(-4px);
-  outline: 2px solid var(--bs-accent);
-  outline-offset: 4px;
-}
-}
-
-.coverInnerFrame {
-  position: absolute;
-  inset: 14px 14px 14px 28px;
-  border: 1.5px solid var(--bs-cover-border);
-  border-radius: 6px 12px 12px 6px;
-  pointer-events: none;
-  opacity: 0.72;
-}
-
-.coverBindingTabs {
-  position: absolute;
-  left: 4px;
-  top: 28px;
-  bottom: 28px;
-  width: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.coverBindingTab {
-  height: 5px;
-  width: 14px;
-  border-radius: 2px;
-  background: var(--bs-accent);
-  opacity: 0.85;
-}
-
-.coverRibbon {
-  position: absolute;
-  top: -4px;
-  right: 34px;
-  width: 22px;
-  height: 56px;
-  background: var(--bs-ribbon);
-  border-radius: 2px 2px 0 0;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
-  box-shadow: 0 4px 10px var(--bs-shadow);
-}
-
-.coverEmblem {
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  background: rgba(15, 14, 24, 0.28);
-  border: 2px solid var(--bs-cover-border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 18px;
-  z-index: 1;
-}
-
-.coverEyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--bs-ink-soft);
-  margin-bottom: 6px;
-  z-index: 1;
-}
-
-.coverTitle {
-  margin: 0 0 10px;
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--bs-ink);
-  z-index: 1;
-}
-
-.coverRule {
-  width: 48px;
-  height: 2px;
-  background: var(--bs-cover-border);
-  margin: 4px auto 14px;
-  z-index: 1;
-}
-
-.coverTagline {
-  margin: 0 0 20px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--bs-ink-soft);
-  max-width: 270px;
-  z-index: 1;
-}
-
-.coverStatsLine {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--bs-ink);
-  margin-bottom: 10px;
-  z-index: 1;
-}
-
-.coverProgWrap {
-  width: 82%;
-  z-index: 1;
-}
-
-/* ──────────────────────────────────────────────────────────────────────
-   3. SÁCH MỞ 2 TRANG (SYLLABUS & LESSONS)
-   ────────────────────────────────────────────────────────────────────── */
-
-.spreadWrapper {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.bookSpread {
-  position: relative;
-  width: 100%;
-  min-height: 540px;
-  background: var(--bs-paper);
-  color: var(--bs-paper-ink);
-  border-radius: 16px;
-  box-shadow:
-    inset 0 -6px 0 var(--bs-paper-edge),
-    0 28px 60px var(--bs-shadow);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  overflow: hidden;
-}
-
-.bookSpread::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 34px;
-  transform: translateX(-50%);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--bs-paper-spine) 48%,
-    var(--bs-paper-spine) 52%,
-    transparent
-  );
-  pointer-events: none;
-  z-index: 1;
-}
-
-.bookSpread::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 36px;
-  width: 24px;
-  height: 76px;
-  background: var(--bs-ribbon);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.pageHalf {
-  position: relative;
-  padding: 30px 36px 42px;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-width: 0;
-}
-
-.pageEyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bs-paper-mute);
-  margin-bottom: 10px;
-}
-
-.spreadHeadRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.spreadCourseIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--bs-cover);
-  border: 2px solid var(--bs-cover-border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.spreadTitle {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 800;
-  color: var(--bs-paper-ink);
-  line-height: 1.15;
-}
-
-.spreadSubMeta {
-  font-size: 13px;
-  color: var(--bs-paper-mute);
-  margin-top: 2px;
-}
-
-.paperDivider {
-  height: 1px;
-  background: var(--bs-paper-border);
-  margin: 6px 0 14px;
-}
-
-.spreadTagline {
-  margin: 0 0 18px;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--bs-paper-ink);
-}
-
-/* Trang học thêm ngoài mạch bài, dưới danh sách "Bạn sẽ học được". */
-.extraLinks {
-  list-style: none;
-  margin: -10px 0 18px;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.extraLink {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--bs-primary-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.outcomesHeading {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bs-paper-mute);
-  margin-bottom: 10px;
-}
-
-.outcomesList {
-  list-style: none;
-  margin: 0 0 22px;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.outcomeItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--bs-paper-ink);
-}
-
-.outcomeTick {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--bs-primary-soft);
-  color: var(--bs-primary-text);
-  font-size: 11px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  margin-top: 1px;
-}
-
-.statTiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.statTile {
-  background: var(--bs-paper-card);
-  border-radius: 12px;
-  padding: 12px 10px;
-  text-align: center;
-}
-
-.statTileNum {
-  display: block;
-  font-size: 21px;
-  font-weight: 800;
-  color: var(--bs-paper-ink);
-  line-height: 1.2;
-}
-
-.statTileLbl {
-  display: block;
-  font-size: 12px;
-  color: var(--bs-paper-mute);
-  margin-top: 2px;
-}
-
-.spreadCtaRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-top: auto;
-}
-
-.paperPrimaryBtn {
-  background: var(--bs-cta-alt-bg) !important;
-  color: var(--bs-cta-alt-ink) !important;
-  border-color: transparent !important;
-}
-
-.ctaMinuteHint {
-  font-size: 12.5px;
-  color: var(--bs-paper-mute);
-}
-
-.pageNumberLeft,
-.pageNumberRight {
-  position: absolute;
-  bottom: 14px;
-  font-size: 12px;
-  color: var(--bs-paper-mute);
-}
-
-.pageNumberLeft {
-  left: 34px;
-}
-
-.pageNumberRight {
-  right: 34px;
-}
-
-.rightHeading {
-  margin: 0 0 14px;
-  font-size: 21px;
-  font-weight: 800;
-  color: var(--bs-paper-ink);
-}
-
-/* Danh sách chặng có thanh cuộn rõ ràng (tuân thủ goc-hoc-thanh-cuon) */
-.stagesScroll {
-  overflow-y: auto;
-  max-height: 420px;
-  padding-right: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--bs-scrollbar-thumb) var(--bs-scrollbar-track);
-}
-
-.stageCardBtn {
-  width: 100%;
-  text-align: left;
-  background: var(--bs-paper-card);
-  border: 1.5px solid var(--bs-paper-border);
-  border-radius: 14px;
-  padding: 14px 16px;
-  cursor: pointer;
-  color: var(--bs-paper-ink);
-  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
-  box-sizing: border-box;
-}
-
-.stageCardBtn:focus-visible {
-  background: var(--bs-paper-card-hover);
-  border-color: var(--bs-primary);
-  outline: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .stageCardBtn:hover {
-  background: var(--bs-paper-card-hover);
-  border-color: var(--bs-primary);
-  outline: none;
-}
-}
-
-.stageCardActive {
-  border-color: var(--bs-primary);
-  background: var(--bs-paper-card-hover);
-}
-
-.stageCardHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.stageTitleGroup {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-}
-
-.stageNumCircle {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--bs-cta-alt-bg);
-  color: var(--bs-cta-alt-ink);
-  font-size: 13.5px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.stageNumMuted {
-  background: var(--bs-paper-border);
-  color: var(--bs-paper-ink);
-}
-
-.stageCardName {
-  margin: 0;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--bs-paper-ink);
-  line-height: 1.3;
-}
-
-.stageCardMeta {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  color: var(--bs-paper-mute);
-}
-
-.stageCardSummary {
-  margin: 8px 0 10px;
-  font-size: 12.5px;
-  color: var(--bs-paper-mute);
-  line-height: 1.4;
-}
-
-.stageStatusPill {
-  flex: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  background: var(--bs-paper-border);
-  color: var(--bs-paper-ink);
-  white-space: nowrap;
-}
-
-.stageStatusActive {
-  background: var(--bs-cta-alt-bg);
-  color: var(--bs-cta-alt-ink);
-}
-
-.stageStatusDone {
-  background: var(--bs-ok-soft);
-  color: var(--bs-ok);
-}
-
-/* Mục lục bài học (tái sử dụng layout Ảnh 7) */
-.lessonStageControls {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.lessonStageNav {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.lessonListScroll {
-  overflow-y: auto;
-  max-height: 410px;
-  padding-right: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--bs-scrollbar-thumb) var(--bs-scrollbar-track);
-}
-
-.lessonRow {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1.5px solid transparent;
-  background: transparent;
-  color: var(--bs-paper-ink);
-  text-decoration: none;
-  text-align: left;
-  cursor: pointer;
-  box-sizing: border-box;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.lessonRow:focus-visible {
-  background: var(--bs-paper-card);
-  border-color: var(--bs-paper-border);
-  outline: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .lessonRow:hover {
-  background: var(--bs-paper-card);
-  border-color: var(--bs-paper-border);
-  outline: none;
-}
-}
-
-.lessonRowCur {
-  background: var(--bs-primary-soft);
-  border-color: var(--bs-primary);
-}
-
-.lessonRowLeft {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.lessonCircle {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--bs-paper-card);
-  color: var(--bs-paper-ink);
-  font-size: 12.5px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.lessonCircleDone {
-  background: var(--bs-ok);
-  color: var(--bs-ok-ink);
-}
-
-.lessonCircleCur {
-  background: var(--bs-cta-alt-bg);
-  color: var(--bs-cta-alt-ink);
-}
-
-.lessonTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--bs-paper-ink);
-  line-height: 1.3;
-}
-
-.lessonMeta {
-  font-size: 12px;
-  color: var(--bs-paper-mute);
-  margin-top: 2px;
-}
-
-.lessonStateText {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--bs-paper-mute);
-  white-space: nowrap;
-  flex: none;
-}
-
-.lessonStateDone {
-  color: var(--bs-ok);
-}
-
-.lessonStateCur {
-  color: var(--bs-primary-text);
-}
-
-.bottomActionBar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.bottomActionLink {
-  text-decoration: none;
-}
-
-.coverCtaWrap {
-  display: inline-flex;
-}
-
-/* Nhịp hạ bìa sách & 4 đồ vật hai bên xuất hiện đồng bộ sau cú rút 3D */
-.coverStageAnimated .hardCoverBtn {
-  animation: coverSettle 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.coverStageAnimated .coverCtaWrap {
-  animation: coverCtaIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.14s backwards;
-}
-
-.coverStageAnimated > .propsColumn:first-child > :nth-child(1) {
-  animation: propFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
-}
-
-.coverStageAnimated > .propsColumn:first-child > :nth-child(2) {
-  animation: propFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.16s backwards;
-}
-
-.coverStageAnimated > .propsColumn:last-child > :nth-child(1) {
-  animation: propFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards;
-}
-
-.coverStageAnimated > .propsColumn:last-child > :nth-child(2) {
-  animation: propFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards;
-}
-
-@keyframes coverSettle {
-  0% {
-    opacity: 0.72;
-    transform: translateY(-10px) scale(0.975);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes coverCtaIn {
-  0% {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes propFromRight {
-  0% {
-    opacity: 0;
-    transform: translateX(24px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes propFromLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(-24px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Nhịp 1 khi bấm "Về tủ sách": thu 4 đồ vật + nút để trả bìa về trung tâm */
-.coverStageExiting .hardCoverBtn {
-  animation: coverLiftReturn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  pointer-events: none;
-}
-
-.coverStageExiting .coverCtaWrap {
-  animation: coverCtaOut 0.16s ease forwards;
-  pointer-events: none;
-}
-
-.coverStageExiting > .propsColumn:first-child > * {
-  animation: propBackRight 0.18s ease forwards;
-  pointer-events: none;
-}
-
-.coverStageExiting > .propsColumn:last-child > * {
-  animation: propBackLeft 0.18s ease forwards;
-  pointer-events: none;
-}
-
-@keyframes coverLiftReturn {
-  0% {
-    transform: none;
-  }
-  100% {
-    transform: translateY(-14px);
-  }
-}
-
-@keyframes coverCtaOut {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
-@keyframes propBackRight {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(22px) scale(0.95);
-  }
-}
-
-@keyframes propBackLeft {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(-22px) scale(0.95);
-  }
+:global([data-bay]) .cabinet [data-lop] {
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pullOverlay,
-  .pullOverlayReturn,
-  .pullBook,
-  .pullBookReturn,
-  .slotSettled .cover,
-  .cabinetReturning .cabinetHead,
-  .cabinetReturning .shelves,
-  .coverStageAnimated .hardCoverBtn,
-  .coverStageAnimated .coverCtaWrap,
-  .coverStageAnimated > .propsColumn:first-child > :nth-child(1),
-  .coverStageAnimated > .propsColumn:first-child > :nth-child(2),
-  .coverStageAnimated > .propsColumn:last-child > :nth-child(1),
-  .coverStageAnimated > .propsColumn:last-child > :nth-child(2),
-  .coverStageExiting .hardCoverBtn,
-  .coverStageExiting .coverCtaWrap,
-  .coverStageExiting > .propsColumn:first-child > *,
-  .coverStageExiting > .propsColumn:last-child > * {
-    animation: none;
-  }
-
-  .cabinetHead,
-  .shelves,
-  .cover,
-  .hardCoverBtn {
+  .topBar,
+    .cabinetHead,
+  .bookLabel,
+  .soon {
     transition: none;
-  }
-}
-
-/* ──────────────────────────────────────────────────────────────────────
-   4. RESPONSIVE
-   ────────────────────────────────────────────────────────────────────── */
-
-@media (max-width: 1024px) {
-  .coverStage {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    max-width: 560px;
-  }
-
-  .propsColumn {
-    flex-direction: row;
-    gap: 14px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .propsColumn > * {
-    flex: 1 1 220px;
-  }
-
-  /* Một cột thì bìa sách đứng TRƯỚC đồ trang trí: đo 390×844 nút "Mở sách" nằm dưới mép màn. */
-  .coverCenterCol {
-    order: -1;
-  }
-
-  .bookSpread {
-    grid-template-columns: 1fr;
-  }
-
-  .bookSpread::before {
-    display: none;
-  }
-
-  .pageHalf {
-    padding: 24px 22px 36px;
-  }
-}
-
-@media (max-width: 640px) {
-  .topBar {
-    grid-template-columns: auto 1fr;
-    padding: 14px 16px 8px;
-  }
-
-  .topHint {
-    display: none;
-  }
-
-  .mainArea {
-    padding: 8px 14px 24px;
-  }
-
-  .statTiles {
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-  }
-}
-
-/* Sàn đích bấm 44px. */
-.bookLink,
-.hardCoverBtn,
-.stageCardBtn,
-.lessonRow {
-  min-height: 44px;
-}
-
-/* Trong cột cuộn, hàng không được co xuống dưới chiều cao chữ. */
-.lessonRow,
-.stageCardBtn {
-  flex-shrink: 0;
-}
-
-/* Điện thoại NẰM NGANG (port từ `test` c2d3c704): bìa cao tối thiểu không lọt khung 375–390px. Bỏ chiều cao tối
-   thiểu và ẩn đồ trang trí (không mang nội dung khoá học — tên, số bài, tiến độ đều ở trên bìa). */
-@media (max-height: 560px) and (orientation: landscape) {
-  .coverStage > .propsColumn {
-    display: none;
-  }
-
-  .coverStage {
-    max-width: 520px;
-  }
-
-  .hardCoverBtn {
-    min-height: 44px;
-    padding: 14px 22px 16px 32px;
-  }
-
-  .coverCenterCol {
-    gap: 12px;
-  }
-
-  .topBar {
-    padding-top: 10px;
-    padding-bottom: 6px;
-  }
-}
-
-/* Cảm ứng: "← Về tủ sách", "Mở sách", "Chặng trước/sau" là LofiButton cỡ sm/md (32–40px). */
-@media (pointer: coarse) {
-  .topLeft button,
-  .lessonStageControls button,
-  .coverCtaWrap button,
-  .paperPrimaryBtn.paperPrimaryBtn {
-    min-height: 44px;
   }
 }

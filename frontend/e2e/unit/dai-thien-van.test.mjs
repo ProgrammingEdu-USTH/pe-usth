@@ -260,11 +260,11 @@ test('ngân sách chuyển động: 6 hoạt ảnh vô hạn trên máy tính, �
 
 test('tài sản: mọi ảnh và phông trang trỏ tới đều có; mỗi ảnh ≤ 400 KB, tổng ảnh ≤ 420 KB, phông ≤ 260 KB', () => {
   const chu = `${TSX}\n${CSS}\n${nguon('src/components/dai-thien-van/phong-chu.css')}`;
-  const duong = [...chu.matchAll(/['(`](\/dai-thien-van\/[\w./-]+\.(?:webp|woff2))/g)].map((m) => m[1]);
+  const duong = [...chu.matchAll(/['(`](\/(?:dai-thien-van|static\/fonts)\/[\w./-]+\.(?:webp|woff2))/g)].map((m) => m[1]);
   const anhTsx = [...TSX.matchAll(/\$\{A\}\/([\w-]+\.webp)/g)].map((m) => `/dai-thien-van/${m[1]}`);
   const tat = [...new Set([...duong, ...anhTsx])];
   assert.equal(tat.filter((d) => d.endsWith('.webp')).length, 8, 'phòng dùng đúng 8 ảnh');
-  // 8 ảnh + 8 phông. Từng là 18: hai tệp 'QT Viet' 700 đã gỡ (hinting dán chấm "i" vào thân). Đây là sàn
+  // 8 ảnh + 8 phông (4 tệp Be Vietnam Pro nằm ở /static/fonts, dùng chung với Tủ sách và /ide). Từng là 18: hai tệp 'QT Viet' 700 đã gỡ (hinting dán chấm "i" vào thân). Đây là sàn
   // chống bộ đọc hỏng, không phải ngưỡng chất lượng.
   assert.ok(tat.length >= 16, `chỉ bóc được ${tat.length} đường: bộ đọc hỏng`);
   let anh = 0;

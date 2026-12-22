@@ -28,6 +28,12 @@ interface Danh {
 
 const DANH = JSON.parse(readFileSync(DUONG_DAN, 'utf8')) as Danh;
 
+/**
+ * Các khoá có bài kiểm tra cuối phần. `GET /me/overview` đọc "đã vững" của từng khoá trong danh sách này chứ không theo
+ * khoá đã ghi danh, vì đề kiểm tra phần không đòi ghi danh hay đã học.
+ */
+export const KHOA_CO_PHAN: readonly string[] = [DANH.course_id];
+
 /** Nhãn `quizzes.kind` của đề kiểm tra cuối phần: tiền tố + id phần. */
 export const TIEN_TO_KIEM_TRA_PHAN = 'module_test:';
 

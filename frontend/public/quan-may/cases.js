@@ -19,8 +19,7 @@ function view(c) {
   window.PEKhaiNiem.close(false);
   const run = runOfCase(c), missing = c.needs.filter((id) => !S.done[id]);
   const head = h('div', { class: 'ep-head' },
-    h('div', {}, h('span', { class: 'eyebrow' }, `${T(O('Vụ việc', 'Case'))} ${c.letter} · ${T(c.tag)}`), h('h1', {}, T(c.title))),
-    h('div', { class: 'ep-meta' }, h('a', { class: 'chip', href: '#home' }, T(O('Về sơ đồ quán', 'Back to the map')))));
+    h('div', {}, h('span', { class: 'eyebrow' }, `${T(O('Vụ việc', 'Case'))} ${c.letter} · ${T(c.tag)}`), h('h1', { tabindex: '-1' }, T(c.title))));
   if (missing.length) {
     $('#view').replaceChildren(head, h('section', { class: 'stage locked-case' },
       h('h2', {}, T(O('Chưa đủ tay nghề cho vụ này', 'Not ready for this one yet'))),
@@ -39,7 +38,7 @@ function view(c) {
     say(who, text, mood) { talk.replaceChildren(enter(bubble(who, text, mood))); },
     actions(...b) { acts.replaceChildren(...b.filter(Boolean)); },
     save: persist,
-    go(k) { run.stage = k; persist(); view(c); window.scrollTo(0, 0); },
+    go(k) { run.stage = k; persist(); view(c); QM.toTop(); },
   };
   if (i < 0) return brief(c, api);
   if (i >= c.stages.length) return outro(c, api);

@@ -105,7 +105,7 @@ const UI = {
   brand: O('Quán Mây', 'Cloud Café'),
   episodes: O('Các tập', 'Episodes'),
   ep: O('Tập', 'Episode'),
-  phStory: O('Chuyện', 'Story'), phPlay: O('Làm', 'Do'), phChoice: O('Quyết định', 'Decide'), phSolo: O('Viết mã', 'Code'), phDebrief: O('Đúc kết', 'Debrief'),
+  steps: O('Các bước của tập', 'Steps of this episode'), phStory: O('Chuyện', 'Story'), phPlay: O('Làm', 'Do'), phChoice: O('Quyết định', 'Decide'), phSolo: O('Viết mã', 'Code'), phDebrief: O('Đúc kết', 'Debrief'),
   next: O('Tiếp', 'Next'), start: O('Vào việc', 'Get to work'), skip: O('Tới câu đoán', 'Go to the guess'),
   you: O('Bạn', 'You'), linh: O('Linh', 'Linh'), hr: O('Người phỏng vấn', 'Interviewer'),
   mission: O('Nhiệm vụ', 'Mission'),
@@ -193,6 +193,9 @@ function contextOf(ep, phase, goals) {
 function scene(o = {}) { return window.QuanMayIso.shop({ ...o, interest: QM.interest() }, T(o.office ? O('Phòng phỏng vấn', 'Interview room') : O('Quán Mây', 'Cloud Café'))); }
 
 /* ---------- episode shell ---------- */
+/* A new step begins at its title, for the eye and for a screen reader: the button just pressed is gone. */
+function toTop() { window.scrollTo(0, 0); const title = $('#view h1'); if (title) title.focus({ preventScroll: true }); }
+QM.toTop = toTop;
 const PHASES = ['intro', 'play', 'choice', 'solo', 'debrief'];
 const PHKEY = { intro: 'phStory', play: 'phPlay', choice: 'phChoice', solo: 'phSolo', debrief: 'phDebrief' };
 /* only an episode that registered code tasks has the coding step */
@@ -231,16 +234,17 @@ function renderEpisode(ep) {
         }));
     },
     actions(...b) { acts.replaceChildren(...b.filter(Boolean)); },
-    go(phase) { run.phase = phase; if (phase === 'intro') run.beat = 0; renderEpisode(ep); },
+    /* solo.js draws its own step again when a tab changes: only a new step starts at the top */
+    go(phase) { const moved = phase !== run.phase; run.phase = phase; if (phase === 'intro') run.beat = 0; renderEpisode(ep); if (moved) toTop(); },
     finish() { ui.actions(btn(T(UI.askMore) + ' →', () => ui.go('choice'), 'primary')); },
   };
 
-  const stepper = h('ol', { class: 'phases' }, phases.map((p, i) => h('li', { class: p === run.phase ? 'on' : phases.indexOf(run.phase) > i ? 'past' : '' },
+  const stepper = h('ol', { class: 'phases', 'aria-label': T(UI.steps) }, phases.map((p, i) => h('li', { class: p === run.phase ? 'on' : phases.indexOf(run.phase) > i ? 'past' : '' },
     h('button', { type: 'button', onclick: () => ui.go(p), 'aria-current': p === run.phase ? 'step' : null }, T(UI[PHKEY[p]])))));
   view.replaceChildren(
     h('div', { class: 'ep-head' },
-      h('div', {}, h('span', { class: 'eyebrow' }, `${T(UI.ep)} ${n} · ${T(ep.subjectName)}`), h('h1', {}, T(ep.title))),
-      h('div', { class: 'ep-meta' }, h('span', { class: 'chip', html: mechIcon(ep.mech) + esc(T(MECH[ep.mech].name)) }), stepper)),
+      h('div', {}, h('span', { class: 'eyebrow' }, `${T(UI.ep)} ${n} · ${T(ep.subjectName)}`), h('h1', { tabindex: '-1' }, T(ep.title))),
+      stepper),
     context,
     h('div', { class: 'ep-grid ' + ep.id + ' ph-' + run.phase }, h('div', { class: 'main-col' }, stage, window.PEKhaiNiem.row(ep.id), goalsEl), h('aside', { class: 'side' }, talk, ctl, acts)));
 
@@ -2196,6 +2200,7 @@ function renderChrome(key) {
     h('div', { class: 'hud' }, Object.keys(ICON).map((k) => h('span', { class: 'hud-i', title: T(UI[k]) }, h('span', { html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>` }), h('span', { class: 'sr' }, T(UI[k]) + ': '), h('b', { id: 'hud-' + k })))),
     h('div', { class: 'bar-r' }, h('a', { class: 'maplink' + (key === 'map' ? ' on' : ''), href: '#map' }, T(UI.map)),
       h('button', { type: 'button', class: 'lang', 'aria-label': S.lang === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; save(); route(); } }, h('b', { class: S.lang === 'vi' ? 'on' : '' }, 'VI'), h('b', { class: S.lang === 'en' ? 'on' : '' }, 'EN'))));
+  if (QM.frame) QM.frame(key); /* khung.js: one slim row, the rest goes into a drawer */
   updateHud(false);
 }
 
@@ -2231,7 +2236,7 @@ QM.lib = { S, save, persist, $, h, btn, O, T, rich, esc, enter, flip, later, loo
 window.QuanMay = QM;
 /* the other scripts register themselves before the first screen is drawn */
 document.addEventListener('DOMContentLoaded', () => {
-  window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { route(); toTop(); });
   restoreRuns();
   route();
 });

@@ -28,9 +28,6 @@ type BookMotionState = {
   scale: number;
 };
 
-const facts = (course: BookshelfCourse) =>
-  `${course.lessonCount} bài · ${course.stageCount} chặng`;
-
 /** Đường bay giữa cuốn sách trên kệ và cuốn phóng to ở giữa màn hình. */
 function flightFrom(cover: Element): Pick<BookMotionState, 'dx' | 'dy' | 'scale'> {
   const rect = cover.getBoundingClientRect();
@@ -57,6 +54,8 @@ function BookSlot({
 }) {
   const progress = useBookshelfProgress(course);
   const done = progress.completedNos.length;
+  const doneNos = new Set(progress.completedNos);
+  const doneStages = course.stages.flatMap((s, i) => (s.lessons.every((l) => doneNos.has(l.no)) ? [i] : []));
   const cta = done > 0 ? 'Học tiếp' : featured ? 'Bắt đầu học' : 'Mở sách';
 
   return (
@@ -73,11 +72,17 @@ function BookSlot({
         onClick={(e) => onSelect(course, e)}
       >
         <span className={styles.stand}>
-          <BookCoverArt slug={course.slug} title={course.title} facts={facts(course)} />
+          <BookCoverArt
+            slug={course.slug}
+            title={course.title}
+            lessonCount={course.lessonCount}
+            stageCount={course.stageCount}
+            doneStages={doneStages}
+          />
         </span>
         <span className={styles.plank} aria-hidden="true" data-ke="" />
         <span className={styles.bookLabel}>
-          <span>{course.shelfLine}</span>
+          <span className={styles.shelfLine}>{course.shelfLine}</span>
           {done > 0 && (
             <span className={styles.bookProgress}>
               <LofiProgressBar value={done} max={Math.max(1, course.lessonCount)} variant="amber" />
@@ -122,9 +127,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
       const course = BOOKSHELF_COURSES.find((c) => c.slug === returningSlug);
       if (!course) return;
 
-      const cover = cabinetRef.current?.querySelector(
-        `[data-course="${returningSlug}"] .${styles.cover}`,
-      );
+      const cover = cabinetRef.current?.querySelector(`[data-course="${returningSlug}"] [data-bia]`);
       if (!cover) return;
 
       setBookMotion({ mode: 'return', course, ...flightFrom(cover) });
@@ -183,7 +186,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
     e.preventDefault();
     router.prefetch(`/bookshelf/${course.slug}`);
 
-    const cover = e.currentTarget.querySelector(`.${styles.cover}`) ?? e.currentTarget;
+    const cover = e.currentTarget.querySelector('[data-bia]') ?? e.currentTarget;
     setSettledSlug(null);
     setBookMotion({ mode: 'pull', course, ...flightFrom(cover) });
 
@@ -207,7 +210,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
     >
       <div className={styles.cabinetHead}>
         <h1 className={styles.cabinetTitle}>Khoá học</h1>
-        <p className={styles.cabinetSub}>Chọn một cuốn sách để xem chương trình và từng bài.</p>
+        <p className={styles.cabinetSub}>Chọn một cuốn để xem mục lục và vào bài.</p>
       </div>
 
       <section className={styles.shelves} aria-label="Tủ sách khoá học">
@@ -227,7 +230,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
         <h2 className={styles.soonHead}>Sắp ra mắt</h2>
         <ul className={styles.soonShelf}>
           {COMING_SOON_BOOKS.map((book) => (
-            <li key={book.title} className={styles.soonBook}>
+            <li key={book.title}>
               <BookCoverArt slug="soon" title={book.title} />
             </li>
           ))}
@@ -260,7 +263,8 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
               <BookCoverArt
                 slug={bookMotion.course.slug}
                 title={bookMotion.course.title}
-                facts={facts(bookMotion.course)}
+                lessonCount={bookMotion.course.lessonCount}
+                stageCount={bookMotion.course.stageCount}
               />
             </div>
           </div>,

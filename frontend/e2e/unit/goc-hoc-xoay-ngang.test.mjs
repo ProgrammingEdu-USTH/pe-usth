@@ -7,7 +7,7 @@
  * `.gh-cho-phong` — lệch thì cú nhảy lúc tải quay lại.
  *
  * ABLATION: bỏ `|| L.ngang` ở engine → 1 đỏ; đổi cột 40vw trong CSS → 1 đỏ; bỏ khối landscape của #side → 1 đỏ;
- * bỏ `order: -1` của bìa sách → 1 đỏ.
+ * bỏ trần `dvh` của bìa sách ở khổ dọc hoặc khổ ngang → 1 đỏ.
  *
  * Chạy: cd frontend && npm run test:unit
  */
@@ -63,8 +63,14 @@ test('ảnh quầng sáng: tải sau load lúc rảnh, chỉ cái trong màn; ob
   assert.match(ENGINE, /if \(d\.isIntersecting && quangSan\) napTrong\(d\.target\);/);
 });
 
-test('tủ sách: một cột thì bìa đứng trước đồ trang trí; xoay ngang ẩn đồ trang trí', () => {
-  const css = doc('components/bookshelf/bookshelf.module.css');
-  assert.match(khoi(css, '@media (max-width: 1024px) {'), /\.coverCenterCol \{\s*order: -1;/);
-  assert.match(khoi(css, '@media (max-height: 560px) and (orientation: landscape) {'), /\.coverStage > \.propsColumn \{\s*display: none;/);
+test('màn bìa sách: bìa đứng trước chữ, và mọi khổ điện thoại thấy cả bìa lẫn nút trong một màn', () => {
+  // Đồ trang trí hai bên đã bỏ (22/12/2026). Điều cần giữ là thứ tự đọc và chỗ cho nút "Vào bài 1".
+  const tsx = doc('components/bookshelf/BookCoverStage.tsx');
+  assert.ok(tsx.indexOf('<BookCoverArt') > 0 && tsx.indexOf('<BookCoverArt') < tsx.indexOf('styles.words'), 'bìa phải đứng trước chữ trong DOM');
+  const css = doc('components/bookshelf/cover-stage.module.css');
+  // Bề ngang bìa có trần theo CHIỀU CAO màn ở cả hai hướng: thiếu trần đó thì máy thấp phải cuộn mới thấy nút.
+  assert.match(khoi(css, '@media (max-width: 820px) {'), /--cover: min\([^;]*\d+dvh[^;]*\);/);
+  const ngang = khoi(css, '@media (max-height: 560px) and (orientation: landscape) {');
+  assert.match(ngang, /--cover: min\([^;]*\d+dvh[^;]*\);\s*grid-template-columns: auto minmax\(0, 1fr\);/);
+  assert.match(ngang, /\.actions \{\s*flex-direction: row;/);
 });

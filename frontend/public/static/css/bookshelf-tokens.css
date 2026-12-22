@@ -35,6 +35,8 @@
   --bs-wood: #835737;
   --bs-wood-dark: #4a2d1b;
   --bs-wood-label: #f4dfbe;
+  /* vải mộc của sách chưa ra mắt */
+  --bs-cloth-raw: #6a4730;
 
   /* Mặt giấy sách mở màu kem ấm */
   --bs-paper: #f3ead6;
@@ -80,6 +82,15 @@
   --bs-cta-alt-bg: #365c8d;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e0b158;
+
+  /* Mực in trên bìa vải: một màu sáng và một màu trầm cho mỗi khoá. KHÔNG khoá nào được dùng vàng, vì vàng dát là dấu
+     "chặng này đã xong". */
+  --bs-print: #8cc7b2;
+  --bs-print-deep: #4f8f86;
+  --bs-tongue: #f08b7c;
+  --bs-foil: #d9a441;
+  --bs-foil-hi: #ffe3a0;
+  --bs-foil-deep: #9a6a1c;
 }
 
 /* Khoá 1: Python — Xanh bụi & vàng nắng */
@@ -112,6 +123,8 @@
   --bs-cta-alt-bg: #1e6b64;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e39d52;
+  --bs-print: #a5d8c6;
+  --bs-print-deep: #5f9d90;
 }
 
 /* Database Advanced — Xanh mực & đồng */
@@ -128,6 +141,8 @@
   --bs-cta-alt-bg: #41517f;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #d98f66;
+  --bs-print: #b3bee6;
+  --bs-print-deep: #7482b8;
 }
 
 /* Khoá 3: Machine Learning — Tím oải hương & hồng phấn */
@@ -144,4 +159,6 @@
   --bs-cta-alt-bg: #61479b;
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e593b3;
+  --bs-print: #d99bc4;
+  --bs-print-deep: #9a62a0;
 }

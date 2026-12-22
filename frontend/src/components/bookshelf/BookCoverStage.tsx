@@ -1,16 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { LofiButton, LofiProgressBar } from '@/components/ui';
-import { BookPropsDisplay, CourseEmblemIcon } from './BookPropsDisplay';
+
+import { BookCoverArt } from './BookCoverArt';
 import type { BookshelfCourse } from './bookshelf-catalog';
-import styles from './bookshelf.module.css';
-import vaoBai from './vao-bai.module.css';
+import styles from './cover-stage.module.css';
 
 export interface BookCoverStageProps {
   course: BookshelfCourse;
   doneCount: number;
+  /** Chỉ số các chặng đã xong hết bài: khúc tương ứng trên bìa dát vàng. */
+  doneStages?: number[];
   /** Bài nên học tiếp (đếm từ 1); null = chưa xong bài nào hoặc chưa đọc được tiến độ. */
   currentLessonNo?: number | null;
   /** Đích của nút vào thẳng bài (`resolveDirectLessonHref`, cùng đích với trang giới thiệu khoá). */
@@ -19,88 +20,77 @@ export interface BookCoverStageProps {
   onOpenBook: () => void;
 }
 
+/** Bìa lật xong thì trang trong thay vào; phải khớp thời lượng `moBia` trong cover-stage.module.css. */
+const OPEN_MS = 520;
+
 /**
- * Bước 1 của mỗi khoá: Bìa sách cứng ở trung tâm kèm 4 đồ vật đặc trưng hai bên.
- *
- * Nút chính đi THẲNG vào bài: từ bìa tới bài 1 từng là ba lần bấm (mở sách, chọn chặng, chọn bài), và người mới chưa có
- * cơ sở nào để chọn chặng. "Mở sách" vẫn ở cạnh cho người muốn xem chương trình trước.
+ * Bìa sách và lời mời. Nút chính đi THẲNG vào bài: từ bìa tới bài 1 từng là ba lần bấm (mở sách, chọn chặng, chọn bài),
+ * và người mới chưa có cơ sở nào để chọn chặng. Mở sách vẫn ở cạnh cho người muốn xem chương trình trước.
  */
 export function BookCoverStage({
   course,
   doneCount,
+  doneStages,
   currentLessonNo = null,
   directLessonHref = null,
   isExiting = false,
   onOpenBook,
 }: BookCoverStageProps) {
-  const statusLabel =
-    doneCount > 0 ? `Đã học ${doneCount}/${course.lessonCount} bài` : 'Sẵn sàng bắt đầu';
+  const [opening, setOpening] = useState(false);
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => window.clearTimeout(timer.current ?? undefined), []);
+
+  const open = () => {
+    if (opening || isExiting) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onOpenBook();
+      return;
+    }
+    setOpening(true);
+    timer.current = window.setTimeout(onOpenBook, OPEN_MS);
+  };
 
   return (
-    <div
-      className={`${styles.coverStage} ${
-        isExiting ? styles.coverStageExiting : styles.coverStageAnimated
-      }`}
-    >
-      <BookPropsDisplay slug={course.slug} side="left" />
+    <div className={`${styles.stage} ${isExiting ? styles.exiting : styles.entering}`}>
+      <button
+        type="button"
+        className={`${styles.book} ${opening ? styles.opening : ''}`}
+        disabled={isExiting}
+        onClick={open}
+        aria-label={`Mở sách ${course.title}`}
+      >
+        <BookCoverArt
+          slug={course.slug}
+          title={course.title}
+          lessonCount={course.lessonCount}
+          stageCount={course.stageCount}
+          doneStages={doneStages}
+        />
+      </button>
 
-      <div className={styles.coverCenterCol}>
-        <button
-          type="button"
-          className={styles.hardCoverBtn}
-          disabled={isExiting}
-          onClick={onOpenBook}
-          aria-label={`Mở bìa sách khoá học ${course.title}`}
-        >
-          <span className={styles.coverInnerFrame} aria-hidden="true" />
-          <span className={styles.coverBindingTabs} aria-hidden="true">
-            <span className={styles.coverBindingTab} />
-            <span className={styles.coverBindingTab} />
-            <span className={styles.coverBindingTab} />
-            <span className={styles.coverBindingTab} />
+      <div className={styles.words}>
+        <h2 className={styles.title}>{course.title}</h2>
+        <p className={styles.tagline}>{course.tagline}</p>
+        <p className={styles.status}>
+          {doneCount > 0 && `Bạn đã học ${doneCount}/${course.lessonCount} bài. `}
+          {/* data-dat-vang: tranh bìa của "Đài thiên văn" vẽ sẵn, không dát vàng theo chặng, nên theme đó ẩn câu này. */}
+          <span data-dat-vang="">
+            {doneStages && doneStages.length > 0
+              ? 'Khúc dát vàng trên bìa là chặng đã xong.'
+              : 'Xong mỗi chặng, một phần tranh trên bìa được dát vàng.'}
           </span>
-          <span className={styles.coverRibbon} aria-hidden="true" />
-
-          <span className={styles.coverEmblem}>
-            <CourseEmblemIcon slug={course.slug} size={40} />
-          </span>
-
-          <span className={styles.coverEyebrow}>KHOÁ HỌC</span>
-          <h2 className={styles.coverTitle}>{course.title}</h2>
-          <span className={styles.coverRule} aria-hidden="true" />
-          <p className={styles.coverTagline}>{course.tagline}</p>
-
-          <div className={styles.coverStatsLine}>
-            {course.stageCount} chặng · {course.lessonCount} bài học · {course.durationLabel}
-          </div>
-
-          <div className={styles.coverProgWrap}>
-            <LofiProgressBar
-              value={doneCount}
-              max={Math.max(1, course.lessonCount)}
-              variant="amber"
-            />
-          </div>
-
-          <span className={styles.coverStatsLine} style={{ marginTop: 8, marginBottom: 0 }}>
-            {statusLabel}
-          </span>
-
-        </button>
-
-        <div className={`${styles.coverCtaWrap} ${vaoBai.hang}`}>
+        </p>
+        <div className={styles.actions}>
           {directLessonHref && (
-            <Link href={directLessonHref} className={vaoBai.nut}>
+            <Link href={directLessonHref} className={styles.primary}>
               {currentLessonNo === null ? 'Vào bài 1' : `Học tiếp bài ${currentLessonNo}`}
             </Link>
           )}
-          <LofiButton type="button" size="md" disabled={isExiting} onClick={onOpenBook}>
+          <button type="button" className={styles.secondary} disabled={isExiting} onClick={open}>
             Mở sách
-          </LofiButton>
+          </button>
         </div>
       </div>
-
-      <BookPropsDisplay slug={course.slug} side="right" />
     </div>
   );
 }

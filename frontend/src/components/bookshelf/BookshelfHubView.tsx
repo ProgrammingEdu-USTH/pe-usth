@@ -6,6 +6,7 @@ import { BookshelfCabinet } from './BookshelfCabinet';
 import { findBookshelfCourse } from './bookshelf-catalog';
 import { useBookshelfProgress } from './useBookshelfProgress';
 import styles from './bookshelf.module.css';
+import './book-fonts.css';
 // Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
 

@@ -141,8 +141,8 @@ test('bìa sách Python: "Vào bài 1" đi thẳng vào bài, "Mở sách" vẫn
   const vao = page.getByRole('link', { name: 'Vào bài 1' });
   await expect(vao).toBeInViewport({ ratio: 1 });
   await expect(vao).toHaveAttribute('href', '/lesson/python_advanced?lesson=0');
-  await page.getByRole('button', { name: 'Mở sách' }).click();
-  // Trang giới thiệu khoá (#5): nút chính cũng vào thẳng bài, mục lục là một nút riêng.
-  await expect(page.getByRole('link', { name: /^Bắt đầu học/ })).toHaveAttribute('href', '/lesson/python_advanced?lesson=0', { timeout: 15_000 });
-  await expect(page.getByRole('button', { name: 'Xem mục lục' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mở sách', exact: true }).click();
+  // Trong sách mở (#5): nút học vẫn vào thẳng bài, và mục lục hiện ra ngay, không phải bấm thêm lần nào.
+  await expect(page.getByRole('heading', { name: 'Mục lục' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('link', { name: 'Vào bài 1' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=0');
 });

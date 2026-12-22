@@ -82,30 +82,28 @@ test('đường tới: tệp được nạp sau bảng token, hai khung màn kha
     assert.match(s, /import '@\/components\/dai-thien-van\/phong-chu\.css';/, `${tep} không nạp phông`);
   }
   assert.match(doc('src/components/ui/LofiRoomChrome.tsx'), /data-nen-phong=""/);
-  assert.match(doc('src/components/bookshelf/BookPropsDisplay.tsx'), /data-do-ke=""/);
-  assert.equal([...doc('src/components/bookshelf/BookSpreadStage.tsx').matchAll(/data-trang-giay=""/g)].length, 2);
-  // Luật của bìa bám cấu trúc "ảnh bìa rồi tới mặt chữ" và hai móc data-*: đổi BookCoverArt là phải sửa selector.
+  // Luật của bìa bám năm móc data-* và thứ tự "tên khoá rồi tới số bài": đổi BookCoverArt là phải sửa selector.
   const bia = doc('src/components/bookshelf/BookCoverArt.tsx');
-  assert.match(bia, /'\/bookshelf\/cover-python\.webp'/);
   assert.match(bia, /<span className=\{styles\.cover\} data-bia=\{slug\}>/);
-  assert.match(bia, /<img className=\{styles\.coverArt\}[^>]*\/>\s*<span className=\{styles\.coverFace\}>/);
-  assert.match(bia, /<span className=\{styles\.coverIcon\} data-bia-hieu="">/);
-  assert.match(bia, /<strong className=\{styles\.coverName\}>[^\n]*\n\s*\{facts && <span className=\{styles\.coverFacts\}>/);
+  assert.match(bia, /<span className=\{styles\.block\} data-bia-ruot="" aria-hidden="true" \/>/);
+  assert.match(bia, /<span className=\{styles\.board\} data-bia-mat="">\s*\{slug !== 'soon' && \(\s*<CoverDrawing /);
+  assert.match(bia, /<span className=\{styles\.coverFace\} data-bia-chu=""/);
+  assert.match(bia, /<strong className=\{styles\.coverName\}>[^\n]*\n\s*\{lessonCount && \(\s*<span className=\{styles\.coverFacts\}>/);
+  assert.match(doc('src/components/bookshelf/CoverDrawing.tsx'), /return \(\s*<svg /, 'theme ẩn tranh in của lofi bằng `[data-bia-mat] > svg`');
+  assert.match(doc('src/components/bookshelf/BookCoverStage.tsx'), /<span data-dat-vang="">/);
   const tu = doc('src/components/bookshelf/BookshelfCabinet.tsx');
   assert.match(tu, /className=\{styles\.bookLink\}\s+data-sach=""/);
   assert.equal([...tu.matchAll(/<(?:span|div) className=\{styles\.plank(?:Long)?\} aria-hidden="true" data-ke="" \/>/g)].length, 2);
   // Cuốn bay ra giữa màn nằm NGOÀI [data-tu-sach]: vì thế luật của bìa không được đòi tổ tiên đó.
   assert.match(tu, /createPortal\([\s\S]*?<BookCoverArt[\s\S]*?document\.body,/);
   assert.ok(
-    RULE.some((r) => r.media === null && r.sels.includes(`${CONG} [data-bia] > span`) && /color: #FFF8EA;/.test(r.than)),
+    RULE.some((r) => r.media === null && r.sels.includes(`${CONG} [data-bia-chu]`) && /color: #FFF8EA;/.test(r.than)),
     'mất luật chữ trên bìa',
   );
-  assert.ok(
-    RULE.some((r) => r.media?.includes('1024px') && r.sels.includes(`${CONG} [data-tu-sach] [data-trang-giay] h2`)),
-    'khổ một cột: tên khoá dài sẽ chui dưới dây đánh dấu',
-  );
+  // Theme không dát vàng theo chặng, nên không được hứa điều đó bên cạnh bìa.
+  assert.match(than(`${CONG} [data-dat-vang]`), /display: none;/);
   const anh = [...boChuThich(TEP).matchAll(/url\('(\/[^']+)'\)/g)].map((m) => m[1]);
-  assert.ok(anh.length >= 3, 'thiếu ảnh nền hoặc đồ trên kệ');
+  assert.equal(anh.length, 5, 'bốn bìa khoá và một bìa sắp ra mắt');
   for (const a of anh) assert.ok(existsSync(`${GOC}public${a}`), `${a} không có trên đĩa`);
 });
 
@@ -186,15 +184,16 @@ const than = (sel, media = null) =>
 test('mỗi bìa một tranh, và luật của bìa sống cả khi cuốn sách đã ra khỏi trang', () => {
   assert.deepEqual(Object.keys(TRANH).filter((k) => k !== 'soon').sort(), [...KHOA].sort());
   for (const [khoa, tep] of Object.entries(TRANH)) {
-    assert.match(than(`${CONG} [data-bia="${khoa}"]`), new RegExp(`url\\('/dai-thien-van/bia/${tep}\\.svg'\\)`), khoa);
+    assert.match(than(`${CONG} [data-bia="${khoa}"] [data-bia-mat]`), new RegExp(`url\\('/dai-thien-van/bia/${tep}\\.svg'\\)`), khoa);
   }
   const dungBia = RULE.flatMap((r) => r.sels).filter((s) => s.startsWith(`${CONG} `) && s.includes('[data-bia'));
   assert.ok(dungBia.length >= 12, `chỉ thấy ${dungBia.length} selector của bìa`);
   // Chỉ rê chuột và tiêu điểm được đòi [data-tu-sach]: cuốn đang bay không có hai trạng thái đó.
   const nhot = dungBia.filter((s) => s.startsWith(`${CONG} [data-tu-sach] `) && !s.includes('[data-sach]'));
   assert.deepEqual(nhot, [], 'giữa chuyến bay bìa sẽ đổi lại thành tranh lofi');
-  assert.match(than(`${CONG} [data-bia] > img`), /visibility: hidden;/);
-  assert.match(than(`${CONG} [data-bia-hieu]`), /display: none;/);
+  assert.match(than(`${CONG} [data-bia-mat] > svg`), /visibility: hidden;/);
+  // Tranh vẽ sẵn mép giấy: ruột giấy của lofi mà còn thì cuốn sách có hai mép giấy lệch nhau.
+  assert.match(than(`${CONG} [data-bia-ruot]`), /border-color: transparent;\s*background: none;/);
   // Phóng chữ 200% (đo trên trang thật): số bài cấm xuống dòng thì tràn khỏi bìa; ô tên đặt cứng từ trên xuống thì
   // đẩy số bài ra khỏi đáy bìa, còn co được thì đè lên số bài.
   const ten = than(`${CONG} [data-bia]:not([data-bia="soon"]) strong`);
@@ -202,7 +201,7 @@ test('mỗi bìa một tranh, và luật của bìa sống cả khi cuốn sách
   assert.match(ten, /margin: auto 0 calc\(20\.1cqw - 1\.3 \* max\(10\.5px, 6\.6cqw\)\);/);
   assert.doesNotMatch(than(`${CONG} [data-bia]:not([data-bia="soon"]) strong + span`), /nowrap/);
   // phép trừ ở trên là chiều cao MỘT dòng số bài của kệ lofi: đổi cỡ hay giãn dòng bên đó thì sửa cả bên này
-  const goc = moiRule(doc('src/components/bookshelf/bookshelf.module.css')).find((r) => r.sels.includes('.coverFacts'));
+  const goc = moiRule(doc('src/components/bookshelf/cover.module.css')).find((r) => r.sels.includes('.coverFacts'));
   assert.match(goc?.than ?? '', /font-size: max\(10\.5px, 6\.6cqw\);/);
   assert.match(goc?.than ?? '', /line-height: 1\.3;/);
   const ke = than(`${CONG} [data-tu-sach] [data-ke]`);

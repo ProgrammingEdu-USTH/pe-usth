@@ -43,12 +43,21 @@ test('logo ở SiteHeader: chữ nhìn thấy khớp phần đầu của aria-la
   assert.ok(m[1].startsWith(hienRa), `aria-label "${m[1]}" phải BẮT ĐẦU bằng chữ nhìn thấy "${hienRa}"`);
 });
 
-test('giới thiệu khoá trên Tủ sách (#5): nút chính vào thẳng bài học, nút "Xem mục lục" mở mục lục riêng', () => {
-  const view = doc(join(FE, 'src', 'components', 'bookshelf', 'CourseBookView.tsx'));
-  const spread = doc(join(FE, 'src', 'components', 'bookshelf', 'BookSpreadStage.tsx'));
+test('trang khoá trên Tủ sách (#5): từ bìa và từ trang trong đều vào thẳng bài học; mục lục có lối riêng', () => {
+  const nha = (tep) => doc(join(FE, 'src', 'components', 'bookshelf', tep));
+  const view = nha('CourseBookView.tsx');
   assert.match(view, /resolveDirectLessonHref\(/, 'CourseBookView phải tính link vào thẳng bài bằng resolveDirectLessonHref');
-  assert.match(view, /directLessonHref=\{directLessonHref\}/, 'CourseBookView phải truyền directLessonHref cho BookSpreadStage');
-  assert.match(view, /onOpenToc=\{\(\) => \{/, 'CourseBookView phải giữ lối mở mục lục riêng qua onOpenToc');
-  assert.match(spread, /<Link href=\{directLessonHref\}[^>]*>/, 'nút "Bắt đầu học" / "Tiếp tục học" phải dẫn thẳng tới directLessonHref');
-  assert.match(spread, /onClick=\{onOpenToc\}[\s\S]*?Xem mục lục/, 'phải có nút riêng "Xem mục lục" mở danh sách bài');
+  assert.equal(
+    [...view.matchAll(/directLessonHref=\{directLessonHref\}/g)].length, 2,
+    'cả màn bìa lẫn sách mở phải nhận cùng một đích',
+  );
+  assert.match(
+    nha('BookCoverStage.tsx'), /<Link href=\{directLessonHref\} className=\{styles\.primary\}>/,
+    'nút chính trên màn bìa ("Vào bài 1" / "Học tiếp bài N") phải là liên kết thẳng tới bài',
+  );
+  assert.match(nha('BookCoverStage.tsx'), /onClick=\{open\}>\s*Mở sách/, 'phải có nút riêng "Mở sách" cho người muốn xem mục lục trước');
+  for (const tep of ['BookSpreads.tsx', 'BookScroll.tsx']) {
+    assert.match(nha(tep), /<Link href=\{directLessonHref\}/, `${tep}: nút học tiếp phải dẫn thẳng tới bài`);
+    assert.match(nha(tep), /Mục lục/, `${tep}: mở sách ra phải thấy mục lục`);
+  }
 });

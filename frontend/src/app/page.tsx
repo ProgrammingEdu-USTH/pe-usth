@@ -25,7 +25,7 @@
 //     không chạm API. Đừng gọi API ở đây, và đừng gỡ phép chặn ấy.
 //  3. KHÔNG `PageStyles hrefs={[...]}` NÀO KHÁC RỖNG. Cảnh có CSS riêng
 //     (scene.css, import trong StudyRoom.tsx). `PageStyles` ở đây chỉ để lấy
-//     @font-face tự lưu trữ của Be Vietnam Pro + JetBrains Mono (PageStyles tự
+//     @font-face tự lưu trữ của Be Vietnam Pro (PageStyles tự
 //     thêm edu-fonts.css vào mọi trang) — thêm edu-theme.css vào thì nó đặt
 //     lại nền, phông và `.page` của cả trang và cảnh sẽ lệch.
 import type { Metadata } from 'next';

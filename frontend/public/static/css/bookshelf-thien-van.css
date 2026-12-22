@@ -127,58 +127,60 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
   font-weight: 600;
 }
 
-/* Khổ một cột, dây đánh dấu của quyển sách nằm đè lên trang trái; EB Garamond hẹp hơn nên "Database Advanced"
-   vừa một dòng và chui dưới dây. Chừa chỗ cho dây. */
-@media (max-width: 1024px) {
-  html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-trang-giay] h2 {
-    padding-right: 44px;
-  }
-}
-
-/* rãnh tiến độ trên TRANG GIẤY; trên bìa và thẻ tối giữ rãnh sáng */
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-trang-giay] [role="progressbar"] {
-  background: rgba(92, 79, 44, 0.2);
-}
-
 /* ── bìa: mỗi khoá một tập bản đồ sao ── */
-/* Khung 651×900 trùng ảnh lofi nên .coverFace và tỉ lệ bìa giữ nguyên. Ảnh lofi chỉ ẩn, vẫn giữ chỗ. */
+/* Khung 651×900 trùng bìa lofi nên tỉ lệ giữ nguyên. Tranh phủ lên MẶT BÌA (`data-bia-mat`); ruột giấy và gáy của cuốn
+   sách vẫn nằm trong khung chung. Tranh in của lofi chỉ ẩn. */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] {
-  background: 0 0 / 100% 100% no-repeat;
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="python"] {
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-mat] {
+  border-radius: 0;
+  background: 0 0 / 100% 100% no-repeat;
+  box-shadow: none;
+}
+
+/* tranh đã vẽ sẵn mép giấy của cuốn sách: giấu ruột giấy của lofi, chỉ giữ bóng đổ */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-ruot] {
+  border-color: transparent;
+  background: none;
+}
+
+/* tranh vẽ sẵn, không dát vàng theo chặng đã xong */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-dat-vang] {
+  display: none;
+}
+
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="python"] [data-bia-mat] {
   background-image: url('/dai-thien-van/bia/python.svg');
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="sql"] {
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="sql"] [data-bia-mat] {
   background-image: url('/dai-thien-van/bia/sql.svg');
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="database-advanced"] {
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="database-advanced"] [data-bia-mat] {
   background-image: url('/dai-thien-van/bia/database-advanced.svg');
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="machine-learning"] {
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="machine-learning"] [data-bia-mat] {
   background-image: url('/dai-thien-van/bia/machine-learning.svg');
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="soon"] {
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="soon"] [data-bia-mat] {
   background-image: url('/dai-thien-van/bia/sap-ra-mat.svg');
 }
 
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] > img {
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-mat] > svg {
   visibility: hidden;
 }
 
-/* chữ nằm trên da sẫm của chính tranh */
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia] > span {
+/* chữ nằm trên da sẫm của chính tranh, căn giữa theo tấm nhãn */
+html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-chu] {
+  inset: 14% 15% 12% 11%;
+  align-items: center;
+  text-align: center;
   color: #FFF8EA;
-}
-
-/* chòm sao là phù hiệu của bìa này */
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia-hieu] {
-  display: none;
 }
 
 /* tên khoá giữa tấm nhãn của tranh (y 464–688 trên khung cao 900); hai dòng vẫn gọn trong nhãn. Ô tên neo TỪ DƯỚI
@@ -212,6 +214,8 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
 /* sách sắp ra mắt chỉ rộng 86–96px: giữ phông không chân đậm cho dễ đọc, thu cỡ để vừa tấm nhãn */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-bia="soon"] strong {
   max-width: 60cqw;
+  margin: auto 0;
+  font-family: inherit;
   font-size: 14cqw;
   line-height: 1.1;
 }
@@ -258,24 +262,4 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-
     repeating-linear-gradient(180deg, transparent 0 9px, rgba(0, 0, 0, 0.12) 9px 10px, transparent 10px 13px),
     linear-gradient(180deg, #6E4C2E 0, #5A3C24 7px, #86603A 7px 8px, #43291A 8px, #2A180C 100%);
   box-shadow: 0 22px 18px -16px rgba(2, 4, 10, 0.7);
-}
-
-/* ── đồ trên kệ: dụng cụ quan trắc thay thú bông của phòng lofi ── */
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-do-ke] > div:first-child {
-  width: 100%;
-  min-height: 96px;
-  background: url('/dai-thien-van/hon-thien.svg') center bottom / contain no-repeat;
-}
-
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] :last-child > [data-do-ke] > div:first-child {
-  background-image: url('/dai-thien-van/dia-sao.svg');
-}
-
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-do-ke] > div:first-child > svg {
-  visibility: hidden;
-}
-
-/* chú thích gọi tên thú bông: không còn đúng với dụng cụ */
-html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-tu-sach]) [data-tu-sach] [data-do-ke] > div:last-child {
-  display: none;
 }

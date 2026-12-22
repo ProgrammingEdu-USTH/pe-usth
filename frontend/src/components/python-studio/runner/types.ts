@@ -71,7 +71,7 @@ export type RunRequest = {
 
 /** Hai mốc thời gian chờ, tách ra để lớp gọi đọc được chứ không chôn số. */
 export type RunLimits = {
-  /** Chờ runtime nạp xong (lần chạy nguội). */
+  /** Chờ runtime nạp (lần chạy nguội), tính từ lần gần nhất còn byte về: đứng yên quá mốc này mới là hỏng mạng. */
   readyMs: number;
   /** Chờ code của học viên chạy xong — đây là cái cắt vòng lặp vô hạn. */
   execMs: number;

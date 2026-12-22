@@ -141,6 +141,7 @@ const asyncMock = <A extends unknown[] = unknown[]>(): AsyncMock<A> =>
 type PrismaMock = {
   enrollment: { findUnique: AsyncMock };
   lesson: { findFirst: AsyncMock };
+  lessonProgress: { findFirst: AsyncMock };
   user: { findUnique: AsyncMock };
 };
 
@@ -152,6 +153,7 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     prisma = {
       enrollment: { findUnique: asyncMock() },
       lesson: { findFirst: asyncMock() },
+      lessonProgress: { findFirst: asyncMock().mockResolvedValue(null) },
       user: { findUnique: asyncMock().mockResolvedValue({ role: 'user' }) },
     };
 
@@ -168,19 +170,11 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
   });
 
   /**
-   * Hàng `lesson` như truy vấn THẬT trả về.
-   *
-   * `lessonProgress` nằm TRONG hàng này, không phải một truy vấn riêng: từ
-   * 25/10/2026 `getLessonContent` lấy tiến độ bằng quan hệ
-   * `Lesson.lessonProgress` để bớt một vòng tới DB (đo: 150 ms → 99 ms). Mảng
-   * rỗng = chưa hoàn thành.
-   *
-   * Bẫy mà AGENTS.md đã ghi và đây đúng là một ca của nó: fixture phải giống
-   * hình dạng dữ liệu THẬT. Nếu để `lessonProgress` ra ngoài như truy vấn cũ
-   * thì `completed` luôn false và ca "đã hoàn thành -> được xem lời giải" sẽ
-   * ĐẠT vì lý do sai.
+   * Hàng `lesson` như truy vấn THẬT trả về. Tiến độ KHÔNG nằm trong hàng này:
+   * từ 23/12/2026 nó là truy vấn riêng chạy song song (`daXong()` ở dưới), vì
+   * quan hệ lồng làm Prisma đi thêm một vòng tới DB.
    */
-  function lessonRow(contentJson: unknown, xong = false) {
+  function lessonRow(contentJson: unknown) {
     return {
       id: 20,
       title: 'B20',
@@ -189,8 +183,12 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
       sortOrder: 20,
       xpReward: 40,
       contentJson,
-      lessonProgress: xong ? [{ lessonId: 20 }] : [],
     };
+  }
+
+  /** Học viên đã có hàng `lesson_progress` hoàn thành cho bài đang mở. */
+  function daXong() {
+    prisma.lessonProgress.findFirst.mockResolvedValue({ lessonId: 20 });
   }
 
   function enrolled() {
@@ -217,7 +215,8 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
 
   it('đã hoàn thành bài cửa -> được xem lời giải để đối chiếu', async () => {
     enrolled();
-    prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent(), true));
+    daXong();
+    prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent()));
 
     const res = await service.getLessonContent(1, 'python', 20);
 
@@ -302,6 +301,59 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
 
     expect('nem' in kq).toBe(true);
     expect('tra' in kq).toBe(false);
+  });
+
+  it('ghi danh, bài và tiến độ được hỏi CÙNG LÚC — một vòng tới DB, không phải hai', async () => {
+    // Mỗi vòng tới DB là ~235 ms ở production, và mọi lượt mở bài đi qua đây.
+    // Giữ cả ba truy vấn treo rồi xem câu nào đã được gọi: câu nào phải đợi câu
+    // khác xong mới chạy thì lúc này chưa có mặt.
+    const treo = new Promise<unknown>(() => undefined);
+    prisma.enrollment.findUnique.mockReturnValue(treo);
+    prisma.lesson.findFirst.mockReturnValue(treo);
+    prisma.lessonProgress.findFirst.mockReturnValue(treo);
+
+    void service.getLessonContent(1, 'python', 20);
+    await new Promise((r) => setImmediate(r));
+
+    expect(prisma.enrollment.findUnique).toHaveBeenCalledTimes(1);
+    expect(prisma.lesson.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.lessonProgress.findFirst).toHaveBeenCalledTimes(1);
+    // Quan hệ lồng trông như một truy vấn nhưng Prisma chạy nó thành hai câu nối tiếp.
+    const chon = prisma.lesson.findFirst.mock.calls[0][0] as {
+      select: Record<string, unknown>;
+    };
+    expect(Object.values(chon.select).every((v) => v === true)).toBe(true);
+  });
+
+  it('tiến độ hỏi đúng người, đúng khoá, đúng bài và chỉ nhận bài ĐÃ hoàn thành', async () => {
+    // Điều kiện này quyết định lời giải của bài cửa có được mở hay không: nới
+    // nó ra (bỏ `status`, bỏ `userId`…) là mở lời giải cho người chưa làm.
+    enrolled();
+    prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent()));
+
+    await service.getLessonContent(7, 'python', 20);
+
+    expect(prisma.lessonProgress.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 7,
+          courseId: 'python',
+          status: 'completed',
+          lesson: { courseId: 'python', sortOrder: 20 },
+        },
+      }),
+    );
+  });
+
+  it('response không mang thêm trường nào ngoài ok, lesson, completed', async () => {
+    enrolled();
+    daXong();
+    prisma.lesson.findFirst.mockResolvedValue(lessonRow(normalContent()));
+
+    const res = await service.getLessonContent(1, 'python', 5);
+
+    expect(Object.keys(res).sort()).toEqual(['completed', 'lesson', 'ok']);
+    expect(res.lesson).not.toHaveProperty('lessonProgress');
   });
 
   it('bài không tồn tại -> 404', async () => {

@@ -97,3 +97,11 @@ test('PageStyles.tsx tự nạp /static/css/edu-fonts.css ở hạng trước ed
   };
   assert.ok(rank('edu-fonts.css') < rank('edu-theme.css'), 'edu-fonts.css phải đứng trước edu-theme.css');
 });
+
+test('phông tự lưu trữ được giữ lại trong máy, không hỏi lại ở mỗi trang', () => {
+  // Mặc định của `public/` là max-age=0: 5 tới 8 tệp phông hỏi lại ở MỖI trang, và chữ nhảy phông mỗi lần.
+  const m = /source: "\/static\/fonts\/:path\*",\s*headers: \[\{ key: "Cache-Control", value: "([^"]+)" \}\]/.exec(doc('next.config.ts'));
+  assert.ok(m, 'next.config.ts thiếu luật Cache-Control cho /static/fonts');
+  const giay = Number(/max-age=(\d+)/.exec(m[1])?.[1]);
+  assert.ok(giay >= 7 * 86400, `max-age của phông chỉ ${giay} giây`);
+});

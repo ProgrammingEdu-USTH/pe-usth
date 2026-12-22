@@ -141,6 +141,10 @@ export default function RecapScreen({
       ? { icon: '🎯', value: `${firstTry}/${graded.length}`, label: 'Trắc nghiệm đúng lần đầu' }
       : { icon: '📚', value: `${screens.length - 1}`, label: 'Màn đã học' };
 
+  // Đạt rồi mà chưa ghi nhận (đang lưu, hoặc lượt lưu hỏng) thì đừng bảo đi nộp lần nữa: nút cuối bài lúc đó là "Lưu lại
+  // kết quả" (xem cta.ts).
+  const daDat = screens.some((x) => x.kind === 'sandbox' && draft.done[x.key]);
+
   return (
     <Recap
       xpLabel={
@@ -157,7 +161,9 @@ export default function RecapScreen({
         (completed
           ? `${local ? 'Dấu hoàn thành nằm trên máy này.' : 'Tiến độ và XP đã được lưu.'} Bạn có thể quay lại luyện tập bất cứ lúc nào.`
           : tests.length
-            ? 'Bài này chấm tự động — nộp bài ở màn sandbox để ghi nhận hoàn thành.'
+            ? daDat
+              ? 'Bạn đã làm đạt bài tập. Lưu xong kết quả là bài được tính hoàn thành.'
+              : 'Bài này chấm tự động — nộp bài ở màn sandbox để ghi nhận hoàn thành.'
             : sandboxMode(lesson) === 'procedure'
               ? 'Bài này thực hành trên máy lab nên không có ca chấm tự động. Xác nhận khi bạn đã làm xong.'
               : 'Bài đọc — không có ca chấm nào. Xác nhận khi bạn đã đọc hết và thử lại ví dụ.') +

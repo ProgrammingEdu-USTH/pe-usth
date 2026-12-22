@@ -71,8 +71,10 @@ function view(c) {
 
 function brief(c, api) {
   const notes = c.consequences.filter((x) => S.flags[x.flag]);
-  api.stage.append(h('div', { class: 'scene-wrap', html: scene(c.scene) }),
+  const box = h('div', { class: 'scene-wrap', html: scene(c.scene) });
+  api.stage.append(box,
     h('ol', { class: 'case-plan' }, c.stages.map((s) => h('li', {}, h('b', {}, T(s.short)), h('span', {}, T(s.skill))))));
+  QM.film(box, c.id)(0);
   api.say('linh', c.brief, 'worry');
   api.ctl.replaceChildren(
     notes.length ? h('div', { class: 'consequences' }, h('b', {}, T(O('Vì những gì bạn đã chọn trước đây', 'Because of what you chose earlier'))), h('ul', {}, notes.map((x) => h('li', {}, T(x.text))))) : '',

@@ -52,11 +52,11 @@ function kit(u) {
       + `<path d="M-11 -2v-17a11 11 0 0 1 22 0v17a11 5 0 0 1-22 0Z" fill="${m[1]}" class="iso-ink"/><path d="M-7 -18a7 8 0 0 1 7-7" class="iso-shine"/>`
       + `<circle cy="-37" r="10" fill="${nguoi.da}" class="iso-ink"/>${hair}<circle cx="-3.5" cy="-38" r="1.3" class="iso-eye"/><circle cx="3.5" cy="-38" r="1.3" class="iso-eye"/>${mood}</g></g>`;
   }
-  /* a floating tag with a hard shadow; w follows the text */
+  /* a floating tag with a hard shadow; w follows the text. The inner group is what canh.css enlarges when the picture is drawn small. */
   function pill(x, y, z, text, tone = 'plain', extra = '') {
     const [cx, cy] = P(x, y, z), w = Math.max(30, String(text).length * 7.6 + 22);
-    return `<g class="iso-pill tone-${tone}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">${extra}<rect x="${-w / 2 + 2}" y="-10" width="${w}" height="25" rx="12.5" class="iso-drop"/>`
-      + `<rect x="${-w / 2}" y="-13" width="${w}" height="25" rx="12.5" class="iso-chip"/><text y="4" text-anchor="middle">${String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text></g>`;
+    return `<g class="iso-pill tone-${tone}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})"><g class="iso-nhan">${extra}<rect x="${-w / 2 + 2}" y="-10" width="${w}" height="25" rx="12.5" class="iso-drop"/>`
+      + `<rect x="${-w / 2}" y="-13" width="${w}" height="25" rx="12.5" class="iso-chip"/><text y="4" text-anchor="middle">${String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text></g></g>`;
   }
   /* draw on a wall plane: local (a, b) runs along the wall and down */
   const onBackWall = (x, z, inner) => { const [px, py] = P(x, 0, z); return `<g transform="matrix(${C} 0.5 0 1 ${px.toFixed(1)} ${py.toFixed(1)})">${inner}</g>`; };
@@ -159,14 +159,15 @@ function shop(o = {}, label = 'Quán Mây') {
   else s += p.boxes(4.6, 3.4) + p.boxes(1.4, 4.2) + p.boxes(6.1, 4.4) + p.plant(0.55, 3.2);
   const queue = Math.min(o.queue || 0, 7), mats = ['blue', 'violet', 'green', 'yellow'];
   for (let i = 0; i < queue; i++) s += k.pawn(2.2 + i * 0.66, 2.95 + (i % 2) * 0.3, 0, mats[i % 4], i * 0.23, { mood: queue >= 4 && i > 1 ? 'cross' : '' });
-  if (queue >= 4) s += `<g class="pulse">${k.pill(5.9, 5.3, 1.5, '!', 'bad')}</g>`;
   s += p.interest(o.interest, 3.1, 4.4);
   if (o.shield) s += p.shield(7.0, 3.6, 1.2);
-  if (o.money) s += `<g class="pulse">${k.pill(4.5, 1.8, 2.25, '−120k', 'bad')}</g>`;
+  /* night falls on the shop, not on the tags: they are what the learner has to read */
+  if (o.night) s += '<rect x="-1600" y="-1200" width="3200" height="2600" class="iso-night"/><circle cx="300" cy="-110" r="22" class="iso-moon"/>';
+  if (queue >= 4) s += `<g class="pulse">${k.pill(5.9, 5.3, 1.5, '!', 'bad')}</g>`;
+  if (o.money) s += `<g class="pulse">${k.pill(5.2, 1.7, 2.2, '−120k', 'bad')}</g>`;
   if (o.phone) s += `<g class="pulse">${k.pill(6.7, 1.1, 2.15, `✉ ${o.phone}`, 'warm')}</g>`;
   if (o.wifi === 'off') s += `<g class="pulse">${k.pill(0.4, 1.7, 2.6, '✕ offline', 'bad')}</g>`;
   if (o.badge) s += `<g class="pulse">${k.pill(2.0, 2.0, 2.2, o.badge, 'bad')}</g>`;
-  if (o.night) s += '<rect x="-420" y="-260" width="840" height="620" class="iso-night"/><circle cx="300" cy="-110" r="22" class="iso-moon"/>';
   return wrap('-340 -178 760 570', s, label);
 }
 
@@ -175,7 +176,7 @@ function office(k, o, label) {
   let s = k.room(6, 5) + windowAt(k.onBackWall, 1.4, 2.2, 150) + p.plant(0.6, 4.0) + p.shelf(0.05, 0.4);
   s += k.pawn(2.0, 1.9, 0, 'blue', 0.2, { hair: true }) + p.desk(2.0, 2.2) + p.cup(2.3, 2.5, 0.87) + k.pawn(3.4, 3.7, 0, 'coral', 0.6, { hair: true }) + p.stool(3.4, 3.7, 'steel');
   if (o.offer) s += `<g class="pulse">${k.pill(4.4, 1.2, 2.3, 'OFFER ✓', 'good')}</g>`;
-  return wrap('-290 -170 580 500', s, label);
+  return wrap('-290 -170 580 500', s, label, 'phong');
 }
 
 window.QuanMayIso = { kit, shop, wrap, sign, windowAt, PAL, PAL_DEM };

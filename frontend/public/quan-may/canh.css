@@ -1,0 +1,42 @@
+/* MÁY QUAY của màn kể chuyện (canh.js). Tệp riêng vì phòng SQL (/lab-sql/ad01.html) dùng chung quan-may.css nhưng không có màn kể chuyện. */
+
+/* Cảnh tràn sát mép thẻ. Bo góc ở KHUNG HÌNH chứ không cắt ở thẻ: cắt ở thẻ thì mọi thứ nhô ra khỏi thẻ cũng mất. */
+.ph-intro .stage { padding: 0; }
+.quay { position: relative; max-width: none; overflow: hidden; border-radius: 16px; background: linear-gradient(color-mix(in srgb, var(--sky) 60%, var(--surface)), var(--surface) 62%); }
+.quay .scene { position: absolute; left: 0; top: 0; max-width: none; border-radius: 0; overflow: visible; transform-origin: 0 0; transition: transform .9s cubic-bezier(.45, .05, .2, 1); }
+.quay .iso-nhan { transition: transform .9s cubic-bezier(.45, .05, .2, 1); }
+.quay.cat .scene, .quay.cat .iso-nhan { transition: none; }
+
+/* Nhãn trong hình mang manh mối của chuyện nên phải đọc được. Trong màn kể chuyện, canh.js tính --pk theo tỉ lệ của khung; ở các cảnh đứng yên
+   thì tỉ lệ biết trước: cảnh nhỏ rộng 380px trên bản vẽ 760, và điện thoại. */
+.iso-nhan { transform: scale(var(--pk, 1)); }
+.scene-mini { --pk: 1.9; }
+
+/* KHUNG HÌNH co theo CHIỀU CAO màn để lời thoại và nút Tiếp cùng nằm trong một màn. Mọi thứ ngoài khung hình cao tối đa 458px, khi câu ngữ cảnh và
+   lời thoại đều hai dòng. Bản đầu chặn theo 90vh và bị cắt nút Tiếp 12px trên Chrome thật của một máy xách tay (1536x730). */
+.ph-intro .scene-wrap { height: clamp(130px, 100vh - 470px, 430px); }
+/* lúc đoán thì câu hỏi là chính, cảnh chỉ còn để nhớ chuyện */
+.ph-intro:has(.guess-list) .scene-wrap { height: clamp(130px, 100vh - 612px, 250px); }
+/* màn thấp không đủ chỗ cho cả cảnh lẫn ba phương án: người học vừa xem cảnh xong, nên giữ câu hỏi và nút chốt */
+@media (min-width: 621px) and (max-height: 799px) {
+  .ph-intro:has(.guess-list) .stage { display: none; }
+}
+/* hồ sơ vụ việc: cảnh thấp để thấy luôn các chặng phía dưới */
+.ep-grid.case .quay { height: clamp(150px, 100vh - 470px, 320px); }
+/* phỏng vấn: cảnh chỉ là phông nền, ba thang điểm và S-T-A-R mới là thứ phải nhìn */
+.ph-play .scene-mini.quay { height: clamp(130px, 100vh - 560px, 240px); }
+
+@media (max-width: 620px) {
+  .scene-wrap:not(.quay) { --pk: 2.1; }
+  .ep-grid.case .quay { height: clamp(150px, 100svh - 560px, 260px); }
+  .ph-play .scene-mini.quay { height: 130px; }
+  /* Mọi thứ ngoài khung hình cao tối đa 486px (đo mười tập, bề ngang từ 360px). svh: chiều cao khi thanh địa chỉ đang hiện, lúc màn thấp nhất;
+     tính theo vh thì trên điện thoại hàng nút che dòng cuối của lời thoại. */
+  .ph-intro:not(:has(.guess-list)) .scene-wrap { height: clamp(150px, 100vh - 488px, 320px); height: clamp(150px, 100svh - 488px, 320px); }
+  /* Màn đoán có thêm ba phương án. Bản trước giấu phương án thứ ba sau hàng nút (tới 38px ở 390x844, 116px ở 390x664): người chưa cuộn tưởng chỉ có hai.
+     Số 696 lấy ở chỗ dài nhất: người mới, tập 1, máy rộng 360px. */
+  .ph-intro:has(.guess-list) .scene-wrap { height: clamp(130px, 100vh - 696px, 230px); height: clamp(130px, 100svh - 696px, 230px); }
+}
+@media (max-width: 620px) and (max-height: 825px) {
+  .ph-intro:has(.guess-list) .stage { display: none; }
+}

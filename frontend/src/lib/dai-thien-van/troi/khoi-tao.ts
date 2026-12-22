@@ -16,7 +16,7 @@ export const SAO_MOI_KHUNG = 6000;
 const cot = (m: M3) => new Float32Array(chuyenVi(m));
 const khungKe = () => new Promise<number>((xong) => requestAnimationFrame(xong));
 
-function chuongTrinh(gl: WebGL2RenderingContext, dinh: string, manh: string): WebGLProgram {
+export function chuongTrinh(gl: WebGL2RenderingContext, dinh: string, manh: string): WebGLProgram {
   const p = gl.createProgram();
   for (const [loai, nguon] of [[gl.VERTEX_SHADER, dinh], [gl.FRAGMENT_SHADER, manh]] as const) {
     const s = gl.createShader(loai) as WebGLShader;
@@ -29,7 +29,7 @@ function chuongTrinh(gl: WebGL2RenderingContext, dinh: string, manh: string): We
 }
 
 /** Dịch song song: không hỏi trạng thái liên kết (câu hỏi bắt trang đứng chờ) tới khi trình điều khiển báo xong. */
-async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
+export async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
   const mo = gl.getExtension('KHR_parallel_shader_compile');
   if (mo) while (!gl.isContextLost() && !ds.every((p) => gl.getProgramParameter(p, mo.COMPLETION_STATUS_KHR))) await khungKe();
   for (const p of ds) {
@@ -43,7 +43,7 @@ async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
  * ANGLE/D3D11 chỉ dựng shader thật ở lần VẼ đầu, theo định dạng đích: khung đầu từng giữ 170–275 ms (đo 08/12). Vẽ thử
  * vào đúng đích sẽ dùng (nền và sao: khung của canvas) rồi chờ hàng rào BẤT ĐỒNG BỘ, luồng chính không đứng.
  */
-async function hamMay(gl: WebGL2RenderingContext, ve: { chuongTrinh: WebGLProgram; vaoKhung: boolean; goi: () => void }[]) {
+export async function hamMay(gl: WebGL2RenderingContext, ve: { chuongTrinh: WebGLProgram; vaoKhung: boolean; goi: () => void }[]) {
   const tam = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tam);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1);

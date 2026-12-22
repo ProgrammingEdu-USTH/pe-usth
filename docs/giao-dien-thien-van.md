@@ -43,3 +43,32 @@ nghĩa là có luật theme đứng ngoài cổng: thêm cổng cho luật đó,
 
 Chứng minh người học không thấy gì đổi: ảnh đối chứng `frontend/e2e/doi-chung.spec.ts` (cách chạy
 ở đầu tệp), tổ hợp `lofi-` và `tv-tat-`.
+
+## Boong quan sát: trang chủ của đài
+
+`/dai-thien-van` (và `/` khi đã chọn giao diện này) là một boong tàu nhìn ra hành tinh có vành. Mỗi
+khoá là một nơi bay tới được, mỗi chặng là một vật bấm được: Python là hành tinh có quỹ đạo, Database
+là hai thế giới nối nhau bằng khoá, Database Advanced là cây B+, Machine Learning là hai cụm sao.
+Phòng quan trắc cũ ở `/dai-thien-van/phong`, bản đồ mọi bài ở `/dai-thien-van/vu-tru`.
+
+- **Đường chính là chữ.** Sổ quan trắc đứng trước cảnh trong DOM và có đủ khoá, chặng, bài. Tranh mang
+  `aria-hidden`; đích bấm trong tranh luôn `tabIndex={-1}` và luôn có bản bằng chữ trong sổ.
+- **Hai bậc cảnh.** Màn rộng và máy có card đồ hoạ thì tải bộ vẽ WebGL2 (`lib/dai-thien-van/boong/`, dùng
+  lại `troi/`, không three.js). Điện thoại, máy yếu, tiết kiệm dữ liệu, giảm chuyển động (D7,
+  `troi/bac.ts`) thì dùng năm ảnh WebP do CHÍNH bộ vẽ đó chụp: một toàn cảnh cuộn ngang, bốn ảnh ghé gần.
+- **Địa lý một chỗ**: `boong/dia-ly.ts` giữ vị trí khoá, hình các chặng và máy quay. Bộ vẽ, ảnh và nhãn
+  cùng đọc nó. Sửa địa lý, shader hay số bài thì chụp lại ảnh (khoảng 10 giây):
+
+  ```bash
+  node scripts/dai-thien-van/chup-boong.mjs
+  ```
+
+  Lệnh ghi dấu vân tay địa lý vào `scripts/dai-thien-van/boong-anh.json`; `boong-quan-sat.test.mjs` đỏ khi
+  dấu cũ. Dấu đó chỉ tính địa lý: sửa riêng shader thì không ca nào nhắc, phải tự nhớ chụp lại.
+- **Tiến độ thật hoặc trống**: đi qua `useBookshelfProgress`, chưa có phiên thì không gọi API tiến độ.
+- **Nguồn hình**: hành tinh, vành, mặt trời, sao, đá đều sinh bằng công thức trong shader; người, mèo và
+  lan can là SVG vẽ tay trong `TienCanh.tsx`. Không dùng ảnh, tên hay bố cục của game nào, không dùng
+  danh mục sao.
+
+**Giới hạn đã biết**: trình duyệt của CI vẽ bằng CPU, nên e2e giả làm máy có card để đi qua cảnh sống; nó
+chứng minh đường đi đúng, không chứng minh tốc độ trên máy thật.

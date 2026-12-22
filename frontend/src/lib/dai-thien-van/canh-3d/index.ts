@@ -21,7 +21,7 @@ import { CHO_TRONG, FOV, quangTex, sprite } from './chung';
 import { dungHe } from './he';
 import { loVe } from './lo-ve';
 import { dungNen } from './nen';
-import { boDieuToc } from './nhip';
+import { boDieuToc } from '../nhip';
 
 export type Chieu = { x: number; y: number; hien: boolean };
 

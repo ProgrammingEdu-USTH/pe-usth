@@ -26,7 +26,7 @@ import {
   tangTren,
   thoiGianBay,
 } from '../../src/lib/dai-thien-van/vu-tru.ts';
-import { boDieuToc } from '../../src/lib/dai-thien-van/canh-3d/nhip.ts';
+import { boDieuToc } from '../../src/lib/dai-thien-van/nhip.ts';
 import { veDuoc3d } from '../../src/lib/dai-thien-van/may-ve-duoc.ts';
 import { boChuThich, moiRule } from './_css-rule.mjs';
 
@@ -203,11 +203,12 @@ test('chữ tiến độ trên trang đi qua hook dùng chung với Tủ sách: 
   assert.ok(!/apiFetch/.test(TSX), 'tiến độ chỉ đi qua hook dùng chung (hook đã chặn khi chưa có phiên)');
 });
 
-test('đường sai trả 404; màn mới của đợt 2 khai bề mặt "2"; phòng quan trắc có lối vào vũ trụ', () => {
+test('đường sai trả 404; màn mới của đợt 2 khai bề mặt "2"; phòng quan trắc và boong có lối vào vũ trụ', () => {
   assert.match(TRANG, /if \(!docViTri\(duong, he\)\) notFound\(\);/);
   assert.match(TRANG, /\.\.\.\(DAI_LA_TRANG_CHU && duong\.length < 2 \? \{\} : \{ robots: \{ index: false \} \}\)/);
   assert.match(TSX, /<main\s+className=\{css\.vt\}\s+data-tv-surface="2"/);
-  assert.match(doc('src/app/dai-thien-van/page.tsx'), /const LOI_RA = \{ ten: 'Vũ trụ khoá học', href: GOC_VU_TRU \};/);
+  assert.match(doc('src/app/dai-thien-van/phong/page.tsx'), /const LOI_RA = \{ ten: 'Vũ trụ khoá học', href: GOC_VU_TRU \};/);
+  assert.match(doc('src/components/dai-thien-van/BoongQuanSat.tsx'), /\['Bản đồ mọi bài', GOC_VU_TRU\]/);
 });
 
 test('đích bấm của chữ và nút ≥ 44px, và CSS của vũ trụ chỉ chạm được chính nó', () => {

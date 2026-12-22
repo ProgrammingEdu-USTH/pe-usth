@@ -250,7 +250,7 @@ const nextConfig: NextConfig = {
       // Ảnh và phông của Đài thiên văn: cùng lý lẽ với ảnh Góc học ở trên (tên không ghim phiên bản nên không immutable).
       // Khi đợt 2 còn khoá, máy không mang cookie nhận 404 ở các đường này (rewrite beforeFiles ở trên). Header vẫn
       // khớp thì chính cái 404 đó bị giữ một ngày, và bật xem trước xong ảnh vẫn vỡ: chỉ gửi cho máy được vào.
-      ...["/dai-thien-van/:name.webp", "/dai-thien-van/bia/:name.svg", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
+      ...["/dai-thien-van/:name.webp", "/dai-thien-van/boong/:name.webp", "/dai-thien-van/bia/:name.svg", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
         ...(THIEN_VAN_DOT_2 ? {} : { has: [xemTruoc] }),

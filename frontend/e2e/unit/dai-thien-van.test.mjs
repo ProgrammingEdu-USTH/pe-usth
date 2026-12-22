@@ -183,7 +183,7 @@ test('đường đi của nút: `/` theo cookie và đứng sau cổng, công t�
   assert.match(nguon('src/components/goc-hoc/engine.js'), /datGiaoDien\(v\?'thien-van':'lofi'\); if \(v && docDotTv\(\)\) location\.assign\('\/'\);/);
   assert.match(TSX, /<ThemePicker\s+cheDo=\{false\}\s+nhan="Cài đặt"\s+lopNut=\{css\.nutDau\}\s+lopBang=\{css\.bangGiaoDien\}\s+onDoi=\{\(\) => window\.location\.assign\('\/'\)\}\s+\/>/);
   assert.match(nguon('src/app/goc-hoc/page.tsx'), /export \{ default \} from '\.\.\/page';/);
-  assert.match(nguon('src/app/dai-thien-van/page.tsx'), /phongCu=\{PHONG_LOFI\}/);
+  for (const trang of ['page.tsx', 'phong/page.tsx']) assert.match(nguon(`src/app/dai-thien-van/${trang}`), /phongCu=\{PHONG_LOFI\}/, trang);
   const co = nguon('src/lib/dai-thien-van/cau-hinh.ts');
   assert.match(co, /export const DAI_LA_TRANG_CHU: boolean = GIAO_DIEN_KHI_CHUA_CHON === 'thien-van';/);
   assert.match(co, /export const PHONG_LOFI = '\/goc-hoc';/);
@@ -283,7 +283,7 @@ test('tài sản: mọi ảnh và phông trang trỏ tới đều có; mỗi ả
 });
 
 test('đài đánh thức máy chủ như Góc học; liên kết về trang chủ gọi đúng tên phòng nó dẫn tới', () => {
-  assert.match(nguon('src/app/dai-thien-van/page.tsx'), /<DanhThucMayChu \/>/);
+  for (const trang of ['page.tsx', 'phong/page.tsx']) assert.match(nguon(`src/app/dai-thien-van/${trang}`), /<DanhThucMayChu \/>/, trang);
   const ten = nguon('src/components/dai-thien-van/TenNoiVe.tsx');
   assert.match(ten, /<span className=\{css\.chiLofi\}>Góc học<\/span>/);
   assert.match(ten, /<span className=\{css\.chiDai\}>Đài thiên văn<\/span>/);

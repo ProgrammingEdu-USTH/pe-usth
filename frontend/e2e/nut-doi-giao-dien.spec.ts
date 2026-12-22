@@ -37,7 +37,8 @@ test('xem trước: chọn Đài thiên văn thì / là đài, đổi về lofi 
   await expect(page).toHaveURL(/\/goc-hoc#practice$/);
 
   // neo cũ trỏ vào "/" (nay là đài) vẫn tới được phòng lofi, cả khi đang đứng ở đài
-  await page.goto('/');
+  // (chờ trang dựng xong: neo gõ vào đúng lúc React đang gắn thì Next chép đè địa chỉ, phòng quan trắc cũ cũng vậy)
+  await page.goto('/', { waitUntil: 'networkidle' });
   await page.evaluate(() => {
     location.hash = '#achievements';
   });

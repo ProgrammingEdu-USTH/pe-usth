@@ -1,0 +1,44 @@
+/* ══ CẢNH NỀN CỦA TỦ SÁCH ══ Ảnh đứng yên sau mọi thứ. `--u` là bề dài MỘT đơn vị của cảnh, do màn dùng nó khai; ảnh và
+   chỗ đứng của sách cùng nhân với `--u` nên không bao giờ lệch nhau. */
+
+.scene {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 0;
+  display: block;
+  width: calc(var(--canh-w) * var(--u));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Lớp xa (tường) giữ chỗ cho khung, lớp gần (ván kệ, đèn, cây) nằm đúng lên trên. Chân tường đã vẽ tan vào màu nền trang
+   (--bs-canh) ngay trong ảnh: dùng mask-image thì trình duyệt phải cắt lại cả cảnh ở mỗi khung hình lúc hai lớp trượt. */
+.scene picture {
+  display: block;
+}
+
+.scene [data-lop='gan'] {
+  position: absolute;
+  inset: 0;
+}
+
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.desk {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.desk img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

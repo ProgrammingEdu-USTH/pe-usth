@@ -721,6 +721,12 @@ textarea.codeBody { min-height: 248px; }
 @media (max-width: 1023.98px) {
   textarea.codeBody { min-height: clamp(150px, 22svh, 248px); }
 }
+/* Máy cảm ứng có thêm hàng phím ký hiệu cao 57px ngay dưới ô (CodeKeys). Lấy lại đúng chỗ đó từ thanh tên tệp, vốn
+   chỉ để trang trí, và từ chính ô mã: nút "Chạy thử" vẫn nằm ở y = 725 trên màn 390×844 như trước khi có hàng phím. */
+@media (pointer: coarse) {
+  .codeCard:has(textarea) .codeHeader { display: none; }
+  textarea.codeBody { min-height: clamp(130px, calc(22svh - 20px), 248px); }
+}
 
 /* GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): khối code và console cần CẠNH. Ban đêm
    thẻ nâu và nền code chỉ cách nhau 1,11:1; đường --tv-rule tách hai mặt. Vẽ bằng

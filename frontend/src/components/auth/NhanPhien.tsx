@@ -10,6 +10,9 @@ import '@/components/dai-thien-van/phong-chu.css';
 import { LY_DO_MANG_XA_HOI, nhanPhienMangXaHoi } from '@/lib/auth-session';
 
 import tv from './auth-thien-van.module.css';
+import SnowButton from '@/components/snow/SnowButton';
+import SnowCap from '@/components/snow/SnowCap';
+import SnowLayer from '@/components/snow/SnowLayer';
 import styles from './auth.module.css';
 import { CanhBao } from './truong-nhap';
 
@@ -36,7 +39,10 @@ export default function NhanPhien() {
 
   return (
     <main className={`${styles.cua} ${tv.cua}`} data-tv-surface="2">
-      <div className={`${styles.the} ${tv.the}`}>
+      <SnowLayer amount={1.4} size={1.3} />
+      <SnowButton corner />
+      <div className={`${styles.the} ${tv.the}`} data-tuyet-bot-kinh="">
+        <SnowCap inset={10} height={24} />
         <header className={styles.dau}>
           <h1 className={styles.tieuDe}>{loi ? 'Chưa đăng nhập được' : 'Đang đăng nhập…'}</h1>
         </header>

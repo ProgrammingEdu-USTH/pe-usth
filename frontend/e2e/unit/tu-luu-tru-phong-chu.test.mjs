@@ -32,12 +32,14 @@ const FAMILIES = [
   { family: "'Montserrat'", dir: 'montserrat', weights: ['400', '500', '600', '700', '800'] },
   { family: "'Baloo 2'", dir: 'baloo-2', weights: ['600', '700'] },
   { family: "'Patrick Hand'", dir: 'patrick-hand', weights: ['400'] },
+  // Chữ thân của Tủ sách, /ide và Đài thiên văn. Hai độ đậm: 400, và tệp 600 dùng cho mọi độ đậm từ 600 trở lên.
+  { family: "'Be Vietnam Pro'", dir: 'be-vietnam-pro', weights: ['400', '600 900'] },
 ];
 
-test('edu-fonts.css: đủ 16 @font-face (latin + vietnamese), woff2 hợp lệ, font-display swap và có OFL.txt', () => {
+test('edu-fonts.css: đủ 20 @font-face (latin + vietnamese), woff2 hợp lệ, font-display swap và có OFL.txt', () => {
   const css = boChuThichCss(doc('public/static/css/edu-fonts.css'));
   const faces = docFontFaces(css);
-  assert.equal(faces.length, 16, `cần 16 khối @font-face (10 Montserrat + 4 Baloo 2 + 2 Patrick Hand), thấy ${faces.length}`);
+  assert.equal(faces.length, 20, `cần 20 khối @font-face (10 Montserrat + 4 Baloo 2 + 2 Patrick Hand + 4 Be Vietnam Pro), thấy ${faces.length}`);
 
   const referenced = new Set();
   for (const { family, dir, weights } of FAMILIES) {

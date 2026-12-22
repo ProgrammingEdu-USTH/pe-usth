@@ -47,6 +47,7 @@ import { laySo, lsGet, phienTrongMay, taiKhoanCua, type KetQua } from '@/lib/so-
 import { initStudyRoom } from './engine';
 import { lofi } from './lofi';
 import { SHELL_HTML } from './shell';
+import '@/components/snow/snow.css';
 import './scene.css';
 import './scene-thien-van.css';
 

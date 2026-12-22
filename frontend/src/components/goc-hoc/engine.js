@@ -2,6 +2,8 @@ import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
 import { datGiaoDien, docDotTv, docGiaoDien } from '@/lib/giao-dien';
 import { taoGhiChu } from '@/lib/goc-hoc-ghi-chu';
+import { startSnow } from '@/lib/snow/engine';
+import { snowOffered, snowState, snowTired, subscribeSnow, toggleSnow } from '@/lib/snow/state';
 
 /*
  * Góc học PE — động cơ cảnh, port từ artifact cùng tên.
@@ -477,13 +479,14 @@ function toggleWindow(force){
   bulbEls.forEach(b=>b.firstChild.getAnimations().forEach(a=>a.playbackRate = windowOpen?1.7:1));
   mayAnims.forEach((a) => { a.playbackRate = windowOpen ? MAY_TOC_MO / MAY_TOC : 1; });
   clearInterval(leafTimer);
-  if (windowOpen && !RM){ leafTimer = setInterval(spawnLeaf, 650); toast('Đã mở cửa sổ. Gió vào phòng rồi.'); }
+  if (windowOpen && !RM){ leafTimer = setInterval(spawnLeaf, 650); toast(snowState() ? 'Đã mở cửa sổ. Tuyết bay vào phòng rồi.' : 'Đã mở cửa sổ. Gió vào phòng rồi.'); }
 }
 const leafG = $('#leafG');
 function spawnLeaf(){
   if (route || document.hidden) return;
-  const el = document.createElement('div'); el.className='leaf';
-  const pink = Math.random()<.65; el.style.background = pink ? (Math.random()<.5?'#ffc3d4':'#ffd9e3') : (Math.random()<.5?'#9cc58a':'#b9d79a');
+  const tuyet = snowState() === 'roi';
+  const el = document.createElement('div'); el.className = tuyet ? 'bong' : 'leaf';
+  const pink = Math.random()<.65; if (!tuyet) el.style.background = pink ? (Math.random()<.5?'#ffc3d4':'#ffd9e3') : (Math.random()<.5?'#9cc58a':'#b9d79a');
   const x = 1120 + Math.random()*640, y = 220 + Math.random()*560; const dx = (Math.random()<.5?-1:1)*(220+Math.random()*520), dy = 420+Math.random()*420;
   const r0 = Math.random()*360, r1 = r0 + (Math.random()<.5?-1:1)*(240+Math.random()*360), sc = 1.4+Math.random()*1.2, d = 5200+Math.random()*2600;
   leafG.appendChild(el);
@@ -627,13 +630,24 @@ function runIntro(){
   introTimer.push(setTimeout(countUp,2200));
   introTimer.push(setTimeout(()=>{ drawCal(); finishIntro(); },3100));
 }
+/* MÀN CHÀO đang mở (components/man-chao): giữ phòng TỐI tới khi người mới chạy xong dòng code đầu tiên, rồi mới bật đèn.
+   Dừng ở khung hình đầu của `runIntro` thay vì tự dựng một "phòng tối" thứ hai: lúc bật đèn là chính màn mở đầu đó chạy. */
+function choDen(){
+  runIntro();
+  introAnims.forEach(a=>a.pause()); introTimer.forEach(clearTimeout); introTimer=[];
+  app.classList.add('intro','cho-den');
+  /* Hoạt ảnh tạm dừng vẫn GIỮ `opacity:1` và thắng style nội tuyến, nên phải huỷ nó thì .72 mới ăn: phòng tối mà còn nhận
+     ra bàn học, laptop và cửa sổ. */
+  const dk=$('#dark'); dk.getAnimations().forEach(a=>a.cancel()); dk.style.opacity=.72; dk.style.setProperty('--r','-700px');
+}
+on(window,'pe:bat-den',()=>{ if (!app.classList.contains('cho-den')) return; app.classList.remove('cho-den'); runIntro(); });
 $('#skip').addEventListener('click',()=>{ finishIntro(); countUp(); drawCal(); });
 /* ESC: thoát màn / bỏ qua intro — NHƯNG không khi người học đang GÕ. Panel "Hỏi gợi ý"
  * (`#hintIn`) và ô tên (`#tenIn`) là hai ô gõ của cảnh; Esc trong đó từng gọi `back()` /
  * `finishIntro()` và đá người ta khỏi màn đang nhập dở. Bắt `tagName` chứ không bắt id:
  * ô gõ thứ ba thêm vào sau cũng được che. Phát hiện khi soát nhánh `test` (33834e6). */
 function onEscape(e){
-  if (e.key!=='Escape' || e.defaultPrevented) return;
+  if (e.key!=='Escape' || e.defaultPrevented || app.classList.contains('cho-den')) return;
   const t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
   if (tag==='input' || tag==='textarea' || tag==='select' || (t && t.isContentEditable)) return;
   if (!$('#demo').hidden){ closeDemo(); $('#demoBtn').focus(); return; }
@@ -1081,12 +1095,34 @@ $('#tod').addEventListener('input',e=>{ if (realTime) setReal(false); sangMoc(nu
 demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ setReal(false); sangMoc(+b.dataset.h); setTOD(+b.dataset.h, true); }));
 $('#tReal').addEventListener('click',()=>setReal(!realTime));
 $('#tWin').addEventListener('click',()=>toggleWindow());
-tog($('#tRain'), v=>app.classList.toggle('rain',v));
-const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); });
+tog($('#tRain'), v=>{ app.classList.toggle('rain',v); nghiTuyet(); });
+const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); nghiTuyet(); });
 // Giao diện của BÀI HỌC (không phải của cảnh này): chỉ ghi lựa chọn, bài học và trang khoá
 // học đọc nó khi mở. Nguồn sự thật là `lib/giao-dien.ts` — cùng nơi script trước-paint đọc.
 const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>{ datGiaoDien(v?'thien-van':'lofi'); if (v && docDotTv()) location.assign('/'); });
 $('#tIntro').addEventListener('click',()=>{ closeDemo(); runIntro(); });
+/* ---------- tuyết mùa lễ ----------
+   Rơi trong khung kính, vẽ theo toạ độ PHÒNG (788×926) nên hạt phải to và nhanh gấp 1/L.s cho vừa mắt sau khi thu nhỏ.
+   Nghỉ khi cửa sổ bị che (đang mở một màn), khi trời mưa và khi giảm chuyển động. */
+let tuyet = null, tuyetTan = null;   // tuyetTan: máy cũ đang mờ dần, bật lại thì phải dừng nó ngay để không có hai máy
+const tTuyet = $('#tTuyet'), tuyetCua = $('#tuyetCua');
+function nghiTuyet(){ if (tuyet) tuyet.rest(RM || app.classList.contains('away') || app.classList.contains('rain')); }
+function tanXong(){ if (tuyetTan){ window.clearTimeout(tuyetTan.hen); tuyetTan.may.stop(); tuyetTan = null; } }
+function xepTuyet(){
+  const roi = snowState() === 'roi';
+  tTuyet.hidden = !snowOffered(); tTuyet.setAttribute('aria-pressed', String(roi));
+  tuyetCua.toggleAttribute('data-roi', roi);
+  if (roi && !tuyet){
+    tanXong();
+    tuyet = startSnow(tuyetCua, snowTired, { size: 1.15/L.s, amount: 6.5, wind: 16,
+      measure: () => ({ w: 788, h: 926, density: L.s * Math.min(window.devicePixelRatio || 1, 1.5) }) });
+    nghiTuyet();
+  } else if (!roi && tuyet){ tuyetTan = { may: tuyet, hen: window.setTimeout(tanXong, 650) }; tuyet = null; }
+}
+tTuyet.addEventListener('click', toggleSnow);
+{ const soi = new MutationObserver(nghiTuyet); soi.observe(app, { attributes:true, attributeFilter:['class'] }); offs.push(()=>soi.disconnect()); }
+offs.push(()=>{ tanXong(); if (tuyet) tuyet.stop(); });
+
 /* ---------- nhạc lofi: loa trên bệ cửa và nút ở cột phải cùng điều khiển một bản ---------- */
 const LOA = GROUPS.find(G=>G.g==='speaker');
 function veNhac(){
@@ -1126,6 +1162,10 @@ function apDungSo(){
   T('pillDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL}`);
   T('pillXp', SO(USER.xp));
   T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
+  /* NGƯỜI MỚI: chưa xong bài nào thì chưa có gì để đếm, để xếp hạng hay để ôn. Trước 22/12/2026 họ gặp năm dấu "—" và ba
+     câu báo thiếu phiên ngay màn đầu. scene.css (`.moi`) giấu các mục đó tới khi xong bài đầu tiên; đường tới chúng
+     (#practice, #achievements, #phone, vật trong phòng) vẫn mở. Có phiên mà CHƯA ĐỌC ĐƯỢC số thì không phải người mới. */
+  app.classList.toggle('moi', CO_PHIEN ? USER.lessonsDone === 0 : true);
   /* Hàng đăng nhập: người đã có tài khoản thật thì ẩn (họ đăng xuất trong hồ sơ). */
   const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
   /* Thẻ hồ sơ góc trái trên: CHỈ tài khoản thật. Phiên khách (@guest.local, tự tạo khi mở bài học) cũng là
@@ -1239,8 +1279,10 @@ const img = $('#roomImg');
 const start = () => {
   if (dead) return;
   layout();
+  offs.push(subscribeSnow(xepTuyet)); xepTuyet();
   const h = hashRoute();
   if (h){ finishIntro(); countUp(); drawCal(); go(h); }
+  else if (document.documentElement.getAttribute('data-chao')==='toi') choDen();
   /* Dựng LẠI vì số thật về sau mốc chờ (StudyRoom.tsx, lib/goc-hoc-cho-so.ts):
      người học đã xem màn mở đầu — có khi nó còn đang chạy dở — nên vào thẳng
      trạng thái cuối, không bật đèn lần hai. */

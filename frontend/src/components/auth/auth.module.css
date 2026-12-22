@@ -22,6 +22,7 @@
 }
 
 .the {
+  position: relative; /* tuyết đọng bám vào mép trên của thẻ */
   width: min(480px, 100%);
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(24px);

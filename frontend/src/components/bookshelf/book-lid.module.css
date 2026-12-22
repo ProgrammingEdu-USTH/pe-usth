@@ -1,0 +1,70 @@
+/* ══ BÌA ĐANG LẬT ══ Chỗ đứng của khớp bìa do màn dùng nó khai (.book hoặc .sheet ở book.module.css). */
+
+.hinge {
+  position: absolute;
+  z-index: 3;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.body,
+.shade,
+.lid,
+.front,
+.back,
+.glare {
+  position: absolute;
+  inset: 0;
+}
+
+/* Bìa ở màn trước có tỉ lệ 651:900; --keo là tỉ lệ kéo ngang để nó vừa khổ trang, book-motion.ts tính. */
+.fit {
+  --cover: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  height: 100%;
+  aspect-ratio: 651 / 900;
+  transform: scaleX(var(--keo, 1));
+  transform-origin: left center;
+}
+
+.shade {
+  background: linear-gradient(90deg, var(--bs-shadow), transparent 86%);
+  opacity: 0;
+}
+
+.lid {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.front,
+.back {
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.back {
+  transform: rotateY(180deg);
+}
+
+/* Điện thoại: mặt trong của bìa là tờ giấy lót trống. */
+.blank {
+  background: var(--bs-paper);
+}
+
+/* Ảnh sách có vài điểm trong suốt ở mép trái, nới ra cho tấm bìa kín tới tận gáy. */
+.crop {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(1.014);
+  transform-origin: right center;
+}
+
+.glare {
+  background: linear-gradient(90deg, var(--bs-shadow), transparent 70%);
+  opacity: 0;
+}

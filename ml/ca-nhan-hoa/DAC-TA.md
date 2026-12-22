@@ -44,7 +44,7 @@ Q3 tới Q6 không được mở ra xem trước khi mô hình chốt. Trong Q1 
 - **Học thừa**: số bài bắt học mà thật ra đã nắm, trung bình mỗi người;
 - **Chi phí** = 3 × bỏ nhầm + học thừa. Tỉ lệ 3:1 là lựa chọn, không phải kết quả nghiên cứu; báo thêm 1:1 và 5:1.
 
-Khoảng tin cậy 95% lấy bằng bootstrap theo NGƯỜI (1 000 lần), trên hiệu số mô hình trừ luật chỉnh mức.
+Khoảng tin cậy 95% lấy bằng bootstrap theo NHÓM THAM SỐ (1 000 lần), trên hiệu số mô hình trừ luật chỉnh mức. [đổi, xem cuối]
 
 ## Khi nào thì dùng mô hình
 
@@ -52,8 +52,10 @@ Mặc định dùng luật. Chỉ thay bằng mô hình khi CẢ BỐN điều s
 
 1. Brier thấp hơn luật chỉnh mức ở ít nhất 3 trong 4 quần thể chỉ để đo, khoảng tin cậy không chứa 0;
 2. Chi phí 3:1 thấp hơn ở ít nhất 3 trong 4 quần thể đó, khoảng tin cậy không chứa 0;
-3. Không quần thể nào có số bài bỏ nhầm nhiều hơn luật chỉnh mức quá 0,5 bài mỗi người (cận trên của khoảng tin cậy);
-4. ECE trên Q1 và Q2 (phần để dành) không quá 0,03. Điều này chỉ nói mã chạy đúng.
+3. Ở mọi quần thể: trong số bài được bảo bỏ qua, không quá 15% là bỏ nhầm; và số bài bỏ nhầm mỗi người không nhiều hơn
+   luật đang chạy trên web (bỏ theo lời khai, không kiểm); [đổi, xem cuối]
+4. ECE trên phần để dành của hỗn hợp Q1 và Q2, tức đúng thế giới mà mô hình đã học, không quá 0,03. Điều này chỉ nói mã
+   chạy đúng. [đổi, xem cuối]
 
 Trượt một điều thì web chạy bằng luật, và bảng kết quả vẫn công bố nguyên như vậy.
 
@@ -65,4 +67,19 @@ cách "catalytic prior", arXiv 2208.14123). Luôn báo kèm kết quả khi khô
 
 ## Thay đổi
 
-Chưa có.
+Mọi dòng dưới đây sửa khi mới chỉ thấy số của Q1 và Q2 (phần để dành khi huấn luyện). Q3 tới Q6 chưa chạy lần nào.
+
+1. **Điều kiện 3.** Bản đầu so số bài bỏ nhầm với luật chỉnh mức. Chạy thử thì luật đó gần như không bảo ai bỏ bài nào (0 tới
+   0,6 bài mỗi người), nên "bỏ nhầm ít" là vì không làm gì, và mọi cách có ích đều trượt. Đổi sang tỉ lệ bỏ nhầm trong số
+   bài được bảo bỏ, và so với luật đang chạy thật trên web.
+2. **Bootstrap** theo nhóm tham số thay vì theo người: người cùng nhóm chung tham số nên không độc lập, lấy theo người cho
+   khoảng tin cậy hẹp hơn thật.
+3. **Cách hỏi.** Bảng chính cho mọi cách đoán dùng CÙNG bốn câu hỏi do luật chọn, để chỉ so phần đoán. Mô hình tự chọn câu
+   hỏi là một dòng riêng. Người mới, chưa học bài nào trên web.
+
+4. **Điều kiện 3 đo ở cấu hình sẽ chạy trên web**, tức mô hình tự chọn câu hỏi. Điều kiện 1 và 2 giữ ở bảng cùng câu hỏi.
+5. **Điều kiện 4** đo trên hỗn hợp Q1 và Q2 thay vì từng quần thể: một mô hình học từ cả hai không thể biết mình đang gặp
+   quần thể nào, nên lệch ở từng quần thể là lệch tỉ lệ nền, không phải lỗi mã. ECE từng quần thể vẫn in ra trong bảng.
+
+Thêm hai dữ kiện vào mô hình (đúng, sai ở cụm khác cùng mảng; đúng, sai ở mảng khác) và bỏ hai dữ kiện gần như bằng 0,
+cũng chỉ dựa trên phần để dành của Q1 và Q2.

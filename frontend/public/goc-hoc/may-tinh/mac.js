@@ -62,7 +62,7 @@ os.addEventListener("click",e=>{const b=e.target.closest("[data-app]");if(b)open
 const dock=$("#dock");
 let dockX=[],dockRaf=0;
 dock.addEventListener("mouseenter",()=>{dockX=[...dock.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return r.left+r.width/2})});
-dock.addEventListener("mousemove",e=>{if(RM||dockRaf)return;const cx=e.clientX;dockRaf=requestAnimationFrame(()=>{dockRaf=0;dock.querySelectorAll("button").forEach((b,i)=>{const d=Math.abs(cx-dockX[i])/K;const s=1+.6*Math.max(0,1-d/120);b.style.transform=`translateY(${-(s-1)*22}px) scale(${s})`})})});
+dock.addEventListener("mousemove",e=>{if(RM||dockRaf||COARSE.matches)return;const cx=e.clientX;dockRaf=requestAnimationFrame(()=>{dockRaf=0;dock.querySelectorAll("button").forEach((b,i)=>{const d=Math.abs(cx-dockX[i])/K;const s=1+.6*Math.max(0,1-d/120);b.style.transform=`translateY(${-(s-1)*22}px) scale(${s})`})})});
 dock.addEventListener("mouseleave",()=>dock.querySelectorAll("button").forEach(b=>b.style.transform=""));
 
 // ── cửa sổ macOS ──
@@ -76,7 +76,7 @@ function openApp(k){
   const w0=wins[k];
   if(w0){if(w0.min)restore(k);else focusWin(k);return w0}
   const [x,y,w,h]=RECTS[k];
-  const el=document.createElement("section");el.className="win";el.setAttribute("aria-label",APPS[k]);
+  const el=document.createElement("section");el.className="win";el.dataset.win=k;el.setAttribute("aria-label",APPS[k]);
   el.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   el.innerHTML=`<div class="tb"><div class="lights"><button class="c" aria-label="Đóng"><svg viewBox="0 0 8 8"><path d="M1.5 1.5l5 5m0-5l-5 5" stroke="#4d0000" stroke-width="1.2"/></svg></button><button class="m" aria-label="Thu nhỏ vào Dock"><svg viewBox="0 0 8 8"><path d="M1 4h6" stroke="#5a3d00" stroke-width="1.3"/></svg></button><button class="z" aria-label="Phóng to"><svg viewBox="0 0 8 8"><path d="M1.5 5V1.5H5zM6.5 3v3.5H3z" fill="#004d00"/></svg></button></div><div class="t">${APPS[k]}</div></div><div class="wb"></div>`;
   $("#wins").appendChild(el);wins[k]={el,body:el.querySelector(".wb"),min:false};
@@ -205,10 +205,13 @@ function mountDict(body){
   body.querySelector("#dlist").onclick=e=>{const b=e.target.closest("[data-i]");if(b){dSel=+b.dataset.i;renderDict()}};
   body.querySelector("#dview").onclick=e=>{
     if(e.target.closest("[data-copy]")){const code=DICT.python[dSel][4],btn=e.target.closest("[data-copy]");
-      Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>{btn.textContent="✓ Đã chép"},()=>{btn.textContent="Chọn code rồi Ctrl C"});setTimeout(()=>btn.textContent="Chép code",1800)}
-    const l=e.target.closest("[data-lesson]");if(l)toastS("Bài "+l.dataset.lesson+" nằm ở trang Học tiếp")};
-  renderDict();setTimeout(()=>q.focus({preventScroll:true}),60);
+      Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>{btn.textContent="✓ Đã chép"},()=>{btn.textContent=COARSE.matches?"Giữ vào code để chép":"Chọn code rồi Ctrl C"});setTimeout(()=>btn.textContent="Chép code",1800)}};
+  // cảm ứng: đặt con trỏ sẵn vào ô tìm là bật bàn phím che nửa cuốn sổ trước khi người học kịp đọc
+  renderDict();if(!COARSE.matches)setTimeout(()=>q.focus({preventScroll:true}),60);
 }
+// Mã bài → số thứ tự trong khoá (0 = PY01): vị trí bài đầu của mỗi phần. may-tinh-icon.test.mjs đối chiếu với giáo trình.
+const BAI_DAU={PY:0,NP:18,PD:41,VZ:73,SY:103,CT:131};
+const baiSo=ten=>{const m=/^([A-Z]{2})(\d\d) /.exec(ten);return BAI_DAU[m[1]]+ +m[2]-1};
 function renderDict(){
   const list=$("#dlist"),view=$("#dview");if(!list)return;
   const data=DICT[dSub];
@@ -224,7 +227,7 @@ function renderDict(){
   view.innerHTML=`<div class="grp">${esc(e[0])}</div><h2>${esc(e[1])}</h2><div><code class="dsig">${esc(e[2])}</code></div><p>${esc(e[3])}</p>
     <div class="dlab">VÍ DỤ<button class="btn ghost" data-copy style="height:24px;font-size:11.5px">Chép code</button></div><pre class="dcode">${hlPy(e[4])}</pre>
     ${e[5]!=null?`<div class="dlab">KẾT QUẢ IN RA</div><pre class="dout">${esc(e[5])}</pre>`:""}
-    <div class="dfoot"><span style="font-size:12.5px;color:rgba(255,255,255,.55)">Dùng trong bài</span><button class="btn blue" data-lesson="${esc(e[6])}">${esc(e[6])} →</button></div>`;
+    <div class="dfoot"><span style="font-size:12.5px;color:rgba(255,255,255,.55)">Dùng trong bài</span><a class="btn blue" target="_top" href="/lesson/python_advanced?lesson=${baiSo(e[6])}">${esc(e[6])} →</a></div>`;
   view.scrollTop=0;list.querySelector(".on")?.scrollIntoView({block:"nearest"});
 }
 
@@ -282,7 +285,7 @@ document.addEventListener("keydown",e=>{if(!G||!wins.arcade||wins.arcade.min||to
 document.addEventListener("keyup",e=>{if(G&&["ArrowLeft","ArrowRight","a","A","d","D"].includes(e.key))G.keys=0});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseGame();document.querySelectorAll("video").forEach(v=>v.pause())}});
 // ── Mini Project: chạy Python thật bằng Pyodide trong worker ──
-const SANDBOX_CODE='# Gõ code Python rồi bấm Chạy (Ctrl + Enter)\nprint("Xin chào Góc học!")\n';
+const SANDBOX_CODE='# Gõ code Python rồi bấm Chạy\nprint("Xin chào Góc học!")\n';
 const PROJECTS=[
   {m:0,sandbox:true,title:"Chạy thử mã",from:"bàn thí nghiệm",mins:0,xp:0,runnable:true,
    brief:["Gõ hoặc dán code Python rồi bấm <b>Chạy</b>. Nút chạy thử trong bài học sẽ đưa code sang đây."],steps:[],tests:[],starter:SANDBOX_CODE,solution:""},
@@ -298,6 +301,8 @@ const PROJECTS=[
  {m:7,title:"Màn hình nhận đơn tại quầy bằng Tkinter",from:"GU12 · PW9",mins:60,xp:120},
  {m:10,title:"Một trang báo cáo về bảng số liệu thật",from:"TH07 · dự án cuối khoá",mins:90,xp:200}];
 let pSel=0,PY={w:null,ready:false,fatal:null,seq:0,wait:{}};
+// Tiết kiệm dữ liệu hoặc mạng 2G/3G: đừng TỰ tải ~6 MB Python lúc rảnh (cùng luật với mangYeu ở src/lib/tai-python.ts). Mở Bàn thí nghiệm thì vẫn tải.
+const mangYeu=()=>{const c=navigator.connection;return !!c&&(c.saveData||["slow-2g","2g","3g"].includes(c.effectiveType))};
 const PKEY="pe-laptop-proj-v1";
 let PS={};try{PS=JSON.parse(localStorage.getItem(PKEY)||"{}")}catch{}
 const psave=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PS))}catch{}};
@@ -320,7 +325,7 @@ function mountProject(body){body.innerHTML=`<div class="prj"><div class="plist" 
 function renderProject(){
   const list=$("#plist"),main=$("#pmain");if(!list)return;
   list.innerHTML=`<h4>Mini project theo học phần</h4>`+PROJECTS.map((p,i)=>`<button class="pitem ${i===pSel?"sel":""} ${pOpen(i)?"":"lock"}" data-p="${i}"><b>${pOpen(i)?"":"🔒 "}${esc(p.title)}</b><span>${p.sandbox?"Python thật, không chấm điểm":`${MODS[p.m][0]} · ${p.mins} phút${PS[i]&&PS[i].done?" · ✓ xong":""}`}</span></button>`).join("");
-  if(CMP){const s=list.querySelector(".pitem.sel");if(s)list.scrollLeft=Math.max(0,s.offsetLeft-12)}
+  if(CMP){const s=list.querySelector(".pitem.sel");if(s)list.scrollLeft=Math.max(0,s.offsetLeft-list.offsetLeft-56)}
   requestAnimationFrame(plistEdge);
   const p=PROJECTS[pSel],st=PS[pSel]||(PS[pSel]={});
   const hd=`<div class="phd"><div style="flex:1;min-width:0"><small>${p.sandbox?"BÀN THÍ NGHIỆM":`${MODS[p.m][0]} · DỰA TRÊN ${esc(p.from)}`}</small><b>${esc(p.title)}</b></div>${p.runnable?'<span id="pypill" class="pill2 warn"></span>':""}${p.sandbox?"":`<span class="pill2">${p.mins} phút</span>`}</div>`;
@@ -329,34 +334,51 @@ function renderProject(){
   main.innerHTML=hd+`<div class="pgrid"><div class="pbrief">${p.brief.map(x=>`<p>${x}</p>`).join("")}
       <ol class="psteps" id="psteps">${p.steps.map(([t],i)=>`<li class="${(st.steps||[])[i]?"done":""}"><i>${(st.steps||[])[i]?"✓":i+1}</i><span>${t}</span></li>`).join("")}</ol>
       <div id="pdone">${st.done?'<div class="pdone"><b>✓ Hoàn thành mini project</b><br>Lời giải mẫu đã mở. Tiến độ này lưu trên máy bạn.</div>':""}</div></div>
-    <div class="pwork"><div class="ptool"><button class="btn blue" id="prun">▶ Chạy</button>${p.tests.length?'<button class="btn mint" id="ptest">✓ Nộp &amp; chấm</button>':""}<span class="sp"></span><button class="btn ghost" id="preset">↺ Mã ban đầu</button>${st.done?'<button class="btn ghost" id="psol">Lời giải mẫu</button>':""}</div>
-      <div class="ped"><div class="gut" id="pgut"></div><textarea id="pcode" spellcheck="false" aria-label="Code Python"></textarea></div>
-      <div class="pconlab"><span>KẾT QUẢ</span><span style="font-weight:400;letter-spacing:0">Ctrl + Enter để chạy</span></div><pre class="pcon" id="pcon"><span class="dim">Bấm Chạy để xem output.${p.tests.length?` Nộp &amp; chấm chạy ${p.tests.length} ca kiểm thử.`:""}</span></pre></div></div>`;
+    <div class="pwork"><div class="ptool"><button class="btn blue" id="prun">▶ Chạy</button>${p.tests.length?'<button class="btn mint" id="ptest">✓ Nộp &amp; chấm</button>':""}<span class="sp"></span>${COARSE.matches?'<button class="btn ghost" id="pindent" type="button" aria-label="Thụt lề">⇥</button>':""}<button class="btn ghost" id="preset">↺ Mã ban đầu</button>${st.done?'<button class="btn ghost" id="psol">Lời giải mẫu</button>':""}</div>
+      <div class="ped"><div class="gut" id="pgut"></div><textarea id="pcode" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code Python"></textarea></div>
+      <div class="pconlab"><span>KẾT QUẢ</span>${COARSE.matches?"":'<span style="font-weight:400;letter-spacing:0">Ctrl + Enter để chạy</span>'}</div><pre class="pcon" id="pcon"><span class="dim">Bấm Chạy để xem output.${p.tests.length?` Nộp &amp; chấm chạy ${p.tests.length} ca kiểm thử.`:""}</span></pre></div></div>`;
   const ta=$("#pcode");ta.value=code;const fitEd=()=>{$("#pgut").textContent=ta.value.split("\n").map((_,i)=>i+1).join("\n");ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};fitEd();
+  ta.onfocus=()=>ta.closest(".pwork").classList.remove("xem");
   ta.oninput=()=>{st.code=ta.value;psave();fitEd()};
-  ta.onkeydown=e=>{if(e.key==="Tab"){e.preventDefault();const s=ta.selectionStart;ta.setRangeText("    ",s,ta.selectionEnd,"end");ta.oninput()}
-    else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runP(false)}else if(e.key==="Escape")e.stopPropagation()};
+  // execCommand (tự bắn "input") là cách duy nhất chèn chữ mà Ctrl+Z còn chạy: bài tự lưu từng phím, mất hoàn tác là mất bài
+  const chen=t=>{if(!document.execCommand("insertText",false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,"end");ta.oninput()}};
+  // Enter giữ thụt lề của dòng trên, sau dấu ":" thụt thêm (như ô soạn mã của Đấu trường): bàn phím điện thoại không có Tab
+  ta.onkeydown=e=>{if(e.key==="Tab"){e.preventDefault();chen("    ")}
+    else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runP(false)}
+    else if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){const s=ta.selectionStart,d=ta.value.slice(ta.value.lastIndexOf("\n",s-1)+1,s),thut=/^\s*/.exec(d)[0]+(/:\s*$/.test(d)?"    ":"");if(thut){e.preventDefault();chen("\n"+thut)}}
+    else if(e.key==="Escape")e.stopPropagation()};
+  if($("#pindent")){$("#pindent").onpointerdown=e=>e.preventDefault();$("#pindent").onclick=()=>{ta.focus({preventScroll:true});chen("    ")}}
+  // Bài tự lưu từng phím nên thay cả ô là mất hẳn bài đang viết (điện thoại không có Ctrl Z): hỏi lại bằng cú chạm thứ hai
+  const thay=(b,moi)=>{const cu=b.textContent;return()=>{
+    if(ta.value!==p.starter&&ta.value!==p.solution&&ta.value!==moi&&!b.dataset.sure){b.dataset.sure="1";b.textContent="Chạm lần nữa để bỏ bài đang viết";setTimeout(()=>{delete b.dataset.sure;b.textContent=cu},3000);return}
+    ta.value=moi;ta.oninput()}};
   $("#prun").onclick=()=>runP(false);if($("#ptest"))$("#ptest").onclick=()=>runP(true);
-  $("#preset").onclick=()=>{ta.value=p.starter;ta.oninput()};
-  if($("#psol"))$("#psol").onclick=()=>{ta.value=p.solution;ta.oninput()};
+  $("#preset").onclick=thay($("#preset"),p.starter);
+  if($("#psol"))$("#psol").onclick=thay($("#psol"),p.solution);
   pyPill();
 }
+// Chế độ gọn: khung kết quả nằm dưới ô soạn mã, ngoài màn. Cuộn vừa đủ để thấy hết nó, nhưng không đẩy nhãn KẾT QUẢ khỏi mép trên.
+function thayKetQua(){const m=$("#pmain"),c=$("#pcon");if(!CMP||!m||!c)return;c.parentElement.classList.add("xem");const M=m.getBoundingClientRect();
+  const d=Math.min(c.previousElementSibling.getBoundingClientRect().top-M.top,c.getBoundingClientRect().bottom-M.bottom);
+  if(d>0)m.scrollBy({top:d,behavior:RM?"auto":"smooth"})}
 async function runP(test){
   const p=PROJECTS[pSel],st=PS[pSel],con=$("#pcon");if(!con)return;
   if(PY.fatal){con.innerHTML=`<span class="er">${esc(PY.fatal)}</span>\n<span class="dim">Code chạy bằng Pyodide cùng origin như bài học.</span>`;return}
   con.innerHTML=`<span class="dim">${PY.ready?"Đang chạy…":"Python đang khởi động (lần đầu mất vài giây)…"}</span>`;
+  if(COARSE.matches)$("#pcode").blur(); // gập bàn phím, không thì nó che đúng khung kết quả
+  thayKetQua();
   $("#prun").disabled=true;if($("#ptest"))$("#ptest").disabled=true;
   const r=await pyRun($("#pcode").value,test?p.tests:null);
   $("#prun").disabled=false;if($("#ptest"))$("#ptest").disabled=false;
-  if(r.timeout){con.innerHTML='<span class="er">Quá 5 giây — có thể có vòng lặp vô hạn. Python đã được khởi động lại.</span>';return}
+  if(r.timeout){con.innerHTML='<span class="er">Quá 5 giây — có thể có vòng lặp vô hạn. Python đã được khởi động lại.</span>';thayKetQua();return}
   let html=esc(r.out||"");if(r.error)html+=`<span class="er">${esc(r.error)}</span>`;if(!r.out&&!r.error)html+='<span class="dim">(không in gì)</span>';
   st.steps=st.steps||[];
   if(/Tổng:\s*\S/.test(r.out||""))st.steps[2]=true;
   if(r.results&&r.results.length){const ok=r.results.filter(x=>x[3]).length;
     html+=`\n<span class="dim">── ${ok}/${r.results.length} ca đạt ──</span>\n`+r.results.map(([ex,exp,got,pass])=>pass?`<span class="t-ok">✓ ${esc(ex)}</span>`:`<span class="t-bad">✗ ${esc(ex)}\n   cần ${esc(exp)}, nhận ${esc(got)}</span>`).join("\n");
     p.steps.forEach(([,idx],i)=>{if(idx)st.steps[i]=idx.every(j=>r.results[j][3])});
-    if(ok===r.results.length&&!st.done){st.done=true;psave();renderProject();toastS("Hoàn thành mini project");$("#pcon").innerHTML=html;return}}
-  psave();con.innerHTML=html;
+    if(ok===r.results.length&&!st.done){st.done=true;psave();renderProject();toastS("Hoàn thành mini project");$("#pcon").innerHTML=html;thayKetQua();return}}
+  psave();con.innerHTML=html;thayKetQua();
   document.querySelectorAll("#psteps li").forEach((li,i)=>{li.classList.toggle("done",!!st.steps[i]);li.querySelector("i").textContent=st.steps[i]?"✓":i+1});
 }
 // ── Đấu trường (Arena): port từ PE-3d — đấu code 1v1 online (máy chấm arena-runner), đấu với máy
@@ -377,7 +399,7 @@ function openArena(){
 renderIcons();
 try{const m=/^#code=(.*)$/.exec(location.hash);if(m){const c=decodeURIComponent(m[1]);const st=PS[0]||(PS[0]={});st.code=c;psave();pSel=0;history.replaceState(null,"",location.pathname);setTimeout(()=>openApp("project"),650)}}catch{}
 // làm ấm Python lúc rảnh để lần đầu bấm Chạy trong Mini Project không phải chờ nạp ~13 MB
-(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!document.hidden)pyStart()},{timeout:4000});
+(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!document.hidden&&!mangYeu())pyStart()},{timeout:4000});
 // Esc đóng menu, rồi tới cửa sổ trên cùng
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#appmenu").hidden){$("#appmenu").hidden=true;$("#apple").classList.remove("open");return}const t=topWin();if(t)closeWin(t)});
 
@@ -398,7 +420,7 @@ async function shutdown(){
 function powerOn(){
   if(!isOff)return;isOff=false;$("#offscr").hidden=true;
   os.classList.remove("shutting","mac-boot");void os.offsetWidth;fit();os.classList.add("mac-boot");
-  renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff)pyStart()},{timeout:4000});
+  renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff&&!mangYeu())pyStart()},{timeout:4000});
 }
 $("#pwr").onclick=shutdown;$("#pwron").onclick=powerOn;
 // Toàn màn hình: trong /may-tinh máy tính là iframe nhỏ trên điện thoại. Nút chỉ hiện khi trình

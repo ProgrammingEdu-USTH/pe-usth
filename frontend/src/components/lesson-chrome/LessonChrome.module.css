@@ -25,6 +25,12 @@
   background: var(--st-page-bg);
 }
 
+/* Nút không thừa hưởng phông của trang, trình duyệt cho nó Arial: "Xem kết quả", "Chạy thử", "Hoàn thành" hiện lệch hẳn
+   chữ xung quanh. `:where` để mọi lớp tự đặt phông (mã, mono) vẫn thắng. */
+:where(.chrome) button {
+  font-family: inherit;
+}
+
 /* Ô NHẬP NHIỀU DÒNG của mọi màn bài học tính bề rộng GỒM CẢ padding/viền.
    Trang bài học không nạp `style.css` (chỗ duy nhất có `* { box-sizing:
    border-box }`), nên <textarea> giữ mặc định content-box — mà cả bốn ô ở đây
@@ -958,6 +964,31 @@ button.segment:focus-visible,
   }
 }
 
+/* Điện thoại nằm ngang và máy tính bảng: lưới gốc giành trọn 480px cho nút chính, hai cột bên còn 61px ở bề rộng 667.
+   Nút chính đè 33px lên nút "Quay lại" (chạm chữ "lại" thì bài đi TỚI) và đẩy "Gợi ý" / "Chọn lại" ra ngoài mép màn. Cho
+   cột giữa là cột co. Nhãn "Tiến độ tự lưu" nhường chỗ bằng clip, cùng lý do như ở 560px: nó là role="status". Tới 1100px
+   nút chính vẫn che mất đuôi nhãn đó. */
+@media (min-width: 560.02px) and (max-width: 860px) {
+  .bottomBarInner {
+    grid-template-columns: auto minmax(0, 480px) auto;
+    justify-content: space-between;
+  }
+}
+@media (min-width: 560.02px) and (max-width: 1100px) {
+  .leftSlot .saveLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .leftSlot {
+    min-height: 44px;
+  }
+  .backBtn {
+    height: 44px;
+  }
+}
+
 /* Điện thoại nằm ngang: hai thanh 56px + 88px chiếm gần 40% màn cao 375px, phần đọc còn vài dòng. */
 @media (orientation: landscape) and (max-height: 500px) {
   .chrome {
@@ -967,5 +998,13 @@ button.segment:focus-visible,
   .contentContainer {
     padding-top: 12px;
     padding-bottom: 12px;
+  }
+}
+
+/* Trình duyệt thu khung khi bàn phím mở (trình duyệt nhúng trong ứng dụng, một số máy Android): màn chỉ còn khoảng 340px,
+   thanh dưới dính lại che đúng ô đang gõ. Lúc gõ thì để nó nằm cuối trang. */
+@media (max-height: 420px) {
+  .chrome:has(textarea:focus) .bottomBar {
+    position: static;
   }
 }

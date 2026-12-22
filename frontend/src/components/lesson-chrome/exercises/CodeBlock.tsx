@@ -1,5 +1,6 @@
 // Khối code tĩnh dùng chung — nền tối luôn giữ nguyên ở cả hai chế độ sáng/tối
 // (token --st-code-*). Dùng cho CONCEPT, CODE-READ, CODE-ANNOTATED, VISUAL...
+import { khoangDauDong } from '@/lib/khoang-dau-dong';
 import styles from './exercises.module.css';
 
 export interface CodeBlockLine {
@@ -39,7 +40,9 @@ export default function CodeBlock({ filename, langTag, showDots = true, action, 
             style={line.highlighted ? { background: 'var(--st-err-bg)', borderRadius: 4 } : undefined}
           >
             <span className={styles.lineNum}>{line.num}</span>
-            <span className={styles.codeText}>{line.content}</span>
+            <span className={styles.codeThut} style={{ '--thut': khoangDauDong(line.content) } as React.CSSProperties}>
+              {line.content}
+            </span>
           </div>
         ))}
       </div>

@@ -137,37 +137,39 @@ export default function StepTrace({
             </span>
           </p>
           <div className={c.traceTable}>
-            <table>
+            {/* Điện thoại xếp mỗi bước thành một khối dọc bằng CSS `display`, mà đổi `display` thì có trình duyệt bỏ luôn vai
+                bảng khỏi cây hỗ trợ tiếp cận. Khai vai rõ ra để trình đọc màn hình vẫn đọc được hàng và cột. */}
+            <table role="table">
               <caption>
                 <span className={c.traceCaptionText}>
                   Từng bước chạy của đoạn code trên: dòng nào vừa chạy, biến nào đổi,
                   và chương trình in ra gì.
                 </span>
               </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Dòng</th>
-                  <th scope="col">Lệnh vừa chạy</th>
-                  <th scope="col">Sau đó</th>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Dòng</th>
+                  <th role="columnheader" scope="col">Lệnh vừa chạy</th>
+                  <th role="columnheader" scope="col">Sau đó</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {trace.rows.map((r, i) => (
                   <Fragment key={i}>
                     {trace.elided && trace.elidedAt === i ? (
-                      <tr className={c.traceElided}>
-                        <td colSpan={3}>
+                      <tr role="row" className={c.traceElided}>
+                        <td role="cell" colSpan={3}>
                           … {trace.elided} bước ở giữa không hiện (chúng lặp lại cùng
                           một dòng) …
                         </td>
                       </tr>
                     ) : null}
-                    <tr>
-                      <th scope="row">
+                    <tr role="row" className={c.traceBuoc}>
+                      <th role="rowheader" scope="row">
                         {r.line}
                         {r.fn ? <span className={c.traceFn}>trong {r.fn}()</span> : null}
                       </th>
-                      <td>
+                      <td role="cell">
                         {/* Lấy chữ của dòng từ CHÍNH `block.code` chứ không lưu
                             lại trong vết: lưu lại là chép đôi mã của bài vào
                             content_json, và hai bản chép thì sớm muộn lệch. */}
@@ -179,7 +181,7 @@ export default function StepTrace({
                         </code>
                         {r.enter ? <span className={c.traceEnter}>vào hàm</span> : null}
                       </td>
-                      <td className={c.traceSau}>
+                      <td role="cell" className={c.traceSau}>
                         {dienBien(r).map((m) => (
                           <code key={m.khoa} className={c.traceSet}>
                             {m.chu}

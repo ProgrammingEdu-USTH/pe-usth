@@ -89,6 +89,9 @@ export type LessonScreenProps = {
   xpGained: number | null;
   xpReward: number;
   onFinish: () => void;
+  /** Nhãn và trạng thái của nút dưới đáy, để nút trong trang không nói khác. */
+  finishLabel: string;
+  finishDisabled?: boolean;
 };
 
 /** Phần mọi màn dùng ShellB đều cần. */

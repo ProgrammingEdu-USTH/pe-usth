@@ -23,6 +23,8 @@ type Props = Pick<
   | 'xpReward'
   | 'result'
   | 'onFinish'
+  | 'finishLabel'
+  | 'finishDisabled'
   | 'update'
 >;
 
@@ -36,6 +38,8 @@ export default function RecapScreen({
   xpReward,
   result,
   onFinish,
+  finishLabel,
+  finishDisabled,
   update,
 }: Props) {
   const tests = lesson.step_4?.tests ?? [];
@@ -103,6 +107,8 @@ export default function RecapScreen({
           .filter((x): x is string => Boolean(x))
           .slice(0, 3)}
         onFinish={onFinish}
+        finishLabel={finishLabel}
+        finishDisabled={finishDisabled}
         soSao={screens.length - 1}
         extra={deOn}
       />
@@ -143,7 +149,7 @@ export default function RecapScreen({
             ? 'Đã hoàn thành'
             : 'Chưa đánh dấu'
           : completed
-            ? `+${xpReward} XP`
+            ? `+${xpGained ?? xpReward} XP`
             : `${xpReward} XP`
       }
       title={completed ? 'Đã hoàn thành bài học!' : 'Tổng kết bài học'}
@@ -200,6 +206,8 @@ export default function RecapScreen({
         .filter((x): x is string => Boolean(x))
         .slice(0, 4)}
       onFinish={onFinish}
+      finishLabel={finishLabel}
+      finishDisabled={finishDisabled}
       soSao={screens.length - 1}
       extra={deOn}
       // CỔNG HỒI TƯỞNG — xem `LessonDraft.recall`. Chỉ khoá bài ĐỌC truyền nó;

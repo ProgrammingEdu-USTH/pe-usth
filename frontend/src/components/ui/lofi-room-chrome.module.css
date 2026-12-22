@@ -51,6 +51,14 @@
     max(16px, env(safe-area-inset-left, 0px));
   pointer-events: none;
   box-sizing: border-box;
+  /* Khai ở đây chứ không trông vào trang: /du-an chỉ đặt phông cho phần thân nên thanh này từng hiện chữ có chân. */
+  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
+}
+
+/* Kính 58% pha cho nền phòng tối. Trên tờ giấy da (lộ trình, dự án) chữ của trang hiện xuyên qua và chữ menu chỉ còn
+   2,88:1, đo bằng điểm ảnh 22/12/2026. */
+:global(body:has([data-lo-trinh])) .topBar {
+  --nen-thanh: var(--bs-glass-dac);
 }
 
 .topBack {
@@ -65,7 +73,7 @@
   font-size: 13.5px;
   color: var(--bs-ink);
   text-decoration: none;
-  background: var(--bs-glass);
+  background: var(--nen-thanh, var(--bs-glass));
   border: 1px solid var(--bs-glass-line);
   backdrop-filter: blur(22px) saturate(1.2);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
@@ -112,7 +120,7 @@
   margin: 0 auto;
   overflow-x: auto;
   max-width: 100%;
-  background: var(--bs-glass);
+  background: var(--nen-thanh, var(--bs-glass));
   border: 1px solid var(--bs-glass-line);
   backdrop-filter: blur(22px) saturate(1.2);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
@@ -123,7 +131,35 @@
   scrollbar-color: var(--bs-glass-line-hi) transparent;
 }
 
+/* Còn mục nằm khuất ở phía nào thì chữ ở mép phía đó chìm dần vào nền thanh: thanh cuộn của điện thoại ẩn khi không vuốt,
+   nên một dải bị cắt thẳng trông như chỉ có hai mục. Phủ bằng dải màu chứ không dùng mask: mask làm nền thanh mờ theo và
+   chữ của trang phía sau lộ ra đúng chỗ đó. Lề âm = bề rộng + gap, nên bề rộng cuộn không đổi. */
+.topTabs[data-khuat='trai']::before,
+.topTabs[data-khuat='hai']::before,
+.topTabs[data-khuat='phai']::after,
+.topTabs[data-khuat='hai']::after {
+  content: '';
+  position: sticky;
+  z-index: 1;
+  flex: none;
+  align-self: stretch;
+  width: 36px;
+  pointer-events: none;
+}
+.topTabs::before {
+  left: -4px;
+  margin-right: -40px;
+  background: linear-gradient(90deg, var(--bs-glass-dac), transparent);
+}
+.topTabs::after {
+  right: -4px;
+  margin-left: -40px;
+  background: linear-gradient(270deg, var(--bs-glass-dac), transparent);
+}
+
 .topTab {
+  /* Dải hẹp thì cuộn, không ép mục co lại. */
+  flex: none;
   height: 32px;
   padding: 0 13px;
   border-radius: 999px;
@@ -189,7 +225,7 @@
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  background: var(--bs-glass);
+  background: var(--nen-thanh, var(--bs-glass));
   border: 1px solid var(--bs-glass-line);
   backdrop-filter: blur(22px) saturate(1.2);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);

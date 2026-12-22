@@ -89,6 +89,14 @@ export function ideCodeHref(code: string): string | null {
   return encoded && `/ide#${IDE_CODE_PARAM}=${encoded}`;
 }
 
+/**
+ * Dấu "chưa hỏi" trên địa chỉ. Trang tự tải lại (nút "Thử lại" khi không nạp được Monaco) thì `document.referrer` thành
+ * chính /ide, trông như link cùng site, nên câu trả lời phải nằm sẵn trong địa chỉ.
+ */
+const THAM_SO_LA = 'la';
+export const themDauLa = (href: string): string => `${href}&${THAM_SO_LA}=1`;
+export const coDauLa = (hash: string): boolean => new URLSearchParams(hash.replace(/^#/, '')).has(THAM_SO_LA);
+
 /** Đọc mã bàn giao từ `window.location.hash` (truyền vào cả dấu `#` cũng được). */
 export function readIdeCodeFromHash(hash: string | null | undefined): string | null {
   if (!hash) return null;

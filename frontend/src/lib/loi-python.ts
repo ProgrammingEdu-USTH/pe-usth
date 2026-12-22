@@ -17,7 +17,7 @@
 export type LoiGiaiThich = {
   /** Tên lớp lỗi, như Python in ra. */
   ten: string;
-  /** Số dòng trong mã của người học (dòng khung cuối cùng của traceback), nếu đọc được. */
+  /** Số dòng trong mã của người học (khung `main.py` cuối cùng của traceback), nếu đọc được. */
   dong: number | null;
   /** MỘT câu: lỗi này nghĩa là gì và nên nhìn vào đâu. */
   cau: string;
@@ -66,7 +66,9 @@ export function giaiThichLoi(error: string | undefined | null): LoiGiaiThich | n
   // CHỈ lấy `line N` của KHUNG (`File "main.py", line N`), không lấy `line N` bất kỳ: thông điệp của
   // IndentationError tự nó nói "…on line 1" ở dòng cuối, và bản đầu của hàm này đọc nhầm số đó
   // (dòng 1 thay vì 2) — chỉ lộ ra khi pha 5 của check-practice chạy traceback THẬT.
-  const dongs = [...error.matchAll(/File "[^"]*", line (\d+)/g)];
+  // Và chỉ khung của `main.py`: lỗi ném từ trong pandas có khung cuối là `pandas/core/frame.py`, bản cũ báo "ở dòng 3648"
+  // cho một chương trình bốn dòng.
+  const dongs = [...error.matchAll(/File "main\.py", line (\d+)/g)];
   const dong = dongs.length ? Number(dongs[dongs.length - 1][1]) : null;
   return { ten, dong, cau: BANG_LOI[ten] };
 }

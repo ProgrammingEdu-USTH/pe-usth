@@ -7,6 +7,7 @@ import { PyodideRunner } from '@/components/python-studio/runner/pyodide-runner'
 import type { RunResult } from '@/components/python-studio/runner/types';
 import { PHAN_HOI_CHAM, type Chang, type DuAnLam } from '@/lib/du-an/bao-cao-doanh-thu';
 import { changTiep, docTienDoLam, ghiTienDoLam } from '@/lib/du-an/tien-do';
+import { keoVaoMan } from '@/lib/keo-vao-man';
 import type { LessonTest } from '@/lib/studio-lesson';
 
 import SnowCap from '@/components/snow/SnowCap';
@@ -35,6 +36,8 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const [khongLuu, setKhongLuu] = useState(false);
   const runner = useRef<PyodideRunner | null>(null);
   const hop = useRef<HTMLTextAreaElement>(null);
+  const deRef = useRef<HTMLElement>(null);
+  const kqRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
@@ -83,9 +86,24 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const chang: Chang = du.chang[mo];
   const kq = ketQua[chang.id];
 
+  /* Đề của chặng nằm hơn một màn phía trên nút "Chặng sau": đổi chặng mà không đưa đề vào màn thì điện thoại trông như
+     nút hỏng. Focus vào tiêu đề để trình đọc màn hình đọc đúng chặng mới. */
+  const chuyenChang = (i: number) => {
+    setMo(i);
+    window.requestAnimationFrame(() => {
+      deRef.current?.querySelector('h2')?.focus({ preventScroll: true });
+      keoVaoMan(deRef.current, { tuDau: true, canThay: 320 });
+    });
+  };
+  /* Chấm xong thì đưa kết quả vào màn; `ketQua` chỉ đổi khi vừa chấm nên mở lại chặng cũ không bị giật. */
+  useEffect(() => {
+    keoVaoMan(kqRef.current, { tuDau: true, canThay: 200 });
+  }, [ketQua]);
+
   const chay = useCallback(async () => {
     const r = runner.current;
     if (!r || dangChay) return;
+    if (window.matchMedia('(pointer: coarse)').matches) hop.current?.blur(); // bàn phím ảo che đúng ô kết quả
     setDangChay(true);
     setTrangThai('Đang chạy và kiểm tra…');
     const res = await r.run(
@@ -161,7 +179,7 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
                       className={`${styles.nutChang} ${i === mo ? styles.dangMo : ''} ${xong.includes(c.id) ? styles.daXong : ''}`}
                       aria-current={i === mo ? 'step' : undefined}
                       aria-label={`Chặng ${i + 1}: ${c.ten}${xong.includes(c.id) ? ', đã xong' : ''}`}
-                      onClick={() => setMo(i)}
+                      onClick={() => chuyenChang(i)}
                     >
                       <span className={styles.so}>{xong.includes(c.id) ? '✓' : i + 1}</span>
                       <span>{c.ten}</span>
@@ -171,8 +189,8 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
               </ol>
             </nav>
 
-            <section className={styles.chang} aria-label={`Chặng ${mo + 1}`}>
-              <h2>
+            <section ref={deRef} className={styles.chang} aria-label={`Chặng ${mo + 1}`}>
+              <h2 tabIndex={-1}>
                 <small>Chặng {mo + 1}/{du.chang.length}</small>
                 {chang.ten}
               </h2>
@@ -241,7 +259,7 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
               </div>
 
               {kq && (
-                <div className={styles.ketQua} role="region" aria-label="Kết quả chấm" aria-live="polite">
+                <div ref={kqRef} className={styles.ketQua} role="region" aria-label="Kết quả chấm" aria-live="polite">
                   {kq.error ? (
                     <>
                       <p className={styles.sai}>
@@ -275,10 +293,10 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
               )}
 
               <div className={styles.dieuHuong}>
-                <button type="button" className={styles.nutPhu} disabled={mo === 0} onClick={() => setMo(mo - 1)}>
+                <button type="button" className={styles.nutPhu} disabled={mo === 0} onClick={() => chuyenChang(mo - 1)}>
                   ← Chặng trước
                 </button>
-                <button type="button" className={styles.nutPhu} disabled={mo === du.chang.length - 1} onClick={() => setMo(mo + 1)}>
+                <button type="button" className={styles.nutPhu} disabled={mo === du.chang.length - 1} onClick={() => chuyenChang(mo + 1)}>
                   Chặng sau →
                 </button>
               </div>

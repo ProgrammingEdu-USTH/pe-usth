@@ -50,6 +50,7 @@ import {
   isChoiceScreen,
   isGraded,
   letterKey,
+  manChanNopBai,
   markDoneOnNext,
   maxReachedStep,
   quizPercent,
@@ -171,6 +172,27 @@ test('firstUnfinished: trả lời SAI cả 3 câu vẫn kết thúc được b�
     [keys[1], true],
   ]);
   assert.equal(firstUnfinished(screens, thieu)?.key, keys[2]);
+});
+
+test('nộp bài tập: trả lời SAI rồi đi tiếp thì vẫn nộp được, ở MỌI bài có bài tập chấm', () => {
+  // Trước 22/12/2026 nút "Nộp & Chấm điểm" đọc thẳng `done`: sai một câu là nút không làm gì, câu báo thì nằm dưới đáy màn.
+  let soBai = 0;
+  for (const l of PE_DA.lessons) {
+    const bai = l.content_json;
+    const screens = buildScreens(bai);
+    const keys = mcqKeys(bai);
+    if (!bai.step_4?.tests?.length || !keys.length) continue;
+    soBai += 1;
+    assert.equal(manChanNopBai(screens, afterChecks(bai, keys.map((k) => [k, false]))), 0, l.lesson_code);
+    // Chưa trả lời thì vẫn chặn, và nói đúng số thứ tự mà thanh trên đang hiện.
+    const thieu = afterChecks(bai, keys.slice(1).map((k) => [k, true]));
+    assert.equal(manChanNopBai(screens, thieu), screens.findIndex((s) => s.key === keys[0]) + 1, l.lesson_code);
+  }
+  assert.ok(soBai >= 140, `chỉ kiểm được ${soBai} bài`);
+  // Nút Nộp phải hỏi đúng luật này.
+  const chay = doc(join(FE, 'src/components/python-studio/useCodeRunner.ts'));
+  assert.match(chay, /submit \? manChanNopBai\(screens, draft\) : 0/);
+  assert.doesNotMatch(chay, /!draft\.done\[/);
 });
 
 test('firstUnfinished: màn game trả lời sai thì VẪN chặn — phạm vi không bị nới', () => {

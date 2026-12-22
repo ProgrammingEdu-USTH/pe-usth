@@ -1,0 +1,70 @@
+{
+ "canhBao": "Mô hình học từ NGƯỜI HỌC GIẢ LẬP, chưa từ người thật. Xem ml/ca-nhan-hoa/README.md.",
+ "phienBan": 1,
+ "duocDung": false,
+ "doThi": "1f0544b6620751f3",
+ "bacCau": {
+  "doan": 0.2,
+  "truot": 0.1,
+  "giaBoNham": 3.0
+ },
+ "mang": [
+  "py-nen",
+  "py-du-lieu",
+  "py-ung-dung",
+  "db",
+  "db-nang-cao",
+  "ml"
+ ],
+ "moc": {
+  "ham-vong-lap": "PY18",
+  "numpy": "NP16",
+  "pandas": "PD14",
+  "sql-group-by": "S07"
+ },
+ "dich": {
+  "du-lieu": [
+   "TH07",
+   "VZ15",
+   "S08"
+  ],
+  "nhieu-mang": [
+   "PY18",
+   "PD14",
+   "VZ04",
+   "S07",
+   "NP16",
+   "ML04",
+   "ML12"
+  ]
+ },
+ "coc": 8,
+ "heSo": {
+  "nen:py-nen": 0.37,
+  "nen:py-du-lieu": -0.2377,
+  "nen:py-ung-dung": -0.5267,
+  "nen:db": -0.2863,
+  "nen:db-nang-cao": -1.2819,
+  "nen:ml": -1.0224,
+  "do_sau": -2.9785,
+  "nam_hoc": 0.4042,
+  "khai_co": 1.1322,
+  "khai_khong_trong": -0.7282,
+  "khai_khong_tren": -0.7891,
+  "khai_khac": 0.7089,
+  "tu_ma_dung": 1.638,
+  "tu_ma_sai": -1.1139,
+  "tu_tl_dung": 1.6584,
+  "tu_tl_sai": -1.9326,
+  "sau_ma_dung": 0.6266,
+  "sau_tl_dung": 0.166,
+  "truoc_ma_sai": -0.2387,
+  "truoc_tl_sai": -0.3278,
+  "mang_dung": 0.8142,
+  "mang_sai": -0.8559,
+  "ngoai_dung": 0.4702,
+  "ngoai_sai": -0.5325,
+  "hoc_dung": 0.4482,
+  "hoc_sai": -0.8382
+ }
+}

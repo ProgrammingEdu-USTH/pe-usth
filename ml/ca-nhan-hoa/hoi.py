@@ -64,7 +64,8 @@ def chon_theo_mo_hinh(mh, q: QuanThe, dt, dd, da_hoi, so_bai) -> np.ndarray:
 def cat(q: QuanThe, i) -> QuanThe:
     from nguoi_hoc_gia import Khai
     k = Khai(q.khai.da_hoi[i], q.khai.nam[i], q.khai.moc[i], q.khai.muc_tieu[i])
-    return QuanThe(q.nam_bai[i], k, q.nhom[i], *(getattr(q, t)[i].copy() for t in ("ma_dung", "ma_sai", "tl_dung", "tl_sai", "hoc_dung", "hoc_sai")))
+    return QuanThe(q.nam_bai[i], k, q.nhom[i], *(getattr(q, t)[i].copy() for t in ("ma_dung", "ma_sai", "tl_dung", "tl_sai", "hoc_dung", "hoc_sai")),
+                   *(None if v is None else v[i] for v in (q.doan, q.truot)))
 
 
 def hoi(q: QuanThe, dt: DoThi, chon, so_cau: int, hat: int, bai_ngau_nhien=False) -> QuanThe:
@@ -72,6 +73,8 @@ def hoi(q: QuanThe, dt: DoThi, chon, so_cau: int, hat: int, bai_ngau_nhien=False
     q = cat(q, np.arange(q.n))
     rng = np.random.default_rng(hat)
     doan, truot = rng.uniform(0.10, 0.35, q.nhom.max() + 1)[q.nhom], rng.uniform(0.03, 0.20, q.nhom.max() + 1)[q.nhom]
+    doan = doan if q.doan is None else q.doan
+    truot = truot if q.truot is None else q.truot
     san = tra_loi(rng, q.nam_bai, doan[:, None], truot[:, None])
     dd = np.stack([bai_dai_dien(dt, dt.duong(m)) for m in MUC_TIEU])[q.khai.muc_tieu]
     da_hoi = np.zeros((q.n, dt.U), bool)

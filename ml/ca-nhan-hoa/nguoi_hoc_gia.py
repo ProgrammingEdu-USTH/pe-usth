@@ -3,6 +3,8 @@
 Một quần thể là một hàm `(rng, n, dt) -> (nam_bai, ho_so)`:
   · nam_bai: ma trận bool n×L, người i có nắm bài l không (điều mô hình phải đoán, web không bao giờ thấy);
   · ho_so:   Khai, những gì người đó khai trong khảo sát (điều web thấy).
+Quần thể nào muốn người của mình trả lời theo cách riêng (bấm bừa, cẩu thả) thì trả thêm phần tử thứ ba:
+`{"doan": n số, "truot": n số}`, tức xác suất đoán trúng khi chưa nắm và xác suất sai khi đã nắm.
 Phần trả lời câu hỏi và học bài dùng chung ở `them_bang_chung()`, để các quần thể chỉ khác nhau ở NGƯỜI, không khác ở cách hỏi.
 """
 from __future__ import annotations
@@ -37,6 +39,9 @@ class QuanThe:
     tl_sai: np.ndarray = field(default=None)
     hoc_dung: np.ndarray = field(default=None)
     hoc_sai: np.ndarray = field(default=None)
+    # Mức đoán trúng và trượt tay riêng của từng người khi trả lời trắc nghiệm; None = theo nhóm.
+    doan: np.ndarray = field(default=None)
+    truot: np.ndarray = field(default=None)
 
     def __post_init__(self):
         for t in ("ma_dung", "ma_sai", "tl_dung", "tl_sai", "hoc_dung", "hoc_sai"):
@@ -55,8 +60,9 @@ def ghep(ds: list[QuanThe]) -> QuanThe:
         nhom.append(q.nhom + moc)
         moc += q.nhom.max() + 1
     ten = ("ma_dung", "ma_sai", "tl_dung", "tl_sai", "hoc_dung", "hoc_sai")
+    rieng = {t: np.concatenate([getattr(q, t) for q in ds]) for t in ("doan", "truot") if all(getattr(q, t) is not None for q in ds)}
     return QuanThe(np.concatenate([q.nam_bai for q in ds]), k, np.concatenate(nhom),
-                   **{t: np.concatenate([getattr(q, t) for q in ds]) for t in ten})
+                   **{t: np.concatenate([getattr(q, t) for q in ds]) for t in ten}, **rieng)
 
 
 def sig(x):
@@ -210,6 +216,9 @@ def sinh(ham, hat: int, so_nhom: int, moi_nhom: int, dt: DoThi, **kw) -> QuanThe
     ds = []
     for g in range(so_nhom):
         rng = np.random.default_rng([hat, g])
-        z, khai = ham(rng, moi_nhom, dt)
-        ds.append(them_bang_chung(rng, z, khai, dt, **kw))
+        z, khai, *rieng = ham(rng, moi_nhom, dt)
+        q = them_bang_chung(rng, z, khai, dt, **kw)
+        if rieng:
+            q.doan, q.truot = np.asarray(rieng[0]["doan"], float), np.asarray(rieng[0]["truot"], float)
+        ds.append(q)
     return ghep(ds)

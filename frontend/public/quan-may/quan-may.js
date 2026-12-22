@@ -334,7 +334,7 @@ function playDebrief(ep, ui) {
   ui.stage.replaceChildren(card);
   ui.say('linh', d.thanks, 'happy');
   ui.ctl.replaceChildren(
-    QM.world.starsEl(ep.id),
+    QM.world.starsEl(ep.id) || '',
     QM.solo[ep.id] && !(S.solo[ep.id] && S.solo[ep.id].done) ? btn(T(UI.toSolo) + ' →', () => ui.go('solo')) : '',
     h('div', { class: 'scene-mini', html: scene(ep.after()) }),
     COURSES[ep.subject] ? h('a', { class: 'lesson', href: COURSES[ep.subject][0] }, `${T(UI.lesson)} ${COURSES[ep.subject][1]} →`) : '',
@@ -820,8 +820,8 @@ QM.seasons = [
       const f = FIELDS[q.col];
       whereRow.replaceChildren(window.PEKhaiNiem.chip('sql-select-where', 'WHERE', { kw: true }),
         sel('w-col', 'WHERE', [['', T(O('(không lọc)', '(no filter)'))], ...Object.keys(FIELDS).map((k) => [k, k])], q.col, (v) => { q.col = v; if (v) { q.op = FIELDS[v].ops[0]; q.val = FIELDS[v].vals[0]; } drawControls(); preview(); }),
-        f ? sel('w-op', T(O('phép so sánh', 'operator')), f.ops.map((o) => [o, o]), q.op, (v) => { q.op = v; preview(); }) : null,
-        f ? sel('w-val', T(O('giá trị', 'value')), f.vals.map((v, i) => [String(i), lit(v)]), String(Math.max(0, f.vals.indexOf(q.val))), (v) => { q.val = f.vals[+v]; preview(); }) : null);
+        f ? sel('w-op', T(O('phép so sánh', 'operator')), f.ops.map((o) => [o, o]), q.op, (v) => { q.op = v; preview(); }) : '',
+        f ? sel('w-val', T(O('giá trị', 'value')), f.vals.map((v, i) => [String(i), lit(v)]), String(Math.max(0, f.vals.indexOf(q.val))), (v) => { q.val = f.vals[+v]; preview(); }) : '');
       groupRow.replaceChildren(window.PEKhaiNiem.chip('sql-group-by', 'GROUP BY', { kw: true }), sel('g-col', 'GROUP BY', [['', T(O('(không gom)', '(no grouping)'))], ['ma_giam', 'ma_giam'], ['mon', 'mon']], q.group, (v) => { q.group = v; preview(); }));
     }
     const text = () => `SELECT ${q.group ? q.group + ', COUNT(*), SUM(gia)' : '*'}\nFROM don_hang${q.col ? `\nWHERE ${q.col} ${q.op} ${lit(q.val)}` : ''}${q.group ? `\nGROUP BY ${q.group}` : ''};`;

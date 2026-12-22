@@ -72,6 +72,8 @@ const $ = (s, r = host) => r.querySelector(s);
 const app = $('#app'), cam = $('#cam'), room = $('#room');
 const EASE = 'cubic-bezier(.22,1,.36,1)';
 let route = null, busy = false, opts = {}, windowOpen = false;
+/* Đang nhấc cốc mà bấm một mục ở cột bên thì nhớ lại, cốc về bàn là mở: bỏ qua thì nút đang sáng mà bấm không ăn. */
+let dangNhap = false, henDi = null;
 const par = {x:0,y:0,tx:0,ty:0};
 let RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (RM) app.classList.add('rm');
@@ -436,7 +438,14 @@ const calPath = $('#calPath') || document.createElementNS('http://www.w3.org/200
 calPath.style.strokeDasharray = calLen; calPath.style.strokeDashoffset = calLen;
 function drawCal(){ calPath.animate([{strokeDashoffset:calLen},{strokeDashoffset:0}],{duration:RM?1:900,easing:'ease-in-out',fill:'forwards'}); }
 function openCal(){ const p=$('#calPop'); placeUI(); p.hidden=false; drawCal(); p.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:RM?1:350,easing:EASE}); }
-on(document,'pointerdown',e=>{ const p=$('#calPop'); if (!p.hidden && !p.contains(e.target)){ if (peeking) unpeek(); else p.hidden=true; } });
+on(document,'pointerdown',e=>{ const p=$('#calPop'); if (!p.hidden && !p.contains(e.target)){ if (peeking){ nuotClick(); unpeek(); } else p.hidden=true; } });
+/* Cú chạm đóng lịch còn sinh ra một `click` lúc nhấc tay. Bật "giảm chuyển động" thì lịch đóng xong từ lúc ngón tay còn đè,
+   cột nút đã nhận chạm lại, nên cú click đó mở luôn bài học nằm dưới ngón tay. */
+function nuotClick(){
+  const nuot = e=>{ e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener('click', nuot, {capture:true, once:true});
+  ['pointerdown','pointercancel'].forEach(k=>document.addEventListener(k, ()=>document.removeEventListener('click', nuot, true), {capture:true, once:true}));
+}
 
 /* ---------- window & breeze ---------- */
 let leafTimer = null;
@@ -789,6 +798,7 @@ async function go(r, o={}){
   if (r==='learn') return vaoBai();
   /* Dấu trang cũ `#roadmap`: thay mục history rồi đi, không thì nút Back đẩy người ta quay lại đây mãi. */
   if (r==='roadmap' && location.hash === '#roadmap') return location.replace(TRANG.roadmap);
+  if (dangNhap){ henDi = [r,o]; return; }
   if (TRANG[r]) return sangTrang(r);
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; route = r; opts = o; ghiHash(r);
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); HITEL.forEach(h=>h.setAttribute('tabindex','-1')); notesEl.style.pointerEvents='none';
@@ -991,7 +1001,7 @@ async function pickConceal(r){
    and a reminder after the five minutes its label promises. */
 let henNghi;
 async function sipMug(){
-  if (busy || route || app.classList.contains('intro')) return; busy = true;
+  if (busy || route || app.classList.contains('intro')) return; busy = dangNhap = true;
   batNhac(true); /* phải gọi ngay trong cú bấm, trước mọi `await` */
   clearTimeout(henNghi); henNghi = setTimeout(()=>toast('Hết 5 phút nghỉ. Học tiếp nhé!'), 5*60*1000);
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo();
@@ -1008,7 +1018,8 @@ async function sipMug(){
   toast(lofi.playing ? 'Nghỉ 5 phút nhé. Nhạc lofi đang phát.' : 'Nghỉ 5 phút nhé.');
   anim(blurFull,[{opacity:.85},{opacity:0}],{duration:RM?1:700, delay:RM?0:200}); anim(scrim,[{opacity:.55},{opacity:0}],{duration:RM?1:700, delay:RM?0:200});
   if (RM){ pickEnd(); } else { await flyBack(im, 'rotateX(25deg)', 700); pickEnd(); }
-  app.classList.remove('away'); busy = false;
+  app.classList.remove('away'); busy = dangNhap = false;
+  if (henDi && !dead){ const di = henDi; henDi = null; go(...di); }
 }
 
 /* ---------- zoom in (wall / bulky objects): the calendar ---------- */

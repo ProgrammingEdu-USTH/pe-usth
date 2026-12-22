@@ -25,6 +25,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
+import CodeField from '@/components/code-input/CodeField';
 import CodeVisualizer, { type MonacoHandle } from '@/components/code-visualizer/CodeVisualizer';
 import PageStyles from '@/components/PageStyles';
 import SiteHeader from '@/components/SiteHeader';
@@ -206,6 +207,21 @@ function subscribeHydrated() {
 }
 const getHydrated = () => true;
 const getHydratedServer = () => false;
+
+/**
+ * Máy này gõ bằng ngón tay (điện thoại, máy tính bảng) hay bằng bàn phím và chuột?
+ *
+ * Monaco ghi rõ là không hỗ trợ trình duyệt di động, và nó nặng khoảng 1,2 MB: trên điện thoại mạng chậm phải chờ
+ * 14,6 s mới gõ được (đo 28/11/2026). Con trỏ chính là ngón tay thì dùng `CodeField`, một ô gõ thường, có ngay.
+ */
+const TOUCH = '(pointer: coarse)';
+function subscribeTouch(onChange: () => void) {
+  const query = window.matchMedia(TOUCH);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+const getTouch = () => window.matchMedia(TOUCH).matches;
+const getTouchServer = () => false;
 
 /**
  * Trần số ký tự DỰNG vào DOM cho mỗi luồng. Backend cho phép tới 1 MB (~500 nghìn
@@ -430,10 +446,13 @@ export default function IdeClient() {
     getMonacoRejected,
     getMonacoRejectedServer,
   );
+  const touch = useSyncExternalStore(subscribeTouch, getTouch, getTouchServer);
+  const touchFieldRef = useRef<HTMLTextAreaElement>(null);
+  const editorReady = editorMounted || (hydrated && touch);
   const editorStartedAtRef = useRef(0);
   const [editorElapsedMs, setEditorElapsedMs] = useState(0);
   useEffect(() => {
-    if (editorMounted) return;
+    if (editorReady) return;
     // Mốc đặt trong effect (chạy ở client) chứ không phải lúc khởi tạo module:
     // trang có thể nằm sẵn trong bộ nhớ đệm back/forward hàng phút trước khi
     // người dùng mở lại, mốc cũ sẽ ra "đã chờ 3 phút" ngay lần render đầu.
@@ -456,10 +475,10 @@ export default function IdeClient() {
     };
     timer = setTimeout(dem, EDITOR_LOAD_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [editorMounted]);
+  }, [editorReady]);
 
   const editorPhase = editorLoadPhase({
-    mounted: editorMounted,
+    mounted: editorReady,
     rejected: monacoLoaderRejected,
     elapsedMs: editorElapsedMs,
   });
@@ -488,6 +507,7 @@ export default function IdeClient() {
   const run = useCallback(async () => {
     if (abortRef.current) return; // đang chạy: bỏ qua cú bấm thứ hai
     if (askLinkRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
+    touchFieldRef.current?.blur(); // hạ bàn phím ảo xuống, nếu không nó che đúng ô kết quả
     const controller = new AbortController();
     abortRef.current = controller;
     bamLucRef.current = performance.now();
@@ -670,7 +690,7 @@ export default function IdeClient() {
             <h1 className={styles.title}>Python IDE</h1>
             <div className={styles.actions}>
               <label className={styles.exampleLabel}>
-                <span className={styles.srOnly}>Ví dụ test</span>
+                <span className={styles.srOnly}>Mở một ví dụ</span>
                 <select
                   className={styles.select}
                   value=""
@@ -679,7 +699,7 @@ export default function IdeClient() {
                     if (ex) thayMa(ex.code);
                   }}
                 >
-                  <option value="">Ví dụ test…</option>
+                  <option value="">Mở một ví dụ…</option>
                   {IDE_EXAMPLES.map((ex) => (
                     <option key={ex.id} value={ex.id}>
                       {ex.label}
@@ -786,7 +806,10 @@ export default function IdeClient() {
           <div className={styles.split}>
             <SnowCap className={styles.muTrai} height={14} inset={6} />
             <SnowCap className={styles.muPhai} height={14} inset={6} shift={340} />
-            <section className={styles.editorPane} aria-label="Trình soạn thảo mã Python">
+            <section
+              className={touch ? `${styles.editorPane} ${styles.touchPane}` : styles.editorPane}
+              aria-label="Trình soạn thảo mã Python"
+            >
               {/* Tên tệp là chỉ dẫn cho MẮT. Vùng này đã mang `aria-label` nói đúng
                   điều đó, nên dải ẩn với trình đọc màn hình thay vì bắt nó đọc một
                   nhãn thứ hai cho cùng một khung. */}
@@ -802,7 +825,9 @@ export default function IdeClient() {
               )}
               {editorPhase === 'failed' ? (
                 <PlainEditor code={code} onChange={updateCode} onRun={run} onRetry={retryEditor} />
-              ) : (
+              ) : touch ? (
+                <CodeField code={code} onChange={updateCode} fieldRef={touchFieldRef} label="Mã Python" />
+              ) : hydrated && ( // chờ hydrate mới biết máy có cảm ứng không; dựng sớm là điện thoại tải thừa Monaco
                 <Editor
                   height="100%"
                   language="python"
@@ -856,7 +881,7 @@ export default function IdeClient() {
           {/* Xem từng bước: chạy MỘT lượt trong cùng sandbox rồi bước qua vết
               cục bộ. Toàn bộ nằm trong component — xem
               frontend/src/components/code-visualizer/CodeVisualizer.tsx. */}
-          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} />
+          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} showSource={touch} />
         </main>
       </div>
     </>

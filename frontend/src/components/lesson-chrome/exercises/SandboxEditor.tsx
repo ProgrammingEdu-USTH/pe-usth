@@ -6,6 +6,8 @@
 // Sandbox.tsx giữ nguyên cho trang xem trước; bài học thật dùng file này.
 import { useEffect, useId, useRef, useState } from 'react';
 
+import CodeKeys from '@/components/code-input/CodeKeys';
+import { useCodeTyping } from '@/components/code-input/use-code-typing';
 import { doCuonKetQua } from '@/lib/ide-output-scroll';
 import { NHAN_KET_QUA_CU } from '@/lib/run-freshness';
 
@@ -103,6 +105,8 @@ export default function SandboxEditor({
   // Tab đi tiếp như bình thường. Shift+Tab luôn nhường cho trình duyệt nên lúc
   // nào cũng còn một đường lùi ra khỏi ô, kể cả khi chưa biết mẹo Escape.
   const [tabEscapes, setTabEscapes] = useState(false);
+  const codeRef = useRef<HTMLTextAreaElement>(null);
+  useCodeTyping(codeRef);
 
   // KẾT QUẢ VỪA VỀ PHẢI NẰM TRONG MÀN. Ở 390×844 ô "KẾT QUẢ CHẠY" hiện ra ở y = 780–918 trong khi
   // thanh dưới dính che từ y 755: bấm "Chạy thử" xong, ảnh chụp GIỐNG HỆT trước khi bấm (đo 16/11,
@@ -136,6 +140,7 @@ export default function SandboxEditor({
           <span className={styles.langTag}>{langTag}</span>
         </div>
         <textarea
+          ref={codeRef}
           className={styles.codeBody}
           aria-label="Trình soạn mã Python"
           aria-describedby={hintId}
@@ -195,12 +200,17 @@ export default function SandboxEditor({
             requestAnimationFrame(() => el.setSelectionRange(at + 4, at + 4));
           }}
         />
+        <CodeKeys target={codeRef} disabled={disabled} />
       </div>
       <div className={styles.runRow}>
         <button
           type="button"
           className={styles.runBtn}
-          onClick={running ? onStop : onRun}
+          onClick={() => {
+            if (running) return onStop();
+            codeRef.current?.blur(); // hạ bàn phím ảo: để nguyên thì nó che ô kết quả
+            onRun();
+          }}
           disabled={disabled}
         >
           {/* Ký hiệu ■/▶ chỉ là hình: để trần thì trình đọc màn hình đọc thành

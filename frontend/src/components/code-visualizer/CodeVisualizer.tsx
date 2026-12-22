@@ -86,10 +86,24 @@ type State =
   // `busy` (429 của máy chủ) không còn nguồn nào sinh ra từ khi bỏ đường backend.
   | { status: 'error'; kind: 'infra' | 'other'; message: string; detail?: string };
 
+/** Năm dòng mã quanh dòng đang chạy. */
+function SourceWindow({ code, line }: { code: string; line: number }) {
+  const lines = code.replace(/\n$/, '').split('\n');
+  const from = Math.max(0, Math.min(line - 3, lines.length - 5));
+  return (
+    <ol className={styles.source} start={from + 1} aria-label="Mã quanh dòng đang chạy">
+      {lines.slice(from, from + 5).map((text, i) => (
+        <li key={from + i} aria-current={from + i + 1 === line ? 'step' : undefined}>{text || ' '}</li>
+      ))}
+    </ol>
+  );
+}
+
 export default function CodeVisualizer({
   codeRef,
   editorRef,
   triggerHost,
+  showSource = false,
 }: {
   /**
    * Nội dung editor MỚI NHẤT. Nhận ref chứ không nhận chuỗi `code`: IdeClient
@@ -110,6 +124,8 @@ export default function CodeVisualizer({
    * và hai bên dễ lệch nhau.
    */
   triggerHost?: HTMLElement | null;
+  /** In vài dòng mã quanh dòng đang chạy: máy cảm ứng không có Monaco để tô, và ô mã đã trôi khỏi màn. */
+  showSource?: boolean;
 }) {
   const [state, setState] = useState<State>({ status: 'idle' });
   const [index, setIndex] = useState(0);
@@ -497,6 +513,8 @@ export default function CodeVisualizer({
                   {step && ` · ${EVENT_LABELS[step.event]} ${step.line}`}
                 </span>
               </div>
+
+              {showSource && step && state.status === 'ready' && <SourceWindow code={state.code} line={step.line} />}
 
               <div className={styles.grid}>
                 {/* KHÔNG in lại mã ở đây. Trước đây panel có cột "Mã đã ghi vết"

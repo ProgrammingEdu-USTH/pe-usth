@@ -29,14 +29,15 @@ export interface LofiRoomTopBarProps {
  * Nền Góc học mờ mờ tái sử dụng đồng bộ cho các trang Lofi
  * (ảnh room-blur.webp + radial scrim giống #scrim trong scene.css).
  * `textOnBackdrop`: selector của chữ nằm thẳng trên nền, tuyết mùa lễ tránh ra.
+ * `snow={false}`: trang tự đặt lớp tuyết ở chỗ khác (Tủ sách giấu nền này ở lofi và có cảnh riêng).
  */
-export function LofiRoomBackdrop({ textOnBackdrop }: { textOnBackdrop?: string }) {
+export function LofiRoomBackdrop({ textOnBackdrop, snow = true }: { textOnBackdrop?: string; snow?: boolean }) {
   return (
     <div className={styles.backdropRoot} aria-hidden="true" data-nen-phong="">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={styles.backdropImg} src="/goc-hoc/room-blur.webp" alt="" />
       <div className={styles.backdropScrim} />
-      <SnowLayer above avoid={textOnBackdrop} />
+      {snow && <SnowLayer above avoid={textOnBackdrop} />}
     </div>
   );
 }

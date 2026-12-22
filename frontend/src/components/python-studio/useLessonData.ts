@@ -243,6 +243,7 @@ export function useLessonData({
       // Trang khoá học nay là danh mục tĩnh, không còn nút "Đăng ký" — mở bài
       // là tự ghi danh, để người thử vào thẳng nội dung. Ghi danh lặp lại an
       // toàn (backend ON CONFLICT DO NOTHING), lỗi thì rơi về màn ghi danh như trước.
+      let noiDung = contentDau;
       if (!enrollment && profile.role !== 'admin') {
         try {
           await json(`/api/courses/${encodeURIComponent(courseId)}/enroll`, {
@@ -250,7 +251,14 @@ export function useLessonData({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({}),
           });
-          enrollment = findEnrollment(asList(await json('/api/enrolled'), 'enrolled'), courseId);
+          // Ghi danh xong thì hai lượt đọc này độc lập nhau: đi cùng lúc, bài đầu tiên của người mới hiện sớm hơn một
+          // lượt API. Lượt nội dung hỏng thì để null: chỗ dùng ở dưới gọi lại và báo lỗi tải bài như thường.
+          const [danhSach, content] = await Promise.all([
+            json('/api/enrolled'),
+            noiDung ?? json(duongContent).catch(() => null),
+          ]);
+          noiDung = content;
+          enrollment = findEnrollment(asList(danhSach, 'enrolled'), courseId);
         } catch {
           /* giữ enrollment = null -> hiện màn ghi danh */
         }
@@ -271,9 +279,8 @@ export function useLessonData({
         return;
       }
 
-      // Lượt song song ở trên đã lấy được content thì dùng luôn; chỉ gọi lại khi
-      // nó bị 403 vì lúc đó chưa ghi danh (người mới), và giờ đã ghi danh xong.
-      const payload = contentDau ?? (await json(duongContent));
+      // Content đã lấy được ở một trong hai lượt song song trên thì dùng luôn; chỉ gọi lại khi cả hai cùng trượt.
+      const payload = noiDung ?? (await json(duongContent));
       const content = payload.lesson?.contentJson as Lesson | null;
       setMeta({
         title: payload.lesson?.title || `Bài ${lessonNo}`,

@@ -28,10 +28,10 @@ export const HANH_TINH = {
 export type Moc = { ma: MaKhoa; phuongVi: number; doCao: number; xa: number };
 /** Thứ tự cùng với Tủ sách. `xa` khác nhau để lúc nhìn quanh các mốc trượt lệch nhau. */
 export const MOC: readonly Moc[] = [
-  { ma: 'python', phuongVi: -13, doCao: 3.6, xa: 21 },
+  { ma: 'python', phuongVi: -13, doCao: 4.5, xa: 21 },
   { ma: 'sql', phuongVi: -20, doCao: 19, xa: 37 },
   { ma: 'database-advanced', phuongVi: 19.3, doCao: 18.6, xa: 34 },
-  { ma: 'machine-learning', phuongVi: 17.8, doCao: 3, xa: 27 },
+  { ma: 'machine-learning', phuongVi: 17.8, doCao: 4.6, xa: 27 },
 ];
 export const tamMoc = (m: Moc): V3 => nhan(huong(m.phuongVi, m.doCao), m.xa);
 

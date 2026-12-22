@@ -7021,6 +7021,16 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   **Bài học:** CSS nạp theo trang phải có cổng nhận ra ĐÚNG màn của nó, không chỉ "có một bề mặt theme"; và phép đo rò phải
   BẤM LIÊN KẾT, vì tải thẳng một mình không bao giờ thấy.
 
+- **CẢNH WEBGL ĐỦ KHUNG HÌNH MÀ VẪN KHỰNG, và ảnh chụp lẫn e2e đều không thấy (#60, 22/12/2026).**
+  Boong quan sát của "Đài thiên văn" qua hết typecheck, unit, e2e và ảnh chụp. Mở bằng Chrome thật (Intel UHD 630, màn
+  144 Hz, khung 1920×913) thì rAF trung vị 6,9 ms, p95 7,1 ms, nhưng cứ khoảng 0,8 giây trang đứng 150–320 ms; bản đồ vũ
+  trụ đã ở `main` cũng vậy (4 lần trong 5 giây). Card cần khoảng 10 ms một khung mà nhận khung mới mỗi 6,9 ms, nên hàng
+  chờ đầy rồi trình duyệt chặn. Kiểm giả thuyết ngay trên trang bằng cách bọc `requestAnimationFrame` cho vẽ thưa còn 72
+  khung mỗi giây: 0 lần trên 20 ms trong 5 giây. Sửa bằng `boNhipVe` (rào `fenceSync` và khoảng nghỉ 10,5 ms).
+  Cùng lượt đo lộ thêm: cửa sổ bị che thì rAF còn mỗi giây một lượt, bộ hạ bậc đọc thành máy yếu và hạ nét tới hết phiên.
+  **Bài học:** trung vị và p95 không thấy cú khựng thưa, phải in cả max và số khung trên 60 ms; CI vẽ bằng CPU ở 60 Hz
+  nên lớp lỗi này chỉ lộ trên máy có card và màn thật. **Giới hạn:** đo trên MỘT máy; chưa đo điện thoại thật.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.

@@ -75,8 +75,11 @@ test('điện thoại: chữ trong hình đọc được, bảng và thang đi�
   const thua = await page.locator('.stage').evaluate((the) => Math.max(...[...the.querySelectorAll('.tr > *')].map((x) => x.getBoundingClientRect().right)) - the.getBoundingClientRect().right);
   expect(thua).toBeLessThanOrEqual(0);
   // Chữ ghi mốc nằm trên đường người học tự vẽ: phải có viền giấy, không thì đường gạch ngang chữ.
-  await moMan(page, 'ep4', { phase: 'play', guess: doan, revealed: true });
+  await moMan(page, 'ep4', { phase: 'play', guess: doan.map((x) => x + 4.4), revealed: true });
   await expect(page.locator('.stage .chart .note')).toHaveCSS('paint-order', 'stroke');
+  // Nhãn cuối đường dài nhất là khi dự đoán ra số lẻ: "bạn 27,4′" từng mất dấu phút ở mép phải. Chừa 4 đơn vị vì cỡ phông mỗi máy hơi khác.
+  const mep = await page.locator('.stage .chart .end').evaluateAll((xs) => Math.max(...xs.map((x) => { const b = (x as SVGTextElement).getBBox(); return b.x + b.width; })));
+  expect(mep, 'mép phải của nhãn trên khung rộng 340').toBeLessThanOrEqual(336);
   // Đúc kết của tập đã xong có ba nút dính đáy: hai hàng (133px), không phải ba (171px).
   await moMan(page, 'ep3', { phase: 'debrief' }, { 'quanmay.v1': JSON.stringify({ lang: 'vi', done: { ep3: true }, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }) });
   await expect(page.locator('.acts .btn')).toHaveCount(3);

@@ -961,7 +961,7 @@ QM.seasons = [
   const wait1 = (l) => (l / (MU * (MU - l))) * 60;            // M/M/1 queue wait, minutes
   const wait2 = (l) => { const a = l / MU, r = a / 2, p0 = 1 / (1 + a + (a * a) / (2 * (1 - r))); const lq = (p0 * a * a * r) / (2 * (1 - r) ** 2); return (lq / l) * 60; };
   let W, H, L, R, TOP, B;
-  const fit = () => { [W, H, L, R, TOP, B] = narrow() ? [340, 300, 32, 70, 20, 42] : [640, 330, 46, 96, 16, 40]; };
+  const fit = () => { [W, H, L, R, TOP, B] = narrow() ? [340, 300, 32, 78, 20, 42] : [640, 330, 46, 96, 16, 40]; };
   const X = (l) => L + ((l - LO) / (HI - LO)) * (W - L - R);
   const Y = (m) => TOP + (1 - Math.min(m, YMAX) / YMAX) * (H - TOP - B);
   const xs = Array.from({ length: N }, (_, i) => LO + i * STEP);

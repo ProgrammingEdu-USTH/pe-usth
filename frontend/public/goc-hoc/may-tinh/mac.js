@@ -26,10 +26,15 @@ const fit=()=>{
 new ResizeObserver(fit).observe(screen);addEventListener("resize",fit);COARSE.addEventListener?.("change",fit);fit();
 // ── hình nền ──
 $("#stars").innerHTML=Array.from({length:44},(_,i)=>{const r=k=>((Math.sin(i*k)*9301)%1+1)%1;return `<span class="st" style="left:${(r(12.9)*100).toFixed(1)}%;top:${(r(78.2)*48).toFixed(1)}%;opacity:${(.25+r(3.3)*.6).toFixed(2)}"></span>`}).join("");
-(function(){const c=$("#city"),g=c.getContext("2d");let x=0,i=0;const rnd=()=>((Math.sin(++i*12.9898)*43758.5453)%1+1)%1;
-  while(x<320){const w=14+Math.floor(rnd()*22),h=24+Math.floor(rnd()*60);g.fillStyle=rnd()>.5?"#1a1230":"#221838";g.fillRect(x,90-h,w,h);
+(function(){const c=$("#city"),g=c.getContext("2d"),mai=[];let x=0,i=0;const rnd=()=>((Math.sin(++i*12.9898)*43758.5453)%1+1)%1;
+  while(x<320){const w=14+Math.floor(rnd()*22),h=24+Math.floor(rnd()*60);g.fillStyle=rnd()>.5?"#1a1230":"#221838";g.fillRect(x,90-h,w,h);mai.push([x,90-h,w]);
     for(let yy=90-h+4;yy<86;yy+=6)for(let xx=x+3;xx<x+w-3;xx+=5)if(rnd()>.62){g.fillStyle=rnd()>.3?"#ffc97a":"#ff9db8";g.globalAlpha=.55+rnd()*.45;g.fillRect(xx,yy,2,2);g.globalAlpha=1}
-    x+=w+1}})();
+    x+=w+1}
+  // Mùa lễ: tuyết đọng trên mái, vẽ bằng điểm ảnh như thành phố; hết mùa hoặc tắt tuyết thì về hình cũ.
+  const tron=g.getImageData(0,0,320,90),phu=()=>{g.putImageData(tron,0,0);if(!document.documentElement.dataset.tuyet)return;
+    mai.forEach(([x,y,w],n)=>{g.fillStyle="#cfd6f6";g.fillRect(x,y,w,2);g.fillStyle="#f2f4ff";g.fillRect(x,y-1,w,2);
+      for(let k=0;k<w;k+=3)if((k*7+n*5)%4<2){g.fillStyle="#cfd6f6";g.fillRect(x+k,y+2,2,1+(k+n)%2)}})};
+  phu();new MutationObserver(phu).observe(document.documentElement,{attributes:true,attributeFilter:["data-tuyet"]})})();
 // Ngày và giờ là hai span: ở khung hẹp (iframe của /may-tinh trên điện thoại dọc) CSS bỏ phần ngày, giữ giờ —
 // trước đó cả chuỗi xuống hai dòng và tên app bị cắt còn "Fi…".
 const tick=()=>{const d=new Date();$("#clock").innerHTML='<span class="cl-d">'+["CN","T2","T3","T4","T5","T6","T7"][d.getDay()]+" "+d.getDate()+" thg "+(d.getMonth()+1)+'</span> '+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);

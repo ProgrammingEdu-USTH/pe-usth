@@ -9,6 +9,7 @@ import { PHAN_HOI_CHAM, type Chang, type DuAnLam } from '@/lib/du-an/bao-cao-doa
 import { changTiep, docTienDoLam, ghiTienDoLam } from '@/lib/du-an/tien-do';
 import type { LessonTest } from '@/lib/studio-lesson';
 
+import SnowCap from '@/components/snow/SnowCap';
 import styles from './du-an.module.css';
 // Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
@@ -129,6 +130,7 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
     // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <main className={styles.trang}>
+        <div className={styles.mepGiay}><SnowCap inset={26} /></div>
         <div className={styles.giay}>
           <header className={styles.dau}>
             <Link className={styles.ve} href="/lo-trinh?kieu=du-an&da=bao-cao-doanh-thu">

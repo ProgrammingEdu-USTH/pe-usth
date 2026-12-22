@@ -146,8 +146,13 @@
   border: 0;
 }
 
+/* Tuyết đọng trên mép hai khung. Hai khung có `overflow: hidden` nên nó đứng ngoài, bám theo tỉ lệ hai cột của `.split`. */
+.split > .muTrai { right: auto; width: calc((100% - 16px) * 1.25 / 2.25 - 12px); }
+.split > .muPhai { left: auto; width: calc((100% - 16px) / 2.25 - 12px); }
+
 /* Editor trái, output phải; hẹp thì xếp dọc (xem media bên dưới). */
 .split {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 16px;
@@ -371,6 +376,9 @@
     grid-template-rows: 55vh minmax(220px, auto);
     height: auto;
   }
+  /* Một cột: khung kết quả nằm dưới khung mã, chỉ mép trên cùng còn đọng tuyết. */
+  .split > .muTrai { right: 6px; width: auto; }
+  .split > .muPhai { display: none; }
 }
 
 @media (max-width: 639.98px) {

@@ -11,6 +11,9 @@
 import { useState, type CSSProperties } from 'react';
 
 import type { BookshelfSlug } from '@/components/bookshelf/bookshelf-catalog';
+import SnowButton from '@/components/snow/SnowButton';
+import SnowCap from '@/components/snow/SnowCap';
+import SnowLayer from '@/components/snow/SnowLayer';
 import ThemePicker from '@/components/ThemePicker';
 
 import styles from './LessonChrome.module.css';
@@ -130,6 +133,8 @@ export default function LessonChrome({
     // chưa thiết kế không đổi màu nửa vời. Gắn ở gốc khung (không ở `.main`)
     // vì overlay/toast dựng ở `document.body` cần token từ phần tử <html>.
     <div className={styles.chrome} data-tv-surface="" data-gh-room="" data-khoa={khoa}>
+      {/* Màn đọc: tuyết thưa, chỉ rơi ở khoảng trống hai bên cuốn sách. Điện thoại không có khoảng trống nên chỉ có tuyết đọng. */}
+      <SnowLayer from={1000} />
       <header className={styles.topBar} data-gh-bar="">
         <div className={styles.topBarInner}>
           <button
@@ -221,6 +226,7 @@ export default function LessonChrome({
           {/* Chọn giao diện + sáng/tối. Nằm ngoài dòng chảy (xem `.themeSlot`):
               dưới 861px không còn pixel nào trống trên thanh này. */}
           <div className={styles.themeSlot}>
+            <SnowButton />
             <ThemePicker />
           </div>
         </div>
@@ -231,6 +237,7 @@ export default function LessonChrome({
           className={wide ? `${styles.contentContainer} ${styles.contentWide}` : styles.contentContainer}
           data-gh-page=""
         >
+          <SnowCap height={18} border={8} inset={14} />
           {/* key={step} để mỗi lần đổi bước là một lần chạy lại animation vào */}
           <div key={step} className={styles.stepEnter} data-huong={lui ? 'lui' : undefined}>
             {children}

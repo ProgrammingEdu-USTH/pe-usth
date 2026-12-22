@@ -89,6 +89,8 @@ const TEP = [
   'src/components/lo-trinh/lo-trinh.module.css',
   // Mini project (/du-an/<id>): nút chặng 52px, nút chạy/phụ 44px, tóm tắt gập 44px.
   'src/components/du-an/du-an.module.css',
+  // Nút tắt/bật tuyết mùa lễ, có mặt ở mọi màn: 44×44.
+  'src/components/snow/snow.css',
 ];
 
 /**

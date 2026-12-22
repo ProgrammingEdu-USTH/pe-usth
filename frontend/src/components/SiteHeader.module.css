@@ -69,6 +69,9 @@
 /* Nút icon theo bản thiết kế §1.4: 48 × 48, bo tròn, viền `ink` 2px. Bản cũ
    42 × 42 — dưới vùng chạm tối thiểu 44 × 44 mà bản thiết kế chốt — và viền
    `pill-border` là trắng 85%, tức gần như không thấy trên nền sáng. */
+/* Nút tuyết đứng sát nút sáng/tối, không trôi ra giữa theo `space-between`. */
+.snow { margin-right: -6px; }
+
 .theme {
   display: inline-flex;
   align-items: center;
@@ -127,6 +130,7 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  margin-inline: auto; /* ở giữa phần trống, dù bên phải có một hay hai nút */
 }
 .nav::-webkit-scrollbar { display: none; }
 
@@ -164,6 +168,7 @@
    Nên thu đệm còn 6px và cho XUỐNG DÒNG ở màn hẹp hơn thay vì cuộn ngang. */
 @media (max-width: 639.98px) {
   .bar { flex-wrap: wrap; row-gap: 10px; }
+  .snow { margin-left: auto; }
   .nav { order: 3; flex: 1 1 100%; flex-wrap: wrap; gap: 0; }
   .navLink { padding: 0 6px; }
 }

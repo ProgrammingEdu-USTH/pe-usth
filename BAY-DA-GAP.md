@@ -1166,7 +1166,7 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
     `test`): cả hai lấy tiến độ qua `apiFetch`, sau phép `hasStoredSession` (`laySo()`
     trong `StudyRoom.tsx`, `loadCompletedLessons()` trong `course-progress.ts`). Bot không
     có phiên đã lưu nên dừng ở đó — 0 lời gọi. NGOẠI LỆ DUY NHẤT, đã khai (16/11/2026, #274):
-    `lib/danh-thuc-may-chu.ts` bắn một `GET /health/ready` TRẦN mỗi phiên từ `/` và trang khoá học —
+    `lib/danh-thuc-may-chu.ts` bắn một `GET /health` TRẦN mỗi phiên từ `/` và trang khoá học —
     `no-cors`, `credentials: omit`, không header, KHÔNG qua `apiFetch` ⇒ 0 hàng `@guest.local`;
     bot chạy được JS sinh đúng MỘT request công khai và không sinh tài khoản. Lý do: cold start
     > 25 s (33,2 s ngày 16/11) rơi vào người học đầu tiên của ngày; hiệu quả rút ngắn CHƯA ĐO

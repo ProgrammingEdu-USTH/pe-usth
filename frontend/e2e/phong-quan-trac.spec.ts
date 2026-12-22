@@ -76,7 +76,7 @@ test('xem trước: sổ quan trắc dùng được bằng chữ, đích ≥ 44p
     const tran = await page.getByRole('main').evaluate((m) => m.scrollWidth - m.clientWidth);
     expect(tran, `${width}px: cuộn ngang`).toBeLessThanOrEqual(0);
   }
-  expect(goiApi).toEqual(['GET /health/ready']);
+  expect(goiApi).toEqual(['GET /health']);
 });
 
 // Ngân sách chuyển động đo trên bản dựng thật: đếm hoạt ảnh trình duyệt đang chạy, không đọc CSS.

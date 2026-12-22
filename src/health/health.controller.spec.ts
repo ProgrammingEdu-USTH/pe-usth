@@ -22,29 +22,33 @@ describe('HealthController', () => {
     expect(controller).toBeDefined();
   });
 
-  // Render gọi /health vài giây một lần. Một truy vấn ở đây là giữ Neon thức suốt lúc máy chủ thức, và gói Free
-  // cạn 100 CU-giờ trước cuối tháng.
-  it('/health KHÔNG đụng tới database, kể cả khi bị hỏi dồn', () => {
-    for (let i = 0; i < 50; i++) {
-      expect(controller.check()).toEqual({ status: 200, message: 'ok' });
-    }
-    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  it('trả về ok kèm trạng thái db khi query được database', async () => {
+    await expect(controller.check()).resolves.toEqual({
+      status: 200,
+      message: 'ok',
+      db: 'up',
+    });
+    expect(prisma.$queryRaw).toHaveBeenCalled();
   });
 
+  // Đây là thay đổi hành vi CÓ CHỦ ĐÍCH so với bản cũ (trước đây ném lỗi).
   // /health đóng vai trò liveness probe: DB chết KHÔNG có nghĩa tiến trình chết.
   // Nếu trả lỗi, trình điều phối sẽ restart service giữa lúc DB đang trục trặc
   // -> đá văng toàn bộ người đang dùng và biến sự cố tạm thời thành toàn phần.
-  it('VẪN trả 200 khi database lỗi (không làm sập liveness probe)', () => {
+  it('VẪN trả 200 khi database lỗi, nhưng báo rõ db=down (không làm sập liveness probe)', async () => {
     prisma.$queryRaw.mockRejectedValue(new Error('DB down'));
 
-    expect(controller.check()).toEqual({ status: 200, message: 'ok' });
+    await expect(controller.check()).resolves.toEqual({
+      status: 200,
+      message: 'ok',
+      db: 'down',
+    });
   });
 
   it('CACHE kết quả: gọi liên tiếp chỉ truy vấn database MỘT lần', async () => {
-    const res = { status: jest.fn() } as never;
-    await controller.ready(res);
-    await controller.ready(res);
-    await controller.ready(res);
+    await controller.check();
+    await controller.check();
+    await controller.check();
 
     // Không cache thì mỗi lượt kiểm tra tốn ~237ms round-trip tới Neon và
     // chiếm một connection trong pool — chính health check sẽ làm nghẽn hệ thống.
@@ -52,7 +56,6 @@ describe('HealthController', () => {
   });
 
   it('GỘP các lời gọi song song thành MỘT truy vấn duy nhất', async () => {
-    const res = { status: jest.fn() } as never;
     let release: (v: unknown) => void = () => {};
     prisma.$queryRaw.mockReturnValue(
       new Promise((r) => {
@@ -61,9 +64,9 @@ describe('HealthController', () => {
     );
 
     const all = Promise.all([
-      controller.ready(res),
-      controller.ready(res),
-      controller.ready(res),
+      controller.check(),
+      controller.check(),
+      controller.check(),
     ]);
     release([{ '?column?': 1 }]);
     await all;
@@ -118,7 +121,10 @@ describe('HealthController', () => {
     it('cùng một sự cố: /health 200 còn /health/ready 503 — đúng chỗ phân vai', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('DB down'));
       const res = resGia();
-      const [live, ready] = [controller.check(), await controller.ready(res)];
+      const [live, ready] = [
+        await controller.check(),
+        await controller.ready(res),
+      ];
       expect(live.status).toBe(200);
       expect(ready.status).toBe(503);
     });

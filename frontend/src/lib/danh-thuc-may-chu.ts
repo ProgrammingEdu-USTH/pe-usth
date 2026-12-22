@@ -1,5 +1,5 @@
 /**
- * ĐÁNH THỨC MÁY CHỦ — một lượt `GET /health/ready` mỗi phiên, bắn từ trang chủ và trang khoá học.
+ * ĐÁNH THỨC MÁY CHỦ — một lượt `GET /health` mỗi phiên, bắn từ trang chủ và trang khoá học.
  *
  * VÌ SAO. Request API ĐẦU TIÊN sau lúc máy chủ nghỉ mất hơn 25 giây (Render + Neon thức dậy;
  * đo trên production 25/10: lượt đầu > 25 s, các lượt sau 300 ms; 33,2 s ở lần đo 16/11).
@@ -11,10 +11,9 @@
  *
  * KHÔNG QUA `apiFetch`, và đó là toàn bộ yêu cầu. `apiFetch` gặp 401 thì TỰ TẠO tài khoản
  * khách (`ensureGuest`), nên gọi nó ở trang công khai là mỗi lượt quét của bot sinh một hàng
- * `@guest.local` và ăn hạn mức `THROTTLE_GUEST_LIMIT` theo IP. `/health/ready` là route công khai,
+ * `@guest.local` và ăn hạn mức `THROTTLE_GUEST_LIMIT` theo IP. `/health` là route công khai,
  * không cần phiên, không tạo gì: một `fetch` trần, `no-cors` (ta không đọc kết quả, chỉ cần
  * máy chủ nhận được), `credentials: 'omit'` (không gửi cookie phiên), không header nào.
- * `/ready` chứ không `/health`: DB cũng ngủ, và chỉ `/ready` mới hỏi tới DB.
  *
  * MỘT LẦN MỖI PHIÊN: cờ trong `sessionStorage`. Cờ đặt TRƯỚC khi gọi — một lượt hỏng thì
  * không được thử lại theo từng lần mount. Nếu `sessionStorage` bị chặn (cửa sổ riêng tư,
@@ -35,7 +34,7 @@ export interface PhuThuoc {
   fetch?: typeof fetch;
   /** Mặc định `globalThis.sessionStorage` (có thể ném khi bị chặn). */
   luuTru?: Pick<Storage, 'getItem' | 'setItem'>;
-  /** Origin của API, KHÔNG kèm đường dẫn. */
+  /** Origin của API, KHÔNG kèm `/health`. */
   origin: string;
 }
 
@@ -66,7 +65,7 @@ export function taoBoDanhThuc(dep: PhuThuoc): () => boolean {
     }
     daBan = true;
     try {
-      const rao = goi(`${dep.origin.replace(/\/+$/, '')}/health/ready`, {
+      const rao = goi(`${dep.origin.replace(/\/+$/, '')}/health`, {
         mode: 'no-cors',
         cache: 'no-store',
         credentials: 'omit',

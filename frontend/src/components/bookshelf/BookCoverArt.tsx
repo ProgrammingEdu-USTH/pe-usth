@@ -1,56 +1,55 @@
-import type { CSSProperties } from 'react';
-
 import type { BookshelfSlug } from './bookshelf-catalog';
-import { CoverDrawing } from './CoverDrawing';
+import { PRINTED_STAGES } from './cover-art';
+import { GoldPieces } from './CoverDrawing';
 import styles from './cover.module.css';
 
 /**
- * Cỡ chữ tên khoá theo từ DÀI NHẤT (chữ Phudu rộng khoảng 0,56 cỡ chữ): "Python" to, "Database" vừa khung, và không từ
- * nào gãy giữa chừng. Đơn vị cqw nên cuốn 96px trên kệ và cuốn 340px ở giữa màn là cùng một bìa.
- */
-const nameSize = (title: string) => {
-  const longest = Math.max(...title.split(/\s+/).map((w) => w.length));
-  return Math.min(21, Math.round((76 / (longest * 0.56)) * 10) / 10);
-};
-
-/**
- * Một cuốn sách bìa vải: gáy, rãnh bản lề, ruột giấy bên phải, tên in và tranh in. Dùng chung cho kệ, cho cuốn đang bay
- * ra khỏi kệ và cho màn bìa, nên ba nơi không thể lệch nhau.
+ * Một cuốn sách bìa vải ép nhũ. Hộp `data-bia` trùng khít MẶT BÌA (651×900); ảnh dựng 3D rộng hơn vì còn gáy và ruột giấy.
+ * Dùng chung cho kệ, cho cuốn đang bay và cho màn bìa, nên ba nơi không thể lệch nhau.
  */
 export function BookCoverArt({
   slug,
   title,
   lessonCount,
-  stageCount = 0,
-  doneStages,
+  stageCount,
+  doneStages = [],
+  sizes,
 }: {
-  slug: BookshelfSlug | 'soon';
+  slug: BookshelfSlug;
   title: string;
-  lessonCount?: number;
-  stageCount?: number;
+  lessonCount: number;
+  stageCount: number;
   doneStages?: number[];
+  /** Bề rộng ảnh trên màn, cho trình duyệt chọn tệp. */
+  sizes: string;
 }) {
   return (
-    // data-bia, data-bia-ruot, data-bia-mat, data-bia-chu: móc cho lớp "Đài thiên văn" (bookshelf-thien-van.css); lofi không có luật nào bám.
+    // data-bia, data-bia-anh, data-bia-mat, data-bia-chu: móc cho lớp "Đài thiên văn" (bookshelf-thien-van.css); lofi không có luật nào bám.
     <span className={styles.cover} data-bia={slug}>
-      <span className={styles.block} data-bia-ruot="" aria-hidden="true" />
-      <span className={styles.lid}>
-        <span className={styles.board} data-bia-mat="">
-          {slug !== 'soon' && (
-            <CoverDrawing className={styles.coverArt} slug={slug} stageCount={stageCount} doneStages={doneStages} />
-          )}
-          <span className={styles.coverFace} data-bia-chu="" style={{ '--ten': `${nameSize(title)}cqw` } as CSSProperties}>
-            <strong className={styles.coverName}>{title}</strong>
-            {lessonCount && (
-              <span className={styles.coverFacts}>
-                {lessonCount} bài
-                <span className={styles.coverMore}> · {stageCount} chặng</span>
-              </span>
-            )}
+      <span className={styles.photo} data-bia-anh="">
+        {/* eslint-disable-next-line @next/next/no-img-element -- đã là WebP ba cỡ; qua bộ tối ưu ảnh chỉ tốn thêm hạn mức */}
+        <img
+          src={`/tu-sach/sach-${slug}.webp`}
+          srcSet={`/tu-sach/sach-${slug}-420.webp 420w, /tu-sach/sach-${slug}-640.webp 640w, /tu-sach/sach-${slug}.webp 900w`}
+          sizes={sizes}
+          width={750}
+          height={1000}
+          alt=""
+          decoding="async"
+        />
+      </span>
+      {doneStages.length > 0 && stageCount === PRINTED_STAGES[slug] && (
+        <GoldPieces className={styles.gold} slug={slug} stageCount={stageCount} doneStages={doneStages} />
+      )}
+      {/* Tên khoá đã in trong ảnh: chữ này cho trình đọc màn hình, và là chữ thật trên bìa của "Đài thiên văn". */}
+      <span className={styles.face} data-bia-mat="">
+        <span className={styles.faceText} data-bia-chu="">
+          <strong className={styles.coverName}>{title}</strong>
+          <span className={styles.coverFacts}>
+            {lessonCount} bài
+            <span className={styles.coverMore}> · {stageCount} chặng</span>
           </span>
         </span>
-        {/* Mặt trong của bìa: chỉ thấy khi bìa lật ra. */}
-        <span className={styles.endpaper} aria-hidden="true" />
       </span>
     </span>
   );

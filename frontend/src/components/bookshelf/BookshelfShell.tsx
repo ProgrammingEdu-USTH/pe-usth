@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 
 import { LofiRoomBackdrop } from '@/components/ui';
 import type { BookshelfSlug } from './bookshelf-catalog';
+import { DeskImage } from './SceneImage';
 import styles from './shell.module.css';
 import './book-fonts.css';
 // Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
@@ -13,22 +14,22 @@ export interface BookshelfShellProps {
   onBack: () => void;
   backLabel: string;
   title: string;
-  /** Tên khoá đã hiện lớn ở nội dung: hàng trên cùng thôi lặp lại nó (chỉ khổ rộng). */
-  quietTitle?: boolean;
+  /** Màn bìa: cảnh kệ sách phủ từ mép trên nên hàng trên cùng nằm đè lên cảnh. Ngược lại là sách mở trên mặt bàn. */
+  cover?: boolean;
   hintText?: string;
   courseTheme?: BookshelfSlug;
   children: React.ReactNode;
 }
 
 /**
- * Khung của trang từng khoá (/bookshelf/[courseSlug]): nền Góc học mờ, một hàng trên cùng có nút lùi và tên khoá, còn
- * lại dành cho cuốn sách. Phím Esc làm đúng việc của nút lùi (T4).
+ * Khung của trang từng khoá (/bookshelf/[courseSlug]): một hàng trên cùng có nút lùi và tên khoá, còn lại dành cho cuốn
+ * sách. Phím Esc làm đúng việc của nút lùi (T4).
  */
 export function BookshelfShell({
   onBack,
   backLabel,
   title,
-  quietTitle = false,
+  cover = false,
   hintText,
   courseTheme,
   children,
@@ -51,15 +52,16 @@ export function BookshelfShell({
 
   return (
     // data-tv-surface + data-tu-sach + data-phong-dem: xem chú thích cùng tên ở BookshelfHubView.
-    <div className={styles.wrap} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
+    <div className={`${styles.wrap} ${cover ? styles.wrapCover : ''}`} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
       <LofiRoomBackdrop />
+      {!cover && <DeskImage />}
 
       <div className={styles.front}>
         <header className={styles.top}>
           <button type="button" className={styles.back} onClick={onBack}>
             <span aria-hidden="true">←</span> {backLabel}
           </button>
-          <h1 className={`${styles.title} ${quietTitle ? styles.titleQuiet : ''}`}>{title}</h1>
+          <h1 className={styles.title}>{title}</h1>
           <div className={styles.hint}>{hintText}</div>
         </header>
 

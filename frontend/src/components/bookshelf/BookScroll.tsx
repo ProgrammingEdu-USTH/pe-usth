@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { Outcomes } from './BookSpreads';
+import { CoverDrawing } from './CoverDrawing';
 import { LessonRow, lessonState } from './LessonRow';
 import type { OpenBookProps } from './OpenBook';
 import styles from './book.module.css';
@@ -22,6 +23,7 @@ export function BookScroll({
   onMove,
 }: OpenBookProps) {
   const done = useMemo(() => new Set(completedNos), [completedNos]);
+  const doneStages = course.stages.flatMap((s, i) => (s.lessons.every((l) => done.has(l.no)) ? [i] : []));
   const currentStage = course.stages.findIndex((s) => s.lessons.some((l) => l.no === currentLessonNo));
   // null = chưa ai chạm: mở chặng đang học (tiến độ về sau lượt vẽ đầu nên phải suy ra, không chép vào state).
   const [picked, setPicked] = useState<number | null>(initialStageIdx);
@@ -55,8 +57,18 @@ export function BookScroll({
   return (
     <div className={styles.sheet}>
       <div className={styles.sheetPaper} data-trang-giay="">
-        <h2 className={styles.sheetName}>{course.title}</h2>
-        <p className={styles.sheetLead}>{course.tagline}</p>
+        <div className={styles.sheetTop}>
+          <div>
+            <h2 className={styles.sheetName}>{course.title}</h2>
+            <p className={styles.sheetLead}>{course.tagline}</p>
+          </div>
+          <CoverDrawing
+            className={styles.sheetPlate}
+            slug={course.slug}
+            stageCount={course.stageCount}
+            doneStages={doneStages}
+          />
+        </div>
         <details className={styles.more}>
           <summary>Học xong bạn làm được gì</summary>
           <Outcomes course={course} />

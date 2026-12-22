@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 
 import type { BookshelfCourse, BookshelfLessonItem } from './bookshelf-catalog';
@@ -129,9 +129,14 @@ export function BookSpreads({
     const next = stage.lessons.find((l) => !done.has(l.no)) ?? stage.lessons[0];
     return (
       <div className={styles.opening}>
-        <p className={styles.numeral}>
-          <span className={styles.numeralWord}>Chặng</span> {stage.stageNumber}
-        </p>
+        <CoverDrawing
+          className={styles.plate}
+          slug={course.slug}
+          stageCount={course.stageCount}
+          doneStages={doneStages}
+          spotlight={s.stageIdx}
+        />
+        <p className={styles.numeral}>Chặng {stage.stageNumber}</p>
         <h2 ref={live ? headRef : undefined} tabIndex={-1} className={styles.stageName}>
           {stage.subtitle}
         </h2>
@@ -145,14 +150,6 @@ export function BookSpreads({
             {doneHere === stage.lessons.length ? 'Học lại từ' : 'Học'} bài {next.no}
           </Link>
         )}
-        <CoverDrawing
-          className={styles.print}
-          crop
-          slug={course.slug}
-          stageCount={course.stageCount}
-          doneStages={doneStages}
-          spotlight={s.stageIdx}
-        />
       </div>
     );
   };
@@ -210,13 +207,16 @@ export function BookSpreads({
   return (
     <div
       className={styles.book}
-      style={{ '--read': last > 0 ? at / last : 0 } as React.CSSProperties}
       role="group"
       aria-label={`Sách ${course.title}, đang mở`}
     >
-      <div className={styles.case} aria-hidden="true" />
-      <div className={`${styles.stack} ${styles.stackLeft}`} aria-hidden="true" />
-      <div className={`${styles.stack} ${styles.stackRight}`} aria-hidden="true" />
+      {/* Cuốn sách mở dựng 3D: bìa vải, hai xấp giấy, trang cong xuống gáy. border-image kéo giãn phần giữa, giữ nguyên bốn mép. */}
+      <div
+        className={styles.case}
+        style={{ '--anh-mo': `url(/tu-sach/mo-${course.slug}.webp)` } as CSSProperties}
+        data-mo=""
+        aria-hidden="true"
+      />
 
       <section className={`${styles.page} ${styles.pageLeft}`} aria-label="Trang trái">
         <div className={styles.pageBody}>{leftPage(low, low === here)}</div>
@@ -298,10 +298,20 @@ function IntroPage({
 }) {
   return (
     <div className={styles.intro}>
-      <h2 ref={headRef} tabIndex={-1} className={styles.courseName}>
-        {course.title}
-      </h2>
-      <p className={styles.lead}>{course.tagline}</p>
+      <div className={styles.introTop}>
+        <div>
+          <h2 ref={headRef} tabIndex={-1} className={styles.courseName}>
+            {course.title}
+          </h2>
+          <p className={styles.lead}>{course.tagline}</p>
+        </div>
+        <CoverDrawing
+          className={styles.introPlate}
+          slug={course.slug}
+          stageCount={course.stageCount}
+          doneStages={doneStages}
+        />
+      </div>
       <h3 className={styles.smallHead}>Học xong bạn làm được</h3>
       <Outcomes course={course} />
       {directLessonHref && (
@@ -313,13 +323,6 @@ function IntroPage({
         {course.lessonCount} bài, {course.stageCount} chặng
         {course.durationLabel.startsWith('~') && `, ${course.durationLabel.replace('~', 'khoảng ')}`}
       </p>
-      <CoverDrawing
-        className={styles.print}
-        crop
-        slug={course.slug}
-        stageCount={course.stageCount}
-        doneStages={doneStages}
-      />
     </div>
   );
 }

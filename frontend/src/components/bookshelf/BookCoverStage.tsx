@@ -5,12 +5,14 @@ import Link from 'next/link';
 
 import { BookCoverArt } from './BookCoverArt';
 import type { BookshelfCourse } from './bookshelf-catalog';
+import { SceneImage } from './SceneImage';
+import { coverVars } from './scene-place';
 import styles from './cover-stage.module.css';
 
 export interface BookCoverStageProps {
   course: BookshelfCourse;
   doneCount: number;
-  /** Chỉ số các chặng đã xong hết bài: khúc tương ứng trên bìa dát vàng. */
+  /** Chỉ số các chặng đã xong hết bài: mảnh tương ứng trên bìa dát vàng. */
   doneStages?: number[];
   /** Bài nên học tiếp (đếm từ 1); null = chưa xong bài nào hoặc chưa đọc được tiến độ. */
   currentLessonNo?: number | null;
@@ -51,7 +53,8 @@ export function BookCoverStage({
   };
 
   return (
-    <div className={`${styles.stage} ${isExiting ? styles.exiting : styles.entering}`}>
+    <div className={`${styles.stage} ${isExiting ? styles.exiting : styles.entering}`} style={coverVars}>
+      <SceneImage name="bia" />
       <button
         type="button"
         className={`${styles.book} ${opening ? styles.opening : ''}`}
@@ -65,18 +68,32 @@ export function BookCoverStage({
           lessonCount={course.lessonCount}
           stageCount={course.stageCount}
           doneStages={doneStages}
+          sizes="(min-width: 1024px) 26vw, 67vw"
         />
+        {/* Tấm bìa và trang lót: chỉ hiện khi bìa đang lật. Bìa cắt từ chính ảnh ở trên nên lúc bắt đầu lật không thấy đổi. */}
+        <span className={styles.inside} data-bia-lat="" aria-hidden="true" />
+        <span className={styles.lid} data-bia-lat="" aria-hidden="true">
+          <span
+            className={styles.lidFront}
+            style={opening ? { backgroundImage: `url(/tu-sach/sach-${course.slug}.webp)` } : undefined}
+          />
+          <span className={styles.lidBack} />
+        </span>
       </button>
 
       <div className={styles.words}>
         <h2 className={styles.title}>{course.title}</h2>
         <p className={styles.tagline}>{course.tagline}</p>
+        <p className={styles.facts}>
+          {course.lessonCount} bài, {course.stageCount} chặng
+          {course.durationLabel.startsWith('~') && `, ${course.durationLabel.replace('~', 'khoảng ')}`}
+        </p>
         <p className={styles.status}>
           {doneCount > 0 && `Bạn đã học ${doneCount}/${course.lessonCount} bài. `}
           {/* data-dat-vang: tranh bìa của "Đài thiên văn" vẽ sẵn, không dát vàng theo chặng, nên theme đó ẩn câu này. */}
           <span data-dat-vang="">
             {doneStages && doneStages.length > 0
-              ? 'Khúc dát vàng trên bìa là chặng đã xong.'
+              ? 'Phần dát vàng trên bìa là những chặng đã xong.'
               : 'Xong mỗi chặng, một phần tranh trên bìa được dát vàng.'}
           </span>
         </p>

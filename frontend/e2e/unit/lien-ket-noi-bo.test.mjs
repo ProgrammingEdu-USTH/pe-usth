@@ -81,6 +81,16 @@ const boChuThich = (s) =>
 
 const BO_QUA = /^\/(api|static|_next|pyodide)(\/|$)/;
 
+/** Có tệp nào trong public/ khớp không. Tên tệp có phần động (`/tu-sach/vang-${slug}.webp`) thì phải khớp ÍT NHẤT một tệp. */
+function khopTep(tho) {
+  if (!tho.includes('${')) return existsSync(join(PUBLIC, tho));
+  const cat = tho.lastIndexOf('/');
+  const [thuMuc, ten] = [tho.slice(0, cat), tho.slice(cat + 1)];
+  if (thuMuc.includes('${') || !/\.\w+$/.test(ten) || !existsSync(join(PUBLIC, thuMuc))) return false;
+  const mau = new RegExp(`^${ten.split(/\$\{[^}]*\}/).map((x) => x.replace(/[.*+?^()|[\]\\]/g, '\\$&')).join('.+')}$`);
+  return readdirSync(join(PUBLIC, thuMuc)).some((t) => mau.test(t));
+}
+
 /** Mọi liên kết nội bộ viết thành chuỗi trong src/. */
 function lienKet() {
   const out = [];
@@ -92,7 +102,7 @@ function lienKet() {
       if (tho.startsWith('//')) continue; // //cdn… — không phải đường dẫn nội bộ
       const u = tho.replace(/\$\{[^}]*\}/g, 'x').replace(/\/$/, '') || '/';
       if (BO_QUA.test(u)) continue;
-      out.push({ tep: relative(FE, p), u });
+      out.push({ tep: relative(FE, p), u, tho });
     }
   }
   return out;
@@ -112,10 +122,13 @@ test('phép khớp route không dễ dãi', () => {
   assert.equal(khopRoute('/practice'), false, 'route đã gỡ lại được coi là có');
   assert.equal(khopRoute('/card'), false, '`/card/[cardId]` không được khớp `/card` trần');
   assert.equal(khopRoute('/ide/thua'), false, 'thừa một đoạn mà vẫn khớp');
+  assert.equal(khopTep('/tu-sach/sach-${slug}.webp'), true);
+  assert.equal(khopTep('/tu-sach/khong-co-${slug}.webp'), false, 'tên tệp động không khớp tệp nào mà vẫn qua');
+  assert.equal(khopTep('/practice/${id}'), false, 'đường dẫn trang động không được tính là tệp');
 });
 
 test('mọi liên kết nội bộ trong src/ trỏ tới trang có thật hoặc tệp trong public/', () => {
-  const chet = LK.filter(({ u }) => !khopRoute(u) && !existsSync(join(PUBLIC, u)));
+  const chet = LK.filter(({ u, tho }) => !khopRoute(u) && !khopTep(tho));
   assert.deepEqual(
     chet.map(({ tep: t, u }) => `${t} → ${u}`),
     [],

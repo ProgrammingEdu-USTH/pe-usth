@@ -157,7 +157,7 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
       onBack={place.open ? closeBook : handleReturnToShelf}
       backLabel={place.open ? 'Bìa sách' : 'Tủ sách'}
       title={course.title}
-      quietTitle={!place.open}
+      cover={!place.open}
       hintText={place.open ? 'Phím mũi tên để lật trang' : undefined}
     >
       {place.open ? (

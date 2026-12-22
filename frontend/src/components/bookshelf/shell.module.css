@@ -6,8 +6,15 @@
   width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: clip;
+  background: var(--bs-canh);
   color: var(--bs-ink);
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
+}
+
+/* Như ở kệ sách: nền phòng mờ chỉ còn cho "Đài thiên văn". */
+.wrap > [data-nen-phong] {
+  display: none;
 }
 
 .wrap,
@@ -66,8 +73,20 @@
   text-align: center;
 }
 
-/* Màn bìa ở khổ rộng đã có tên khoá lớn cạnh cuốn sách. */
-.titleQuiet {
+/* Màn bìa: cảnh kệ sách bắt đầu từ mép trên của trang, hàng nút nằm đè lên tường gỗ. */
+.wrapCover .top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+}
+
+.wrapCover .main {
+  max-width: none;
+  padding: 0;
+}
+
+/* Khổ rộng đã có tên khoá lớn cạnh cuốn sách. */
+.wrapCover .title {
   visibility: hidden;
 }
 
@@ -99,7 +118,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     padding: 10px 14px 6px;
   }
-  .title {
+  .title,
+  .wrapCover .title {
     visibility: visible;
     justify-self: end;
     overflow: hidden;

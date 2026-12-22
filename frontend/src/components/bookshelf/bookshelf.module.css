@@ -1,15 +1,20 @@
 /* ══════════════════════════════════════════════════════════════════════
-   TỦ SÁCH (/bookshelf): kệ sách, và cuốn sách bay ra vào giữa kệ và trang khoá.
-   Chỉ dùng biến CSS (--bs-*, --ds-*), không viết mã màu hex cứng. Bìa: cover.module.css. Trang từng khoá:
-   shell.module.css, cover-stage.module.css, book.module.css.
+   TỦ SÁCH (/bookshelf): cảnh kệ gỗ dựng 3D, bốn cuốn sách đứng trong cảnh, nhãn dưới mép kệ, và chuyến bay của cuốn sách
+   sang màn bìa. Chỉ dùng biến CSS (--bs-*), không viết mã màu hex cứng. Cảnh: scene.module.css. Bìa: cover.module.css.
+
+   ĐƠN VỊ: `--u` là bề dài một đơn vị của cảnh. Chỗ đứng của sách (`--m-*` cảnh ngang, `--d-*` cảnh dọc) do scene-place.ts
+   đọc từ scene-layout.json, cùng tệp mà bộ dựng ảnh đọc.
    ══════════════════════════════════════════════════════════════════════ */
 
 .hubStandaloneWrap {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: clip;
+  background: var(--bs-canh);
   color: var(--bs-ink);
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
   box-sizing: border-box;
@@ -19,105 +24,113 @@
   box-sizing: border-box;
 }
 
+/* Nền phòng mờ chỉ còn cho "Đài thiên văn" (theme bật lại): lofi có cảnh kệ sách phủ kín. Ẩn thì trình duyệt khỏi tải ảnh. */
+.hubStandaloneWrap > [data-nen-phong] {
+  display: none;
+}
+
 .hubStandaloneMain {
   position: relative;
   z-index: 2;
   flex: 1;
   width: 100%;
-  padding: 78px max(16px, env(safe-area-inset-right, 0px)) 28px
-    max(16px, env(safe-area-inset-left, 0px));
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  box-sizing: border-box;
 }
 
-.cabinetCenterWrap {
-  /* Bề rộng một cuốn; cuốn đầu kệ lớn hơn một chút. */
-  --cover-small: clamp(132px, 13vw, 168px);
-  --cover-big: calc(var(--cover-small) * 1.2);
+.cabinet {
+  /* Phủ kín bề ngang; cửa sổ cao thì phóng cảnh theo bề cao để không thừa nửa màn tối, dừng trước khi cây đèn ra khỏi mép. */
+  --u: max(100vw / 1600, min(100vh / 860, 100vw / 1400), 0.78px);
+  --canh-w: 1600;
+  --x: var(--m-x);
+  --w: var(--m-w);
+  --van: var(--m-van);
+  --mep: var(--m-mep);
+  position: relative;
   width: 100%;
-  max-width: 940px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  /* mặt kệ, mép kệ, rồi nhãn cao nhất (tên, hai dòng mô tả, tiến độ, nút) */
+  min-height: calc((var(--m-van) + var(--m-mep)) * var(--u) + 208px);
 }
 
-.cabinetInRoom {
-  padding-top: 6px;
+/* Ván của "Đài thiên văn", chỉ theme đó bật lên: một tấm dưới bốn cuốn, thêm một tấm khi kệ chia tầng. */
+.board {
+  display: none;
+  position: absolute;
+  top: calc(var(--m-van) * var(--u));
+  left: 0;
+  width: 100%;
+  height: calc(var(--mep) * var(--u));
 }
 
+/* ── tiêu đề, đứng trên tường gỗ phía trên cuốn đầu tiên ── */
 .cabinetHead {
-  padding: 0 6px;
+  position: absolute;
+  bottom: calc(100% - 140 * var(--u));
+  left: calc(50% - 588 * var(--u));
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
 }
 
 .cabinetTitle {
   margin: 0;
   font-family: 'Literata', Georgia, serif;
-  font-size: 34px;
+  font-size: clamp(30px, 2.4vw, 44px);
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.3;
   letter-spacing: -0.01em;
-  color: var(--bs-ink);
 }
 
 .cabinetSub {
-  margin: 4px 0 18px;
-  font-size: 14.5px;
-  color: var(--bs-ink-soft);
-}
-
-.shelves {
-  display: flex;
-  flex-direction: column;
-}
-
-.shelf,
-.soonShelf {
   margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.cabinetHead,
+.bookLabel,
+.soon {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 14px rgba(0, 0, 0, 0.45);
+}
+
+/* ── sách trên kệ ── */
+.shelf {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.shelf {
-  display: flex;
-  align-items: stretch;
-  padding: 0 12px;
+.slot {
+  --cao: calc(var(--w) * 900 / 651);
+  position: absolute;
+  top: calc((var(--van) - var(--cao)) * var(--u));
+  left: calc(50% + var(--x) * var(--u));
+  z-index: 1;
+  width: calc(var(--w) * var(--u));
 }
 
-.slot {
-  flex: 1 1 0;
-  min-width: 0;
+.slot,
+.landing {
+  --x: var(--m-x);
+  --w: var(--m-w);
+  --van: var(--m-van);
 }
 
 .bookLink {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: block;
+  border-radius: 6px;
   color: inherit;
   text-decoration: none;
-  border-radius: 12px;
   -webkit-tap-highlight-color: var(--bs-glass-line);
 }
 
 .bookLink:focus-visible {
   outline: 2px solid var(--bs-accent);
-  outline-offset: 2px;
+  outline-offset: 6px;
 }
 
-/* Mọi cuốn đứng bằng đáy trên cùng một mặt kệ. */
 .stand {
-  --cover: var(--cover-small);
-  position: relative;
-  z-index: 1;
-  height: calc(var(--cover-big) * 900 / 651);
-  display: flex;
-  align-items: flex-end;
-}
-
-.slotFeatured .stand {
-  --cover: var(--cover-big);
+  --cover: 100%;
+  display: block;
 }
 
 .bookLink:focus-visible [data-bia] {
@@ -128,229 +141,246 @@
   .bookLink:hover [data-bia] {
     transform: translateY(-10px);
   }
-}
-
-/* Thanh kệ vẽ tay: bốn ô cạnh nhau cắt bốn khúc liền nhau của một bức tranh. */
-.plank {
-  position: relative;
-  align-self: stretch;
-  height: 38px;
-  margin-top: -6px;
-  background: url('/bookshelf/plank.webp') 0 0 / 400% 100% no-repeat;
-  box-shadow: 0 16px 22px var(--bs-shadow);
-}
-
-.slot:nth-child(2) .plank {
-  background-position: 33.333% 0;
-}
-
-.slot:nth-child(3) .plank {
-  background-position: 66.667% 0;
-}
-
-.slot:nth-child(4) .plank {
-  background-position: 100% 0;
-}
-
-.slot:first-child .plank {
-  border-radius: 5px 0 0 5px;
-}
-
-.slot:last-child .plank {
-  border-radius: 0 5px 5px 0;
+  .bookLink:hover .bookCtaQuiet {
+    text-decoration-color: currentColor;
+  }
+  .bookLink:hover .bookCta {
+    filter: brightness(1.08);
+  }
 }
 
 .bookLabel {
-  width: 100%;
-  max-width: 220px;
-  padding: 12px 8px 4px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
+  align-items: flex-start;
+  margin-top: calc(var(--mep) * var(--u));
+  font-size: 14.5px;
   line-height: 1.45;
-  text-align: center;
-  color: var(--bs-ink);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.bookName {
+  font-family: 'Literata', Georgia, serif;
+  /* "Database Advanced" phải nằm trên một dòng, nếu không nút của nó lệch khỏi hàng. */
+  font-size: clamp(17px, 1.2vw, 23px);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.shelfLine {
+  margin-top: 4px;
+  text-wrap: pretty;
 }
 
 .bookProgress {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 13.5px;
 }
 
-.bookCta,
-.bookCtaQuiet {
+.bookCta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 20px;
-  border: 1px solid var(--bs-code-amber);
-  border-radius: 12px;
-  font-size: 14.5px;
+  margin-top: 14px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--bs-code-amber);
+  color: var(--bs-sticky-ink);
+  font-size: 15px;
   font-weight: 700;
   text-shadow: none;
 }
 
-.bookCta {
-  background: var(--bs-code-amber);
-  color: var(--bs-sticky-ink);
+/* Chỉ cuốn đầu có nút đặc: bốn nút như nhau thì người mới không biết nên bắt đầu từ đâu. */
+.bookCtaQuiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--bs-code-amber);
+  font-weight: 600;
+  text-decoration: underline transparent;
+  text-underline-offset: 5px;
+  white-space: pre;
 }
 
-.bookCtaQuiet {
-  background: var(--bs-surface);
-  color: var(--bs-code-amber);
+/* ── ba cuốn sắp ra mắt: nằm chồng trong ảnh, tên ở đây ── */
+.soon {
+  position: absolute;
+  top: calc((var(--van) + var(--mep)) * var(--u));
+  left: calc(50% + 398 * var(--u));
+  z-index: 1;
 }
 
 .soonHead {
-  margin: 14px 14px 0;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--bs-wood-label);
+  margin: 0;
+  font-family: 'Literata', Georgia, serif;
+  font-size: clamp(17px, 1.2vw, 23px);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-.soonShelf {
-  --cover: 96px;
-  position: relative;
-  z-index: 1;
+.soonList {
   display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 56px;
-  padding: 6px 0 0;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  list-style: none;
 }
 
-.plankLong {
-  height: 34px;
-  margin: -6px 12px 0;
-  border-radius: 5px;
-  background: url('/bookshelf/plank.webp') center / 100% 100% no-repeat;
-  box-shadow: 0 16px 22px var(--bs-shadow);
+.soonList li:not(:last-child)::after {
+  content: ',';
+  margin-right: 0.35em;
 }
 
-/* Điện thoại: cuốn đầu một hàng, sách trái chữ phải; ba cuốn còn lại đứng chung MỘT kệ. Bản cũ xếp 1 + 2 + 1 nên cuốn cuối
-   lẻ loi giữa một khoảng trống và cả trang dài 1343px ở khổ 390. */
-@media (max-width: 700px) {
-  .hubStandaloneMain {
-    padding-inline: max(12px, env(safe-area-inset-left, 0px));
+/* ── điện thoại và máy tính bảng dọc: ba tầng kệ ── */
+@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 799.98px) {
+  .cabinet {
+    --u: max(min(100vw, 560px) / 390, 100vw / 700);
+    --canh-w: 700;
+    --van: var(--d-van);
+    --mep: var(--d-mep);
+    min-height: calc((var(--d-van) + var(--d-mep)) * var(--u) + 86px);
   }
-  .cabinetCenterWrap {
-    --cover-small: min(27.5vw, 150px);
-    --cover-big: min(37vw, 190px);
-    gap: 14px;
+  .cabinetHead {
+    bottom: calc(100% - 126 * var(--u));
+    left: calc(50% - 173 * var(--u));
+    flex-direction: column;
+    gap: 0;
   }
   .cabinetTitle {
-    font-size: 30px;
+    font-size: 25px;
+    line-height: 1.36;
   }
+  /* Cuốn sách và chữ "Mở sách" đã nói việc cần làm; giữ dòng này thì nó đè lên gáy cuốn đầu. */
   .cabinetSub {
-    margin-bottom: 0;
+    display: none;
   }
-  .shelf {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 24px;
-    padding: 0;
+  .slot {
+    --x: var(--d-x);
+    --w: var(--d-w);
+    --van: var(--d-van);
   }
-  .slotFeatured {
-    grid-column: 1 / -1;
-  }
-  .slotFeatured .bookLink {
-    display: grid;
-    grid-template-columns: calc(var(--cover-big) + 28px) minmax(0, 1fr);
-    grid-template-rows: auto auto;
-  }
-  .slotFeatured .stand {
-    justify-content: center;
-  }
-  .slotFeatured .plank {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    background-size: 100% 100%;
-    border-radius: 5px;
-  }
+  /* Cuốn đầu: sách trái, lời mời phải, cả hai trên cùng một tầng kệ. */
   .slotFeatured .bookLabel {
-    grid-row: 1;
-    grid-column: 2;
-    justify-content: center;
-    max-width: none;
-    padding: 0 4px 10px 8px;
-    align-items: flex-start;
-    gap: 14px;
-    font-size: 16px;
-    line-height: 1.5;
-    text-align: left;
+    position: absolute;
+    bottom: 6px;
+    left: calc(100% + 26 * var(--u));
+    width: calc(158 * var(--u));
+    margin: 0;
+    font-size: 15px;
+  }
+  .slotFeatured .bookName {
+    font-size: 21px;
   }
   .slotFeatured .bookCta {
     align-self: stretch;
-    min-height: 52px;
-    font-size: 16px;
+    min-height: 48px;
+    padding: 0 10px;
   }
-  .slot:not(.slotFeatured) .stand {
-    height: calc(var(--cover-small) * 900 / 651);
+  .slot:not(.slotFeatured) .bookLabel {
+    font-size: 13px;
   }
-  .plank {
-    height: 28px;
+  .slot:not(.slotFeatured) .bookName {
+    /* luôn chừa hai dòng: tên một dòng và tên hai dòng thì ba nút vẫn thẳng hàng */
+    min-height: 2.5em;
+    font-size: 14.5px;
+    line-height: 1.25;
+    white-space: normal;
   }
-  .slot:nth-child(2) .plank {
-    background-size: 300% 100%;
-    background-position: 0 0;
-    border-radius: 5px 0 0 5px;
-  }
-  .slot:nth-child(3) .plank {
-    background-size: 300% 100%;
-    background-position: 50% 0;
-  }
-  .slot:nth-child(4) .plank {
-    background-size: 300% 100%;
-    background-position: 100% 0;
-  }
-  /* Ba cột 115px: một dòng mô tả vỡ thành bốn. Tên và số bài đã nằm trên bìa ngay phía trên. */
+  /* Cột 100px: dòng mô tả vỡ thành năm dòng. Nó có ở màn bìa, một chạm là tới. */
   .slot:not(.slotFeatured) .shelfLine {
     display: none;
   }
-  .slot:not(.slotFeatured) .bookLabel {
-    padding: 8px 3px 0;
-    font-size: 13px;
+  .soon {
+    left: calc(50% - 173 * var(--u));
   }
-  .slot:not(.slotFeatured) .bookCta,
-  .slot:not(.slotFeatured) .bookCtaQuiet {
-    width: 100%;
-    padding: 0 6px;
+  .board {
+    top: calc(var(--d-van-1) * var(--u));
   }
-  .soonShelf {
-    --cover: min(19vw, 96px);
-    gap: 11vw;
-  }
-  .plankLong {
-    height: 24px;
-    margin-inline: 0;
+  .board + .board {
+    top: calc(var(--d-van-2) * var(--u));
   }
 }
 
-/* ── Sách bay ra giữa màn rồi mở trang khoá, và bay ngược về đúng chỗ ── */
+/* ── điện thoại xoay ngang: vẫn một hàng năm chỗ như máy tính, vì cảnh dọc chỉ còn hiện được nửa cuốn đầu ── */
+@media (max-width: 1023.98px) and (min-width: 800px) and (orientation: landscape) {
+  .cabinet {
+    --u: 100vw / 1240;
+  }
+  .cabinetHead {
+    bottom: calc(100% - 152 * var(--u));
+  }
+  .cabinetTitle {
+    font-size: 23px;
+  }
+  .bookLabel {
+    font-size: 13.5px;
+  }
+  .bookName,
+  .soonHead {
+    font-size: 15px;
+  }
+}
+
+/* ── Sách bay từ kệ sang chỗ của nó ở màn bìa, và bay ngược về ── */
+/* Chỗ của cuốn sách ở màn bìa, tính từ mép trên của MÀN: cùng công thức với .book ở cover-stage.module.css. */
+.landing {
+  --u: max(100vw / 1600, min(100vh / 860, 100vw / 1400), 0.72px);
+  --cover: 100%;
+  position: fixed;
+  top: calc((var(--van) - var(--w) * 900 / 651) * var(--u));
+  left: calc(50% + var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  aspect-ratio: 651 / 900;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 639.98px) {
+  .landing {
+    --u: max(min(100vw, 560px) / 390, 100vw / 700);
+    --x: var(--d-x);
+    --w: var(--d-w);
+    --van: var(--d-van);
+  }
+}
+
+@media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {
+  .landing {
+    --u: 100vw / 1600;
+  }
+}
+
 .pullOverlay {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 48%, var(--bs-scrim-center), var(--bs-scrim-edge));
-  animation: pullBackdropIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pullOverlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bs-canh);
+  opacity: 0;
+  animation: pullBackdropIn 0.56s ease-in forwards;
 }
 
 .pullBook {
   /* Lớp này dựng thẳng vào <body> nên phải tự khai phông chữ. */
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
-  --cover: 100%;
-  /* cùng bề rộng với `flightFrom` trong BookshelfCabinet.tsx */
-  width: min(340px, calc(100vw - 64px));
+  visibility: visible;
   will-change: transform;
+  transform-origin: left bottom;
   animation: pullBookOut 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -367,11 +397,8 @@
 }
 
 @keyframes pullBackdropIn {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
+  to {
+    opacity: 0.86;
   }
 }
 
@@ -381,14 +408,14 @@
   }
   30% {
     transform: translate(var(--pull-dx, 0px), calc(var(--pull-dy, 0px) - 30px))
-      scale(calc(var(--pull-scale, 0.5) * 1.1)) rotate(-4deg);
+      scale(calc(var(--pull-scale, 0.5) * 1.06)) rotate(-2deg);
   }
   100% {
     transform: translate(0, 0) scale(1);
   }
 }
 
-.pullOverlayReturn {
+.pullOverlayReturn::before {
   animation: putBackdropOut 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -397,14 +424,8 @@
 }
 
 @keyframes putBackdropOut {
-  0% {
-    opacity: 1;
-  }
-  68% {
-    opacity: 0.82;
-  }
-  100% {
-    opacity: 0;
+  from {
+    opacity: 0.86;
   }
 }
 
@@ -414,66 +435,48 @@
   }
   70% {
     transform: translate(var(--pull-dx, 0px), calc(var(--pull-dy, 0px) - 30px))
-      scale(calc(var(--pull-scale, 0.5) * 1.1)) rotate(-4deg);
+      scale(calc(var(--pull-scale, 0.5) * 1.06)) rotate(-2deg);
   }
   100% {
     transform: translate(var(--pull-dx, 0px), var(--pull-dy, 0px)) scale(var(--pull-scale, 0.5));
   }
 }
 
+/* Chữ lùi đi khi cuốn sách rời kệ; cảnh nền đứng yên, lớp phủ ở trên lo phần tối. */
 .cabinetHead,
-.shelves {
-  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+.bookLabel,
+.soon {
+  transition: opacity 0.24s ease;
 }
 
 .cabinetPulling .cabinetHead,
-.cabinetPulling .shelves {
-  opacity: 0.32;
-  transform: scale(0.975);
-  filter: blur(2px);
-  pointer-events: none;
+.cabinetPulling .bookLabel,
+.cabinetPulling .soon {
+  opacity: 0;
 }
 
-.cabinetReturning .cabinetHead,
-.cabinetReturning .shelves {
-  animation: cabinetWake 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.cabinetPulling,
+.cabinetReturning {
   pointer-events: none;
 }
 
 @keyframes coverSettle {
-  0% {
+  from {
     transform: translateY(-8px);
-  }
-  100% {
-    transform: none;
-  }
-}
-
-@keyframes cabinetWake {
-  0% {
-    opacity: 0.32;
-    transform: scale(0.975);
-    filter: blur(2px);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-    filter: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pullOverlay,
-  .pullOverlayReturn,
+  .pullOverlay::before,
+  .pullOverlayReturn::before,
   .pullBook,
   .pullBookReturn,
-  .slotSettled [data-bia],
-  .cabinetReturning .cabinetHead,
-  .cabinetReturning .shelves {
+  .slotSettled [data-bia] {
     animation: none;
   }
   .cabinetHead,
-  .shelves {
+  .bookLabel,
+  .soon {
     transition: none;
   }
 }

@@ -12,13 +12,11 @@ import {
   type BookshelfCourse,
   type BookshelfSlug,
 } from './bookshelf-catalog';
+import { SceneImage, preloadCoverScene } from './SceneImage';
+import { coverVars, shelfVars, slotVars } from './scene-place';
 import { useBookshelfProgress } from './useBookshelfProgress';
 import { consumeReturningBook } from './bookshelf-transition';
 import styles from './bookshelf.module.css';
-
-export interface BookshelfCabinetProps {
-  inStudyRoom?: boolean;
-}
 
 type BookMotionState = {
   mode: 'pull' | 'return';
@@ -28,14 +26,17 @@ type BookMotionState = {
   scale: number;
 };
 
-/** Đường bay giữa cuốn sách trên kệ và cuốn phóng to ở giữa màn hình. */
-function flightFrom(cover: Element): Pick<BookMotionState, 'dx' | 'dy' | 'scale'> {
-  const rect = cover.getBoundingClientRect();
+/**
+ * Đường bay giữa cuốn sách trên kệ và chỗ nó đứng ở màn bìa. `target` là chính ô mà cuốn đang bay sẽ chiếm (CSS đặt nó
+ * đúng chỗ của màn bìa), nên lúc đổi trang cuốn sách không nhảy.
+ */
+function flightFrom(cover: Element, target: Element): Pick<BookMotionState, 'dx' | 'dy' | 'scale'> {
+  const from = cover.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
   return {
-    dx: Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
-    dy: Math.round(rect.top + rect.height / 2 - window.innerHeight / 2),
-    /* cùng bề rộng với `.pullBook` trong CSS */
-    scale: rect.width / Math.min(340, window.innerWidth - 64),
+    dx: Math.round(from.left - to.left),
+    dy: Math.round(from.bottom - to.bottom),
+    scale: from.width / to.width,
   };
 }
 
@@ -64,6 +65,7 @@ function BookSlot({
         isPulled ? styles.slotPulled : ''
       } ${isSettled ? styles.slotSettled : ''}`}
       data-course={course.slug}
+      style={slotVars(course.slug)}
     >
       <Link
         href={`/bookshelf/${course.slug}`}
@@ -78,10 +80,14 @@ function BookSlot({
             lessonCount={course.lessonCount}
             stageCount={course.stageCount}
             doneStages={doneStages}
+            sizes={featured ? '(min-width: 1024px) 17vw, 46vw' : '(min-width: 1024px) 15vw, 30vw'}
           />
         </span>
-        <span className={styles.plank} aria-hidden="true" data-ke="" />
         <span className={styles.bookLabel}>
+          {/* Tên đã được đọc từ bìa: dòng này chỉ cho mắt, vì chữ trong ảnh không phóng to theo cỡ chữ của trình duyệt. */}
+          <strong className={styles.bookName} aria-hidden="true">
+            {course.title}
+          </strong>
           <span className={styles.shelfLine}>{course.shelfLine}</span>
           {done > 0 && (
             <span className={styles.bookProgress}>
@@ -89,7 +95,10 @@ function BookSlot({
               Đã học {done}/{course.lessonCount} bài
             </span>
           )}
-          <span className={featured || done > 0 ? styles.bookCta : styles.bookCtaQuiet}>{cta}</span>
+          <span className={featured ? styles.bookCta : styles.bookCtaQuiet}>
+            {cta}
+            {!featured && <span aria-hidden="true"> →</span>}
+          </span>
         </span>
       </Link>
     </li>
@@ -97,14 +106,13 @@ function BookSlot({
 }
 
 /**
- * Tủ sách dùng chung cho màn Khoá học trong Góc học (/#courses) và route /bookshelf.
- * Mỗi khoá là một cuốn sách quay bìa ra đứng trên thanh kệ vẽ tay; cả cuốn, kệ và
- * nhãn là một liên kết. Bấm thì sách bay ra giữa màn rồi mở trang bìa khoá học, và
- * "Về tủ sách" đưa nó bay ngược về đúng chỗ.
+ * Tủ sách: bốn khoá là bốn cuốn sách đứng trên kệ của cảnh nền, mỗi cuốn cùng nhãn dưới kệ là một liên kết. Bấm thì sách
+ * bay tới chỗ của nó ở màn bìa, và "Tủ sách" đưa nó bay ngược về đúng chỗ.
  */
-export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps) {
+export function BookshelfCabinet() {
   const router = useRouter();
   const cabinetRef = useRef<HTMLDivElement>(null);
+  const targetRef = useRef<HTMLDivElement>(null);
   const [bookMotion, setBookMotion] = useState<BookMotionState | null>(null);
   const [settledSlug, setSettledSlug] = useState<BookshelfSlug | null>(null);
   const navTimerRef = useRef<number | null>(null);
@@ -117,6 +125,9 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
       router.prefetch(`/bookshelf/${course.slug}`);
     });
 
+    // Sau khi ảnh của chính màn này đã xong phần việc gấp.
+    const preloadId = window.setTimeout(preloadCoverScene, 1200);
+
     const rafId = window.requestAnimationFrame(() => {
       const returningSlug = consumeReturningBook();
       if (!returningSlug) return;
@@ -128,9 +139,9 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
       if (!course) return;
 
       const cover = cabinetRef.current?.querySelector(`[data-course="${returningSlug}"] [data-bia]`);
-      if (!cover) return;
+      if (!cover || !targetRef.current) return;
 
-      setBookMotion({ mode: 'return', course, ...flightFrom(cover) });
+      setBookMotion({ mode: 'return', course, ...flightFrom(cover, targetRef.current) });
 
       returnFinishTimerRef.current = window.setTimeout(() => {
         setBookMotion(null);
@@ -142,6 +153,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
     });
 
     return () => {
+      window.clearTimeout(preloadId);
       window.cancelAnimationFrame(rafId);
       if (navTimerRef.current !== null) {
         window.clearTimeout(navTimerRef.current);
@@ -179,7 +191,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
+    if (reducedMotion || !targetRef.current) {
       return;
     }
 
@@ -188,7 +200,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
 
     const cover = e.currentTarget.querySelector('[data-bia]') ?? e.currentTarget;
     setSettledSlug(null);
-    setBookMotion({ mode: 'pull', course, ...flightFrom(cover) });
+    setBookMotion({ mode: 'pull', course, ...flightFrom(cover, targetRef.current) });
 
     navTimerRef.current = window.setTimeout(() => {
       router.push(`/bookshelf/${course.slug}`);
@@ -202,18 +214,22 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
   return (
     <div
       ref={cabinetRef}
-      className={`${styles.cabinetCenterWrap} ${
-        inStudyRoom ? styles.cabinetInRoom : ''
-      } ${bookMotion?.mode === 'pull' ? styles.cabinetPulling : ''} ${
+      className={`${styles.cabinet} ${bookMotion?.mode === 'pull' ? styles.cabinetPulling : ''} ${
         bookMotion?.mode === 'return' ? styles.cabinetReturning : ''
       }`}
+      style={shelfVars}
     >
+      <SceneImage name="ke" />
+      {/* Kệ của "Đài thiên văn": theme ẩn cảnh 3D nên sách cần ván để đứng. Lofi không hiện. */}
+      <span className={styles.board} data-ke="" aria-hidden="true" />
+      <span className={styles.board} data-ke="" aria-hidden="true" />
+
       <div className={styles.cabinetHead}>
         <h1 className={styles.cabinetTitle}>Khoá học</h1>
         <p className={styles.cabinetSub}>Chọn một cuốn để xem mục lục và vào bài.</p>
       </div>
 
-      <section className={styles.shelves} aria-label="Tủ sách khoá học">
+      <section aria-label="Tủ sách khoá học">
         <ul className={styles.shelf}>
           {BOOKSHELF_COURSES.map((course, index) => (
             <BookSlot
@@ -227,16 +243,19 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
           ))}
         </ul>
 
-        <h2 className={styles.soonHead}>Sắp ra mắt</h2>
-        <ul className={styles.soonShelf}>
-          {COMING_SOON_BOOKS.map((book) => (
-            <li key={book.title}>
-              <BookCoverArt slug="soon" title={book.title} />
-            </li>
-          ))}
-        </ul>
-        <div className={styles.plankLong} aria-hidden="true" data-ke="" />
+        {/* Ba cuốn này nằm chồng trong cảnh nền, nên tên của chúng phải có ở đây bằng chữ thật. */}
+        <div className={styles.soon}>
+          <h2 className={styles.soonHead}>Sắp ra mắt</h2>
+          <ul className={styles.soonList}>
+            {COMING_SOON_BOOKS.map((book) => (
+              <li key={book.title}>{book.title}</li>
+            ))}
+          </ul>
+        </div>
       </section>
+
+      {/* Ô vô hình ở đúng chỗ cuốn sách sẽ đứng tại màn bìa: đo nó thay vì tính lại CSS bằng JavaScript. */}
+      <div ref={targetRef} className={styles.landing} style={coverVars} aria-hidden="true" />
 
       {bookMotion &&
         typeof document !== 'undefined' &&
@@ -249,11 +268,12 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
             aria-hidden="true"
           >
             <div
-              className={`${styles.pullBook} ${
+              className={`${styles.landing} ${styles.pullBook} ${
                 bookMotion.mode === 'return' ? styles.pullBookReturn : ''
               }`}
               style={
                 {
+                  ...coverVars,
                   '--pull-dx': `${bookMotion.dx}px`,
                   '--pull-dy': `${bookMotion.dy}px`,
                   '--pull-scale': bookMotion.scale,
@@ -265,6 +285,7 @@ export function BookshelfCabinet({ inStudyRoom = false }: BookshelfCabinetProps)
                 title={bookMotion.course.title}
                 lessonCount={bookMotion.course.lessonCount}
                 stageCount={bookMotion.course.stageCount}
+                sizes="(min-width: 1024px) 26vw, 67vw"
               />
             </div>
           </div>,

@@ -7,7 +7,7 @@
  * `.gh-cho-phong` — lệch thì cú nhảy lúc tải quay lại.
  *
  * ABLATION: bỏ `|| L.ngang` ở engine → 1 đỏ; đổi cột 40vw trong CSS → 1 đỏ; bỏ khối landscape của #side → 1 đỏ;
- * bỏ trần `dvh` của bìa sách ở khổ dọc hoặc khổ ngang → 1 đỏ.
+ * hạ sàn kệ của màn bìa (`bia.dt.van` 404 → 520) → 1 đỏ.
  *
  * Chạy: cd frontend && npm run test:unit
  */
@@ -64,13 +64,23 @@ test('ảnh quầng sáng: tải sau load lúc rảnh, chỉ cái trong màn; ob
 });
 
 test('màn bìa sách: bìa đứng trước chữ, và mọi khổ điện thoại thấy cả bìa lẫn nút trong một màn', () => {
-  // Đồ trang trí hai bên đã bỏ (22/12/2026). Điều cần giữ là thứ tự đọc và chỗ cho nút "Vào bài 1".
   const tsx = doc('components/bookshelf/BookCoverStage.tsx');
   assert.ok(tsx.indexOf('<BookCoverArt') > 0 && tsx.indexOf('<BookCoverArt') < tsx.indexOf('styles.words'), 'bìa phải đứng trước chữ trong DOM');
   const css = doc('components/bookshelf/cover-stage.module.css');
-  // Bề ngang bìa có trần theo CHIỀU CAO màn ở cả hai hướng: thiếu trần đó thì máy thấp phải cuộn mới thấy nút.
-  assert.match(khoi(css, '@media (max-width: 820px) {'), /--cover: min\([^;]*\d+dvh[^;]*\);/);
-  const ngang = khoi(css, '@media (max-height: 560px) and (orientation: landscape) {');
-  assert.match(ngang, /--cover: min\([^;]*\d+dvh[^;]*\);\s*grid-template-columns: auto minmax\(0, 1fr\);/);
-  assert.match(ngang, /\.actions \{\s*flex-direction: row;/);
+  const { bia } = JSON.parse(doc('components/bookshelf/scene-layout.json'));
+  // Từ 22/12/2026 cuốn sách đứng trong cảnh 3D, bề cao của nó theo bề NGANG màn. Dọc: dưới mép kệ còn đủ chỗ cho mô tả
+  // và nút đầu (đo được 190px khi máy thấp đã bớt một câu). Ngang: cả cuốn sách lẫn mặt kệ nằm trong màn, chữ đứng cạnh nên có cùng bề cao.
+  const doc_ = khoi(css, '@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 639.98px) {');
+  assert.match(doc_, /--u: max\(min\(100vw, 560px\) \/ 390, 100vw \/ 700\);/);
+  for (const [w, h] of [[320, 640], [360, 640], [390, 664], [390, 844], [430, 932]]) {
+    const u = Math.max(Math.min(w, 560) / 390, w / 700);
+    assert.ok((bia.dt.van + bia.dt.mep) * u <= h - 200, `${w}×${h}: mép kệ ở ${Math.round((bia.dt.van + bia.dt.mep) * u)}px`);
+  }
+  assert.match(khoi(css, '@media (max-width: 1023.98px) and (orientation: portrait) and (max-height: 700px) {'), /\.status \{\s*display: none;/);
+  const ngang = khoi(css, '@media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {');
+  assert.match(ngang, /--u: 100vw \/ 1600;/);
+  assert.match(ngang, /\.facts,\s*\.status \{\s*display: none;/);
+  for (const [w, h] of [[640, 360], [667, 375], [844, 390], [932, 430]]) {
+    assert.ok((bia.mt.van * w) / 1600 <= h, `${w}×${h}: chân sách ở ${Math.round((bia.mt.van * w) / 1600)}px`);
+  }
 });

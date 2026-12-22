@@ -1,0 +1,35 @@
+/* ══ CẢNH NỀN CỦA TỦ SÁCH ══ Ảnh đứng yên sau mọi thứ. `--u` là bề dài MỘT đơn vị của cảnh, do màn dùng nó khai; ảnh và
+   chỗ đứng của sách cùng nhân với `--u` nên không bao giờ lệch nhau. */
+
+.scene {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 0;
+  display: block;
+  width: calc(var(--canh-w) * var(--u));
+  transform: translateX(-50%);
+  pointer-events: none;
+  /* Màn cao hơn cảnh thì chân cảnh tan vào nền trang. */
+  mask-image: linear-gradient(#000 82%, transparent);
+}
+
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.desk {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.desk img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

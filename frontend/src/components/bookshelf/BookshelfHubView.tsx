@@ -11,9 +11,8 @@ import './book-fonts.css';
 import '@/components/dai-thien-van/phong-chu.css';
 
 /**
- * Route độc lập /bookshelf — dùng chung nền Góc học mờ mờ (`LofiRoomBackdrop`),
- * thanh điều hướng đầu trang (`LofiRoomTopBar`), và chiếc Tủ sách căn giữa
- * (`BookshelfCabinet`), không còn nút "Về căn phòng" và không còn cột phải.
+ * Route độc lập /bookshelf: thanh điều hướng đầu trang và chiếc Tủ sách phủ kín màn. `LofiRoomBackdrop` chỉ còn hiện
+ * trong giao diện "Đài thiên văn" (bookshelf.module.css giấu nó ở lofi).
  */
 export function BookshelfHubView() {
   const python = findBookshelfCourse('python');

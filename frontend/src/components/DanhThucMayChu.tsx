@@ -6,7 +6,7 @@ import { apiOrigin } from '@/lib/api';
 import { taoBoDanhThuc } from '@/lib/danh-thuc-may-chu';
 
 /**
- * Không vẽ gì: bắn đúng MỘT lượt `GET /health` mỗi phiên để máy chủ thức dậy trong lúc người
+ * Không vẽ gì: bắn đúng MỘT lượt `GET /health/ready` mỗi phiên để máy chủ thức dậy trong lúc người
  * học đọc trang chủ / trang khoá học, trước khi họ mở bài. Lý lẽ, giới hạn và luật "KHÔNG
  * qua apiFetch" ở `lib/danh-thuc-may-chu.ts`.
  *

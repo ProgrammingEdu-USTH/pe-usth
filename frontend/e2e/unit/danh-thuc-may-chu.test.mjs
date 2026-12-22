@@ -1,5 +1,5 @@
 /**
- * ĐÁNH THỨC MÁY CHỦ: một lượt `GET /health` mỗi phiên, KHÔNG qua `apiFetch`.
+ * ĐÁNH THỨC MÁY CHỦ: một lượt `GET /health/ready` mỗi phiên, KHÔNG qua `apiFetch`.
  *
  * Lý lẽ đầy đủ ở `lib/danh-thuc-may-chu.ts`. Bộ này canh bốn thứ, mỗi thứ là một cách để việc
  * "làm cho đỡ chờ" thành việc có hại:
@@ -42,10 +42,10 @@ test('đánh thức: gọi đúng MỘT lần mỗi phiên, dù bộ đánh th�
   assert.equal(goi.length, 1, `đã gọi ${goi.length} lần`);
 });
 
-test('đánh thức: URL là <origin>/health, không cookie, không header, không đọc phản hồi', () => {
+test('đánh thức: URL là <origin>/health/ready (dậy cả DB), không cookie, không header, không đọc phản hồi', () => {
   const { f, goi } = fetchGia();
   taoBoDanhThuc({ fetch: f, luuTru: luuTruGia(), origin: 'https://api.x///' })();
-  assert.equal(goi[0].url, 'https://api.x/health');
+  assert.equal(goi[0].url, 'https://api.x/health/ready');
   assert.equal(goi[0].init.mode, 'no-cors');
   assert.equal(goi[0].init.credentials, 'omit', 'không được gửi cookie phiên');
   assert.equal(goi[0].init.keepalive, true);

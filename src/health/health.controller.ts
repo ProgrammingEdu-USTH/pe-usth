@@ -56,29 +56,23 @@ export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Liveness + readiness gộp làm một, nhưng KHÔNG truy vấn DB ở mọi request.
+   * Liveness: tiến trình còn sống. KHÔNG hỏi DB, nên không nói gì về DB.
    *
-   * Trước đây mỗi lần gọi /health đều chạy `SELECT 1`. Đo thực tế: một vòng
-   * tới Neon (us-east-2) mất ~237ms và CHIẾM một connection trong pool. Hệ quả:
-   *  - mỗi lượt kiểm tra sức khoẻ tốn 237ms và tranh connection với người dùng thật;
-   *  - khi hệ thống đang quá tải, chính health check lại càng làm nghẽn thêm,
-   *    rồi bị timeout -> trình điều phối tưởng service chết và restart oan,
-   *    đá văng toàn bộ người đang dùng. Đây là kiểu lỗi tự khuếch đại sự cố.
+   * Tới 23/12/2026 đường này chạy `SELECT 1` (gộp còn tối đa một lượt mỗi 5
+   * giây). Đường kiểm sức khoẻ của Render bị gọi vài giây một lần suốt lúc máy
+   * chủ thức, và mỗi lượt giữ ấm từ ngoài cũng vào đây, nên Neon không bao giờ
+   * được nghỉ. Gói Free cho 100 CU-giờ mỗi tháng và chỉ thôi tính khi DB rảnh 5
+   * phút: máy chủ thức 16 giờ/ngày là ít nhất 4 CU-giờ/ngày (ước tính với cỡ
+   * nhỏ nhất 0,25 CU), cạn quanh ngày 25, và khi cạn thì mọi API chết tới kỳ sau.
    *
-   * Nay: kết quả kiểm tra DB được lưu lại trong 5 giây và các request cùng lúc
-   * dùng chung MỘT truy vấn (gộp lời gọi), nên tần suất poll dày đặc cũng chỉ
-   * tốn tối đa 1 truy vấn / 5 giây. Vẫn phát hiện được DB chết trong ~5 giây.
+   * Muốn biết DB thì gọi `/health/ready`. Đừng thêm lại `db` vào đây bằng kết
+   * quả đã lưu: một chữ "up" từ ba giờ trước tệ hơn không nói gì.
    */
   @Get()
   @HttpCode(HttpStatus.OK)
   @SkipThrottle({ ip_hour: true, ip_day: true })
-  async check() {
-    await this.ensureDbChecked();
-    return {
-      status: 200,
-      message: 'ok',
-      db: this.dbCache.ok ? 'up' : 'down',
-    };
+  check() {
+    return { status: 200, message: 'ok' };
   }
 
   /**
@@ -90,17 +84,20 @@ export class HealthController {
    *    không". DB chết KHÔNG có nghĩa tiến trình chết. Trả 503 ở đó là mời
    *    Render restart service giữa lúc DB trục trặc: đá văng toàn bộ người đang
    *    dùng, mà restart không chữa được DB nên có thể restart vòng lặp. Đó là
-   *    lý do /health cố ý trả 200 (xem chú thích ở trên, có ca test khẳng định).
+   *    lý do /health không đụng tới DB (xem chú thích ở trên, có ca test khẳng định).
    *  · Nhưng vì /health luôn 200, sự cố ngày 14/10/2026 — mật khẩu Neon không
-   *    còn đúng, `db:"down"`, mọi route nghiệp vụ hỏng — KHÔNG phát ra tín hiệu
-   *    tự động nào. Render vẫn báo "healthy". Chỉ có người tự `curl` rồi đọc
-   *    body mới biết. Giám sát đọc mã HTTP, không đọc body.
+   *    còn đúng, mọi route nghiệp vụ hỏng — KHÔNG phát ra tín hiệu tự động nào.
+   *    Render vẫn báo "healthy".
    *
    * Nên: /health giữ nguyên 200 cho trình điều phối, còn đường này trả 503 cho
    * dịch vụ giám sát ngoài (UptimeRobot, cron-job.org…). Có cảnh báo mà không
    * có restart.
    *
    * ĐỪNG trỏ Health Check Path của Render vào đây.
+   *
+   * Kết quả được lưu 5 giây và các request cùng lúc dùng chung MỘT truy vấn: một
+   * vòng tới Neon mất ~237 ms và chiếm một connection trong pool, nên giám sát
+   * dày hay một loạt người cùng mở trang không được thành một loạt truy vấn.
    */
   @Get('ready')
   @SkipThrottle({ ip_hour: true, ip_day: true })

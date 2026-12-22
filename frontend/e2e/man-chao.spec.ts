@@ -9,11 +9,11 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const man = (page: Page) => page.getByRole('region', { name: 'Viết dòng code đầu tiên của bạn' });
 const coMan = (page: Page) => page.evaluate(() => document.documentElement.getAttribute('data-chao'));
 
-/** Ghi lại mọi lời gọi tới máy chủ API, trừ lượt đánh thức `/health` có từ trước. */
+/** Ghi lại mọi lời gọi tới máy chủ API, trừ lượt đánh thức `/health/ready` có từ trước. */
 async function canhApi(page: Page) {
   const goi: string[] = [];
   await page.route(/localhost:5000|onrender\.com|api\.programmingedu/, (r) => {
-    if (!r.request().url().endsWith('/health')) goi.push(r.request().url());
+    if (!r.request().url().endsWith('/health/ready')) goi.push(r.request().url());
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
   return goi;

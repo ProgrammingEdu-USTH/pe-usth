@@ -45,3 +45,11 @@ test('bản chép không thiếu tệp nào ngoài phần cố ý bỏ', () => {
   const co = new Set(liet(CHEP));
   assert.deepEqual(liet(CAI).filter((t) => !co.has(t) && !BO_CO_Y.test(t)), []);
 });
+
+test('CSS của Monaco được xin trước, đúng tệp mà Monaco sẽ gắn', () => {
+  // Monaco gắn CSS sau khi chạy xong JS và `onMount` không chờ: thiếu lời xin trước thì khung mã hiện không kiểu
+  // rồi nhảy (CLS 0,23 ở /ide khổ laptop). Xin nhầm tên thì tải thừa 391 KB mà khung vẫn nhảy.
+  assert.match(doc('src/app/ide/IdeClient.tsx'), /preload\(`\$\{MONACO_VS_PATH\}\/editor\/editor\.main\.css`, \{ as: 'style' \}\)/);
+  assert.ok(liet(CHEP).includes('editor/editor.main.css'));
+  assert.match(noiDung(join(CHEP, 'editor/editor.main.js')), /editor\.main\.css"\),c=document\.createElement\("link"\);c\.rel="stylesheet"/);
+});

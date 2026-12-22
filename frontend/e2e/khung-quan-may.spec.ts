@@ -21,6 +21,10 @@ test('điện thoại 390×844: thanh trên một hàng; cảnh, lời thoại v
   expect(o.nutDuoi).toBeLessThanOrEqual(844);
   expect(o.tran).toBeLessThanOrEqual(0);
   for (const sel of ['.mo-ngan', '#bar .brand', '.phases li:first-child button']) expect(await cao(page, sel), sel).toBeGreaterThanOrEqual(44);
+  // Thanh địa chỉ của điện thoại ăn chừng 180px: phần nhìn thấy còn khoảng 390×664. Bản đầu để hàng nút che 15px cuối lời thoại ở đây.
+  await page.setViewportSize({ width: 390, height: 664 });
+  const thap = await page.evaluate(() => ({ thoai: document.querySelector('.talk')!.getBoundingClientRect().bottom, nut: document.querySelector('.acts')!.getBoundingClientRect().top }));
+  expect(thap.thoai, 'lời thoại khi thanh địa chỉ đang hiện').toBeLessThanOrEqual(thap.nut);
 });
 
 // 1536×730 là khung nhìn Chrome đo được trên một máy xách tay Windows phóng 125%: bản đầu của khung này bị cắt nút Tiếp 12px ở đúng khổ đó.

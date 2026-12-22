@@ -106,9 +106,11 @@
   #app:has(.ph-intro, .ph-play, .ph-solo) .trong-tap .hud { display: none; }
   #view .ep-head { gap: 6px; padding-block: 9px 8px; }
   #view .phases { gap: 5px; } #view .phases button { padding-inline: 0; font-size: clamp(11px, 3.1vw, 12px); }
-  /* nhãn và câu chảy chung một dòng: đứng thành hai cột thì câu một dòng hoá ba dòng */
-  .ph-intro:not(:has(.guess-list)) .scene { max-height: clamp(130px, 67vh - 246px, 320px); }
+  /* Mọi thứ ngoài cảnh cao tối đa 506px (đo mười tập, bề ngang từ 360px). svh: chiều cao khi thanh địa chỉ đang hiện, lúc màn thấp nhất; tính theo
+     vh thì trên điện thoại hàng nút che dòng cuối của lời thoại. */
+  .ph-intro:not(:has(.guess-list)) .scene { max-height: clamp(96px, 100vh - 508px, 320px); max-height: clamp(96px, 100svh - 508px, 320px); }
   .acts .btn.primary { flex-basis: 150px; }
+  /* nhãn và câu chảy chung một dòng: đứng thành hai cột thì câu một dòng hoá ba dòng */
   #view .context { display: block; } #view .context > b { margin-right: 8px; }
 }
 @media (max-width: 350px) {

@@ -7,12 +7,12 @@
 const SO_BAN_GIU = 10;
 
 /**
- * Cất `ma` thành bản mới nhất. Bản trùng chữ thì chuyển lên chứ không nhân đôi. Quá số bản thì giữ bản ĐẦU và các bản mới
- * nhất: bản đầu là bài tự viết trước khi mở lời giải, còn các bản giữa thường chỉ là lời giải sửa vài chữ.
+ * Cất `ma` thành bản mới nhất. Bản trùng chữ thì chuyển lên chứ không nhân đôi. Quá số bản thì bỏ ở GIỮA: đầu danh sách là
+ * bài tự viết trước khi mở lời giải, hoặc bản vừa rời ô khi bấm "Lấy lại"; các bản giữa thường chỉ là lời giải sửa vài chữ.
  */
 export function catMa(ds: readonly string[], ma: string): string[] {
   const moi = [...ds.filter((m) => m !== ma), ma];
-  return moi.length > SO_BAN_GIU ? [moi[0], ...moi.slice(1 - SO_BAN_GIU)] : moi;
+  return moi.length > SO_BAN_GIU ? [...moi.slice(0, SO_BAN_GIU / 2), ...moi.slice(-SO_BAN_GIU / 2)] : moi;
 }
 
 /**

@@ -29,9 +29,12 @@ test('bấm "Lấy lại" nhiều lần thì đi vòng qua mọi bản, không c
     assert.deepEqual(new Set([dang, ...ds]), tatCa, `mất chữ ở lần bấm ${i + 1}`);
   }
   assert.deepEqual(daThay, ['b', 'a', 'dang sua']);
-  // Xem lời giải bốn lần, lấy lại một lần rồi lại xem lời giải: bản vừa rời ô từng là bản bị đẩy ra ngoài.
-  const lay = layMaCu(['v1', 'v2', 'v3'].reduce(catMa, []), 'v4');
-  assert.ok(catMa(lay.conLai, lay.ma).includes('v4'));
+  // Chỗ cất đã đầy, lấy lại một, hai lần để xem rồi lại chọn ví dụ: bản vừa rời ô từng là bản bị đẩy ra ngoài.
+  for (const soLan of [1, 2]) {
+    let [o, cat] = ['moi viet', Array.from({ length: 10 }, (_, i) => `v${i}`)];
+    for (let i = 0; i < soLan; i++) ({ ma: o, conLai: cat } = layMaCu(cat, o));
+    assert.ok(catMa(cat, o).includes('moi viet'), `${soLan} lần`);
+  }
 });
 
 test('các bản đã cất ở /ide sống qua lần tải lại; kho hỏng hay dữ liệu lạ thì coi như không có', () => {

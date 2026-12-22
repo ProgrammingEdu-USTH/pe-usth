@@ -17,7 +17,7 @@ const rows: Row[] = JSON.parse(
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
 
-async function giaApi(page: Page) {
+async function giaApi(page: Page, dongY: object = {}) {
   const daHoanThanh: number[] = [];
   const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
   await page.route(`${API}/**`, async (route: Route) => {
@@ -30,7 +30,7 @@ async function giaApi(page: Page) {
     const p = new URL(req.url()).pathname;
     const tra = (body: unknown) =>
       route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
-    if (p === '/api/events/consent') return tra({ ok: true, shouldAsk: false, granted: false, version: 0 });
+    if (p === '/api/events/consent') return tra({ ok: true, shouldAsk: false, granted: false, version: 0, ...(req.method() === 'GET' && dongY) });
     const noiDung = /\/lessons\/(\d+)\/content$/.exec(p);
     if (noiDung) {
       const r = rows.find((x) => x.sort_order === Number(noiDung[1]))!;
@@ -159,10 +159,16 @@ test('bài tập chấm: mở gợi ý thì gợi ý vào màn, xem lời giải
 test('bài tập vẽ hình: chạy xong thì thấy hình, còn quay lại màn thì đề bài đứng yên chứ không tự cuộn xuống hình cũ', async ({ page }) => {
   await giaApi(page);
   await moBaiTap(page, [true, true, true], 'import matplotlib.pyplot as plt\nplt.plot([1, 2])\nplt.show()\n');
+  await page.evaluate(() => scrollTo(0, 130)); // chỗ người học đứng khi vừa gõ xong; từ đây hình từng nằm trọn dưới thanh nút
   await page.getByRole('button', { name: 'Chạy thử' }).tap();
   const hinh = page.getByAltText('Hình do chương trình vừa vẽ');
   await expect(hinh).toBeVisible({ timeout: 90_000 });
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  // Đo hình so với thanh nút dính chứ không đo `scrollY`: trang từng cuộn 219px rồi dừng mà hình vẫn nằm trọn dưới thanh.
+  const duoiHinh = async () => {
+    const [h, thanh] = await Promise.all([hinh.boundingBox(), page.locator('[data-thanh-duoi]').boundingBox()]);
+    return h!.y + h!.height - thanh!.y;
+  };
+  await expect.poll(duoiHinh, { message: 'mép dưới của hình so với thanh nút' }).toBeLessThanOrEqual(1);
 
   await page.getByRole('button', { name: 'Quay lại' }).tap();
   await expect(hinh).toBeHidden();
@@ -201,6 +207,23 @@ test('máy không cho lưu bản nháp: câu báo đọc được ở mọi kh�
   }
   await page.getByRole('button', { name: 'Đóng thông báo' }).tap();
   await expect(bao).toBeHidden();
+});
+
+test('máy không cho lưu bản nháp mà trang cũng đang xin đồng ý: hai khối không chồng lên bài cùng lúc', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('đầy', 'QuotaExceededError');
+    };
+  });
+  await giaApi(page, { shouldAsk: true, version: 1 });
+  await page.goto('/lesson/python_advanced?lesson=0');
+  const bao = page.locator('[data-thanh-duoi]').getByText(/Không lưu được bản nháp/);
+  const khong = page.getByRole('button', { name: 'Không, cảm ơn' });
+  await expect(khong).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  await expect(bao).toBeHidden();
+  await khong.tap();
+  await expect(bao).toBeInViewport({ ratio: 1 });
 });
 
 test('bài học nằm ngang: nút chính không đè nút Quay lại, nút phụ nằm trọn trong màn', async ({ page }) => {
@@ -384,6 +407,28 @@ test('Góc học, tờ lịch: nằm trọn trong màn, chạm để đóng khô
   await expect(page.locator('#app')).toHaveClass(/away/);
   // Đọc MỘT lần: `toHaveCSS` tự thử lại tới 5 giây, đủ để cốc về chỗ và luật sai cũng thành đúng.
   expect(await page.locator('#side').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('auto');
+  await page.locator('#side').getByRole('button', { name: /Ôn tập/ }).dispatchEvent('click');
+  await expect(page.locator('#page')).toHaveClass(/live/, { timeout: 15_000 });
+});
+
+test('Góc học, máy bật giảm chuyển động: chạm để đóng lịch không mở bài học nằm dưới ngón tay', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await moGocHoc(page);
+  const the = (await page.locator('.hero').boundingBox())!;
+  await page.getByRole('button', { name: /^Lịch/ }).dispatchEvent('click');
+  await expect(page.locator('#calPop')).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(200);
+  // Ngón tay thật đè chừng 100 ms. `tap()` nhấc ngay nên không bao giờ thấy lỗi này.
+  const cdp = await page.context().newCDPSession(page);
+  const cham = { x: the.x + the.width / 2, y: the.y + 6 };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [cham] });
+  await page.waitForTimeout(110);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('#calPop')).toBeHidden();
+  await page.waitForTimeout(500); // đủ cho trang kịp chuyển nếu cú chạm lọt xuống
+  expect(new URL(page.url()).pathname).toBe('/');
+  await page.touchscreen.tap(cham.x, cham.y); // chỉ nuốt đúng một cú: cú sau vẫn phải ăn
+  await expect(page).toHaveURL(/\/lesson\//);
 });
 
 test('Góc học: ghi chú nằm trọn trong màn và đóng được, bật nhạc thì có nút tắt', async ({ page }) => {
@@ -642,9 +687,9 @@ test('/ide: mã của mình không mất khi mở từ bài học, khi tải l�
   await page.waitForTimeout(1_200); // quá nhịp tự lưu 800 ms: bản cũ ghi đè đúng lúc này
   expect(await maDaLuu(page)).toContain('sua_them = 3');
 
-  // Tải lại là một lần mở link nữa, nên lại hỏi. Xem liền HAI ví dụ: ví dụ thứ hai từng xoá chỗ cất, đúng lúc dải vừa báo
-  // là mã vẫn còn. Cả bản sửa lẫn bản nháp có từ trước khi mở link đều phải lấy lại được.
-  await page.getByRole('button', { name: /cho chạy/ }).tap();
+  // Đoạn đã tin rồi tự sửa thì tải lại không hỏi nữa. Xem liền HAI ví dụ: ví dụ thứ hai từng xoá chỗ cất, đúng lúc dải vừa
+  // báo là mã vẫn còn. Cả bản sửa lẫn bản nháp có trước khi mở link phải còn.
+  await expect(page.getByRole('button', { name: '▶ Chạy' })).toBeEnabled();
   for (const index of [1, 2]) await page.locator('select').selectOption({ index });
   await expect.poll(() => maDaLuu(page)).not.toContain('sua_them');
   const layLai = page.getByRole('button', { name: 'Lấy lại mã trước đó' });
@@ -654,22 +699,77 @@ test('/ide: mã của mình không mất khi mở từ bài học, khi tải l�
   }
 });
 
-test('/ide mở từ link lạ: chọn ví dụ hay lấy lại mã cũ không mở đường chạy mã của link mà bỏ qua câu hỏi', async ({ page }) => {
+test('/ide mở từ link lạ: câu hỏi đi theo đoạn mã của link, không đường nào chạy được nó mà chưa trả lời', async ({ page }) => {
   await moIde(page, 'nhap_cu = 1\n');
   await page.goto('/?ghe');
   await page.goto(`/ide#code=${maHoa('print("ma cua link")\n')}`);
   const chay = page.getByRole('button', { name: '▶ Chạy' });
+  const layLai = page.getByRole('button', { name: 'Lấy lại mã trước đó' });
+  const hoi = page.getByRole('button', { name: /cho chạy/ });
   await expect(chay).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Xem từng bước' }), 'ghi vết cũng là chạy mã').toBeDisabled();
+
+  // Ví dụ có sẵn thì chạy được ngay, còn lấy đoạn của link về là hỏi lại.
   await page.locator('select').selectOption({ index: 1 });
-  await expect.poll(() => maDaLuu(page)).not.toContain('nhap_cu');
+  await expect(chay).toBeEnabled();
+  await expect(hoi).toBeHidden();
+  await layLai.tap();
+  await expect(oMa(page)).toHaveValue(/ma cua link/);
   await expect(chay).toBeDisabled();
 
-  // Lần mở sau chỉ còn mã của chính người học để lấy lại, không có đoạn của link.
-  await page.goto('/?ghe');
-  await page.goto('/ide');
-  await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).tap();
-  await expect.poll(() => maDaLuu(page)).toContain('nhap_cu = 1');
-  expect(await page.evaluate(() => Object.values(localStorage).join())).not.toContain('ma cua link');
+  // Sửa một chữ thì vẫn là mã của link: mở lại /ide sau đó phải hỏi, và trả lời rồi thì lần sau thôi hỏi.
+  await oMa(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('# them');
+  await expect.poll(() => maDaLuu(page)).toContain('# them');
+  // Viết tiếp vào đoạn của link mà chưa trả lời, rồi chọn ví dụ: phần vừa viết từng mất hẳn, không còn ở đâu.
+  await page.locator('select').selectOption({ index: 2 });
+  await expect(oMa(page)).not.toHaveValue(/# them/);
+  await layLai.tap();
+  await expect(oMa(page)).toHaveValue(/# them/);
+  await expect.poll(() => maDaLuu(page)).toContain('# them');
+  for (const lan of ['chưa trả lời', 'đã trả lời']) {
+    await page.goto('/?ghe');
+    await page.goto('/ide');
+    await expect(oMa(page)).toHaveValue(/# them/);
+    if (lan === 'đã trả lời') await expect(chay).toBeEnabled();
+    else {
+      await expect(chay).toBeDisabled();
+      await hoi.tap();
+      await expect(page.getByRole('region', { name: 'Kết quả' })).toContainText('ma cua link', { timeout: 40_000 });
+    }
+  }
+  await layLai.tap();
+  await expect(oMa(page)).toHaveValue(/nhap_cu = 1/);
+});
+
+test('/ide trên máy tính, link lạ: chọn ví dụ rồi Ctrl+Z không đưa mã của link về ô đã hết hỏi', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false })).newPage();
+  await giaApi(page);
+  await page.goto(`/ide#code=${maHoa('print("ma cua link")\n')}`);
+  const dong = page.locator('.monaco-editor .view-lines');
+  await expect(dong).toContainText('ma cua link', { timeout: 40_000 });
+  await page.locator('select').selectOption({ index: 1 });
+  await expect(dong).not.toContainText('ma cua link');
+  await expect(page.getByRole('button', { name: '▶ Chạy' })).toBeEnabled();
+  await dong.click();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+z');
+  await page.waitForTimeout(300);
+  await expect(dong).not.toContainText('ma cua link');
+  await page.context().close();
+});
+
+test('/ide mở hai thẻ: thẻ cũ chọn ví dụ không xoá đoạn mã thẻ kia vừa cất', async ({ page }) => {
+  await moIde(page, 'print("the cu")\n');
+  const the2 = await page.context().newPage();
+  await giaApi(the2);
+  await the2.goto('/ide');
+  await oMa(the2).fill('bai_o_the_hai = 1\n');
+  await the2.locator('select').selectOption({ index: 1 });
+  await expect(the2.getByRole('button', { name: 'Lấy lại mã trước đó' })).toBeVisible();
+  await the2.close();
+  await page.locator('select').selectOption({ index: 2 });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pe_ide_code_cu'))).toContain('bai_o_the_hai');
 });
 
 for (const [rong, height, cao] of [[[320], 568, 180], [[360, 384, 390], 640, 130], [[640], 360, 90]] as const) {

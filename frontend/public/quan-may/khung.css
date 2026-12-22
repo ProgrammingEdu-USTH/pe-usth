@@ -24,6 +24,8 @@
 /* Kê tên từng thứ chạy mãi, không dừng `*`: dừng cả hoạt ảnh vào màn thì ngăn kéo đứng lại giữa đường. !important vì `animation` viết tắt ở bản đêm
    (nạp sau) đặt lại trạng thái chạy. Thêm một hoạt ảnh `infinite` mà quên kê ở đây thì quan-may-khung.test.mjs đỏ. */
 :root[data-yen] .bob, :root[data-yen] .pulse, :root[data-yen] .sway, :root[data-yen] .iso-steam, :root[data-yen] .iso-led, :root[data-yen] .brand svg, :root[data-yen]::after { animation-play-state: paused !important; }
+/* Tuyết mùa lễ vẽ bằng canvas nên luật trên không với tới: đã xin dừng thì tuyết thôi rơi, chỉ còn tuyết đọng. */
+:root[data-yen] .tuyet-lop { opacity: 0; }
 
 /* ---------- ngăn kéo ---------- */
 .ngan { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(400px, 90vw); max-width: none; height: 100vh; height: 100dvh; max-height: none; padding: 0; border: 0; border-right: 2px solid var(--edge); background: var(--bg); color: var(--ink); overflow: hidden; }
@@ -101,6 +103,8 @@
   .trong-tap .mo-ngan { flex: 1; } .trong-tap .mo-ngan b { margin-left: auto; padding-left: 0; border-left: 0; }
   #bar .hud { order: 0; flex: 1; width: auto; gap: 6px; } #bar .hud-i { padding-inline: 6px; }
   .trong-tap .hud { order: 1; flex: 0 0 100%; }
+  /* Mùa lễ có thêm nút bông tuyết ở đây: nút ngôn ngữ chỉ ghi thứ tiếng sẽ chuyển sang, để thanh khỏi gãy thành ba hàng. */
+  #bar > .bar-r { gap: 6px; } #bar > .bar-r .lang { min-width: 44px; justify-content: center; } #bar > .bar-r .lang .on { display: none; }
   /* Ba con số của quán chỉ đổi ở Quyết định, Đúc kết và trong vụ việc; ở các bước khác chúng chỉ đẩy cảnh xuống. */
   #app:has(.ph-intro, .ph-play, .ph-solo) .trong-tap .hud { display: none; }
   #view .ep-head { gap: 6px; padding-block: 9px 8px; }
@@ -109,9 +113,14 @@
   /* nhãn và câu chảy chung một dòng: đứng thành hai cột thì câu một dòng hoá ba dòng */
   #view .context { display: block; } #view .context > b { margin-right: 8px; }
 }
-/* sơ đồ quán ở máy 360px: ba con số, nút tạm dừng và nút ngôn ngữ vẫn chung một hàng */
+/* sơ đồ quán: ba con số, bông tuyết, nút tạm dừng và nút ngôn ngữ chung một hàng, tới tận máy 360px */
+@media (max-width: 430px) {
+  #bar .hud { gap: 4px; } #bar .hud-i { gap: 4px; padding-inline: 5px; } #bar .hud-i:first-child svg { display: none; }
+  :root[lang="en"] #bar .brand > span:last-child { display: none; } /* chữ Anh dài hơn: giữ hình cái ly, bỏ tên quán */
+}
 @media (max-width: 380px) {
-  #bar .hud { gap: 4px; } #bar .hud-i { gap: 4px; padding-inline: 5px; } #bar .hud-i:first-child svg { display: none; } #bar .bar-r { gap: 6px; }
+  #bar .hud-i { gap: 3px; padding-inline: 4px; } #bar .hud-i b { font-size: 12px; } #bar .hud-i svg { width: 13px; height: 13px; }
+  .trong-tap .mo-ic { display: none; }
 }
 @media (max-width: 350px) {
   #bar .brand > span:last-child { display: none; }

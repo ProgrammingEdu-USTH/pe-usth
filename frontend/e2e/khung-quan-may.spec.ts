@@ -115,6 +115,38 @@ test('nút tạm dừng: mọi hoạt ảnh chạy mãi đứng lại và vẫn 
 
 // Bản đêm dùng một biến mực cho cả chữ trên giấy lẫn chữ trên trời: hộp nào quên đổi mực thì chữ đen trên nền xanh đen. Danh sách nhiệm vụ, nhãn thanh
 // trượt, bảng số liệu và nút xin gợi ý từng ở mức 1,0 tới 2,2:1.
+test('mùa lễ: có thêm nút bông tuyết thì thanh trên của máy cảm ứng vẫn không gãy thêm hàng; tạm dừng thì tuyết thôi rơi', async ({ browser }) => {
+  // Đứng yên ở 24/12: ngoài mùa thì trang không có nút bông tuyết, ca này sẽ xanh mà không đo gì.
+  const muaLe = new Date('2026-12-24T03:00:00Z');
+  const may = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await may.newPage();
+  await page.clock.setFixedTime(muaLe);
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const [duong, tran] of [['/quan-may', 112], ['/quan-may#ep2', 60]] as const) {
+      await page.goto('about:blank');
+      await page.goto(duong);
+      const nut = page.locator('#bar .tuyet-nut');
+      await expect(nut).toBeVisible();
+      for (const o of [nut, page.locator('#bar .yen')]) expect((await o.boundingBox())!.width, `${duong} ở ${width}px`).toBeGreaterThanOrEqual(44);
+      expect((await page.locator('#bar').boundingBox())!.height, `${duong} ở ${width}px`).toBeLessThanOrEqual(tran);
+    }
+  }
+  await may.close();
+
+  const ban = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const rong = await ban.newPage();
+  await rong.clock.setFixedTime(muaLe);
+  await rong.goto('/quan-may#ep2');
+  const tuyet = rong.locator('.tuyet-lop');
+  await expect(tuyet).toHaveCSS('opacity', '1');
+  await rong.locator('.yen').click();
+  await expect(tuyet).toHaveCSS('opacity', '0');
+  await rong.locator('.yen').click();
+  await expect(tuyet).toHaveCSS('opacity', '1');
+  await ban.close();
+});
+
 test('bản đêm: chữ đứng thẳng trên trời đọc được ở màn Làm, Viết mã và vụ việc', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: baseURL! }]);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -166,7 +198,8 @@ test('máy xách tay màn thấp: nút chính nằm trọn trong màn, lúc kể
       await expect(page.locator('.ep-grid.ph-debrief')).toBeVisible(); // không thì đang đo nhầm màn Chuyện
       const o = await page.evaluate(() => {
         const the = document.querySelector('.stage')!;
-        return { nut: document.querySelector('.acts .btn')!.getBoundingClientRect().bottom, trong: the.getBoundingClientRect().bottom - the.lastElementChild!.getBoundingClientRect().bottom };
+        const cuoi = [...the.children].filter((x) => !x.matches('.tuyet-mu')).pop()!; // mùa lễ có thêm lớp tuyết đọng ở mép trên
+        return { nut: document.querySelector('.acts .btn')!.getBoundingClientRect().bottom, trong: the.getBoundingClientRect().bottom - cuoi.getBoundingClientRect().bottom };
       });
       expect(o.nut, `đúc kết ${viewport.height}, xong: ${xong}`).toBeLessThanOrEqual(viewport.height);
       expect(o.trong, 'thẻ trống phía dưới').toBeLessThanOrEqual(24);

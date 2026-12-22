@@ -18,7 +18,7 @@ const LIST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M
 let drawer = null, opener = null, shown = null;
 
 const titleOf = (id) => T((QM.eps[id] || QM.cases[id]).title);
-const placeOf = (id) => (QM.eps[id] ? `${T(UI.ep)} ${QM.order.indexOf(id) + 1}/${QM.order.length}` : `${T(O('Vụ', 'Case'))} ${QM.cases[id].letter}`);
+const placeOf = (id) => (QM.eps[id] ? `${T(O('Tập', 'Ep.'))} ${QM.order.indexOf(id) + 1}/${QM.order.length}` : `${T(O('Vụ', 'Case'))} ${QM.cases[id].letter}`);
 
 function open() {
   drawer.showModal();

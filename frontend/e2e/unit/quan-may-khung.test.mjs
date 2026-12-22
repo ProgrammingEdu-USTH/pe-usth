@@ -118,7 +118,7 @@ test('ngăn kéo: mở, đóng khi chọn cả tập đang mở, đổi ngôn ng
   nut().ban('click');
   bar.querySelector('.lang').ban('click');
   assert.ok(ngan().open, 'đổi ngôn ngữ dựng lại đầu trang: ngăn kéo phải mở lại');
-  assert.match(nut().textContent, /Episodes.*Episode 3\/10/);
+  assert.match(nut().textContent, /Episodes.*Ep\. 3\/10/);
   assert.equal(bar.querySelector('.lang').dem.focus, 1);
 });
 

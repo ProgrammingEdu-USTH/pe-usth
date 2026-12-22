@@ -23,6 +23,23 @@ test('điện thoại 390×844: thanh trên một hàng; cảnh, lời thoại v
   for (const sel of ['.mo-ngan', '#bar .brand', '.phases li:first-child button']) expect(await cao(page, sel), sel).toBeGreaterThanOrEqual(44);
 });
 
+// 1536×730 là khung nhìn Chrome đo được trên một máy xách tay Windows phóng 125%: bản đầu của khung này bị cắt nút Tiếp 12px ở đúng khổ đó.
+test('máy xách tay màn thấp: nút chính nằm trọn trong màn, cả lúc kể chuyện lẫn lúc đoán', async ({ page }) => {
+  for (const viewport of [{ width: 1536, height: 730 }, { width: 1366, height: 650 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/quan-may');
+    await page.goto('/quan-may#ep1');
+    const nut = page.locator('.acts');
+    const day = () => nut.evaluate((x) => x.getBoundingClientRect().bottom);
+    if (await page.locator('.guess-list').count()) await page.getByRole('button', { name: 'Nghe lại chuyện' }).click();
+    await expect(page.locator('.stage svg.scene')).toBeVisible();
+    expect(await day(), `chuyện ${viewport.height}`).toBeLessThanOrEqual(viewport.height);
+    await page.getByRole('button', { name: 'Tới câu đoán' }).click();
+    await expect(page.locator('.guess-list')).toBeVisible();
+    expect(await day(), `đoán ${viewport.height}`).toBeLessThanOrEqual(viewport.height);
+  }
+});
+
 test('ngăn kéo "Các tập": bàn phím mở và đóng được, tiêu điểm trả về nút mở; chọn tập thì tới tên tập', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/quan-may');

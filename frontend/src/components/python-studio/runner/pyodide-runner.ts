@@ -58,7 +58,7 @@ export class PyodideRunner implements Runner {
   private kind: 'unknown' | 'reusable' | 'oneshot' = 'unknown';
   private prewarmed = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  /** Đồng hồ đang đếm là mốc nạp runtime (true) hay mốc chạy code (false). */
+  /** Đồng hồ đang đếm là mốc nạp runtime (true, tính từ byte gần nhất) hay mốc chạy code (false). */
   private waitingForRuntime = false;
   private pending: {
     settle: (result: RunResult | null) => void;
@@ -193,7 +193,12 @@ export class PyodideRunner implements Runner {
 
   private receive(data: ({ type?: string; bytes?: number } & Partial<RunResult>) | null) {
     if (data?.type === 'progress') {
+      const nhanThem = (data.bytes ?? 0) > this.daTai;
       this.daTai = data.bytes ?? 0;
+      // Còn byte về là còn chờ, như /ide. Trước 23/12/2026 hạn 60 giây tính từ lúc BẮT ĐẦU tải: cả lớp mở bài cùng
+      // lúc trên một Wi-Fi thì mỗi máy phải kéo ~6 MB, hết 60 giây là worker bị giết giữa chừng, lượt sau tải lại từ
+      // đầu và lại bị giết. Người học thấy "Tải Python quá lâu" mãi dù mạng vẫn chạy.
+      if (nhanThem && this.timer && this.waitingForRuntime) this.arm(this.limits.readyMs);
       if (this.pending && this.waitingForRuntime) baoTai(tienTrinh(this.daTai, this.packages));
       return;
     }

@@ -24,7 +24,7 @@ export function BookshelfHubView() {
     // dấu này có mặt, vì stylesheet ở lại trong <head> sau khi rời Tủ sách. data-phong-dem: nhận nền, kính và chữ
     // của phong-thien-van.css.
     <div className={styles.hubStandaloneWrap} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
-      <LofiRoomBackdrop />
+      <LofiRoomBackdrop textOnBackdrop="main h1, main h2, main p, main a > span:last-child" />
       <LofiRoomTopBar
         activeTab="courses"
         lessonsDone={pySnap.source === 'api' ? pySnap.completedNos.length : null}

@@ -40,6 +40,8 @@ import { useEffect, useState } from 'react';
 import PageStyles from '@/components/PageStyles';
 import { hauToNhap, soBaiTuTruyVan, TIEN_TO_NHAP } from '@/lib/nhap-bai';
 
+import SnowButton from '@/components/snow/SnowButton';
+import SnowLayer from '@/components/snow/SnowLayer';
 import styles from './error.module.css';
 
 // Đường về phải là route CÓ THẬT — một trang lỗi trỏ sang một 404 thì tệ hơn
@@ -106,6 +108,8 @@ export default function TrangLoi({ reset }: { error: Error; reset: () => void })
     <>
       <PageStyles hrefs={['/static/css/edu-theme.css']} />
       <main className={styles.wrap} data-tv-surface="">
+        <SnowLayer tone="trang" avoid={`.${styles.wrap} > :not(canvas, button)`} />
+        <SnowButton tone="trang" corner />
         <h1 className={styles.tieuDe}>Trang này vừa gặp lỗi</h1>
         <p className={styles.than}>
           Một phần giao diện không dựng được. Tiến độ đã hoàn thành của bạn nằm

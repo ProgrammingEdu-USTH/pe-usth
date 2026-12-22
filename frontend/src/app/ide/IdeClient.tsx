@@ -28,6 +28,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import CodeVisualizer, { type MonacoHandle } from '@/components/code-visualizer/CodeVisualizer';
 import PageStyles from '@/components/PageStyles';
 import SiteHeader from '@/components/SiteHeader';
+import SnowCap from '@/components/snow/SnowCap';
+import SnowLayer from '@/components/snow/SnowLayer';
 import {
   clearIdeCode,
   countdownSeconds,
@@ -619,6 +621,7 @@ export default function IdeClient() {
       <PageStyles hrefs={['/static/css/edu-theme.css']} />
       {/* data-tv-surface: /ide nhận giao diện "Đài thiên văn" ở mức token (H2). */}
       <div className={styles.page} data-tv-surface="">
+        <SnowLayer tone="trang" avoid={`.${styles.title}, header a`} />
         <SiteHeader />
         <main className={styles.main}>
           <div className={styles.toolbar}>
@@ -714,6 +717,8 @@ export default function IdeClient() {
           )}
 
           <div className={styles.split}>
+            <SnowCap className={styles.muTrai} height={14} inset={6} />
+            <SnowCap className={styles.muPhai} height={14} inset={6} shift={340} />
             <section className={styles.editorPane} aria-label="Trình soạn thảo mã Python">
               {/* Tên tệp là chỉ dẫn cho MẮT. Vùng này đã mang `aria-label` nói đúng
                   điều đó, nên dải ẩn với trình đọc màn hình thay vì bắt nó đọc một

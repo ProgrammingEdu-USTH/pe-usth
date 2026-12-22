@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 
+import SnowButton from '@/components/snow/SnowButton';
 import { isCurrent, navItems } from '@/lib/site-nav';
 
 import styles from './SiteHeader.module.css';
@@ -72,6 +73,7 @@ export default function SiteHeader({ wide = false }: { wide?: boolean }) {
           );
         })}
       </nav>
+      <SnowButton tone="trang" className={styles.snow} />
       <button
         type="button"
         className={styles.theme}

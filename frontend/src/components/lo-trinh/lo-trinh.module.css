@@ -21,6 +21,16 @@
   color: var(--lt-ink);
 }
 
+/* Chỗ đặt tuyết đọng: một vạch cao 0 đúng mép trên tấm da. Đứng NGOÀI `.giay` vì `.giay` có `filter`, mà tuyết dày lên
+   bên trong nó là bắt trình duyệt tô lại bóng đổ của cả tấm da mỗi khung. */
+.mepGiay {
+  position: relative;
+  z-index: 1;
+  max-width: 1240px;
+  height: 0;
+  margin: 0 auto;
+}
+
 .giay {
   max-width: 1240px;
   margin: 0 auto;
@@ -836,6 +846,7 @@
    BẢN ĐỒ TOÀN KHOÁ (/lo-trinh): đồ thị các học phần của bốn khoá.
    Màn rộng: nút đặt tuyệt đối theo cqw của .banDoTong. Màn hẹp và cảm ứng: danh sách dọc theo khoá.
    ══════════════════════════════════════════════════════════════════════ */
+.mepRong,
 .giayRong {
   max-width: 1400px;
 }

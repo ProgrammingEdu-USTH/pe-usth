@@ -78,8 +78,14 @@
   text-align: center;
 }
 
-.topHint {
+.topRight {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topHint {
   font-size: 13px;
   color: var(--bs-ink-soft);
   text-align: right;
@@ -1698,7 +1704,7 @@
 
 @media (max-width: 640px) {
   .topBar {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto 1fr auto;
     padding: 14px 16px 8px;
   }
 

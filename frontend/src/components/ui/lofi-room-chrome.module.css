@@ -167,6 +167,10 @@
 }
 }
 
+.topSnow {
+  pointer-events: auto;
+}
+
 .topRightPills {
   pointer-events: auto;
   display: inline-flex;

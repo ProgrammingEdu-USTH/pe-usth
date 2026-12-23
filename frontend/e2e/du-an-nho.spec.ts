@@ -172,6 +172,13 @@ test('máy tính: Tab thụt dòng, Ctrl+Enter thử, Esc ra khỏi ô; làm sai
   await expect(nut(page, 'Thử cho hỏng')).toBeFocused();
 
   await page.goto('/ide');
+  /* Rê chuột vào nút: `a:hover` chung của trang từng nhuộm chữ xanh trên nền xanh, tức nút trống trơn. */
+  const nutThe = the(page).getByRole('link').first();
+  const mau = () => nutThe.evaluate((e) => getComputedStyle(e).color);
+  const lucDau = await mau();
+  await nutThe.hover();
+  await page.waitForTimeout(400);
+  expect(await mau()).toBe(lucDau);
   await expect(the(page)).toContainText('Bạn đang làm dở, ở bước "Sửa lại"');
   for (let i = 0; i < 5 && !(await the(page).innerText()).includes('Đoán số nóng lạnh'); i++) await nut(page, 'Dự án khác').click();
   await expect(the(page)).toContainText('còn 1 bài viết mã chưa chạy đúng ở bài đó');

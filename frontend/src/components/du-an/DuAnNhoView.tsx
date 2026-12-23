@@ -386,7 +386,7 @@ function Xong({ du, t, bai, onMoIde, onLamLai, onSua }: {
       <p className={s.nut}><button type="button" className={styles.nutChay} onClick={onMoIde}>Mở trong Bàn thí nghiệm</button></p>
       <ul className={s.luat}>
         {du.ham.map((h, i) => (
-          <li key={h.ten}><code>{h.ten}</code>: {noiKet(t.ham[i])}. Tính cho bài <Link href={bai[h.bai].href}>{bai[h.bai].ten}</Link>.</li>
+          <li key={h.ten}><code>{h.ten}</code>: {noiKet(t.ham[i])}. Hàm này luyện bài <Link href={bai[h.bai].href}>{bai[h.bai].ten}</Link>.</li>
         ))}
       </ul>
       <p className={s.nho}>Kết quả này chỉ lưu trên máy bạn, dùng để gợi ý bài tiếp theo.</p>

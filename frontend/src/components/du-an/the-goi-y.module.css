@@ -21,10 +21,11 @@
   border-radius: 12px;
   cursor: pointer;
 }
-.chinh { color: var(--chu-nut); background: var(--nut); border: 1.5px solid var(--vien-nut); }
+/* Hai lớp: `a:hover` của edu-theme.css thắng một lớp, và chữ nút thành xanh trên nền xanh. */
+.the .chinh { color: var(--chu-nut); background: var(--nut); border: 1.5px solid var(--vien-nut); }
 .phu { color: inherit; background: transparent; border: 1.5px solid color-mix(in srgb, currentColor 34%, transparent); }
 .hoc { font-size: 14px; }
-.hoc a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+.the .hoc a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .het { margin: 16px 0 0; }
 .chinh:focus-visible,
 .phu:focus-visible,

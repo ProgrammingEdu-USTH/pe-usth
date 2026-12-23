@@ -127,7 +127,7 @@ test('/ide cửa sổ hẹp dùng chuột: trình soạn thảo còn tải thì 
   });
   await page.goto('/ide', { waitUntil: 'domcontentloaded' });
   const xemTruoc = page.locator('pre[aria-label="Mã đang mở (chỉ đọc)"]');
-  await expect(xemTruoc).toContainText('Programming EDU');
+  await expect(xemTruoc).toContainText('Chia tiền trà sữa'); // dòng đầu của ví dụ mặc định
   await expect(page.getByRole('button', { name: /Chạy/ }).first()).toBeEnabled();
   tha();
   await expect(page.locator('.monaco-editor .view-lines')).toBeVisible({ timeout: 60_000 });

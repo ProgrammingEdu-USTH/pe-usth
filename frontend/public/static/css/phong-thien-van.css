@@ -23,6 +23,7 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-pho
   --bs-scrim-center: rgba(7, 12, 23, 0.38);
   --bs-scrim-edge: rgba(5, 8, 16, 0.84);
   --bs-glass: rgba(14, 20, 35, 0.74);
+  --bs-glass-dac: rgba(14, 20, 35, 0.92);
   --bs-glass-hi: rgba(30, 40, 66, 0.86);
   --bs-glass-line: rgba(230, 199, 101, 0.24);
   --bs-glass-line-hi: rgba(230, 199, 101, 0.5);

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ghiBamDung, ghiLuotChay } from '@/lib/learning-events';
 import {
-  isGraded,
+  manChanNopBai,
   parsonsCode,
   type LessonDraft,
   type LessonScreen,
@@ -275,11 +275,9 @@ export function useLessonRun({
     if (running || busy) return;
     if (!lesson?.step_4) return;
     const sandboxAt = screens.findIndex((x) => x.kind === 'sandbox');
-    const blocked = screens
-      .slice(0, sandboxAt < 0 ? 0 : sandboxAt)
-      .some((x) => isGraded(x.kind) && !draft.done[x.key]);
-    if (submit && blocked) {
-      setMessage('Hãy hoàn thành các màn học phía trước trước khi nộp bài.');
+    const chan = submit ? manChanNopBai(screens, draft) : 0;
+    if (chan) {
+      setMessage(`Màn ${chan} chưa làm xong. Quay lại màn đó rồi nộp bài.`);
       return;
     }
     setResult(null);

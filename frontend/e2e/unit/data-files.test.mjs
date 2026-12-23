@@ -162,9 +162,9 @@ test('file dữ liệu tải XONG trước khi worker báo "ready"', () => {
   // file 1,29 MB sau mốc đó là lấy thời gian chạy của họ để tải dữ liệu của
   // bài — đúng lỗi mà `loadPackage` đã mắc một lần (5,62 s của matplotlib).
   const tai = WORKER.indexOf('await taiDuLieu(dataFiles)');
-  const ready = WORKER.indexOf("self.postMessage({ type: 'ready' })", tai);
+  const ready = WORKER.indexOf("bao({ type: 'ready' })", tai);
   assert.ok(tai > 0, 'worker không còn gọi taiDuLieu');
-  assert.ok(ready > tai, "taiDuLieu phải chạy TRƯỚC postMessage('ready')");
+  assert.ok(ready > tai, "taiDuLieu phải chạy TRƯỚC bao('ready')");
 });
 
 test('thiếu file là NỔ, không phải chạy tiếp với thư mục rỗng', () => {

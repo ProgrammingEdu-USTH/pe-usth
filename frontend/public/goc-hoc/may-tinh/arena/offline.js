@@ -24,6 +24,8 @@ export class OfflineError extends Error { constructor(message, code) { super(mes
 
 let M = null; // trận hiện tại
 let me = { id: 'me', name: 'Bạn', rating: 1000 };
+// Mã trận khác nhau cả giữa các lần mở trang: `off-1` lặp lại làm ô soạn mã của trận mới hiện bài dở của đề cũ (nháp lưu theo mã trận).
+const PHIEN = Date.now().toString(36);
 let seq = 1, subSeq = 1;
 const subs = new Set();
 const emit = () => subs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
@@ -136,7 +138,7 @@ export function start(problemId, { rating, name, level } = {}) {
   const near = BOTS.slice().sort((a, b) => Math.abs(a[1] - target) - Math.abs(b[1] - target)).slice(0, 3);
   const [bn, br, bc] = near[Math.floor(Math.random() * near.length)];
   const now = Date.now();
-  M = { id: `off-${seq++}`, problem: p, level: lv, bot: { id: 'bot', name: bn, rating: br, color: bc }, status: 'waiting',
+  M = { id: `off-${PHIEN}-${seq++}`, problem: p, level: lv, bot: { id: 'bot', name: bn, rating: br, color: bc }, status: 'waiting',
     createdAt: now, matchAt: now + Math.round(rnd(1500, 3500)), startedAt: null, deadlineAt: null, finishedAt: null,
     subs: [], botSubs: [], plan: [], result: null };
   emit(); return snapshot();

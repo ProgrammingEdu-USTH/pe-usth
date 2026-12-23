@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { apiFetch, asList, findEnrollment } from '@/lib/api';
+import { daHoi } from '@/lib/da-hoi-dong-y';
 import { la403ChuaGhiDanh } from '@/lib/lesson-load';
 import {
   batDauGhi,
@@ -87,7 +88,11 @@ export type LessonData = {
    * đó là hiện hộp loé lên một nhịp ở mỗi lần mở bài của người đã trả lời.
    */
   consent: TrangThaiDongY | null;
-  decideConsent: (granted: boolean) => Promise<void>;
+  /** `false` = máy chủ chưa ghi được: hộp ở lại và nói ra. */
+  decideConsent: (granted: boolean) => Promise<boolean>;
+  /** Hộp xin đồng ý đang mở vì đâu: trang TỰ hỏi lần đầu, hay người học bấm dòng ở chân trang bài. */
+  consentBox: 'asked' | 'opened' | null;
+  toggleConsentBox: () => void;
 };
 
 export function useLessonData({
@@ -117,6 +122,7 @@ export function useLessonData({
   // `{ shouldAsk: false }` = đã đọc, và câu trả lời là "đừng hỏi". Gộp hai thứ
   // này là hiện hộp loé lên một nhịp ở mỗi lần mở bài của người đã trả lời.
   const [consent, setConsent] = useState<TrangThaiDongY | null>(null);
+  const [consentBox, setConsentBox] = useState<LessonData['consentBox']>(null);
   const [xpGained, setXpGained] = useState<number | null>(null);
 
   const json = useCallback(
@@ -230,10 +236,14 @@ export function useLessonData({
         napTrangThaiDongY(),
       ]);
       setConsent(dongY);
+      // `shouldAsk` chứ không `!granted`: người đã TỪ CHỐI cũng là `granted: false` nhưng KHÔNG được hỏi lại — xem
+      // `canHoiLai()` ở backend. Người CHƯA trả lời thì chỉ TỰ hỏi một lần mỗi trình duyệt, không ở mọi bài.
+      if (dongY.shouldAsk && !daHoi(dongY.version)) setConsentBox('asked');
       let enrollment = findEnrollment(asList(enrolledBody, 'enrolled'), courseId);
       // Trang khoá học nay là danh mục tĩnh, không còn nút "Đăng ký" — mở bài
       // là tự ghi danh, để người thử vào thẳng nội dung. Ghi danh lặp lại an
       // toàn (backend ON CONFLICT DO NOTHING), lỗi thì rơi về màn ghi danh như trước.
+      let noiDung = contentDau;
       if (!enrollment && profile.role !== 'admin') {
         try {
           await json(`/api/courses/${encodeURIComponent(courseId)}/enroll`, {
@@ -241,7 +251,14 @@ export function useLessonData({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({}),
           });
-          enrollment = findEnrollment(asList(await json('/api/enrolled'), 'enrolled'), courseId);
+          // Ghi danh xong thì hai lượt đọc này độc lập nhau: đi cùng lúc, bài đầu tiên của người mới hiện sớm hơn một
+          // lượt API. Lượt nội dung hỏng thì để null: chỗ dùng ở dưới gọi lại và báo lỗi tải bài như thường.
+          const [danhSach, content] = await Promise.all([
+            json('/api/enrolled'),
+            noiDung ?? json(duongContent).catch(() => null),
+          ]);
+          noiDung = content;
+          enrollment = findEnrollment(asList(danhSach, 'enrolled'), courseId);
         } catch {
           /* giữ enrollment = null -> hiện màn ghi danh */
         }
@@ -262,9 +279,8 @@ export function useLessonData({
         return;
       }
 
-      // Lượt song song ở trên đã lấy được content thì dùng luôn; chỉ gọi lại khi
-      // nó bị 403 vì lúc đó chưa ghi danh (người mới), và giờ đã ghi danh xong.
-      const payload = contentDau ?? (await json(duongContent));
+      // Content đã lấy được ở một trong hai lượt song song trên thì dùng luôn; chỉ gọi lại khi cả hai cùng trượt.
+      const payload = noiDung ?? (await json(duongContent));
       const content = payload.lesson?.contentJson as Lesson | null;
       setMeta({
         title: payload.lesson?.title || `Bài ${lessonNo}`,
@@ -332,8 +348,14 @@ export function useLessonData({
    */
   const decideConsent = useCallback(async (granted: boolean) => {
     const tt = await guiQuyetDinhDongY(granted);
+    // Chưa ghi được thì giữ hộp và trạng thái cũ: ẩn đi là người vừa rút lại tưởng đã rút xong.
+    if (!tt) return false;
     setConsent(tt);
+    setConsentBox(null);
+    return true;
   }, []);
+
+  const toggleConsentBox = useCallback(() => setConsentBox((cu) => (cu ? null : 'opened')), []);
 
   const enroll = useCallback(async () => {
     setBusy(true);
@@ -393,6 +415,8 @@ export function useLessonData({
           }
         }
         if (typeof body.xpGained === 'number') setXpGained(body.xpGained);
+        // Không gán thì thanh trên vẫn ghi chuỗi 0 ngày cho tới lần tải lại sau.
+        if (typeof body.streak === 'number') setStreak(body.streak);
         if (Array.isArray(body.newAchievements) && body.newAchievements.length)
           setAwards(body.newAchievements as Award[]);
         setMessage(
@@ -429,8 +453,10 @@ export function useLessonData({
     reload: load,
     enroll,
     complete,
-    /** `null` khi chưa đọc xong; `shouldAsk` quyết định có hiện hộp hay không. */
+    /** `null` khi chưa đọc xong; `shouldAsk` cùng cookie quyết định có TỰ hiện hộp hay không. */
     consent,
     decideConsent,
+    consentBox,
+    toggleConsentBox,
   };
 }

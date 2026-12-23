@@ -24,10 +24,14 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { preload } from 'react-dom';
 
+import CodeField from '@/components/code-input/CodeField';
 import CodeVisualizer, { type MonacoHandle } from '@/components/code-visualizer/CodeVisualizer';
 import PageStyles from '@/components/PageStyles';
 import SiteHeader from '@/components/SiteHeader';
+import SnowCap from '@/components/snow/SnowCap';
+import SnowLayer from '@/components/snow/SnowLayer';
 import {
   clearIdeCode,
   countdownSeconds,
@@ -36,19 +40,25 @@ import {
   IDE_OUTPUT_CAP_CHARS,
   IDE_RUN_TIMEOUT_MS,
   IdeRunnerError,
+  docDauLa,
+  ghiDauLa,
   type IdeCodeSource,
   loadIdeCode,
+  loadIdeMaCu,
   needsLinkConfirm,
   pickIdeOpeningCode,
   runInBrowser,
   saveIdeCode,
+  saveIdeMaCu,
   stopInBrowser,
   warmIdeRunner,
 } from '@/lib/ide-runner';
 import { EDITOR_LOAD_TIMEOUT_MS, editorLoadPhase } from '@/lib/editor-load-gate';
 import { dangKyGiaoDien, docGiaoDien } from '@/lib/giao-dien';
-import { ideCodeHref, readIdeCodeFromHash } from '@/lib/ide-handoff';
+import { coDauLa, ideCodeHref, readIdeCodeFromHash, themDauLa } from '@/lib/ide-handoff';
 import { canKeoKetQua } from '@/lib/ide-output-scroll';
+import { giaiThichLoi } from '@/lib/loi-python';
+import { catMa, gopMaCu, layMaCu } from '@/lib/ma-cu';
 import { accessDangLuu, apiFetch } from '@/lib/api';
 import { chayTrenMayChu, IDE_MAY_CHU_PYTHON, nenChayMayChu } from '@/lib/ide-may-chu';
 import { dinhNghiaThemeThienVan, MONACO_THIEN_VAN_DEM, MONACO_THIEN_VAN_NGAY } from '@/lib/monaco-thien-van';
@@ -114,6 +124,10 @@ const getMonacoRejectedServer = () => false;
 const Editor = dynamic(
   async () => {
     const mod = await import('@monaco-editor/react');
+    // Monaco chỉ gắn CSS của nó (391 KB) SAU khi tải và chạy xong phần JS, mà `onMount` không chờ CSS. Đo 23/12/2026
+    // ở 1366×768, mạng 10 Mbps: khung mã hiện không kiểu chữ ~70 ms rồi nhảy 64px (CLS 0,23, ngưỡng tốt là 0,1);
+    // mạng chậm hơn thì đứng hỏng lâu hơn. Xin trước để CSS về cùng lúc với JS.
+    preload(`${MONACO_VS_PATH}/editor/editor.main.css`, { as: 'style' });
     mod.loader.config({ paths: { vs: MONACO_VS_PATH } });
     mod.loader.init().catch(() => {
       monacoRejected = true;
@@ -205,6 +219,21 @@ const getHydrated = () => true;
 const getHydratedServer = () => false;
 
 /**
+ * Máy này gõ bằng ngón tay (điện thoại, máy tính bảng) hay bằng bàn phím và chuột?
+ *
+ * Monaco ghi rõ là không hỗ trợ trình duyệt di động, và nó nặng khoảng 1,2 MB: trên điện thoại mạng chậm phải chờ
+ * 14,6 s mới gõ được (đo 28/11/2026). Con trỏ chính là ngón tay thì dùng `CodeField`, một ô gõ thường, có ngay.
+ */
+const TOUCH = '(pointer: coarse)';
+function subscribeTouch(onChange: () => void) {
+  const query = window.matchMedia(TOUCH);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+const getTouch = () => window.matchMedia(TOUCH).matches;
+const getTouchServer = () => false;
+
+/**
  * Trần số ký tự DỰNG vào DOM cho mỗi luồng. Backend cho phép tới 1 MB (~500 nghìn
  * dòng với `print('x')`); dựng hết vào <pre> làm trình duyệt khựng hàng giây.
  * Chỉ cắt phần HIỂN THỊ, dữ liệu trả về vẫn nguyên.
@@ -241,14 +270,36 @@ const ERROR_TITLES: Record<Extract<RunState, { status: 'error' }>['kind'], strin
  * chữ nào khác nhau. Dải "đã khôi phục" thì KHÁC: nó là chữ thật trong HTML,
  * nên nó bật lên trong effect, sau hydration (xem `restored` bên dưới).
  */
-function initialOpening(): { code: string; source: IdeCodeSource } {
-  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default' };
-  return pickIdeOpeningCode({
+function initialOpening(): { code: string; source: IdeCodeSource; la: boolean; maCu: string[] } {
+  if (typeof window === 'undefined') return { code: DEFAULT_CODE, source: 'default', la: false, maCu: [] };
+  const luu = loadIdeCode();
+  const daLuu = luu === null ? null : docDauLa(luu);
+  const mo = pickIdeOpeningCode({
     hashCode: readIdeCodeFromHash(window.location.hash),
-    savedCode: loadIdeCode(),
+    savedCode: daLuu?.ma,
     defaultCode: DEFAULT_CODE,
   });
+  // Bản đã tin rồi sửa tiếp nằm ở cả địa chỉ lẫn bản tự lưu. Tải lại thì hai bản trùng chữ, và bản tự lưu nói là đã tin: hỏi
+  // lại chỉ làm phiền, mà hai bản cùng chữ khác dấu còn đẩy nhau chiếm chỗ trong các đoạn đã cất.
+  const daTin = daLuu !== null && !daLuu.la && daLuu.ma === mo.code;
+  const la = mo.source === 'hash'
+    ? !daTin && (needsLinkConfirm(mo.source) || coDauLa(window.location.hash))
+    : mo.source === 'autosave' && daLuu!.la;
+  // Link thắng bản tự lưu, nhưng bản nháp đang có phải lấy lại được chứ không lặng lẽ biến mất.
+  const cu = loadIdeMaCu();
+  const them = mo.source === 'hash' && laMaCuaToi(daLuu?.ma) ? catMa(cu, luu!) : cu;
+  return { ...mo, la, maCu: them.filter((m) => m !== ghiDauLa(mo.code, la)) };
 }
+
+/** Cất mã đang mở vào `#code=`, cùng cơ chế nút "Thử ngay trong IDE" (src/lib/ide-handoff.ts). */
+function ghiVaoDiaChi(ma: string, la: boolean) {
+  const href = ideCodeHref(ma);
+  if (href) window.history.replaceState(null, '', la ? themDauLa(href) : href);
+}
+
+/** Mã người học tự viết: khác ví dụ mặc định và mọi ví dụ có sẵn. Chỉ thứ này mới đáng giữ hộ khi bị thay. */
+const laMaCuaToi = (ma: string | null | undefined): ma is string =>
+  Boolean(ma?.trim()) && ma !== DEFAULT_CODE && !IDE_EXAMPLES.some((v) => v.code === ma);
 
 export default function IdeClient() {
   const [opening] = useState(initialOpening);
@@ -279,6 +330,12 @@ export default function IdeClient() {
   // "Đếm ngược mấy giây cuối" bên dưới.
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /**
+   * Lúc bấm Chạy hoặc "Lấy lại" gần nhất. Cả hai cú bấm đều đưa một nút KHÁC tới đúng chỗ ngón tay (Dừng, "cho chạy"), nên
+   * cú thứ hai của một lần bấm đúp phải bị bỏ qua.
+   */
+  const bamLucRef = useRef(-Infinity);
+  const laBamDup = useCallback(() => performance.now() - bamLucRef.current < 500, []);
   /** Request đang chờ máy chủ (tài khoản thật) — "■ Dừng" huỷ nó. */
   const mayChuRef = useRef<AbortController | null>(null);
   // Ô kết quả, và cờ "lần chạy này do người học bấm, kết quả về thì kéo ô vào
@@ -315,7 +372,6 @@ export default function IdeClient() {
    */
   const hydrated = useSyncExternalStore(subscribeHydrated, getHydrated, getHydratedServer);
   const [restoreDismissed, setRestoreDismissed] = useState(false);
-  const restored = hydrated && opening.source === 'autosave' && !restoreDismissed;
 
   /**
    * Mã đến từ một ĐƯỜNG LINK (`/ide#code=…`) và sắp chạy trong trình duyệt của
@@ -330,28 +386,97 @@ export default function IdeClient() {
    * Đây KHÔNG phải lớp phòng thật — lớp thật là tách origin. Nó chỉ cắt chuỗi
    * "gửi link, người kia bấm Chạy, xong" bằng một lần hỏi, và chỉ hỏi đúng ca
    * đáng hỏi. Mã người học tự gõ hoặc khôi phục từ máy họ thì không hỏi.
+   *
+   * Câu hỏi đi theo ĐOẠN MÃ đang nằm trong ô, không theo trang: thay bằng ví dụ có sẵn thì hết hỏi, lấy đoạn của link về
+   * thì hỏi lại. Chỉ `tinVaChay` mới đổi một đoạn mã từ "lạ" sang "đã tin".
    */
-  const [linkTrusted, setLinkTrusted] = useState(false);
-  const askLink = hydrated && !linkTrusted
-    && needsLinkConfirm(opening.source);
+  const [maLa, setMaLa] = useState(opening.la);
+  const askLink = hydrated && maLa;
+  const restored = hydrated && !maLa && opening.source === 'autosave' && !restoreDismissed;
   // `run` là useCallback rỗng deps (xem codeRef ở trên, cùng lý do): đọc state
   // trong đó là đọc bản của lần render đầu, tức cú bấm NGAY sau khi xác nhận sẽ
   // vẫn thấy "chưa xác nhận". Gương ra ref để nó luôn đọc giá trị mới nhất.
-  // Gương qua effect chứ không gán thẳng lúc render: React 19 chặn ghi ref
-  // trong thân component (`react-hooks/purity`), và lý do của nó đúng — ghi lúc
-  // render thì một lần render bị bỏ dở vẫn để lại dấu vết.
-  const askLinkRef = useRef(askLink);
+  const maLaRef = useRef(maLa);
+  const datMaLa = useCallback((la: boolean) => {
+    maLaRef.current = la;
+    setMaLa(la);
+  }, []);
+
+  /** Các đoạn mã bị ví dụ hoặc link thay chỗ (lib/ma-cu.ts). Ô chọn ví dụ nằm sát nút Chạy: chạm nhầm là mất cả bài. */
+  const [maCu, setMaCu] = useState(opening.maCu);
+  const maCuRef = useRef(maCu);
+  const datMaCu = useCallback((ds: string[]) => {
+    maCuRef.current = ds;
+    setMaCu(ds);
+    saveIdeMaCu(ds);
+  }, []);
+  // Mở từ link: bản nháp cũ còn trong kho tự lưu tới lần sửa đầu tiên thôi, nên phải cất ngay sang chỗ riêng.
   useEffect(() => {
-    askLinkRef.current = askLink;
-  }, [askLink]);
+    if (opening.source === 'hash' && opening.maCu.length) saveIdeMaCu(opening.maCu);
+  }, [opening]);
+
+  const tuLinkRef = useRef(opening.source === 'hash');
+  /** Đã ghi bản sửa của mã trong link chưa. Rồi thì hoàn tác về đúng mã gốc cũng phải ghi, kẻo tải lại ra bản đã bỏ. */
+  const daGhiLinkRef = useRef(false);
+  /**
+   * Mã đang mở, nếu đáng cất. Mã từ link chưa được tin CŨNG cất, kèm dấu, vì người học có thể đã viết tiếp vào đó: không
+   * cất là mất bài (soát 22/12/2026), cất mà không dấu là lấy về chạy được không ai hỏi.
+   */
+  const maDangGiu = useCallback(
+    () => (laMaCuaToi(codeRef.current) ? ghiDauLa(codeRef.current, maLaRef.current) : null),
+    [],
+  );
+  /** Thay cả đoạn mã và thôi theo link: gỡ `#code` để lần tải lại đọc bản tự lưu. */
+  const thayMa = useCallback((moi: string, ds: string[]) => {
+    const { ma, la } = docDauLa(moi);
+    datMaCu(ds.filter((m) => m !== moi));
+    if (tuLinkRef.current) {
+      tuLinkRef.current = false;
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    // Một trong hai bên là mã lạ thì xoá luôn lịch sử hoàn tác. Để lại thì Ctrl+Z, Ctrl+Y đưa mã của link (kể cả link khác)
+    // về mà không hỏi, hoặc hỏi nhầm về chính mã của người học.
+    if (maLaRef.current || la) monacoRef.current?.editor.setValue(ma);
+    datMaLa(la);
+    updateCode(ma);
+  }, [datMaCu, datMaLa, updateCode]);
+  const moViDu = useCallback((ma: string) => {
+    const ds = gopMaCu(loadIdeMaCu(), maCuRef.current);
+    const dang = maDangGiu();
+    thayMa(ma, dang === null ? ds : catMa(ds, dang));
+  }, [maDangGiu, thayMa]);
+  const layLai = useCallback(() => {
+    if (laBamDup()) return;
+    bamLucRef.current = performance.now();
+    const cu = layMaCu(gopMaCu(loadIdeMaCu(), maCuRef.current), maDangGiu());
+    if (cu) thayMa(cu.ma, cu.conLai);
+  }, [laBamDup, maDangGiu, thayMa]);
+  /** ✕: bỏ các đoạn đang hiện ở đây, chừa lại phần một thẻ khác vừa cất mà người học chưa thấy. */
+  const boMaCu = useCallback(() => {
+    const cuaTheKhac = loadIdeMaCu().filter((m) => !maCuRef.current.includes(m));
+    datMaCu([]);
+    saveIdeMaCu(cuaTheKhac);
+  }, [datMaCu]);
 
   // Ghi có HOÃN: `setItem` là lời gọi đồng bộ trên main thread, ghi mỗi phím
   // nghĩa là tuần tự hoá lại cả bài sau từng ký tự. Mỗi lần `code` đổi, hẹn
   // lại từ đầu — nên một câu gõ liền mạch chỉ tốn đúng một lượt ghi.
+  //
+  // Mở từ link thì phần sửa đi vào CẢ địa chỉ: `#code=` thắng bản tự lưu, nên trước đây tải lại trang (điện thoại hết bộ
+  // nhớ cũng tự tải lại) là về đúng đoạn trong link và bản sửa mất. Chưa sửa gì thì chưa ghi, để không đè bản nháp cũ.
+  const luu = useCallback((ma: string) => {
+    if (tuLinkRef.current) {
+      if (ma === opening.code && !daGhiLinkRef.current) return;
+      daGhiLinkRef.current = true;
+      // Component bị gỡ sau khi địa chỉ đã là trang khác: đừng viết đè địa chỉ của trang đó.
+      if (window.location.pathname === '/ide') ghiVaoDiaChi(ma, maLaRef.current);
+    }
+    saveIdeCode(ghiDauLa(ma, maLaRef.current));
+  }, [opening]);
   useEffect(() => {
-    const hen = setTimeout(() => saveIdeCode(code), IDE_AUTOSAVE_DEBOUNCE_MS);
+    const hen = setTimeout(() => luu(code), IDE_AUTOSAVE_DEBOUNCE_MS);
     return () => clearTimeout(hen);
-  }, [code]);
+  }, [code, luu]);
 
   // Chốt sổ khi rời trang. Thiếu bước này thì đúng mấy ký tự cuối — thứ người
   // ta vừa gõ xong rồi F5 — là thứ bị mất, tức là mất đúng cái mà tự lưu tồn
@@ -361,7 +486,7 @@ export default function IdeClient() {
   // ra khỏi bộ nhớ đệm back/forward, và Safari trên iOS gần như không bắn nó
   // khi người dùng chuyển app. `pagehide` bắn cả khi trang chỉ bị ĐÓNG BĂNG.
   useEffect(() => {
-    const luuNgay = () => saveIdeCode(codeRef.current);
+    const luuNgay = () => luu(codeRef.current);
     window.addEventListener('pagehide', luuNgay);
     return () => {
       window.removeEventListener('pagehide', luuNgay);
@@ -369,17 +494,17 @@ export default function IdeClient() {
       // pagehide lần nào.
       luuNgay();
     };
-  }, []);
+  }, [luu]);
 
   /** "Dùng ví dụ mặc định": bỏ bản tự lưu và quay về ví dụ gốc. */
   const dungViDuMacDinh = useCallback(() => {
-    updateCode(DEFAULT_CODE);
+    moViDu(DEFAULT_CODE);
     clearIdeCode();
     setRestoreDismissed(true);
     // Effect ghi-có-hoãn ở trên sẽ lưu lại chính DEFAULT_CODE sau 800 ms. Vô
     // hại: `pickIdeOpeningCode` so bản lưu với ví dụ mặc định và coi trùng là
     // 'default', nên lần mở sau không báo "đã khôi phục" nữa.
-  }, [updateCode]);
+  }, [moViDu]);
 
   // --- LƯỚI AN TOÀN KHI KHÔNG NẠP ĐƯỢC TRÌNH SOẠN THẢO ---------------------
   // Ba tín hiệu đi vào editorLoadPhase() (src/lib/editor-load-gate.ts, có test):
@@ -390,10 +515,13 @@ export default function IdeClient() {
     getMonacoRejected,
     getMonacoRejectedServer,
   );
+  const touch = useSyncExternalStore(subscribeTouch, getTouch, getTouchServer);
+  const touchFieldRef = useRef<HTMLTextAreaElement>(null);
+  const editorReady = editorMounted || (hydrated && touch);
   const editorStartedAtRef = useRef(0);
   const [editorElapsedMs, setEditorElapsedMs] = useState(0);
   useEffect(() => {
-    if (editorMounted) return;
+    if (editorReady) return;
     // Mốc đặt trong effect (chạy ở client) chứ không phải lúc khởi tạo module:
     // trang có thể nằm sẵn trong bộ nhớ đệm back/forward hàng phút trước khi
     // người dùng mở lại, mốc cũ sẽ ra "đã chờ 3 phút" ngay lần render đầu.
@@ -416,10 +544,10 @@ export default function IdeClient() {
     };
     timer = setTimeout(dem, EDITOR_LOAD_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [editorMounted]);
+  }, [editorReady]);
 
   const editorPhase = editorLoadPhase({
-    mounted: editorMounted,
+    mounted: editorReady,
     rejected: monacoLoaderRejected,
     elapsedMs: editorElapsedMs,
   });
@@ -440,16 +568,20 @@ export default function IdeClient() {
    * trị đang có thì trình duyệt coi là không đổi và không tải lại gì.
    */
   const retryEditor = useCallback(() => {
-    const href = ideCodeHref(codeRef.current);
-    if (href) window.history.replaceState(null, '', href);
+    ghiVaoDiaChi(codeRef.current, maLaRef.current);
     window.location.reload();
   }, []);
 
   const run = useCallback(async () => {
     if (abortRef.current) return; // đang chạy: bỏ qua cú bấm thứ hai
-    if (askLinkRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
+    if (maLaRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
+    // Chốt đoạn mã ngay lúc bấm. Đọc lại `codeRef` sau khi chờ máy chủ thì chạy phải đoạn vừa thay vào, kể cả đoạn từ link
+    // mà cổng ở trên chưa hề xét (soát 22/12/2026).
+    const ma = codeRef.current;
+    touchFieldRef.current?.blur(); // hạ bàn phím ảo xuống, nếu không nó che đúng ô kết quả
     const controller = new AbortController();
     abortRef.current = controller;
+    bamLucRef.current = performance.now();
     keoKetQuaRef.current = true;
     // Pyodide ngay trong trình duyệt — đường DUY NHẤT từ 25/10/2026. Nhánh gửi
     // lên `POST /api/python/run` đã đi cùng `src/python-runner/`.
@@ -464,7 +596,7 @@ export default function IdeClient() {
         const may = new AbortController();
         mayChuRef.current = may;
         const t0 = performance.now();
-        const r = await chayTrenMayChu(codeRef.current, { fetcher: apiFetch, signal: may.signal });
+        const r = await chayTrenMayChu(ma, { fetcher: apiFetch, signal: may.signal });
         mayChuRef.current = null;
         if (controller.signal.aborted) return;
         if (r.kind === 'ok') {
@@ -491,7 +623,7 @@ export default function IdeClient() {
       }
       setState({ status: 'running', canStop: true, startedAt: performance.now(), dangTai: true });
       // Trần 15 s của Pyodide chỉ tính từ lúc worker báo đã chạy mã.
-      const result = await runInBrowser(codeRef.current, () => {
+      const result = await runInBrowser(ma, () => {
         if (controller.signal.aborted) return;
         setSecondsLeft(null);
         setState({ status: 'running', canStop: true, startedAt: performance.now() });
@@ -550,27 +682,28 @@ export default function IdeClient() {
    * bình thường bị cắt, không phải một lỗi.
    */
   const stop = useCallback(() => {
+    // Chạy đổi thành Dừng ngay dưới ngón tay: cú thứ hai của một lần chạm đúp từng dừng luôn chương trình rồi báo
+    // nhầm là "vòng lặp chưa chạm tới điều kiện dừng" (đo 22/12/2026: dừng sau 0,19 s, mã chỉ có một dòng print).
+    if (laBamDup()) return;
     // Đang chờ máy chủ: huỷ request — backend thấy kết nối đóng thì giết container.
     if (mayChuRef.current) mayChuRef.current.abort();
     else stopInBrowser();
-  }, []);
+  }, [laBamDup]);
 
   /**
    * "Tôi tin đoạn mã này — cho chạy": tin VÀ chạy, một cú bấm.
    *
-   * Trước đây nút này chỉ `setLinkTrusted(true)` — dải cảnh báo biến mất và
-   * KHÔNG có gì chạy, dù nhãn hứa "cho chạy". Người dùng phải bấm Chạy lần nữa.
+   * Trước đây nút này chỉ bỏ dải cảnh báo và KHÔNG có gì chạy, dù nhãn hứa
+   * "cho chạy". Người dùng phải bấm Chạy lần nữa.
    *
-   * Ghi thẳng vào `askLinkRef` chứ không chờ effect gương nó: state mới chưa
-   * tới `run()` trong cùng một lượt, nên không ghi ref thì `run()` vẫn thấy
-   * "chưa xác nhận" và lại không chạy gì. Ghi ref TRONG event handler là hợp lệ
-   * — luật `react-hooks/purity` chỉ chặn ghi trong thân component lúc render.
+   * Bản tự lưu đang mang dấu "mã lạ" thì ghi lại ngay: `luu` chỉ chạy khi mã ĐỔI, nên không ghi là lần mở sau hỏi lại.
    */
   const tinVaChay = useCallback(() => {
-    setLinkTrusted(true);
-    askLinkRef.current = false;
+    if (laBamDup()) return;
+    datMaLa(false);
+    if (loadIdeCode() === ghiDauLa(codeRef.current, true)) saveIdeCode(codeRef.current);
     void run();
-  }, [run]);
+  }, [datMaLa, laBamDup, run]);
 
   /**
    * Đếm ngược mấy giây cuối. Mốc lấy bằng `performance.now()` — đồng hồ ĐƠN
@@ -619,22 +752,23 @@ export default function IdeClient() {
       <PageStyles hrefs={['/static/css/edu-theme.css']} />
       {/* data-tv-surface: /ide nhận giao diện "Đài thiên văn" ở mức token (H2). */}
       <div className={styles.page} data-tv-surface="">
+        <SnowLayer tone="trang" avoid={`.${styles.title}, header a`} />
         <SiteHeader />
         <main className={styles.main}>
           <div className={styles.toolbar}>
             <h1 className={styles.title}>Python IDE</h1>
             <div className={styles.actions}>
               <label className={styles.exampleLabel}>
-                <span className={styles.srOnly}>Ví dụ test</span>
+                <span className={styles.srOnly}>Mở một ví dụ</span>
                 <select
                   className={styles.select}
                   value=""
                   onChange={(e) => {
                     const ex = IDE_EXAMPLES.find((x) => x.id === e.target.value);
-                    if (ex) updateCode(ex.code);
+                    if (ex) moViDu(ex.code);
                   }}
                 >
-                  <option value="">Ví dụ test…</option>
+                  <option value="">Mở một ví dụ…</option>
                   {IDE_EXAMPLES.map((ex) => (
                     <option key={ex.id} value={ex.id}>
                       {ex.label}
@@ -665,8 +799,8 @@ export default function IdeClient() {
                 type="button"
                 className={canStop ? styles.stop : styles.run}
                 onClick={canStop ? stop : () => void run()}
-                disabled={(running && !canStop) || askLink}
-                title={askLink ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy' : undefined}
+                disabled={running ? !canStop : askLink}
+                title={askLink && !running ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy' : undefined}
               >
                 {canStop ? '■ Dừng' : running ? 'Đang chạy…' : '▶ Chạy'}
                 {!running && <kbd className={styles.kbd}>Ctrl+Enter</kbd>}
@@ -688,12 +822,13 @@ export default function IdeClient() {
                 type="button"
                 className={styles.restoredAction}
                 onClick={tinVaChay}
+                disabled={running} // lần chạy trước chưa xong thì "cho chạy" không chạy được gì
               >
                 Tôi tin đoạn mã này — cho chạy
               </button>
             </div>
           )}
-          {restored && (
+          {restored && maCu.length === 0 && (
             <div className={styles.restored} role="status">
               <span>
                 Đã khôi phục đoạn mã bạn gõ lần trước trên máy này. Bản tự lưu nằm trong trình
@@ -713,8 +848,30 @@ export default function IdeClient() {
             </div>
           )}
 
+          {hydrated && maCu.length > 0 && (
+            <div className={styles.restored} role="status">
+              <span>Vẫn còn {maCu.length > 1 ? `${maCu.length} ` : ''}đoạn mã trước đó.</span>
+              <button type="button" className={styles.restoredAction} onClick={layLai}>
+                Lấy lại mã trước đó
+              </button>
+              <button
+                type="button"
+                className={styles.restoredClose}
+                onClick={boMaCu}
+                aria-label="Bỏ đoạn mã trước đó"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           <div className={styles.split}>
-            <section className={styles.editorPane} aria-label="Trình soạn thảo mã Python">
+            <SnowCap className={styles.muTrai} height={14} inset={6} />
+            <SnowCap className={styles.muPhai} height={14} inset={6} shift={340} />
+            <section
+              className={touch ? `${styles.editorPane} ${styles.touchPane}` : styles.editorPane}
+              aria-label="Trình soạn thảo mã Python"
+            >
               {/* Tên tệp là chỉ dẫn cho MẮT. Vùng này đã mang `aria-label` nói đúng
                   điều đó, nên dải ẩn với trình đọc màn hình thay vì bắt nó đọc một
                   nhãn thứ hai cho cùng một khung. */}
@@ -730,7 +887,9 @@ export default function IdeClient() {
               )}
               {editorPhase === 'failed' ? (
                 <PlainEditor code={code} onChange={updateCode} onRun={run} onRetry={retryEditor} />
-              ) : (
+              ) : touch ? (
+                <CodeField code={code} onChange={updateCode} fieldRef={touchFieldRef} label="Mã Python" />
+              ) : hydrated && ( // chờ hydrate mới biết máy có cảm ứng không; dựng sớm là điện thoại tải thừa Monaco
                 <Editor
                   height="100%"
                   language="python"
@@ -784,7 +943,7 @@ export default function IdeClient() {
           {/* Xem từng bước: chạy MỘT lượt trong cùng sandbox rồi bước qua vết
               cục bộ. Toàn bộ nằm trong component — xem
               frontend/src/components/code-visualizer/CodeVisualizer.tsx. */}
-          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} />
+          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} showSource={touch} locked={askLink} />
         </main>
       </div>
     </>
@@ -834,6 +993,8 @@ function Output({ state }: { state: RunState }) {
   // Bị cắt thì KHÔNG có mã thoát nào để nói (tiến trình không bao giờ thoát),
   // nên `timedOut` — đặt true cho cả hết giờ và nút Dừng — vẫn là cờ đúng ở đây.
   const ranOk = !result.timedOut && !result.outputTruncated;
+  // In nhiều rồi mới lỗi thì traceback ở tít dưới phần in ra: nói tên lỗi và số dòng ngay ở đầu khung.
+  const loi = out.text.split('\n').length > 8 ? giaiThichLoi(result.stderr) : null;
   return (
     <>
       <div className={styles.meta}>
@@ -849,6 +1010,11 @@ function Output({ state }: { state: RunState }) {
       </div>
 
       {result.ghiChu && <p className={styles.hint}>{result.ghiChu}</p>}
+      {loi && (
+        <p className={`${styles.notice} ${styles.noticeError}`}>
+          {loi.ten}{loi.dong !== null && ` ở dòng ${loi.dong}`}: chi tiết nằm cuối phần in ra.
+        </p>
+      )}
       <CutNotice result={result} />
       {result.exitCode === 137 && (
         <div className={`${styles.notice} ${styles.noticeWarn}`}>

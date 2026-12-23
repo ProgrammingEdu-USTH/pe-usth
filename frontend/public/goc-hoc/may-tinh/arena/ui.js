@@ -28,7 +28,12 @@ const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2);
 const draftKey = (id) => `pe-arena-draft-${E.account() || 'guest'}-${id}`;
 const loadDraft = (id) => { try { return localStorage.getItem(draftKey(id)); } catch { return null; } };
 const saveDraft = (id, c) => { try { localStorage.setItem(draftKey(id), c); } catch { /* bỏ qua */ } };
+/** Trận với máy không sống qua lần tải trang, nên nháp của các trận cũ là rác. */
+const donNhapVoiMay = () => { try { Object.keys(localStorage).filter((k) => /^pe-arena-draft-.*-off-/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* bỏ qua */ } };
 const clearDraft = (id) => { try { localStorage.removeItem(draftKey(id)); } catch { /* bỏ qua */ } };
+const COARSE = matchMedia('(pointer: coarse)');
+/** Tiết kiệm dữ liệu hoặc mạng 2G/3G: chưa vào trận thì đừng tự tải Python (cùng luật với mangYeu ở src/lib/tai-python.ts). */
+const mangYeu = () => { const c = navigator.connection; return !!c && (c.saveData || ['slow-2g', '2g', '3g'].includes(c.effectiveType)); };
 const ico = (id) => `<svg class="i"><use href="#i-${id}"/></svg>`;
 
 let root = null, ctx = {}, timer = null, unsub = null, unload = null;
@@ -42,7 +47,7 @@ function setMode(m) { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch
 const src = () => (O.active() ? O : E);
 const snap = () => src().snapshot();
 /** Đấu code với máy: chạy trên trình duyệt, không cần máy chủ (offline.js). */
-const startBot = (problemId) => doAct(async () => { O.start(problemId, { rating: E.snapshot().me.rating, name: ctx.playerName }); });
+const startBot = (problemId) => doAct(async () => { donNhapVoiMay(); O.start(problemId, { rating: E.snapshot().me.rating, name: ctx.playerName }); });
 
 /* ================= mount ================= */
 export function mount(el, options = {}) {
@@ -51,7 +56,7 @@ export function mount(el, options = {}) {
   if (options.playerName) E.setPlayerName(options.playerName);
   root.classList.add('arena');
   void E.start(); // tạo/khôi phục phiên khách, nạp hồ sơ + trận đang dở
-  warmUp(); // nạp Pyodide sẵn trong nền
+  if (!mangYeu()) void warmUp(); // nạp Pyodide sẵn trong nền
   unload = onLoadState(() => updatePy());
   const u1 = E.subscribe(() => render()), u2 = O.subscribe(() => render());
   unsub = () => { u1(); u2(); };
@@ -134,10 +139,11 @@ function headStats(me) {
     <span class="pill glass" title="Thắng / Thua / Hoà">${me.wins}T · ${me.losses}B · ${me.draws}H</span>
     <span class="pill glass" title="Hạng trên bảng Arena">Hạng ${me.rank || '–'}</span>`;
 }
+const pyChu = () => (isLoaded() ? 'Python sẵn sàng' : mangYeu() ? 'Python tải khi vào trận' : 'Đang nạp Python…');
 function pyChip() {
-  return `<span class="ar-py ${isLoaded() ? 'ok' : ''}" id="arPy">${isLoaded() ? 'Python sẵn sàng' : 'Đang nạp Python…'}</span>`;
+  return `<span class="ar-py ${isLoaded() ? 'ok' : ''}" id="arPy">${pyChu()}</span>`;
 }
-function updatePy() { const c = $('#arPy'); if (c) { c.classList.toggle('ok', isLoaded()); c.textContent = isLoaded() ? 'Python sẵn sàng' : 'Đang nạp Python…'; } }
+function updatePy() { const c = $('#arPy'); if (c) { c.classList.toggle('ok', isLoaded()); c.textContent = pyChu(); } }
 
 /* ---------- sảnh ---------- */
 function connHTML(s) {
@@ -296,7 +302,7 @@ function matchHTML(s) {
         <button class="btn ar-run" id="arRun">${ico('play')}Chạy thử</button>
         <button class="btn run" id="arSubmit">${ico('send')}Nộp bài</button>
         ${m.offline ? '' : '<button class="btn ghost ar-final" id="arFinalize" title="Không nộp thêm; trận kết thúc khi cả hai đã chốt">Chốt bài</button>'}</div>
-      <div class="ar-ed"><pre class="gut" id="arGut" aria-hidden="true"></pre><textarea id="arCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Mã Python của bạn">${esc(code)}</textarea></div>
+      <div class="ar-ed"><pre class="gut" id="arGut" aria-hidden="true"></pre><textarea id="arCode" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Mã Python của bạn">${esc(code)}</textarea></div>
       ${m.offline ? '' : `<div class="ar-review-options">
         <p>Trận kết thúc khi <b>cả hai đã chốt bài</b> (đúng hết test, hết lượt nộp, hoặc bấm “Chốt bài”). Máy phân định bằng bài tốt nhất: đúng nhiều test hơn → <b>Big O thời gian</b> → Big O bộ nhớ → chạy nhanh hơn → tốn ít bộ nhớ hơn.</p></div>`}
       <div class="out ar-out" id="arOut">${outHTML(s)}</div>
@@ -329,7 +335,7 @@ function outHTML(s) {
         : `<span class="sc bad">${x.status === 'rejected' ? 'Bị từ chối' : 'Lỗi'}</span><span>${esc(x.message || '')}</span>`}
       <span class="t">${new Date(x.createdAt).toLocaleTimeString('vi-VN', { hour12: false })}</span></li>`).join('')}</ul>`);
   }
-  if (!parts.length) parts.push(`<small>Kết quả</small><pre class="ar-hint">Chạy thử: chạy 3 ví dụ công khai, không tính lượt.\nNộp bài: chấm cả test ẩn. Ctrl+Enter để chạy thử.</pre>`);
+  if (!parts.length) parts.push(`<small>Kết quả</small><pre class="ar-hint">Chạy thử: chạy 3 ví dụ công khai, không tính lượt.\nNộp bài: chấm cả test ẩn.${COARSE.matches ? '' : ' Ctrl+Enter để chạy thử.'}</pre>`);
   return parts.join('');
 }
 function updateMatch(s) {
@@ -564,6 +570,7 @@ function wire(v, s) {
     });
   } else if (v === 'match') {
     runOut = null;
+    void warmUp();
     const ta = $('#arCode');
     const sync = () => { $('#arGut').textContent = Array.from({ length: ta.value.split('\n').length }, (_, i) => i + 1).join('\n'); };
     sync();
@@ -638,13 +645,19 @@ function onKey(e) {
   }
 }
 
+/** Điện thoại: khung kết quả nằm dưới ô soạn mã, ngoài màn. Gập bàn phím rồi cuộn tới nó. */
+function thayKetQua() {
+  if (COARSE.matches) $('#arCode')?.blur();
+  $('#arOut')?.scrollIntoView({ block: 'nearest' });
+}
+
 async function onRun() {
   const s = snap(); const m = s.match;
   if (!m || m.status !== 'active' || busy) return;
   const p = m.problem;
   busy = true; setBtns();
   runOut = `<small>Chạy thử</small><pre class="ar-hint">${isLoaded() ? 'Đang chạy…' : 'Đang nạp Python (lần đầu mất vài giây)…'}</pre>`;
-  updateMatch(snap());
+  updateMatch(snap()); thayKetQua();
   try {
     const r = await grade($('#arCode')?.value ?? '', p.examples, { perTestMs: 2000 });
     if (r.status !== 'graded') runOut = `<small>Chạy thử</small><pre class="ar-err">${r.status === 'rejected' ? 'Mã bị từ chối: ' : ''}${esc(r.message)}</pre>`;
@@ -655,7 +668,7 @@ async function onRun() {
     runOut = `<small>Chạy thử</small><pre class="ar-err">${esc(e.message)}</pre>`;
   }
   busy = false;
-  if (view === 'match') { updateMatch(snap()); setBtns(); }
+  if (view === 'match') { updateMatch(snap()); setBtns(); thayKetQua(); }
 }
 
 async function onSubmit() {
@@ -673,7 +686,7 @@ async function onSubmit() {
     toast(e.message);
   }
   busy = false;
-  if (view === 'match') setBtns();
+  if (view === 'match') { setBtns(); thayKetQua(); }
 }
 
 function onFinalize() {
@@ -711,6 +724,7 @@ function setBtns() {
 function tickUI() {
   if (!root) return;
   const md = $('#arMode'); if (md) md.hidden = Q.hasLive(); // đang trong trận đoán output: không đổi chế độ
+  root.classList.toggle('ar-live', view === 'quiz' && Q.hasLive());
   const m = snap().match;
   if (view === 'waiting' && m) { const el = $('#arWaitT'); if (el) { const t = Math.floor((Date.now() - m.createdAt) / 1000); el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }
   if (view === 'match' && m?.deadlineAt) {

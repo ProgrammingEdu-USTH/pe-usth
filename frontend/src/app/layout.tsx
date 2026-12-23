@@ -72,8 +72,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Nay Montserrat (400–800), Baloo 2 (600–700) và Patrick Hand (400)
             đã tự lưu trữ ở /static/fonts/ và khai @font-face qua PageStyles
             (/static/css/edu-fonts.css), bỏ hẳn chuỗi tải và kết nối ngoài. */}
-        {/* Mở sẵn kết nối tới API: lượt gọi đầu (có cookie) đỡ một vòng DNS + TLS. */}
+        {/* Mở sẵn kết nối tới API: lượt gọi đầu đỡ một vòng DNS + TLS. HAI thẻ vì trình duyệt giữ riêng kết nối có
+            cookie và không cookie: `/auth/*` gửi cookie, còn mọi lượt `/api/*` (apiFetch) thì không, nên một thẻ
+            use-credentials là mở sẵn một kết nối mà trang bài học không bao giờ dùng tới. */}
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />
+        <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
         {/* Origin backend cho pe-bridge.js — phải có TRƯỚC mọi script legacy */}
         <script
           dangerouslySetInnerHTML={{

@@ -140,11 +140,16 @@ async function warmPackages(py, names) {
   if (!names.length) return;
   await py.loadPackage(names, { messageCallback: () => {}, errorCallback: () => {} });
   const preload = py.globals.get('_studio_preload');
+  let hong;
   try {
-    preload(JSON.stringify(names));
+    hong = JSON.parse(preload(JSON.stringify(names)));
   } finally {
     preload.destroy();
   }
+  // `loadPackage` không ném khi một wheel rớt mạng, nó chỉ làm lần import ở trên hỏng. Đánh dấu "đã tải" lúc đó thì mọi
+  // lần Chạy sau đều ra "No module named 'pandas'" tới khi tải lại trang. Cũng không thử lại trong runtime này được:
+  // Pyodide coi gói đã về là xong, không tải nốt gói phụ thuộc bị rớt. Nên ném, để React bỏ worker này.
+  if (hong.length) throw new Error(`chưa tải được thư viện ${names.join(', ')}. Kiểm tra mạng rồi bấm Chạy lại.`);
   names.forEach((name) => warmed.add(name));
 }
 
@@ -179,10 +184,18 @@ async function napRuntime() {
   return runtime;
 }
 
-/** Số lượt chạy THẬT đã tới: nạp sẵn xong mà số đã đổi thì im, kẻo 'ready' của nó bấm giờ 5 giây hộ lượt kia. */
+/**
+ * Số lượt chạy THẬT đã tới: nạp sẵn xong mà số đã đổi thì im. React bản mới đã tự lọc bằng `viec`; dòng này cho thẻ mở từ
+ * trước lúc deploy: React cũ dựng worker mới (tệp này không giữ cache) và không biết `viec`, nên 'ready' của lượt nạp sẵn
+ * bấm giờ 5 giây trong lúc thư viện còn đang tải.
+ */
 let soViec = 0;
 
 self.onmessage = async ({ data }) => {
+  // Trả kèm số của lượt đã gửi việc. Người học bấm Chạy giữa lúc nạp sẵn thì hai lượt cùng ở trong worker này: không có
+  // số thì 'ready' của lượt nạp sẵn bấm giờ 5 giây hộ lượt Chạy, và lỗi của nó bị đọc thành kết quả của lượt Chạy. Đếm
+  // lượt ở ngay đây không đủ: worker đang import (đồng bộ) thì chưa nhận được tin mới để mà đếm.
+  const bao = (tin) => self.postMessage({ ...tin, viec: data?.viec });
   dem.bat = data?.tienTrinh === true;
   // Làm ấm: nạp runtime rồi báo rảnh, KHÔNG chấm gì. Phía React gửi tin này
   // lúc học viên vừa mở bài, trong khi họ còn đang đọc các màn đầu.
@@ -192,11 +205,11 @@ self.onmessage = async ({ data }) => {
       const { py } = await getRuntime();
       // Bài có khai packages: tải + import luôn lúc học viên còn đọc các màn đầu.
       if (Array.isArray(data.packages)) await warmPackages(py, packagesFor(py, data.packages.map(String), ''));
-      if (soViec === luc) self.postMessage({ type: 'ready' });
-      self.postMessage({ type: 'idle' });
+      if (soViec === luc) bao({ type: 'ready' });
+      bao({ type: 'idle' });
     } catch (error) {
-      if (soViec !== luc) return; // lượt chạy tự nạp lại và tự báo lỗi của nó
-      self.postMessage({
+      if (soViec !== luc) return;
+      bao({
         type: 'result',
         tests: [],
         output: '',
@@ -226,7 +239,7 @@ self.onmessage = async ({ data }) => {
     // Cheap source check first: no point booting a 10 MB runtime to reject this.
     const banned = forbid.filter((token) => String(data.code).includes(token));
     if (banned.length) {
-      self.postMessage({
+      bao({
         type: 'result',
         tests: [],
         output: '',
@@ -248,7 +261,7 @@ self.onmessage = async ({ data }) => {
     if (Array.isArray(data.packages)) {
       const missing = packagesFor(py, data.packages.map(String), data.code);
       if (missing.length) {
-        self.postMessage({ type: 'loading', packages: missing });
+        bao({ type: 'loading', packages: missing });
         await warmPackages(py, missing);
       }
     }
@@ -257,11 +270,14 @@ self.onmessage = async ({ data }) => {
     // nên một file 1,29 MB tải sau đó sẽ ăn vào hạn chạy của họ. Trước 'ready'
     // thì nó nằm trong hạn NẠP (readyMs 60 s), đúng chỗ của việc tải thư viện —
     // cùng bài học mà `loadPackage` đã học được (xem warmPackages).
-    const fileDuLieu = dataFiles.length ? await taiDuLieu(dataFiles) : [];
+    // Hỏng ở đây thì Python vẫn lành: giữ worker lại, đừng bắt lần sau khởi động từ đầu vì một tệp CSV.
+    const fileDuLieu = dataFiles.length
+      ? await taiDuLieu(dataFiles).catch((loi) => { throw Object.assign(loi, { conTot: true }); })
+      : [];
     // Print nào lọt ra ngoài bộ chấm (hiếm) vẫn được giữ lại để hiện cho học
     // viên. Dọn trước mỗi lần chạy vì runtime nay dùng lại giữa các lần.
     box.stray = '';
-    self.postMessage({ type: 'ready' });
+    bao({ type: 'ready' });
     const started = performance.now();
     const grade = py.globals.get('_studio_main');
     const result = JSON.parse(
@@ -273,22 +289,25 @@ self.onmessage = async ({ data }) => {
         'null', JSON.stringify(contract)),
     );
     grade.destroy();
-    self.postMessage({
+    bao({
       type: 'result',
       ...result,
       output: (result.output || '') + box.stray,
       duration: Math.round(performance.now() - started),
     });
     // Báo rảnh để phía React biết worker này dùng lại được cho lần chạy sau.
-    self.postMessage({ type: 'idle' });
+    bao({ type: 'idle' });
   } catch (error) {
-    self.postMessage({
+    bao({
       type: 'result',
       tests: [],
       output: '',
       error: `Không chạy được Python: ${error.message}`,
       duration: 0,
       version: '',
+      // Ném ở đây là runtime chưa nạp xong, thư viện dở dang, hoặc Pyodide đã sập: chạy tiếp trong worker này không chắc
+      // đúng nữa. Lỗi trong mã người học không đi đường này, bộ chấm bắt lấy và trả về như một kết quả thường.
+      boWorker: error.conTot !== true,
     });
   }
 };

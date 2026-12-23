@@ -525,6 +525,24 @@
   .outPane { grid-column: 1 / -1; }
 }
 
+/* Vài dòng mã quanh dòng đang chạy (chỉ trên máy cảm ứng). Dòng đang chạy tô bút dạ quang như trong Monaco. */
+.source {
+  margin: 12px 0;
+  padding: 8px 0;
+  overflow-x: auto;
+  list-style-position: inside;
+  font: 14px/22px ui-monospace, 'Cascadia Code', Consolas, monospace;
+  color: var(--ds-code-fg);
+  background: var(--ds-code-bg);
+  border-radius: 12px;
+}
+.source li {
+  padding: 0 12px;
+  white-space: pre;
+}
+.source li::marker { color: var(--ds-code-num); }
+.source li[aria-current] { background: color-mix(in srgb, var(--ds-mark-ochre) 32%, transparent); }
+
 /* Điện thoại: xếp dọc. Dùng được — bước, đọc biến, đọc đầu ra — nhưng chật;
    khung mã cuộn ngang thay vì xuống dòng để thụt lề Python không bị sai. */
 /* SÀN 44px CHO ĐÍCH BẤM — xem lý lẽ đầy đủ ở `ide.module.css`.

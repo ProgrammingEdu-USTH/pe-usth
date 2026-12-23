@@ -66,6 +66,8 @@ node scripts/arena/dung.mjs            # dựng đề Đấu trường từ scri
 node scripts/cup/dung.mjs              # dựng kho câu nhiều bản cho đề lên vàng của cúp (~40 s); --check: bản đã commit có khớp không
 node scripts/check-quan-may-solo.mjs   # CHẤM THỬ bước "Viết mã" của Quán Mây bằng đúng chương trình trang gửi cho Python
 python3 scripts/thu-hong/do.py         # "Thử cho hỏng" lộ được bao nhiêu trong 72 hàm lỗi do người khác viết (CI chạy --canh)
+node scripts/chan-doan-that/do.mjs --kiem   # Đấu trường chẩn đoán được gì trên 917 bài sai THẬT; đo lại rồi so bảng đã commit (~2 phút, cần mạng)
+node scripts/check-gan-bai.mjs         # MÓN NÀO (đề, dự án, tập, cúp) chưa gắn mã bài
 node scripts/check-duong-toi.mjs       # BẢN ĐỒ TÍNH NĂNG: tính năng nào có người đi qua
 node scripts/check-duong-toi.mjs --json  # bản máy đọc
 node scripts/check-tai-nguyen-chet.mjs  # TỆP/COMPONENT nào KHÔNG ai tới được
@@ -265,6 +267,17 @@ Màn mở đầu của Đấu trường. Không cần máy chủ, không cần �
 - Máy là lịch hẹn giờ, không phải AI, và giao diện nói vậy. Các nhịp ở `doi-thu.js` là giả định, chưa đo với người học.
 - Chưa bấm "Đấu với người thật" thì không nạp `ui.js` và không gọi API nào ngoài lượt đọc ở trên: gọi là tạo tài khoản khách.
 - Đề của "Bắt lỗi AI" (`/bat-loi-ai`) là đề đo, **không dùng lại ở đây**.
+
+### Số đo chẩn đoán trên bài sai thật (`scripts/chan-doan-that/`, 24/12/2026)
+
+917 chương trình sai khác nhau, 21 đề, của sinh viên năm nhất ở Mỹ (bộ ProgFeed, CC BY 4.0), chạy qua đúng `grader.js` của
+trang. **Không phải người học PE.** Bảng đầy đủ: `ket-qua/bang.md`; cách đo viết trước khi chạy: `DAC-TA.md`.
+
+- Đưa ra được một đầu vào làm mã sai: 917/917. Gọi tên lỗi hoặc chỉ một dòng: 237/917 = 25,8%. Tính cả câu báo lỗi Python kèm số dòng: 45,7%.
+- Dòng PE chỉ là dòng chính sinh viên đó về sau sửa ở 88,0% trường hợp (chỉ bừa một dòng: 32,3%).
+- **Chỗ PE thua:** cách so với bài đúng gần nhất của bạn học trả lời được 917/917, đổi lại chỉ đúng chỗ 51,4%.
+- Chép con số nào ra ngoài thì chép kèm "sinh viên năm nhất ở Mỹ" và chạy `--kiem` trước. Đổi bộ chấm thì bảng cũ, đo lại rồi commit.
+- Bài làm của sinh viên nằm ở `.du-lieu/` (git bỏ qua). Không đưa vào repo công khai.
 
 ## Đấu trường: đấu với người thật (port từ nhánh `test`, 02/12/2026)
 

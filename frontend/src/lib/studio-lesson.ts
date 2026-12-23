@@ -1485,6 +1485,15 @@ export function maxReachedStep(screens: LessonScreen[], d: LessonDraft): number 
 }
 
 /**
+ * Màn mở ra khi vào bài bằng link có `&man=<khoá màn>` (trang lộ trình dùng để mở đúng câu người học từng vướng); `dau`
+ * là màn đầu bài. Khoá lạ hoặc màn chưa tới thì giữ nguyên chỗ đang học dở: link không phải đường tắt bỏ qua phần chưa làm.
+ */
+export function buocTheoLink(screens: LessonScreen[], d: LessonDraft, man: string | null): number {
+  const i = man === 'dau' ? 0 : screens.findIndex((x) => x.key === man);
+  return i >= 0 && i < Math.max(d.step, maxReachedStep(screens, d)) ? i + 1 : d.step;
+}
+
+/**
  * Màn xa nhất BẤM được trên thanh tiến độ — giới hạn đưa cho `seekMax`.
  *
  * Bài MÁY CHỦ đã ghi hoàn thành thì MỌI màn mở được. Thanh tiến độ đã VẼ đúng

@@ -10,6 +10,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { khoaNhap } from '@/lib/nhap-bai';
 import {
+  buildScreens,
+  buocTheoLink,
   EMPTY_SCORE,
   initialLessonDraft,
   type LessonDraft,
@@ -71,6 +73,14 @@ export function useLessonDraft({
         }
       } catch {
         /* A missing or corrupt draft must not block the lesson. */
+      }
+      const url = new URL(window.location.href);
+      const man = url.searchParams.get('man');
+      if (man) {
+        restored = { ...restored, step: buocTheoLink(buildScreens(lesson), restored, man) };
+        // Gỡ khỏi địa chỉ sau khi dùng: để lại thì mỗi lần tải lại trang là bị kéo về câu cũ.
+        url.searchParams.delete('man');
+        window.history.replaceState(window.history.state, '', url);
       }
       setDraft(restored);
       setOwner(user);

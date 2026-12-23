@@ -350,6 +350,7 @@ const DA_PHU = {
   'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
   'src/components/du-an/DuAnNhoView.tsx': 1, // `.oSo` ở du-an-nho.module.css (O_GO)
   'src/components/code-input/CodeField.tsx': 1, // `.codeArea` ở code-input.module.css (O_GO)
+  'src/components/lo-trinh/CuaBanView.tsx': 4, // ba `select` (hai cái trong câu từ 21px, số bài mỗi tuần 16px) và `textarea` 16px, ở cua-ban.module.css
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,
   'src/components/man-chao/ManChao.tsx': 1, // `.oTen` ở man-chao.module.css (O_GO)

@@ -165,7 +165,7 @@ export default function Thu90GiayView({ bai }: { bai: Record<string, BaiNut[]> }
                       <div><dt>Đúng phải là</dt><dd>{kq.ca.can.hien ?? kq.ca.can.json}</dd></div>
                     </dl>
                     {kq.vi && <p>{withInlineCode(kq.vi.giang)}</p>}
-                    <button type="button" className={`${khung.nutNhe} ${css.chiHep}`} onClick={() => keoVaoMan(oBaCho.current, { tuDau: true })}>
+                    <button type="button" className={`${khung.nutNhe} ${css.chiHep}`} onClick={() => keoVaoMan(oBaCho.current, { tuDau: true, canThay: Infinity })}>
                       Xem {doi} chỗ trên web vừa đổi
                     </button>
                   </div>

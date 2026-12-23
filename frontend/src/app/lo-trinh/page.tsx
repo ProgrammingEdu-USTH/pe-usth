@@ -8,6 +8,7 @@ import { feedbackFormHref } from '@/lib/feedback-link';
 import { MUC } from '@/lib/lo-trinh/backend';
 import { DU_AN, baiCuaManh } from '@/lib/lo-trinh/du-an';
 import { giaoTrinh } from '@/lib/lo-trinh/giao-trinh';
+import { dungCayBai } from '@/lib/lo-trinh/ke-hoach';
 import { NUT, baiCuaNut } from '@/lib/lo-trinh/tong';
 
 export const metadata: Metadata = {
@@ -24,7 +25,7 @@ export default function LoTrinhPage() {
     <LofiDarkPageShell>
       <PageStyles hrefs={['/static/css/lo-trinh-tokens.css', '/static/css/lo-trinh-thien-van.css']} />
       <LofiRoomBackdrop />
-      <TongView bai={bai} baiManh={baiManh} idBackend={Object.keys(MUC)} gopY={feedbackFormHref()} />
+      <TongView bai={bai} baiManh={baiManh} cay={dungCayBai(gt)} idBackend={Object.keys(MUC)} gopY={feedbackFormHref()} />
     </LofiDarkPageShell>
   );
 }

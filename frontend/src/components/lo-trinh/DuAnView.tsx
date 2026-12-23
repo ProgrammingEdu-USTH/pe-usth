@@ -7,7 +7,14 @@ import { docTienDoLam } from '@/lib/du-an/tien-do';
 import { DU_AN, KHUNG, TAM, xepVong, type DuAn, type Manh } from '@/lib/lo-trinh/du-an';
 import { tienDoNut, type BaiNut } from '@/lib/lo-trinh/tong';
 
+import { NetVe, type HinhNen } from './NenBanDo';
 import styles from './lo-trinh.module.css';
+
+/** Nét vẽ ở bốn góc và hai mép, nơi vòng mảnh không chạm tới: [hình, x, y, cỡ]. */
+const NEN: ReadonlyArray<readonly [HinhNen, number, number, number]> = [
+  ['nui', 60, 132, 1], ['cay', 120, 140, 0.8], ['may', 850, 56, 1], ['cay', 1060, 80, 1], ['cay', 1092, 94, 0.7], ['song', 1090, 300, 0.9],
+  ['cay', 50, 640, 1], ['cay', 82, 655, 0.7], ['nui', 160, 645, 1.1], ['song', 590, 640, 1], ['laBan', 1080, 640, 1.2], ['cay', 960, 660, 0.8],
+];
 
 function Sach() {
   return (
@@ -95,28 +102,35 @@ export default function DuAnView({
           </button>
         ))}
       </div>
-      <p className={styles.moTaDuAn}>{duAn.moTa}</p>
-      {lam && (
-        <Link className={styles.lamDuAn} href={`/du-an/${lam.id}`}>
-          <b>
-            {soChangXong === 0 ? 'Làm mini project này' : soChangXong >= lam.chang.length ? 'Mini project đã xong ✓ · xem lại' : `Tiếp tục mini project · ${soChangXong}/${lam.chang.length} chặng`}
-          </b>
-          <span>
-            {lam.chang.length} chặng nối nhau, viết Python ngay trong trình duyệt, chấm tự động. Bài tự kiểm, không cộng XP.
-          </span>
+      <div className={styles.hangDuAn}>
+        <p className={styles.moTaDuAn}>{duAn.moTa}</p>
+        {lam && (
+          <Link className={styles.lamDuAn} href={`/du-an/${lam.id}`}>
+            <b>
+              {soChangXong === 0 ? 'Làm mini project này' : soChangXong >= lam.chang.length ? 'Mini project đã xong ✓ · xem lại' : `Tiếp tục mini project · ${soChangXong}/${lam.chang.length} chặng`}
+            </b>
+            <span>
+              {lam.chang.length} chặng nối nhau, viết Python ngay trong trình duyệt, chấm tự động. Bài tự kiểm, không cộng XP.
+            </span>
+          </Link>
+        )}
+        <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/bat-loi-ai">
+          <b>Bắt lỗi AI</b>
+          <span>Mười đoạn mã viết theo kiểu trợ lý AI, đoạn đúng đoạn sai. Tìm ca làm nó sai rồi sửa lại. Khoảng 15 phút, không cần tài khoản.</span>
         </Link>
-      )}
-      <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/bat-loi-ai">
-        <b>Bắt lỗi AI</b>
-        <span>Mười đoạn mã viết theo kiểu trợ lý AI, đoạn đúng đoạn sai. Tìm ca làm nó sai rồi sửa lại. Khoảng 15 phút, không cần tài khoản.</span>
-      </Link>
-      <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/thu-90-giay">
-        <b>Thử 90 giây</b>
-        <span>Chạy một đoạn mã sai của học viên mẫu, xem ba phần của web đổi gợi ý theo, rồi sửa lại. Không cần tài khoản.</span>
-      </Link>
+        <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/thu-90-giay">
+          <b>Thử 90 giây</b>
+          <span>Chạy một đoạn mã sai của học viên mẫu, xem ba phần của web đổi gợi ý theo, rồi sửa lại. Không cần tài khoản.</span>
+        </Link>
+      </div>
 
       <div className={styles.banDoDuAn} style={{ aspectRatio: `${KHUNG.rong} / ${KHUNG.cao}` }}>
         <svg viewBox={`0 0 ${KHUNG.rong} ${KHUNG.cao}`} aria-hidden="true">
+          <g className={styles.net}>
+            {NEN.map(([hinh, x, y, co]) => (
+              <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${co})`}><NetVe hinh={hinh} /></g>
+            ))}
+          </g>
           {duAn.manh.map((m, i) => (
             <path
               key={m.id}

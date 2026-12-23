@@ -166,7 +166,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
         <div className={styles.giay}>
           <header className={styles.dauGiay}>
             <Link className={styles.veToanKhoa} href="/lo-trinh">
-              ← Bản đồ toàn khoá
+              ← Lộ trình của bạn
             </Link>
             <h1>Lộ trình Backend Developer</h1>
             <p>Từng bước để làm được phần máy chủ của một sản phẩm: dữ liệu, API, an toàn và đưa lên chạy thật.</p>

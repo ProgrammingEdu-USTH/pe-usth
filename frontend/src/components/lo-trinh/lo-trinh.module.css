@@ -215,8 +215,8 @@
   font-size: 20px;
 }
 
-/* Tên riêng, KHÔNG dùng lại `.khung`: khung trang cũng tên đó, nên nét đứt 9 6 từng thừa kế xuống mọi chữ và biểu tượng
-   trong SVG, làm tên mốc và tên nhóm không đọc được. */
+/* Tên riêng, không dùng lại `.khung` của khung trang: hai khối trùng tên nên nét đứt 9 6 từng rơi lên thẻ gốc của trang,
+   rồi thừa kế xuống mọi chữ và biểu tượng trong SVG; tên nhóm và tên mốc thành chữ viền răng cưa. */
 .khungNhom {
   fill: var(--lt-khung, rgba(255, 248, 228, 0.72));
   stroke: var(--lt-ink-line);

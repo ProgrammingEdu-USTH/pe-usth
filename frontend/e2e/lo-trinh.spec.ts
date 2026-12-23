@@ -3,7 +3,7 @@
 // KHÔNG CẦN BACKEND: mọi lời gọi API được giả bằng page.route. Spec này chứng minh phần GIAO DIỆN — gọi đúng route,
 // gửi đủ đáp án theo thứ tự, hiện kết quả, con dấu và gợi ý học tiếp đổi theo — còn việc chấm điểm và luật "đạt từ 8/10"
 // nằm ở máy chủ và có spec jest riêng (`src/quizzes/module-test.spec.ts`).
-// Chưa nằm trong `test:e2e` của CI (như arena.spec.ts): chạy riêng
+// Chưa nằm trong `test:e2e` của CI: chạy riêng
 //   PW_CHANNEL=chrome npx playwright test -c e2e/playwright.config.ts "lo-trinh\.spec\.ts"
 import { test, expect, Page, Route } from '@playwright/test';
 

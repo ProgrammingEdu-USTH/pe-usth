@@ -4,6 +4,8 @@
 // so kết quả bằng jsonEqual nghiêm ngặt. Khác bản gốc: giữ sẵn một worker "ấm" để khỏi chờ nạp Pyodide,
 // và thời gian nạp lần đầu (tải Pyodide, ~13 MB, tự host + Service Worker cache) không tính vào giới hạn tổng.
 import { HARNESS_PY } from './harness.js';
+import { HARNESS_BAI_PY } from './harness-bai.js';
+import { SUA_PY } from './sua-mot-cho.js';
 
 // pe-usth: Pyodide 314.0.7 tự host CÙNG ORIGIN (frontend/public/pyodide/v314.0.7/, cache immutable theo
 // next.config.ts) — CSP connect-src không cho CDN, và chấm với máy phải chạy được khi không có backend.
@@ -13,6 +15,8 @@ export const LOAD_TIMEOUT_MS = 60_000;
 export const DEFINE_TIMEOUT_MS = 2_000;
 export const TOTAL_TIMEOUT_MS = 30_000;
 export const MAX_REBUILDS = 3;
+export const SOI_LOAD_MS = 180_000; // mạng chậm mà vẫn đang tải thì chờ; tải hỏng thì `ready` báo ngay chứ không đợi hết hạn này
+export const SOI_TIMEOUT_MS = 6_000; // một lượt soi thường dưới 0,3 giây; quá chừng này là một phép tính khổng lồ hoặc `except` trần nuốt mất trần bước
 export const MAX_TEXT = 200;
 
 /** So sánh sâu nghiêm ngặt giữa hai giá trị JSON (kiểu phải khớp: true ≠ 1). */
@@ -49,9 +53,12 @@ function spawn() {
     worker.addEventListener('message', onMsg);
     worker.addEventListener('error', onErr);
   });
-  worker.postMessage({ type: 'init', indexURL: PYODIDE_URL, harness: HARNESS_PY });
+  worker.postMessage({ type: 'init', indexURL: PYODIDE_URL, harness: HARNESS_PY + HARNESS_BAI_PY + SUA_PY });
   const s = { worker, ready };
-  ready.then((ok) => loadListeners.forEach((f) => f(ok)));
+  ready.then((ok) => {
+    if (!ok && spare === s) spare = null; // tải hỏng (rớt mạng): lần sau dựng worker mới, đừng đưa lại cái đã chết
+    loadListeners.forEach((f) => f(ok));
+  });
   return s;
 }
 
@@ -202,4 +209,62 @@ async function run(code, tests, perTestMs, publicCount) {
     } else if (good) hiddenPassed++;
   });
   return { status: 'graded', message: null, passed, total, publicResults, hiddenPassed, hiddenTotal: total - publicCount, details };
+}
+
+/* ---------- soi: đề gắn bài học (cham.js) ---------- */
+let giu = null; // worker giữ lại giữa các lượt soi: tìm và thu nhỏ một đầu vào cần vài chục lượt liên tiếp
+let ngat = null; // làm hỏng lượt đang chờ: worker bị bỏ thì không ai trả lời nữa, đợi hết hạn là khoá luôn mọi lượt sau
+let soSoi = 0;
+let chuoiSoi = Promise.resolve();
+
+/**
+ * Chạy vài bản mã trên cùng danh sách đầu vào. Trả mảng kết quả theo từng bản mã (xem grader.worker.js), hoặc ném
+ * `Error` với `code`: 'NAP' (không tải được Python) | 'LAU' (chạy quá lâu, worker đã bị bỏ) | 'NGAT' (boSoi gọi giữa chừng).
+ */
+export const soi = (ma, khuon, ds) => xepHang({ type: 'soi', ma, khuon, ds });
+/** Sửa thử từng chỗ trong một bản mã (sua-mot-cho.js): {ban: [{loai, dong, code}], soCach, het}. Lỗi ném ra như soi(). */
+export const suaMotCho = (code, khuon, ds, can) => xepHang({ type: 'sua', code, khuon, ds, can });
+function xepHang(tin) {
+  const viec = chuoiSoi.then(() => motLuotSoi(tin));
+  chuoiSoi = viec.catch(() => {});
+  return viec;
+}
+const LOI_SOI = { NAP: 'Không tải được Python. Kiểm tra mạng rồi thử lại.', LAU: 'Mã chạy quá lâu nên đã bị dừng.', NGAT: 'Đã rời trận.' };
+const loiSoi = (code) => Object.assign(new Error(LOI_SOI[code]), { code });
+
+async function motLuotSoi(tin) {
+  const w = (giu ??= take());
+  const het = new AbortController(); // gỡ các tai nghe của lượt này
+  let hen;
+  const bo = new Promise((_, no) => { ngat = () => no(loiSoi('NGAT')); });
+  const qua = (ms, code) => new Promise((_, no) => { hen = setTimeout(() => no(loiSoi(code)), ms); });
+  try {
+    if (!(await Promise.race([w.ready, bo, qua(SOI_LOAD_MS, 'NAP')]))) throw loiSoi('NAP');
+    clearTimeout(hen);
+    const id = ++soSoi;
+    const nhan = new Promise((ok, no) => {
+      w.worker.addEventListener('message', ({ data }) => {
+        if (data?.type === 'soi' && data.id === id) ok(data.kq);
+        else if (data?.type === 'fatal') no(loiSoi('LAU'));
+      }, het);
+      w.worker.addEventListener('error', () => no(loiSoi('LAU')), het);
+    });
+    w.worker.postMessage({ ...tin, id });
+    return await Promise.race([nhan, bo, qua(SOI_TIMEOUT_MS, 'LAU')]);
+  } catch (e) {
+    if (giu === w) boSoi();
+    if (e.code === 'LAU') void warmUp(); // lần bấm sau khỏi chờ nạp lại
+    throw e;
+  } finally {
+    ngat = null;
+    clearTimeout(hen);
+    het.abort();
+  }
+}
+
+/** Bỏ worker đang giữ (rời trang, hoặc nó đang kẹt trong mã của người học). */
+export function boSoi() {
+  giu?.worker.terminate();
+  giu = null;
+  ngat?.();
 }

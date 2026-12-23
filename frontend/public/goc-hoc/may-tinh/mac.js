@@ -381,8 +381,8 @@ async function runP(test){
   psave();con.innerHTML=html;thayKetQua();
   document.querySelectorAll("#psteps li").forEach((li,i)=>{li.classList.toggle("done",!!st.steps[i]);li.querySelector("i").textContent=st.steps[i]?"✓":i+1});
 }
-// ── Đấu trường (Arena): port từ PE-3d — đấu code 1v1 online (máy chấm arena-runner), đấu với máy
-// (chấm ngay trong trình duyệt bằng Pyodide), và Đoán output nhanh. Mã nằm ở arena/*.js (ES module gốc).
+// ── Đấu trường (Arena): phòng luyện theo bài đã học (arena/luyen.js, không cần máy chủ) và đấu với người
+// thật (arena/ui.js, máy chấm arena-runner). Mã nằm ở arena/*.js (ES module gốc).
 // Arena KHÔNG mở trong một cửa sổ của máy tính này: giống PE-3d (màn laptop phóng ra thành trang Đấu
 // trường), nó là trang riêng arena.html phủ kín cửa sổ trình duyệt. Người dùng báo cửa sổ trong màn máy
 // tính quá chật cho đề + ô soạn mã. Trong Góc học (iframe), trang cha dựng lớp phủ: báo nó bằng

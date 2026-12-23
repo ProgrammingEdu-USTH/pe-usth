@@ -1,0 +1,85 @@
+/* Màn "Thử cho hỏng" trong khung kết quả của /ide. Màu lấy cùng nguồn với ide.module.css: bề mặt --edu-*, nhấn --ds-*.
+   Đúng/hỏng không chỉ khác màu: mỗi hàng đối chiếu có dấu ✓ ✕ do ::before viết ra. */
+.khung { font-size: 15px; line-height: 1.6; color: var(--edu-t1); }
+.khung p { margin: 0 0 12px; }
+.khung code { white-space: pre-wrap; overflow-wrap: anywhere; } /* hai dấu cách liền nhau phải thấy được */
+.nhat { font-size: 14px; color: var(--edu-t2); }
+.khung .de { padding: 10px 12px; font-size: 14px; border: 1px dashed var(--edu-card-line); border-radius: 12px; }
+.khung .de a { font-weight: 700; color: inherit; white-space: nowrap; text-underline-offset: 3px; }
+.tieuDe { margin: 0 0 12px; font-size: 18px; font-weight: 700; line-height: 1.45; }
+
+.doiChieu { margin: 0 0 14px; border: 1px solid var(--edu-card-line); border-radius: 12px; overflow: hidden; }
+.doiChieu > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 10px 14px; }
+.doiChieu > div + div { border-top: 1px solid var(--edu-card-line); }
+.doiChieu dt { font-weight: 500; }
+.doiChieu dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.doiChieu [data-on] dt::before { display: inline-block; width: 1.4em; font-weight: 700; }
+.doiChieu [data-on="true"] dt::before { content: "✓"; color: var(--ds-ochre); }
+.doiChieu [data-on="false"] dt::before { content: "✕"; color: color-mix(in srgb, crimson 85%, var(--edu-t1)); }
+.doiChieu [data-on="false"] { background: color-mix(in srgb, crimson 8%, transparent); }
+
+.hoi { margin: 0 0 14px; padding: 12px 14px 2px; background: color-mix(in srgb, var(--ds-violet) 7%, transparent); border: 1px solid color-mix(in srgb, var(--ds-violet) 26%, transparent); border-radius: 12px; }
+.hoi p { margin-bottom: 10px; }
+.nut { display: flex; flex-wrap: wrap; gap: 8px; }
+.chinh,
+.phu,
+.lua {
+  min-height: 40px;
+  padding: 6px 16px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.chinh { color: var(--ds-on-action); background: var(--ds-action); border: 1px solid transparent; }
+.phu,
+.lua { color: var(--edu-t1); background: var(--edu-panel-bg-solid); border: 1px solid color-mix(in srgb, var(--edu-t1) 34%, transparent); }
+.chinh:disabled,
+.phu:disabled,
+.lua:disabled,
+.chu:disabled { opacity: 0.6; cursor: not-allowed; }
+.chu { min-height: 32px; padding: 0; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--edu-accent-text); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.xong { padding: 10px 14px; border-left: 3px solid var(--ds-ochre); background: color-mix(in srgb, var(--ds-ochre) 9%, transparent); }
+
+.kiemLai { margin: 0 0 14px; padding: 10px 14px; list-style: none; background: color-mix(in srgb, var(--ds-ochre) 9%, transparent); border-radius: 12px; }
+.kiemLai [data-on="true"] b { color: var(--ds-ochre); }
+.kiemLai [data-on="false"] b { color: color-mix(in srgb, crimson 85%, var(--edu-t1)); }
+
+.khop { padding: 8px 14px; background: color-mix(in srgb, var(--ds-ochre) 9%, transparent); border-radius: 12px; }
+.khop b { color: var(--ds-ochre); }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.oTraLoi { box-sizing: border-box; flex: 1 1 140px; min-width: 0; min-height: 40px; padding: 6px 12px; font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 16px; color: var(--edu-t1); background: var(--edu-panel-bg-solid); border: 1px solid color-mix(in srgb, var(--edu-t1) 44%, transparent); border-radius: 12px; }
+.go small { flex-basis: 100%; font-size: 13.5px; color: var(--edu-t2); }
+.go small[data-hong="true"] { font-weight: 600; color: color-mix(in srgb, crimson 85%, var(--edu-t1)); }
+.lua { min-width: 72px; text-align: center; font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; }
+
+.daKhop { margin: 0 0 14px; padding: 0; list-style: none; border-top: 1px solid var(--edu-card-line); }
+.daKhop li { padding: 6px 0; border-bottom: 1px solid var(--edu-card-line); }
+.daKhop li::before { content: "✓"; display: inline-block; width: 1.4em; font-weight: 700; color: var(--ds-ochre); }
+
+.daNoi { margin: 0 0 14px; font-size: 14px; color: var(--edu-t2); }
+.daNoi p { margin: 0; }
+.daNoi ul { margin: 0; padding: 0; list-style: none; }
+.daNoi li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.chinh:focus-visible,
+.phu:focus-visible,
+.lua:focus-visible,
+.chu:focus-visible,
+.oTraLoi:focus-visible { outline: 2px solid var(--ds-violet); outline-offset: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .phu:hover,
+  .lua:hover { background: var(--edu-track-bg); }
+}
+
+/* Sàn 16px cho ô gõ và 44px cho đích bấm trên máy cảm ứng, cùng mốc với ide.module.css. */
+@media (max-width: 1023.98px), (pointer: coarse) {
+  .chinh,
+  .phu,
+  .lua,
+  .chu,
+  .oTraLoi { min-height: 44px; }
+}

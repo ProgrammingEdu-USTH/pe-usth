@@ -26,6 +26,10 @@ function lanSaiCua(chup) {
     .sort((a, b) => (b.nguon === 'bai-hoc') - (a.nguon === 'bai-hoc') || b.luc - a.luc || THU[b.ma] - THU[a.ma]);
 }
 
+/** Mục tiêu trong khảo sát, theo thứ tự người học thích. "Nhiều mảng" thì là các mảng đã bấm; "môn học ở trường" không nói thiên về đề nào. */
+const TEN_MT = { 'du-lieu': 'làm việc với dữ liệu', ai: 'hiểu và xây mô hình AI', database: 'làm việc với cơ sở dữ liệu' };
+const mucTieuCua = (ks) => (ks?.career_target === 'nhieu-mang' ? ks.areas ?? [] : [ks?.career_target]).filter((x) => Object.hasOwn(TEN_MT, x ?? ''));
+
 /** Bản chụp có nói bài nào đã xong không. Không thì danh sách đó còn ở máy chủ, hỏi được thì nên hỏi. */
 export const coBaiXong = (chup) => chup?.v === 1 && maCua(chup.xong).length > 0;
 
@@ -35,7 +39,7 @@ export const coBaiXong = (chup) => chup?.v === 1 && maCua(chup.xong).length > 0;
  */
 export function daHoc({ tuChon, chup, soBai } = {}) {
   const hoSo = chup?.v === 1 ? chup : {}, lanSai = lanSaiCua(hoSo), sai = new Set(maCua(hoSo.sai));
-  const la = (nguon, ds) => ({ nguon, ma: new Set([BAI[0].ma, ...ds]), sai, lanSai });
+  const la = (nguon, ds) => ({ nguon, ma: new Set([BAI[0].ma, ...ds]), sai, lanSai, mucTieu: mucTieuCua(hoSo.khaoSat) });
   if (tuChon in THU) return la('tu-chon', BAI.slice(0, THU[tuChon] + 1).map((b) => b.ma));
   const xong = maCua(hoSo.xong), dangLam = lanSai.filter((x) => x.nguon === 'bai-hoc').map((x) => x.ma);
   const da = xong.length ? xong : BAI.filter((b) => soBai?.includes(b.so)).map((b) => b.ma);
@@ -57,8 +61,10 @@ const canLuyenLai = (ds, lanSai, so) => lanSai.find((x) => ds.some((d) => d.bai 
  * Các đề vừa sức, đề nên làm trước đứng đầu: [{de, lyDo, xong}]. `xong` ở phần tử đầu nghĩa là không còn đề nào mới.
  * Thứ tự: đề lần trước chưa xong; bài có mã vừa chạy chưa đúng; bài học gần nhất; bài từng sai; các bài cũ hơn chưa luyện,
  * gần trước xa sau; đề từng cần gợi ý; cuối cùng là đề đã làm được, lâu chưa đụng tới thì trước.
+ * Mục tiêu trong khảo sát chỉ chọn giữa các đề CÒN HOÀ sau thứ tự đó, tức các đề của cùng một bài: nó không đưa ra đề của bài
+ * chưa học và không đứng trước một lần làm sai.
  */
-export function xepDe(loai, { ma, nguon, sai = new Set(), lanSai = [], so = {} }) {
+export function xepDe(loai, { ma, nguon, sai = new Set(), lanSai = [], mucTieu = [], so = {} }) {
   const du = DE.filter((d) => !conThieu(d, ma).length && (loai !== 'bat' || d.loi.some((l) => l.code)));
   const moi = Math.max(...du.map((d) => THU[d.bai])), dungBaiMoi = BAI[moi].ma === baiMoiNhat(ma), lai = canLuyenLai(du, lanSai, so);
   return du.map((d, i) => {
@@ -71,8 +77,10 @@ export function xepDe(loai, { ma, nguon, sai = new Set(), lanSai = [], so = {} }
               : THU[d.bai] === moi ? [2, 0, `Đề này luyện bài ${b.so}, bài ${dungBaiMoi ? 'gần nhất ' : ''}bạn đã học.`]
                 : sai.has(d.bai) ? [3, -THU[d.bai], `Bạn từng trả lời sai ở bài ${b.so}.`]
                   : [4, -THU[d.bai], `Bạn đã học bài ${b.so} mà chưa ${loai === 'bat' ? 'bắt lỗi ở' : 'viết mã cho'} đề này.`];
-    return { de: d, lyDo, xong: nhom === 6, vi: nhom === 1 ? lai.vi : '', x: [nhom, phu, i] };
-  }).sort((a, b) => a.x[0] - b.x[0] || a.x[1] - b.x[1] || a.x[2] - b.x[2]).map(({ x, ...con }) => con);
+    const mt = nhom > 1 && nhom < 5 ? mucTieu.findIndex((m) => d.mucTieu?.[m]) : -1;
+    const them = mt < 0 ? '' : ` Gần với mục tiêu ${TEN_MT[mucTieu[mt]]} của bạn: ${d.mucTieu[mucTieu[mt]][1]}.`;
+    return { de: d, lyDo: lyDo + them, xong: nhom === 6, vi: nhom === 1 ? lai.vi : '', x: [nhom, phu, mt < 0 ? mucTieu.length : mt, i] };
+  }).sort((a, b) => a.x[0] - b.x[0] || a.x[1] - b.x[1] || a.x[2] - b.x[2] || a.x[3] - b.x[3]).map(({ x, ...con }) => con);
 }
 
 /**

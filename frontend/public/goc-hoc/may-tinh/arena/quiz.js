@@ -5,6 +5,7 @@
 // Đối thủ là người thật; server (src/arena-quiz) giữ câu hỏi, đáp án, đồng hồ và Elo. Bản luyện không cần máy chủ ở luyen.js.
 import { quizApi, describe } from './api.js';
 import { esc, hlPy } from './chung.js';
+import { noiSanhDoan, noiTranDoan, NGOAI_BAI } from './vua-bai.js';
 
 const Q_MS = 15_000, N = 5; // khớp src/arena-quiz/quiz-logic.ts
 const TIERS = [[0, 'Đồng', '#c98b5a'], [1100, 'Bạc', '#cfd3e0'], [1300, 'Vàng', '#ffc97a'], [1500, 'Bạch kim', '#9ad8ff'], [1700, 'Kim cương', '#c9b3ff']];
@@ -47,7 +48,7 @@ function applyOnline(env) {
   if (!m) { S.online = null; return; }
   const t = (iso) => { const x = Date.parse(iso ?? ''); return Number.isFinite(x) ? x - S.offset : null; };
   S.online = {
-    id: m.id, status: m.status, phase: m.phase, current: m.current, total: m.total || N,
+    id: m.id, status: m.status, phase: m.phase, current: m.current, total: m.total || N, outsideCount: m.outsideCount,
     createdAt: t(m.createdAt), startedAt: t(m.startedAt), endsAt: t(m.endsAt),
     me: m.me, opponent: m.opponent, myScore: m.myScore, oppScore: m.oppScore, result: m.result,
     questions: m.questions.map((q) => ({ ...q, openAt: t(q.openAt), closeAt: t(q.closeAt), revealUntil: t(q.revealUntil) })),
@@ -123,7 +124,7 @@ function lobbyHTML() {
       ${S.note ? `<p class="qz-note">${esc(S.note)}</p>` : ''}
       <ul class="ar-rules">
         <li>Gặp người thật đang chờ, tính Elo và XP. Câu hỏi và đáp án do máy chủ giữ.</li>
-        <li>Câu hỏi rút ngẫu nhiên từ các ví dụ trong Sổ Học (Python M1–M6), chưa xét bạn đã học tới bài nào.</li>
+        <li>${noiSanhDoan(S.me.questionsReady) || 'Câu hỏi lấy từ các ví dụ trong Sổ Học (Python M1–M6).'}</li>
       </ul>
     </section>
     <section class="ar-panel glass">
@@ -154,7 +155,7 @@ function vsHTML(m) {
 }
 function playHTML(m) {
   const q = m.current != null ? m.questions[m.current] : null;
-  if (!q) return `${vsHTML(m)}<div class="qz-count"><b id="qzCount">${clock((m.startedAt ?? now()) - now())}</b><small>Chuẩn bị…</small></div>`;
+  if (!q) return `${vsHTML(m)}<div class="qz-count"><b id="qzCount">${clock((m.startedAt ?? now()) - now())}</b><small>Chuẩn bị…</small>${noiTranDoan(m.outsideCount, m.total) ? `<p class="qz-vua">${noiTranDoan(m.outsideCount, m.total)}</p>` : ''}</div>`;
   const picked = q.myChoice ?? S.picked[m.current] ?? null;
   const reveal = q.closed;
   const stat = reveal
@@ -163,7 +164,7 @@ function playHTML(m) {
       : q.oppAnswered ? `<b>${esc(m.opponent?.name ?? 'Đối thủ')} đã trả lời!</b>` : 'Chọn một đáp án. Trả lời nhanh được cộng thêm điểm.';
   return `${vsHTML(m)}
     <div class="qz-timer"><div class="tr"><i id="qzBar"></i></div><span id="qzLeft"></span></div>
-    <div class="qz-hai"><div class="qz-card"><h3>Đoạn code này in ra gì?</h3><pre class="qz-code">${hlPy(q.code)}</pre></div>
+    <div class="qz-hai"><div class="qz-card"><h3>Đoạn code này in ra gì?</h3>${q.outside ? `<p class="qz-vua">${NGOAI_BAI}</p>` : ''}<pre class="qz-code">${hlPy(q.code)}</pre></div>
     <div class="qz-opts">${q.opts.map((o, i) => {
       const cls = reveal ? (i === q.answer ? 'right' : i === picked ? 'wrong' : '') : i === picked ? 'pick' : '';
       const them = reveal && q.oppChoice === i ? `<em>${esc(initials(m.opponent?.name))}</em>` : '';
@@ -190,7 +191,7 @@ function resultHTML(m) {
 }
 
 function keyOf(m) {
-  if (!m) return `lobby|${busy}|${S.loaded}|${S.offline}|${S.serverErr}|${S.me.rating}|${S.board.length}|${S.note}`;
+  if (!m) return `lobby|${busy}|${S.loaded}|${S.offline}|${S.serverErr}|${S.me.rating}|${S.me.questionsReady}|${S.board.length}|${S.note}`;
   if (m.status === 'waiting') return `wait|${m.id}`;
   if (m.status === 'finished') return `res|${m.id}|${S.me.rating}`;
   const q = m.current != null ? m.questions[m.current] : null;

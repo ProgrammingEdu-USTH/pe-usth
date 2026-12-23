@@ -7,7 +7,9 @@ import {
   endAt,
   getQuizItem,
   phaseAt,
+  baiCuaCau,
   pickQuestions,
+  soCauChung,
   pointsFor,
   settleQuiz,
   timeline,
@@ -37,7 +39,7 @@ describe('quiz bank', () => {
 describe('pickQuestions', () => {
   it('5 câu khác nhau, 4 lựa chọn không trùng, đáp án đúng nằm đúng chỗ', () => {
     for (let k = 0; k < 50; k++) {
-      const qs = pickQuestions();
+      const qs = pickQuestions([]);
       expect(qs).toHaveLength(QUESTIONS_PER_MATCH);
       expect(new Set(qs.map((q) => q.qid)).size).toBe(QUESTIONS_PER_MATCH);
       for (const q of qs) {
@@ -46,6 +48,49 @@ describe('pickQuestions', () => {
         expect(q.opts[q.answer]).toBe(getQuizItem(q.qid)!.output);
       }
     }
+  });
+});
+
+describe('pickQuestions theo bài cả hai đã học', () => {
+  const tatCa = [...new Set(QUIZ_BANK.map(baiCuaCau))];
+  const hocToi = (n: number) => new Set(tatCa.slice(0, n));
+
+  it('kho xếp theo thứ tự bài (chỗ dựa của phần bù)', () => {
+    expect(QUIZ_BANK.map((q) => tatCa.indexOf(baiCuaCau(q)))).toEqual(
+      QUIZ_BANK.map((q) => tatCa.indexOf(baiCuaCau(q))).sort((a, b) => a - b),
+    );
+    expect(tatCa.every((ma) => /^[A-Z]{2}\d{2}$/.test(ma))).toBe(true);
+  });
+
+  it('200 cặp giả lập: câu nào không mang cờ outside cũng thuộc bài cả hai đã học, và ngược lại', () => {
+    let du = 0;
+    for (let k = 0; k < 200; k++) {
+      const a = hocToi(k % (tatCa.length + 1));
+      const b = hocToi((k * 7) % (tatCa.length + 1));
+      const qs = pickQuestions([a, b]);
+      expect(qs).toHaveLength(QUESTIONS_PER_MATCH);
+      for (const q of qs) {
+        const ma = baiCuaCau(getQuizItem(q.qid)!);
+        expect(q.outside === true).toBe(!(a.has(ma) && b.has(ma)));
+      }
+      const ngoai = qs.filter((q) => q.outside).length;
+      expect(ngoai).toBe(Math.max(0, QUESTIONS_PER_MATCH - soCauChung([a, b])));
+      // câu trong bài đứng trước, câu ngoài bài dồn về cuối
+      expect(qs.slice(0, qs.length - ngoai).some((q) => q.outside)).toBe(false);
+      if (!ngoai) du++;
+    }
+    expect(du).toBeGreaterThan(50); // phép thử có đi qua cả hai nhánh
+    expect(du).toBeLessThan(200);
+  });
+
+  it('hai người chưa học bài nào: câu của những bài đầu khoá, không phải lúc nào cũng năm câu ấy', () => {
+    const thay = new Set<string>();
+    for (let k = 0; k < 40; k++) {
+      for (const q of pickQuestions([new Set(), new Set()])) thay.add(q.qid);
+    }
+    expect(thay.size).toBeGreaterThan(QUESTIONS_PER_MATCH);
+    const dau = QUIZ_BANK.slice(0, QUESTIONS_PER_MATCH * 2).map((q) => q.id);
+    expect([...thay].every((id) => dau.includes(id))).toBe(true);
   });
 });
 

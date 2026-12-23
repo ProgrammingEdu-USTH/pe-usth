@@ -41,7 +41,17 @@ export interface MatchQuestion {
   qid: string;
   opts: string[];
   answer: number;
+  /** Câu thuộc bài mà ít nhất một người chưa học. Trận tạo trước 23/12/2026 không có trường này. */
+  outside?: boolean;
 }
+
+/** Mã bài của câu hỏi: "PY04 · Biến, tên hợp lệ…" -> "PY04". */
+export const baiCuaCau = (q: Pick<QuizItem, 'lesson'>) =>
+  q.lesson.split(' ')[0];
+
+/** Số câu thuộc bài mà mọi người trong danh sách đã học. */
+export const soCauChung = (nguoi: ReadonlySet<string>[]) =>
+  QUIZ_BANK.filter((q) => nguoi.every((da) => da.has(baiCuaCau(q)))).length;
 
 type Rand = (n: number) => number;
 const shuffle = <T>(a: T[], rnd: Rand): T[] => {
@@ -53,20 +63,37 @@ const shuffle = <T>(a: T[], rnd: Rand): T[] => {
   return b;
 };
 
-/** Chọn câu cho một trận: không trùng câu, 3 đáp án nhiễu lấy từ output của câu khác (khác đáp án đúng). */
+/**
+ * Chọn câu cho một trận: không trùng câu, 3 đáp án nhiễu lấy từ output của câu khác (khác đáp án đúng).
+ * `nguoi` là các bài đã học của từng người chơi: câu lấy trong những bài mà AI CŨNG đã học. Thiếu thì bù bằng câu của những
+ * bài đầu khoá, đặt ở cuối trận và gắn `outside` để màn hình nói rõ.
+ */
 export function pickQuestions(
+  nguoi: ReadonlySet<string>[],
   n = QUESTIONS_PER_MATCH,
   rnd: Rand = randomInt,
   bank: readonly QuizItem[] = QUIZ_BANK,
 ): MatchQuestion[] {
-  const items = shuffle([...bank], rnd).slice(0, n);
-  return items.map((q) => {
+  const chung = (q: QuizItem) => nguoi.every((da) => da.has(baiCuaCau(q)));
+  const trong = shuffle(bank.filter(chung), rnd).slice(0, n);
+  // Kho xếp theo thứ tự bài. Rút trong số câu gấp đôi số cần, để hai người chưa học bài nào không gặp mãi năm câu đầu.
+  const thieu = n - trong.length;
+  const bu = shuffle(
+    bank.filter((q) => !chung(q)).slice(0, thieu * 2),
+    rnd,
+  ).slice(0, thieu);
+  return [...trong, ...bu].map((q) => {
     const wrong = shuffle(
       [...new Set(bank.map((x) => x.output).filter((o) => o !== q.output))],
       rnd,
     ).slice(0, OPTIONS_PER_QUESTION - 1);
     const opts = shuffle([q.output, ...wrong], rnd);
-    return { qid: q.id, opts, answer: opts.indexOf(q.output) };
+    return {
+      qid: q.id,
+      opts,
+      answer: opts.indexOf(q.output),
+      ...(bu.includes(q) ? { outside: true } : {}),
+    };
   });
 }
 

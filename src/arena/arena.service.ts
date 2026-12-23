@@ -32,6 +32,15 @@ import {
   type Judgement,
 } from './arena-scoring';
 import { ArenaHttpError } from './arena.errors';
+import {
+  BAI_CUA_KHO,
+  canBaiCua,
+  chonDeChung,
+  conThieu,
+  deChung,
+  docBaiDaHoc,
+  type BaiCuaNguoi,
+} from './bai-da-hoc';
 import type { SubmitCodeDto } from './dto/arena.dto';
 import {
   getProblem,
@@ -42,6 +51,12 @@ import {
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ROOM_CODE_LENGTH = 6;
+/** Đề của phòng chờ chưa ai chọn: rút khi biết cả hai người chơi là ai (activate). */
+export const AUTO_PROBLEM = 'auto';
+/** Xem tối đa ngần này người đang chờ để tìm người có đề chung với mình. */
+const QUEUE_LOOK = 20;
+/** Trận giữ sẵn bài đã học của hai người trong bộ nhớ, để mỗi lượt hỏi trận (3 giây) không đọc lại DB. */
+const LEARNED_KEEP = 500;
 export const PRIVATE_WAIT_MS = 10 * 60_000;
 export const QUEUE_WAIT_MS = 2 * 60_000;
 export const SUBMIT_GAP_MS = 10_000;
@@ -125,19 +140,47 @@ export class ArenaService {
     return s;
   }
 
-  private pickProblem(problemId?: string): ArenaProblem {
-    if (problemId !== undefined && problemId !== '') {
-      const p = getProblem(problemId);
-      if (!p) {
-        throw new BadRequestException({
-          statusCode: 400,
-          message: 'Đề không tồn tại',
-          code: 'INVALID_PROBLEM',
-        });
-      }
-      return p;
+  /** Mã đề chủ phòng tự chọn, hoặc AUTO_PROBLEM khi để máy chọn lúc đủ hai người. */
+  private chosenProblem(problemId?: string): string {
+    if (problemId === undefined || problemId === '') return AUTO_PROBLEM;
+    if (!getProblem(problemId)) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Đề không tồn tại',
+        code: 'INVALID_PROBLEM',
+      });
     }
-    return PROBLEMS[randomInt(PROBLEMS.length)];
+    return problemId;
+  }
+
+  private readonly learned = new Map<number, BaiCuaNguoi>();
+
+  private rememberLearned(matchId: number, hoc: BaiCuaNguoi) {
+    this.learned.set(matchId, hoc);
+    if (this.learned.size > LEARNED_KEEP) {
+      const [cuNhat] = this.learned.keys();
+      this.learned.delete(cuNhat);
+    }
+  }
+
+  /**
+   * Đề có thuộc bài cả hai đã học không. `missing` chỉ là bài của NGƯỜI XEM: `shared: false` cùng `missing` rỗng nghĩa là đối
+   * thủ còn thiếu, và không nói thiếu bài nào. Chỉ dùng khi trận đang diễn ra.
+   */
+  private async fitView(m: MatchRow, problem: ArenaProblem, userId: number) {
+    if (!m.guestId) return null;
+    let hoc = this.learned.get(m.id);
+    if (!hoc) {
+      // Máy chủ vừa khởi động lại giữa trận
+      hoc = await docBaiDaHoc(this.prisma, [m.hostId, m.guestId]);
+      this.rememberLearned(m.id, hoc);
+    }
+    const lessons = canBaiCua(problem);
+    return {
+      lessons,
+      shared: [...hoc.values()].every((da) => !conThieu(lessons, da).length),
+      missing: conThieu(lessons, hoc.get(userId) ?? new Set()),
+    };
   }
 
   private mineWhere(userId: number): Prisma.ArenaMatchWhereInput {
@@ -684,6 +727,10 @@ export class ArenaService {
             testCount: totalTests(problem),
           }
         : null,
+      fit:
+        problem && m.status === 'active'
+          ? await this.fitView(m, problem, userId)
+          : null,
       result:
         m.status === 'finished'
           ? {
@@ -762,6 +809,7 @@ export class ArenaService {
         difficulty: p.difficulty,
         durationSec: p.durationSec,
         testCount: totalTests(p),
+        lessons: canBaiCua(p),
         ...(p.topic ? { topic: p.topic } : {}),
       })),
     };
@@ -810,10 +858,16 @@ export class ArenaService {
   }
 
   async getMe(userId: number) {
-    const r = await this.prisma.arenaRating.findUnique({ where: { userId } });
+    const [r, hoc] = await Promise.all([
+      this.prisma.arenaRating.findUnique({ where: { userId } }),
+      docBaiDaHoc(this.prisma, [userId]),
+    ]);
+    // Các bài người này đã hoàn thành trong số bài mà kho đề cần, để sảnh nói trước đề nào vừa sức và còn thiếu bài nào
+    const lessonsDone = BAI_CUA_KHO.filter((ma) => hoc.get(userId)!.has(ma));
     if (!r) {
       return {
         ok: true,
+        lessonsDone,
         rating: DEFAULT_RATING,
         wins: 0,
         losses: 0,
@@ -825,6 +879,7 @@ export class ArenaService {
     const played = r.wins + r.losses + r.draws > 0;
     return {
       ok: true,
+      lessonsDone,
       rating: r.rating,
       wins: r.wins,
       losses: r.losses,
@@ -1150,7 +1205,7 @@ export class ArenaService {
   }
 
   async createRoom(userId: number, problemId?: string) {
-    const problem = this.pickProblem(problemId);
+    const chosen = this.chosenProblem(problemId);
     await this.assertMember(userId);
     await this.settleCurrent(userId);
     // Chỉ khoá theo user (không khoá toàn cục): 50 người tạo phòng cùng lúc không phải xếp hàng
@@ -1167,7 +1222,7 @@ export class ArenaService {
           data: {
             code: this.randomCode(),
             isPublic: false,
-            problemId: problem.id,
+            problemId: chosen,
             hostId: userId,
           },
           select: { id: true },
@@ -1227,27 +1282,32 @@ export class ArenaService {
       if (await tx.arenaMatch.findFirst({ where: this.mineWhere(userId) })) {
         throw this.alreadyInMatch();
       }
-      await this.activate(tx, room.id, room.problemId, userId, now);
+      const hoc = await docBaiDaHoc(tx, [room.hostId, userId]);
+      await this.activate(tx, room, hoc, userId, now);
       return room.id;
     }, TX_OPTIONS);
     return this.envelope(await this.reload(id), userId);
   }
 
+  /** Đủ hai người: chốt đề rồi bắt đầu tính giờ. Phòng có đề do chủ phòng chọn thì giữ đúng đề đó. */
   private async activate(
     tx: Tx,
-    matchId: number,
-    problemId: string,
+    room: { id: number; hostId: number; problemId: string },
+    hoc: BaiCuaNguoi,
     guestId: number,
     now: Date,
   ) {
-    const duration = getProblem(problemId)?.durationSec ?? 600;
+    const problem =
+      getProblem(room.problemId) ??
+      chonDeChung(hoc.get(room.hostId)!, hoc.get(guestId)!);
     const res = await tx.arenaMatch.updateMany({
-      where: { id: matchId, status: 'waiting', guestId: null },
+      where: { id: room.id, status: 'waiting', guestId: null },
       data: {
         guestId,
+        problemId: problem.id,
         status: 'active',
         startedAt: now,
-        deadlineAt: new Date(now.getTime() + duration * 1000),
+        deadlineAt: new Date(now.getTime() + problem.durationSec * 1000),
       },
     });
     if (res.count !== 1) {
@@ -1257,6 +1317,10 @@ export class ArenaService {
         'Không tìm thấy phòng',
       );
     }
+    this.rememberLearned(
+      room.id,
+      new Map([room.hostId, guestId].map((id) => [id, hoc.get(id)!])),
+    );
   }
 
   async queue(userId: number) {
@@ -1280,7 +1344,7 @@ export class ArenaService {
           }
           throw this.alreadyInMatch();
         }
-        const candidate = await tx.arenaMatch.findFirst({
+        const waiting = await tx.arenaMatch.findMany({
           where: {
             status: 'waiting',
             isPublic: true,
@@ -1289,12 +1353,22 @@ export class ArenaService {
             createdAt: { gte: new Date(now.getTime() - QUEUE_WAIT_MS) },
           },
           orderBy: { createdAt: 'asc' },
+          take: QUEUE_LOOK,
+          select: { id: true, hostId: true },
         });
+        const hoc = waiting.length
+          ? await docBaiDaHoc(tx, [userId, ...waiting.map((w) => w.hostId)])
+          : new Map<number, Set<string>>();
+        // Người chờ lâu nhất mà có đề chung; không ai có thì người chờ lâu nhất, và trận nói rõ đề ngoài bài đã học.
+        const candidate =
+          waiting.find(
+            (w) => deChung([hoc.get(w.hostId)!, hoc.get(userId)!]).length,
+          ) ?? waiting[0];
         if (candidate) {
           await this.activate(
             tx,
-            candidate.id,
-            candidate.problemId,
+            { ...candidate, problemId: AUTO_PROBLEM },
+            hoc,
             userId,
             now,
           );
@@ -1304,7 +1378,7 @@ export class ArenaService {
           data: {
             code: this.randomCode(),
             isPublic: true,
-            problemId: this.pickProblem().id,
+            problemId: AUTO_PROBLEM,
             hostId: userId,
           },
           select: { id: true },

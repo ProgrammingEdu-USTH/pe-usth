@@ -74,6 +74,73 @@ export const PROBES: Readonly<Record<string, ProblemProbe>> = {
     sizes: [16, 36, 64, 144, 256, 576, 1024, 2304, 4096],
     py: '[[[0] * int(round(n ** 0.5)) for _ in range(int(round(n ** 0.5)))]]',
   },
+  'longest-rise': {
+    label: 'n = số ngày',
+    sizes: DOUBLING,
+    py: '[list(range(n))]',
+  },
+  'second-largest': {
+    label: 'n = độ dài danh sách',
+    sizes: DOUBLING,
+    py: '[[R.randint(0, 10 * n) for _ in range(n)]]',
+  },
+  'fix-sensor': {
+    label: 'n = số lần đo',
+    sizes: DOUBLING,
+    py: '[[R.randint(0, 12) for _ in range(n)], 2, 8]',
+  },
+  'count-notes': {
+    label: 'n = số tiền',
+    sizes: DOUBLING,
+    py: '[n]',
+  },
+  'running-total': {
+    label: 'n = số ngày',
+    sizes: DOUBLING,
+    py: '[[R.randint(0, 9) for _ in range(n)]]',
+  },
+  // Mọi khách đều ghé cả hai ngày, thứ tự ngược nhau: dò từng người trong danh sách thì phải đi gần hết.
+  'both-days': {
+    label: 'n = số khách mỗi ngày',
+    sizes: DOUBLING,
+    py: "[['k%d' % i for i in range(n)], ['k%d' % i for i in range(n - 1, -1, -1)]]",
+  },
+  'compress-text': {
+    label: 'n = độ dài chuỗi',
+    sizes: DOUBLING,
+    py: "['ab' * (n // 2)]",
+  },
+  'long-words': {
+    label: 'n = số từ',
+    sizes: DOUBLING,
+    py: "[' '.join('w%d' % i for i in range(n)), 3]",
+  },
+  'rotate-queue': {
+    label: 'n = số người',
+    sizes: DOUBLING,
+    py: '[list(range(n)), n // 2]',
+  },
+  'missing-ticket': {
+    label: 'n = số vé',
+    sizes: DOUBLING,
+    py: '[list(range(2, n + 1))]',
+  },
+  'empty-seats': {
+    label: 'n = số ghế',
+    sizes: DOUBLING,
+    py: '[[0] * n]',
+  },
+  'merge-sorted': {
+    label: 'n = độ dài mỗi danh sách',
+    sizes: DOUBLING,
+    py: '[list(range(0, 2 * n, 2)), list(range(1, 2 * n, 2))]',
+  },
+  // Ký tự duy nhất nằm cuối cùng: đếm lại từ đầu cho từng ký tự thì phải đi hết chuỗi.
+  'first-unique-char': {
+    label: 'n = độ dài chuỗi',
+    sizes: DOUBLING,
+    py: "[''.join(chr(200 + i % (n // 4)) for i in range(n // 4 * 2)) + 'z']",
+  },
 };
 
 export const getProbe = (problemId: string): ProblemProbe | undefined =>

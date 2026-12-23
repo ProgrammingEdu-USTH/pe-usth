@@ -14,6 +14,7 @@ import { Prisma } from 'src/generated/prisma';
 import { ArenaHttpError } from './arena.errors';
 import { ArenaService, PENDING_GRACE_MS } from './arena.service';
 import { getProblem, PROBLEMS, totalTests } from './problems';
+import { canBaiCua, deChung } from './bai-da-hoc';
 
 type Row = Record<string, any>;
 
@@ -220,6 +221,21 @@ class FakePrisma {
   arenaSubmission = new Table(this);
   arenaRating = new Table(this, { user: (r) => this.u(r.userId) });
   userDailyXpLog = new Table(this);
+  lessonProgress = new Table(this, {
+    lesson: (r) => ({ lessonCode: r.lessonCode }),
+  });
+  /** Đặt lại các bài đã hoàn thành của một người. */
+  daHoc(userId: number, ma: Iterable<string>, status = 'completed') {
+    this.lessonProgress.rows = [
+      ...this.lessonProgress.rows.filter((r) => r.userId !== userId),
+      ...[...ma].map((lessonCode) => ({
+        userId,
+        courseId: 'python_advanced',
+        lessonCode,
+        status,
+      })),
+    ];
+  }
   user = {
     findUnique: async (args: Row) => {
       const x = this.users.find((y) => y.id === args.where.id);
@@ -381,13 +397,20 @@ describe('ArenaService (Prisma giả)', () => {
       expect(JSON.stringify(db.raw)).not.toContain('727001');
     });
 
-    it('problemId lạ -> 400; không có -> chọn ngẫu nhiên trong danh sách', async () => {
+    it('problemId lạ -> 400; không có -> chốt đề lúc đủ hai người', async () => {
       await expect(svc.createRoom(1, 'khong-co')).rejects.toMatchObject({
         status: 400,
       });
-      await svc.createRoom(1);
+      const room = await svc.createRoom(1);
+      expect(room.match.problem).toBeNull();
       const m = db.arenaMatch.rows[0];
-      expect(PROBLEMS.map((p) => p.id)).toContain(m.problemId);
+      expect(getProblem(m.problemId)).toBeUndefined();
+      const j = await svc.joinRoom(2, room.match.code);
+      const p = getProblem(m.problemId)!;
+      expect(j.match.problem?.id).toBe(p.id);
+      expect(m.deadlineAt.getTime() - m.startedAt.getTime()).toBe(
+        p.durationSec * 1000,
+      );
     });
 
     it('một người một trận: tạo lần hai -> ALREADY_IN_MATCH', async () => {
@@ -495,6 +518,132 @@ describe('ArenaService (Prisma giả)', () => {
       expect(cur.match?.id).toBe(room.match.id);
       await svc.cancel(1, room.match.id);
       expect((await svc.getCurrent(1)).match).toBeNull();
+    });
+  });
+
+  describe('đề theo bài cả hai đã học', () => {
+    // PY01 … PY18: phần Python nền, đúng thứ tự trong khoá
+    const PY = Array.from(
+      { length: 18 },
+      (_, i) => `PY${String(i + 1).padStart(2, '0')}`,
+    );
+
+    it('200 cặp giả lập: đề thuộc bài cả hai đã học, không có thì trận nói rõ', async () => {
+      let vua = 0;
+      let ngoai = 0;
+      for (let k = 0; k < 200; k++) {
+        db.arenaMatch.rows = [];
+        // Người học thật không học đúng thứ tự: mỗi cặp bỏ trống vài bài
+        const a = PY.slice(0, 10 + (k % 9)).filter((_, i) => i !== k % 23);
+        const b = PY.slice(0, 18 - (k % 4)).filter((_, i) => i !== k % 31);
+        db.daHoc(1, a);
+        db.daHoc(2, b);
+        let m;
+        if (k % 2) {
+          await svc.queue(1);
+          m = (await svc.queue(2)).match;
+        } else {
+          m = (await svc.joinRoom(2, (await svc.createRoom(1)).match.code))
+            .match;
+        }
+        const can = canBaiCua(getProblem(m.problem!.id)!);
+        const caHai = can.every((x) => a.includes(x) && b.includes(x));
+        expect(m.fit).toEqual({
+          lessons: can,
+          shared: caHai,
+          missing: can.filter((x) => !b.includes(x)),
+        });
+        // Có đề chung thì không bao giờ được ra đề ngoài bài
+        expect(caHai).toBe(deChung([new Set(a), new Set(b)]).length > 0);
+        if (caHai) vua++;
+        else ngoai++;
+      }
+      expect(vua).toBeGreaterThan(30); // cả hai nhánh đều được thử
+      expect(ngoai).toBeGreaterThan(30);
+    });
+
+    it('bài mới mở (chưa hoàn thành) không tính là đã học', async () => {
+      db.daHoc(1, PY);
+      db.daHoc(2, PY, 'in_progress');
+      await svc.queue(1);
+      const m = (await svc.queue(2)).match;
+      expect(m.fit?.shared).toBe(false);
+      expect(m.fit?.missing).toEqual(m.fit?.lessons);
+    });
+
+    it('không nói cho người này biết người kia thiếu bài nào', async () => {
+      db.daHoc(1, PY);
+      db.daHoc(2, PY.slice(0, 5));
+      await svc.queue(1);
+      await svc.queue(2);
+      const cua1 = (await svc.getMatch(1, 1)).match.fit!;
+      expect(cua1.shared).toBe(false);
+      expect(cua1.missing).toEqual([]);
+      expect((await svc.getMatch(2, 1)).match.fit!.missing).toContain('PY16');
+    });
+
+    it('hàng đợi: nhảy qua người không có đề chung, nhưng không bắt ai chờ mãi', async () => {
+      db.daHoc(1, PY.slice(0, 3));
+      db.daHoc(3, PY);
+      db.daHoc(2, PY);
+      // Người 1 và 3 cùng đang chờ, người 1 chờ lâu hơn
+      const cho = async (u: number, giay: number) => {
+        await svc.createRoom(u);
+        const r = db.arenaMatch.rows.at(-1)!;
+        r.isPublic = true;
+        r.createdAt = new Date(Date.now() - giay * 1000);
+      };
+      await cho(1, 60);
+      await cho(3, 10);
+      const m = await svc.queue(2);
+      expect(m.match.opponent?.name).toBe('Carol');
+      expect(m.match.fit?.shared).toBe(true);
+      // Chỉ còn người 1: vẫn ghép, và trận nói rõ
+      db.arenaMatch.rows = db.arenaMatch.rows.filter((r) => r.hostId === 1);
+      const n = await svc.queue(2);
+      expect(n.queueStatus).toBe('matched');
+      expect(n.match.fit?.shared).toBe(false);
+    });
+
+    it('chủ phòng tự chọn đề thì giữ đúng đề đó, và vẫn nói đề có vừa bài không', async () => {
+      db.daHoc(1, PY);
+      db.daHoc(2, ['PY01']);
+      const room = await svc.createRoom(1, 'grid-paths-with-walls');
+      const m = (await svc.joinRoom(2, room.match.code)).match;
+      expect(m.problem?.id).toBe('grid-paths-with-walls');
+      expect(m.fit?.shared).toBe(false);
+    });
+
+    it('hỏi trận nhiều lần không đọc lại bài đã học; máy chủ khởi động lại thì tự đọc lại', async () => {
+      db.daHoc(1, PY);
+      db.daHoc(2, PY);
+      await svc.queue(1);
+      const id = (await svc.queue(2)).match.id;
+      const doc = jest.spyOn(db.lessonProgress, 'findMany');
+      await svc.getMatch(1, id);
+      await svc.getMatch(2, id);
+      expect(doc).not.toHaveBeenCalled();
+      const moi = new ArenaService(
+        db as any,
+        grader as unknown as ArenaGraderService,
+      );
+      expect((await moi.getMatch(1, id)).match.fit?.shared).toBe(true);
+      expect((await moi.getMatch(1, id)).match.fit?.shared).toBe(true);
+      expect(doc).toHaveBeenCalledTimes(1);
+    });
+
+    it('getMe liệt kê bài mình đã học trong số bài kho đề cần', async () => {
+      expect((await svc.getMe(1)).lessonsDone).toEqual([]);
+      db.daHoc(1, ['PY16', 'PY01', 'S05']);
+      expect((await svc.getMe(1)).lessonsDone).toEqual(['PY01', 'PY16']);
+      db.daHoc(1, PY);
+      const { lessonsDone } = await svc.getMe(1);
+      const du = svc
+        .listProblems()
+        .problems.filter((p) =>
+          p.lessons.every((x) => lessonsDone.includes(x)),
+        );
+      expect(du).toHaveLength(PROBLEMS.length);
     });
   });
 
@@ -1289,6 +1438,7 @@ describe('ArenaService (Prisma giả)', () => {
     it('getMe mặc định 1000, rank null khi chưa đấu', async () => {
       expect(await svc.getMe(1)).toEqual({
         ok: true,
+        lessonsDone: [],
         rating: 1000,
         wins: 0,
         losses: 0,
@@ -1353,11 +1503,12 @@ describe('ArenaService (Prisma giả)', () => {
 
   it('listProblems chỉ có metadata', () => {
     const r = svc.listProblems();
-    expect(r.problems).toHaveLength(11);
+    expect(r.problems).toHaveLength(24);
     expect(Object.keys(r.problems[0]).sort()).toEqual([
       'difficulty',
       'durationSec',
       'id',
+      'lessons',
       'testCount',
       'title',
     ]);

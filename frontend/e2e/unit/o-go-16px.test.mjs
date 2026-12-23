@@ -31,6 +31,13 @@ const O_GO = [
   {
     lop: 'oGo',
     sel: '.oGo',
+    css: 'src/components/ho-so/ho-so.module.css',
+    tsx: 'src/components/ho-so/HoiNhanhView.tsx',
+    vi: 'ô gõ câu trả lời ngắn của khảo sát (/khao-sat)',
+  },
+  {
+    lop: 'oGo',
+    sel: '.oGo',
     css: 'src/components/bat-loi-ai/bat-loi-ai.module.css',
     tsx: 'src/components/bat-loi-ai/OVao.tsx',
     vi: 'ô gõ đầu vào của Bắt lỗi AI',
@@ -334,6 +341,7 @@ const boCtDong = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$
 
 /** Tệp -> số ô gõ, và sàn 16px được canh ở đâu. */
 const DA_PHU = {
+  'src/components/ho-so/HoiNhanhView.tsx': 1, // `.oGo` ở ho-so.module.css (O_GO)
   'src/components/bat-loi-ai/OVao.tsx': 1, // `.oGo` ở bat-loi-ai.module.css (O_GO)
   'src/components/bat-loi-ai/TongHopView.tsx': 2, // `.oDan` và ô chọn lớp `.oGo`, cùng tệp CSS (O_GO)
   'src/app/ide/IdeClient.tsx': 3, // `.select` + `.fallbackInput` + `.goInput` (gõ cho input()), cả ba ở ide.module.css

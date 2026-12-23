@@ -106,7 +106,7 @@ test('khai mà chưa trả lời thì lá cờ vẫn ở bài 1; trả lời đ�
   const b = buocTiep(h, (r) => r.ma);
   assert.equal(b.loai, 'tiep');
   assert.ok(!bao(['PY12']).has(b.bai.ma) && maDuong(khai).indexOf(b.bai.ma) === b.truocDo);
-  assert.equal(b.lyDo, 'Bạn trả lời đúng phần chuỗi và ký tự, danh sách và từ điển. Đây là bài đầu tiên sau phần đó.');
+  assert.equal(b.lyDo, 'Bạn trả lời đúng phần chuỗi và ký tự, danh sách và từ điển. Đây là bài đầu tiên bạn chưa cho thấy là đã biết.');
   assert.deepEqual(b.vi, ['hoi-nhanh:PY06', 'hoi-nhanh:PY12']);
   assert.equal(baiDaChoThay(h).size, b.truocDo);
   assert.equal(maDuong(h.khaoSat).length, 96, 'trả lời đúng không làm bài nào rời lộ trình');
@@ -160,7 +160,7 @@ test('tắt gợi ý thì mọi thứ quay về mặc định, trừ bài đã h
   const k = kho();
   ghiKhaoSat(KS, null, k, 5);
   datTatGoiY(true, null, k);
-  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: KS, daHoi: true, luc: 5, tatGoiY: true }, 'tắt gợi ý không xoá câu trả lời');
+  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: KS, daHoi: true, luc: 5, tatGoiY: true, daGui: false, mu: false }, 'tắt gợi ý không xoá câu trả lời');
   assert.equal(ghepHoSo({ chu: null, kho: k, mayChu: null }).tatGoiY, true);
 });
 
@@ -188,4 +188,52 @@ test('xoá hồ sơ học trên máy là xoá hết: khảo sát và câu trả 
   xoaHoiNhanh(an, k);
   assert.deepEqual(ghepHoSo({ chu: an, kho: k, mayChu: null }), HO_SO_TRONG);
   assert.equal(ghepHoSo({ chu: null, kho: k, mayChu: null }).daHoi, true);
+});
+
+test('chỗ bắt đầu: câu lý do kể đúng mảng đã dời cờ, bài nhánh không ghim cờ lại, và không bài nào bị giấu', () => {
+  const viec = Object.keys(BAI_MOC);
+  const theoThang = (den) => THANG.flatMap((t) => t.moc.slice(0, den[t.id] ?? 0).map((m) => tl(m.ma, true)));
+  let dem = 0;
+  /* Mọi mục tiêu, mọi chỗ dừng trên từng thang: 5 × 5 × 4 × 6 × 3 × 4 × 4. Đổi mục tiêu sau khi trả lời nằm trong đó. */
+  const so = (id) => [...Array(THANG.find((t) => t.id === id).moc.length + 1).keys()];
+  for (const career_target of MUC_TIEU) {
+    const ks = { ...KS, career_target, skill_detail: viec };
+    const duong = maDuong(ks);
+    for (const python of so('python')) for (const numpy of so('numpy')) for (const pandas of so('pandas')) for (const bieuDo of so('bieu-do')) for (const sql of so('sql')) for (const hm of so('hoc-may')) {
+      dem++;
+      const h = hoSo(ks, theoThang({ python, numpy, pandas, 'bieu-do': bieuDo, sql, 'hoc-may': hm }));
+      const b = buocTiep(h, (r) => r.ma);
+      const o = `${career_target} ${[python, numpy, pandas, bieuDo, sql, hm]}: ${b.bai.ma} ${b.lyDo}`;
+      if (b.loai === 'tiep') assert.equal(duong.indexOf(b.bai.ma), b.truocDo, o);
+      /* Đã để lại bài phía trước thì không được nói đây là bài đầu tiên của đường. */
+      assert.equal(/^Bài (đầu tiên|kế tiếp) /.test(b.lyDo), b.truocDo === 0 && b.loai === 'tiep', o);
+      /* Mốc nào được kể tên thì mảng của nó phải thật sự phủ bài đứng ngay trước lá cờ. */
+      if (/^Bạn trả lời đúng phần/.test(b.lyDo)) {
+        const ke = b.vi.map((v) => v.split(':')[1]);
+        const truoc = duong[b.truocDo - 1];
+        assert.ok(ke.length && ke.every((m) => h.bangChung.some((x) => x.muc === m)), o);
+        assert.ok(ke.some((m) => bao([m]).has(truoc) || duong.indexOf(m) > duong.indexOf(truoc)), o);
+      }
+    }
+  }
+  assert.equal(dem, 5 * 5 * 4 * 6 * 3 * 4 * 4);
+});
+
+test('bài nhánh để lại thì mở ra trước khi có bài cần tới nó, và cờ không lùi khi trả lời đúng thêm', () => {
+  const ks = { ...KS, career_target: 'database', skill_detail: ['sql-group-by'] };
+  const duong = maDuong(ks);
+  const den = (...ma) => buocTiep(hoSo(ks, ma.map((m) => tl(m, true))), (r) => r.ma);
+  assert.equal(den('S06').bai.ma, 'S07');
+  const b = den('S06', 'S07');
+  assert.deepEqual([b.bai.ma, b.lyDo], ['C04', 'Bài sau đó, S08, dùng tới phần này.']);
+  assert.ok(bao(['S08']).has('C04') && !bao(['S07']).has('C04') && duong.indexOf('C04') < duong.indexOf('S07'));
+  assert.equal(den('S06', 'S07', 'S08').bai.ma, 'S09');
+});
+
+test('đi tới cuối đường chỉ nhờ câu trả lời thì không nói là đã học; "AI" không bị viết thường', () => {
+  const moi = Object.keys(MOC_THEO_MA).map((m) => tl(m, true));
+  const b = buocTiep(hoSo({ ...KS, career_target: 'mon-hoc' }, moi), (r) => r.ma);
+  assert.deepEqual([b.loai, b.bai.ma, b.vi.length > 0], ['bo-sot', 'PY01', true]);
+  assert.match(b.lyDo, /^Bạn trả lời đúng tới phần cuối của đường này\. /);
+  assert.equal(buocTiep(hoSo({ ...KS, career_target: 'ai' })).lyDo, 'Bài đầu tiên trên đường tới mục tiêu bạn chọn: hiểu và xây mô hình AI.');
 });

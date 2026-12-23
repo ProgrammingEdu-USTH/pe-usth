@@ -40,7 +40,20 @@ QM.packs = PACKS;
 /* ?goi=music shows a pack without saving anything: for demos and for sharing a link */
 let demo = null;
 try { const asked = new URLSearchParams(window.location && window.location.search || '').get('goi'); if (asked && allowed('interest', asked)) demo = asked; } catch { /* no URL to read */ }
-QM.interest = () => demo || (S.profile && allowed('interest', S.profile.interest) ? S.profile.interest : 'cafe');
+/* What the learner already told the site's survey (/khao-sat), read from the snapshot the app writes and never written here
+   (docs/ho-so-nguoi-hoc.md). What they pick inside the shop always wins. */
+const GOAL = { 'du-lieu': 'data', database: 'data', ai: 'ai' };
+QM.hoSo = {};
+try {
+  const c = JSON.parse(localStorage.getItem('pe-ho-so-chup-v1') || 'null');
+  if (c && c.v === 1 && c.khaoSat && typeof c.khaoSat === 'object') QM.hoSo = { interest: c.khaoSat.interest, year: c.khaoSat.year, goal: GOAL[c.khaoSat.career_target] };
+} catch { /* missing, broken or blocked: use the defaults */ }
+QM.who = () => {
+  const own = S.profile && !S.profile.skipped ? S.profile : {};
+  const take = (key) => [own[key], QM.hoSo[key]].find((v) => allowed(key, v));
+  return { interest: demo || take('interest') || 'cafe', year: take('year'), goal: take('goal') };
+};
+QM.interest = () => QM.who().interest;
 
 QM.themed = (o) => {
   const pack = PACKS[QM.interest()];
@@ -67,7 +80,7 @@ const ROUTES = {
 };
 /* Areas where an opening guess was wrong come first, then the order that serves the internship goal. */
 QM.rank = (ids) => {
-  const route = ROUTES[S.profile && S.profile.goal] || QM.order;
+  const route = ROUTES[QM.who().goal] || QM.order;
   const wrong = {};
   Object.entries(S.bets).forEach(([id, right]) => { if (right === false && AREA[id]) wrong[AREA[id]] = (wrong[AREA[id]] || 0) + 1; });
   return [...ids].sort((a, b) => (wrong[AREA[b]] || 0) - (wrong[AREA[a]] || 0) || route.indexOf(a) - route.indexOf(b));
@@ -77,7 +90,7 @@ QM.areaOf = (id) => AREA[id];
 /* ---------- the intake ---------- */
 let editing = false;
 function intake() {
-  const picked = { interest: 'cafe', year: '1', goal: 'web', ...(S.profile || {}) };
+  const now = QM.who(), picked = { interest: now.interest, year: now.year || '1', goal: now.goal || 'web' };
   const groups = CHOICES.map((c) => {
     const row = h('div', { class: 'picks', role: 'group', 'aria-label': T(c.ask) });
     const draw = () => row.replaceChildren(...c.options.map(([v, label]) => h('button', { type: 'button', class: 'pick', 'data-k': c.key, 'data-v': v, 'aria-pressed': String(picked[c.key] === v), onclick: () => { picked[c.key] = v; draw(); } }, T(label))));

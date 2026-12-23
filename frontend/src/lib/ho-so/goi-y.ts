@@ -8,7 +8,7 @@
 import { docDoThi } from '../lo-trinh/ghep.ts';
 import { NUT_THEO_ID } from '../lo-trinh/tong.ts';
 import { HO_SO_TRONG, khoaBai, khoaBangChung, lanTheoBai, maConVuong, THOI_GIAN, type BaiRef, type BangChung, type GoiY, type HoSo, type KhoaBai, type UngVien } from './kieu.ts';
-import { baiConKhai, duongHoc } from './thang.ts';
+import { baiConKhai, duongHoc, MOC_THEO_MA } from './thang.ts';
 
 const DO_THI = docDoThi();
 
@@ -99,13 +99,20 @@ export function xepHang(hoSoDu: HoSo, ungVien: readonly UngVien[], { uoc, tenBai
   const lan = lanTheoBai(hoSo.bangChung);
   /* Câu lý do luôn nói số câu, không nói chung chung "từng làm sai": người học đối chiếu được, và thêm hay bớt một lần làm
      thì câu này đổi theo. */
-  const dem = (b: BaiRef, kieu: 'dung' | 'sai') => {
-    const { dung = 0, sai = 0 } = hoSo.bai[khoaBai(b.khoa, b.ma)] ?? {};
-    const cua = lan.get(khoaBai(b.khoa, b.ma)) ?? [];
+  const dem = (b: BaiRef, kieu: 'dung' | 'sai', ten: string) => {
+    const tat = lan.get(khoaBai(b.khoa, b.ma)) ?? [];
+    const { dung: soDung = 0, sai: soSai = 0 } = hoSo.bai[khoaBai(b.khoa, b.ma)] ?? {};
+    if (!tat.length) return { cau: `làm ${kieu === 'dung' ? 'đúng' : 'sai'} ${kieu === 'dung' ? soDung : soSai} trong ${soDung + soSai} câu của bài ${ten}`, vi: [] };
+    const cua = tat.filter((x) => x.nguon !== 'hoi-nhanh');
     const vuong = maConVuong(cua);
-    if (vuong.length && kieu === 'sai') return { cau: cauVuong(vuong), vi: viTu(vuong) };
-    const vi = viTu(cua.filter((x) => (x.ketQua === 'tu-lam') === (kieu === 'dung')));
-    return { cau: `làm ${kieu === 'dung' ? 'đúng' : 'sai'} ${kieu === 'dung' ? dung : sai} trong ${dung + sai} câu của bài`, vi };
+    if (vuong.length && kieu === 'sai') return { cau: `${cauVuong(vuong)} ${ten}`, vi: viTu(vuong) };
+    const dung = cua.filter((x) => (x.ketQua === 'tu-lam') === (kieu === 'dung'));
+    if (dung.length) return { cau: `làm ${kieu === 'dung' ? 'đúng' : 'sai'} ${dung.length} trong ${cua.length} câu của bài ${ten}`, vi: viTu(dung) };
+    /* Chỉ mới trả lời câu hỏi ngắn thì chưa làm câu nào của bài: đừng nói là làm sai bài đó. */
+    const hoi = tat.filter((x) => x.nguon === 'hoi-nhanh');
+    const phan = `câu hỏi ngắn về ${MOC_THEO_MA[b.ma]?.moc.ten ?? ten}`;
+    const lanHai = hoi.some((x) => x.ketQua === 'sai-lan-dau');
+    return { cau: lanHai ? `trả lời đúng ${phan} ở lần thứ hai` : `${kieu === 'dung' ? 'trả lời đúng' : 'chưa trả lời được'} ${phan}`, vi: viTu(hoi) };
   };
   return ungVien
     .map((u, i) => {
@@ -124,19 +131,23 @@ export function xepHang(hoSoDu: HoSo, ungVien: readonly UngVien[], { uoc, tenBai
         if (thieu.length) {
           const truoc = `Nên học trước: ${tenBai(thieu[0])}${thieu.length > 1 ? ` và ${thieu.length - 1} bài nữa` : ''}.`;
           if (uoc!.nam(thieu[0]).vi !== 'lam-sai') return theo(truoc);
-          const d = dem(thieu[0], 'sai');
-          return theo(`${truoc} Bạn ${d.cau} đó.`, d.vi);
+          const d = dem(thieu[0], 'sai', 'đó');
+          return theo(`${truoc} Bạn ${d.cau}.`, d.vi);
         }
         if (sai.length) {
           const { b } = sai.find((x) => maConVuong(lan.get(khoaBai(x.b.khoa, x.b.ma)) ?? []).length) ?? sai[0];
-          const d = dem(b, 'sai');
-          return theo(`Bạn ${d.cau} ${tenBai(b)}. Mục này cho luyện lại đúng phần đó.`, d.vi);
+          const d = dem(b, 'sai', tenBai(b));
+          return theo(`Bạn ${d.cau}. Mục này cho luyện lại đúng phần đó.`, d.vi);
+        }
+        /* Người mới chưa học bài nào ở đây: "luyện" nghe như bắt họ biết trước, còn tên bài thì họ chưa đọc hiểu được. */
+        if (!u.can.length && nam.length && nam.every((x) => x.vi === 'chua-biet')) {
+          return theo(`Bắt đầu được ngay, không cần học bài nào trước.${trung.length && muc.coMucTieu ? ' Phần nó nói tới có trong lộ trình bạn chọn, ở đoạn sau.' : ''}`);
         }
         if (trung.length && muc.coMucTieu) return theo(`Luyện ${tenBai(trung[0])}, bài nằm trong lộ trình bạn chọn.`);
         if (nam.length && nam.every((x) => x.p >= NGUONG_NAM)) {
           if (nam[0].vi !== 'lam-dung') return theo(`Bạn đã học ${tenBai(nam[0].b)}. Mục này cho dùng lại nó trong tình huống mới.`);
-          const d = dem(nam[0].b, 'dung');
-          return theo(`Bạn ${d.cau} ${tenBai(nam[0].b)}. Mục này cho dùng lại nó trong tình huống mới.`, d.vi);
+          const d = dem(nam[0].b, 'dung', tenBai(nam[0].b));
+          return theo(`Bạn ${d.cau}. Mục này cho dùng lại nó trong tình huống mới.`, d.vi);
         }
         return theo(u.can.length ? 'Bạn đã đủ bài nền để làm mục này.' : 'Bắt đầu được ngay, không cần học bài nào trước.');
       }

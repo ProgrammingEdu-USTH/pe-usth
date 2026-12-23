@@ -13,6 +13,8 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-
   --lt-giay: repeating-linear-gradient(90deg, rgba(156, 195, 255, 0.07) 0 1px, transparent 1px 64px),
     repeating-linear-gradient(0deg, rgba(156, 195, 255, 0.07) 0 1px, transparent 1px 64px), #101A33;
   --lt-chu-tay: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  /* chữ có chân rộng hơn chữ tay: thu tên vật trên bản vẽ để ba tên ở hàng dưới không dính nhau */
+  --lt-co-ten-vat: 13.5px;
   --lt-khung: rgba(24, 35, 63, 0.72);
   --lt-khung-nhe: rgba(24, 35, 63, 0.62);
   --lt-khung-mo: rgba(24, 35, 63, 0.3);

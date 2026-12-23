@@ -331,8 +331,9 @@ test('xếp mảnh quanh tâm: không mảnh nào đè nhau hay đè tâm, và n
 
 test('công tắc kiểu xem và đường chia sẻ được nối vào trang', () => {
   const view = doc('src/components/lo-trinh/TongView.tsx'), trang = doc('src/app/lo-trinh/page.tsx');
-  assert.match(view, /aria-pressed=\{kieu === 'ban-do'\}/);
-  assert.match(view, /aria-pressed=\{kieu === 'du-an'\}/);
+  assert.match(view, /type Kieu = 'cua-ban' \| 'ban-do' \| 'du-an'/);
+  assert.match(view, /aria-pressed=\{kieu === k\}/, 'ba nút đổi cách xem dựng từ TEN_KIEU, nút đang chọn phải báo aria-pressed');
+  assert.match(view, /'\?kieu=ban-do'/, 'bản đồ toàn khoá không còn là mặc định nên phải có địa chỉ riêng');
   assert.match(view, /\?kieu=du-an&da=\$\{daId\}/, 'địa chỉ phải giữ kiểu và project để chia sẻ được');
   assert.match(view, /gopY &&/, 'thẻ góp ý chỉ dựng khi form có link hợp lệ');
   assert.match(trang, /gopY=\{feedbackFormHref\(\)\}/);

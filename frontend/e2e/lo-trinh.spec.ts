@@ -41,6 +41,8 @@ async function chuanBi(page: Page, opts: { coPhien: boolean; diem: number }) {
   return { goi, nop };
 }
 
+/** "Lộ trình của bạn" là kiểu xem mặc định; bản đồ toàn khoá nằm ở nút bên cạnh, có địa chỉ riêng. */
+const BAN_DO = '/lo-trinh?kieu=ban-do';
 const nut = (page: Page, id: string) => page.locator(`[data-nut="${id}"]:visible`);
 
 test.describe('Bản đồ toàn khoá · kiểm tra cuối phần', () => {
@@ -48,7 +50,7 @@ test.describe('Bản đồ toàn khoá · kiểm tra cuối phần', () => {
 
   test('chưa có tài khoản: nói thật, KHÔNG gọi API nào (khỏi sinh tài khoản khách cho bot)', async ({ page }) => {
     const { goi } = await chuanBi(page, { coPhien: false, diem: 9 });
-    await page.goto('/lo-trinh');
+    await page.goto(BAN_DO);
     await nut(page, 'py-nen').click();
     await expect(page.getByText('Cần có tài khoản để làm bài kiểm tra')).toBeVisible();
     await expect(page.getByRole('button', { name: /Làm bài kiểm tra/ })).toHaveCount(0);
@@ -57,9 +59,10 @@ test.describe('Bản đồ toàn khoá · kiểm tra cuối phần', () => {
 
   test('đạt 9/10: nộp đủ 10 đáp án theo thứ tự, hiện "đã vững", con dấu trên nút, và gợi ý mở NumPy', async ({ page }) => {
     const { goi, nop: daNop } = await chuanBi(page, { coPhien: true, diem: 9 });
-    await page.goto('/lo-trinh');
+    await page.goto(BAN_DO);
     await expect(page.locator('[data-nut="py-nen"]:visible').first()).toBeVisible();
-    await expect(page.getByText('Gợi ý học tiếp').locator('..')).not.toContainText('NumPy');
+    const nenHoc = page.getByRole('list', { name: 'Các phần nên học tiếp' });
+    await expect(nenHoc).not.toContainText('NumPy');
     await nut(page, 'py-nen').click();
     await expect(page.getByText(/10 câu, chấm ở máy chủ/)).toBeVisible();
     await expect(page.getByRole('button', { name: /Làm bài kiểm tra/ })).toBeEnabled();
@@ -74,13 +77,13 @@ test.describe('Bản đồ toàn khoá · kiểm tra cuối phần', () => {
     await expect(nut(page, 'py-nen')).toHaveAttribute('aria-label', /đã vững/);
     await expect(nut(page, 'py-nen').locator('i', { hasText: 'Vững' })).toBeVisible();
     await expect(page.getByText('1 phần đã vững')).toBeVisible();
-    await expect(page.getByText('Gợi ý học tiếp').locator('..')).toContainText('NumPy');
+    await expect(nenHoc).toContainText('NumPy');
     expect(goi.filter((g) => g.endsWith('/generate')).length).toBe(1);
   });
 
   test('trượt 6/10: nói cần 8, hiện lời giải, KHÔNG con dấu; làm lại lấy đề khác được', async ({ page }) => {
     await chuanBi(page, { coPhien: true, diem: 6 });
-    await page.goto('/lo-trinh');
+    await page.goto(BAN_DO);
     await nut(page, 'py-nen').click();
     await page.getByRole('button', { name: /Làm bài kiểm tra/ }).click();
     for (let i = 0; i < 10; i++) await page.getByRole('group', { name: `Câu ${i + 1}` }).getByRole('radio').first().check();
@@ -94,7 +97,7 @@ test.describe('Bản đồ toàn khoá · kiểm tra cuối phần', () => {
 
   test('phần chưa có kho câu (Thực hành số liệu thật) nói rõ; khoá khác nói "sắp có"', async ({ page }) => {
     await chuanBi(page, { coPhien: true, diem: 9 });
-    await page.goto('/lo-trinh');
+    await page.goto(BAN_DO);
     await nut(page, 'py-thuc-hanh').click();
     await expect(page.getByText(/Phần này chưa có bài kiểm tra/)).toBeVisible();
     await page.keyboard.press('Escape');
@@ -108,7 +111,7 @@ test.describe('Bản đồ toàn khoá · cảm ứng', () => {
 
   test('điện thoại: làm bài trong ngăn, nút ≥ 44px, không tràn ngang', async ({ page }) => {
     await chuanBi(page, { coPhien: true, diem: 9 });
-    await page.goto('/lo-trinh');
+    await page.goto(BAN_DO);
     await nut(page, 'py-nen').tap();
     await page.getByRole('button', { name: /Làm bài kiểm tra/ }).tap();
     const nho = await page.evaluate(() => {

@@ -215,7 +215,9 @@
   font-size: 20px;
 }
 
-.khung {
+/* Tên riêng, KHÔNG dùng lại `.khung`: khung trang cũng tên đó, nên nét đứt 9 6 từng thừa kế xuống mọi chữ và biểu tượng
+   trong SVG, làm tên mốc và tên nhóm không đọc được. */
+.khungNhom {
   fill: var(--lt-khung, rgba(255, 248, 228, 0.72));
   stroke: var(--lt-ink-line);
   stroke-width: 2.5;
@@ -966,6 +968,71 @@
   color: var(--lt-ink-soft);
 }
 
+/* Hàng đầu giấy: tên trang và cách xem cùng một hàng, để bản đồ lên được màn đầu. */
+.hangTen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+
+/* Ba tên trang dài ngắn khác nhau; giữ một bề rộng để ba nút không nhảy chỗ khi đổi cách xem. */
+.hangTen h1 {
+  min-width: 310px;
+  font-size: clamp(32px, 4.4vw, 40px);
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  /* Chừa chỗ cho tờ bản vẽ đứng ngang hàng với tên trang. */
+  .hangTenHep {
+    margin-right: calc(max(380px, 38%) + 26px);
+  }
+}
+
+.hangDuAn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 10px;
+}
+
+.hangDuAn .moTaDuAn {
+  flex: 1 1 380px;
+  margin: 0;
+}
+
+.hangDuAn .lamDuAn {
+  flex: 0 1 470px;
+  margin: 0;
+}
+
+.gonTien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 10px;
+}
+
+.gonTien .tienDo {
+  flex: 1 1 420px;
+  margin: 0;
+}
+
+.gonTien .goiYHang {
+  margin: 0;
+}
+
+.chanTrang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 22px;
+}
+
 /* ── bản đồ ── */
 .banDoTong {
   position: relative;
@@ -1018,8 +1085,6 @@
 
 .canhCan {
   stroke-width: 3.4;
-  /* stroke-dasharray kế thừa: `.khung` (khung trang) đặt nét đứt cho ô khung của bản đồ Backend. */
-  stroke-dasharray: none;
 }
 
 .canhNen {
@@ -1200,6 +1265,11 @@
   padding: 0 1cqw;
 }
 
+/* Nhãn "Điểm vào" / "Dự án" nằm vắt trên mép: đẩy chữ xuống để tên hai dòng không bị nhãn che. */
+.banDoTong .nutTong:has(.nhanNut) {
+  padding-top: 0.3cqw;
+}
+
 .banDoTong .nutTong .phuNut {
   font-size: calc(100cqw * 11.5 / 1374);
 }
@@ -1212,7 +1282,7 @@
 }
 
 .banDoTong .nhanNut {
-  top: -1cqw;
+  top: -1.35cqw;
   left: 0.9cqw;
   padding: 0 0.8cqw;
   font-size: calc(100cqw * 11.5 / 1374);
@@ -1228,9 +1298,10 @@
 
 .chuThichTong {
   position: absolute;
-  bottom: 1.2cqw;
-  left: 1.7cqw;
-  width: 28cqw;
+  top: 1.6cqw;
+  left: 29.6cqw;
+  box-sizing: border-box;
+  width: 27.1cqw;
   padding: 1cqw 1.3cqw;
   font-size: calc(100cqw * 13 / 1374);
 }
@@ -1346,7 +1417,9 @@
 .hocTiep {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
+  line-height: 1.35;
   min-height: 52px;
   padding: 10px 16px;
   border: 2.5px solid var(--lt-ink-line);

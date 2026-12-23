@@ -16,7 +16,11 @@ const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8').replace(/\r\n/g, '\n');
 
 const TEP = doc('public/static/css/lo-trinh-thien-van.css');
 const GOC_TOKEN = doc('public/static/css/lo-trinh-tokens.css');
-const MODULE = ['src/components/lo-trinh/lo-trinh.module.css', 'src/components/du-an/du-an.module.css'].map(doc);
+const MODULE = [
+  'src/components/lo-trinh/lo-trinh.module.css',
+  'src/components/du-an/du-an.module.css',
+  'src/components/lo-trinh/cua-ban.module.css',
+].map(doc);
 const CONG = 'html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh])';
 
 const khaiBao = (css) =>
@@ -31,6 +35,7 @@ const DU_PHONG = {
   '--lt-khung': 'rgba(255, 248, 228, 0.72)',
   '--lt-khung-nhe': 'rgba(255, 248, 228, 0.62)',
   '--lt-khung-mo': 'rgba(255, 248, 228, 0.3)',
+  '--lt-co-ten-vat': '16px',
 };
 
 /** Các tệp .tsx mang dấu `data-lo-trinh` (đánh dấu màn đã thiết kế). */

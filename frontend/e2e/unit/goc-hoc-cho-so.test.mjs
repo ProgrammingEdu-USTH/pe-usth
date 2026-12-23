@@ -88,7 +88,7 @@ test('StudyRoom dùng choSoCoTran (không Promise.race), truyền `muon` xuống
   const s = doc('components/goc-hoc/StudyRoom.tsx')
     .replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((d) => !d.trim().startsWith('//')).join('\n');
   assert.doesNotMatch(s, /Promise\.race/, 'Promise.race quay lại ⇒ số về muộn lại bị vứt.');
-  assert.match(s, /choSoCoTran<KetQua>\(/);
+  assert.match(s, /choSoCoTran<KetQua & \{ hoSo: GocHocHoSo \| null \}>\(/);
   assert.match(s, /boQuaMoDau:\s*muon/, 'lần dựng lại không báo cho engine ⇒ màn mở đầu chạy lần hai.');
   assert.match(s, /huyCho\(\);/, 'cleanup không huỷ bộ chờ ⇒ số muộn dựng lên DOM đã gỡ.');
 });
@@ -105,7 +105,7 @@ test('màn mở đầu một lần mỗi phiên; máy đã có phiên không b�
   assert.match(s, /boQuaMoDau: muon \|\| daXem,/);
   assert.match(s, /ghiDaXemMoDau\(\);/);
   assert.match(s, /hasStoredSession\(phienLuc\) \? \{ \.\.\.EMPTY_USER, signedIn: true, taiKhoan: taiKhoanCua\(phienLuc\) \} : EMPTY_USER/);
-  assert.match(s, /\{ user: duPhong, done: \[\] \},/);
+  assert.match(s, /\{ user: duPhong, done: \[\], hoSo: null \},/);
 });
 
 test('ảnh quầng sáng giữ lại tới sau màn mở đầu', () => {

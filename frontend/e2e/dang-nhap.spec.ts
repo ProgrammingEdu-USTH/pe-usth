@@ -271,7 +271,7 @@ test('KHÁCH đăng ký: request đi /api/auth/upgrade kèm Bearer của khách,
   await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau123');
   await page.locator('form button[type=submit]').click();
-  await expect(page).toHaveURL(`${ORIGIN}/`);
+  await expect(page, 'vừa tạo tài khoản mà chưa trả lời khảo sát thì mở khảo sát; bỏ qua được bằng "Để sau"').toHaveURL(new RegExp(`^${ORIGIN}/khao-sat`));
   const up = goi.find((g) => g.path === '/api/auth/upgrade');
   expect(up, 'khách đăng ký mà không đi /api/auth/upgrade — tiến độ sẽ ở lại tài khoản khách').toBeTruthy();
   expect(up?.auth).toBe(`Bearer ${KHACH}`);

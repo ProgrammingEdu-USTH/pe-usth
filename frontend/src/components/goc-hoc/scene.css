@@ -391,7 +391,11 @@ html[data-tuyet] #tuyetMai{opacity:1}
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--amber);text-transform:uppercase}
 .hero h2{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.05;margin:4px 0 2px;text-wrap:balance}
 .hero .sub{color:var(--faint);font-size:13px}
+.hero .vi{margin-top:6px;font-size:13px;line-height:1.45}
+.hero .vi[hidden],.khac[hidden]{display:none}
 .hero .row{display:flex;align-items:center;gap:12px;margin-top:14px}
+/* Dòng dưới ô "Học tiếp": lối vào khảo sát, hoặc bài kế cho người không muốn ôn lại. */
+.khac{flex-shrink:0;display:flex;align-items:center;min-height:44px;margin:-6px 0;padding:0 6px;color:inherit;font-size:14px;line-height:1.35;text-underline-offset:4px}
 .prog{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.14);overflow:hidden}
 .prog i{display:block;height:100%;width:44%;border-radius:7px;background:linear-gradient(90deg,var(--amber),var(--sakura))}
 .hero .pct{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}

@@ -101,6 +101,8 @@ const TEP = [
   'src/components/snow/snow.css',
   // Bắt lỗi AI (/bat-loi-ai): nút chính 48px, hai lựa chọn và chip đầu vào 44px, tóm tắt gập 44px.
   'src/components/bat-loi-ai/bat-loi-ai.module.css',
+  // "Thử cho hỏng" trong khung kết quả của /ide: nút trả lời, nút nhãn và liên kết đều 44px trên máy cảm ứng.
+  'src/components/thu-hong/thu-hong.module.css',
 ];
 
 /**

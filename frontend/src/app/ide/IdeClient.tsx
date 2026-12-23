@@ -23,7 +23,7 @@
 // request (backend thấy kết nối đóng thì giết container).
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { preload } from 'react-dom';
 
 import CodeField from '@/components/code-input/CodeField';
@@ -32,6 +32,8 @@ import PageStyles from '@/components/PageStyles';
 import SiteHeader from '@/components/SiteHeader';
 import SnowCap from '@/components/snow/SnowCap';
 import SnowLayer from '@/components/snow/SnowLayer';
+import BaoCao from '@/components/thu-hong/BaoCao';
+import { useThuHong } from '@/components/thu-hong/useThuHong';
 import {
   clearIdeCode,
   countdownSeconds,
@@ -46,6 +48,7 @@ import {
   loadIdeCode,
   loadIdeMaCu,
   needsLinkConfirm,
+  type NhapIde,
   pickIdeOpeningCode,
   runInBrowser,
   saveIdeCode,
@@ -57,10 +60,13 @@ import { EDITOR_LOAD_TIMEOUT_MS, editorLoadPhase } from '@/lib/editor-load-gate'
 import { dangKyGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 import { coDauLa, ideCodeHref, readIdeCodeFromHash, themDauLa } from '@/lib/ide-handoff';
 import { canKeoKetQua } from '@/lib/ide-output-scroll';
+import { keoVaoMan } from '@/lib/keo-vao-man';
 import { giaiThichLoi } from '@/lib/loi-python';
 import { catMa, gopMaCu, layMaCu } from '@/lib/ma-cu';
 import { accessDangLuu, apiFetch } from '@/lib/api';
 import { chayTrenMayChu, IDE_MAY_CHU_PYTHON, nenChayMayChu } from '@/lib/ide-may-chu';
+import { sachMa } from '@/lib/thu-hong/doan-ma';
+import { coGiDeThu } from '@/lib/thu-hong/loi-noi';
 import { dinhNghiaThemeThienVan, MONACO_THIEN_VAN_DEM, MONACO_THIEN_VAN_NGAY } from '@/lib/monaco-thien-van';
 
 import { DEFAULT_CODE, IDE_EXAMPLES } from './examples';
@@ -160,7 +166,12 @@ type RunResult = {
   chayO?: 'may-chu' | 'trinh-duyet';
   /** Định đi máy chủ mà phải chạy trong trình duyệt: câu nói vì sao. */
   ghiChu?: string;
+  /** Đang đứng ở một `input()` chờ người học gõ (xem lib/ide-runner.ts). */
+  choNhap?: boolean;
 };
+
+/** Một lần chạy có hỏi đáp: mã và các câu đã gõ. Mỗi câu trả lời là một lượt chạy lại từ đầu với cùng `hat`, nên phần đã in không đổi. */
+type LanHoi = { ma: string; nhap: NhapIde };
 
 type RunState =
   | { status: 'idle' }
@@ -179,8 +190,10 @@ type RunState =
       mayChu?: boolean;
       /** Python còn đang tải: mã chưa chạy nên chưa có gì để đếm ngược. */
       dangTai?: boolean;
+      /** Vừa trả lời một câu hỏi: giữ nguyên phần đã in trong lúc chạy tiếp, kẻo màn chớp trắng sau mỗi câu. */
+      truoc?: RunResult;
     }
-  | { status: 'done'; result: RunResult }
+  | { status: 'done'; result: RunResult; lan?: LanHoi; /** Mã đã chạy ở máy chủ. */ ma?: string }
   | {
       status: 'error';
       kind: 'unavailable' | 'other';
@@ -314,10 +327,19 @@ export default function IdeClient() {
   // MỘT lần lúc Monaco mount; nếu run() đọc state `code` (chỉ mới sau render kế)
   // thì gõ xong bấm phím tắt ngay có thể chạy bản cũ vài ký tự — đã đo được.
   const codeRef = useRef(code);
-  const updateCode = useCallback((next: string) => {
+  const updateCode = useCallback((chu: string) => {
+    // Dài ra một lúc hơn 8 ký tự là vừa dán; gõ tay thì để nguyên từng phím.
+    const next = chu.length > codeRef.current.length + 8 ? sachMa(chu) : chu;
     codeRef.current = next;
     setCode(next);
   }, []);
+
+  const layMa = useCallback(() => codeRef.current, []);
+  const thuHong = useThuHong(layMa);
+  const { quen: quenThu, dong: dongThu, thu: thuCho } = thuHong;
+  const dangThu = thuHong.trang.status === 'dang';
+  /** Mở "Xem từng bước" với một đầu vào khác (xem CodeVisualizer). */
+  const moBuocRef = useRef<((ma: string, dauVao: string) => void) | null>(null);
 
   const running = state.status === 'running';
   // Lần chạy đang treo có dừng được không, và nó bắt đầu lúc nào. Rút ra thành
@@ -439,7 +461,8 @@ export default function IdeClient() {
     if (maLaRef.current || la) monacoRef.current?.editor.setValue(ma);
     datMaLa(la);
     updateCode(ma);
-  }, [datMaCu, datMaLa, updateCode]);
+    quenThu();
+  }, [datMaCu, datMaLa, quenThu, updateCode]);
   const moViDu = useCallback((ma: string) => {
     const ds = gopMaCu(loadIdeMaCu(), maCuRef.current);
     const dang = maDangGiu();
@@ -572,23 +595,26 @@ export default function IdeClient() {
     window.location.reload();
   }, []);
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (tiep?: LanHoi & { truoc: RunResult }) => {
     if (abortRef.current) return; // đang chạy: bỏ qua cú bấm thứ hai
     if (maLaRef.current) return; // mã từ link chưa được xác nhận — xem `askLink`
     // Chốt đoạn mã ngay lúc bấm. Đọc lại `codeRef` sau khi chờ máy chủ thì chạy phải đoạn vừa thay vào, kể cả đoạn từ link
     // mà cổng ở trên chưa hề xét (soát 22/12/2026).
-    const ma = codeRef.current;
-    touchFieldRef.current?.blur(); // hạ bàn phím ảo xuống, nếu không nó che đúng ô kết quả
+    const ma = tiep?.ma ?? codeRef.current;
+    const nhap = tiep?.nhap ?? { dong: [], hat: Math.floor(Math.random() * 2 ** 31), het: false };
+    dongThu();
+    if (!tiep) touchFieldRef.current?.blur(); // hạ bàn phím ảo xuống, nếu không nó che đúng ô kết quả
     const controller = new AbortController();
     abortRef.current = controller;
     bamLucRef.current = performance.now();
-    keoKetQuaRef.current = true;
+    if (!tiep) keoKetQuaRef.current = true; // đang trả lời dở thì ô gõ tự lo chỗ đứng của nó (xem ChoGo)
     // Pyodide ngay trong trình duyệt — đường DUY NHẤT từ 25/10/2026. Nhánh gửi
     // lên `POST /api/python/run` đã đi cùng `src/python-runner/`.
     setSecondsLeft(null); // xem chú thích của bộ đếm ngược: xoá số sót của lần trước
     // `canStop: true` không còn điều kiện: chỉ đường client mới cắt được lần
     // chạy (bằng `terminate()`), và nay chỉ còn đường đó.
-    const diMayChu = nenChayMayChu(accessDangLuu());
+    // Máy chủ chạy một mạch rồi trả kết quả, không dừng lại hỏi được, nên mã có input() luôn chạy ở đây.
+    const diMayChu = !/\binput\s*\(/.test(ma) && nenChayMayChu(accessDangLuu());
     setState({ status: 'running', canStop: true, startedAt: performance.now(), mayChu: diMayChu });
     try {
       let ghiChu: string | undefined;
@@ -600,7 +626,7 @@ export default function IdeClient() {
         mayChuRef.current = null;
         if (controller.signal.aborted) return;
         if (r.kind === 'ok') {
-          setState({ status: 'done', result: { ...r.result, chayO: 'may-chu' } });
+          setState({ status: 'done', result: { ...r.result, chayO: 'may-chu' }, ma });
           return;
         }
         if (r.kind === 'dung') {
@@ -621,14 +647,14 @@ export default function IdeClient() {
         }
         ghiChu = r.ghiChu;
       }
-      setState({ status: 'running', canStop: true, startedAt: performance.now(), dangTai: true });
+      setState({ status: 'running', canStop: true, startedAt: performance.now(), dangTai: true, truoc: tiep?.truoc });
       // Trần 15 s của Pyodide chỉ tính từ lúc worker báo đã chạy mã.
       const result = await runInBrowser(ma, () => {
         if (controller.signal.aborted) return;
         setSecondsLeft(null);
-        setState({ status: 'running', canStop: true, startedAt: performance.now() });
-      });
-      if (!controller.signal.aborted) setState({ status: 'done', result: { ...result, chayO: 'trinh-duyet', ghiChu } });
+        setState({ status: 'running', canStop: true, startedAt: performance.now(), truoc: tiep?.truoc });
+      }, nhap);
+      if (!controller.signal.aborted) setState({ status: 'done', result: { ...result, chayO: 'trinh-duyet', ghiChu }, lan: { ma, nhap } });
     } catch (e) {
       if (!controller.signal.aborted) {
         setState({
@@ -643,6 +669,36 @@ export default function IdeClient() {
       }
     } finally {
       abortRef.current = null;
+    }
+  }, [dongThu]);
+
+  /** Trả lời câu `input()` đang chờ. Để nguyên tay trong ô: chương trình thường hỏi tiếp ngay. */
+  const traLoi = useCallback((dong: string) => {
+    if (state.status !== 'done' || !state.lan) return;
+    const { ma, nhap } = state.lan;
+    void run({ ma, nhap: { ...nhap, dong: [...nhap.dong, dong] }, truoc: state.result });
+  }, [run, state]);
+  const thoiHoi = useCallback(() => {
+    setState((cu) => (cu.status === 'done'
+      ? { status: 'done', result: { ...cu.result, choNhap: false, ghiChu: 'Bạn đã dừng chương trình ở câu hỏi này.' } }
+      : cu));
+  }, []);
+
+  /** Đưa con trỏ tới đúng dòng máy vừa nói, để người học sửa ngay mà không phải đếm dòng. */
+  const toiDong = useCallback((dong: number | null) => {
+    const o = touchFieldRef.current;
+    const may = monacoRef.current?.editor;
+    if (o) {
+      const dau = dong === null ? o.value.length : o.value.split('\n').slice(0, dong - 1).join('\n').length + (dong > 1 ? 1 : 0);
+      o.focus();
+      o.setSelectionRange(dau, dau);
+      keoVaoMan(o, { tuDau: true });
+    } else if (may) {
+      if (dong !== null) {
+        may.setPosition({ lineNumber: dong, column: (may.getModel()?.getLineFirstNonWhitespaceColumn(dong) ?? 1) || 1 });
+        may.revealLineInCenterIfOutsideViewport(dong);
+      }
+      may.focus();
     }
   }, []);
 
@@ -777,6 +833,17 @@ export default function IdeClient() {
                 </select>
               </label>
               <span ref={setVisualizeSlot} className={styles.visualizeSlot} />
+              <button
+                type="button"
+                className={styles.thuHong}
+                onClick={() => void thuCho()}
+                disabled={running || dangThu || askLink}
+                title={askLink
+                  ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy'
+                  : 'Máy tự thay đầu vào hàng trăm lần để tìm chỗ chương trình hỏng'}
+              >
+                {dangThu ? 'Đang thử…' : 'Thử cho hỏng'}
+              </button>
               {/* Đếm ngược để ĐỂ CẠNH nút Dừng, không nhét vào khung kết quả:
                   khung đó có aria-live="polite" nên một con số đổi mỗi 250 ms
                   sẽ bị đọc đi đọc lại cho người dùng trình đọc màn hình. Câu
@@ -799,7 +866,7 @@ export default function IdeClient() {
                 type="button"
                 className={canStop ? styles.stop : styles.run}
                 onClick={canStop ? stop : () => void run()}
-                disabled={running ? !canStop : askLink}
+                disabled={running ? !canStop : askLink || dangThu}
                 title={askLink && !running ? 'Xác nhận đoạn mã đến từ link ở bên dưới trước khi chạy' : undefined}
               >
                 {canStop ? '■ Dừng' : running ? 'Đang chạy…' : '▶ Chạy'}
@@ -886,7 +953,7 @@ export default function IdeClient() {
                 </div>
               )}
               {editorPhase === 'failed' ? (
-                <PlainEditor code={code} onChange={updateCode} onRun={run} onRetry={retryEditor} />
+                <PlainEditor code={code} onChange={updateCode} onRun={() => run()} onRetry={retryEditor} />
               ) : touch ? (
                 <CodeField code={code} onChange={updateCode} fieldRef={touchFieldRef} label="Mã Python" />
               ) : hydrated && ( // chờ hydrate mới biết máy có cảm ứng không; dựng sớm là điện thoại tải thừa Monaco
@@ -929,13 +996,28 @@ export default function IdeClient() {
               className={styles.outputPane}
               aria-label="Kết quả"
               aria-live="polite"
-              aria-busy={running}
+              aria-busy={running || dangThu}
             >
               {/* `aria-hidden` cùng lý do như dải bên trái: section đã tên là "Kết
                   quả", nên một dải chữ y hệt chỉ làm trình đọc màn hình nói hai lần. */}
               <div className={styles.paneHead} aria-hidden="true">Kết quả</div>
-              <div className={styles.outputBody}>
-                <Output state={state} />
+              <div className={styles.outputBody} data-ca-khoi={thuHong.trang.status !== 'dong' || undefined}>
+                {thuHong.trang.status === 'dong' ? (
+                  <Output
+                    state={state}
+                    onTraLoi={traLoi}
+                    onThoiHoi={thoiHoi}
+                    onToiDong={toiDong}
+                    onThu={askLink ? undefined : () => void thuCho()}
+                  />
+                ) : (
+                  <BaoCao
+                    thu={thuHong}
+                    code={code}
+                    onSuaDong={toiDong}
+                    onXemBuoc={(ma, dauVao) => moBuocRef.current?.(ma, dauVao)}
+                  />
+                )}
               </div>
             </section>
           </div>
@@ -943,16 +1025,74 @@ export default function IdeClient() {
           {/* Xem từng bước: chạy MỘT lượt trong cùng sandbox rồi bước qua vết
               cục bộ. Toàn bộ nằm trong component — xem
               frontend/src/components/code-visualizer/CodeVisualizer.tsx. */}
-          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} showSource={touch} locked={askLink} />
+          <CodeVisualizer codeRef={codeRef} editorRef={monacoRef} triggerHost={visualizeSlot} showSource={touch} locked={askLink || dangThu} moRef={moBuocRef} />
         </main>
       </div>
     </>
   );
 }
 
-function Output({ state }: { state: RunState }) {
+/**
+ * Ô gõ cho `input()`, đứng ngay sau câu hỏi như trong một cửa sổ dòng lệnh thật.
+ *
+ * Trước 23/12/2026 input() ở /ide luôn báo EOFError, trong khi "Tên bạn là gì?" là chương trình thứ hai của mọi người mới học.
+ */
+function ChoGo({ cauHoi, onTraLoi, onThoi }: { cauHoi: string; onTraLoi: (dong: string) => void; onThoi: () => void }) {
+  const [dong, setDong] = useState('');
+  const oRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    oRef.current?.focus({ preventScroll: true });
+    keoVaoMan(oRef.current?.form ?? null, { canThay: 120 });
+  }, []);
+  const gui = (e: FormEvent) => {
+    e.preventDefault();
+    onTraLoi(dong);
+  };
+  return (
+    <form className={styles.choGo} onSubmit={gui}>
+      <label className={styles.choGoDong}>
+        <span className={styles.choGoHoi}>{cauHoi || <span className={styles.srOnly}>Chương trình đang chờ bạn gõ</span>}</span>
+        <input
+          ref={oRef}
+          className={styles.goInput}
+          value={dong}
+          onChange={(e) => setDong(e.target.value)}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          enterKeyHint="send"
+        />
+      </label>
+      <p className={styles.hint}>
+        Chương trình đang chờ bạn gõ. Gõ xong bấm Enter.
+        <button type="submit" className={styles.choGoNut}>Gửi</button>
+        <button type="button" className={styles.choGoNut} onClick={onThoi}>Dừng chương trình</button>
+      </p>
+    </form>
+  );
+}
+
+function Output({ state, onTraLoi, onThoiHoi, onToiDong, onThu }: {
+  state: RunState;
+  onTraLoi: (dong: string) => void;
+  onThoiHoi: () => void;
+  onToiDong: (dong: number) => void;
+  /** Mời thử với đầu vào khác; bỏ trống khi mã đến từ link chưa được xác nhận. */
+  onThu?: () => void;
+}) {
   if (state.status === 'idle')
-    return <p className={styles.hint}>Bấm “Chạy” để xem kết quả ở đây.</p>;
+    return (
+      <>
+        <p className={styles.hint}>Bấm “Chạy” để xem kết quả ở đây.</p>
+        <p className={styles.hint}>
+          Rồi bấm “Thử cho hỏng”: máy tự thay đầu vào hàng trăm lần để tìm chỗ chương trình của bạn hỏng.
+        </p>
+      </>
+    );
+
+  if (state.status === 'running' && state.truoc)
+    return <pre className={styles.stdout}>{clip(state.truoc.stdout).text}</pre>;
 
   if (state.status === 'running')
     return (
@@ -993,8 +1133,19 @@ function Output({ state }: { state: RunState }) {
   // Bị cắt thì KHÔNG có mã thoát nào để nói (tiến trình không bao giờ thoát),
   // nên `timedOut` — đặt true cho cả hết giờ và nút Dừng — vẫn là cờ đúng ở đây.
   const ranOk = !result.timedOut && !result.outputTruncated;
-  // In nhiều rồi mới lỗi thì traceback ở tít dưới phần in ra: nói tên lỗi và số dòng ngay ở đầu khung.
-  const loi = out.text.split('\n').length > 8 ? giaiThichLoi(result.stderr) : null;
+  if (result.choNhap) {
+    const chu = out.text.replace(/\n$/, '');
+    const cat = chu.lastIndexOf('\n') + 1;
+    return (
+      <>
+        {cat > 0 && <pre className={styles.stdout}>{chu.slice(0, cat - 1)}</pre>}
+        <ChoGo key={state.lan?.nhap.dong.length} cauHoi={chu.slice(cat)} onTraLoi={onTraLoi} onThoi={onThoiHoi} />
+        {err.text && <pre className={styles.stderr}>{err.text}</pre>}
+      </>
+    );
+  }
+  // Nói lỗi bằng một câu tiếng Việt ở ĐẦU khung, traceback nguyên văn vẫn nằm cuối: in nhiều rồi mới lỗi thì nó ở tít dưới.
+  const loi = giaiThichLoi(result.stderr);
   return (
     <>
       <div className={styles.meta}>
@@ -1011,9 +1162,13 @@ function Output({ state }: { state: RunState }) {
 
       {result.ghiChu && <p className={styles.hint}>{result.ghiChu}</p>}
       {loi && (
-        <p className={`${styles.notice} ${styles.noticeError}`}>
-          {loi.ten}{loi.dong !== null && ` ở dòng ${loi.dong}`}: chi tiết nằm cuối phần in ra.
-        </p>
+        <div className={`${styles.notice} ${styles.noticeError}`}>
+          <strong>{loi.ten}{loi.dong !== null && ` ở dòng ${loi.dong}`}</strong>
+          <p>{loi.cau}</p>
+          {loi.dong !== null && (
+            <button type="button" className={styles.choGoNut} onClick={() => onToiDong(loi.dong!)}>Tới dòng {loi.dong}</button>
+          )}
+        </div>
       )}
       <CutNotice result={result} />
       {result.exitCode === 137 && (
@@ -1040,6 +1195,12 @@ function Output({ state }: { state: RunState }) {
         <p className={styles.hint}>… chỉ hiển thị {MAX_SHOWN_CHARS.toLocaleString('vi-VN')} ký tự đầu của mỗi luồng.</p>
       )}
       {!result.stdout && !result.stderr && <p className={styles.hint}>(Không có đầu ra)</p>}
+      {onThu && ranOk && result.exitCode === 0 && coGiDeThu(state.lan?.ma ?? state.ma ?? '') && (
+        <p className={styles.moiThu}>
+          Chạy được với đầu vào này. Đầu vào khác thì sao?
+          <button type="button" className={styles.choGoNut} onClick={onThu}>Thử cho hỏng</button>
+        </p>
+      )}
     </>
   );
 }

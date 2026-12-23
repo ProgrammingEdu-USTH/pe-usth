@@ -86,6 +86,14 @@ test('một lần viết mã chưa chạy đúng đổi được việc tiếp t
   const khac = hoSo({ bangChung: [lanSai(BAI['py-tkinter'][0].code)] });
   assert.deepEqual(viecCup(ds, BAI, khac), viecCup(ds, BAI, hoSo()));
   assert.equal(viecCup(ds, BAI, hoSo({ bangChung: [lan], tatGoiY: true })), null, 'người học đã tắt gợi ý');
+
+  /* Đang chờ ngày làm lần hai mà vướng mã ở chính phần đó: đứng trước phần chưa làm, nhưng sau lần hai đang mở của phần khác. */
+  const cho = mc('py-numpy', 'waiting', { opens_on: `${new Date().getFullYear()}-12-30`, first: L1 });
+  const c = viecCup(cups(mc('py-nen', 'none'), cho), BAI, hoSo({ bangChung: [lan] }));
+  assert.deepEqual([c.cup.phan, c.href, c.vi], ['py-numpy', bai.href, [khoaBangChung(lan)]]);
+  assert.match(c.lyDo, /trong lúc chờ.*mở từ 30\/12/);
+  assert.equal(viecCup(cups(mc('py-tkinter', 'open', { first: L1 }), cho), BAI, hoSo({ bangChung: [lan] })).cup.phan, 'py-tkinter');
+  assert.equal(viecCup(cups(mc('py-nen', 'none'), cho), BAI, hoSo()).cup.phan, 'py-nen', 'không vướng gì thì không nhắc phần đang chờ');
 });
 
 test('chữ trên kệ và dòng hẹn trên lịch', () => {

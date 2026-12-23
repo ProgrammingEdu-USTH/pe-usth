@@ -120,27 +120,34 @@ export function baiVuong(bai: readonly BaiNut[], hoSo: HoSo): { bai: BaiNut; vi:
 
 /**
  * MỘT việc nên làm tiếp để có cúp, kèm lý do. Lần hai đang mở đứng trước, vì để lâu là quên thêm; rồi tới phần đã học được nhiều
- * nhất. Phần đó còn bài viết mã chưa chạy đúng thì sửa bài trước: đề hỏi đúng những thứ bài ấy dạy.
+ * nhất. Phần đó còn bài viết mã chưa chạy đúng thì sửa bài trước: đề hỏi đúng những thứ bài ấy dạy. Phần đang chờ ngày mà còn mã
+ * như vậy thì đứng ngay sau lần hai đang mở: tuần chờ là lúc sửa tốt nhất, mời sang phần khác lúc đó là bỏ phí nó.
  *
- * `null` khi không có việc nào làm được hôm nay (mọi cúp đã có, hoặc chỉ còn chờ ngày), và khi người học tắt gợi ý.
+ * `null` khi không có việc nào làm được hôm nay (mọi cúp đã có, hoặc chỉ còn chờ ngày và không vướng gì), và khi người học tắt gợi ý.
  */
 export function viecCup(cups: readonly Cup[], bai: Record<string, BaiNut[]>, hoSo: HoSo): ViecCup | null {
   if (hoSo.tatGoiY) return null;
-  const chuSua = (c: Cup): ViecCup | null => {
+  const chuSua = (c: Cup, sau: string): ViecCup | null => {
     const v = baiVuong(bai[c.phan] ?? [], hoSo)[0];
     return v ? { cup: c, nut: `Mở bài “${v.bai.ten}”`, href: v.bai.href, vi: v.vi,
-      lyDo: `Bài này còn ${v.vi.length} bài viết mã chưa chạy đúng. Sửa xong rồi hãy làm đề của phần ${c.ten}.` } : null;
+      lyDo: `Bài này còn ${v.vi.length} bài viết mã chưa chạy đúng. ${sau}` } : null;
   };
+  const suaXong = (c: Cup) => `Sửa xong rồi hãy làm đề của phần ${c.ten}.`;
   const mo = cups.filter((c) => c.trang === 'mo').sort((a, b) => (a.lan1?.ngay ?? '').localeCompare(b.lan1?.ngay ?? ''))[0];
   if (mo) {
-    return chuSua(mo) ?? { cup: mo, nut: `Làm lần hai: ${mo.ten}`, href: `#${mo.phan}`, vi: [],
+    return chuSua(mo, suaXong(mo)) ?? { cup: mo, nut: `Làm lần hai: ${mo.ten}`, href: `#${mo.phan}`, vi: [],
       lyDo: mo.lan1 ? `Bạn đạt lần một ngày ${chuNgay(mo.lan1.ngay)}. Đã đủ ${SO_NGAY_NGHI} ngày, giờ xem còn nhớ tới đâu.` : 'Đã tới ngày làm lần hai.' };
+  }
+  const cho = cups.filter((c) => c.trang === 'cho').sort((a, b) => a.moTu!.localeCompare(b.moTu!));
+  for (const c of cho) {
+    const sua = chuSua(c, `Nên sửa trong lúc chờ: lần hai của phần ${c.ten} mở từ ${chuNgay(c.moTu!)}.`);
+    if (sua) return sua;
   }
   const xong = (c: Cup) => (bai[c.phan] ?? []).filter((b) => hoSo.bai[khoaBai(b.khoa, b.code)]?.xong).length;
   const chua = cups.filter((c) => c.trang === 'chua').map((c) => ({ c, xong: xong(c), tong: (bai[c.phan] ?? []).length }));
   const nhat = chua.filter((x) => x.tong > 0).sort((a, b) => b.xong / b.tong - a.xong / a.tong)[0];
   if (!nhat) return null;
-  return chuSua(nhat.c) ?? { cup: nhat.c, nut: `Làm lần một: ${nhat.c.ten}`, href: `#${nhat.c.phan}`, vi: [],
+  return chuSua(nhat.c, suaXong(nhat.c)) ?? { cup: nhat.c, nut: `Làm lần một: ${nhat.c.ten}`, href: `#${nhat.c.phan}`, vi: [],
     lyDo: nhat.xong === nhat.tong ? 'Bạn đã học hết phần này.' : nhat.xong > 0 ? `Bạn đã học ${nhat.xong}/${nhat.tong} bài của phần này.`
       : 'Phần đầu tiên của khoá. Chưa học cũng làm thử được, để biết mình đang ở đâu.' };
 }

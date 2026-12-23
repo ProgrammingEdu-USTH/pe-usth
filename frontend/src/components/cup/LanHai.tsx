@@ -52,7 +52,7 @@ export default function LanHai({ cup, bai, onNop }: { cup: Cup; bai: readonly Ba
                 <b>{dat ? `Bạn có cúp ${cup.ten}.` : `Chưa đạt: cần ${diemDat} câu đúng.`}</b> {nhanDiem(ketQua)}
                 {dat && `, sau ít nhất ${SO_NGAY_NGHI} ngày.`}
               </p>
-              {!dat && cup.trang === 'cho' && <p>Lần một vẫn được giữ. Làm lại lần hai được từ {chuNgay(cup.moTu!)}, bằng câu khác.</p>}
+              {!dat && cup.trang === 'cho' && <p>Lần một vẫn được giữ. Làm lại lần hai được từ {chuNgay(cup.moTu!)}.</p>}
               <NenMoLai ketQua={ketQua} bai={bai} />
             </div>
           )}

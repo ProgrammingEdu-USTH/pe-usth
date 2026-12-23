@@ -18,7 +18,13 @@ import { SO_CAU_DE, diemDat, laDat } from './module-test';
  * GIỚI HẠN: câu trắc nghiệm hỏi "đoạn mã này cho kết quả gì", nên cúp nói về ĐỌC HIỂU mã, chưa nói gì về việc tự viết
  * được mã. Người học làm bài ở nhà và tra cứu được, nên cúp không phải chứng chỉ. Hơn nữa kho câu nằm trong repo CÔNG KHAI kèm
  * đáp án, nên theo quyết định #106 điểm 6 cúp là mốc của riêng người học, không phải bằng chứng đưa cho trường hay nhà
- * tuyển dụng. Khi có kho đánh giá riêng (nạp thẳng vào DB) thì đổi nguồn ở đúng một chỗ: `khoCupCua` trong `post-test.ts`.
+ * tuyển dụng.
+ *
+ * NGƯỜI CHỈ CHÉP CŨNG CÓ CÚP: mỗi lượt nộp hiện đáp án, mà kho mỗi phần chỉ có một câu lần 2 cho mỗi bài, nên
+ * chọn bừa rồi chép lại thì sau khoảng 2 tới 3 tuần là đạt (đo bằng người học giả, 23/12/2026: 200/200 lần ở cả tám phần).
+ * Giấu đáp án khi trượt không chặn được, chỉ chậm thêm; cần nhiều bản khác số cho mỗi câu.
+ *
+ * Khi có kho đánh giá riêng (nạp thẳng vào DB) thì đổi nguồn ở đúng một chỗ: `khoCupCua` trong `post-test.ts`.
  */
 export const TIEN_TO_CUP = 'cup_check:';
 

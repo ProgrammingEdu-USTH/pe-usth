@@ -72,8 +72,8 @@ export default function KeCupView({ bai }: { bai: Record<string, BaiNut[]> }) {
               </p>
             )}
             <p className={styles.gioiHan}>
-              Cúp ghi lại một điều: bạn đọc và hiểu mã của phần đó, và {SO_NGAY_NGHI} ngày sau vẫn còn hiểu. XP và số ngày học không đổi ra cúp. Bạn làm bài
-              ở nhà với bộ câu hỏi luyện tập, nên cúp không phải chứng chỉ.
+              Có cúp nghĩa là bạn đã hai lần trả lời đúng từ 80% số câu, cách nhau ít nhất {SO_NGAY_NGHI} ngày. XP và số ngày học không đổi ra cúp.
+              Bạn làm bài ở nhà với bộ câu hỏi luyện tập, nên cúp không phải chứng chỉ.
             </p>
           </>
         )}
@@ -212,7 +212,7 @@ function MotCup({ cup, bai, vung, coPhien, onNop, vuong, dauTrang }: {
             <div className={styles.viec}>
               <p>
                 {cup.luot > 0 ? 'Lần hai vừa rồi chưa đạt. Lần một vẫn được giữ.' : 'Lần một đã xong. Giờ cứ học tiếp phần khác.'} Quay lại
-                từ <b>{chuNgay(cup.moTu!)}</b> để làm {cup.soCau} câu khác.
+                từ <b>{chuNgay(cup.moTu!)}</b> để làm {cup.soCau} câu không trùng với lần một.
               </p>
             </div>
           ) : (

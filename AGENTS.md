@@ -384,6 +384,9 @@ Tám cúp, mỗi phần của khoá Python một cúp. Một cúp cần **hai l�
 - **Cúp là mốc của riêng người học, không phải bằng chứng đưa cho trường hay nhà tuyển dụng**: kho câu nằm công khai kèm đáp án, người học
   làm ở nhà, và câu trắc nghiệm đo đọc hiểu mã chứ chưa đo tự viết mã. Có kho đánh giá riêng (#106 điểm 6) thì đổi nguồn ở
   một chỗ: `khoCupCua`.
+- **Người chỉ chép đáp án cũng có cúp** (đo bằng người học giả 23/12/2026: 200/200 lần ở cả tám phần, sau 14 tới 21 ngày), vì trượt lần hai
+  xong, 7 ngày sau gặp lại đúng câu cũ. Cách sửa là mỗi câu có nhiều bản khác số, đáp án tính bằng cách chạy mã; chưa làm. Vì vậy chữ
+  trên màn chỉ nói việc đã xảy ra (hai lần đúng từ 80%, cách 7 ngày lịch), không nói người học "hiểu".
 - Giao diện: `src/lib/cup.ts` (đọc và chọn MỘT việc nên làm, có lý do và `vi`) · `components/cup/` · `lo-trinh/useDe.ts` + `CacCauHoi.tsx` (làm đề,
   chung với bài kiểm tra cuối phần) · kệ trong Góc học và dòng hẹn ở lịch, giấy nhớ. Máy chủ không trả cúp thì nói "chưa đọc
   được", không vẽ kệ trống: người đang có cúp sẽ tưởng mình mất cúp.

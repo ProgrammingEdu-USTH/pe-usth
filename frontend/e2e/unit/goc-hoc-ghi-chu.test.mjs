@@ -51,7 +51,7 @@ test('tới ngày làm lần hai của một cúp: tờ đó đứng đầu, vì
   const cup = { phan: 'py-numpy', ten: 'NumPy', trang: 'mo', moTu: null, soCau: 10, diemDat: 8, lan1: { diem: 9, tong: 10, ngay: '2026-12-10' }, lan2: null, luot: 0 };
   const [dau] = taoGhiChu({ ...CHUNG, user: { ...DAY_DU, cups: [cup] } });
   assert.deepEqual([dau.t, dau.go], ['Lần hai của cúp NumPy', ['achievements', {}]]);
-  assert.match(dau.b, /10\/12.*10 câu khác/);
+  assert.match(dau.b, /10\/12.*10 câu không trùng với lần một/);
   const cho = taoGhiChu({ ...CHUNG, user: { ...DAY_DU, cups: [{ ...cup, trang: 'cho', moTu: '2026-12-30' }] } });
   assert.deepEqual(cho.map((n) => n.k), ['Bài tiếp theo', 'Khoá đang học', 'Bảng xếp hạng']);
 });

@@ -485,6 +485,12 @@ test('Góc học trên máy tính: bấm vào cốc đang nhấc không mở tra
 
 test('Góc học: ghi chú nằm trọn trong màn và đóng được, bật nhạc thì có nút tắt', async ({ page }) => {
   await moGocHoc(page);
+  // Khung phòng không cuộn được, kể cả bằng lệnh: nó từng trượt ngang và đẩy cả cột nút ra ngoài màn (ca này đỏ chập chờn).
+  expect(await page.locator('#app').evaluate((el) => {
+    el.scrollLeft = 300;
+    el.scrollTop = 300;
+    return [el.scrollLeft, el.scrollTop];
+  })).toEqual([0, 0]);
   await page.getByRole('button', { name: 'Ghi chú trên bàn' }).tap();
   const hop = (await page.locator('#notePop').boundingBox())!;
   expect(hop.x).toBeGreaterThanOrEqual(0);

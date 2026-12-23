@@ -21,9 +21,6 @@ export type KyNang = { id: string; ten: string; bai: readonly BaiRef[] };
 export const MUC = ['chua-toi', 'dang-tap', 'de-la', 'nho-lau'] as const;
 export type Muc = (typeof MUC)[number];
 
-/** `lucDau`: lần đầu làm được. Chưa nguồn nào ghi; thiếu thì dùng `luc`, và làm lại đề cũ có thể làm mất khoảng cách 7 ngày. */
-export type LanLam = BangChung & { lucDau?: number };
-
 export type TrangThaiKyNang = {
   id: string;
   muc: Muc;
@@ -45,13 +42,15 @@ export const BAY_NGAY = 7 * 24 * 3600 * 1000;
 const lamDuoc = (b: BangChung) => b.ketQua === 'tu-lam' || b.ketQua === 'sai-lan-dau';
 const laDeLa = (b: BangChung) => b.kieu === 'chay-ma' && !b.muc.startsWith('bat/') && (b.nguon === 'dau-truong' || b.nguon === 'playground' || b.nguon === 'quan-may');
 const laDocMa = (b: BangChung) => (b.nguon === 'dau-truong' && b.muc.startsWith('bat/')) || (b.nguon === 'quan-may' && b.muc.startsWith('soat/'));
-const lanDau = (b: LanLam) => b.lucDau ?? b.luc;
+/* Đề đã tự làm được một lần thì vẫn tính, kể cả khi lần làm lại gần nhất bỏ dở. */
+const daTungLam = (b: BangChung) => lamDuoc(b) || !!b.lucDau;
+const lanDau = (b: BangChung) => b.lucDau ?? b.luc;
 
 export function xemKyNang(k: KyNang, hoSo: Pick<HoSo, 'bai' | 'bangChung'>): TrangThaiKyNang {
   const cua = new Set(k.bai.map((b) => khoaBai(b.khoa, b.ma)));
-  const ds = (hoSo.bangChung as readonly LanLam[]).filter((b) => b.bai.some((r) => cua.has(khoaBai(r.khoa, r.ma))));
+  const ds = hoSo.bangChung.filter((b) => b.bai.some((r) => cua.has(khoaBai(r.khoa, r.ma))));
   const xong = k.bai.filter((b) => hoSo.bai[khoaBai(b.khoa, b.ma)]?.xong).length;
-  const deLa = ds.filter((b) => laDeLa(b) && lamDuoc(b)).sort((a, b) => lanDau(a) - lanDau(b));
+  const deLa = ds.filter((b) => laDeLa(b) && daTungLam(b)).sort((a, b) => lanDau(a) - lanDau(b));
   const coGio = deLa.filter((b) => lanDau(b) > 0);
   const cach = coGio.length > 1 ? lanDau(coGio[coGio.length - 1]) - lanDau(coGio[0]) : 0;
   const muc: Muc = cach >= BAY_NGAY ? 'nho-lau' : deLa.length ? 'de-la' : ds.length || xong ? 'dang-tap' : 'chua-toi';
@@ -60,15 +59,31 @@ export function xemKyNang(k: KyNang, hoSo: Pick<HoSo, 'bai' | 'bangChung'>): Tra
     id: k.id, muc, xong, tong: k.bai.length,
     trongBai: ds.filter((b) => b.nguon === 'bai-hoc' && b.kieu === 'chay-ma' && lamDuoc(b)).map(khoaBangChung),
     deLa: deLa.map(khoaBangChung),
-    docMa: ds.filter((b) => laDocMa(b) && lamDuoc(b)).map(khoaBangChung),
+    docMa: ds.filter((b) => laDocMa(b) && daTungLam(b)).map(khoaBangChung),
     vuong: [...new Set(vuong.map(khoaBangChung))],
     henLai: muc === 'de-la' ? (coGio.length ? lanDau(coGio[0]) + BAY_NGAY : 0) : null,
   };
 }
 
-/** Phần mà chưa có máy chấm đề lạ thì chỉ được nói "đã đi qua", không được nói "làm được". */
-export const coMayCham = (k: KyNang, deLaCoSan: readonly { bai: readonly BaiRef[] }[]): boolean =>
-  deLaCoSan.some((d) => d.bai.some((r) => k.bai.some((b) => b.khoa === r.khoa && b.ma === r.ma)));
+/** Đề ngoài bài học. `can` là mọi bài đề đó cần tới. */
+export type DeLa = { ma: string; bai: string; can: readonly string[]; ten: string };
+export type ViecThu = { loai: 'lam-tiep' | 'thu'; de: DeLa } | { loai: 'cho-bai'; ma: string } | null;
+
+/**
+ * Đề nên mời thử cho một việc: đề còn dở trước, rồi đề chưa làm được đầu tiên mà mọi bài nó cần đã học. Chưa đủ bài thì nói
+ * còn chờ bài nào, đừng mời đề mà người học không có cách nào làm. null: đã làm hết đề của việc này.
+ */
+export function chonDe(k: KyNang, t: TrangThaiKyNang, hoSo: Pick<HoSo, 'bai'>, de: readonly DeLa[]): ViecThu {
+  const id = (d: DeLa) => `dau-truong:viet/${d.ma}`;
+  const con = de.filter((d) => k.bai.some((b) => b.ma === d.bai) && !t.deLa.includes(id(d)));
+  const thieu = (d: DeLa) => d.can.filter((ma) => !hoSo.bai[khoaBai('python_advanced', ma)]?.xong);
+  const dangDo = con.find((d) => t.vuong.includes(id(d)));
+  if (dangDo) return { loai: 'lam-tiep', de: dangDo };
+  const duoc = con.find((d) => !thieu(d).length);
+  if (duoc) return { loai: 'thu', de: duoc };
+  const gan = con.map(thieu).sort((a, b) => a.length - b.length)[0];
+  return gan ? { loai: 'cho-bai', ma: gan.at(-1)! } : null;
+}
 
 const py = (...so: number[]): BaiRef[] => so.map((n) => ({ khoa: 'python_advanced', ma: `PY${String(n).padStart(2, '0')}` }));
 /** [ĐỀ XUẤT] Tám việc của phần Python nền tảng. PY02, PY03 (cài đặt, notebook) không có việc viết mã nên không thuộc kỹ năng nào. */

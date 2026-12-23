@@ -1,0 +1,26 @@
+/* Màu của sổ tay (/so-tay): phòng lúc chạng vạng, dây đèn, và cuốn sổ kẻ dòng trên bàn học. Màu giấy và mực lấy từ chính
+   ảnh cuốn sổ ở Góc học (goc-hoc/items/page/notebook-open.webp). CSS Module chỉ dùng var(--st-*). */
+:root {
+  --st-dem: #15101f;
+  --st-dem-0: rgba(21, 16, 31, 0);
+  --st-dem-1: rgba(21, 16, 31, 0.62);
+  --st-dem-2: rgba(21, 16, 31, 0.84);
+  --st-chu: #fff6ee;
+  --st-chu-nhe: #d8cce1;
+  --st-den: #ffcf7d;
+  --st-den-quang: rgba(255, 207, 125, 0.24);
+  --st-tat: #33284a;
+  --st-tat-vien: #9a8aad;
+  --st-day: #8d7a96;
+  --st-nut-chu: #2a1b05;
+  --st-giay: #fbe8d2;
+  --st-giay-mep: #ecd3c8;
+  --st-giay-xa: #ddcdd6;
+  --st-ke: rgba(84, 92, 150, 0.42);
+  --st-le: rgba(190, 74, 84, 0.55);
+  --st-bia: #2c141c;
+  --st-muc: #281d38;
+  --st-muc-nhe: #594b6b;
+  --st-net-dut: #85749a;
+  --st-vach: #ffdc7a;
+}

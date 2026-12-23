@@ -109,6 +109,8 @@ const TEP = [
   'src/components/du-an/the-goi-y.module.css',
   // Kệ cúp (/cup): nút chính 48px, tóm tắt gập và mọi liên kết trong danh sách 44px.
   'src/components/cup/cup.module.css',
+  // Sổ tay (/so-tay): mỗi việc trong sổ, mỗi bóng đèn và mỗi đường dẫn đều bấm được.
+  'src/components/so-tay/so-tay.module.css',
 ];
 
 /**

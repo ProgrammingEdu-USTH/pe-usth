@@ -65,6 +65,8 @@ export type BangChung = {
   ketQua: KetQua;
   /** Mili giây; 0 khi nguồn không giữ thời điểm. */
   luc: number;
+  /** Lần đầu TỰ làm được mục này. Khác `luc`, là lần làm gần nhất. Thiếu khi nguồn không giữ, hoặc chưa lần nào tự làm được. */
+  lucDau?: number;
   /**
    * Mã lỗi hiểu sai, chữ thường và gạch nối (`lech-mot`). Chỉ điền khi máy đã kiểm chứng: có một đầu vào làm mã chạy sai
    * và một chỗ sửa làm mã chạy đúng. Không chắc thì bỏ trống. Không bao giờ chứa mã nguồn hay chữ người học gõ.

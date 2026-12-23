@@ -144,13 +144,13 @@ test('sổ kết quả: thua vì chậm hay bỏ dở mà chưa nộp sai thì K
   N.ghi('viet/a', null);
   assert.equal(kho.size, 0);
   N.ghi('viet/a', 'chua-duoc', 1); N.ghi('viet/a', 'tu-lam', 2);
-  assert.deepEqual(JSON.parse(kho.get('pe-dau-truong-v1')).muc, { 'viet/a': { k: 'sai-lan-dau', luc: 2, lan: 2, xong: 1 } });
+  assert.deepEqual(JSON.parse(kho.get('pe-dau-truong-v1')).muc, { 'viet/a': { k: 'sai-lan-dau', luc: 2, lan: 2, xong: 1, dau: 2 } });
   N.ghi('viet/b', 'tu-lam', 3); N.ghi('viet/b', 'tu-lam', 4);
   assert.equal(N.docSo().muc['viet/b'].k, 'tu-lam');
   N.ghi('viet/b', 'chua-duoc', 5); N.ghi('viet/c', 'chua-duoc', 5);
   assert.deepEqual(['a', 'b', 'c', 'd'].map((x) => N.daLam(N.docSo().muc[`viet/${x}`])), [true, true, false, false], 'làm lại mà bỏ dở thì đề vẫn là đề đã xong');
   N.ghi('viet/d', 'chua-duoc', 6, 'so-sanh'); N.ghi('viet/d', 'tu-lam', 7);
-  assert.deepEqual(N.docSo().muc['viet/d'], { k: 'sai-lan-dau', luc: 7, lan: 2, xong: 1, loi: 'so-sanh' }, 'hồ sơ người học đọc `loi`');
+  assert.deepEqual(N.docSo().muc['viet/d'], { k: 'sai-lan-dau', luc: 7, lan: 2, xong: 1, loi: 'so-sanh', dau: 7 }, 'hồ sơ người học đọc `loi`');
   N.ghiLuot('viet/a', [[500, 3], [900, 12]]); N.ghiLuot('viet/a', [[1200, 12]]);
   assert.deepEqual(N.docSo().luot['viet/a'], [[500, 3], [900, 12]], 'chỉ giữ lượt nhanh nhất');
   kho.set('pe-dau-truong-v1', '{"v":1,"muc":');

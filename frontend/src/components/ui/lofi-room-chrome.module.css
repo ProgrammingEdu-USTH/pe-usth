@@ -57,7 +57,7 @@
 
 /* Kính 58% pha cho nền phòng tối. Trên tờ giấy da (lộ trình, dự án) chữ của trang hiện xuyên qua và chữ menu chỉ còn
    2,88:1, đo bằng điểm ảnh 22/12/2026. */
-:global(body:has([data-lo-trinh], [data-ke-cup])) .topBar {
+:global(body:has([data-lo-trinh], [data-ke-cup], [data-so-tay])) .topBar {
   --nen-thanh: var(--bs-glass-dac);
 }
 

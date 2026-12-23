@@ -11,12 +11,18 @@ import {
 } from './arena-grader.service';
 import { getProblem, PROBLEMS } from './problems';
 import { execFileSync } from 'child_process';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { DEFAULT_SANDBOX_IMAGE } from './grader/docker-sandbox';
 import {
   DockerTransport,
   PyodideTransport,
   type GraderTransport,
 } from './grader/transports';
+
+const LOI_GIAI = JSON.parse(
+  readFileSync(join(__dirname, '../../scripts/arena/online.json'), 'utf8'),
+) as Record<string, string[]>;
 
 let pyodideOk = true;
 try {
@@ -177,6 +183,23 @@ describe.each(SANDBOXES)(
             });
             expect(r.metrics?.totalRunMs).toEqual(expect.any(Number));
             expect(r.metrics?.peakPythonBytes).toEqual(expect.any(Number));
+          }
+        });
+
+        // Lời giải ở scripts/arena/online.json chỉ dùng thứ đã dạy trong bài, và là nguồn của can-bai.json: lời giải trượt
+        // thì đề sai, hoặc danh sách bài cần học của đề đó sai.
+        it('cả kho đề: lời giải bằng kiến thức trong bài đều đạt 100%', async () => {
+          expect(Object.keys(LOI_GIAI).sort()).toEqual(
+            PROBLEMS.map((p) => p.id).sort(),
+          );
+          for (let i = 0; i < PROBLEMS.length; i += 8) {
+            const nhom = PROBLEMS.slice(i, i + 8);
+            const r = await Promise.all(
+              nhom.map((p) => grader.grade(LOI_GIAI[p.id].join('\n'), p)),
+            );
+            expect(
+              r.map((x, j) => [nhom[j].id, x.status, x.passed === x.total]),
+            ).toEqual(nhom.map((p) => [p.id, 'graded', true]));
           }
         });
 

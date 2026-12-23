@@ -10,7 +10,8 @@
 //   · các bản sai một chỗ, loại bản nào không khác lời giải ở đầu vào hợp lệ nào;
 //   · đầu vào nhỏ nhất làm mỗi bản sai lộ ra, và tỉ lệ đầu vào ngẫu nhiên làm nó lộ ra;
 //   · bộ bài thử nhỏ mà bắt được MỌI bản sai đó;
-//   · đáp án đúng và đáp án nhiễu của câu "Đoán kết quả".
+//   · đáp án đúng và đáp án nhiễu của câu "Đoán kết quả";
+//   · đề đấu với người thật (src/arena/problems) cần những bài nào, từ lời giải ở online.json -> src/arena/problems/can-bai.json.
 // Đề hỏng ở bất kỳ bước nào thì không dựng được, nên không có đề nào tới người chơi mà chưa qua hết các bước này.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,10 +20,12 @@ import { DE } from './de.mjs';
 import { CAU } from './cau.mjs';
 import { DAY, DAY_KHAC } from './khai-niem.mjs';
 import { giangCho } from './giang.mjs';
+import { MUC_TIEU_DE } from './muc-tieu.mjs';
 
 const GOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ARENA = path.join(GOC, 'frontend/public/goc-hoc/may-tinh/arena');
 const RA = path.join(ARENA, 'de-theo-bai.js');
+const RA_ONLINE = path.join(GOC, 'src/arena/problems/can-bai.json');
 const PYODIDE = path.join(GOC, 'frontend/public/pyodide/v314.0.7/');
 const nap = (f) => import(pathToFileURL(f).href);
 
@@ -178,7 +181,7 @@ async function dungDe(d) {
     };
   });
   for (const [i, l] of loiRa.entries()) if (!Object.keys(l.khac).length) bao(d.ma, `bộ bài thử không bắt được bản sai: ${sai[i].giang}`);
-  return { ma: d.ma, bai: d.bai, can, ten: d.ten, de: d.de, kieu, vao: d.vao, ...(d.ra ? { ra: d.ra } : {}), giai: d.giai, moc, thu: tatCa.map((v, i) => capThu(v, kqGiaiTatCa[i])), soViDu: d.viDu.length, loi: loiRa };
+  return { ma: d.ma, bai: d.bai, can, ten: d.ten, de: d.de, ...mucTieuCua(d.ma), kieu, vao: d.vao, ...(d.ra ? { ra: d.ra } : {}), giai: d.giai, moc, thu: tatCa.map((v, i) => capThu(v, kqGiaiTatCa[i])), soViDu: d.viDu.length, loi: loiRa };
 }
 
 /* ---------- câu đoán kết quả ---------- */
@@ -198,21 +201,54 @@ function dungCau(c) {
   return { ma: c.ma, bai: c.bai, code: c.code, dung: kq.ra, nham: chon };
 }
 
+/* ---------- đề đấu với người thật: cần những bài nào ---------- */
+const ONLINE = JSON.parse(readFileSync(new URL('./online.json', import.meta.url), 'utf8'));
+const canOnline = Object.fromEntries(Object.entries(ONLINE).map(([id, dong]) => {
+  const can = canBai(id, dong.join('\n'));
+  if (!can.includes('PY16')) bao(id, 'đề trực tuyến nào cũng viết hàm solve nên phải cần PY16');
+  return [id, can];
+}));
+
+/* ---------- mục tiêu trong khảo sát: đề nào gần với mục tiêu nào ---------- */
+const KHOA_TINH = { database: 'Database', machine_learning: 'Machine Learning' };
+const DOC = JSON.parse(readFileSync(path.join(GOC, 'frontend/src/lib/doc-courses.json'), 'utf8'));
+function baiVeSau(ma) {
+  const l = LESSONS.find((x) => x.lesson_code === ma);
+  if (l) return `bài ${l.sort_order}`;
+  for (const [khoa, ten] of Object.entries(KHOA_TINH)) {
+    const no = DOC[khoa].modules.flatMap((m) => m.lessons).find((x) => x.code === ma)?.no;
+    if (no) return `bài ${no} khoá ${ten}`;
+  }
+  return null;
+}
+function mucTieuCua(ma) {
+  const ra = {};
+  for (const [g, [bai, cau]] of Object.entries(MUC_TIEU_DE[ma] ?? {})) {
+    const cho = baiVeSau(bai);
+    if (!cho) bao(ma, `muc-tieu.mjs dẫn tới bài ${bai} không có trong giáo trình`);
+    ra[g] = [bai, `${cau} (${cho})`];
+  }
+  return Object.keys(ra).length ? { mucTieu: ra } : {};
+}
+
 /* ---------- chạy ---------- */
 for (const ds of [DE, CAU]) { const m = ds.map((d) => d.ma); m.filter((x, i) => m.indexOf(x) !== i).forEach((x) => bao(x, 'trùng mã')); }
 const de = [];
 for (const d of DE) de.push(await dungDe(d));
 const cau = CAU.map(dungCau);
+for (const ma of Object.keys(MUC_TIEU_DE)) if (!DE.some((d) => d.ma === ma)) bao(ma, 'muc-tieu.mjs nêu đề không có');
 if (loi.length) { console.error(`KHÔNG DỰNG ĐƯỢC, ${loi.length} lỗi:\n  ${loi.join('\n  ')}`); process.exit(1); }
 
 const dong = (ten, ds) => `export const ${ten} = [\n${ds.map((x) => `  ${JSON.stringify(x)},`).join('\n')}\n];\n`;
 const tep = `// TỆP SINH RA bởi scripts/arena/dung.mjs. Đừng sửa tay: sửa scripts/arena/{de,cau}.mjs rồi chạy lại.\n${dong('BAI', BAI)}${dong('DE', de)}${dong('CAU', cau)}`;
 const soLoi = de.reduce((s, d) => s + d.loi.length, 0), soBat = de.reduce((s, d) => s + d.loi.filter((l) => l.code).length, 0);
 console.log(`${de.length} đề · ${soLoi} bản sai (${soBat} dùng cho Bắt lỗi) · ${de.reduce((s, d) => s + d.thu.length, 0)} bài thử · ${cau.length} câu · ${new Set([...de, ...cau].map((x) => x.bai)).size} bài học · ${Math.round(tep.length / 1024)} KB`);
-if (process.argv.includes('--check')) {
+const tepOnline = `{\n${Object.entries(canOnline).map(([id, can]) => `  "${id}": [${can.map((b) => `"${b}"`).join(', ')}]`).join(',\n')}\n}\n`;
+for (const [f, moi] of [[RA, tep], [RA_ONLINE, tepOnline]]) {
+  if (!process.argv.includes('--check')) { writeFileSync(f, moi); continue; }
   let cu = '';
-  try { cu = readFileSync(RA, 'utf8').replace(/\r\n/g, '\n'); } catch { /* chưa dựng lần nào */ }
-  if (cu !== tep) { console.error('de-theo-bai.js KHÔNG khớp nguồn. Chạy: node scripts/arena/dung.mjs'); process.exit(1); }
-  console.log('de-theo-bai.js khớp nguồn.');
-} else writeFileSync(RA, tep);
+  try { cu = readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); } catch { /* chưa dựng lần nào */ }
+  if (cu !== moi) { console.error(`${path.basename(f)} KHÔNG khớp nguồn. Chạy: node scripts/arena/dung.mjs`); process.exit(1); }
+  console.log(`${path.basename(f)} khớp nguồn.`);
+}
 process.exit(0);

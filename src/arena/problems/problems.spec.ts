@@ -14,6 +14,12 @@ const refs: Record<string, (...a: any[]) => unknown> = {
   'top-word': topWordRef,
 };
 
+import { spawnSync } from 'child_process';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import CAN_BAI from './can-bai.json';
+import { canBaiCua } from '../bai-da-hoc';
+
 describe('đề Arena', () => {
   it('giữ các đề cũ, id duy nhất, getProblem hoạt động', () => {
     const ids = PROBLEMS.map((p) => p.id);
@@ -75,6 +81,62 @@ describe('đề Arena', () => {
       }
     },
   );
+
+  it('kho online có ít nhất 24 đề, đề nào cũng biết cần học những bài nào', () => {
+    expect(PROBLEMS.length).toBeGreaterThanOrEqual(24);
+    expect(Object.keys(CAN_BAI).sort()).toEqual(
+      PROBLEMS.map((p) => p.id).sort(),
+    );
+    for (const can of Object.values(CAN_BAI)) {
+      expect(can).toContain('PY16'); // mọi đề đều viết một hàm
+      expect(can.every((ma) => /^PY(0[1-9]|1[0-8])$/.test(ma))).toBe(true);
+    }
+    // Đề trung bình đòi hết phần Python nền, dù lời giải dùng ít bài hơn
+    expect(canBaiCua({ id: 'max-subarray', difficulty: 'medium' })).toContain(
+      'PY18',
+    );
+  });
+
+  // Bộ chấm Pyodide không có trên CI, nên cả kho được chạy thêm bằng Python của máy: test ẩn nào sai thì đỏ ở đây.
+  it('lời giải bằng kiến thức trong bài đạt mọi test của mọi đề', () => {
+    const giai = JSON.parse(
+      readFileSync(
+        join(__dirname, '../../../scripts/arena/online.json'),
+        'utf8',
+      ),
+    ) as Record<string, string[]>;
+    const viec = PROBLEMS.map((p) => ({
+      id: p.id,
+      code: giai[p.id].join('\n'),
+      calls: [...p.publicTests, ...p.hiddenTests].map((t) => t.args),
+    }));
+    const PY = ['python3', 'py', 'python'].find(
+      (c) => spawnSync(c, ['-c', 'pass']).status === 0,
+    );
+    const r = spawnSync(
+      PY!,
+      [
+        '-I',
+        '-c',
+        [
+          'import sys, json',
+          'ra = {}',
+          "for v in json.loads(sys.stdin.buffer.read().decode('utf-8')):",
+          '    g = {}',
+          "    exec(v['code'], g)",
+          "    ra[v['id']] = [g['solve'](*a) for a in v['calls']]",
+          'print(json.dumps(ra))',
+        ].join('\n'),
+      ],
+      { input: JSON.stringify(viec), encoding: 'utf8', timeout: 60_000 },
+    );
+    expect(r.stderr).toBe('');
+    const ra = JSON.parse(r.stdout) as Record<string, unknown[]>;
+    for (const p of PROBLEMS) {
+      const dung = [...p.publicTests, ...p.hiddenTests].map((t) => t.expected);
+      expect([p.id, ra[p.id]]).toEqual([p.id, dung]);
+    }
+  });
 
   it('một vài đáp án ẩn đã biết', () => {
     const exp = (id: string) =>

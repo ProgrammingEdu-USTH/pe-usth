@@ -58,19 +58,22 @@ export default function GoiYHoc({
   const khac = moiKhac.filter((g) => !g.ma || (g.ma !== phu?.ma && g.ma !== phu?.nen));
   /* Mã chạy chưa đạt thì lý do gọi tên nó luôn; các câu còn lại xuống dòng "Xem lại". */
   const hong = nhac?.cau[0].maHong ? nhac.cau[0] : null, conXem = nhac?.cau.filter((c) => c !== hong) ?? [];
+  /* Thua một đề ở Đấu trường không có nghĩa là bài học của đề đó đang dở: thường người học đã học xong bài ấy rồi. */
+  const dangDo = !!nhac && kh.tt[nhac.ma] === 'con' && nhac.cau.some((c) => c.trongBai);
   /* Đấu trường là trang tĩnh, không thuộc bộ định tuyến của Next: dùng <a> thường. */
   const keTen = (cau: readonly CauVuong[]) => cau.map((c, i) => (
     <span key={c.id} data-vi={c.id}>{i > 0 && ', '}{!c.href ? c.ten : c.trongBai ? <Link href={c.href}>{c.ten}</Link> : <a href={c.href}>{c.ten}</a>}</span>
   ));
   const viSao = quayLai ? <>Bạn chưa làm được {keTen([hong!])} {hong!.trongBai ? 'của' : 'về'} bài này. Nên làm cho chạy đúng rồi hẵng học tiếp.</>
     : baiOn ? <>Bạn {hong ? <>chưa làm được {keTen([hong])} {hong.trongBai ? 'của' : 'về'} bài này</> : `vướng ${nhac!.cau.length} câu ngay lần đầu ở bài này`}, và bài kế tiếp “{bai!.ten}” cần tới nó.</>
+    : nhac && !dangDo ? <>Bạn {hong ? <>chưa làm được {keTen([hong])}</> : `từng vướng ${nhac.cau.length} câu`} về bài này.</>
     : nhac ? <>Bạn đang học dở bài này và {hong ? <>chưa làm được {keTen([hong])}</> : `đã vướng ${nhac.cau.length} câu`}.</> : chinh.lyDo;
   const thuLai = (!baiOn || quayLai) && hong?.trongBai ? hong.href : null;
   const nut = bai ? (thuLai ? 'Thử lại' : nhac ? 'Học tiếp' : 'Vào học') : (thay?.nut ?? 'Xem bước này');
   return (
     <section className={rieng.goiY} aria-labelledby="lt-goi-y">
       <div className={rieng.goiYChu}>
-        <small>{quayLai ? `Bài bạn đang làm dở · ${buoc}` : baiOn ? 'Nên ôn lại trước khi học tiếp' : bai ? `Bài nên học tiếp · ${buoc}` : `Việc nên làm tiếp · ${buoc}`}</small>
+        <small>{quayLai ? `${dangDo ? 'Bài bạn đang làm dở' : 'Nên quay lại bài này'} · ${buoc}` : baiOn ? 'Nên ôn lại trước khi học tiếp' : bai ? `Bài nên học tiếp · ${buoc}` : `Việc nên làm tiếp · ${buoc}`}</small>
         <h2 id="lt-goi-y">{baiOn?.ten ?? bai?.ten ?? thay?.ten ?? BUOC[chinh.buoc].ve}</h2>
         <p data-vi={(!nhac && chinh.vi.join(' ')) || undefined}><b>Vì sao:</b> {viSao}</p>
         {conXem.length > 0 && <p className={rieng.cauVuong}>Xem lại {keTen(conXem)}</p>}

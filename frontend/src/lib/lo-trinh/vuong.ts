@@ -30,7 +30,7 @@ export type Nhac = {
    * · on-truoc  một bài nền làm sai từ nửa số câu trở lên, hoặc còn mã chạy chưa đạt: mời ôn bài đó trước;
    * · dang-lam  chính bài sắp học đang làm dở và đã vướng;
    * · quay-lai  một bài khác trong lộ trình còn mã chạy chưa đạt, và đủ bài nền để làm lại ngay: mời quay lại đó trước;
-   * · con-no    như trên nhưng còn thiếu bài nền: nhắc thêm một dòng, kèm bài nền đó;
+   * · con-no    như trên nhưng còn thiếu bài nền (kèm bài nền đó), hoặc nút chính đã dành cho một bài vướng khác: nhắc thêm một dòng;
    * · ngoai     mã chạy chưa đạt ở một bài không nằm trong lộ trình: nhắc thêm một dòng, không kéo người học ra khỏi đường đã chọn;
    * · luu-y     bài đứng ngay trước có câu vướng, chưa tới mức phải ôn cả bài: chỉ mời xem lại câu đó.
    */
@@ -121,25 +121,31 @@ export function nhacViVuong(ma: string | null | undefined, cay: CayBai, hs: HoSo
 
   /* Bây giờ vẫn chưa làm được đứng trước hai câu sai lần đầu, vì hai câu đó có thể đã làm lại được rồi. */
   const nang = cua.find(({ cau }) => cau[0].maHong) ?? cua.find(({ x, cau }) => cau.length >= NGUONG_ON && hs.bai[khoaBai(cay.bai[x].khoa, x)]?.lanDau === 'sai');
-  const day = ma ? conVuong(ma) : [];
-  const gan: Nhac | null = nang ? { kieu: 'on-truoc', ma: nang.x, cau: nang.cau } : day.length ? { kieu: 'dang-lam', ma: ma!, cau: day } : null;
+  const day = ma ? conVuong(ma) : [], dangLam: Nhac | null = day.length ? { kieu: 'dang-lam', ma: ma!, cau: day } : null;
+  /* Mã hỏng ở chính bài sắp học đứng trước bài nền, đúng thứ tự của `buocTiep`: không thì Đấu trường và Playground chỉ một bài, lộ trình chỉ bài khác. */
+  const gan: Nhac | null = !day[0]?.maHong && nang ? { kieu: 'on-truoc', ma: nang.x, cau: nang.cau } : dangLam;
 
-  /* Nhiều bài còn nợ thì lấy lần gần nhất; bài học không giữ thời điểm (0) nên khi hoà thì lấy bài đứng trước. */
+  /*
+   * Nhiều bài còn nợ thì bài đang học dở đứng trước, cùng lý do trên; bản nháp bài học không giữ thời điểm (0), nên xếp theo thời
+   * điểm thì một đề Đấu trường cũ luôn thắng. Sau đó lấy lần gần nhất, hoà thì bài đứng trước.
+   */
+  const dangDo = (u: (typeof vuong)[number]) => Number(kh.tt[u.x] === 'con' && u.cau.some((c) => c.maHong && c.trongBai));
   const trong = new Set(Object.values(kh.cuaBuoc).flat()), khiNao = new Map(hs.bangChung.map((b) => [khoaBangChung(b), b.luc]));
   const luc = (cau: CauVuong[]) => Math.max(...cau.map((c) => (c.maHong ? khiNao.get(c.id)! : 0)));
-  const moiNhat = (ds: typeof vuong) => ds.filter(({ cau }) => cau[0]?.maHong).sort((a, b) => luc(b.cau) - luc(a.cau))[0];
-  const no = moiNhat(vuong.filter(({ x }) => x !== gan?.ma && trong.has(x)).reverse());
+  const moiNhat = (ds: typeof vuong) => ds.filter(({ cau }) => cau[0]?.maHong).sort((a, b) => dangDo(b) - dangDo(a) || luc(b.cau) - luc(a.cau));
+  const [no, noNua] = moiNhat(vuong.filter(({ x }) => x !== gan?.ma && trong.has(x)).reverse());
   const chuaHoc = no ? [...baiNen(cay.bai[no.x].can, cay)].filter((x) => kh.tt[x] === 'con') : [];
-  if (no && !chuaHoc.length && !gan?.cau[0].maHong) return { chinh: { kieu: 'quay-lai', ma: no.x, cau: no.cau }, phu: null };
-
   const cauMa = (cau: CauVuong[]) => cau.filter((c) => c.maHong);
+  /* `kh.nha` có cả bài của bước đã bỏ, nên "không có nhà" nghĩa là không bước nào người học từng chọn hay bỏ dùng tới. */
+  const [ngoai] = moiNhat([...cay.thu.filter((x) => !trong.has(x) && !kh.nha[x] && x !== ma), ...Object.keys(cay.ngoai)].map((x) => ({ x, cau: conVuong(x) })));
+  const nhacNgoai: Nhac | null = ngoai ? { kieu: 'ngoai', ma: ngoai.x, cau: cauMa(ngoai.cau) } : null;
+  if (no && !chuaHoc.length && !gan?.cau[0].maHong) return { chinh: { kieu: 'quay-lai', ma: no.x, cau: no.cau }, phu: noNua ? { kieu: 'con-no', ma: noNua.x, cau: cauMa(noNua.cau) } : nhacNgoai };
+
   if (no) {
     const thieu = cay.thu.find((x) => x !== ma && chuaHoc.includes(x) && cay.bai[x].can.every((c) => kh.tt[c] !== 'con'));
     return { chinh: gan, phu: { kieu: 'con-no', ma: no.x, cau: cauMa(no.cau), ...(thieu ? { nen: thieu } : {}) } };
   }
-  /* `kh.nha` có cả bài của bước đã bỏ, nên "không có nhà" nghĩa là không bước nào người học từng chọn hay bỏ dùng tới. */
-  const ngoai = moiNhat([...cay.thu.filter((x) => !trong.has(x) && !kh.nha[x] && x !== ma), ...Object.keys(cay.ngoai)].map((x) => ({ x, cau: conVuong(x) })));
-  if (ngoai) return { chinh: gan, phu: { kieu: 'ngoai', ma: ngoai.x, cau: cauMa(ngoai.cau) } };
-  const nhe = gan ? undefined : cua.find(({ x }) => can.includes(x));
+  if (nhacNgoai) return { chinh: gan, phu: nhacNgoai };
+  const nhe = gan ? (gan.kieu === 'dang-lam' ? nang : undefined) : cua.find(({ x }) => can.includes(x));
   return { chinh: gan, phu: nhe ? { kieu: 'luu-y', ma: nhe.x, cau: nhe.cau } : null };
 }

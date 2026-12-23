@@ -101,6 +101,8 @@ for (const [ten, kho] of Object.entries(KHO)) {
       const cau = page.locator('[data-vi="dau-truong:viet/PY05-tron-gio"]');
       await expect(cau.getByRole('link', { name: 'một đề viết mã ở Đấu trường' })).toHaveAttribute('href', '/goc-hoc/may-tinh/arena.html#muc=viet/PY05-tron-gio');
       await expect(page.locator('#lt-goi-y')).toHaveText(rows[4].title.replace(/^\S+ · /, ''));
+      await expect(the(page)).toContainText('Nên quay lại bài này'); // đã học xong bài 5 rồi, nói "đang làm dở" là sai
+      await expect(the(page)).not.toContainText('làm dở');
       await expect(page.getByRole('button', { name: /, học tiếp$/ })).toHaveAccessibleName(/Viết một chương trình nhỏ/);
       await expect(the(page).getByRole('link', { name: 'Ôn lại' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=4&man=dau');
       await the(page).getByRole('button', { name: 'Để sau' }).click();

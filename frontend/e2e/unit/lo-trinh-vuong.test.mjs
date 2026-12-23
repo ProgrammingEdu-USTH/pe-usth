@@ -152,6 +152,17 @@ test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu 
   /* Kẹt hai chỗ cùng lúc: chỗ mà bài kế tiếp cần tới phải đứng trước chỗ không liên quan. */
   const hai = hoSo({}, [...het.slice(0, 6), sach.ma], { ma: { [nen]: false, [sach.ma]: false } }), haiNhac = nhacViVuong(het[6], CAY, hai, lapKeHoach(l, CAY, hai));
   assert.deepEqual([haiNhac.chinh.kieu, haiNhac.chinh.ma, haiNhac.phu.ma], ['on-truoc', nen, sach.ma]);
+  /*
+   * Đang kẹt ở bài học dở, và còn thua một đề của bài cũ: bài dở đứng trước, bài cũ xuống dòng phụ. Đấu trường và Playground cũng
+   * chỉ vào bài dở; đo 23/12/2026 trên 147 người giả lập kẹt kiểu này, bản trước chỉ sang bài khác ở 54 người.
+   */
+  const thua = (m) => ({ [`viet/${m}-thu`]: ['chua-duoc', 9000] });
+  const xaNhau = the(l, lam, het.slice(0, 6), { ma: { [het[6]]: false }, de: thua(het[0]) });
+  assert.deepEqual([xaNhau.chinh.kieu, xaNhau.chinh.ma, xaNhau.phu.kieu, xaNhau.phu.ma], ['quay-lai', het[6], 'con-no', het[0]], 'đề cũ ở Đấu trường kéo người học khỏi bài đang dở');
+  const kep = hoSo({}, het.slice(0, 6), { ma: { [het[6]]: false }, de: thua(nen) }), kepNhac = nhacViVuong(het[6], CAY, kep, lapKeHoach(l, CAY, kep));
+  assert.deepEqual([kepNhac.chinh.kieu, kepNhac.chinh.ma, kepNhac.phu.ma], ['dang-lam', het[6], nen], 'trái thứ tự của buocTiep: mã hỏng ở bài sắp học đứng trước bài nền');
+  const cauNen = hoSo({ [nen]: { 's2-mcq-0': false, 's2-mcq-1': false } }, het.slice(0, 6), { ma: { [het[6]]: false } }), nenNhac = nhacViVuong(het[6], CAY, cauNen, lapKeHoach(l, CAY, cauNen));
+  assert.deepEqual([nenNhac.chinh.kieu, nenNhac.phu.kieu, nenNhac.phu.ma], ['dang-lam', 'luu-y', nen], 'bài nền sai nhiều câu mà không còn được nhắc');
   /* Vấp ở câu hỏi nhanh thì chỗ bắt đầu đã lùi về đó rồi, đừng kể như một lỗi. */
   const nhanh = { ...hoSo({}, het.slice(0, 6)), bangChung: [{ nguon: 'hoi-nhanh', muc: nen, bai: [{ khoa: 'python_advanced', ma: nen }], kieu: 'tra-loi', ketQua: 'chua-duoc', luc: 1 }] };
   assert.deepEqual(nhacViVuong(het[6], CAY, nhanh, lapKeHoach(l, CAY, nhanh)), { chinh: null, phu: null });
@@ -164,7 +175,8 @@ test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu 
     assert.equal(la.phu.cau[0].href, `${(CAY.bai[m] ?? CAY.ngoai[m]).href}&man=s4-sandbox`);
   }
   assert.deepEqual([...new Set([...Object.values(CAY.ngoai), ...Object.values(CAY.bai)].map((b) => b.khoa))].filter((k) => k === 'machine_learning'), [], 'vướng ở một khoá không liên quan mà lộ trình cũng nói');
-  assert.equal(the(l, lam, xong, { ma: { PY17: false, [loi]: false } }).chinh.ma, loi, 'bài trong lộ trình phải đứng trước bài ngoài');
+  const caHai = the(l, lam, xong, { ma: { PY17: false, [loi]: false } });
+  assert.deepEqual([caHai.chinh.ma, caHai.phu.kieu, caHai.phu.ma], [loi, 'ngoai', 'PY17'], 'bài trong lộ trình phải đứng trước bài ngoài, và bài ngoài vẫn được nhắc');
   /* Bước người học đã bỏ thì im: họ đã nói là không cần. */
   const it = { ...l, thu: ['usecase'], bo: l.thu.filter((x) => x !== 'usecase') };
   assert.deepEqual([the(it, lam, xong, { de }).chinh, the(it, lam, xong, { de }).phu], [null, null], 'nhắc về bài người học đã bỏ khỏi lộ trình');

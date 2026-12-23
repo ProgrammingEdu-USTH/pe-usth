@@ -21,7 +21,8 @@ import { MeService } from './me.service';
  *  · đổi ngày học sang `completedAt.toISOString().slice(0, 10)` (bỏ `toStudyDate`) → 1 đỏ;
  *  · bỏ `status: 'completed'` ở `studyDays` → 1 đỏ;
  *  · thêm một phép ghi vào `getOverview` → 4 đỏ (Prisma giả ném ở phép ghi);
- *  · bỏ lọc `u.mastered` → 2 đỏ.
+ *  · bỏ lọc `u.mastered` → 2 đỏ;
+ *  · bỏ lọc `unavailable` ở cúp → 2 đỏ.
  */
 
 const DOC = new Set([
@@ -138,6 +139,8 @@ async function dung(du: Du) {
   return { me: mod.get(MeService), ...fake };
 }
 
+const LUC = new Date('2026-12-01T08:00:00+07:00');
+
 const NGUOI = {
   id: 7,
   name: 'Lan',
@@ -222,11 +225,13 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
         // Đạt 8/10 (ngưỡng 4/5) ở py-nen; trượt 3/10 ở py-numpy.
         {
           kind: 'module_test:py-nen',
-          reviewQuizResults: [{ score: 8, total: 10 }],
+          createdAt: LUC,
+          reviewQuizResults: [{ score: 8, total: 10, submittedAt: LUC }],
         },
         {
           kind: 'module_test:py-numpy',
-          reviewQuizResults: [{ score: 3, total: 10 }],
+          createdAt: LUC,
+          reviewQuizResults: [{ score: 3, total: 10, submittedAt: LUC }],
         },
       ],
     });
@@ -240,6 +245,16 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
     ]);
     expect(r.leaderboard).toEqual({ entries: [], me: null });
     expect(r.mastered_units).toEqual({ python_advanced: ['py-nen'] });
+    // Cúp đi cùng lượt đọc đó: phần đã đạt lần 1 từ lâu thì lần 2 đang mở; phần trượt thì chưa có gì.
+    const cup = (u: string) => r.cups.find((c) => c.unit === u);
+    expect(cup('py-nen')).toMatchObject({
+      course_id: 'python_advanced',
+      state: 'open',
+      first: { score: 8, total: 10, on: '2026-12-01' },
+    });
+    expect(cup('py-numpy')).toMatchObject({ state: 'none', first: null });
+    // Phần chưa có câu hỏi thì không bày một cúp không ai lấy được.
+    expect(cup('py-thuc-hanh')).toBeUndefined();
     // Hash mật khẩu của `getProfile` không được lọt ra: API này chỉ trả tên.
     expect(JSON.stringify(r)).not.toContain('scrypt');
   });
@@ -249,8 +264,10 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
       user: { ...NGUOI, name: null, xp: 0, streak: 0 },
     });
 
-    const r = await me.getOverview(7);
+    const { cups, ...r } = await me.getOverview(7);
 
+    expect(cups.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(cups.map((c) => c.state))).toEqual(new Set(['none']));
     expect(r).toEqual({
       ok: true,
       name: null,

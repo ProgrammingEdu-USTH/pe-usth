@@ -109,6 +109,8 @@ const TEP = [
   'src/components/thu-hong/thu-hong.module.css',
   // Thẻ gợi ý một dự án trong /ide và ở cuối dự án: hai nút 44px.
   'src/components/du-an/the-goi-y.module.css',
+  // Kệ cúp (/cup): nút chính 48px, tóm tắt gập và mọi liên kết trong danh sách 44px.
+  'src/components/cup/cup.module.css',
 ];
 
 /**

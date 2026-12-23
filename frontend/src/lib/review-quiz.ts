@@ -61,6 +61,8 @@ export type ChiTietCham = {
   correct: number | string;
   dung: boolean;
   giaiThich: string | null;
+  /** Mã bài mà câu này hỏi; chỉ có ở bài kiểm tra cuối phần và đề lấy cúp. */
+  maBai: string | null;
 };
 
 export type KetQuaCham = {
@@ -234,6 +236,7 @@ export function docKetQua(raw: unknown): KetQuaCham | null {
           : -1) as number | string,
         dung: d.is_correct === true,
         giaiThich: typeof d.explanation === 'string' ? d.explanation : null,
+        maBai: typeof d.lesson_code === 'string' ? d.lesson_code : null,
       });
     }
   }

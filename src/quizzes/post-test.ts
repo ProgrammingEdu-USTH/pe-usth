@@ -85,35 +85,50 @@ export const KHOA_SO_NGAY_TRE = 'POSTTEST_DELAY_DAYS';
 const MOT_NGAY_MS = 86_400_000;
 
 /**
- * Câu hậu kiểm theo MÃ BÀI, chỉ cho khoá mà kho này nói về.
+ * Mỗi bài có 3 câu để dành, chia theo VỊ TRÍ trong mảng (không theo nội dung, để kho gốc không phải đổi): câu 1 cho bài
+ * KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), hai câu còn lại cho bài hậu kiểm có trễ. Tách ra để không việc nào dùng chung câu
+ * với việc khác: bài kiểm tra phần cho làm lại và hiện đáp án sau mỗi lần nộp, nên câu nào đã qua tay nó thì không còn là
+ * câu "chưa từng thấy" — tính chất làm bài hậu kiểm đáng dùng.
  *
- * Trả về Map RỖNG cho khoá khác, không throw: khoá `python` và khoá do quản trị
- * tạo sau này không có kho hậu kiểm, và chuyện đó phải thành "chưa đủ câu hỏi"
- * chứ không thành lỗi 500.
- */
-/**
- * Mỗi bài có 3 câu hậu kiểm. CÂU ĐẦU dành cho bài KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), hai câu còn lại cho
- * bài hậu kiểm có trễ. Tách ra để hai thứ không dùng chung một câu: kiểm tra cuối phần cho người học làm lại nhiều
- * lần và hiện đáp án sau mỗi lần nộp, nên câu nào đã qua tay nó thì không còn là câu "chưa từng thấy" — tính chất
- * làm bài hậu kiểm đáng dùng. Chia theo VỊ TRÍ trong mảng (không theo nội dung) để kho gốc không phải đổi.
+ * Đề LÊN VÀNG của cúp (`khoCupCua`, xem `cup.ts`) có kho riêng: `cup-bank.json`, mỗi bài 8 bản khác số do
+ * `scripts/cup/dung.mjs` sinh bằng cách chạy mã.
  */
 export const SO_CAU_KIEM_TRA_PHAN_MOI_BAI = 1;
 
-const THEO_MA = new Map(
-  KHO.lessons.map((m) => [
-    m.lesson_code,
-    m.questions.slice(SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
-  ]),
-);
+const KHO_CUP = JSON.parse(
+  readFileSync(join(__dirname, 'cup-bank.json'), 'utf8'),
+) as { course_id: string; lessons: Record<string, unknown[]> };
+
 const THEO_MA_KIEM_TRA_PHAN = new Map(
   KHO.lessons.map((m) => [
     m.lesson_code,
     m.questions.slice(0, SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
   ]),
 );
+const THEO_MA_CUP = new Map(Object.entries(KHO_CUP.lessons));
+const THEO_MA = new Map(
+  KHO.lessons.map((m) => [
+    m.lesson_code,
+    m.questions.slice(SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
+  ]),
+);
 
+/**
+ * Câu hậu kiểm theo mã bài, chỉ cho khoá mà kho này nói về.
+ *
+ * Trả về Map RỖNG cho khoá khác, không throw: khoá `python` và khoá do quản trị
+ * tạo sau này không có kho hậu kiểm, và chuyện đó phải thành "chưa đủ câu hỏi"
+ * chứ không thành lỗi 500.
+ */
 export function khoHauKiemCua(courseId: string): Map<string, unknown[]> {
   return courseId === KHO.course_id ? THEO_MA : new Map<string, unknown[]>();
+}
+
+/** Các bản câu dành cho đề lên vàng của cúp, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */
+export function khoCupCua(courseId: string): Map<string, unknown[]> {
+  return courseId === KHO_CUP.course_id
+    ? THEO_MA_CUP
+    : new Map<string, unknown[]>();
 }
 
 /** Câu dành cho bài kiểm tra cuối phần, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */

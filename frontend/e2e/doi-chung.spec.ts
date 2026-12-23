@@ -133,9 +133,8 @@ function duLieuGia(duong: string): unknown {
       ],
     };
   if (duong === '/api/stats') return { ok: true, xp: 120, streak: 3 };
-  if (duong === '/api/achievements') return { ok: true, achievements: [{ code: 'a', name: 'Bài đầu tiên', unlocked: true }] };
   if (duong === '/api/leaderboard') return { ok: true, entries: [{ rank: 1, name: 'Khách thử', value: 120, is_me: true }] };
-  // Góc học đọc số bằng MỘT lượt gọi gộp (#112); ghép từ đúng năm câu trả lời trên để ảnh đối chứng không đổi.
+  // Góc học đọc số bằng MỘT lượt gọi gộp (#112); ghép từ đúng bốn câu trả lời trên để ảnh đối chứng không đổi.
   if (duong === '/api/me/overview')
     return {
       ok: true,
@@ -143,7 +142,6 @@ function duLieuGia(duong: string): unknown {
       xp: 120,
       streak: 3,
       enrolled: (duLieuGia('/api/enrolled') as { enrolled: unknown[] }).enrolled,
-      achievements: (duLieuGia('/api/achievements') as { achievements: unknown[] }).achievements,
       leaderboard: { entries: (duLieuGia('/api/leaderboard') as { entries: unknown[] }).entries, me: null },
       mastered_units: { python_advanced: [] },
       study_days: [],

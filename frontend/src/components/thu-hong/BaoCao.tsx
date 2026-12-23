@@ -6,10 +6,12 @@
  * Hai bước, luôn theo thứ tự này: (1) điều CHẮC CHẮN xảy ra với mã, mỗi lúc một điều; (2) hết điều chắc chắn thì hỏi người học
  * vài đầu vào, giấu kết quả của mã cho tới khi họ trả lời. Thấy trước kết quả thì ai cũng gật đầu.
  */
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { withInlineCode } from '@/lib/inline-code';
 import { keoVaoMan } from '@/lib/keo-vao-man';
+import type { MaVuong } from '@/lib/thu-hong/bai-vuong';
 import type { CauHoi, PhatHien, ThuXong } from '@/lib/thu-hong/kieu';
 import {
   ketQua, noiCauHoi, noiChuaHieu, noiChuaThu, noiDaLam, noiKhongChac, noiKiemLai, noiPhatHien, noiSach, noiTruocKhiHoi, tenDauVao,
@@ -25,9 +27,11 @@ type Props = {
   onSuaDong: (dong: number | null) => void;
   /** Mở "Xem từng bước" với đúng đầu vào này. */
   onXemBuoc: (ma: string, dauVao: string) => void;
+  /** Mã đem từ một bài học sang: phải thấy đề thì mới nói được kết quả phải là gì. */
+  deBai?: Pick<MaVuong, 'no' | 'de' | 'href'> | null;
 };
 
-export default function BaoCao({ thu, code, onSuaDong, onXemBuoc }: Props) {
+export default function BaoCao({ thu, code, onSuaDong, onXemBuoc, deBai }: Props) {
   const { trang, hoi } = thu;
   const khungRef = useRef<HTMLDivElement>(null);
   const cho = trang.status === 'xong' ? `${trang.luot}|${hoi.i}|${hoi.ket?.loai ?? ''}` : trang.status;
@@ -52,6 +56,7 @@ export default function BaoCao({ thu, code, onSuaDong, onXemBuoc }: Props) {
   const daSua = code !== nguon;
   return (
     <div ref={khungRef} className={s.khung} key={trang.luot} data-thu={kq.loai}>
+      {deBai && <p className={s.de}><b>Đề bài {deBai.no}.</b> {deBai.de} <Link href={deBai.href}>Về bài {deBai.no}</Link></p>}
       <KiemLai kq={kq} phien={phien} />
       {kq.loai !== 'xong' ? (
         <ChuaThu kq={kq} onSuaDong={onSuaDong} />

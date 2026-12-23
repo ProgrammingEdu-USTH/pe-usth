@@ -4,6 +4,8 @@
 .khung p { margin: 0 0 12px; }
 .khung code { white-space: pre-wrap; overflow-wrap: anywhere; } /* hai dấu cách liền nhau phải thấy được */
 .nhat { font-size: 14px; color: var(--edu-t2); }
+.khung .de { padding: 10px 12px; font-size: 14px; border: 1px dashed var(--edu-card-line); border-radius: 12px; }
+.khung .de a { font-weight: 700; color: inherit; white-space: nowrap; text-underline-offset: 3px; }
 .tieuDe { margin: 0 0 12px; font-size: 18px; font-weight: 700; line-height: 1.45; }
 
 .doiChieu { margin: 0 0 14px; border: 1px solid var(--edu-card-line); border-radius: 12px; overflow: hidden; }

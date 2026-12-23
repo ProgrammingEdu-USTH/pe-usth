@@ -1581,6 +1581,9 @@ class _Tim:
         ve = [n for n in ast.walk(self.d.nut) if isinstance(n, ast.Return)]
         if not any(n.value is not None and _hang(n.value) != (None,) for n in ve) or any(n.value is None or _hang(n.value) == (None,) for n in ve):
             return
+        # `kho.get(ma, None)`: người viết nói thẳng None là một kết quả, không phải quên.
+        if any(isinstance(n, ast.Call) and any(_hang(x) == (None,) for x in n.args) for n in ast.walk(self.d.nut)):
+            return
         trong = [(a, r) for a, r in self.xong if r.gt is None]
         co = [r for _, r in self.xong if r.gt is not None]
         if not trong or not co:
@@ -2141,6 +2144,8 @@ def _doc_duoc(v, sau=0):
         return abs(v) <= 10 ** 9
     if isinstance(v, str):
         return len(v) <= 12 and (v == ' '.join(v.split()) or v in _CHU_THUONG)
+    if not hasattr(v, '__len__'):  # None trong danh sách mẫu, số phức…
+        return v is None
     return len(v) <= (4 if sau == 0 else 3) and all(_doc_duoc(x, sau + 1) for x in (list(v) + list(v.values()) if isinstance(v, dict) else v))
 
 

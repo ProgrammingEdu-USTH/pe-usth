@@ -83,3 +83,52 @@ test('input(): chương trình hỏi thì có ô để gõ, gõ xong chạy ti�
   await expect(ketQua(page)).toContainText('Chào Hoa sang năm 19');
   await expect(o).toHaveCount(0);
 });
+
+/** Người học GIẢ đã nộp hỏng bài 14 trên máy này; máy chủ không có thật nên mọi lời gọi tới nó đều đứt. */
+const VUONG = 'total = 0\nfor weight in weights:\n    if weight > 3:\n        total += weight\n';
+async function vuongBai14(page: Page) {
+  await page.route(/\/api\//, (r) => r.abort());
+  await page.addInitScript((code) => {
+    const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+    localStorage.setItem('pe_access', `${b64({ alg: 'none' })}.${b64({ sub: 7, email: 'gia@example.test', exp: 4102444800 })}.x`);
+    localStorage.setItem('pe-studio-lesson-v1:7:python_advanced:14', JSON.stringify({ code, submitted: true, done: {}, score: { firstTry: {} } }));
+  }, VUONG);
+}
+
+test('mã đang vướng ở bài 14: một chạm là đem ra thử, thấy cả đề lẫn câu hỏi, đoạn mã cũ lấy lại được', async ({ page }) => {
+  test.setTimeout(180_000);
+  await vuongBai14(page);
+  await page.goto('/ide', { waitUntil: 'load' });
+  await expect(oMa(page)).toBeEditable();
+  await oMa(page).fill('nhap_cu = 1\n');
+  const the = ketQua(page).locator('[data-du-an="ma-bai-PY14"]');
+  await expect(the).toHaveAttribute('data-vi', 'bai-hoc:python_advanced/PY14/s4-sandbox');
+  const nut = the.getByRole('button', { name: 'Thử mã này' });
+  expect((await nut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await nut.tap();
+  await expect(ketQua(page).getByText(/Câu 1 trên/)).toBeVisible({ timeout: 90_000 });
+  const cau = ketQua(page).locator('form');
+  await expect(ketQua(page)).toContainText('Chỉ những kiện từ 3 kg trở lên');
+  await thay(cau.getByRole('heading'));
+  await thay(cau.getByRole('button', { name: 'Trả lời' }));
+  await expect(oMa(page)).toHaveValue(/def tinh\(weights\):\n {4}total = 0\n {4}for weight in weights:/);
+  // Trả lời theo đề (từ 3 kg trở lên) thì lộ ra ngay ở câu đầu: mã bỏ sót đúng 3 kg.
+  const so = JSON.parse(/tinh\((\[.*\])\)/.exec(await cau.getByRole('heading').innerText())![1]) as number[];
+  const tong = (tu: number) => so.filter((x) => x >= tu).reduce((a, b) => a + b, 0);
+  await cau.getByRole('textbox').fill(String(tong(3)));
+  await cau.getByRole('button', { name: 'Trả lời' }).tap();
+  await expect(ketQua(page)).toContainText(`Bạn nói ${tong(3)}, mã ra ${tong(4)}`);
+  await expect(ketQua(page).getByRole('link', { name: 'Về bài 14' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=13');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // Mã đang gõ trước đó vẫn lấy lại được, và lúc ấy đề bài 14 không còn đứng đó nữa.
+  await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).tap();
+  await expect(oMa(page)).toHaveValue('nhap_cu = 1\n');
+  await expect(ketQua(page)).not.toContainText('Đề bài 14');
+});
+
+test('không muốn thử mã bài học thì vẫn tới được dự án nhỏ', async ({ page }) => {
+  await vuongBai14(page);
+  await page.goto('/ide', { waitUntil: 'load' });
+  await ketQua(page).getByRole('button', { name: 'Làm dự án nhỏ' }).tap();
+  await expect(ketQua(page).getByRole('link', { name: 'Bắt đầu' })).toBeVisible();
+});

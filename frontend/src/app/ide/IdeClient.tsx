@@ -67,6 +67,7 @@ import { giaiThichLoi } from '@/lib/loi-python';
 import { catMa, gopMaCu, layMaCu } from '@/lib/ma-cu';
 import { accessDangLuu, apiFetch } from '@/lib/api';
 import { chayTrenMayChu, IDE_MAY_CHU_PYTHON, nenChayMayChu } from '@/lib/ide-may-chu';
+import { dongDau, type MaVuong } from '@/lib/thu-hong/bai-vuong';
 import { sachMa } from '@/lib/thu-hong/doan-ma';
 import { coGiDeThu } from '@/lib/thu-hong/loi-noi';
 import { dinhNghiaThemeThienVan, MONACO_THIEN_VAN_DEM, MONACO_THIEN_VAN_NGAY } from '@/lib/monaco-thien-van';
@@ -470,6 +471,13 @@ export default function IdeClient({ bai }: { bai: BaiDuAn }) {
     const dang = maDangGiu();
     thayMa(ma, dang === null ? ds : catMa(ds, dang));
   }, [maDangGiu, thayMa]);
+  /** Mã đang vướng ở một bài học, vừa đem sang đây. Mã đang có trong ô soạn được cất như khi mở ví dụ. */
+  const [tuBai, setTuBai] = useState<MaVuong | null>(null);
+  const thuMaVuong = useCallback((m: MaVuong) => {
+    moViDu(m.code);
+    setTuBai(m);
+    void thuCho();
+  }, [moViDu, thuCho]);
   const layLai = useCallback(() => {
     if (laBamDup()) return;
     bamLucRef.current = performance.now();
@@ -1015,7 +1023,7 @@ export default function IdeClient({ bai }: { bai: BaiDuAn }) {
                       onThu={askLink ? undefined : () => void thuCho()}
                     />
                     {/* Chỉ khi khung còn trống: đã chạy mã thì chỗ này là của kết quả. */}
-                    {state.status === 'idle' && <TheGoiY bai={bai} />}
+                    {state.status === 'idle' && <TheGoiY bai={bai} onThuMa={askLink ? undefined : thuMaVuong} />}
                   </>
                 ) : (
                   <BaoCao
@@ -1023,6 +1031,7 @@ export default function IdeClient({ bai }: { bai: BaiDuAn }) {
                     code={code}
                     onSuaDong={toiDong}
                     onXemBuoc={(ma, dauVao) => moBuocRef.current?.(ma, dauVao)}
+                    deBai={tuBai && code.startsWith(dongDau(tuBai.no)) ? tuBai : null}
                   />
                 )}
               </div>

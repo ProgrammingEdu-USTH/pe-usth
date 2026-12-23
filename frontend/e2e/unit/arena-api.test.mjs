@@ -195,3 +195,18 @@ test('whoAmI: tài khoản khách nhận ra theo đuôi @guest.local; thanh tài
   assert.equal(t.mod.account(), 'u41');
   assert.equal(t.mod.identity(), w);
 });
+
+test('phòng luyện hỏi bài đã học: chưa có phiên thì không gọi mạng, 401 hay lỗi thì thôi, không bao giờ tạo khách', async () => {
+  const EN = 'GET /api/enrolled', guest = { 'POST /auth/guest': [ok({ access: 'GUEST' })], 'POST /auth/refresh': [ok({ access: 'NEW' })] };
+  const t0 = await moi({ routes: { ...guest, [EN]: [ok({ enrolled: [] })] } });
+  assert.equal(await t0.mod.baiDaHocTrenMayChu(), null);
+  assert.deepEqual(t0.keys(), []);
+  const t1 = await moi({ access: 'A', cookie: 'pe_has_session=1', routes: { ...guest, [EN]: [ok({ enrolled: [{ courseId: 'database', completedLessonNumbers: [9] }, { courseId: 'python_advanced', completedLessonNumbers: [1, 2, 5] }] })] } });
+  assert.deepEqual(await t1.mod.baiDaHocTrenMayChu(), [1, 2, 5]);
+  assert.equal(t1.calls[0].auth, 'Bearer A');
+  for (const loi of [[401, null], [500, null], 'NETWORK', ok({}), ok({ enrolled: [{ courseId: 'python_advanced' }] })]) {
+    const t = await moi({ access: 'A', cookie: 'pe_has_session=1', routes: { ...guest, [EN]: [loi] } });
+    assert.equal(await t.mod.baiDaHocTrenMayChu(), null, JSON.stringify(loi));
+    assert.deepEqual(t.keys(), [EN], JSON.stringify(loi));
+  }
+});

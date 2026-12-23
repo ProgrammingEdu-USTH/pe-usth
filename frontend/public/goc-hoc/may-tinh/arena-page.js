@@ -35,10 +35,19 @@ function roiDuoc() {
 }
 window.peRoiDuoc = roiDuoc;
 
+// Mở từ một trang khác của site (bảng Lộ trình dẫn tới đúng một đề): nút trên cùng về lại trang đó. Tab mới thì không có gì để lùi.
+const tuTrangKhac = !host() && history.length > 1 && document.referrer.startsWith(`${location.origin}/`)
+  && !document.referrer.startsWith(new URL('./', location.href).href);
+if (tuTrangKhac) {
+  $('#arBack').lastChild.data = 'Quay lại';
+  $('#arBack').setAttribute('aria-label', 'Quay lại trang trước');
+}
+
 function back() {
   if (!roiDuoc()) return;
   const h = host();
   if (h) h.postMessage({ type: 'pe-arena:close' }, location.origin);
+  else if (tuTrangKhac) history.back();
   else location.href = 'index.html';
 }
 
@@ -51,6 +60,9 @@ addEventListener('keydown', (e) => {
   back();
 });
 addEventListener('pagehide', () => { try { unmount(); } catch { /* đã gỡ */ } });
+// Bấm Back từ bài học về đây, trình duyệt có thể dựng lại nguyên trang đã gỡ ở trên: nút nào cũng chết. Tải lại thì trận và
+// màn kết quả được lấy lại từ sessionStorage.
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
 mount($('#arStage'), { toast }).catch(() => {
   $('#arStage').innerHTML = '<p style="padding:20px">Không mở được Đấu trường. Thử Chrome, Edge, Firefox hoặc Safari bản mới.</p>';

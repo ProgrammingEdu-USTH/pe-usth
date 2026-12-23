@@ -14,6 +14,8 @@ const BASE = process.env.E2E_BASE_URL || 'http://localhost:3000';
 
 export default defineConfig({
   testDir: '.',
+  // `lo-trinh` khớp cả `unit/lo-trinh-*.test.mjs`: Playwright nạp các tệp của `node --test` đó và có lúc chết vì JSON.
+  testIgnore: '**/unit/**',
   timeout: 120_000,
   retries: 0,
   workers: 1, // các test dùng chung tài khoản — chạy tuần tự

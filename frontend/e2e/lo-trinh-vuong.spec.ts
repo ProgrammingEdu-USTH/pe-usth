@@ -16,7 +16,7 @@ type Row = { lesson_code: string; sort_order: number; title: string; xp_reward: 
 const rows: Row[] = JSON.parse(readFileSync(join(__dirname, '..', '..', 'scripts', 'pe-da', 'out', 'lessons.json'), 'utf8')).lessons;
 const THE = `h.${Buffer.from(JSON.stringify({ sub: 1, email: 'guest_fx@guest.local' })).toString('base64url')}.s`;
 
-async function giaApi(page: Page, daXong: () => number[]) {
+async function giaApi(page: Page, daXong: () => number[], phanVung: string[] = []) {
   const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
   await page.route(`${API}/**`, async (route: Route) => {
     const req = route.request(), p = new URL(req.url()).pathname;
@@ -24,7 +24,7 @@ async function giaApi(page: Page, daXong: () => number[]) {
     const tra = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     const enrolled = [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: rows.length, completedLessonNumbers: daXong() }];
     if (p === '/api/events/consent') return tra({ ok: true, shouldAsk: false, granted: false, version: 0 });
-    if (p === '/api/me/overview') return tra({ ok: true, enrolled, mastered_units: { python_advanced: [] } });
+    if (p === '/api/me/overview') return tra({ ok: true, enrolled, mastered_units: { python_advanced: phanVung } });
     if (p === '/api/enrolled') return tra({ ok: true, enrolled });
     if (p === '/api/survey') return tra({ ok: true, survey: null });
     const noiDung = /\/lessons\/(\d+)\/content$/.exec(p);
@@ -113,6 +113,26 @@ for (const [ten, kho] of Object.entries(KHO)) {
       await page.reload();
       await expect(the(page)).toBeVisible();
       await expect(cau).toHaveCount(0);
+    });
+
+    test('đã đạt bài kiểm tra cuối phần nhưng còn một đề mã chưa đúng → thẻ vẫn nói về đúng đề đó', async ({ page }) => {
+      // Bài kiểm tra cuối phần là trắc nghiệm, nên cả phần thành "đã vững" và mọi bài của nó ra khỏi phần còn phải học. Bài đang
+      // vướng vì thế không còn là "bài kế tiếp": bản trước của trang im lặng, trong khi Góc học mời quay lại.
+      let de = 'viet/PY16-thu';
+      await giaApi(page, () => Array.from({ length: 16 }, (_, i) => i + 1), ['py-nen']);
+      const vuong = () => page.evaluate((m) => localStorage.setItem('pe-dau-truong-v1', JSON.stringify({ v: 1, muc: { [m]: { k: 'chua-duoc', luc: 1, lan: 1 } }, luot: {} })), de);
+      await page.goto('/lo-trinh');
+      await vuong();
+      await page.reload();
+      await expect(page.locator('#lt-goi-y')).toHaveText(rows[15].title.replace(/^\S+ · /, ''));
+      await expect(page.locator(`[data-vi="dau-truong:${de}"]`)).toHaveCount(1);
+      await expect(the(page).getByRole('link', { name: 'Ôn lại' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=15&man=dau');
+      // Bài vướng ở xa hơn thì gợi ý chung không kéo người học quay lại, nên trang chỉ nhắc thêm một dòng.
+      de = 'viet/PY05-tron-gio';
+      await vuong();
+      await page.reload();
+      await expect(page.locator(`[data-vi="dau-truong:${de}"]`)).toHaveCount(1);
+      await expect(the(page).getByRole('link', { name: 'Ôn lại' })).toHaveCount(0);
     });
   });
 }

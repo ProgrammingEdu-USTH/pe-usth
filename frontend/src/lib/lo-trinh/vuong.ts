@@ -118,8 +118,12 @@ export function cauVuong(ma: string, cay: CayBai, hs: HoSo): CauVuong[] {
  */
 export function nhacViVuong(ma: string | null | undefined, cay: CayBai, hs: HoSo, kh: KeHoach, daOn: readonly string[] = [], moi: BuocTiep | null = null): { chinh: Nhac | null; phu: Nhac | null } {
   const can = ma ? cay.bai[ma].can : [], nen = baiNen(can, cay);
-  /* Đạt bài kiểm tra cuối phần thì mọi chỗ vướng cũ của phần đó coi như xong. */
-  const conVuong = (x: string) => hs.phanVung.includes(baiTheoMa(x, cay).nut) ? [] : cauVuong(x, cay, hs).filter((c) => !daOn.includes(c.dau));
+  /* Đạt bài kiểm tra cuối phần thì câu trắc nghiệm sai cũ của phần đó coi như xong. Mã chạy chưa đạt thì vẫn còn: bài kiểm tra
+     đó không bắt viết dòng mã nào. Cùng luật với gợi ý chung (`uocLuongLuat`), không thì Góc học mời quay lại mà trang này im. */
+  const conVuong = (x: string) => {
+    const vung = hs.phanVung.includes(baiTheoMa(x, cay).nut);
+    return cauVuong(x, cay, hs).filter((c) => !daOn.includes(c.dau) && (!vung || c.maHong));
+  };
   /* Gần bài sắp học nhất đứng đầu. */
   const vuong = [...cay.thu].reverse().map((x) => ({ x, cau: conVuong(x) })).filter((u) => u.cau.length > 0);
   const cua = vuong.filter(({ x }) => nen.has(x));

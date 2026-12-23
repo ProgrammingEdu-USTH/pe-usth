@@ -142,7 +142,11 @@ test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu 
   assert.equal(the(l, lam, xong, { de: { ...de, [`bat/${loi}-khac`]: ['tu-lam', 500] } }).chinh?.ma, loi, 'lần đúng đứng trước lần hỏng thì chưa phải là đã làm được');
   assert.deepEqual(cauVuong(loi, CAY, hoSo(lam, xong, { de: { ...de, [`bat/${loi}-khac`]: ['tu-lam', 2000] } })), [], 'hết vướng rồi mà lần hỏng cũ vẫn bị đếm như một câu sai');
   const hoDe = hoSo(lam, xong, { de });
-  assert.equal(nhacViVuong(sach.ma, CAY, { ...hoDe, phanVung: [CAY.bai[loi].nut] }, lapKeHoach(l, CAY, hoDe)).chinh, null, 'đã đạt bài kiểm tra cuối phần mà vẫn nhắc');
+  /* Luật của gợi ý chung từ PR 183: bài kiểm tra cuối phần là trắc nghiệm nên xoá được câu trắc nghiệm sai, không xoá được mã chưa chạy đúng. */
+  const daVung = { phanVung: [CAY.bai[loi].nut] }, hoCau = hoSo({ [loi]: { 's2-mcq-0': false, 's2-mcq-1': false } }, xong);
+  assert.equal(nhacViVuong(sach.ma, CAY, { ...hoDe, ...daVung }, lapKeHoach(l, CAY, hoDe)).chinh?.ma, loi, 'đạt bài trắc nghiệm cuối phần mà mã chưa chạy đúng cũng bị quên theo');
+  assert.equal(nhacViVuong(het[5], CAY, hoCau, lapKeHoach(l, CAY, hoCau)).chinh?.ma, loi);
+  assert.deepEqual(nhacViVuong(het[5], CAY, { ...hoCau, ...daVung }, lapKeHoach(l, CAY, hoCau)), { chinh: null, phu: null }, 'đã đạt bài kiểm tra cuối phần mà vẫn nhắc câu trắc nghiệm cũ');
   /* "Để sau" trả lại bài kế tiếp, và chỉ tắt đúng lần đó. */
   const daXem = { ...l, daOn: dau.cau.map((c) => c.dau) };
   assert.deepEqual(the(daXem, lam, xong, { de }), sach);

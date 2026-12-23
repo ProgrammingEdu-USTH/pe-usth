@@ -9,6 +9,7 @@ import * as Q from './quiz.js';
 import { arenaApi, describe } from './api.js';
 import { grade, warmUp, isLoaded, onLoadState } from './grader.js';
 import { esc, ico, COARSE, mangYeu, ganSoan } from './chung.js';
+import { vuaBai, noiSanh, noiDe, noiTran } from './vua-bai.js';
 
 const DIFF = { easy: 'Dễ', medium: 'Trung bình' };
 const REASON = { solved: 'Giải xong tất cả test', timeout: 'Hết giờ', forfeit: 'Đầu hàng', judged: 'Cả hai đã chốt bài' };
@@ -106,6 +107,7 @@ function render(force) {
     syncAccount();
     $('#arHead').innerHTML = headStats(s.me);
     const c = $('#arConn'); const ch = connHTML(s); if (c && c.dataset.k !== ch) { c.dataset.k = ch; c.innerHTML = ch; wireConn(); }
+    const v = $('#arVua'), vh = vuaHTML(s); if (v && v.dataset.k !== vh) { v.dataset.k = vh; v.innerHTML = vh; }
     fillTab(); lockOnline(s);
   } else if (next === 'match') {
     updateMatch(s);
@@ -175,7 +177,7 @@ function lobbyHTML(s) {
       <div class="ar-rays" aria-hidden="true"></div>
       <div class="eyebrow">Arena · Python</div>
       <h2>Tìm đối thủ</h2>
-      <p>Cùng một đề Python, đua giải trước khi hết giờ. Đề rút ngẫu nhiên, <b>chưa xét bạn đã học tới bài nào</b>. Muốn đề vừa sức thì về phòng luyện.</p>
+      <p>Cùng một đề Python, đua giải trước khi hết giờ. <span id="arVua">${vuaHTML(s)}</span></p>
       <div class="ar-cta"><button class="btn ar-go" id="arQueue" data-online>${ico('play')}Đấu online</button>${pyChip()}</div>
       <div id="arGrader">${graderHTML(s)}</div>
       <div class="ar-room-row">
@@ -200,15 +202,16 @@ function lobbyHTML(s) {
     </section>
   </div>`;
 }
+const vuaHTML = (s) => noiSanh(s.daHoc, E.problems());
 let tabKey = '';
 function fillTab() {
   const el = $('#arTab'); if (!el) return;
   let html;
   if (tab === 'problems') {
     const online = E.snapshot().conn === 'ok';
-    const list = E.problems();
+    const { daHoc } = E.snapshot(), list = E.problems().sort((a, b) => !!vuaBai(b, daHoc) - !!vuaBai(a, daHoc));
     html = list.length ? `<ul class="ar-list ar-probs">${list.map((p) => `<li><span class="ar-dot ${p.difficulty}"></span>
-      <span><b>${esc(p.title)}</b><small>${p.topic ? `${esc(p.topic)} · ` : ''}${DIFF[p.difficulty] || p.difficulty} · ${minutes(p.durationSec)}${p.testCount ? ` · ${p.testCount} test` : ''}</small></span>
+      <span><b>${esc(p.title)}</b><small>${p.topic ? `${esc(p.topic)} · ` : ''}${DIFF[p.difficulty] || p.difficulty} · ${minutes(p.durationSec)}${p.testCount ? ` · ${p.testCount} test` : ''}</small>${noiDe(p, daHoc) ? `<small class="ar-vua ${vuaBai(p, daHoc) ? 'ok' : ''}">${noiDe(p, daHoc)}</small>` : ''}</span>
       <span class="ar-pbtn"><button class="btn ghost" data-challenge="${esc(p.id)}" data-online ${online ? '' : 'disabled'}>Tạo phòng</button></span></li>`).join('')}</ul>`
       : '<p class="ar-empty">Kho đề online cần kết nối máy chủ. Phòng luyện có đề riêng, chơi được ngay.</p>';
   } else if (tab === 'history') {
@@ -265,12 +268,13 @@ function waitingHTML(s) {
 /* ---------- phòng thi ---------- */
 function matchHTML(s) {
   const m = s.match, p = m.problem;
-  const code = loadDraft(m.id) ?? p.starterCode;
+  const code = loadDraft(m.id) ?? p.starterCode, vua = noiTran(m.fit, m.isPublic);
   return `<div class="ar-score" id="arScore">${scoreHTML(s)}</div>
   <div class="lesson ar-room">
     <div class="lx ar-prob">
       <div class="eyebrow">${DIFF[p.difficulty]} · ${minutes(p.durationSec)} · ${p.testCount} test (${p.examples.length} công khai)</div>
       <h2>${esc(p.title)}</h2>
+      ${vua ? `<p class="ar-fit ${vua.vua ? 'ok' : ''}">${esc(vua.chu)}</p>` : ''}
       <pre class="ar-stmt">${esc(p.statement)}</pre>
       <div class="ar-sig"><small>Viết hàm</small><code>${esc(p.signature)}</code></div>
       <table class="ar-ex"><thead><tr><th>#</th><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody>

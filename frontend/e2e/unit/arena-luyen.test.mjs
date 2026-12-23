@@ -88,6 +88,74 @@ test('đề ra trước: chưa xong lần trước, rồi bài gần nhất, r�
   assert.deepEqual([C.xepDe('viet', { ...h, so: xong })[0].xong, C.xepDe('viet', { ...h, so: het })[0].xong], [false, true]);
 });
 
+test('mục tiêu trong khảo sát chỉ chọn giữa các đề của cùng một bài: không đưa đề chưa học, không vượt một lần làm sai', () => {
+  const chup = (n, mucTieu, areas = [], them = {}) => ({ v: 1, khaoSat: { career_target: mucTieu, areas }, sai: [], lanSai: [],
+    xong: BAI.slice(0, n).map((b) => ({ khoa: 'python_advanced', ma: b.ma })), ...them });
+  const MANG = [[], ['du-lieu'], ['ai', 'database'], ['database', 'du-lieu', 'ai'], ['la', 'ai']];
+  const doi = { 1: 0, 3: 0, 9: 0, 15: 0 };
+  for (let n = 1; n <= BAI.length; n++) {
+    for (const loai of ['viet', 'bat']) {
+      const goc = C.xepDe(loai, C.daHoc({ chup: chup(n, null) }));
+      const dau = new Set();
+      for (const mt of ['du-lieu', 'ai', 'database', 'mon-hoc', 'nhieu-mang', 'la', undefined]) {
+        for (const areas of MANG) {
+          const h = C.daHoc({ chup: chup(n, mt, areas) }), ds = C.xepDe(loai, h);
+          assert.deepEqual(ds.map((x) => x.de.bai), goc.map((x) => x.de.bai), `${n} bài, ${mt}: mục tiêu đổi thứ tự BÀI`);
+          assert.deepEqual(ds.map((x) => x.de.ma).sort(), goc.map((x) => x.de.ma).sort());
+          assert.ok(ds.every((x) => x.de.can.every((b) => h.ma.has(b))));
+          if (loai === 'viet' && !areas.length) dau.add(ds[0].de.ma);
+        }
+      }
+      if (loai === 'viet' && n in doi) doi[n] = dau.size;
+    }
+  }
+  assert.ok(Object.values(doi).every((x) => x >= 2), `đề đầu tiên theo mục tiêu: ${JSON.stringify(doi)}`);
+
+  const ds = (mt, areas, them) => C.xepDe('viet', C.daHoc({ chup: chup(9, mt, areas, them) }));
+  assert.equal(ds('ai')[0].de.ma, 'PY09-qua-mon');
+  assert.match(ds('ai')[0].lyDo, /Gần với mục tiêu hiểu và xây mô hình AI của bạn: .+\(bài \d+ khoá .+\)\.$/);
+  assert.equal(ds('nhieu-mang', ['database', 'ai'])[0].de.ma, 'PY09-tu-lanh', 'mảng bấm trước được ưu tiên');
+  assert.ok(!ds('mon-hoc')[0].lyDo.includes('mục tiêu'));
+  const vuong = ds('database', [], { lanSai: [{ kieu: 'chay-ma', nguon: 'bai-hoc', muc: 'm', ketQua: 'chua-duoc', luc: 0, bai: [{ khoa: 'python_advanced', ma: 'PY06' }] }] });
+  assert.equal(vuong[0].de.bai, 'PY06');
+  assert.ok(!vuong[0].lyDo.includes('mục tiêu'), 'lý do của lần làm sai không bị chen câu khác');
+});
+
+test('đề nói "gặp lại ở bài X" thì bài X nằm trong lộ trình của đúng mục tiêu đó', async () => {
+  const { ghepLoTrinh } = await import(pathToFileURL(join(FE, 'src', 'lib', 'lo-trinh', 'ghep.ts')).href);
+  let dem = 0;
+  for (const mt of ['du-lieu', 'ai', 'database']) {
+    const co = new Set(ghepLoTrinh({ mucTieu: mt }).nhom.flatMap((g) => g.bai.map((b) => b.ma)));
+    for (const d of DE.filter((x) => x.mucTieu?.[mt])) { dem++; assert.ok(co.has(d.mucTieu[mt][0]), `${d.ma}: ${d.mucTieu[mt][0]} không có trong lộ trình ${mt}`); }
+  }
+  assert.ok(dem >= 20, `${dem} đề có câu mục tiêu`);
+});
+
+test('đấu với người thật: máy chủ nói gì thì màn hình nói đúng thế, máy chủ cũ không gửi thì không đoán', async () => {
+  const V = await nap('vua-bai.js');
+  const de = { id: 'x', lessons: ['PY16', 'PY09'] }, dai = { id: 'y', lessons: ['PY16', 'PY09', 'PY10', 'PY11'] };
+  assert.equal(V.noiSanh(null, [de]), '');
+  assert.equal(V.noiSanh([], [{ id: 'x' }]), '', 'máy chủ cũ gửi đề không kèm bài');
+  assert.match(V.noiSanh(['PY09'], [de, dai]), /bài 16.*Đoán kết quả/);
+  assert.match(V.noiSanh(['PY09', 'PY16'], [de, dai]), /cả hai đã hoàn thành.* 1 trong 2 đề/);
+  assert.equal(V.noiDe(de, ['PY16', 'PY09']), 'vừa bài bạn đã học');
+  assert.equal(V.noiDe(dai, ['PY16', 'PY09']), 'còn thiếu bài 10, 11');
+  assert.equal(V.noiDe(dai, []), 'cần học tới bài 16');
+  assert.equal(V.noiDe({ id: 'x' }, []), '');
+  assert.equal(V.noiDe(de, null), '');
+  assert.equal(V.noiTran(null, true), null);
+  assert.deepEqual(V.noiTran({ shared: true, lessons: [], missing: [] }, true), { vua: true, chu: 'Cả hai đã học đủ bài cho đề này.' });
+  assert.equal(V.noiTran({ shared: false, missing: ['PY13', 'PY09'] }, false).chu, 'Đề này dùng bài 9, 13 mà bạn chưa hoàn thành.');
+  assert.match(V.noiTran({ shared: false, missing: BAI.slice(0, 7).map((b) => b.ma) }, true).chu, /^Hai bạn chưa có đề nào cùng đủ bài\. .*bài 1, 2, 3 và 4 bài nữa/);
+  assert.equal(V.noiTran({ shared: false, missing: [] }, false).chu, 'Bạn đã học đủ bài cho đề này, đối thủ thì chưa.');
+  assert.equal(V.noiSanhDoan(undefined), '');
+  assert.match(V.noiSanhDoan(3), /đủ bài cho 3 câu.*ghi rõ/);
+  assert.equal(V.noiTranDoan(null, 5), '');
+  assert.match(V.noiTranDoan(0, 5), /^Cả 5 câu/);
+  assert.match(V.noiTranDoan(2, 5), /^3 câu .*2 câu cuối/);
+  assert.match(V.noiTranDoan(5, 5), /chưa có bài học chung/);
+});
+
 test('một bài viết mã chưa chạy đúng là đủ để đề của bài đó đứng đầu, kèm câu nói đúng lần đó; luyện xong thì thôi', () => {
   const bai = (n) => ({ khoa: 'python_advanced', ma: `PY${String(n).padStart(2, '0')}` });
   const lan = (n, o = {}) => ({ nguon: 'bai-hoc', muc: 'x', bai: [bai(n)], kieu: 'chay-ma', ketQua: 'chua-duoc', luc: 0, ...o });

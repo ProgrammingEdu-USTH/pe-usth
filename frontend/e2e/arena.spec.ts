@@ -214,6 +214,82 @@ test.describe('Đấu trường · cảm ứng', () => {
     await context.close();
   });
 
+  // Đề và câu hỏi của trận online chỉ lấy trong bài cả hai đã học (src/arena/bai-da-hoc.ts); không có thì màn hình phải nói.
+  for (const [w, h] of [[390, 664], [1440, 900]] as Array<[number, number]>) {
+    test(`đấu với người thật ${w}×${h}: sảnh, phòng thi và Đoán kết quả nói rõ đề có thuộc bài đã học không`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 600, hasTouch: true });
+      const cors = { 'Access-Control-Allow-Origin': 'http://localhost:3000', 'Access-Control-Allow-Credentials': 'true' };
+      const gio = (ms: number) => new Date(Date.now() + ms).toISOString();
+      const de = (id: string, title: string, lessons: string[]) => ({ id, title, lessons, difficulty: 'easy', durationSec: 600, testCount: 10, topic: 'Danh sách' });
+      const nguoi = (id: number, name: string) => ({ id, name, rating: 1000, bestPassed: 0, submissionCount: 0, done: false });
+      let daHoc: string[] = [], tran: unknown = null, doan: unknown = null, soCau = 3;
+      await chuanBi(context, (r) => {
+        const req = r.request();
+        if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' } });
+        const path = new URL(req.url()).pathname, hoSo = { ok: true, rating: 1000, wins: 0, losses: 0, draws: 0, rank: null };
+        const bodies: Record<string, unknown> = {
+          '/auth/guest': { ok: true, access: 'h.eyJlbWFpbCI6InRoYXRAZXhhbXBsZS5jb20ifQ.s', refreshExpiresIn: 3600 },
+          '/api/user': { id: 7, name: 'Người chơi', email: 'that@example.com' },
+          '/api/arena/me': { ...hoSo, graderReady: true, lessonsDone: daHoc },
+          '/api/arena/problems': { ok: true, problems: [de('kho', 'Lưới có vật cản', ['PY11', 'PY16']), de('vua', 'Dãy tăng dài nhất', ['PY14', 'PY16'])] },
+          '/api/arena/matches/current': { ok: true, serverTime: gio(0), match: tran },
+          '/api/arena/matches/5': { ok: true, serverTime: gio(0), match: tran },
+          '/api/arena/quiz/me': { ...hoSo, questionsReady: soCau },
+          '/api/arena/quiz/matches/current': { ok: true, serverTime: gio(0), match: doan },
+          '/api/arena/quiz/matches/9': { ok: true, serverTime: gio(0), match: doan },
+        };
+        return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(bodies[path] ?? { ok: true, items: [], entries: [], submissions: [], me: null }) });
+      });
+      const page = await context.newPage();
+      const loi: string[] = [];
+      page.on('pageerror', (e) => loi.push(e.message));
+      const chup = async (ten: string) => { if (process.env.ARENA_ANH) await page.screenshot({ path: `${process.env.ARENA_ANH}/${ten}-${w}.png` }); };
+      const vaoOnline = () => page.reload(); // tab nhớ đang ở phần online
+
+      await moArena(page);
+      await page.locator('[data-lam="online"]').tap();
+      await expect(page.locator('#arVua')).toContainText('chưa hoàn thành đủ bài cho đề nào', { timeout: 20_000 });
+      await expect(page.locator('#arQueue')).toBeEnabled(); // vẫn cho đấu: có người biết Python từ trước
+      await expect(page.locator('.ar-probs li').first()).toContainText('còn thiếu bài 11, 16');
+      await chup('sanh-chua-hoc');
+      daHoc = ['PY14', 'PY16'];
+      await vaoOnline();
+      await expect(page.locator('#arVua')).toContainText('đủ bài cho 1 trong 2 đề', { timeout: 20_000 });
+      await expect(page.locator('.ar-probs li').first(), 'đề vừa bài đứng đầu').toContainText('vừa bài bạn đã học');
+      await chup('sanh-da-hoc');
+      const d = await doKhung(page);
+      expect(d.tranTrang).toBeLessThanOrEqual(0);
+      expect(d.tranArena).toBeLessThanOrEqual(0);
+      await page.locator('.ar-mode button').nth(1).tap();
+      await expect(page.locator('.qz-hero')).toContainText('đủ bài cho 3 câu', { timeout: 20_000 });
+      await chup('doan-sanh');
+
+      // Phòng thi: đề ngoài bài đã học thì câu nói đứng ngay trên đề
+      tran = {
+        id: 5, code: 'ABCDEF', status: 'active', isPublic: true, role: 'guest', createdAt: gio(0), startedAt: gio(0), deadlineAt: gio(600_000), finishedAt: null,
+        me: nguoi(7, 'Người chơi'), opponent: nguoi(8, 'Minh'), mySubmissionCount: 0, myBestPassed: 0, result: null,
+        fit: { shared: false, lessons: ['PY14', 'PY16'], missing: ['PY14', 'PY16'] },
+        problem: { ...de('vua', 'Dãy tăng dài nhất', []), statement: 'Cho dãy số doanh thu theo ngày.\nTrả về độ dài đoạn tăng dài nhất.', signature: 'def solve(nums)', starterCode: 'def solve(nums):\n    pass\n', examples: [{ args: [[1, 2, 3]], expected: 3 }] },
+      };
+      await page.evaluate(() => localStorage.setItem('pe-arena-mode', 'code'));
+      await vaoOnline();
+      await expect(page.locator('.ar-fit')).toContainText('Đề này dùng bài 14, 16 mà bạn chưa hoàn thành', { timeout: 20_000 });
+      await expect(page.locator('.ar-fit')).toBeInViewport({ ratio: 1 });
+      await chup('tran-ngoai-bai');
+
+      // Đoán kết quả: câu ngoài bài được ghi ngay trên đoạn mã
+      tran = null; soCau = 40;
+      const cau = { index: 0, code: 'print(1 + 1)', lesson: 'PY05 · Phép toán', outside: true, opts: ['2', '11', '3', 'lỗi'], openAt: gio(0), closeAt: gio(15_000), revealUntil: gio(18_000), closed: false, answer: null, myChoice: null, myPoints: null, oppAnswered: false, oppChoice: null, oppPoints: null };
+      doan = { id: 9, status: 'active', role: 'guest', phase: 'question', current: 0, total: 5, outsideCount: 2, createdAt: gio(0), startedAt: gio(0), endsAt: gio(90_000), finishedAt: null, me: nguoi(7, 'Người chơi'), opponent: nguoi(8, 'Minh'), myScore: 0, oppScore: 0, result: null, questions: [cau] };
+      await page.evaluate(() => localStorage.setItem('pe-arena-mode', 'quiz'));
+      await vaoOnline();
+      await expect(page.locator('.qz-card')).toContainText('ngoài những bài cả hai đã học', { timeout: 20_000 });
+      await chup('doan-ngoai-bai');
+      expect(loi).toEqual([]);
+      await context.close();
+    });
+  }
+
   for (const [w, h] of [[390, 664], [844, 390]] as Array<[number, number]>) {
     test(`Viết mã ${w}×${h}: nộp sai thì thấy ngay đầu vào nhỏ nhất làm mã sai, sửa xong thì thắng và có đường về đúng bài`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });

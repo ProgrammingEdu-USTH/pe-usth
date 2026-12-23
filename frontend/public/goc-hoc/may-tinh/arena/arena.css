@@ -463,3 +463,17 @@
 }
 /* điện thoại nằm ngang: thanh ghim che mất thẻ đề, nên tên đề đứng ngay cạnh nút */
 @container arena (min-width:561px) and (max-height:560px){.ar-cta-de{display:block;flex:1;min-width:0}}
+
+/* ---------- đấu với người thật: đề và câu hỏi có thuộc bài đã học không ---------- */
+.ar-probs .ar-vua{display:block}
+.ar-probs .ar-vua.ok{color:var(--ok);font-weight:600}
+.ar-fit{margin:8px 0;padding:8px 12px;border-radius:10px;font-size:13.5px;line-height:1.5;background:rgba(var(--ar-amber-rgb),.14);border:1px solid rgba(var(--ar-amber-rgb),.35)}
+.ar-fit.ok{background:rgba(var(--ar-ok-rgb),.12);border-color:rgba(var(--ar-ok-rgb),.4)}
+.qz-vua{margin:6px 0 10px;font-size:13.5px;color:var(--mute)}
+/* Điện thoại: câu nói vì sao chọn đề được trọn bề ngang, "Đổi đề" đứng cạnh tên đề */
+@container arena (max-width:640px){
+  .ar-de-chon{position:relative;display:block}
+  .ar-de-chon>.btn{position:absolute;top:10px;right:10px}
+  .ar-de-chon:has(>.btn) :is(b,small:not(.ar-lydo)){margin-right:104px}
+  .ar-de-chon .ar-lydo{margin-top:8px}
+}

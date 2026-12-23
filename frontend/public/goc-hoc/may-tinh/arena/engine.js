@@ -31,6 +31,7 @@ const S = {
   offset: 0, // serverTime − Date.now()
   me: { id: null, name: '', rating: 1000, wins: 0, losses: 0, draws: 0, rank: null },
   graderReady: true,
+  daHoc: null, // mã bài đã hoàn thành trong số bài kho đề cần; null = chưa biết (máy chủ cũ không gửi)
   problems: [],
   history: [],
   board: [],
@@ -70,6 +71,7 @@ function applyMe(r) {
   if (!r || !Number.isFinite(r.rating)) return;
   // Máy chủ cũ chưa có trường này → coi là sẵn sàng (hành vi như trước); chỉ `false` thật mới khoá nút.
   S.graderReady = r.graderReady !== false;
+  S.daHoc = Array.isArray(r.lessonsDone) ? r.lessonsDone : null;
   Object.assign(S.me, { rating: r.rating, wins: num(r.wins, 0), losses: num(r.losses, 0), draws: num(r.draws, 0), rank: Number.isFinite(r.rank) ? r.rank : null, loaded: true });
 }
 const loadMe = () => arenaApi.me().then(applyMe);
@@ -156,7 +158,7 @@ export function poll() {
 
 /* ---------- đọc ---------- */
 export function snapshot() {
-  return { conn: S.conn, error: S.error, errStatus: S.errStatus, requestId: S.requestId, graderReady: S.graderReady, me: { ...S.me }, match: view() };
+  return { conn: S.conn, error: S.error, errStatus: S.errStatus, requestId: S.requestId, graderReady: S.graderReady, daHoc: S.daHoc, me: { ...S.me }, match: view() };
 }
 function view() {
   const m = S.raw; if (!m) return null;
@@ -174,7 +176,7 @@ function view() {
     lastSubmitAt: list.find((x) => x.status !== 'pending')?.createdAt ?? null,
     pending: S.pending,
     submissions: list,
-    problem: p,
+    problem: p, fit: m.fit ?? null,
     problemMeta: p ? { id: p.id, title: p.title, difficulty: p.difficulty, durationSec: p.durationSec } : null,
     result: r ? { ...r, total: T, unscored: !r.isDraw && r.myRatingDelta === 0 && r.opponentRatingDelta === 0 && r.myXp === 0 } : null,
   };

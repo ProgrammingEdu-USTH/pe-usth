@@ -81,8 +81,8 @@ Viết một hàm `(chu, kho) => BangChung[]` trong thư mục của phần mìn
 - Hai khoá Database chỉ có câu tự luyện không chấm, nên chưa sinh bằng chứng nào. Bằng chứng SQL phải tới từ phòng SQL hoặc Quán Mây.
 - Bài học đã có sẵn: kết quả lần đầu của từng câu nằm trong nháp bài (`score.firstTry`). Hàng chờ ôn (`spaced-review.ts`)
   không dùng được vì nó chỉ giữ câu sai và xoá câu sau khi ôn.
-- Người học đổi sở thích ngay trong Quán Mây: Quán Mây lưu ở `quanmay.v1` như hiện nay. Khi có màn sửa hồ sơ trên web, hai chỗ
-  được nối bằng thời điểm sửa gần nhất.
+- Quán Mây lấy sở thích, năm học và mảng thực tập từ bản chụp làm **mặc định** (`QM.who()`), không chép vào `quanmay.v1`. Người học
+  chọn ngay trong quán thì lựa chọn đó thắng, và chỉ đổi trong quán.
 
 ## Gợi ý
 
@@ -105,9 +105,10 @@ Luật không được phá:
 4. `diem` chỉ để so trong cùng một lần xếp. Không hiện cho người học.
 5. Web **chưa dùng mô hình nào**. Xem mục dưới.
 6. Không đọc `learning_events` để gợi ý: sự đồng ý hiện có không phủ mục đích đó (#105).
-
 7. Lời khai không tự bỏ bài nào. Trả lời đúng ở "hỏi vài câu" chỉ dời **chỗ bắt đầu**; mọi bài vẫn nằm trong lộ trình, và người học
-   quay về bài 1 bằng một nút.
+   quay về bài 1 bằng một nút. Trước mốc đã trả lời đúng có thể còn bài nhánh mà mốc đó không dùng tới: bài nhánh để lại sau, và mở ra
+   trước khi có bài nào cần tới nó.
+8. Sai một câu hỏi ngắn không phải là làm sai bài học. Câu lý do phải nói đúng cái người học đã làm.
 
 ## Khảo sát `/khao-sat`
 
@@ -115,8 +116,12 @@ Luật không được phá:
   Mở tay từ Góc học, từ Hồ sơ, từ màn chào. Không màn nào bắt phải trả lời.
 - **Trả lời câu nào lưu câu đó.** Khách: chỉ trên máy. Tài khoản thật: thêm một bản ở máy chủ, khi backend có `GET /api/survey` (#155).
   Backend chưa có route đó thì mọi thứ vẫn chạy trên máy và không có lượt gửi nào.
-- **Câu trả lời của khách theo sang tài khoản chỉ khi ĐĂNG KÝ** hoặc phiên khách được nâng cấp. Đăng nhập vào tài khoản có sẵn thì
-  không: trên máy dùng chung, câu trả lời đang nằm đó có thể của người khác.
+- **Hai máy, hai đồng hồ.** Bản trên máy đã gửi rồi thì máy chủ luôn đúng, không so giờ. Bản chưa gửi thì bản mới hơn thắng, và bản sửa
+  luôn được coi là mới hơn bản nó sửa. Ghi lúc chưa biết máy chủ đang giữ gì (`mu`) thì khi biết chỉ **ghép**: câu vừa chọn thắng, câu
+  còn trống lấy bản cũ, "Để sau" không xoá gì. Gửi từng bản một. Góc học tự gửi và nhận ở nền mỗi lần mở.
+- **Câu trả lời của khách theo sang tài khoản chỉ khi ĐĂNG KÝ**, khi phiên khách được nâng cấp, hoặc khi chính thẻ trình duyệt đó vừa
+  làm khảo sát và máy chủ nói tài khoản chưa có câu trả lời (tạo tài khoản bằng Google). Các lần đăng nhập khác thì không: trên máy
+  dùng chung, câu trả lời đang nằm đó có thể của người khác.
 - **Hỏi vài câu:** chỉ khi người học khai đã làm được việc gì, nhiều nhất 10 câu một lượt, dừng lúc nào cũng được. Gõ kết quả chứ
   không chọn đáp án. Không lưu chữ đã gõ.
 - **Người học xem, sửa, tải về, tắt gợi ý và xoá** ngay ở màn kết quả, mục "PE biết gì về bạn".

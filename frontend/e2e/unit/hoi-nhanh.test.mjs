@@ -14,7 +14,7 @@ import { ghepHoSo } from '../../src/lib/ho-so/doc.ts';
 import { docHoiNhanh, ghiHoiNhanh, tuHoiNhanh, xoaHoiNhanh } from '../../src/lib/ho-so/hoi-nhanh.ts';
 import { datTatGoiY, docKhaoSatLuu, ghiKhaoSat, xoaKhaoSat } from '../../src/lib/ho-so/kho.ts';
 import { HO_SO_TRONG, NAM_HOC, SO_THICH, THOI_GIAN } from '../../src/lib/ho-so/kieu.ts';
-import { baiConKhai, baiDaChoThay, baiRef, cauKe, duongHoc, MOC_THEO_MA, THANG, trangThaiMoc } from '../../src/lib/ho-so/thang.ts';
+import { baiConKhai, baiDaChoThay, baiRef, canTrucTiep, cauKe, duongHoc, MOC_THEO_MA, THANG, trangThaiMoc } from '../../src/lib/ho-so/thang.ts';
 import { BAI_MOC, bao, MUC_TIEU } from '../../src/lib/lo-trinh/ghep.ts';
 
 function kho(dau = {}) {
@@ -148,6 +148,31 @@ test('làm bài thật mà vấp thì quay về đúng bài nền còn thiếu, 
 
 const daHoc = (n) => xong(...[...Array(n)].map((_, i) => `PY${String(i + 1).padStart(2, '0')}`));
 const maSai = (ma) => ({ nguon: 'bai-hoc', muc: `python_advanced/${ma}/s4-sandbox`, bai: [baiRef(ma)], kieu: 'chay-ma', ketQua: 'chua-duoc', luc: 0 });
+
+test('quay lại thì mời bài học được ngay: không bài nào còn thiếu bài đứng trước nó, và luôn có lối làm tiếp', () => {
+  const b = baiKeChung(hoSo({ ...KS, career_target: null }, [], { bangChung: [maSai('PY03')] }), (r) => r.ma);
+  assert.deepEqual([b.loai, b.bai.ma, b.vap.ma, b.ke.ma], ['quay-lai', 'PY01', 'PY03', 'PY03'], 'PY02 cần PY01, mà PY01 chưa học');
+  assert.equal(b.lyDo, 'Bạn còn 1 bài viết mã chưa chạy đúng ở bài PY03. Phần nền của bài đó bắt đầu từ PY01, bài bạn chưa học.');
+  const lech = [];
+  let quayLai = 0;
+  const tra = [tl('PY06', true), tl('PY12', true)];
+  for (const mt of [null, ...MUC_TIEU]) {
+    const ks = { ...KS, career_target: mt };
+    const duong = maDuong(ks);
+    for (let n = 0; n < duong.length; n += 4) for (const ma of duong.slice(n)) for (const them of [{}, { tra }, { tra, tuDau: true }]) {
+      const { tra: dung = [], ...khac } = them;
+      const h = hoSo(ks, [], { bai: xong(...duong.slice(0, n)), bangChung: [...bangChung(dung), maSai(ma)], ...khac });
+      const { loai, bai, ke } = baiKeChung(h);
+      if (loai !== 'quay-lai') continue;
+      quayLai++;
+      const biet = new Set([...duong.slice(0, n), ...(khac.tuDau ? [] : baiDaChoThay(h)), ...dung.map((t) => t.ma)]);
+      const thieu = canTrucTiep(bai.ma).filter((m) => !biet.has(m));
+      if (thieu.length || !ke || ke.ma === bai.ma) lech.push([mt, n, ma, bai.ma, thieu, ke?.ma]);
+    }
+  }
+  assert.ok(quayLai > 1000, `chỉ có ${quayLai} lần quay lại`);
+  assert.deepEqual(lech.slice(0, 5), []);
+});
 
 test('mã chưa chạy đúng ở bài NGOÀI đường tới mục tiêu: vẫn nhắc, có lối đi tiếp, học tiếp một bài là thôi nhắc', () => {
   const sai = maSai('PY17');

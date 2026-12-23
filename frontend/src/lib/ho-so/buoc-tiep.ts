@@ -20,13 +20,16 @@ export const TEN_MUC_TIEU: Record<MucTieu, string> = {
 
 export type BuocTiep = {
   /**
-   * quay-lai: vấp ở một bài mà bài nền của nó chưa học. on-lai: còn bài viết mã chưa chạy đúng, và bài kế tiếp cần tới nó
-   * hoặc người học đang làm dở nó (khi đó `bai` có thể nằm ngoài đường tới mục tiêu).
+   * quay-lai: vấp ở một bài mà bài nền của nó chưa học; `bai` là bài đầu tiên học được ngay trong phần nền đó.
+   * on-lai: còn bài viết mã chưa chạy đúng, và bài kế tiếp cần tới nó hoặc người học đang làm dở nó (khi đó `bai` có thể nằm ngoài đường tới mục tiêu).
    * tiep: bài kế trên đường. bo-sot: phần sau đã xong, còn bài ở phần đầu chưa mở. xong: hết đường.
    */
   loai: 'quay-lai' | 'on-lai' | 'tiep' | 'bo-sot' | 'xong';
   bai: BaiRef | null;
-  /** Bài kế trên đường khi người học không muốn quay lại hay ôn. Chỉ có ở hai loại đó; null là không còn bài nào khác. */
+  /**
+   * Bài đi tiếp khi người học không muốn quay lại hay ôn. Chỉ có ở hai loại đó; null là không còn bài nào khác. Thường là bài
+   * kế trên đường; khi `quay-lai` đã mời đúng bài kế đó thì đây là bài đang vấp, để người học làm tiếp.
+   */
   ke: BaiRef | null;
   lyDo: string;
   /** Bài đang vấp, chỉ có ở `quay-lai`. */
@@ -97,25 +100,30 @@ export function buocTiep(hoSoDu: HoSo, tenBai: (b: BaiRef) => string = (b) => b.
     const ds = lan.get(khoaBai(r.khoa, ma)) ?? [];
     return { ds, vuong: maConVuong(ds), sai: ds.filter((b) => b.ketQua !== 'tu-lam') };
   };
+  const chuaCo = (m: string) => !daHoc(m) && tt(m).vi !== 'lam-dung';
   /* Bài nền chưa học: lấy bài vấp xa nhất trên đường. */
   for (const { ma } of [...duong].reverse()) {
     const { ds, vuong, sai } = cuaBai(ma);
     if (!ds.length || (!vuong.length && sai.length * 2 < ds.length)) continue;
-    const nen = nenGan(ma, (m) => !daHoc(m) && tt(m).vi !== 'lam-dung');
+    const nen = nenGan(ma, chuaCo);
     if (!nen) continue;
+    /* Bài nền đó có khi còn thiếu bài đứng trước nó nữa: mời bài đầu tiên học được ngay, không mời bài sẽ lại vấp. `duong`
+       xếp bài cần trước lên trước, nên bài chưa học đầu tiên trong phần nền không còn thiếu gì. */
+    const phanNen = bao([nen]);
+    const moi = duong.find((b) => phanNen.has(b.ma) && !choThay.has(b.ma) && chuaCo(b.ma))?.ma ?? nen;
     const cau = vuong.length ? cauVuong(vuong) : `làm sai ${sai.length} trong ${ds.length} câu của bài`;
     return {
-      ...lui, loai: 'quay-lai', bai: baiRef(nen), vap: baiRef(ma),
-      lyDo: `Bạn ${cau} ${ten(ma)}. Bài đó dùng tới ${ten(nen)}, bài bạn chưa học.`,
+      ...lui, loai: 'quay-lai', bai: baiRef(moi), vap: baiRef(ma), ke: baiRef(ke && ke.ma !== moi ? ke.ma : ma),
+      lyDo: `Bạn ${cau} ${ten(ma)}. ${moi === nen ? 'Bài đó dùng tới' : 'Phần nền của bài đó bắt đầu từ'} ${ten(moi)}, bài bạn chưa học${tt(moi).vi === 'lam-sai' ? ' xong' : ''}.`,
       vi: viTu(vuong.length ? vuong : sai),
     };
   }
   /*
    * Bài nền đã học nhưng mã chưa chạy đúng, mà bài kế cần tới nó. Chỉ xét bài viết mã: trắc nghiệm sai một câu có thể là bấm
    * nhầm, và kết quả lần đầu của nó không bao giờ đổi, nên dựa vào đó thì lời nhắc ôn sẽ đứng mãi. Đạt bài kiểm tra cuối phần
-   * thì cũng hết vướng.
+   * không xoá được chỗ vướng: đó là trắc nghiệm, còn đây là mã đã chạy.
    */
-  const vuong = (ma: string) => tt(ma).vi !== 'da-vung' && cuaBai(ma).vuong.length > 0;
+  const vuong = (ma: string) => cuaBai(ma).vuong.length > 0;
   const on = ke ? (vuong(ke.ma) ? ke.ma : nenGan(ke.ma, vuong)) : (duong.find((b) => vuong(b.ma))?.ma ?? null);
   if (on) {
     const ds = cuaBai(on).vuong;

@@ -119,7 +119,8 @@ export async function timNhoNhat(de, biet, sai, { hat = 1, soLuong = 200 } = {})
 /* ---------- so kết quả ---------- */
 /** Hai kết quả có như nhau không. Số so gần đúng (0.1 + 0.2 không phải lỗi của người học); đúng/sai không lẫn với 1/0. */
 export function khop(a, b) {
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  // 10**400 qua JSON thành vô cực, mà |vô cực - 5| <= vô cực thì đúng: không chặn là một dòng qua được mọi đề số
+  if (typeof a === 'number' && typeof b === 'number') return a === b || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
   if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return a === b;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   const ka = Object.keys(a), kb = Object.keys(b);
@@ -195,9 +196,10 @@ export function saiKhuon(k, v) {
       return typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) && n >= k.tu && n <= k.den && (!nguyenThoi || Number.isInteger(n))
         ? null : `${ten} phải là ${nguyenThoi ? 'số nguyên' : 'số'} ${khoang(k)}.`;
     }
-    case 'chu': return typeof v === 'string' && (k.khop ? new RegExp(k.khop, 'u').test(v) : v.length > 0) ? null : `${ten} ${k.yeuCau ?? 'không được để trống'}.`;
+    case 'chu': if (typeof v !== 'string') return `${ten} phải là chuỗi, đặt trong dấu nháy, ví dụ "An".`;
+      return typeof v === 'string' && (k.khop ? new RegExp(k.khop, 'u').test(v) : v.length > 0) ? null : `${ten} ${k.yeuCau ?? 'không được để trống'}.`;
     case 'chon': return k.tap.includes(v) ? null : `${ten} phải là một trong: ${k.tap.map((x) => hienPy(x)).join(', ')}.`;
-    case 'bo': return Array.isArray(v) && v.length === k.cac.length ? k.cac.map((c, i) => saiKhuon(c, v[i])).find(Boolean) ?? null : `${ten} phải là bộ gồm ${k.cac.length} giá trị.`;
+    case 'bo': return Array.isArray(v) && v.length === k.cac.length ? k.cac.map((c, i) => saiKhuon(c, v[i])).find(Boolean) ?? null : `${ten} phải là bộ (tuple) gồm ${k.cac.length} giá trị.`;
     case 'ds':
       if (!Array.isArray(v)) return `${ten} phải là danh sách, viết trong ngoặc vuông.`;
       if (v.length < k.dai[0] || v.length > k.dai[1]) return `${ten} phải có từ ${k.dai[0]} tới ${k.dai[1]} phần tử.`;

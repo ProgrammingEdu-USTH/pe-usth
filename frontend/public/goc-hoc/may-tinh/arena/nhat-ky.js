@@ -4,6 +4,8 @@
 // Khoá `pe-dau-truong-v1`, tài khoản thật có đuôi `:u<id>`:
 //   {v: 1, muc: {"viet/PY14-di-tre": {k: "tu-lam", luc: 1766…, lan: 2}}, luot: {"viet/PY14-di-tre": [[ms, số việc], …]}}
 //   muc   mỗi đề (hoặc câu) MỘT dòng, làm lại thì sửa dòng cũ. k là một trong tu-lam | sai-lan-dau | can-goi-y | chua-duoc.
+//         `loi` là kiểu sai ở lần nộp hỏng gần nhất, chỉ có khi máy đã sửa thử đúng một chỗ và mã chạy đúng (timChoSua).
+//         k là lần gần nhất; `xong: 1` là đã từng làm xong, để làm lại mà bỏ dở thì sảnh không bớt đi một đề đã xong.
 //   luot  lượt nhanh nhất, để đua lại với chính mình.
 // Không lưu mã nguồn, không lưu đối thủ. Người chơi sửa được tệp này, nên đừng dùng nó để cộng XP, Elo hay phát huy hiệu.
 const KHOA = 'pe-dau-truong-v1';
@@ -36,11 +38,14 @@ export function ketQuaCua({ xong, soLanSai, goiY }) {
   return soLanSai ? 'chua-duoc' : null;
 }
 
+/** Đề này đã từng làm xong chưa. */
+export const daLam = (x) => !!x && (x.xong === 1 || x.k !== 'chua-duoc');
+
 /** Ghi một lượt. Lần trước chưa tự làm được mà lần này làm được ngay thì là "sai lần đầu", vì đề đã quen. */
-export function ghi(muc, k, luc = Date.now()) {
+export function ghi(muc, k, luc = Date.now(), loi = null) {
   if (!k) return;
-  const s = docSo(), cu = s.muc[muc];
-  s.muc[muc] = { k: k === 'tu-lam' && cu && cu.k !== 'tu-lam' ? 'sai-lan-dau' : k, luc, lan: (cu?.lan ?? 0) + 1 };
+  const s = docSo(), cu = s.muc[muc], l = loi ?? cu?.loi;
+  s.muc[muc] = { k: k === 'tu-lam' && cu && cu.k !== 'tu-lam' ? 'sai-lan-dau' : k, luc, lan: (cu?.lan ?? 0) + 1, ...(k !== 'chua-duoc' || daLam(cu) ? { xong: 1 } : {}), ...(l ? { loi: l } : {}) };
   luuSo(s);
 }
 

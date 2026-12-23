@@ -13,7 +13,7 @@
 .ar-rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(var(--ar-ray-rgb),.08) 0 10deg,transparent 10deg 20deg);pointer-events:none;animation:arSpin 60s linear infinite}
 @keyframes arSpin{to{rotate:360deg}}
 .ar-hero > *:not(.ar-rays),.ar-result > *:not(.ar-rays){position:relative}
-.ar-hero h2,.ar-result h2,.ar-wait h2{font-family:var(--f-display);font-weight:700;font-size:40px;line-height:1;margin:6px 0 8px;
+.ar-hero h2,.ar-result h2,.ar-wait h2{font-family:var(--f-display);font-weight:700;font-size:40px;line-height:1.3;margin:6px 0 8px;
   background:linear-gradient(180deg,var(--ar-gold-hi),var(--amber) 55%,var(--ar-gold-lo));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 var(--ar-cocoa))}
 .ar-hero p,.ar-wait p,.ar-result p{color:var(--ar-soft-hi);margin:0 0 12px;max-width:52ch}
 .ar-cta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 4px}
@@ -92,7 +92,7 @@
 .ar-sig code{background:var(--ar-code-bg);border:1px solid var(--ar-edge);border-radius:8px;padding:8px 10px;color:var(--code-id)}
 .ar-ex{width:100%;border-collapse:collapse;font-size:13px}
 .ar-ex th{text-align:left;color:var(--code-dim);font-weight:500;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
-.ar-ex td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-all}
+.ar-ex td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 .ar-room .bar{gap:10px}
 .ar-clock{font-family:var(--f-mono);color:var(--amber);margin-left:auto}
 .ar-room .bar .run{margin-left:0}
@@ -331,6 +331,9 @@
 .ar-hoc select{flex:1 1 220px;min-width:0;max-width:100%}
 .arena option{background:var(--ar-code-bg);color:var(--ink)}
 .arena .ar-nguon{margin:8px 0 0;font-size:12.5px;color:var(--ar-soft);max-width:none}
+/* nửa dưới của thẻ sảnh là nền hồng: chữ mờ ở đó chỉ còn 3,8:1 */
+.arena .ar-sanh :is(.ar-nguon,.ar-levels-k,.ar-py){color:var(--ink)}
+.ar-ten input::placeholder{color:var(--faint);opacity:1}
 .ar-nguon .ar-link{color:var(--ink)}
 .ar-loai{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 12px}
 .ar-loai button{display:grid;align-content:start;gap:4px;text-align:left;padding:12px;border-radius:14px;border:1.5px solid rgba(var(--ar-cream-rgb),.28);background:rgba(var(--ar-well-rgb),.35)}
@@ -352,6 +355,8 @@
 .ar-kho-ds li > button small:is(.tu-lam,.sai-lan-dau){color:var(--ok)}
 .ar-kho-ds li > button small:is(.can-goi-y,.chua-duoc){color:var(--amber)}
 .ar-kho-ds li > button:disabled{cursor:not-allowed;color:var(--faint)}
+.ar-kho-ds li > button[aria-pressed="true"]{background:rgba(var(--ar-amber-rgb),.18);box-shadow:inset 3px 0 0 var(--amber)}
+.ar-cta-de{display:none;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (hover:hover){.ar-kho-ds li > button:not(:disabled):hover{background:rgba(var(--ar-hi-rgb),.08)}}
 .ar-loithach{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:rgba(var(--ar-sky-rgb),.12);border:1px solid rgba(var(--ar-sky-rgb),.45)}
 .ar-loithach > div:first-child{flex:1 1 280px}
@@ -360,9 +365,10 @@
 .ar-loithach .ar-cta{margin:0}
 
 /* ---------- PHÒNG LUYỆN: trong trận ---------- */
-.ar-xongtruoc{margin:0 4px 12px;font-size:13.5px;color:var(--amber)}
 .ar-stmt p{margin:0 0 8px}
 .arena .ar-stmt:has(p){white-space:normal}
+.arena .ar-viec{display:none;margin:0 0 10px;color:var(--amber)} /* chỉ hiện khi đoạn mã nằm dưới đề, tức là ngoài màn lúc vừa vào */
+@container arena (max-width:820px){.arena .ar-viec{display:block}}
 .ar-room .ar-ex{margin:0 0 14px}
 .ar-can{margin:0 0 14px;font-size:14px;color:var(--ar-code-text)}
 .arena :is(.ar-stmt,.ar-can,.ar-out,.ar-on,.qz-stat,.ar-tim,.ar-cau) :is(p,span) code,.arena .ar-can code{font-family:var(--f-mono);font-size:.93em;color:var(--code-str);background:var(--ar-code-chip);border-radius:6px;padding:1px 5px;font-variant-ligatures:none}
@@ -386,8 +392,8 @@
 .ar-tim{padding:14px 16px;font-size:14px;line-height:1.55;color:var(--ar-code-text)}
 .ar-tim > p{margin:0 0 10px}
 .ar-ma{padding:10px 0;border-radius:12px;background:var(--screen);border:1px solid var(--ar-edge);font-variant-ligatures:none}
-.ar-dongma{display:block;padding:0 12px 0 0}
-.ar-dongma i{display:inline-block;width:36px;padding-right:12px;text-align:right;font-style:normal;color:var(--code-dim);user-select:none}
+.ar-dongma{--le:calc(36px + (var(--thut,0) + 2)*1ch);display:block;padding:0 12px 0 var(--le);text-indent:calc(-1*var(--le))}
+.ar-dongma i{display:inline-block;width:36px;padding-right:12px;text-indent:0;text-align:right;font-style:normal;color:var(--code-dim);user-select:none}
 .ar-dongma.nghi{background:rgba(var(--ar-amber-rgb),.18);box-shadow:inset 3px 0 0 var(--amber)}
 .ar-thuvao{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;margin-top:12px}
 .ar-thuvao label{display:grid;gap:4px;min-width:0}
@@ -397,10 +403,16 @@
 .qz-card h2{margin:0 0 10px;font:600 15px/1.4 var(--f-body);color:var(--ar-soft)}
 .qz-stat p{margin:0 0 6px;font-size:14.5px;line-height:1.55}
 .qz-stat .ar-cta{margin:8px 0 0}
+#arGiai{scroll-margin:12px}
+.qz-stat code,.ar-cau p code{white-space:pre-wrap}
+.qz-opt em.dung{background:var(--ok);color:var(--ar-on-ok)}
+.qz-opt em.sai{background:var(--ar-bad);color:var(--ar-on-bad)}
 
 /* ---------- PHÒNG LUYỆN: kết quả ---------- */
 .ar-bai{display:inline-block;color:var(--amber);font-weight:600;text-underline-offset:3px}
 .ar-trong{color:var(--amber);font-weight:600;text-underline-offset:3px}
+.arena .ar-bangchung{font-size:17px;line-height:1.5;color:var(--ink);margin-bottom:4px}
+.arena .ar-thoigian{font-size:13.5px}
 .ar-on{margin:12px 0;padding:14px 16px;border-radius:16px;background:rgba(var(--ar-well-rgb),.5);border:1px solid var(--line);text-align:left;font-size:14px;line-height:1.55;display:grid;gap:6px}
 .arena .ar-on p{margin:0 0 6px;max-width:none}
 .ar-on .ar-ca{margin:0 0 6px}
@@ -438,11 +450,16 @@
   .ar-loai span{display:none}
   .arena .ar-loai-noi{display:block}
   .ar-sanh .ar-py:not(.yeu){display:none}
-  .arena .ar-sanh .ar-cta:not(.phu){position:sticky;bottom:0;z-index:2;margin-inline:-14px;padding:8px 14px;background:linear-gradient(180deg,transparent,rgba(var(--ar-bar-rgb),.92) 30%)}
+  .ar-de-chon{scroll-margin:12px 0 90px}
+  /* sticky đứng TRÊN phần đệm đáy của .arena: kéo xuống đúng bằng phần đệm đó thì mới sát mép, không hở một dải chữ ở dưới */
+  .arena .ar-sanh .ar-cta:not(.phu){position:sticky;bottom:-24px;z-index:2;margin-inline:-14px;padding:14px 14px 12px;background:linear-gradient(180deg,transparent,rgba(var(--ar-bar-rgb),.97) 14px)}
 }
 @container arena (max-width:560px){
   .ar-kho-ds{max-height:none}
+  .arena .ar-sanh .ar-cta:not(.phu){bottom:-12px}
   .ar-ca{grid-template-columns:1fr;gap:2px}
   .ar-ca dd{margin-bottom:6px}
   .ar-loithach .ar-cta,.ar-loithach .btn{flex:1}
 }
+/* điện thoại nằm ngang: thanh ghim che mất thẻ đề, nên tên đề đứng ngay cạnh nút */
+@container arena (min-width:561px) and (max-height:560px){.ar-cta-de{display:block;flex:1;min-width:0}}

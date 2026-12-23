@@ -9,6 +9,7 @@
  *   main → {type:'grade', code, calls:[{index,args}]}
  *   worker → {type:'rejected', message} | {type:'defined', error?} | {type:'result', index, ok, json?, repr?, error?}… | {type:'done'}
  *   main → {type:'soi', id, ma:[mã…], khuon, ds:[đầu vào…]}   (đề gắn bài học, xem harness-bai.js)
+ *   main → {type:'sua', id, code, khuon, ds, can}                (sửa thử từng chỗ, xem sua-mot-cho.js; trả lời cũng là {type:'soi', id, kq})
  *   worker → {type:'soi', id, kq:[{t:'defined', kq:[{json,hien}|{loi,dong}|{bo}…]} | {t:'rejected'|'error', message, dong?}…]}
  *   worker → {type:'fatal', message} khi có lỗi bất ngờ.
  * Worker KHÔNG nhận `expected`; trang chủ đếm giờ, so kết quả và terminate() khi quá giờ.
@@ -38,11 +39,12 @@ self.onmessage = async ({ data }) => {
     }
     return;
   }
-  if (data.type === 'soi') {
+  if (data.type === 'soi' || data.type === 'sua') {
     if (!py) { self.postMessage({ type: 'fatal', message: 'worker chưa sẵn sàng' }); return; }
     try {
-      const soi = py.globals.get('_soi');
-      const kq = JSON.parse(soi(JSON.stringify(data.ma.map(String)), JSON.stringify(data.khuon), JSON.stringify(data.ds)));
+      const [khuon, ds] = [JSON.stringify(data.khuon), JSON.stringify(data.ds)];
+      const kq = JSON.parse(data.type === 'soi' ? py.globals.get('_soi')(JSON.stringify(data.ma.map(String)), khuon, ds)
+        : py.globals.get('_sua')(String(data.code), khuon, ds, JSON.stringify(data.can)));
       self.postMessage({ type: 'soi', id: data.id, kq });
     } catch (e) {
       self.postMessage({ type: 'fatal', message: String((e && e.message) || e).slice(0, 200) });

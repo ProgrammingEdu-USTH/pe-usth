@@ -59,7 +59,7 @@ test('học tới bài nào cũng có đề ở cả ba kiểu trận, và khôn
         if (loai === 'bat') assert.ok(de.loi[C.chonLoi(de)].code);
       }
     }
-    const cau = C.chonCau(h);
+    const { cau } = C.chonCau(h);
     assert.equal(new Set(cau.map((c) => c.ma)).size, 5, `học tới ${BAI[n - 1].ma}: ${cau.length} câu`);
     assert.deepEqual(cau.filter((c) => !h.ma.has(c.bai)), []);
   }
@@ -79,6 +79,42 @@ test('đề ra trước: chưa xong lần trước, rồi bài gần nhất, r�
   assert.equal(C.xepDe('viet', { ...h, so: xong }).at(-1).de.bai, 'PY14');
   // Kết quả của kiểu trận này không lẫn sang kiểu khác
   assert.equal(C.xepDe('bat', { ...h, so: xong })[0].de.bai, 'PY14');
+  // Bài mới nhất chưa có đề thì không được gọi đề của bài trước là "bài gần nhất"
+  const chuaCoDe = BAI.findIndex((b, i) => i && !DE.some((d) => d.bai === b.ma)) + 1;
+  assert.ok(chuaCoDe > 1);
+  assert.doesNotMatch(C.xepDe('viet', toiBai(chuaCoDe))[0].lyDo, /gần nhất/);
+  // Làm hết đề vừa sức thì phải nói ra, không lặng lẽ đưa lại đề cũ
+  const het = Object.fromEntries(DE.map((d) => [`viet/${d.ma}`, { k: 'tu-lam', luc: 1, lan: 1, xong: 1 }]));
+  assert.deepEqual([C.xepDe('viet', { ...h, so: xong })[0].xong, C.xepDe('viet', { ...h, so: het })[0].xong], [false, true]);
+});
+
+test('một bài viết mã chưa chạy đúng là đủ để đề của bài đó đứng đầu, kèm câu nói đúng lần đó; luyện xong thì thôi', () => {
+  const bai = (n) => ({ khoa: 'python_advanced', ma: `PY${String(n).padStart(2, '0')}` });
+  const lan = (n, o = {}) => ({ nguon: 'bai-hoc', muc: 'x', bai: [bai(n)], kieu: 'chay-ma', ketQua: 'chua-duoc', luc: 0, ...o });
+  const chup = (lanSai) => ({ v: 1, xong: Array.from({ length: 14 }, (_, i) => bai(i + 1)), sai: [], lanSai });
+  const dau = (lanSai, so = {}, loai = 'viet') => C.xepDe(loai, { ...C.daHoc({ chup: chup(lanSai) }), so })[0];
+  assert.equal(dau([]).de.bai, 'PY14');
+  for (const loai of ['viet', 'bat']) assert.equal(dau([lan(6)], {}, loai).de.bai, 'PY06', loai);
+  assert.equal(dau([lan(6)]).lyDo, 'Bạn chưa làm được bài tập viết mã của bài 6. Đề này luyện lại đúng bài đó.');
+  assert.match(dau([lan(9, { nguon: 'quan-may', ketQua: 'can-goi-y', luc: 5 })]).lyDo, /^Bạn cần gợi ý khi làm phần viết mã về bài 9 ở Quán Mây\./);
+  assert.match(dau([lan(9, { nguon: 'dau-truong', luc: 5 })]).lyDo, /^Bạn chưa làm được một đề của bài 9 ở Đấu trường\./);
+  // Bài tập trong bài học còn dở thì đứng trước; còn lại lần gần nhất trước
+  assert.equal(dau([lan(6, { nguon: 'quan-may', luc: 9 }), lan(9, { nguon: 'playground', luc: 5 })]).de.bai, 'PY06');
+  assert.equal(dau([lan(6, { nguon: 'quan-may', luc: 9 }), lan(9)]).de.bai, 'PY09');
+  // Đã tự làm được một đề của bài đó SAU lần sai: sang lần sai kế, hết thì về thứ tự cũ
+  const roi = (k, luc) => ({ 'bat/PY06-gach-chan': { k, luc, lan: 1 } }), quan = lan(6, { nguon: 'quan-may', luc: 5 });
+  assert.equal(dau([quan], roi('tu-lam', 7)).de.bai, 'PY14');
+  assert.equal(dau([quan], roi('tu-lam', 3)).de.bai, 'PY06');
+  assert.equal(dau([quan], roi('can-goi-y', 7)).de.bai, 'PY06');
+  assert.equal(dau([quan, lan(5, { nguon: 'quan-may', luc: 2 })], roi('tu-lam', 7)).de.bai, 'PY05');
+  // Nộp bài tập của bài 15 chưa qua nên bài 15 chưa "xong": vẫn được đưa đề của bài 15
+  assert.equal(dau([lan(15)]).de.bai, 'PY15');
+  assert.equal(dau([lan(15, { nguon: 'quan-may' })]).de.bai, 'PY14', 'Quán Mây dùng tới bài 15 không có nghĩa là đã học bài 15');
+  // Trả lời nhầm một câu, bài không có đề, bài của khoá khác, dữ liệu lạ: thứ tự giữ nguyên
+  for (const la of [lan(6, { kieu: 'tra-loi' }), lan(2), lan(6, { bai: [{ khoa: 'database', ma: 'S04' }] }), lan(6, { nguon: 'dau-truong', ketQua: 'sai-lan-dau' }), lan(6, { ketQua: 'x' }), lan(6, { nguon: 'toString' }), lan(6, { bai: null }), null, 3]) assert.equal(dau([la]).de.bai, 'PY14', JSON.stringify(la));
+  const { cau, lyDo } = C.chonCau(C.daHoc({ chup: chup([lan(6)]) }));
+  assert.ok(cau.some((c) => c.bai === 'PY06') && cau.length === 5);
+  assert.match(lyDo, /bài 6\. Trong 5 câu có câu của bài đó/);
 });
 
 test('đã học tới đâu: tự chọn > hồ sơ người học > máy chủ > mới bắt đầu; dữ liệu lạ hay hỏng thì bỏ qua', () => {
@@ -87,10 +123,10 @@ test('đã học tới đâu: tự chọn > hồ sơ người học > máy chủ
   assert.deepEqual([...C.daHoc({ chup: { ...chup, v: 2 }, soBai: [2, 9, 170] }).ma].sort(), ['PY01', 'PY02', 'PY09']);
   assert.equal(C.daHoc({ tuChon: 'PY05', chup }).ma.size, 5);
   for (const hong of [null, {}, { v: 1 }, { v: 1, xong: 'x' }, { v: 1, xong: [null, 3] }]) {
-    assert.deepEqual([C.daHoc({ chup: hong }).nguon, ...C.daHoc({ chup: hong }).ma], ['chua-biet', 'PY01']);
-    assert.equal(C.baiTungSai(hong).size, 0);
+    const h = C.daHoc({ chup: hong });
+    assert.deepEqual([h.nguon, [...h.ma], h.sai.size, h.lanSai], ['chua-biet', ['PY01'], 0, []]);
   }
-  assert.deepEqual([...C.baiTungSai(chup)], ['PY03']);
+  assert.deepEqual([...C.daHoc({ chup }).sai], ['PY03']);
   assert.equal(C.duongBai('PY14'), '/lesson/python_advanced?lesson=13');
 });
 
@@ -104,9 +140,13 @@ test('sổ kết quả: thua vì chậm hay bỏ dở mà chưa nộp sai thì K
   N.ghi('viet/a', null);
   assert.equal(kho.size, 0);
   N.ghi('viet/a', 'chua-duoc', 1); N.ghi('viet/a', 'tu-lam', 2);
-  assert.deepEqual(JSON.parse(kho.get('pe-dau-truong-v1')).muc, { 'viet/a': { k: 'sai-lan-dau', luc: 2, lan: 2 } });
+  assert.deepEqual(JSON.parse(kho.get('pe-dau-truong-v1')).muc, { 'viet/a': { k: 'sai-lan-dau', luc: 2, lan: 2, xong: 1 } });
   N.ghi('viet/b', 'tu-lam', 3); N.ghi('viet/b', 'tu-lam', 4);
   assert.equal(N.docSo().muc['viet/b'].k, 'tu-lam');
+  N.ghi('viet/b', 'chua-duoc', 5); N.ghi('viet/c', 'chua-duoc', 5);
+  assert.deepEqual(['a', 'b', 'c', 'd'].map((x) => N.daLam(N.docSo().muc[`viet/${x}`])), [true, true, false, false], 'làm lại mà bỏ dở thì đề vẫn là đề đã xong');
+  N.ghi('viet/d', 'chua-duoc', 6, 'so-sanh'); N.ghi('viet/d', 'tu-lam', 7);
+  assert.deepEqual(N.docSo().muc['viet/d'], { k: 'sai-lan-dau', luc: 7, lan: 2, xong: 1, loi: 'so-sanh' }, 'hồ sơ người học đọc `loi`');
   N.ghiLuot('viet/a', [[500, 3], [900, 12]]); N.ghiLuot('viet/a', [[1200, 12]]);
   assert.deepEqual(N.docSo().luot['viet/a'], [[500, 3], [900, 12]], 'chỉ giữ lượt nhanh nhất');
   kho.set('pe-dau-truong-v1', '{"v":1,"muc":');
@@ -138,7 +178,7 @@ test('đồng hồ: đứng khi đọc lời giải thích hay rời trang, và 
   assert.deepEqual([M.moc, M.het.luc, T.ketCuc(M)], [[[12_000, 4], [16_000, 12]], 16_000, 'thang']);
 });
 
-test('kết cục: Đoán kết quả tính số câu đúng trước, bằng nhau mới tính giờ; bỏ cuộc không gọi là thua', () => {
+test('kết cục: Đoán kết quả chỉ so số câu đúng, nhanh hơn không thắng; bỏ cuộc không gọi là thua', () => {
   const cau = CAU.slice(0, 5).map((c) => c.ma);
   const choi = (dung, moi, lich) => {
     const M = T.tao({ loai: 'doan', cau, doi: lich && { kieu: 'ban', ten: 'An', lich } }, 0);
@@ -154,8 +194,8 @@ test('kết cục: Đoán kết quả tính số câu đúng trước, bằng nh
   const an = [[1000, 1], [2000, 2], [3000, 3], [4000, 3], [5000, 3]];
   assert.deepEqual(choi(4, 9000, an), ['thang', 45_000]);
   assert.deepEqual(choi(2, 100, an), ['sau', 500]);
-  assert.deepEqual(choi(3, 900, an), ['thang', 4500]);
-  assert.deepEqual(choi(3, 1000, an), ['hoa', 5000]);
+  assert.deepEqual(choi(3, 900, an), ['hoa', 4500]);
+  assert.deepEqual(choi(3, 9000, an), ['hoa', 45_000]);
   assert.deepEqual(choi(1, 1000, null), ['mot-minh', 5000]);
   const M = T.tao({ loai: 'viet', de: DE[0].ma, doi: { ten: 'x', lich: an } }, 0);
   T.ketThuc(M, { boCuoc: true }, 9000);
@@ -168,6 +208,7 @@ test('trận cất ở sessionStorage: đọc lại nguyên vẹn, đề đã đ
   T.cat(M); assert.deepEqual(T.lay(), M);
   T.cat({ ...M, de: 'PY99-khong-co' }); assert.equal(T.lay(), null);
   T.cat({ ...M, loi: 99 }); assert.equal(T.lay(), null);
+  T.cat({ ...M, doi: { ten: 'x', lich: [] } }); assert.equal(T.lay(), null, 'đối thủ không có mốc nào thì màn trận vỡ ở mỗi nhịp đồng hồ');
   kho.set('pe-dau-truong-tran', '{'); assert.equal(T.lay(), null);
   T.cat(null); assert.equal(kho.has('pe-dau-truong-tran'), false);
 });
@@ -232,7 +273,11 @@ test('bảng giải nghĩa lỗi Python khớp từng chữ với bảng của b
   const goc = (await import(pathToFileURL(join(FE, 'src', 'lib', 'loi-python.ts')).href)).BANG_LOI;
   for (const [ten, cau] of Object.entries(BANG_LOI)) assert.equal(cau, goc[ten], ten);
   assert.deepEqual(Object.keys(goc).filter((k) => !(k in BANG_LOI)), ['FileNotFoundError'], 'đề của Đấu trường không mở tệp');
-  assert.match(dienLoi({ loi: 'ChuaGan: tre' }, { ra: 'tre' }).cau, /chưa có biến `tre`/);
+  const noi = (loi, bai = 'PY05') => dienLoi({ loi }, { ra: 'tre', bai }).cau;
+  assert.match(noi('ChuaGan: tre'), /chưa có biến `tre`.*`tre = …`/);
+  assert.match(noi('ChuaGan: tre', 'PY14'), /bỏ sót trường hợp.*`else`/); // đã có gán, chỉ là không nhánh nào chạy
+  assert.match(noi("IndentationError: expected an indented block after function definition on line 1"), /Viết tiếp dưới dòng `def`/);
+  assert.equal(dienLoi({ message: 'Không được import module "os"' }, {}).cau, 'Không được import module `os` ở Đấu trường. Bỏ dòng đó rồi chạy lại.');
   assert.deepEqual(dienLoi({ loi: "NameError: name 'x' is not defined", dong: 3 }, {}), { goc: "NameError: name 'x' is not defined ở dòng 3", cau: BANG_LOI.NameError });
 });
 

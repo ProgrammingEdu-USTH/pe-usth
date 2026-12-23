@@ -74,6 +74,13 @@ def _khai_bai(code, khuon):
         ma = compile(tree, '<arena>', 'exec')
     except BaseException as e:
         return {'t': 'error', 'message': _err(e), 'dong': _dong_loi(e)}, None
+    # Nạp thư viện trước khi đếm bước: bản thân việc nạp statistics đã hơn 20 000 dòng, mã đúng sẽ bị báo là chạy mãi
+    for n in ast.walk(tree):
+        for ten in ([a.name for a in n.names] if isinstance(n, ast.Import) else [n.module] if isinstance(n, ast.ImportFrom) else []):
+            try:
+                importlib.import_module(ten)
+            except Exception:
+                pass
     _purge_pyodide()
     vao = khuon['vao']
 
@@ -91,13 +98,19 @@ def _khai_bai(code, khuon):
             return g[khuon['ra']]
         return {'t': 'defined'}, chay
 
-    g = moi_truong()
-    x = _chay_co_tran(lambda: exec(ma, g))
+    def khai():
+        g = moi_truong()
+        exec(ma, g)
+        return g.get('solve')
+
+    ham = [None]
+    x = _chay_co_tran(lambda: ham.__setitem__(0, khai()))
     if 'loi' in x:
         return {'t': 'error', 'message': x['loi'], 'dong': x['dong']}, None
-    if not callable(g.get('solve')):
+    if not callable(ham[0]):
         return {'t': 'error', 'message': 'ChuaGan: solve', 'dong': 0}, None
-    return {'t': 'defined'}, lambda args: g['solve'](*[_dung_kieu(v, k) for k, v in zip(vao, args)])
+    # Khai lại từ đầu cho mỗi đầu vào: hàm dùng global hay giá trị mặc định là danh sách thì lần gọi trước không được dính sang lần sau
+    return {'t': 'defined'}, lambda args: khai()(*[_dung_kieu(v, k) for k, v in zip(vao, args)])
 
 
 def _chay_co_tran(viec):

@@ -92,10 +92,13 @@ test('Pyodide tự host có mặt (không có thì mọi ca dưới đây không
 
 /* ================= phòng luyện: soi ================= */
 
-test('lời giải mẫu của MỌI đề đạt hết, trên bài thử và trên 200 đầu vào ngẫu nhiên', { skip: !haveFiles }, async () => {
+test('lời giải mẫu của MỌI đề đạt hết, và số đầu vào báo cho người chơi là số đầu vào KHÁC NHAU đã chạy thật', { skip: !haveFiles }, async () => {
   for (const d of DE) {
-    const r = await nộp(d.ma, d.giai);
-    assert.deepEqual([r.loai, r.dung, r.daThu], ['dat', d.thu.length, d.thu.length + 200], `${d.ma}: ${JSON.stringify(r)}`);
+    let đãChạy = null;
+    const r = await C.chamBai(d, d.giai, (ma, khuon, ds) => { đãChạy ??= ds; return G.soi(ma, khuon, ds); }, 7);
+    assert.deepEqual([r.loai, r.dung], ['dat', d.thu.length], `${d.ma}: ${JSON.stringify(r)}`);
+    assert.equal(r.daThu, new Set(đãChạy.map((v) => JSON.stringify(v))).size, d.ma);
+    assert.ok(r.daThu >= d.thu.length, d.ma);
   }
 });
 
@@ -108,7 +111,7 @@ test('mọi bản sai của mọi đề đều bị bắt, đầu vào chỉ ra 
       const [x] = await G.soi([l.code, d.giai], { kieu: d.kieu, vao: d.vao, ra: d.ra }, [r.ca.vao]).then(([a, b]) => [[a.kq[0], b.kq[0]]]);
       assert.ok(!S.nhuNhau(...x), `${d.ma}/${l.ma}: ${JSON.stringify(r.ca)} không làm mã sai`);
       assert.deepEqual(d.vao.map((k, i) => S.saiKhuon(k, r.ca.vao[i])).filter(Boolean), [], `${d.ma}/${l.ma}: đầu vào đề không cho phép`);
-      assert.ok(S.coLon(r.ca.vao) <= S.coLon(l.nho) * 1.5 + 6, `${d.ma}/${l.ma}: ${JSON.stringify(r.ca.vao)} lớn hơn hẳn ${JSON.stringify(l.nho)}`);
+      assert.ok(S.coLon(r.ca.vao) <= S.coLon(l.ca.vao) * 1.5 + 6, `${d.ma}/${l.ma}: ${JSON.stringify(r.ca.vao)} lớn hơn hẳn ${JSON.stringify(l.ca.vao)}`);
       assert.equal(r.vi?.giang, l.giang, `${d.ma}/${l.ma}`);
       // Ví dụ hiện ở bước 1 của Bắt lỗi phải là chỗ mã có lỗi vẫn ĐÚNG, nếu không thì đề tự lộ đáp án
       const ví = await G.soi([l.code], { kieu: d.kieu, vao: d.vao, ra: d.ra }, l.viDu.map((v) => v[0]));
@@ -134,7 +137,76 @@ test('sai giống nhau nhưng viết khác nhau: không giảng về thứ khôn
   assert.match(await viết('PY14-di-tre', 'tre = 0\nfor x in den:\n    if x >= 15:\n        tre += 1\n'), /^`>=` tính cả/);
   assert.equal(await viết('PY14-di-tre', 'tre = 0\nfor x in den:\n    if x > 14:\n        tre += 1\n'), null);
   assert.match(await viết('PY15-heo-dat', 'so_ngay = 0\nwhile dang_co <= muc_tieu:\n    dang_co += moi_ngay\n    so_ngay += 1\n'), /^`<=` tính cả/);
-  assert.match(await viết('PY15-heo-dat', 'so_ngay = (muc_tieu - dang_co) // moi_ngay + 1\n'), /^Kết quả dôi ra một ngày/);
+  assert.match(await viết('PY15-heo-dat', 'so_ngay = (muc_tieu - dang_co) // moi_ngay + 1\n'), /^Khi chia hết, `\/\/` rồi cộng 1/);
+});
+
+/* "Vì sao?" lớp thứ hai: sửa thử từng chỗ. Hứa đúng một điều: dòng nào máy nêu ra thì đã có một cách sửa ở dòng đó chạy đúng hết. */
+const thửSửa = async (ma, code) => {
+  const d = de(ma), bản = [];
+  const kq = await C.timChoSua(d, code, G.soi, async (...a) => { const r = await G.suaMotCho(...a); bản.push(...r.ban); return r; }, 7);
+  return { ...kq, bản };
+};
+
+test('sửa thử từng chỗ: giấu kiểu sai đã biết đi thì vẫn không lần nào chỉ nhầm dòng, và chỉ đúng dòng ở gần nửa số bản sai', { skip: !haveFiles }, async () => {
+  let đúng = 0, n = 0;
+  for (const d of DE) {
+    for (const l of d.loi.filter((x) => x.code)) {
+      const { dong } = await thửSửa(d.ma, l.code);
+      n++;
+      if (dong.length) { assert.ok(dong.includes(l.dong), `${d.ma}/${l.ma}: lỗi ở dòng ${l.dong}, máy nói ${dong}\n${l.code}`); đúng++; }
+    }
+  }
+  assert.ok(đúng / n >= 0.45, `${đúng}/${n}`);
+});
+
+test('sửa thử từng chỗ: mã người học tự viết thì chỉ đúng dòng; hai lỗi một lúc thì nói chưa chắc', { skip: !haveFiles }, async () => {
+  for (const [ma, code, dòng, loi = null] of [
+    ['PY14-di-tre', 'tre = 0\nfor x in den:\n    if x > 14:\n        tre += 1\n', [3], 'con-so'],
+    ['PY14-di-tre', 'tre = 0\nfor x in den:\n    if x > 15:\n        tre = tre + x\n', [4], 'dem'],
+    ['PY14-tong-don', 'tổng = 0\ntong = 0\nfor lý, giá in don:\n    tong -= lý * giá\n', [4], 'gan'], // cột của ast đếm bằng byte: tên có dấu không được làm lệch chỗ sửa
+    ['PY16-chenh-lech', 'def solve(do):\n    cao = do[0]\n    for x in do:\n        if x > cao:\n            cao = x\n        return cao - min(do)\n', [6], 'thut-le'],
+    ['PY04-cong-gia', 'tong = int(gia_a) + float(gia_b)\n', [1], 'ep-kieu'],
+    ['PY14-di-tre', 'tre = 0\nfor x in den:\n    if x >= 15:\n        tre += 1\n', [3]], // `> 15` hay `>= 16` đều đúng: chỉ được dòng, không đặt tên kiểu lỗi
+    ['PY14-di-tre', 'tre = 1\nfor x in den:\n    if x > 14:\n        tre += 1\n', []],
+    ['PY14-tong-don', 'tong = 0\nfor a, b in don:\n    tong += a + b\n', []],
+    ['PY14-di-tre', 'tre = len(den)\n', []],
+  ]) {
+    const r = await thửSửa(ma, code);
+    assert.deepEqual([r.dong, r.loi], [dòng, loi], code);
+    assert.match(r.loi ?? 'a', /^[a-z][a-z0-9-]{1,39}$|^a$/); // khuôn mà hồ sơ người học nhận
+    assert.equal(!!r.nhin, dòng.length > 0);
+    assert.ok(r.soCach > 0 && r.daThu >= de(ma).thu.length, JSON.stringify(r));
+  }
+});
+
+test('sửa thử từng chỗ: bản sửa qua được bài thử mà hỏng ở đầu vào mới thì không được tính', { skip: !haveFiles }, async () => {
+  const d = de('PY14-di-tre'), code = 'tre = 0\nfor x in den:\n    if x > 14:\n        tre += 1\n';
+  const nóiDối = async () => ({ ban: [{ loai: 'con-so', dong: 1, code: `${d.giai}\nif len(den) == 1 and den[0] > 30:\n    tre = 0\n` }], soCach: 1 });
+  assert.deepEqual((await C.timChoSua(d, code, G.soi, nóiDối, 7)).dong, []);
+  assert.deepEqual((await C.timChoSua(d, code, G.soi, async () => ({ ban: [{ loai: 'con-so', dong: 3, code: d.giai }], soCach: 1 }), 7)).dong, [3]);
+});
+
+test('mỗi đầu vào chạy trong một môi trường mới: biến toàn cục và danh sách mặc định của lần trước không dính sang lần sau', { skip: !haveFiles }, async () => {
+  const thân = 'dem = 0\ndef solve(do, cu=[]):\n    global dem\n    dem += 1\n    cu.append(1)\n    return max(do) - min(do) + (dem - 1) + (len(cu) - 1)\n';
+  assert.equal((await nộp('PY16-chenh-lech', thân)).loai, 'dat');
+});
+
+test('số khổng lồ và số vô cực: không coi là đúng; nạp statistics không bị báo là chạy mãi', { skip: !haveFiles }, async () => {
+  const r = await nộp('PY16-chenh-lech', 'def solve(do):\n    return 10 ** 400\n');
+  assert.equal(r.loai, 'sai');
+  assert.equal((await nộp('PY16-chenh-lech', 'def solve(do):\n    return float("inf")\n')).loai, 'sai');
+  assert.equal((await nộp('PY14-di-tre', 'import statistics\ntre = len([x for x in den if x > 15])\n')).loai, 'dat');
+});
+
+test('rời trận lúc Python đang chạy: lượt đó dừng ngay, lượt sau không phải chờ', { skip: !haveFiles }, async () => {
+  const kẹt = nộp('PY14-di-tre', 'tre = 0\nwhile True:\n    try:\n        tre += 1\n    except:\n        pass\n');
+  const hỏng = assert.rejects(kẹt, (e) => e.code === 'NGAT');
+  await new Promise((r) => setTimeout(r, 400));
+  const t = Date.now();
+  G.boSoi();
+  await hỏng;
+  assert.ok(Date.now() - t < 200, `${Date.now() - t} ms`);
+  assert.equal((await nộp('PY14-di-tre', de('PY14-di-tre').giai)).loai, 'dat');
 });
 
 test('viết cách khác mà vẫn đúng thì đạt', { skip: !haveFiles }, async () => {

@@ -5,6 +5,7 @@
 // và thời gian nạp lần đầu (tải Pyodide, ~13 MB, tự host + Service Worker cache) không tính vào giới hạn tổng.
 import { HARNESS_PY } from './harness.js';
 import { HARNESS_BAI_PY } from './harness-bai.js';
+import { SUA_PY } from './sua-mot-cho.js';
 
 // pe-usth: Pyodide 314.0.7 tự host CÙNG ORIGIN (frontend/public/pyodide/v314.0.7/, cache immutable theo
 // next.config.ts) — CSP connect-src không cho CDN, và chấm với máy phải chạy được khi không có backend.
@@ -52,7 +53,7 @@ function spawn() {
     worker.addEventListener('message', onMsg);
     worker.addEventListener('error', onErr);
   });
-  worker.postMessage({ type: 'init', indexURL: PYODIDE_URL, harness: HARNESS_PY + HARNESS_BAI_PY });
+  worker.postMessage({ type: 'init', indexURL: PYODIDE_URL, harness: HARNESS_PY + HARNESS_BAI_PY + SUA_PY });
   const s = { worker, ready };
   ready.then((ok) => {
     if (!ok && spare === s) spare = null; // tải hỏng (rớt mạng): lần sau dựng worker mới, đừng đưa lại cái đã chết
@@ -212,27 +213,33 @@ async function run(code, tests, perTestMs, publicCount) {
 
 /* ---------- soi: đề gắn bài học (cham.js) ---------- */
 let giu = null; // worker giữ lại giữa các lượt soi: tìm và thu nhỏ một đầu vào cần vài chục lượt liên tiếp
+let ngat = null; // làm hỏng lượt đang chờ: worker bị bỏ thì không ai trả lời nữa, đợi hết hạn là khoá luôn mọi lượt sau
 let soSoi = 0;
 let chuoiSoi = Promise.resolve();
 
 /**
  * Chạy vài bản mã trên cùng danh sách đầu vào. Trả mảng kết quả theo từng bản mã (xem grader.worker.js), hoặc ném
- * `Error` với `code`: 'NAP' (không tải được Python) | 'LAU' (chạy quá lâu, worker đã bị bỏ).
+ * `Error` với `code`: 'NAP' (không tải được Python) | 'LAU' (chạy quá lâu, worker đã bị bỏ) | 'NGAT' (boSoi gọi giữa chừng).
  */
-export function soi(ma, khuon, ds) {
-  const viec = chuoiSoi.then(() => motLuotSoi(ma, khuon, ds));
+export const soi = (ma, khuon, ds) => xepHang({ type: 'soi', ma, khuon, ds });
+/** Sửa thử từng chỗ trong một bản mã (sua-mot-cho.js): {ban: [{loai, dong, code}], soCach, het}. Lỗi ném ra như soi(). */
+export const suaMotCho = (code, khuon, ds, can) => xepHang({ type: 'sua', code, khuon, ds, can });
+function xepHang(tin) {
+  const viec = chuoiSoi.then(() => motLuotSoi(tin));
   chuoiSoi = viec.catch(() => {});
   return viec;
 }
-const loiSoi = (code) => Object.assign(new Error(code === 'NAP' ? 'Không tải được Python. Kiểm tra mạng rồi thử lại.' : 'Mã chạy quá lâu nên đã bị dừng.'), { code });
+const LOI_SOI = { NAP: 'Không tải được Python. Kiểm tra mạng rồi thử lại.', LAU: 'Mã chạy quá lâu nên đã bị dừng.', NGAT: 'Đã rời trận.' };
+const loiSoi = (code) => Object.assign(new Error(LOI_SOI[code]), { code });
 
-async function motLuotSoi(ma, khuon, ds) {
+async function motLuotSoi(tin) {
   const w = (giu ??= take());
   const het = new AbortController(); // gỡ các tai nghe của lượt này
   let hen;
+  const bo = new Promise((_, no) => { ngat = () => no(loiSoi('NGAT')); });
   const qua = (ms, code) => new Promise((_, no) => { hen = setTimeout(() => no(loiSoi(code)), ms); });
   try {
-    if (!(await Promise.race([w.ready, qua(SOI_LOAD_MS, 'NAP')]))) throw loiSoi('NAP');
+    if (!(await Promise.race([w.ready, bo, qua(SOI_LOAD_MS, 'NAP')]))) throw loiSoi('NAP');
     clearTimeout(hen);
     const id = ++soSoi;
     const nhan = new Promise((ok, no) => {
@@ -242,13 +249,14 @@ async function motLuotSoi(ma, khuon, ds) {
       }, het);
       w.worker.addEventListener('error', () => no(loiSoi('LAU')), het);
     });
-    w.worker.postMessage({ type: 'soi', id, ma, khuon, ds });
-    return await Promise.race([nhan, qua(SOI_TIMEOUT_MS, 'LAU')]);
+    w.worker.postMessage({ ...tin, id });
+    return await Promise.race([nhan, bo, qua(SOI_TIMEOUT_MS, 'LAU')]);
   } catch (e) {
-    boSoi();
+    if (giu === w) boSoi();
     if (e.code === 'LAU') void warmUp(); // lần bấm sau khỏi chờ nạp lại
     throw e;
   } finally {
+    ngat = null;
     clearTimeout(hen);
     het.abort();
   }
@@ -258,4 +266,5 @@ async function motLuotSoi(ma, khuon, ds) {
 export function boSoi() {
   giu?.worker.terminate();
   giu = null;
+  ngat?.();
 }

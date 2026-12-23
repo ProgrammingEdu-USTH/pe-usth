@@ -175,7 +175,7 @@ function lobbyHTML(s) {
       <div class="ar-rays" aria-hidden="true"></div>
       <div class="eyebrow">Arena · Python</div>
       <h2>Tìm đối thủ</h2>
-      <p>Cùng một đề Python, đua giải trước khi hết giờ. Đề online có thể dùng cả những phần bạn chưa học.</p>
+      <p>Cùng một đề Python, đua giải trước khi hết giờ. Đề rút ngẫu nhiên, <b>chưa xét bạn đã học tới bài nào</b>. Muốn đề vừa sức thì về phòng luyện.</p>
       <div class="ar-cta"><button class="btn ar-go" id="arQueue" data-online>${ico('play')}Đấu online</button>${pyChip()}</div>
       <div id="arGrader">${graderHTML(s)}</div>
       <div class="ar-room-row">
@@ -216,7 +216,7 @@ function fillTab() {
     html = h.length ? `<ul class="ar-list">${h.map((x) => `<li><span class="ar-res ${x.outcome}">${x.outcome === 'win' ? 'Thắng' : x.outcome === 'loss' ? 'Thua' : 'Hoà'}</span>
       <span><button class="ar-review-link" type="button" data-review="${x.id}">${esc(x.problemTitle)}</button><small>gặp ${esc(x.opponentName)} · ${REASON[x.endReason] || ''} · ${ago(x.finishedAt)}</small></span>
       <span class="ar-d ${x.ratingDelta > 0 ? 'up' : x.ratingDelta < 0 ? 'down' : ''}">${x.unscored ? 'không tính' : delta(x.ratingDelta)}${x.xp ? `<small>+${x.xp} XP</small>` : ''}</span></li>`).join('')}</ul>`
-      : `<p class="ar-empty">Chưa có trận nào. Bấm “Tìm trận ngay” để bắt đầu.</p>`;
+      : `<p class="ar-empty">Chưa có trận nào. Bấm “Đấu online” để bắt đầu.</p>`;
   } else {
     const lb = E.leaderboard();
     html = lb.length ? `<ul class="ar-list ar-lb">${lb.map((e) => `<li class="${e.isMe ? 'ar-me' : ''}"><span class="rk">${e.rank}</span>

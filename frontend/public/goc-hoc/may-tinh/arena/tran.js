@@ -19,7 +19,7 @@ export const tenLuot = (M) => `${M.loai}/${M.de}${M.loai === 'bat' ? `#${M.loi}`
 export function tao({ loai, de = null, loi = null, cau = null, doi = null }, luc = Date.now()) {
   const M = {
     v: 1, loai, de, loi, cau, doi, batDau: luc, nghi: 0, nghiTu: null, moc: [], het: null,
-    soLanSai: 0, goiY: false, saiCuoi: null,           // Viết mã, Bắt lỗi
+    soLanSai: 0, goiY: false, saiCuoi: null,    // Viết mã, Bắt lỗi
     code: null, buoc: loai === 'bat' ? 1 : 2, thu: [], // Bắt lỗi: bước 1 tìm đầu vào, bước 2 sửa mã
     i: 0, chon: [],                                     // Đoán kết quả
   };
@@ -55,20 +55,21 @@ export function traLoi(M, chon, luc = Date.now()) {
 /** Đang xem lời giải thích của câu hiện tại (đồng hồ đứng). */
 export const dangXem = (M) => M.chon.length > M.i;
 
-export function ketThuc(M, { boCuoc = false } = {}, luc = Date.now()) {
+/** `daThu`: số đầu vào khác nhau mà máy đã thử ở lần nộp đạt, để màn kết quả nói bằng chứng trước, thời gian sau. */
+export function ketThuc(M, { boCuoc = false, daThu } = {}, luc = Date.now()) {
   const qua = boCuoc ? daQua(M, luc) : M.moc.at(-1)[0];
   choiTiep(M, luc);
-  M.het = { luc: qua, boCuoc };
+  M.het = { luc: qua, boCuoc, daThu };
 }
 
-/** Kết cục so với đối thủ: thang | sau | hoa | mot-minh | bo. */
+/** Kết cục so với đối thủ: thang | sau | hoa | mot-minh | bo. Đoán kết quả chỉ so số câu đúng, trả lời nhanh không được thêm gì. */
 export function ketCuc(M) {
   if (M.het.boCuoc) return 'bo';
   if (!M.doi) return 'mot-minh';
   const toi = M.het.luc, ho = lucXong(M.doi.lich);
   if (M.loai === 'doan') {
     const a = daXong(M), b = M.doi.lich.at(-1)[1];
-    if (a !== b) return a > b ? 'thang' : 'sau';
+    return a === b ? 'hoa' : a > b ? 'thang' : 'sau';
   }
   return toi === ho ? 'hoa' : toi < ho ? 'thang' : 'sau';
 }
@@ -80,7 +81,7 @@ export const cat = (M) => { try { if (M) sessionStorage.setItem(KHOA, JSON.strin
 export function lay() {
   try {
     const M = JSON.parse(sessionStorage.getItem(KHOA));
-    if (M?.v !== 1) return null;
+    if (M?.v !== 1 || (M.doi && !M.doi.lich?.length)) return null;
     return (M.loai === 'doan' ? M.cau.length === 5 && M.cau.every((_, i) => cauCua(M, i)) : deCua(M) && (M.loai !== 'bat' || loiCua(M)?.code)) ? M : null;
   } catch { return null; }
 }

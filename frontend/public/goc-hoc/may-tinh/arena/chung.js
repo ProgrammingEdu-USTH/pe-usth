@@ -19,17 +19,22 @@ export function hlPy(src) {
   return out + esc(src.slice(last));
 }
 
-/** Ô soạn mã: số dòng, Tab / Shift+Tab, Enter giữ thụt lề, Ctrl+Enter chạy thử, Ctrl+Shift+Enter nộp. */
+/** Ô soạn mã: số dòng, Tab / Shift+Tab, Enter giữ thụt lề, Ctrl+Enter chạy thử, Ctrl+Shift+Enter nộp. Esc rồi Tab thì ra khỏi ô: Tab để thụt dòng mà không có lối này là nhốt người dùng bàn phím. */
 export function ganSoan(ta, gut, { doi, chayThu, nop }) {
   const sync = () => { gut.textContent = Array.from({ length: ta.value.split('\n').length }, (_, i) => i + 1).join('\n'); };
   const sua = () => { sync(); doi(ta.value); };
+  let tha = false; // vừa bấm Esc: phím Tab kế tiếp là của trình duyệt
   sync();
   ta.addEventListener('input', sua);
+  ta.addEventListener('blur', () => { tha = false; });
   ta.addEventListener('scroll', () => { gut.scrollTop = ta.scrollTop; });
   ta.addEventListener('keydown', (e) => {
     const { selectionStart: a, selectionEnd: b, value: v } = ta;
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (e.shiftKey) nop(); else chayThu(); return; }
+    if (e.key === 'Shift') return;
+    const raNgoai = tha; tha = e.key === 'Escape';
     if (e.key === 'Tab') {
+      if (raNgoai) return;
       e.preventDefault();
       if (e.shiftKey) {
         const ls = v.lastIndexOf('\n', a - 1) + 1;

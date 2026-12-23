@@ -573,6 +573,7 @@ for (const [ten, width, height] of [['dọc 390×664', 390, 664], ['ngang 667×3
 
 test('Đấu trường: Back giữa trận thì hỏi lại rồi mới đóng, vẫn ở trang máy tính; đề khác không mở ra bài dở của đề cũ', async ({ page }) => {
   let dau = await moMayTinh(page, 'arena');
+  await dau.locator('[data-lam="loai"][data-id="viet"]').tap(); // mở đầu là "Bắt lỗi", kiểu trận chưa có ô soạn mã
   await dau.locator('#arVao').tap();
   await dau.locator('#arCode').fill('gia = "bai do dang"');
   await page.goBack();
@@ -586,6 +587,10 @@ test('Đấu trường: Back giữa trận thì hỏi lại rồi mới đóng, 
   dau = await moMayTinh(page, 'arena');
   await expect(dau.locator('[data-lam="lam-tiep"]')).toBeVisible(); // bài dở không mất, nhưng người chơi quyết có làm tiếp không
   await dau.locator('[data-lam="de-khac"]').tap();
+  await dau.locator('[data-lam="loai"][data-id="viet"]').tap();
+  await dau.locator('#arVao').tap();
+  await expect(dau.locator('#arVao')).toHaveText('Bài làm dở sẽ mất. Bấm lần nữa'); // vào trận mới là bỏ bài dở: hỏi lại một lần
+  await page.waitForTimeout(400);
   await dau.locator('#arVao').tap();
   await expect(dau.locator('#arCode')).toBeVisible();
   await expect(dau.locator('#arCode')).not.toHaveValue(/bai do dang/);

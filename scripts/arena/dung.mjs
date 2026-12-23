@@ -96,6 +96,8 @@ function kiemBai(d, code) {
 }
 
 /* ---------- đề ---------- */
+// Sau năm đầu vào chạy mãi, harness bỏ qua phần còn lại (`bo`). Đầu vào bị bỏ qua là CHƯA BIẾT đúng sai, không phải là sai.
+const khacNhau = (x, d) => !x.bo && !nhuNhau(x, d);
 const dongKhac = (a, b) => { const x = a.split('\n'), y = b.split('\n'); return Math.max(1, y.findIndex((d, i) => d !== x[i]) + 1); };
 const giong = (a, b) => a.every((x, i) => nhuNhau(x, b[i]) && !!x.loi === !!b[i].loi);
 /** [đầu vào, kết quả, cách viết]: cách viết chỉ có khi JSON không giữ được (bộ, 12.0). */
@@ -132,13 +134,15 @@ async function dungDe(d) {
     if (thu[m.on] > thu[d.bai]) bao(d.ma, `lỗi "${m.giang}" dẫn về bài ${m.on} mà người chơi chưa học`);
     const kq = chay(m.code, ngau);
     if (!kq) { if (m.ma === 'tu-viet') bao(d.ma, `bản sai viết tay không chạy: ${m.code}`); continue; }
-    const lo = kq.filter((x, i) => !nhuNhau(x, dung[i])).length;
+    const biet = kq.filter((x) => !x.bo).length, lo = kq.filter((x, i) => khacNhau(x, dung[i])).length;
     if (!lo) { if (m.ma === 'tu-viet') bao(d.ma, `bản sai viết tay không khác lời giải: ${m.code}`); continue; }
-    if (lo === ngau.length && !ngau.some((_, i) => nhuNhau(kq[i], dung[i]))) { if (m.ma === 'tu-viet') bao(d.ma, `bản sai viết tay sai ở mọi đầu vào, không có gì để tìm: ${m.code}`); continue; }
+    if (lo === ngau.length) { if (m.ma === 'tu-viet') bao(d.ma, `bản sai viết tay sai ở mọi đầu vào, không có gì để tìm: ${m.code}`); continue; }
     if (sai.some((s) => giong(s.kq, kq))) continue; // cùng hành vi với một bản đã có
-    const soSai = async (ds) => { const a = chay(d.giai, ds), b = chay(m.code, ds); return ds.map((_, i) => !nhuNhau(a[i], b[i])); };
+    const soSai = async (ds) => { const a = chay(d.giai, ds), b = chay(m.code, ds); return ds.map((_, i) => khacNhau(b[i], a[i])); };
     const nho = await timNhoNhat(de, d.viDu, soSai, { hat: 7 });
-    sai.push({ ...m, kq, nho, ti: lo / ngau.length, quaViDu: chay(m.code, d.viDu).every((x, i) => nhuNhau(x, viDuDung[i])) });
+    // Chạy lại một mình: đây là gợi ý cuối cùng của chế độ Bắt lỗi, chỉ sai thì người chơi mất lòng tin vào cả đề
+    if (!nho || !(await soSai([nho]))[0]) { bao(d.ma, `đầu vào nhỏ nhất ${JSON.stringify(nho)} không làm lộ bản sai: ${m.code}`); continue; }
+    sai.push({ ...m, kq, nho, ti: lo / biet, quaViDu: chay(m.code, d.viDu).every((x, i) => nhuNhau(x, viDuDung[i])) });
   }
   if (!sai.length) bao(d.ma, 'không có bản sai nào, chế độ Bắt lỗi sẽ trống');
 
@@ -154,7 +158,7 @@ async function dungDe(d) {
   const kqGiaiTatCa = chay(d.giai, tatCa), mongDoi = kqGiaiTatCa.map(gon);
 
   /* bản sai cho chế độ Bắt lỗi: ưu tiên bản qua được cả ba ví dụ, rồi tới bản khó lộ hơn */
-  const bat = sai.slice().sort((a, b) => b.quaViDu - a.quaViDu || (b.ma === 'tu-viet') - (a.ma === 'tu-viet') || a.ti - b.ti).slice(0, TRAN_BAT);
+  const bat = sai.filter((s) => !s.chiGiang).sort((a, b) => b.quaViDu - a.quaViDu || (b.ma === 'tu-viet') - (a.ma === 'tu-viet') || a.ti - b.ti).slice(0, TRAN_BAT);
   // Mã người chơi phải ĐỌC cũng chỉ được dùng thứ đã học, không riêng gì lời giải
   for (const s of bat) { const som = canBai(d.ma, s.code).filter((b) => thu[b] > thu[d.bai]); if (som.length) bao(d.ma, `bản sai cần tới ${som.join(', ')}: ${s.code}`); }
   const loiRa = sai.map((s) => {
@@ -170,7 +174,7 @@ async function dungDe(d) {
       ma: s.ma, dong: s.dong, giang: s.giang, on: s.on,
       khac: Object.fromEntries(ra.map((x, i) => [i, x]).filter(([i, x]) => !nhuNhau(x, { json: JSON.stringify(mongDoi[i]) })).map(([i, x]) => [i, gon(x)])),
       ...(bat.includes(s) && viDu.length ? { // sai ở gần như mọi đầu vào thì không có gì để tìm
-         code: s.code, ti: Math.round(s.ti * 1000) / 1000, nho: s.nho, viDu: viDu.map((v) => capThu(v, chay(d.giai, [v])[0])) } : {}),
+         code: s.code, ti: Math.round(s.ti * 1000) / 1000, ca: { vao: s.nho, cua: chay(s.code, [s.nho])[0], can: chay(d.giai, [s.nho])[0] }, viDu: viDu.map((v) => capThu(v, chay(d.giai, [v])[0])) } : {}),
     };
   });
   for (const [i, l] of loiRa.entries()) if (!Object.keys(l.khac).length) bao(d.ma, `bộ bài thử không bắt được bản sai: ${sai[i].giang}`);

@@ -68,6 +68,16 @@ def khai_niem(code):
                 ra.setdefault('bien-rieng', dong)
             if any(isinstance(c, ast.FunctionDef) and c is not n for c in ast.walk(n)):
                 ra.setdefault('ham-long', dong)
+        # `+` và `*` với một chuỗi viết thẳng là nối và lặp chuỗi, không phải phép tính của PY01
+        if isinstance(n, ast.BinOp) and type(n.op).__name__ in ('Add', 'Mult') and any(
+                isinstance(v, ast.Constant) and isinstance(v.value, str) for v in (n.left, n.right)):
+            ra.setdefault('noi-chuoi' if isinstance(n.op, ast.Add) else 'lap-chuoi', dong)
+        # a + b * c: đọc từ trái sang phải thì ra số khác, nên phải biết phép nào tính trước
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub)) and isinstance(n.right, ast.BinOp) and isinstance(
+                n.right.op, (ast.Mult, ast.Div, ast.FloorDiv, ast.Mod)):
+            ra.setdefault('thu-tu', dong)
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Name) and n.value.id in tu_dat:
+            ra.setdefault('ten-ham', dong)
         if isinstance(n, ast.FormattedValue) and n.format_spec:
             ra.setdefault('dinh-dang', dong)
     return ra

@@ -123,13 +123,13 @@ function lobbyHTML() {
       ${S.note ? `<p class="qz-note">${esc(S.note)}</p>` : ''}
       <ul class="ar-rules">
         <li>Gặp người thật đang chờ, tính Elo và XP. Câu hỏi và đáp án do máy chủ giữ.</li>
-        <li>Câu hỏi lấy từ các ví dụ trong Sổ Học (Python M1–M6).</li>
+        <li>Câu hỏi rút ngẫu nhiên từ các ví dụ trong Sổ Học (Python M1–M6), chưa xét bạn đã học tới bài nào.</li>
       </ul>
     </section>
     <section class="ar-panel glass">
-      <div class="qz-me"><span class="av" style="background:${t.col}">${esc(t.name[0])}</span>
+      ${S.loaded === true ? `<div class="qz-me"><span class="av" style="background:${t.col}">${esc(t.name[0])}</span>
         <div><b>${t.label}</b><small>${S.me.rating} điểm · ${S.me.wins}T · ${S.me.losses}B · ${S.me.draws}H${S.me.rank ? ` · hạng ${S.me.rank}` : ''}</small>
-        ${t.next ? `<div class="prog qz-prog"><i style="width:${Math.round(prog * 100)}%"></i></div><small>còn ${t.next.at - S.me.rating} điểm lên ${t.next.name}</small>` : ''}</div></div>
+        ${t.next ? `<div class="prog qz-prog"><i style="width:${Math.round(prog * 100)}%"></i></div><small>còn ${t.next.at - S.me.rating} điểm lên ${t.next.name}</small>` : ''}</div></div>` : ''}
       <h3 class="qz-h">Bảng xếp hạng · Đoán kết quả</h3>
       <div class="ar-tab">${board}</div>
     </section>

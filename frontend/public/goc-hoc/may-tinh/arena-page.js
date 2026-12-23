@@ -35,10 +35,19 @@ function roiDuoc() {
 }
 window.peRoiDuoc = roiDuoc;
 
+// Mở từ một trang khác của site (bảng Lộ trình dẫn tới đúng một đề): nút trên cùng về lại trang đó. Tab mới thì không có gì để lùi.
+const tuTrangKhac = !host() && history.length > 1 && document.referrer.startsWith(`${location.origin}/`)
+  && !document.referrer.startsWith(new URL('./', location.href).href);
+if (tuTrangKhac) {
+  $('#arBack').lastChild.data = 'Quay lại';
+  $('#arBack').setAttribute('aria-label', 'Quay lại trang trước');
+}
+
 function back() {
   if (!roiDuoc()) return;
   const h = host();
   if (h) h.postMessage({ type: 'pe-arena:close' }, location.origin);
+  else if (tuTrangKhac) history.back();
   else location.href = 'index.html';
 }
 

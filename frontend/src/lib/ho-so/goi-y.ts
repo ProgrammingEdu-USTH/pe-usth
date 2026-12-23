@@ -7,7 +7,7 @@
  */
 import { docDoThi } from '../lo-trinh/ghep.ts';
 import { NUT_THEO_ID } from '../lo-trinh/tong.ts';
-import { HO_SO_TRONG, khoaBai, khoaBangChung, THOI_GIAN, type BaiRef, type BangChung, type GoiY, type HoSo, type KhoaBai, type UngVien } from './kieu.ts';
+import { HO_SO_TRONG, khoaBai, khoaBangChung, lanTheoBai, maConVuong, THOI_GIAN, type BaiRef, type BangChung, type GoiY, type HoSo, type KhoaBai, type UngVien } from './kieu.ts';
 import { baiConKhai, duongHoc } from './thang.ts';
 
 const DO_THI = docDoThi();
@@ -76,15 +76,8 @@ export function hoSoDeGoiY(hoSo: HoSo): HoSo {
 /** Mã các lần làm, lần gần nhất đứng đầu. */
 export const viTu = (ds: readonly BangChung[]): string[] => [...ds].sort((a, b) => b.luc - a.luc).map(khoaBangChung);
 
-/** Các lần làm có dính tới từng bài. */
-function lanTheoBai(ds: readonly BangChung[]): Map<KhoaBai, BangChung[]> {
-  const ra = new Map<KhoaBai, BangChung[]>();
-  for (const b of ds) for (const r of b.bai) {
-    const k = khoaBai(r.khoa, r.ma);
-    ra.set(k, [...(ra.get(k) ?? []), b]);
-  }
-  return ra;
-}
+/** Đứng sau "Bạn", trước tên bài. */
+export const cauVuong = (vuong: readonly BangChung[]): string => `còn ${vuong.length} bài viết mã chưa chạy đúng ở bài`;
 
 const TRONG_SO = { mucTieu: 0.4, canLuyen: 0.45, vuaGio: 0.15 };
 
@@ -108,7 +101,10 @@ export function xepHang(hoSoDu: HoSo, ungVien: readonly UngVien[], { uoc, tenBai
      thì câu này đổi theo. */
   const dem = (b: BaiRef, kieu: 'dung' | 'sai') => {
     const { dung = 0, sai = 0 } = hoSo.bai[khoaBai(b.khoa, b.ma)] ?? {};
-    const vi = viTu((lan.get(khoaBai(b.khoa, b.ma)) ?? []).filter((x) => (x.ketQua === 'tu-lam') === (kieu === 'dung')));
+    const cua = lan.get(khoaBai(b.khoa, b.ma)) ?? [];
+    const vuong = maConVuong(cua);
+    if (vuong.length && kieu === 'sai') return { cau: cauVuong(vuong), vi: viTu(vuong) };
+    const vi = viTu(cua.filter((x) => (x.ketQua === 'tu-lam') === (kieu === 'dung')));
     return { cau: `làm ${kieu === 'dung' ? 'đúng' : 'sai'} ${kieu === 'dung' ? dung : sai} trong ${dung + sai} câu của bài`, vi };
   };
   return ungVien
@@ -132,8 +128,9 @@ export function xepHang(hoSoDu: HoSo, ungVien: readonly UngVien[], { uoc, tenBai
           return theo(`${truoc} Bạn ${d.cau} đó.`, d.vi);
         }
         if (sai.length) {
-          const d = dem(sai[0].b, 'sai');
-          return theo(`Bạn ${d.cau} ${tenBai(sai[0].b)}. Mục này cho luyện lại đúng phần đó.`, d.vi);
+          const { b } = sai.find((x) => maConVuong(lan.get(khoaBai(x.b.khoa, x.b.ma)) ?? []).length) ?? sai[0];
+          const d = dem(b, 'sai');
+          return theo(`Bạn ${d.cau} ${tenBai(b)}. Mục này cho luyện lại đúng phần đó.`, d.vi);
         }
         if (trung.length && muc.coMucTieu) return theo(`Luyện ${tenBai(trung[0])}, bài nằm trong lộ trình bạn chọn.`);
         if (nam.length && nam.every((x) => x.p >= NGUONG_NAM)) {

@@ -28,7 +28,7 @@ Playground (pe-du-an:*) ──────────────────�
 | `components/ho-so/useHoSo.ts` | `useHoSo()` cho màn React: `{ hoSo, sanSang, docLai }` |
 | `lib/ho-so/bang-chung.ts` | danh sách `NGUON`: mỗi phần thêm **một dòng** là hàm đọc của mình |
 | `lib/ho-so/goi-y.ts` | `xepHang()`, luật nền `uocLuongLuat()`, `canCuaBai()` |
-| `lib/ho-so/buoc-tiep.ts` | `buocTiep(hoSo, tenBai)`: đúng một bài nên mở bây giờ, kèm lý do. Góc học, kết quả khảo sát và cuối bài cùng đọc hàm này |
+| `lib/ho-so/buoc-tiep.ts` | `buocTiep(hoSo, tenBai)`: đúng một bài nên mở bây giờ, kèm lý do. Góc học, kết quả khảo sát và cuối bài cùng đọc hàm này. Loại `on-lai` và `quay-lai` có thêm `ke`, bài kế khi người học không muốn quay lại; màn hình phải cho chọn nó |
 | `lib/ho-so/thang.ts` | thang câu hỏi "hỏi vài câu": mốc của từng mảng, `cauKe()` chọn câu kế, `baiDaChoThay()`, `duongHoc()` |
 | `lib/ho-so/hoi-nhanh.ts` | câu đã trả lời ở "hỏi vài câu" và lựa chọn "học từ bài 1" |
 | `lib/ho-so/kho.ts` | câu trả lời khảo sát trên máy, khoá duy nhất hồ sơ tự ghi |
@@ -49,6 +49,9 @@ hoSo.tatGoiY                                  // người học đã tắt gợi
 - Hồ sơ trống luôn hợp lệ. Mọi phần phải chạy được khi `khaoSat` là null và `bai` rỗng.
 - `khaoSat === null` có hai nghĩa; `daHoi` phân biệt "chưa hỏi" với "đã bấm Để sau". `daHoi` đúng thì không tự hỏi lại.
 - `xong` không có nghĩa là đã nắm. Muốn biết nắm tới đâu thì dùng `lanDau`, `phanVung` hoặc `uocLuongLuat(hoSo).nam(bai)`.
+- **Đang vướng** (`maConVuong`, `kieu.ts`): một bài viết mã chưa chạy đúng là đủ để cả bài học tính là chưa nắm (`lanDau: 'sai'`), dù
+  trắc nghiệm của bài đó đúng hết. Hết vướng khi viết được một bài mã khác của cùng bài học, hoặc đạt bài kiểm tra cuối phần.
+  Sai một câu trắc nghiệm thì không: đó có thể là bấm nhầm.
 - **Trang tĩnh** đọc `JSON.parse(localStorage.getItem('pe-ho-so-chup-v1'))`, kiểu `BanChup`. Kiểm `v === 1`; không có hoặc
   hỏng thì chạy luật mặc định. Trang tĩnh **không ghi** khoá này. App chụp lại lúc mở trang và lúc rời trang, không gọi mạng,
   nên câu vừa sai trong bài có mặt ở trang mở ngay sau đó. `lanSai` mang tối đa 40 lần làm chưa đúng gần nhất.

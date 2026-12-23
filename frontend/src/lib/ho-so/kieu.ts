@@ -75,6 +75,28 @@ export type BangChung = {
 /** Mã của một bằng chứng, để gợi ý chỉ lại đúng lần làm đã sinh ra nó. */
 export const khoaBangChung = (b: Pick<BangChung, 'nguon' | 'muc'>): string => `${b.nguon}:${b.muc}`;
 
+/** Các lần làm có dính tới từng bài. */
+export function lanTheoBai(ds: readonly BangChung[]): Map<KhoaBai, BangChung[]> {
+  const ra = new Map<KhoaBai, BangChung[]>();
+  for (const b of ds) for (const r of b.bai) {
+    const k = khoaBai(r.khoa, r.ma);
+    ra.set(k, [...(ra.get(k) ?? []), b]);
+  }
+  return ra;
+}
+
+/**
+ * Trong các lần làm của MỘT bài, những lần viết mã chưa chạy đúng mà sau đó chưa có lần nào chạy đúng: chỗ đang vướng.
+ *
+ * Máy đã chạy mã thật, nên một lần như vậy nặng hơn vài câu trắc nghiệm đúng, thứ đoán trúng được. Viết được một bài mã khác
+ * của cùng bài học thì hết vướng, không bắt làm lại đúng đề cũ.
+ */
+export function maConVuong(cuaBai: readonly BangChung[]): BangChung[] {
+  const ma = cuaBai.filter((b) => b.kieu === 'chay-ma');
+  const chayDung = Math.max(-1, ...ma.filter((b) => b.ketQua === 'tu-lam' || b.ketQua === 'sai-lan-dau').map((b) => b.luc));
+  return ma.filter((b) => b.ketQua === 'chua-duoc' && b.luc >= chayDung);
+}
+
 /** Tóm tắt bằng chứng của một bài học, gộp mọi nguồn. */
 export type TrangThaiBai = {
   /** Đã học xong bài (máy chủ ghi với khoá Python, máy này ghi với khoá tĩnh). Xong không có nghĩa là đã nắm. */
@@ -83,7 +105,10 @@ export type TrangThaiBai = {
   dung: number;
   /** Số mục sai lần đầu, cần gợi ý hoặc chưa làm được. */
   sai: number;
-  /** Rút gọn của hai số trên: `sai` khi có ít nhất một nửa số mục không đúng ngay lần đầu. null khi chưa có mục nào. */
+  /**
+   * `sai` khi còn bài viết mã chưa chạy đúng (`maConVuong`), dù trắc nghiệm đúng mấy câu, hoặc khi ít nhất một nửa số mục không
+   * đúng ngay lần đầu. null khi chưa có mục nào.
+   */
   lanDau: 'dung' | 'sai' | null;
 };
 

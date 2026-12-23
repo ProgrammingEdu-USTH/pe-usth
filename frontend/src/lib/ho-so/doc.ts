@@ -13,7 +13,7 @@ import { readDone, STATIC_COURSES, type StaticCourseId } from '../static-courses
 import { docBangChung, maBai } from './bang-chung.ts';
 import { docHoiNhanh } from './hoi-nhanh.ts';
 import { chuTuToken, docKhaoSat, docKhaoSatLuu, khoMay, type Chu, type Kho } from './kho.ts';
-import { HO_SO_TRONG, khoaBai, type BangChung, type HoSo, type KhaoSat, type TrangThaiBai } from './kieu.ts';
+import { HO_SO_TRONG, khoaBai, lanTheoBai, maConVuong, type BangChung, type HoSo, type KhaoSat, type TrangThaiBai } from './kieu.ts';
 
 /** Phần của hồ sơ nằm ở máy chủ. `khaoSat` là null khi máy chủ chưa có câu trả lời nào. */
 export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number };
@@ -71,10 +71,13 @@ export async function napMayChu(): Promise<TuMayChu | null> {
 
 function gopBai(bangChung: readonly BangChung[], xong: Iterable<readonly [KhoaTong, string]>): HoSo['bai'] {
   const ra: HoSo['bai'] = {};
-  const lay = (khoa: KhoaTong, ma: string): TrangThaiBai => (ra[khoaBai(khoa, ma)] ??= { xong: false, dung: 0, sai: 0, lanDau: null });
-  for (const [khoa, ma] of xong) lay(khoa, ma).xong = true;
-  for (const b of bangChung) for (const r of b.bai) lay(r.khoa, r.ma)[b.ketQua === 'tu-lam' ? 'dung' : 'sai'] += 1;
-  for (const t of Object.values(ra) as TrangThaiBai[]) if (t.dung + t.sai > 0) t.lanDau = t.sai >= t.dung ? 'sai' : 'dung';
+  const TRONG: TrangThaiBai = { xong: false, dung: 0, sai: 0, lanDau: null };
+  for (const [khoa, ma] of xong) ra[khoaBai(khoa, ma)] = { ...TRONG, xong: true };
+  for (const [k, ds] of lanTheoBai(bangChung)) {
+    const dung = ds.filter((b) => b.ketQua === 'tu-lam').length;
+    const sai = ds.length - dung;
+    ra[k] = { ...(ra[k] ?? TRONG), dung, sai, lanDau: maConVuong(ds).length || sai >= dung ? 'sai' : 'dung' };
+  }
   return ra;
 }
 

@@ -179,6 +179,66 @@ test('lý do nói thật: bỏ đúng lần làm được dẫn ra thì gợi ý
   assert.deepEqual(xepHang(voi(...ba, lam('PY09', 'chua-duoc', 9)), uv), truoc);
 });
 
+test('một bài viết mã chưa chạy đúng là đủ để mục ôn lại và bước tiếp theo đổi, dù trắc nghiệm của bài đó đúng hết; sai một câu trắc nghiệm thì không', () => {
+  /* 200 người học giả đi qua hàm đọc thật: học tuần tự, đúng hết, rồi vấp đúng một lần. */
+  let hat = 77;
+  const rd = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return Math.floor((hat / 2147483648) * n); };
+  const chu = { id: 7, that: true };
+  const duong = duongHoc(KS).bai.map((b) => b.ma);
+  const gan = (ma) => { const m = canCuaBai(py(ma)).map((b) => b.ma); return new Set([...m, ...m.flatMap((x) => canCuaBai(py(x)).map((b) => b.ma))]); };
+  let can = 0, khongCan = 0, dangHoc = 0;
+  for (let i = 0; i < 200; i++) {
+    const n = 5 + rd(14), x = 1 + rd(n), kieu = ['arena', 'dang-hoc', 'trac-nghiem'][i % 3], cuoi = kieu === 'dang-hoc' ? n : x;
+    const dung = (vap, qua = false) => {
+      const o = {};
+      for (let b = 1; b <= n; b++) {
+        const hong = vap && kieu === 'dang-hoc' && b === n;
+        o[khoaNhap(7, 'python_advanced', b)] = JSON.stringify({ code: '', done: { 's4-sandbox': !(kieu === 'dang-hoc' && b === n) }, submitted: hong, score: { firstTry: { 's2-mcq-0': true, 's2-mcq-1': true, 's3-mcq-0': !(vap && kieu === 'trac-nghiem' && b === x) } } });
+      }
+      if (vap && kieu === 'arena') o['pe-dau-truong-v1:u7'] = JSON.stringify({ v: 1, muc: { [`viet/${maBai('python_advanced', x)}-a`]: { k: 'chua-duoc', luc: 100 }, ...(qua ? { [`viet/${maBai('python_advanced', x)}-b`]: { k: 'tu-lam', luc: 200 } } : {}) } });
+      const k = kho(o);
+      ghiKhaoSat(KS, chu, k, 5);
+      const hs = ghepHoSo({ chu, kho: k, mayChu: { chu: 7, xongPython: Array.from({ length: kieu === 'dang-hoc' ? n - 1 : n }, (_, j) => j + 1), phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0 } });
+      const on = xepHang(hs, Array.from({ length: n }, (_, j) => maBai('python_advanced', j + 1)).map((ma) => ({ loai: 'on-lai', id: ma, ten: ma, can: canCuaBai(py(ma)), luyen: [py(ma)] })))[0];
+      return { on, tiep: buocTiep(hs) };
+    };
+    const ma = maBai('python_advanced', cuoi), truoc = dung(false), sau = dung(true);
+    if (kieu === 'trac-nghiem') {
+      assert.deepEqual([sau.tiep, sau.on.id], [truoc.tiep, truoc.on.id], 'bấm nhầm một câu không làm lộ trình nhảy');
+      continue;
+    }
+    const lan = kieu === 'arena' ? `dau-truong:viet/${ma}-a` : `bai-hoc:python_advanced/${ma}/s4-sandbox`;
+    assert.deepEqual([sau.on.id, sau.on.vi, sau.on.lyDo], [ma, [lan], `Bạn còn 1 bài viết mã chưa chạy đúng ở bài ${ma}. Mục này cho luyện lại đúng phần đó.`]);
+    const ke = truoc.tiep.bai.ma;
+    if (kieu === 'dang-hoc' && !duong.includes(ma)) continue;
+    if (kieu === 'dang-hoc') {
+      dangHoc++;
+      assert.deepEqual([sau.tiep.loai, sau.tiep.bai.ma, sau.tiep.vi], ['on-lai', ma, [lan]]);
+      assert.ok(sau.tiep.ke && sau.tiep.ke.ma !== ma);
+    } else if (gan(ke).has(ma)) {
+      can++;
+      assert.deepEqual([sau.tiep.loai, sau.tiep.bai.ma, sau.tiep.vi, sau.tiep.ke.ma], ['on-lai', ma, [lan], ke]);
+      assert.equal(sau.tiep.lyDo, `Bạn còn 1 bài viết mã chưa chạy đúng ở bài ${ma}. Bài kế tiếp, ${ke}, dùng tới phần này.`);
+      assert.deepEqual(dung(true, true).tiep, truoc.tiep, 'viết được một đề khác của bài đó thì hết vướng');
+    } else {
+      khongCan++;
+      assert.deepEqual(sau.tiep, truoc.tiep, 'bài kế không cần tới thì cứ đi tiếp');
+    }
+  }
+  assert.ok(can >= 8 && khongCan >= 15 && dangHoc >= 15, `${can} ${khongCan} ${dangHoc}`);
+
+  /* Học hết phần Python nền, vướng một đề của phần đó: đạt bài kiểm tra cuối phần thì hết vướng. */
+  const mc = { chu: 7, xongPython: Array.from({ length: 18 }, (_, j) => j + 1), phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0 };
+  const loai = (ma, phanVung) => {
+    const k = kho({ 'pe-dau-truong-v1:u7': JSON.stringify({ v: 1, muc: { [`viet/${ma}-a`]: { k: 'chua-duoc', luc: 1 } } }) });
+    ghiKhaoSat(KS, chu, k, 5);
+    return buocTiep(ghepHoSo({ chu, kho: k, mayChu: { ...mc, phanVung } })).loai;
+  };
+  const nhac = mc.xongPython.map((n) => maBai('python_advanced', n)).filter((ma) => loai(ma, []) === 'on-lai');
+  assert.ok(nhac.length > 0);
+  assert.deepEqual(nhac.map((ma) => loai(ma, ['py-nen'])), nhac.map(() => 'tiep'));
+});
+
 test('bản chụp cho trang tĩnh mang đúng mã bài và các lần làm chưa đúng; tắt gợi ý thì không mang gì ngoài bài đã xong', () => {
   const lam = (ketQua, luc) => ({ nguon: 'dau-truong', muc: `m${luc}`, bai: [], kieu: 'chay-ma', ketQua, luc });
   const hs = { ...HO_SO_TRONG, khaoSat: KS, daHoi: true, bai: { 'database:S07': { xong: true, dung: 0, sai: 1, lanDau: 'sai' } }, bangChung: [lam('chua-duoc', 1), lam('tu-lam', 2), lam('can-goi-y', 3)] };

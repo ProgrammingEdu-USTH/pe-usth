@@ -3,7 +3,7 @@
 // Không cần backend: chấm chạy ở trình duyệt và kết quả chỉ lưu localStorage. Spec đi hết đường người học:
 // mở project, thấy mã khởi đầu trượt, dán lời giải mẫu, làm lần lượt sáu chặng, tải lại vẫn còn, và bản đồ hiện "đã xong".
 // Lời giải mẫu lấy từ e2e/unit/fixtures (không nằm trong bundle của trang).
-// Chưa nằm trong `test:e2e` của CI (như arena.spec.ts, lo-trinh.spec.ts): chạy riêng
+// Chưa nằm trong `test:e2e` của CI (như lo-trinh.spec.ts): chạy riêng
 //   PW_CHANNEL=chrome npx playwright test -c e2e/playwright.config.ts "du-an\.spec\.ts"
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -38,6 +38,7 @@ node scripts/pe-da/check-phu-van-phong.mjs  # chữ màn đọc nào bộ VĂN P
 node scripts/check-perf.mjs            # kiểm BỘ ĐO ĐỘ HIỆU QUẢ trong studio-harness.py
 node scripts/check-figures.mjs         # kiểm việc XUẤT HÌNH của studio-harness.py
 node scripts/check-ml-lessons.mjs      # CHẤM THỬ 28 bài ML: lời giải đạt, làm cho có và lời giải sai đều trượt
+node scripts/arena/dung.mjs            # dựng đề Đấu trường từ scripts/arena/*.mjs (~10 s); --check: bản đã commit có khớp không
 node scripts/check-quan-may-solo.mjs   # CHẤM THỬ bước "Viết mã" của Quán Mây bằng đúng chương trình trang gửi cho Python
 node scripts/check-duong-toi.mjs       # BẢN ĐỒ TÍNH NĂNG: tính năng nào có người đi qua
 node scripts/check-duong-toi.mjs --json  # bản máy đọc
@@ -212,11 +213,30 @@ dòng Python, bấm Chạy, đèn trong phòng bật, rồi "Vào bài 1". Mở 
   bài tập trong bài học dùng `<textarea>` cũ. Cả hai chung `useCodeTyping` (thụt dòng, Backspace) và `CodeKeys` (phím ký hiệu).
   Chưa thử trên điện thoại thật; hàng phím ký hiệu là suy luận, chưa đo với người học.
 
-## Đấu trường trong Máy tính Góc học (port từ nhánh `test`, 02/12/2026)
+## Đấu trường: phòng luyện theo bài đã học (từ 23/12/2026)
+
+Màn mở đầu của Đấu trường. Không cần máy chủ, không cần đăng nhập, không tính Elo hay XP. Ba kiểu trận: **Viết mã**, **Bắt lỗi**
+(mã có một lỗi nhóm cài sẵn: tìm đầu vào làm lộ lỗi rồi sửa), **Đoán kết quả**. Mã ở `frontend/public/goc-hoc/may-tinh/arena/`.
+
+- **Đề soạn ở `scripts/arena/`** (`de.mjs`, `cau.mjs`, `giang.mjs`, `khai-niem.mjs`), dựng bằng `node scripts/arena/dung.mjs` ra
+  `arena/de-theo-bai.js`; `--check` thoát 1 khi lệch (CI chạy). Người soạn chỉ viết đề và lời giải: đề cần những bài nào, bài thử,
+  các bản sai và đầu vào nhỏ nhất làm chúng lộ ra đều là kết quả của việc chạy mã trong đúng bản Pyodide của trang. Đừng sửa tay
+  tệp sinh ra. Mã đề mở đầu bằng mã bài (`PY14-…`, câu hỏi `q14-…`) và là khoá của sổ kết quả: **đừng đổi tên đề đã phát hành**.
+- `luyen.js` vẽ · `tran.js` luật trận · `chon-de.js` chọn đề và câu nói vì sao · `cham.js` chấm, thu nhỏ đầu vào sai · `soi.js` sinh và
+  thu nhỏ đầu vào (dùng chung với bộ dựng đề) · `nhat-ky.js` sổ kết quả · `thach.js` đường dẫn thách · `doi-thu.js` lịch của máy.
+- Chấm bằng cách so với lời giải mẫu trên bài thử và 200 đầu vào ngẫu nhiên: nói "không tìm thấy đầu vào nào làm sai", đừng nói
+  "chắc chắn đúng"; nói "trường hợp nhỏ nhất máy tìm được", đừng nói "nhỏ nhất".
+- **Đã học tới đâu:** tự chọn ở sảnh > bản chụp hồ sơ `pe-ho-so-chup-v1` (chỉ đọc) > `/api/enrolled` (chỉ khi máy đã có phiên) > bài 1.
+- **Sổ `pe-dau-truong-v1`** (tài khoản thật thêm `:u<id>`) ở `localStorage`, không có mã nguồn. Thua vì chậm hay bỏ dở mà chưa nộp
+  sai thì không ghi. Người chơi sửa được sổ và đường dẫn thách, nên không bao giờ dùng chúng để cộng XP, Elo hay phát cúp.
+- Máy là lịch hẹn giờ, không phải AI, và giao diện nói vậy. Các nhịp ở `doi-thu.js` là giả định, chưa đo với người học.
+- Chưa bấm "Đấu với người thật" thì không nạp `ui.js` và không gọi API nào ngoài lượt đọc ở trên: gọi là tạo tài khoản khách.
+- Đề của "Bắt lỗi AI" (`/bat-loi-ai`) là đề đo, **không dùng lại ở đây**.
+
+## Đấu trường: đấu với người thật (port từ nhánh `test`, 02/12/2026)
 
 Nguồn: 98c0065 (backend) + f481e60 (frontend) của nhánh `test`, gốc là PE-3d. Đấu code 1v1 online (ghép trận, phòng
-riêng, Elo/XP, phân định theo Big O), đấu với máy (chấm ngay trong trình duyệt bằng Pyodide tự host, chơi được khi
-máy chủ ngủ) và Đoán output nhanh.
+riêng, Elo/XP, phân định theo Big O) và Đoán kết quả online. Phần "đấu với máy" của bản port đã thay bằng phòng luyện ở trên.
 
 - **Backend:** `src/arena`, `src/arena-quiz`, route `/api/arena/*`. Ba migration CHỈ THÊM (`20261124000000_arena`,
   `20261124100000_arena_quiz`, `20261130000000_arena_judging`) — phải `npm run migrate:deploy` lên DB production
@@ -228,10 +248,10 @@ máy chủ ngủ) và Đoán output nhanh.
   tính là trang `/may-tinh` (không phải `LofiWorkspace` của nhánh `test`): `ComputerFrame` gắn `ArenaOverlay`, máy tính
   báo `pe-mac:arena` thì Arena phủ kín cửa sổ, "‹ Máy tính"/Esc báo `pe-arena:close` để thu về. Worker chấm
   `arena/grader.worker.js` nhận CSP worker riêng trong `next.config.ts`.
-- **Kiểm:** unit `arena-api` 12 + `arena-grader` 8 (trong `test:unit`); e2e `e2e/arena.spec.ts` 11 ca CHƯA nằm trong
-  `test:e2e` — chạy riêng (không cần backend): `npx playwright test -c e2e/playwright.config.ts "arena\.spec\.ts"`
-  (`PW_CHANNEL=chrome` nếu máy không có Chromium của Playwright). Lọc bằng chữ `arena` trần sẽ khớp cả đường dẫn
-  worktree có chữ "arena" và chạy nhầm bộ unit.
+- **Kiểm:** unit `arena-luyen` (luật, không cần Python) · `arena-grader` (Pyodide thật) · `arena-api` · `arena-bien-mau`; e2e
+  `arena.spec.ts` nằm trong `test:e2e`, không cần backend. Chạy riêng: `npx playwright test -c e2e/playwright.config.ts
+  "arena\.spec\.ts"` (`PW_CHANNEL=chrome` nếu máy không có Chromium của Playwright). Lọc bằng chữ `arena` trần sẽ khớp cả
+  đường dẫn worktree có chữ "arena" và chạy nhầm bộ unit.
 - **Bàn thí nghiệm `/ide` chạy trên máy chấm** (02/12/2026, chủ dự án quyết: CHỈ tài khoản thật). `POST /api/python/run`
   (`src/arena/ide-run.*`) gửi job `kind: "script"` qua đúng `/grade` của arena-runner; harness riêng
   `grader/script-harness.py.ts` chạy cả chương trình (stdin, traceback trỏ `main.py`, 10 s, 60 000 ký tự mỗi luồng).

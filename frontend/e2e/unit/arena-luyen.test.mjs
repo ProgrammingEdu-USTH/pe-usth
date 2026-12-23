@@ -199,6 +199,7 @@ test('đường dẫn thách: đi về nguyên vẹn, không kèm mã nguồn, v
   assert.ok(cua({}));
   for (const o of [{ v: 2 }, { k: 'x' }, { d: 'PY99' }, { t: 5 }, { t: 'x'.repeat(21) }, { r: [] }, { r: 'x' }, { r: [[5, 1]] }, { r: [[5, 99]] }, { r: [[9, 3], [5, 12]] }, { r: [[-1, 12]] },
     { r: [[1e12, 12]] }, { r: [[1.5, 12]] }, { r: [[1, 12, 3]] }, { k: 'bat', l: 99 }, { k: 'doan', c: ['x'] }, { k: 'doan', c: Array(5).fill(CAU[0].ma) }]) assert.equal(cua(o), null, JSON.stringify(o));
+  assert.equal(H.giaiMa(`#${H.maHoa({ ...doan, lich: [1, 2, 3, 4, 9].map((n, i) => [i * 900, n]) })}`), null, 'đúng 9 câu trên 5');
   for (const h of [null, '', '#', '#thach=', '#thach=!!', '#thach=e30', `#thach=${'A'.repeat(5000)}`, '#khac=1']) assert.equal(H.giaiMa(h), null);
 });
 

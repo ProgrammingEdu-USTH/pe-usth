@@ -128,7 +128,14 @@ test('gợi ý: tự khai chỉ là lời khai, thua bằng chứng làm sai', (
   assert.equal(uocLuongLuat(khai).nam(py('PY10')).vi, 'tu-khai');
   const hong = { ...khai, bai: { 'python_advanced:PY10': { xong: false, dung: 0, sai: 2, lanDau: 'sai' } } };
   assert.equal(uocLuongLuat(hong).nam(py('PY10')).vi, 'lam-sai');
-  assert.ok(uocLuongLuat({ ...hong, phanVung: ['py-nen'] }).nam(py('PY10')).p > 0.9);
+  /* Đạt bài kiểm tra cuối phần: thắng mấy câu trắc nghiệm sai, nhưng thua một bài viết mã còn chưa chạy đúng. */
+  const vung = { ...hong, phanVung: ['py-nen'] };
+  const ma = (muc, ketQua, luc) => ({ nguon: 'dau-truong', muc: `viet/PY10-${muc}`, bai: [py('PY10')], kieu: 'chay-ma', ketQua, luc });
+  const nam = (...bangChung) => uocLuongLuat({ ...vung, bangChung }).nam(py('PY10')).vi;
+  assert.equal(nam(), 'da-vung');
+  assert.equal(nam({ ...ma('a', 'chua-duoc', 1), kieu: 'tra-loi' }), 'da-vung');
+  assert.equal(nam(ma('a', 'chua-duoc', 1)), 'lam-sai');
+  assert.equal(nam(ma('a', 'chua-duoc', 1), ma('b', 'tu-lam', 2)), 'da-vung', 'viết được một đề khác thì hết vướng');
 });
 
 test('lý do nói thật: bỏ đúng lần làm được dẫn ra thì gợi ý hoặc câu lý do đổi, thêm lần làm không liên quan thì không', () => {
@@ -227,7 +234,7 @@ test('một bài viết mã chưa chạy đúng là đủ để mục ôn lại 
   }
   assert.ok(can >= 8 && khongCan >= 15 && dangHoc >= 15, `${can} ${khongCan} ${dangHoc}`);
 
-  /* Học hết phần Python nền, vướng một đề của phần đó: đạt bài kiểm tra cuối phần thì hết vướng. */
+  /* Học hết phần Python nền, vướng một đề của phần đó: đạt bài kiểm tra trắc nghiệm cuối phần không xoá được mã chưa chạy đúng. */
   const mc = { chu: 7, xongPython: Array.from({ length: 18 }, (_, j) => j + 1), phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0 };
   const loai = (ma, phanVung) => {
     const k = kho({ 'pe-dau-truong-v1:u7': JSON.stringify({ v: 1, muc: { [`viet/${ma}-a`]: { k: 'chua-duoc', luc: 1 } } }) });
@@ -236,7 +243,15 @@ test('một bài viết mã chưa chạy đúng là đủ để mục ôn lại 
   };
   const nhac = mc.xongPython.map((n) => maBai('python_advanced', n)).filter((ma) => loai(ma, []) === 'on-lai');
   assert.ok(nhac.length > 0);
-  assert.deepEqual(nhac.map((ma) => loai(ma, ['py-nen'])), nhac.map(() => 'tiep'));
+  assert.deepEqual(nhac.map((ma) => loai(ma, ['py-nen'])), nhac.map(() => 'on-lai'));
+  /* Đạt bài kiểm tra mà chưa mở bài nào, rồi viết mã hỏng ở PY15: mời lại đúng PY15, và không nói là họ chưa học nó. */
+  const hong = (...ma) => {
+    const k = kho({ 'pe-dau-truong-v1:u7': JSON.stringify({ v: 1, muc: Object.fromEntries(ma.map((m) => [`viet/${m}-a`, { k: 'chua-duoc', luc: 1 }])) }) });
+    return buocTiep(ghepHoSo({ chu, kho: k, mayChu: { ...mc, xongPython: [], phanVung: ['py-nen'] } }));
+  };
+  assert.deepEqual([hong('PY15').loai, hong('PY15').bai.ma], ['on-lai', 'PY15']);
+  assert.deepEqual([hong('PY14', 'PY15').loai, hong('PY14', 'PY15').bai.ma], ['quay-lai', 'PY14']);
+  assert.match(hong('PY14', 'PY15').lyDo, /PY14, bài bạn chưa học xong\.$/);
 });
 
 test('bản chụp cho trang tĩnh mang đúng mã bài và các lần làm chưa đúng; tắt gợi ý thì không mang gì ngoài bài đã xong', () => {

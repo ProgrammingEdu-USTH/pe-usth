@@ -114,16 +114,16 @@ export function buocTiep(hoSoDu: HoSo, tenBai: (b: BaiRef) => string = (b) => b.
     const cau = vuong.length ? cauVuong(vuong) : `làm sai ${sai.length} trong ${ds.length} câu của bài`;
     return {
       ...lui, loai: 'quay-lai', bai: baiRef(moi), vap: baiRef(ma), ke: baiRef(ke && ke.ma !== moi ? ke.ma : ma),
-      lyDo: `Bạn ${cau} ${ten(ma)}. ${moi === nen ? 'Bài đó dùng tới' : 'Phần nền của bài đó bắt đầu từ'} ${ten(moi)}, bài bạn chưa học.`,
+      lyDo: `Bạn ${cau} ${ten(ma)}. ${moi === nen ? 'Bài đó dùng tới' : 'Phần nền của bài đó bắt đầu từ'} ${ten(moi)}, bài bạn chưa học${tt(moi).vi === 'lam-sai' ? ' xong' : ''}.`,
       vi: viTu(vuong.length ? vuong : sai),
     };
   }
   /*
    * Bài nền đã học nhưng mã chưa chạy đúng, mà bài kế cần tới nó. Chỉ xét bài viết mã: trắc nghiệm sai một câu có thể là bấm
    * nhầm, và kết quả lần đầu của nó không bao giờ đổi, nên dựa vào đó thì lời nhắc ôn sẽ đứng mãi. Đạt bài kiểm tra cuối phần
-   * thì cũng hết vướng.
+   * không xoá được chỗ vướng: đó là trắc nghiệm, còn đây là mã đã chạy.
    */
-  const vuong = (ma: string) => tt(ma).vi !== 'da-vung' && cuaBai(ma).vuong.length > 0;
+  const vuong = (ma: string) => cuaBai(ma).vuong.length > 0;
   const on = ke ? (vuong(ke.ma) ? ke.ma : nenGan(ke.ma, vuong)) : (duong.find((b) => vuong(b.ma))?.ma ?? null);
   if (on) {
     const ds = cuaBai(on).vuong;

@@ -22,8 +22,8 @@ import { SO_CAU_DE, diemDat, laDat } from './module-test';
  * tuyển dụng.
  *
  * NGƯỜI CHỈ CHÉP ĐÁP ÁN: mỗi lượt nộp hiện đáp án, nên với một câu cố định cho mỗi bài thì chọn bừa rồi chép lại là lên vàng
- * sau 2 tới 3 tuần, 200/200 lần. Có nhiều bản thì trong 30 ngày họ lên vàng nhiều nhất 2/200 lần ở bảy phần (người học giả,
- * 23/12/2026). Tkinter chưa có câu nhiều bản nên vẫn 200/200.
+ * sau 2 tới 3 tuần, 200/200 lần. Có nhiều bản thì trong 30 ngày họ lên vàng nhiều nhất 5/200 lần ở mỗi phần (người học
+ * giả, 23/12/2026), kể cả người nhớ dáng của các đáp án cũ rồi chọn phương án giống nhất.
  *
  * Khi có kho đánh giá riêng (nạp thẳng vào DB) thì đổi nguồn ở đúng một chỗ: `khoCupCua` trong `post-test.ts`.
  */

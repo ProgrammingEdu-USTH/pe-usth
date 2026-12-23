@@ -27,6 +27,10 @@ def day(n, thap, cao, buoc=1):
     return lambda r, p: r.sample(range(thap, cao + 1, buoc), n)
 
 
+def tron(r, ds):
+    return r.sample(ds, len(ds))
+
+
 def tang(n, thap, cao, buoc=1):
     return lambda r, p: sorted(r.sample(range(thap, cao + 1, buoc), n))
 
@@ -298,7 +302,7 @@ K('NP13', 'Đếm số ngày đạt mức.', NP + '''
 sales = np.array($v)
 mask = sales >= $m
 print(mask.sum(), sales[mask].sum())
-''', {'m': [20, 25, 30], 'v': lambda r, p: r.sample([p['m']] + r.sample(range(8, p['m']), 2) + r.sample(range(p['m'] + 1, 49), 2), 5)},
+''', {'m': [20, 25, 30], 'v': lambda r, p: tron(r, [p['m']] + r.sample(range(8, p['m']), r.randint(1, 3)) + r.sample(range(p['m'] + 1, 49), r.randint(1, 3)))},
   [('>= $m', '> $m'), ('mask.sum()', 'len(mask)'), ('>= $m', '< $m')],
   'So sánh cho một dãy True/False; cộng nó là đếm số True, và >= nhận cả ngày vừa đúng mức.')
 
@@ -312,7 +316,7 @@ print(a[(a > $t) & (a < $c)])
 K('NP15', 'Giới hạn điểm sau khi cộng thưởng.', NP + '''
 a = np.array($v)
 print(np.clip(a + $t, $x, 10))
-''', {'t': (2, 3), 'x': (4, 5), 'v': lambda r, p: r.sample([0, r.choice([4, 5, 6]), 9], 3)},
+''', {'t': (2, 3), 'x': (4, 5), 'v': day(3, 0, 9)},
   [('np.clip(a + $t, $x, 10)', 'a + $t'), ('np.clip(a + $t, $x, 10)', 'np.clip(a, $x, 10)'), ('np.clip(a + $t, $x, 10)', 'np.clip(a, $x, 10) + $t')],
   'Cộng trước rồi mới giới hạn: số dưới mức sàn thành mức sàn, số trên 10 thành 10.')
 
@@ -573,11 +577,12 @@ print(im.get_array().shape, im.get_clim())
 K('VZ09', 'Đọc lại chữ trên hình.', PLT + '''
 ax.plot([1, 2], [$a, $b])
 ax.set(xlabel=$x, ylabel=$y)
-ax.axhline($m)
+for level in $m:
+    ax.axhline(level)
 print(ax.get_ylabel(), len(ax.lines))
-''', {'a': (5, 9), 'b': (10, 19), 'm': (5, 15), 'x': ['Ngày', 'Tuần', 'Tháng'], 'y': ['Số cốc', 'Doanh thu (nghìn)', 'Số đơn', 'Phút chờ', 'Số khách', 'Tiền nguyên liệu', 'Số bánh', 'Giờ mở cửa', 'Lượt đánh giá']},
-  [('ax.get_ylabel()', 'ax.get_xlabel()'), ('len(ax.lines)', 'len(ax.lines) - 1')],
-  'ylabel là nhãn trục đứng; đường mốc axhline cũng là một đường nằm trong ax.lines.')
+''', {'a': (5, 9), 'b': (10, 19), 'm': lambda r, p: r.sample(range(5, 16), r.randint(1, 5)), 'x': ['Ngày', 'Tuần', 'Tháng', 'Quý', 'Ca làm'], 'y': ['Số cốc', 'Doanh thu (nghìn)', 'Số đơn', 'Phút chờ', 'Số khách', 'Tiền nguyên liệu', 'Số bánh', 'Giờ mở cửa', 'Lượt đánh giá']},
+  [('ax.get_ylabel()', 'ax.get_xlabel()'), ('len(ax.lines)', 'len(ax.lines) - len($m)'), ('len(ax.lines)', 'len($m)')],
+  'ylabel là nhãn trục đứng; mỗi đường mốc axhline cũng là một đường nằm trong ax.lines.')
 
 K('VZ10', 'Mỗi đường một kiểu chấm.', PLT + '''
 for name, mark in zip($n, $k):
@@ -639,7 +644,7 @@ complaints = {"A": $a, "B": $b}
 orders = {"A": $x, "B": $y}
 rate = {k: complaints[k] / orders[k] * 100 for k in orders}
 print(max(complaints, key=complaints.get), max(rate, key=rate.get), rate["$q"])
-''', {'x': [1000, 800, 2000], 'a': lambda r, p: p['x'] // 100 * r.randint(2, 3), 'y': [50, 100, 200], 'b': lambda r, p: p['y'] // 50 * r.randint(4, 7), 'q': ['A', 'B']},
+''', {'x': [200, 400, 500, 800], 'a': lambda r, p: p['x'] // 100 * r.randint(2, 12), 'y': [100, 300, 600, 1000], 'b': lambda r, p: p['y'] // 100 * r.randint(2, 12), 'q': ['A', 'B']},
   [('max(rate, key=rate.get)', 'max(complaints, key=complaints.get)'), ('rate["$q"]', 'complaints["$q"]'), ('complaints[k] / orders[k] * 100', 'complaints[k] / sum(complaints.values()) * 100')],
   'Nhiều khiếu nại nhất chưa chắc tỉ lệ cao nhất: phải chia số khiếu nại cho số đơn của CHÍNH quán đó.')
 
@@ -678,8 +683,8 @@ K('SY02', 'Đếm món bán ra.', '''
 from collections import Counter
 orders = $v
 counts = Counter(orders)
-print(counts.most_common(1), counts["nước"], len(counts))
-''', {'m': chon(3, ['trà', 'latte', 'mocha', 'cacao']), 'v': lambda r, p: r.sample([p['m'][0]] * r.randint(3, 4) + [p['m'][1]] * 2 + [p['m'][2]], 6)},
+print(counts.most_common(1), counts["$z"], len(counts))
+''', {'m': chon(4, ['trà', 'latte', 'mocha', 'cacao', 'matcha']), 'v': lambda r, p: tron(r, [p['m'][0]] * r.randint(3, 4) + [p['m'][1]] * r.randint(1, 2) + p['m'][2:r.randint(2, 4)]), 'z': lambda r, p: r.choice(['nước', p['m'][1]])},
   [('len(counts)', 'len(orders)'), ('counts.most_common(1)', '[(orders[0], 1)]'), ('counts.most_common(1)', 'counts.most_common(1)[0][0]')],
   'most_common(1) là danh sách chứa một cặp (món, số lần); món chưa có thì Counter trả 0, không báo lỗi.')
 
@@ -849,7 +854,7 @@ print(order, total_wait)
 
 K('CT06', 'Round Robin với quantum bằng $q.', '''
 from collections import deque
-ready = deque([("A", $a), ("B", $b)])
+ready = deque([("$x", $a), ("$y", $b)])
 trace = []
 while ready:
     name, left = ready.popleft()
@@ -858,7 +863,7 @@ while ready:
     if left > used:
         ready.append((name, left - used))
 print(trace)
-''', {'q': (2, 3), 'a': (4, 7), 'b': (3, 6)},
+''', {'n': chon(2, QUAY), 'x': lambda r, p: p['n'][0], 'y': lambda r, p: p['n'][1], 'q': (2, 3), 'a': (4, 7), 'b': (3, 6)},
   [('used = min($q, left)', 'used = left'), ('ready.append((name, left - used))', 'ready.appendleft((name, left - used))'), ('min($q, left)', 'min($q + 1, left)')],
   'Mỗi lượt chạy nhiều nhất một quantum; chưa xong thì về cuối hàng, còn ít hơn quantum thì chạy nốt phần còn lại.')
 
@@ -942,6 +947,159 @@ print(files["log.txt"])
 ''', {'a': chon(2, ['a', 'b', 'c', 'd', 'e']), 'b': lambda r, p: [r.choice('mnpq')], 'c': lambda r, p: [r.choice('xyz')], 'p': [True, False]},
   [('append=$p', 'append=not $p'), ('append=True', 'append=False')],
   'Ghi đè (>) bỏ hết nội dung cũ, nối thêm (>>) giữ nội dung cũ rồi viết vào sau.')
+
+# ────────────────────────────────── Tkinter ──────────────────────────────────
+# Pyodide không có Tk nên các khuôn này chạy bằng `tk_gia.py` lúc dựng; `kiem-tk-that.py` chạy lại tất cả bằng Tkinter thật.
+
+TK = 'import tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\n'
+
+K('GU01', 'Hai ô nhập đang có sẵn chữ.', TK + '''
+cups = tk.Entry(root)
+price = tk.Entry(root)
+cups.insert(0, "$a")
+price.insert(0, "$b")
+print(cups.get() + price.get(), int(cups.get()) * int(price.get()))
+''', {'a': (2, 9), 'b': (12, 45)},
+  [('cups.get() + price.get()', 'int(cups.get()) + int(price.get())'), ('int(cups.get()) * int(price.get())', 'int(cups.get()) + int(price.get())'),
+   ('cups.get() + price.get()', 'int(cups.get()) * int(price.get())')],
+  'get() luôn trả về chuỗi, nên + là nối hai chuỗi. Muốn tính toán thì phải đổi sang số trước.')
+
+K('GU02', 'Mở ba cửa sổ phụ rồi đóng một cửa sổ.', TK + '''
+windows = []
+for name in $m:
+    window = tk.Toplevel(root)
+    window.title(name)
+    windows.append(window)
+windows[$i].destroy()
+print([w.title() for w in root.winfo_children()])
+''', {'m': chon(3, MON), 'i': (0, 2)},
+  [('windows[$i].destroy()\n', ''), ('windows[$i]', 'windows[$i - 1]'), ('windows[$i].destroy()', '[w.destroy() for w in windows if w is not windows[$i]]')],
+  'destroy() chỉ đóng đúng cửa sổ được gọi. Cửa sổ chính và các cửa sổ phụ khác vẫn còn.')
+
+K('GU03', 'Khung panel nằm trong cửa sổ chính, và một nhãn được đổi chữ.', TK + '''
+panel = tk.Frame(root)
+first = tk.Label(panel, text="$a")
+second = tk.Label(root, text="$b")
+for i in range($n):
+    tk.Label(panel, text=i)
+first.configure(text="$c")
+print(first.cget("text"), len(panel.winfo_children()), len(root.winfo_children()))
+''', {'a': MON, 'b': MON, 'c': MON, 'n': (1, 5)},
+  [('first.configure(text="$c")\n', ''), ('tk.Label(root', 'tk.Label(panel'), ('range($n)', 'range($n - 1)'), ('first.configure(text="$c")', 'tk.Label(panel, text="$c")')],
+  'configure() sửa chính nhãn đã có, không tạo nhãn mới. Nhãn thuộc về widget được truyền vào đầu tiên khi tạo.')
+
+K('GU04', 'Nút được bấm nhiều lần, rồi bị khoá, rồi bấm thêm một lần.', TK + '''
+count = tk.IntVar(root, value=$a)
+def add():
+    count.set(count.get() + $b)
+button = tk.Button(root, text="Thêm", command=add)
+for _ in range($n):
+    button.invoke()
+button.configure(state="disabled")
+button.invoke()
+print(count.get())
+''', {'a': (1, 9), 'b': (3, 9), 'n': (2, 4)},
+  [('button.configure(state="disabled")\n', ''), ('command=add', 'command=add()'), ('value=$a', 'value=0')],
+  'command nhận tên hàm, mỗi lần bấm hàm chạy một lần. Nút đã khoá (disabled) thì bấm không chạy gì nữa.')
+
+K('GU05', 'Chèn chữ hai lần vào ô nhập, rồi bấm hai ô đánh dấu.', TK + '''
+name = tk.Entry(root)
+name.insert(0, "$a")
+name.insert(0, "$b ")
+news = tk.BooleanVar(root, value=$x)
+alerts = tk.BooleanVar(root, value=$y)
+tk.Checkbutton(root, variable=news).invoke()
+box = tk.Checkbutton(root, variable=alerts)
+box.invoke()
+box.invoke()
+print(name.get(), news.get(), alerts.get())
+''', {'a': TEN, 'b': ['Bạn', 'Khách', 'Anh', 'Chị'], 'x': [True, False], 'y': [True, False]},
+  [('name.insert(0, "$b ")', 'name.insert(tk.END, " $b")'), ('tk.Checkbutton(root, variable=news).invoke()', 'news.set($x)'), ('box.invoke()\nbox.invoke()', 'box.invoke()'),
+   ('name.insert(0, "$b ")\n', '')],
+  'insert(0, ...) chèn vào đầu ô và giữ chữ cũ. Mỗi lần bấm, ô đánh dấu đổi trạng thái, nên bấm hai lần là về như cũ.')
+
+K('GU06', 'Ba nút chọn cỡ ly dùng chung một biến.', TK + '''
+size = tk.StringVar(root, value="S")
+price = {"S": $a, "M": $b, "L": $c}
+buttons = {k: tk.Radiobutton(root, text=k, variable=size, value=k) for k in price}
+buttons["$p"].invoke()
+buttons["$q"].invoke()
+print(size.get(), price[size.get()] * $n)
+''', {'a': (20, 29), 'b': (30, 39), 'c': (40, 49), 'p': ['M', 'L'], 'q': lambda r, p: r.choice([x for x in 'SML' if x != p['p']]), 'n': (2, 4)},
+  [('buttons["$q"].invoke()\n', ''), ('price[size.get()]', '(price["$p"] + price["$q"])'), ('price[size.get()]', 'price["S"]')],
+  'Các nút chung một biến chỉ giữ một lựa chọn: lần bấm sau thay lần bấm trước.')
+
+K('GU07', 'Danh sách có vài món, xoá một món rồi chọn một món.', TK + '''
+box = tk.Listbox(root)
+box.insert(tk.END, *$m)
+box.delete($i)
+box.selection_set($j)
+print([box.get(k) for k in box.curselection()], box.size())
+''', {'m': lambda r, p: r.sample(MON, r.randint(3, 6)), 'i': (0, 1), 'j': (1, 2)},
+  [('box.delete($i)\n', ''), ('box.selection_set($j)', 'box.selection_set($j - 1)'), ('box.size()', 'len($m)')],
+  'Vị trí trong Listbox đếm từ 0. Xoá một mục thì các mục phía sau dồn lên, nên vị trí của chúng đổi.')
+
+K('GU08', 'Xếp bốn nhãn, rồi gỡ một nhãn ra và xếp lại.', TK + '''
+labels = {}
+for name in $m:
+    labels[name] = tk.Label(root, text=name)
+    labels[name].pack()
+labels["$x"].pack_forget()
+labels["$x"].pack()
+print([w.cget("text") for w in root.pack_slaves()])
+''', {'m': chon(4, QUAY), 'x': lambda r, p: r.choice(p['m'][:3])},
+  [('labels["$x"].pack_forget()\n', ''), ('labels["$x"].pack()\n', ''), ('root.pack_slaves()]', 'root.pack_slaves()][::-1]')],
+  'pack xếp theo thứ tự gọi. Gỡ ra rồi xếp lại thì nhãn đó đứng cuối.')
+
+K('GU09', 'Khung chứa rộng $w pixel. Mép trái của nút bằng relx nhân chiều rộng khung, cộng thêm x.', TK + '''
+button = tk.Button(root, text="Lưu")
+button.place(relx=$r, x=$a)
+button.place(x=$b)
+info = button.place_info()
+print(round($w * float(info["relx"])) + int(info["x"]))
+''', {'w': [200, 300, 400, 500], 'r': [0.1, 0.2, 0.4, 0.5], 'a': (5, 14), 'b': (15, 30)},
+  [('button.place(x=$b)\n', ''), ('button.place(x=$b)', 'button.place(relx=0, x=$b)'), ('button.place(x=$b)', 'button.place(x=$a + $b)')],
+  'Gọi place lần nữa chỉ đổi những gì nó nêu: x được thay bằng giá trị mới, relx vẫn giữ như cũ.')
+
+K('GU10', 'Xếp $n nhãn thành lưới $c cột, rồi đặt nút ở hàng dưới cùng.', TK + '''
+for i in range($n):
+    label = tk.Label(root, text=i)
+    label.grid(row=i // $c, column=i % $c)
+print(label.grid_info()["row"], label.grid_info()["column"])
+columns, rows = root.grid_size()
+button = tk.Button(root, text="Gửi")
+button.grid(row=rows, column=0, columnspan=$c)
+print(root.grid_size())
+''', {'n': (5, 14), 'c': (2, 4)},
+  [('range($n)', 'range($n + 1)'), ('row=i // $c, column=i % $c', 'row=i % $c, column=i // $c'), ('row=rows', 'row=rows - 1'), ('range($n)', 'range($n - 1)')],
+  'Hàng và cột đếm từ 0. grid_size() trả về số cột trước, số hàng sau, và nút mới thêm một hàng.')
+
+K('GU11', 'Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc.', TK + '''
+log = []
+for name, ms in zip($m, $t):
+    root.after(ms, log.append, name)
+root.after($q, root.quit)
+root.mainloop()
+print(" ".join(log))
+''', {'m': chon(4, QUAY), 't': day(4, 50, 350, 100), 'q': [200, 300]},
+  [('root.after($q', 'root.after(900'), ('root.after(ms, ', 'root.after(0, '), ('root.after(ms, ', 'root.after(400 - ms, ')],
+  'after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy.')
+
+K('GU12', 'Lưu đơn ra chuỗi, rồi quầy bấm thêm một lần nữa.', 'import json\n' + TK + '''
+orders = {"$x": $a, "$y": $b}
+amount = tk.Entry(root)
+amount.insert(0, "$c")
+def add():
+    orders["$x"] += int(amount.get())
+button = tk.Button(root, text="Thêm", command=add)
+button.invoke()
+saved = json.dumps(orders)
+button.invoke()
+loaded = json.loads(saved)
+print(loaded["$x"], orders["$x"], sum(loaded.values()))
+''', {'x': ['Latte', 'Mocha', 'Cacao'], 'y': ['Matcha', 'Americano'], 'a': (2, 9), 'b': (3, 9), 'c': (2, 5)},
+  [('loaded = json.loads(saved)', 'loaded = orders'), ('command=add)\nbutton.invoke()\n', 'command=add)\n'), ('sum(loaded.values())', 'sum(orders.values())')],
+  'Chuỗi đã lưu giữ đơn đúng tại lúc lưu. Lần bấm sau chỉ đổi dữ liệu đang chạy, không đổi bản đã lưu.')
 
 # ───────────────────────────── Ôn tập và mở rộng ─────────────────────────────
 
@@ -1048,7 +1206,7 @@ rng = np.random.default_rng($s)
 orders = np.array($v)
 sample = rng.choice(orders, size=len(orders), replace=False)
 print(sorted(sample.tolist()), len(set(sample.tolist())))
-''', {'s': (1, 99), 'v': day(4, 10, 60)},
+''', {'s': (1, 99), 'v': lambda r, p: r.sample(range(10, 60), r.randint(3, 6))},
   [('replace=False', 'replace=True'), ('len(set(sample.tolist()))', 'len(orders) - 1')],
   'Không hoàn lại thì mỗi đơn được lấy nhiều nhất một lần; lấy đủ số lượng tức là lấy hết, chỉ đổi thứ tự.')
 
@@ -1104,6 +1262,15 @@ def _de_doan(dung, sai):
     return (diem[0] == max(diem)) / diem.count(max(diem))
 
 
+def _nho_mau(dung, sai, da_ra):
+    """Xác suất chọn trúng của người KHÔNG đọc mã nhưng nhớ đáp án của các bản trước: chọn phương án giống chúng nhất.
+
+    Đáp án có phần chữ không đổi qua các bản ("... 1 2") mà phương án sai không mang phần đó thì mẹo này trúng tới 100%.
+    """
+    diem = [sum(a == b for cu in da_ra for a, b in zip(x.split(), cu.split())) for x in [dung, *sai]]
+    return (diem[0] == max(diem)) / diem.count(max(diem))
+
+
 def _phuong_an_sai(khuon, p, dung):
     """Kết quả của từng lần hiểu nhầm, và của hai lần hiểu nhầm cùng lúc."""
     from itertools import combinations
@@ -1146,7 +1313,7 @@ def sinh(khuon, so_ban):
             ly_do['trùng đáp án'] = ly_do.get('trùng đáp án', 0) + 1
             continue
         sai = _phuong_an_sai(khuon, p, dung)
-        bo = [b for n in (3, 2) for b in combinations(sai, n) if _de_doan(dung, b) <= 0.34]
+        bo = [b for n in (3, 2) for b in combinations(sai, n) if _de_doan(dung, b) <= 0.34 and _nho_mau(dung, b, da_ra) <= 0.5]
         if not bo:
             ly_do['thiếu phương án sai hoặc dễ đoán'] = ly_do.get('thiếu phương án sai hoặc dễ đoán', 0) + 1
             continue

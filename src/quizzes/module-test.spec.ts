@@ -138,14 +138,12 @@ describe('danh sách phần', () => {
     const [phan, cup, hau] = [khoKiemTraPhanCua, khoCupCua, khoHauKiemCua].map(
       (f) => f('python_advanced'),
     );
-    // Tkinter chưa có câu nhiều bản nên đề lên vàng mượn một câu của hậu kiểm.
-    const muon = new Set(phanCua('python_advanced', 'py-tkinter')!.codes);
     const thay = new Set<string>();
     let tong = 0;
     for (const m of KHO.lessons) {
       const ma = m.lesson_code;
       expect(phan.get(ma)).toHaveLength(1);
-      expect(hau.get(ma)).toHaveLength(muon.has(ma) ? 1 : 2);
+      expect(hau.get(ma)).toHaveLength(2);
       for (const kho of [phan, cup, hau]) {
         for (const q of (kho.get(ma) ?? []) as Array<{ question: string }>) {
           thay.add(q.question);

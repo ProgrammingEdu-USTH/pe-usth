@@ -23,6 +23,7 @@ const { loadPyodide } = await import(pathToFileURL(path.join(PYODIDE, 'pyodide.m
 const py = await loadPyodide({ indexURL: PYODIDE, stdout: () => {}, stderr: () => {}, env: { MPLBACKEND: 'Agg' } });
 await py.loadPackage(['numpy', 'pandas', 'matplotlib', 'pillow'], { messageCallback: () => {} });
 py.FS.writeFile('/home/pyodide/khuon.py', readFileSync(path.join(DAY, 'khuon.py'), 'utf8'));
+py.FS.writeFile('/home/pyodide/tkinter.py', readFileSync(path.join(DAY, 'tk_gia.py'), 'utf8'));
 const { kho, loi } = JSON.parse(
   await py.runPythonAsync(`
 import json, warnings

@@ -1,6 +1,5 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { cacPhanCua } from './module-test';
 
 /**
  * KHO ĐỀ BÀI HẬU KIỂM CÓ TRỄ — 516 câu trắc nghiệm mà người học CHƯA TỪNG THẤY.
@@ -92,49 +91,25 @@ const MOT_NGAY_MS = 86_400_000;
  * câu "chưa từng thấy" — tính chất làm bài hậu kiểm đáng dùng.
  *
  * Đề LÊN VÀNG của cúp (`khoCupCua`, xem `cup.ts`) có kho riêng: `cup-bank.json`, mỗi bài 8 bản khác số do
- * `scripts/cup/dung.mjs` sinh bằng cách chạy mã. Phần nào chưa có bài nào trong kho đó (Tkinter: mã mở cửa sổ, không in ra kết
- * quả để hỏi) thì mượn câu 2 của kho này, và hậu kiểm của các bài ấy chỉ còn câu 3.
+ * `scripts/cup/dung.mjs` sinh bằng cách chạy mã.
  */
 export const SO_CAU_KIEM_TRA_PHAN_MOI_BAI = 1;
-export const SO_CAU_CUP_MUON = 1;
 
 const KHO_CUP = JSON.parse(
   readFileSync(join(__dirname, 'cup-bank.json'), 'utf8'),
 ) as { course_id: string; lessons: Record<string, unknown[]> };
 
-const PHAN_CO_NHIEU_BAN = new Set(
-  cacPhanCua(KHO_CUP.course_id)
-    .filter((p) => p.codes.some((c) => KHO_CUP.lessons[c]))
-    .flatMap((p) => p.codes),
-);
-const MUON = new Set(
-  cacPhanCua(KHO_CUP.course_id)
-    .flatMap((p) => p.codes)
-    .filter((c) => !PHAN_CO_NHIEU_BAN.has(c)),
-);
-
-const HET_MUON = SO_CAU_KIEM_TRA_PHAN_MOI_BAI + SO_CAU_CUP_MUON;
 const THEO_MA_KIEM_TRA_PHAN = new Map(
   KHO.lessons.map((m) => [
     m.lesson_code,
     m.questions.slice(0, SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
   ]),
 );
-const THEO_MA_CUP = new Map([
-  ...Object.entries(KHO_CUP.lessons),
-  ...KHO.lessons
-    .filter((m) => MUON.has(m.lesson_code))
-    .map((m): [string, unknown[]] => [
-      m.lesson_code,
-      m.questions.slice(SO_CAU_KIEM_TRA_PHAN_MOI_BAI, HET_MUON),
-    ]),
-]);
+const THEO_MA_CUP = new Map(Object.entries(KHO_CUP.lessons));
 const THEO_MA = new Map(
   KHO.lessons.map((m) => [
     m.lesson_code,
-    m.questions.slice(
-      MUON.has(m.lesson_code) ? HET_MUON : SO_CAU_KIEM_TRA_PHAN_MOI_BAI,
-    ),
+    m.questions.slice(SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
   ]),
 );
 

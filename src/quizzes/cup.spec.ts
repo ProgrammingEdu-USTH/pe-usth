@@ -8,7 +8,12 @@ import {
   xetCup,
   type LuotCup,
 } from './cup';
-import { nhanKiemTraPhan, phanCua, phanTuNhan } from './module-test';
+import {
+  cacPhanCua,
+  nhanKiemTraPhan,
+  phanCua,
+  phanTuNhan,
+} from './module-test';
 import { khoCupCua, khoKiemTraPhanCua } from './post-test';
 import KHO_CUP from './cup-bank.json';
 import { QuizzesService } from './quizzes.service';
@@ -389,24 +394,26 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
     ).toBeGreaterThan(8);
   });
 
-  it('người chỉ chép đáp án đã hiện: trong 30 ngày lên vàng không quá 5% số lần, ở mọi phần có câu nhiều bản', async () => {
+  it('người không đọc mã, chỉ dùng đáp án đã hiện: trong 30 ngày lên vàng không quá 5% số lần, ở mọi phần có cúp vàng', async () => {
     const LAN = 25;
-    const phans = [
-      'py-nen',
-      'py-numpy',
-      'py-pandas',
-      'py-truc-quan',
-      'py-ung-dung',
-      'py-he-dieu-hanh',
-      'py-on-tap',
-    ];
-    let vang = 0;
+    const phans = cacPhanCua('python_advanced')
+      .map((p) => p.id)
+      .filter((p) => p !== 'py-thuc-hanh');
+    expect(phans).toHaveLength(8);
+    /** Số chữ của `o` trùng chỗ với các đáp án cũ của bài đó. Chép y nguyên là trường hợp trùng nhiều nhất. */
+    const giong = (o: string, cu: string[]) =>
+      cu.reduce(
+        (s, x) =>
+          s + o.split(/\s+/).filter((c, i) => c === x.split(/\s+/)[i]).length,
+        0,
+      );
+    const lenVang = new Map<string, number>();
     let nopDe = 0;
     for (const phan of phans) {
       for (let lan = 0; lan < LAN; lan++) {
         jest.setSystemTime(gio('01'));
         const { m } = await daDatLan1(phan);
-        const nho = new Map<string, string>();
+        const nho = new Map<string, string[]>();
         for (let ngay = 7; ngay <= 30; ngay++) {
           jest.setSystemTime(gio('01').getTime() + ngay * 86_400_000);
           if ((await m.cup(phan)).state !== 'open') continue;
@@ -416,24 +423,35 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
             1,
             quiz_id,
             cau.map((q) => {
-              const cu = q.options.indexOf(nho.get(q.question) ?? '');
-              return cu >= 0
-                ? cu
-                : Math.floor(Math.random() * q.options.length);
+              const cu = nho.get(q.lessonCode!) ?? [];
+              const diem = q.options.map(
+                (o) => giong(o, cu) + Math.random() / 2,
+              );
+              return diem.indexOf(Math.max(...diem));
             }),
           );
           nopDe += 1;
-          cau.forEach((q) => nho.set(q.question, q.options[q.correct]));
+          for (const q of cau) {
+            const cu = nho.get(q.lessonCode!) ?? [];
+            nho.set(q.lessonCode!, [...cu, q.options[q.correct]]);
+          }
         }
-        if ((await m.cup(phan)).state === 'earned') vang += 1;
+        if ((await m.cup(phan)).state === 'earned') {
+          lenVang.set(phan, (lenVang.get(phan) ?? 0) + 1);
+        }
       }
     }
     // Đối chứng: người này có làm bài thật, không phải bị cổng chặn hết.
     expect(nopDe).toBeGreaterThan(phans.length * LAN * 2);
-    expect(vang / (phans.length * LAN)).toBeLessThanOrEqual(0.05);
+    const tong = [...lenVang.values()].reduce((a, b) => a + b, 0);
+    expect(tong / (phans.length * LAN)).toBeLessThanOrEqual(0.05);
+    // Không phần nào được là chỗ hở riêng: một phần chép được 200/200 mà gộp tám phần thì vẫn chỉ là 12%.
+    for (const [phan, n] of lenVang) {
+      expect([phan, n / LAN <= 0.2]).toEqual([phan, true]);
+    }
   });
 
-  it('phần nhỏ: qua 7 ngày thì dùng lại câu cũ, nhưng câu chưa gặp được lấy trước', async () => {
+  it('phần nhỏ: qua 7 ngày thì hỏi lại bài cũ bằng bản khác, nhưng bài chưa gặp được lấy trước', async () => {
     const { m } = await daDatLan1('py-tkinter');
     sang('08');
     const a = await m.phat('py-tkinter');
@@ -443,8 +461,10 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
     sang('15');
     const b = await m.phat('py-tkinter');
     expect(b.questions).toHaveLength(10);
-    const lo = new Set(m.cauCua(a.quiz_id));
-    expect(m.cauCua(b.quiz_id).filter((c) => !lo.has(c))).toHaveLength(2);
+    const lo = new Set(m.baiCua(a.quiz_id));
+    expect(m.baiCua(b.quiz_id).filter((c) => !lo.has(c))).toHaveLength(2);
+    const cu = new Set(m.cauCua(a.quiz_id));
+    expect(m.cauCua(b.quiz_id).filter((c) => cu.has(c))).toEqual([]);
   });
 
   it('chưa đạt lần 1, phần không có câu, phần lạ: mỗi trường hợp một câu nói riêng, không phát đề', async () => {
@@ -480,21 +500,14 @@ describe('kho câu lên vàng (cup-bank.json)', () => {
     }
   });
 
-  it('bảy phần đủ câu nhiều bản cho một đề 10 câu', () => {
+  it('phần nào có cúp vàng cũng đủ câu nhiều bản cho một đề 10 câu', () => {
     const coBan = KHO_CUP.lessons as Record<string, Cau[]>;
-    for (const phan of [
-      'py-nen',
-      'py-numpy',
-      'py-pandas',
-      'py-truc-quan',
-      'py-ung-dung',
-      'py-he-dieu-hanh',
-      'py-on-tap',
-    ]) {
-      const co = phanCua('python_advanced', phan)!.codes.filter(
-        (c) => coBan[c],
-      );
-      expect([phan, co.length >= 10]).toEqual([phan, true]);
+    for (const { id, codes } of cacPhanCua('python_advanced')) {
+      if (id === 'py-thuc-hanh') continue;
+      expect([id, codes.filter((c) => coBan[c]).length >= 10]).toEqual([
+        id,
+        true,
+      ]);
     }
   });
 
@@ -516,6 +529,23 @@ describe('kho câu lên vàng (cup-bank.json)', () => {
     // Phương án sai thường chỉ khác đáp án một chỗ, nên để tự nhiên thì "giống các phương án khác nhất" trúng 64%.
     const lo = tatCa.filter((q) => trung(q, giong(q)) > 0.34);
     expect(lo.map((q) => q.question)).toEqual([]);
+    // Nhớ đáp án của các bản trước rồi chọn phương án giống chúng nhất: để tự nhiên thì trúng 42%, có bài 100%.
+    const theoDang = kho.flatMap(([ma, ds]) =>
+      ds.slice(1).map((q, i) => {
+        const cu = ds.slice(0, i + 1).map((x) => tachTu(x.options[x.correct]));
+        const nho = trung(q, (o) =>
+          cu.reduce(
+            (s, x) => s + tachTu(o).filter((c, k) => c === x[k]).length,
+            0,
+          ),
+        );
+        return { ma, nho };
+      }),
+    );
+    expect(theoDang.filter((x) => x.nho > 0.5)).toEqual([]);
+    expect(
+      theoDang.reduce((s, x) => s + x.nho, 0) / theoDang.length,
+    ).toBeLessThan(0.35);
     // Ba mẹo còn lại chỉ canh trên cả kho; bấm bừa là 26%.
     for (const diem of [
       (q: Cau) => (o: string) => -giong(q)(o),

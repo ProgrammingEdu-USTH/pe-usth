@@ -17,8 +17,8 @@ export type MucNam = { p: number; vi: 'da-vung' | 'lam-dung' | 'lam-sai' | 'da-x
 export type UocLuong = { nguon: 'luat' | 'mo-hinh'; nam: (b: BaiRef) => MucNam };
 
 /**
- * [ĐỀ XUẤT] Các mức của luật nền, đặt bằng tay theo thứ tự tin cậy của bằng chứng, chưa đo trên người học: máy chấm đạt cả
- * phần > làm đúng ngay > học xong > tự khai > chưa biết gì.
+ * [ĐỀ XUẤT] Các mức của luật nền, đặt bằng tay theo thứ tự tin cậy của bằng chứng, chưa đo trên người học: đạt bài kiểm
+ * tra cuối phần > làm đúng ngay > học xong > tự khai > chưa biết gì. Bài viết mã chưa chạy đúng thì đứng trên tất cả: còn vướng là `lam-sai`.
  */
 const MUC: Record<Exclude<MucNam['vi'], 'mo-hinh'>, number> = {
   'da-vung': 0.95, 'lam-dung': 0.9, 'da-xong': 0.75, 'tu-khai': 0.7, 'lam-sai': 0.35, 'chua-biet': 0.1,
@@ -38,11 +38,14 @@ function baiVung(phanVung: readonly string[]): Set<KhoaBai> {
 
 export function uocLuongLuat(hoSo: HoSo): UocLuong {
   const vung = baiVung(hoSo.phanVung);
+  const lan = lanTheoBai(hoSo.bangChung);
   const khai = baiConKhai(hoSo);
   const xet = (b: BaiRef): MucNam['vi'] & keyof typeof MUC => {
     const k = khoaBai(b.khoa, b.ma);
     const t = hoSo.bai[k];
-    if (vung.has(k)) return 'da-vung';
+    /* Bài kiểm tra cuối phần là 10 câu trắc nghiệm, không hỏi hết các bài và không bắt viết dòng mã nào. Mã đã chạy mà chưa
+       đúng thì cho thấy đúng chỗ còn hổng, nên thắng dấu "đã vững" của cả phần. */
+    if (vung.has(k)) return maConVuong(lan.get(k) ?? []).length ? 'lam-sai' : 'da-vung';
     if (t?.lanDau === 'dung') return 'lam-dung';
     if (t?.lanDau === 'sai') return 'lam-sai';
     if (t?.xong) return 'da-xong';

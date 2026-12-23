@@ -57,8 +57,9 @@ hoSo.tatGoiY                                  // người học đã tắt gợi
 - `khaoSat === null` có hai nghĩa; `daHoi` phân biệt "chưa hỏi" với "đã bấm Để sau". `daHoi` đúng thì không tự hỏi lại.
 - `xong` không có nghĩa là đã nắm. Muốn biết nắm tới đâu thì dùng `lanDau`, `phanVung` hoặc `uocLuongLuat(hoSo).nam(bai)`.
 - **Đang vướng** (`maConVuong`, `kieu.ts`): một bài viết mã chưa chạy đúng là đủ để cả bài học tính là chưa nắm (`lanDau: 'sai'`), dù
-  trắc nghiệm của bài đó đúng hết. Hết vướng khi viết được một bài mã khác của cùng bài học, hoặc đạt bài kiểm tra cuối phần.
-  Sai một câu trắc nghiệm thì không: đó có thể là bấm nhầm.
+  trắc nghiệm của bài đó đúng hết. Hết vướng khi viết được một bài mã khác của cùng bài học. Đạt bài kiểm tra
+  cuối phần (`phanVung`) không xoá được chỗ vướng: bài đó là 10 câu trắc nghiệm, không hỏi hết các bài và không bắt viết mã.
+  Sai một câu trắc nghiệm thì không tính là vướng: đó có thể là bấm nhầm.
 - **Trang tĩnh** đọc `JSON.parse(localStorage.getItem('pe-ho-so-chup-v1'))`, kiểu `BanChup`. Kiểm `v === 1`; không có hoặc
   hỏng thì chạy luật mặc định. Trang tĩnh **không ghi** khoá này. App chụp lại lúc mở trang và lúc rời trang, không gọi mạng,
   nên câu vừa sai trong bài có mặt ở trang mở ngay sau đó. `lanSai` mang tối đa 40 lần làm chưa đúng gần nhất.

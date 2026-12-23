@@ -197,7 +197,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
               <text className={styles.tenNghe} x={BAN_DO.goc.x} y="98">Backend</text>
               {BAN_DO.khung.map((k) => (
                 <g key={k.ten}>
-                  <rect className={styles.khung} x={k.x} y={k.y} width={k.w} height={k.h} rx="16" />
+                  <rect className={styles.khungNhom} x={k.x} y={k.y} width={k.w} height={k.h} rx="16" />
                   <text className={styles.tenKhung} x={k.x + k.w / 2} y={k.y + 27}>{k.ten}</text>
                 </g>
               ))}

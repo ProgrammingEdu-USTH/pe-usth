@@ -188,6 +188,13 @@ test('mã chưa chạy đúng ở bài NGOÀI đường tới mục tiêu: vẫn
   const db = { ...h, khaoSat: { ...KS, career_target: 'database' } };
   assert.deepEqual([baiKeChung(db).bai.ma, baiKeChung(db).ke.ma], ['PY17', 'F01']);
   assert.equal(baiKeChung({ ...db, bai: { ...h.bai, ...xong('F01') } }).bai.ma, 'F02');
+  /* Bài NẰM TRÊN đường cũng vậy: đạt bài kiểm tra cuối phần thì bài kế nhảy qua cả phần, và bài đang dở không được im đi. */
+  for (const ks of [KS, null]) {
+    const vung = hoSo(ks, [], { bai: daHoc(5), bangChung: [maSai('PY05')], phanVung: ['py-nen'] });
+    const v = baiKeChung(vung, (r) => r.ma);
+    assert.deepEqual([v.loai, v.bai.ma, v.ke.ma, v.lyDo], ['on-lai', 'PY05', 'NP01', 'Bạn còn 1 bài viết mã chưa chạy đúng ở bài PY05.']);
+    assert.notEqual(baiKeChung({ ...vung, bai: daHoc(6) }).bai.ma, 'PY05', 'đã học tiếp thì thôi nhắc');
+  }
   /* Con đường và "tuần này" vẫn vẽ được: cờ đứng ở bài kế trên đường, bài đang dở đứng đầu tuần. */
   assert.deepEqual(veDuong(h).phan.flatMap((p) => p.bai).filter((x) => x.batDau).map((x) => x.ma), ['NP01']);
   assert.deepEqual(baiTuanNay(h).bai.slice(0, 2).map((x) => x.ma), ['PY17', 'NP01']);
@@ -197,7 +204,7 @@ test('mã chưa chạy đúng ở bài NGOÀI đường tới mục tiêu: vẫn
 
 test('mọi màn mời cùng một bài: Góc học, con đường và hàm chung không bao giờ lệch nhau', () => {
   const lech = [];
-  for (const mt of [null, ...MUC_TIEU]) for (let n = 0; n <= 18; n++) for (const them of [{}, { tatGoiY: true }, { bangChung: [maSai(`PY${String(Math.max(n, 1)).padStart(2, '0')}`)] }, { bangChung: bangChung([tl('PY06', true), tl('PY12', true)]) }]) {
+  for (const mt of [null, ...MUC_TIEU]) for (let n = 0; n <= 18; n++) for (const them of [{}, { tatGoiY: true }, { bangChung: [maSai(`PY${String(Math.max(n, 1)).padStart(2, '0')}`)] }, { bangChung: bangChung([tl('PY06', true), tl('PY12', true)]) }, { phanVung: ['py-nen'] }, { phanVung: ['py-nen'], bangChung: [maSai(`PY${String(Math.max(n, 1)).padStart(2, '0')}`)] }]) {
     const h = hoSo({ ...KS, career_target: mt }, [], { bai: daHoc(n), ...them });
     const chung = baiKeChung(h);
     const goc = baiKeCua(h);

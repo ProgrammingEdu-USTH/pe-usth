@@ -82,6 +82,8 @@ test('con đường: đủ mọi bài, đúng một lá cờ; sai ở câu hỏi
   for (const career_target of MUC_TIEU) {
     const ks = { ...KS, career_target, skill_detail: ['ham-vong-lap'] };
     const d = veDuong(hoSo(ks, [tl('PY06', true), tl('PY12', false), tl('PY12', false)]));
+    /* Đường chung ghé NumPy hai lần: hai dòng cùng tên thì người học tưởng bị lặp. */
+    assert.equal(new Set(d.phan.map((p) => p.ten)).size, d.phan.length);
     const bai = d.phan.flatMap((p) => p.bai);
     assert.deepEqual(bai.map((b) => b.ma), maDuong(ks));
     assert.deepEqual([bai.filter((b) => b.batDau).length, d.phan.filter((p) => p.batDau).length], [1, 1]);

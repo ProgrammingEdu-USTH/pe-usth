@@ -37,7 +37,7 @@ export function veDuong(hoSoDu: HoSo, tenBai?: (b: BaiRef) => string): Duong {
   for (const b of bai) {
     const nut = NUT.find((n) => n.khoa === b.khoa && n.phan.includes(b.phan))!;
     let p = phan[phan.length - 1];
-    if (p?.id !== nut.id) phan.push((p = { id: nut.id, ten: nut.ten, khoa: b.khoa, bai: [], batDau: false }));
+    if (p?.id !== nut.id) phan.push((p = { id: nut.id, ten: phan.some((x) => x.id === nut.id) ? `${nut.ten} (tiếp)` : nut.ten, khoa: b.khoa, bai: [], batDau: false }));
     const batDau = b.ma === tiep.bai?.ma;
     p.bai.push({ ma: b.ma, o: o(b.ma), batDau });
     if (batDau) p.batDau = true;

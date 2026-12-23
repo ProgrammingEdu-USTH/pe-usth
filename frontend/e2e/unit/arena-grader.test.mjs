@@ -138,6 +138,11 @@ test('sai giống nhau nhưng viết khác nhau: không giảng về thứ khôn
   assert.equal(await viết('PY14-di-tre', 'tre = 0\nfor x in den:\n    if x > 14:\n        tre += 1\n'), null);
   assert.match(await viết('PY15-heo-dat', 'so_ngay = 0\nwhile dang_co <= muc_tieu:\n    dang_co += moi_ngay\n    so_ngay += 1\n'), /^`<=` tính cả/);
   assert.match(await viết('PY15-heo-dat', 'so_ngay = (muc_tieu - dang_co) // moi_ngay + 1\n'), /^Khi chia hết, `\/\/` rồi cộng 1/);
+  // Sai kiểu ở mọi bài thử thì nói được dù không bản sai nào khớp; có lần đúng kiểu, hoặc có lần báo lỗi, thì thôi
+  assert.equal(await viết('PY14-di-tre', 'tre = str(len([x for x in den if x > 15]))\n'), 'Kết quả đang là chuỗi, còn đề cần một con số. Giá trị thì đúng rồi.');
+  assert.equal(await viết('PY14-di-tre', 'tre = "a"\n'), 'Kết quả đang là chuỗi, còn đề cần một con số.');
+  assert.equal(await viết('PY14-di-tre', 'tre = len(den)\nif tre > 1:\n    tre = str(tre)\n'), null);
+  assert.match(await viết('PY16-chenh-lech', 'def solve(do):\n    print(max(do) - min(do))\n'), /^Hàm chạy xong mà không trả gì về\. `print` chỉ in/);
 });
 
 /* "Vì sao?" lớp thứ hai: sửa thử từng chỗ. Hứa đúng một điều: dòng nào máy nêu ra thì đã có một cách sửa ở dòng đó chạy đúng hết. */

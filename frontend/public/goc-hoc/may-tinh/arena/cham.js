@@ -58,7 +58,7 @@ export async function chamBai(de, code, chay, hat = (Math.random() * 2 ** 32) >>
   return {
     loai: 'sai',
     dung: Math.min(dungCoDinh, tong - 1), // qua hết bài thử mà hỏng ở đầu vào mới thì vẫn là chưa xong
-    tong, daThu: ds.length, ca, vi: chanDoan(de, code, a.kq.slice(0, tong)),
+    tong, daThu: ds.length, ca, vi: chanDoan(de, code, a.kq.slice(0, tong)) ?? saiKieu(de, code, a.kq.slice(0, tong)),
   };
 }
 
@@ -75,6 +75,19 @@ function chanDoan(de, code, kq) {
   const [l] = de.loi.filter((x) => cua.every((v, i) => khop(v, i in x.khac ? x.khac[i] : de.thu[i][1])))
     .map((x) => ({ x, chi: chiVaoMa(x, code) })).filter(({ chi }) => chi >= 0).sort((a, b) => b.chi - a.chi);
   return l ? { giang: l.x.giang, on: l.x.on } : null;
+}
+/** Mọi bài thử đều ra sai KIỂU (chuỗi thay cho số, hay hàm không trả gì về): nhìn kết quả là chắc, không phải đoán. */
+function saiKieu(de, code, kq) {
+  if (kq.some((x) => x.json === undefined)) return null;
+  const cua = kq.map(gon), can = de.thu.map((t) => t[1]);
+  const het = (a, b) => cua.every((v) => typeof v === a) && can.every((v) => typeof v === b);
+  if (de.kieu === 'ham' && cua.every((v) => v === null) && !can.includes(null)) {
+    return { on: 'PY16', giang: `Hàm chạy xong mà không trả gì về. ${/\breturn\b/.test(code) ? 'Có `return`, nhưng chưa trả ra giá trị nào' : /\bprint\s*\(/.test(code) ? '`print` chỉ in ra màn hình; muốn trả kết quả về thì dùng `return`' : 'Thêm `return` kèm kết quả'}.` };
+  }
+  const dungGiaTri = cua.every((v, i) => String(v).trim() !== '' && Number(v) === Number(can[i])) ? ' Giá trị thì đúng rồi.' : '';
+  if (het('string', 'number')) return { on: 'PY04', giang: `Kết quả đang là chuỗi, còn đề cần một con số.${dungGiaTri}` };
+  if (het('number', 'string')) return { on: 'PY04', giang: `Kết quả đang là con số, còn đề cần một chuỗi.${dungGiaTri}` };
+  return null;
 }
 const chuCua = (code) => (code ?? '').match(/\w+|[<>=!/*%+-]+|[^\s\w]/g) ?? [];
 /** Số chữ trong lời giảng chỉ vào mã người chơi, hoặc -1 nếu có chữ nói về thứ họ không viết. */

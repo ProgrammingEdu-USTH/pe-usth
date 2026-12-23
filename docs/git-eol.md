@@ -66,8 +66,15 @@ Script không mất thay đổi chưa commit:
 `-text` sửa thật, 2 tệp mới): đổi 1 756 tệp, `git status` giữ đúng 5 mục, `git diff` chỉ còn hai tệp sửa
 thật, còn 0 tệp văn bản có CR.
 
+Ca Kiên gặp khi kiểm #139 (21/12/2026), dựng lại trên Linux với `core.autocrlf=true` ngày 23/12/2026: clone từ
+trước #139, sửa dở `src/main.ts`, chuyển sang bản có chính sách rồi `touch` mọi tệp → `git status` 107 mục, 106 là
+bản chép `-text` có blob LF mà đĩa CRLF. Chạy script với `--apply` (chừng 1,5 phút): đổi 1 610 tệp, `git status` còn
+đúng một mục là chỗ sửa dở, `check-eol` 0 lỗi. Nhờ vậy không bắt buộc phải clone lại. Chưa chạy trên máy Windows thật.
+
+**Đừng dùng** `git add --renormalize .` trên cây cũ: ở ca trên nó stage cả 106 tệp bản chép thành CRLF.
+
 **Đừng dùng** `git rm --cached -r . && git reset --hard`: nó xoá thay đổi chưa commit. `git reset --hard`
 và `git checkout-index -a -f` một mình không ghi lại tệp nào.
 
 **Trên `D:/pe_usth`:** chưa chạy. Cây đó đang có thay đổi chưa commit của một agent khác
-(`codex/pe-remediation`). Chạy sau khi chính sách đã vào `main` và người làm nhánh đó đồng ý.
+(`codex/pe-remediation`). Chỉ chạy khi người làm nhánh đó đồng ý.

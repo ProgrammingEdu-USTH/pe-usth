@@ -7,12 +7,15 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { docBangChung, maBai } from '../../src/lib/ho-so/bang-chung.ts';
-import { dungBanChup } from '../../src/lib/ho-so/chup.ts';
-import { ghepHoSo } from '../../src/lib/ho-so/doc.ts';
+import { dungBanChup, ghiBanChup } from '../../src/lib/ho-so/chup.ts';
+import { ghepHoSo, phanMayChu } from '../../src/lib/ho-so/doc.ts';
 import { canCuaBai, uocLuongLuat, xepHang } from '../../src/lib/ho-so/goi-y.ts';
-import { HO_SO_TRONG, KET_QUA } from '../../src/lib/ho-so/kieu.ts';
+import { HO_SO_TRONG, KET_QUA, KHOA_CHUP, khoaBangChung } from '../../src/lib/ho-so/kieu.ts';
 import { chuTuToken, docKhaoSat, docKhaoSatLuu, ghiKhaoSat, khoaCua } from '../../src/lib/ho-so/kho.ts';
+import { buocTiep } from '../../src/lib/ho-so/buoc-tiep.ts';
+import { duongHoc } from '../../src/lib/ho-so/thang.ts';
 import { khoaNhap } from '../../src/lib/nhap-bai.ts';
+import { laySo } from '../../src/lib/so-nguoi-hoc.ts';
 
 function kho(dau = {}) {
   const m = new Map(Object.entries(dau));
@@ -28,6 +31,8 @@ const token = (sub, email) => `x.${Buffer.from(JSON.stringify({ sub, email })).t
 const nhap = (firstTry, them = {}) => JSON.stringify({ code: '', score: { firstTry }, done: {}, ...them });
 const KS = { career_target: 'du-lieu', areas: [], skill_detail: [], time: '2-4h', interest: 'music', year: '1' };
 const py = (ma) => ({ khoa: 'python_advanced', ma });
+
+const thuTu = (ma) => { for (let i = 1; ; i++) if (maBai('python_advanced', i) === ma) return i; };
 
 test('số bài đổi ra mã bài đúng thứ tự của giáo trình đang phát hành', () => {
   const doc = (t) => JSON.parse(readFileSync(new URL(`../../src/lib/${t}.json`, import.meta.url), 'utf8'));
@@ -51,9 +56,9 @@ test('khảo sát: mã lạ bị bỏ, không làm hỏng câu trả lời còn 
 test('"Để sau" khác với chưa hỏi, và mỗi tài khoản thật một ngăn', () => {
   const k = kho();
   const an = chuTuToken(token(7, 'an@x.vn')), binh = chuTuToken(token(8, 'binh@x.vn')), khach = chuTuToken(token(9, 'guest_1@guest.local'));
-  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: null, daHoi: false, luc: 0 });
+  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: null, daHoi: false, luc: 0, tatGoiY: false });
   assert.equal(ghiKhaoSat(null, an, k, 5), true);
-  assert.deepEqual(docKhaoSatLuu(an, k), { khaoSat: null, daHoi: true, luc: 5 });
+  assert.deepEqual(docKhaoSatLuu(an, k), { khaoSat: null, daHoi: true, luc: 5, tatGoiY: false });
   ghiKhaoSat(KS, binh, k, 6);
   assert.equal(docKhaoSatLuu(an, k).khaoSat, null);
   assert.equal(docKhaoSatLuu(khach, k).daHoi, false);
@@ -114,7 +119,7 @@ test('gợi ý: bài từng làm sai lên trước bài đã nắm, và câu lý
   const hs = { ...HO_SO_TRONG, khaoSat: KS, daHoi: true, bai };
   const g = xepHang(hs, ['PY01', 'PY02', 'PY03'].map((m) => ({ loai: 'on-lai', id: m, ten: m, can: [], luyen: [py(m)] })), { tenBai: (b) => `«${b.ma}»` });
   assert.equal(g[0].id, 'PY02');
-  assert.match(g[0].lyDo, /làm sai ở bài «PY02»/);
+  assert.equal(g[0].lyDo, 'Bạn làm sai 3 trong 3 câu của bài «PY02». Mục này cho luyện lại đúng phần đó.');
   assert.equal(xepHang(hs, [{ loai: 'bai', id: 'x', ten: 'x', can: canCuaBai(py('PY03')), luyen: [py('PY03')] }])[0].thieu.length, 0, 'đã học xong thì làm sai cũng không bị khoá');
 });
 
@@ -126,8 +131,95 @@ test('gợi ý: tự khai chỉ là lời khai, thua bằng chứng làm sai', (
   assert.ok(uocLuongLuat({ ...hong, phanVung: ['py-nen'] }).nam(py('PY10')).p > 0.9);
 });
 
-test('bản chụp cho trang tĩnh mang đúng mã bài và không mang bằng chứng thô', () => {
-  const hs = { ...HO_SO_TRONG, khaoSat: KS, daHoi: true, bai: { 'database:S07': { xong: true, dung: 0, sai: 1, lanDau: 'sai' } }, bangChung: [{ muc: 'x' }] };
-  const c = JSON.parse(JSON.stringify(dungBanChup(hs, [], 9)));
-  assert.deepEqual(c, { v: 1, luc: 9, khaoSat: KS, daHoi: true, xong: [{ khoa: 'database', ma: 'S07' }], sai: [{ khoa: 'database', ma: 'S07' }], phanVung: [], goiY: [] });
+test('lý do nói thật: bỏ đúng lần làm được dẫn ra thì gợi ý hoặc câu lý do đổi, thêm lần làm không liên quan thì không', () => {
+  /* 200 người học giả, kết quả đi qua đúng các hàm đọc thật (nháp bài và sổ Đấu trường), chọn ngẫu nhiên có hạt giống. */
+  let hat = 20261223;
+  const rd = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return Math.floor((hat / 2147483648) * n); };
+  const chu = { id: 7, that: true };
+  let coDan = 0, doi = 0, lan = 0;
+  for (let nguoi = 0; nguoi < 200; nguoi++) {
+    const ks = { ...KS, career_target: ['du-lieu', 'ai', 'nhieu-mang'][rd(3)] };
+    const duong = duongHoc(ks).bai.filter((b) => b.khoa === 'python_advanced').map((b) => b.ma);
+    const so = {}, arena = {};
+    for (let i = 0, n = 1 + rd(6); i < n; i++) {
+      const ma = duong[rd(Math.min(duong.length, 40))];
+      if (ma.startsWith('PY') && rd(2)) arena[`viet/${ma}-de-${rd(3)}`] = { k: KET_QUA[rd(4)], luc: 1 + rd(1000) };
+      else (so[ma] ??= {})[`s2-mcq-${rd(4)}`] = rd(2) === 1;
+    }
+    const dung = (bo) => {
+      const k = kho({
+        ...Object.fromEntries(Object.entries(so).map(([ma, f]) => [khoaNhap(7, 'python_advanced', thuTu(ma)), nhap(Object.fromEntries(Object.entries(f).filter(([man]) => `bai-hoc:python_advanced/${ma}/${man}` !== bo)))])),
+        'pe-dau-truong-v1:u7': JSON.stringify({ v: 1, muc: Object.fromEntries(Object.entries(arena).filter(([m]) => `dau-truong:${m}` !== bo)) }),
+      });
+      ghiKhaoSat(ks, chu, k, 5);
+      const hs = ghepHoSo({ chu, kho: k, mayChu: null });
+      return { hs, tiep: buocTiep(hs), goiY: xepHang(hs, duong.map((ma) => ({ loai: 'on-lai', id: ma, ten: ma, can: canCuaBai(py(ma)), luyen: [py(ma)] }))) };
+    };
+    const goc = dung(null);
+    const co = new Set(goc.hs.bangChung.map(khoaBangChung));
+    assert.equal(co.size, goc.hs.bangChung.length, 'mỗi lần làm một mã riêng');
+    const rut = (x) => JSON.stringify([x.id ?? x.bai?.ma, x.lyDo]);
+    for (const [g, lay] of [[goc.tiep, (d) => d.tiep], ...goc.goiY.slice(0, 5).map((g, i) => [g, (d) => d.goiY[i]])]) {
+      lan++;
+      assert.ok(g.vi.every((v) => co.has(v)), 'chỉ dẫn tới lần làm có thật trong hồ sơ');
+      if (!g.vi.length) continue;
+      coDan++;
+      if (rut(lay(dung(g.vi[0]))) !== rut(g)) doi++;
+    }
+  }
+  assert.ok(coDan > 200, `chỉ ${coDan}/${lan} gợi ý có dẫn chứng thì phép thử này không nói lên điều gì`);
+  assert.equal(doi, coDan);
+
+  const uv = [{ loai: 'on-lai', id: 'a', ten: 'a', can: [], luyen: [py('PY02')] }];
+  const lam = (ma, ketQua, luc) => ({ nguon: 'bai-hoc', muc: `${ma}/${luc}`, bai: [py(ma)], kieu: 'tra-loi', ketQua, luc });
+  const voi = (...bc) => ({ ...HO_SO_TRONG, bangChung: bc, bai: Object.fromEntries(['PY02', 'PY09'].map((m) => { const c = bc.filter((b) => b.bai[0].ma === m); const sai = c.filter((b) => b.ketQua !== 'tu-lam').length; return [`python_advanced:${m}`, { xong: false, dung: c.length - sai, sai, lanDau: !c.length ? null : sai * 2 >= c.length ? 'sai' : 'dung' }]; })) });
+  const ba = [lam('PY02', 'chua-duoc', 1), lam('PY02', 'can-goi-y', 3), lam('PY02', 'tu-lam', 5)];
+  const truoc = xepHang(voi(...ba), uv);
+  assert.deepEqual(truoc[0].vi, ['bai-hoc:PY02/3', 'bai-hoc:PY02/1'], 'chỉ những lần sai, lần gần nhất đứng đầu');
+  assert.deepEqual(xepHang(voi(...ba, lam('PY09', 'chua-duoc', 9)), uv), truoc);
+});
+
+test('bản chụp cho trang tĩnh mang đúng mã bài và các lần làm chưa đúng; tắt gợi ý thì không mang gì ngoài bài đã xong', () => {
+  const lam = (ketQua, luc) => ({ nguon: 'dau-truong', muc: `m${luc}`, bai: [], kieu: 'chay-ma', ketQua, luc });
+  const hs = { ...HO_SO_TRONG, khaoSat: KS, daHoi: true, bai: { 'database:S07': { xong: true, dung: 0, sai: 1, lanDau: 'sai' } }, bangChung: [lam('chua-duoc', 1), lam('tu-lam', 2), lam('can-goi-y', 3)] };
+  const chup = (h) => JSON.parse(JSON.stringify(dungBanChup(h, [], 9)));
+  const xong = [{ khoa: 'database', ma: 'S07' }];
+  assert.deepEqual(chup(hs), { v: 1, luc: 9, khaoSat: KS, daHoi: true, xong, sai: xong, phanVung: [], lanSai: [lam('can-goi-y', 3), lam('chua-duoc', 1)], goiY: [] });
+  assert.deepEqual(chup({ ...hs, tatGoiY: true }), { v: 1, luc: 9, khaoSat: null, daHoi: true, xong, sai: [], phanVung: [], lanSai: [], goiY: [] });
+  assert.equal(chup({ ...hs, bangChung: Array.from({ length: 90 }, (_, i) => lam('chua-duoc', i)) }).lanSai.length, 40);
+});
+
+test('chụp từ máy: không gọi mạng, giữ bài đã xong khi trang chưa đọc máy chủ, dùng lại số Góc học vừa đọc, không ghi gì cho người ghé xem', async () => {
+  const cu = [globalThis.localStorage, globalThis.document, globalThis.fetch, globalThis.window];
+  try {
+    const k = kho();
+    let goi = 0;
+    globalThis.localStorage = k;
+    globalThis.document = { cookie: '' };
+    globalThis.window = { localStorage: k };
+    globalThis.fetch = async () => (goi++, new Response(JSON.stringify({ ok: true, enrolled: [{ id: 'python_advanced', completedLessonNumbers: [1, 2, 3] }], mastered_units: { python_advanced: ['py-nen'] } })));
+    const doc = () => JSON.parse(k.getItem(KHOA_CHUP) ?? 'null');
+    ghiBanChup([], k, 1);
+    assert.equal(doc(), null, 'người chỉ ghé xem thì máy không có thêm khoá nào');
+
+    k.setItem('pe_access', token(7, 'an@x.vn'));
+    k.setItem(khoaNhap(7, 'python_advanced', 4), nhap({ 's2-mcq-0': false }));
+    k.setItem(KHOA_CHUP, JSON.stringify({ v: 1, xong: [py('PY01')], phanVung: ['py-nen'] }));
+    ghiBanChup([], k, 2);
+    assert.deepEqual([doc().xong, doc().phanVung, doc().sai, doc().lanSai.map((b) => b.muc)], [[py('PY01')], ['py-nen'], [py('PY04')], ['python_advanced/PY04/s2-mcq-0']]);
+    assert.equal(goi, 0);
+
+    await laySo('python_advanced', 179);
+    assert.equal(goi, 1);
+    assert.equal(phanMayChu().chu, 7);
+    ghiBanChup([], k, 3);
+    assert.deepEqual([doc().xong, goi], [['PY01', 'PY02', 'PY03'].map(py), 1], 'dùng lại số Góc học vừa đọc, không gọi thêm lượt nào');
+
+    k.setItem('pe_access', token(8, 'binh@x.vn'));
+    k.removeItem(KHOA_CHUP); // như api.ts làm khi đổi phiên
+    ghiBanChup([], k, 4);
+    assert.equal(doc(), null, 'người vừa đăng nhập không thấy bài của người trước');
+  } finally {
+    [globalThis.localStorage, globalThis.document, globalThis.fetch, globalThis.window] = cu;
+  }
 });

@@ -12,6 +12,7 @@ nhận hồ sơ và danh sách mục có thể gợi ý, trả thứ tự kèm l
 
 ```
 khảo sát (pe-ho-so-v1, POST /api/survey) ─┐
+hỏi vài câu (pe-hoi-nhanh-v1) ────────────┤
 nháp bài học, bài đã xong ────────────────┤
 Quán Mây (quanmay.v1) ────────────────────┼─► docHoSo() ─► HoSo ─► xepHang(hoSo, ungVien) ─► GoiY[]
 Playground (pe-du-an:*) ──────────────────┤                  │
@@ -27,8 +28,11 @@ Playground (pe-du-an:*) ──────────────────�
 | `components/ho-so/useHoSo.ts` | `useHoSo()` cho màn React: `{ hoSo, sanSang, docLai }` |
 | `lib/ho-so/bang-chung.ts` | danh sách `NGUON`: mỗi phần thêm **một dòng** là hàm đọc của mình |
 | `lib/ho-so/goi-y.ts` | `xepHang()`, luật nền `uocLuongLuat()`, `canCuaBai()` |
+| `lib/ho-so/buoc-tiep.ts` | `buocTiep(hoSo, tenBai)`: đúng một bài nên mở bây giờ, kèm lý do. Góc học, kết quả khảo sát và cuối bài cùng đọc hàm này |
+| `lib/ho-so/thang.ts` | thang câu hỏi "hỏi vài câu": mốc của từng mảng, `cauKe()` chọn câu kế, `baiDaChoThay()`, `duongHoc()` |
+| `lib/ho-so/hoi-nhanh.ts` | câu đã trả lời ở "hỏi vài câu" và lựa chọn "học từ bài 1" |
 | `lib/ho-so/kho.ts` | câu trả lời khảo sát trên máy, khoá duy nhất hồ sơ tự ghi |
-| `lib/ho-so/chup.ts` | bản chụp cho trang tĩnh |
+| `lib/ho-so/chup.ts`, `components/ho-so/GhiBanChup.tsx` | bản chụp cho trang tĩnh, tự ghi ở mọi trang của app |
 
 ## Đọc hồ sơ
 
@@ -38,26 +42,33 @@ const hoSo = docHoSo();                       // chỗ không phải React; ch�
 hoSo.khaoSat?.interest                        // 'music' | 'game' | 'football' | 'cafe' | null
 hoSo.bai['python_advanced:PD14']?.lanDau      // 'dung' | 'sai' | null
 hoSo.phanVung                                 // ['py-nen', …]: nút bản đồ đã đạt bài kiểm tra cuối phần
+hoSo.tuDau                                    // người học chọn học từ bài 1 dù đã trả lời đúng vài phần
+hoSo.tatGoiY                                  // người học đã tắt gợi ý: đưa hồ sơ qua `hoSoDeGoiY()` trước khi dùng để gợi ý
 ```
 
 - Hồ sơ trống luôn hợp lệ. Mọi phần phải chạy được khi `khaoSat` là null và `bai` rỗng.
 - `khaoSat === null` có hai nghĩa; `daHoi` phân biệt "chưa hỏi" với "đã bấm Để sau". `daHoi` đúng thì không tự hỏi lại.
 - `xong` không có nghĩa là đã nắm. Muốn biết nắm tới đâu thì dùng `lanDau`, `phanVung` hoặc `uocLuongLuat(hoSo).nam(bai)`.
 - **Trang tĩnh** đọc `JSON.parse(localStorage.getItem('pe-ho-so-chup-v1'))`, kiểu `BanChup`. Kiểm `v === 1`; không có hoặc
-  hỏng thì chạy luật mặc định. Trang tĩnh **không ghi** khoá này.
+  hỏng thì chạy luật mặc định. Trang tĩnh **không ghi** khoá này. App chụp lại lúc mở trang và lúc rời trang, không gọi mạng,
+  nên câu vừa sai trong bài có mặt ở trang mở ngay sau đó. `lanSai` mang tối đa 40 lần làm chưa đúng gần nhất.
 
 ## Đưa kết quả của phần mình vào hồ sơ
 
 Viết một hàm `(chu, kho) => BangChung[]` trong thư mục của phần mình, đọc từ khoá mình đang giữ, rồi thêm vào `NGUON`.
 
 ```ts
-{ nguon: 'quan-may', muc: 'ep3', bai: [{ khoa: 'database', ma: 'S07' }], kieu: 'chay-ma', ketQua: 'sai-lan-dau', luc: 1766500000000 }
+{ nguon: 'quan-may', muc: 'ep3', bai: [{ khoa: 'database', ma: 'S07' }], kieu: 'chay-ma', ketQua: 'sai-lan-dau', luc: 1766500000000, loi: 'lech-mot' }
 ```
 
 - `ketQua`: `tu-lam` (đúng ngay, không gợi ý) · `sai-lan-dau` (sai rồi tự làm được) · `can-goi-y` (nhờ gợi ý hoặc lời giải) ·
   `chua-duoc` (đã thử, chưa được). Chưa thử thì **không có dòng nào**.
+- `loi` (tuỳ chọn) là mã lỗi hiểu sai, chỉ điền khi máy đã kiểm chứng bằng một đầu vào làm mã chạy sai và một chỗ sửa làm mã
+  chạy đúng. Không chắc thì bỏ trống. Đọc từ khoá của mình thì cho qua `maLoi()`: nó chỉ nhận mã ngắn, không nhận mã nguồn.
 - `bai` là mã bài có thật, có test đối chiếu. Giáo trình chưa có bài thì để rỗng, đừng gán bài gần đúng.
 - Một mục một dòng: làm lại thì sửa dòng cũ. Chỉ mang kết quả; **không** mã nguồn, chữ người học gõ, thời gian ngồi máy.
+- Đấu trường đã có hàm đọc: khoá `pe-dau-truong-v1` (tài khoản thật thêm `:u<id>`), mã mục `viet/PY14-…`, `bat/PY10-…`, `doan/q06-…`.
+- Hai khoá Database chỉ có câu tự luyện không chấm, nên chưa sinh bằng chứng nào. Bằng chứng SQL phải tới từ phòng SQL hoặc Quán Mây.
 - Bài học đã có sẵn: kết quả lần đầu của từng câu nằm trong nháp bài (`score.firstTry`). Hàng chờ ôn (`spaced-review.ts`)
   không dùng được vì nó chỉ giữ câu sai và xoá câu sau khi ôn.
 - Người học đổi sở thích ngay trong Quán Mây: Quán Mây lưu ở `quanmay.v1` như hiện nay. Khi có màn sửa hồ sơ trên web, hai chỗ
@@ -69,8 +80,12 @@ Viết một hàm `(chu, kho) => BangChung[]` trong thư mục của phần mìn
 const ds = xepHang(hoSo, [
   { loai: 'quan-may', id: 'ep3', ten: 'Két hụt tiền', can: [{ khoa: 'database', ma: 'S04' }], luyen: [{ khoa: 'database', ma: 'S07' }], phut: 12 },
 ], { tenBai });
-ds[0] // { loai, id, diem, lyDo, nguon: 'luat' | 'mo-hinh', thieu: [] }
+ds[0] // { loai, id, diem, lyDo, nguon: 'luat' | 'mo-hinh', thieu: [], vi: ['bai-hoc:python_advanced/PY06/s2-mcq-0'] }
 ```
+
+`vi` là mã (`khoaBangChung(b)` = `nguon:muc`) của những lần làm mà câu lý do đang nói tới, lần gần nhất đứng đầu. Muốn hiện đúng lần
+làm đó thì tìm nó trong `hoSo.bangChung` (trang tĩnh: `lanSai`). Bỏ một lần trong `vi` khỏi hồ sơ thì gợi ý hoặc câu lý do phải đổi;
+`ho-so.test.mjs` thử điều này trên 200 người học giả. `vi` rỗng nghĩa là lý do dựa vào khảo sát, bài đã học hoặc thứ tự mặc định.
 
 Luật không được phá:
 
@@ -78,14 +93,29 @@ Luật không được phá:
 2. Mô hình chỉ thay phần ước lượng "nắm bài nào tới đâu" (`UocLuong`). Điều kiện, điểm và câu lý do vẫn là luật.
 3. Mỗi gợi ý có một câu lý do từ dữ liệu người học thấy và sửa được. Người học luôn chọn mục khác được.
 4. `diem` chỉ để so trong cùng một lần xếp. Không hiện cho người học.
-5. Mô hình hiện tại học từ **dữ liệu giả lập**. Nơi nào nói tới nó phải nói rõ như vậy.
+5. Web **chưa dùng mô hình nào**. Xem mục dưới.
 6. Không đọc `learning_events` để gợi ý: sự đồng ý hiện có không phủ mục đích đó (#105).
+
+7. Lời khai không tự bỏ bài nào. Trả lời đúng ở "hỏi vài câu" chỉ dời **chỗ bắt đầu**; mọi bài vẫn nằm trong lộ trình, và người học
+   quay về bài 1 bằng một nút.
+
+## Vì sao chưa dùng mô hình
+
+Ba vòng thử trên **người học giả lập** (không có người thật nào), điều kiện chốt trước, mỗi vòng đo trên nhóm người giả do người khác
+viết và chưa mở: mô hình trượt 2/4, 2/4 rồi 3/4 điều kiện. Ba điều rút ra, đều là kết quả của các giả định trong mô phỏng:
+
+- Bỏ bài theo lời khai làm mỗi người mất nhầm 10 tới 14 bài.
+- Người trả lời đúng một câu của một phần vẫn chưa nắm 57 tới 70% số bài của phần đó.
+- Hỏi lần lượt từ dưới lên, vấp thì dừng, gần bằng cách chọn câu tốt nhất (Brier chênh không quá 0,003).
+
+Mã và bảng số ở PR sau (thư mục `ml/ca-nhan-hoa`). Mô hình chỉ được bật khi thắng cả luật lẫn Elo trên người học thật của PE.
 
 ## Dữ liệu nằm ở đâu
 
 | Dữ liệu | Trên máy | Máy chủ |
 |---|---|---|
 | Khảo sát | `pe-ho-so-v1` (tài khoản thật: `:u<id>`) | `surveys` qua #155 |
+| Hỏi vài câu | `pe-hoi-nhanh-v1` (tài khoản thật: `:u<id>`): mã câu, đúng hay sai, thời điểm; không lưu chữ đã gõ | không |
 | Kết quả từng câu trong bài | nháp bài học | không |
 | Bài đã xong | khoá tĩnh | khoá Python (`lesson_progress`) |
 | Đã vững | không | bài kiểm tra cuối phần |

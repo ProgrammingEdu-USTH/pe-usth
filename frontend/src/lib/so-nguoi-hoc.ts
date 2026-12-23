@@ -84,6 +84,10 @@ const docBang = (entries: unknown): NamThu['board'] => {
   return { list: rows, me: me ? { rank: me.rank, value: me.value } : null };
 };
 
+/** Response gộp gần nhất của tab này. Hồ sơ người học (ho-so/doc.ts) dùng lại nó thay vì gọi máy chủ thêm một lượt. */
+let gopGanNhat: { access: string | null; data: Record<string, unknown> } | null = null;
+export const tongQuanGanNhat = () => gopGanNhat;
+
 /** Có phiên mà không có access trong localStorage (chỉ còn cookie mốc) thì coi là khách: an toàn hơn là hiện "Đăng xuất" nhầm. */
 export function taiKhoanCua(session: ReturnType<typeof phienTrongMay>): 'that' | 'khach' {
   return session.access && loaiTaiKhoan(session.access) === 'that' ? 'that' : 'khach';
@@ -126,6 +130,7 @@ export async function laySo(courseId: string, total: number): Promise<KetQua> {
     '/api/me/overview',
     (data) => {
       const d = (data ?? {}) as Record<string, unknown>;
+      gopGanNhat = { access: lsGet(LS_ACCESS), data: d };
       return {
         done: docBaiXong(d.enrolled, courseId, total),
         xp: soHay(d.xp),

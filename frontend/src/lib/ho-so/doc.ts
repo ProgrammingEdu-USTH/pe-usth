@@ -8,9 +8,10 @@ import { apiFetch, asList, findEnrollment } from '../api.ts';
 import { hasStoredSession } from '../course-progress.ts';
 import { docVung } from '../lo-trinh/vung.ts';
 import type { KhoaTong } from '../lo-trinh/tong.ts';
-import { phienTrongMay } from '../so-nguoi-hoc.ts';
+import { phienTrongMay, tongQuanGanNhat } from '../so-nguoi-hoc.ts';
 import { readDone, STATIC_COURSES, type StaticCourseId } from '../static-courses.ts';
 import { docBangChung, maBai } from './bang-chung.ts';
+import { docHoiNhanh } from './hoi-nhanh.ts';
 import { chuTuToken, docKhaoSat, docKhaoSatLuu, khoMay, type Chu, type Kho } from './kho.ts';
 import { HO_SO_TRONG, khoaBai, type BangChung, type HoSo, type KhaoSat, type TrangThaiBai } from './kieu.ts';
 
@@ -18,6 +19,14 @@ import { HO_SO_TRONG, khoaBai, type BangChung, type HoSo, type KhaoSat, type Tra
 export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number };
 
 let nho: TuMayChu | null = null;
+
+const CHUA_DOC: TuMayChu = { chu: null, xongPython: [], phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0 };
+
+/** Phần máy chủ đang có trong tay: `napMayChu()` đã đọc, hoặc Góc học vừa đọc cho màn của nó. */
+export function phanMayChu(): TuMayChu | null {
+  const g = nho ? null : tongQuanGanNhat();
+  return g ? { ...CHUA_DOC, chu: chuTuToken(g.access)?.id ?? null, ...tuTongQuan(g.data) } : nho;
+}
 
 const danhSachSo = (x: unknown): number[] => (Array.isArray(x) ? x.map(Number).filter((n) => Number.isInteger(n) && n > 0) : []);
 
@@ -30,25 +39,29 @@ async function doc(path: string): Promise<{ status: number; data: unknown }> {
   }
 }
 
+function tuTongQuan(g: Record<string, unknown>): Pick<TuMayChu, 'xongPython' | 'phanVung'> {
+  const vung = (g.mastered_units as Record<string, unknown> | undefined)?.python_advanced;
+  return {
+    xongPython: danhSachSo(findEnrollment(asList(g, 'enrolled'), 'python_advanced')?.completedLessonNumbers),
+    phanVung: Array.isArray(vung) ? vung.filter((x): x is string => typeof x === 'string') : [],
+  };
+}
+
 /** Đọc phần ở máy chủ. Máy chưa có phiên thì không gọi gì: trang công khai không được tự sinh tài khoản khách. */
 export async function napMayChu(): Promise<TuMayChu | null> {
   const phien = phienTrongMay();
   if (!hasStoredSession(phien)) return (nho = null);
   const [gop, ks] = await Promise.all([doc('/api/me/overview'), doc('/api/survey')]);
-  const g = (gop.data ?? {}) as Record<string, unknown>;
-  let xong = findEnrollment(asList(g, 'enrolled'), 'python_advanced')?.completedLessonNumbers;
-  let vung = (g.mastered_units as Record<string, unknown> | undefined)?.python_advanced;
+  let g = (gop.data ?? {}) as Record<string, unknown>;
   if (gop.status === 404) {
     /* Backend trên production còn bản chưa có route gộp: đi hai đường cũ. */
     const [cu, kt] = await Promise.all([doc('/api/enrolled'), doc('/api/courses/python_advanced/module-tests')]);
-    xong = findEnrollment(asList(cu.data, 'enrolled'), 'python_advanced')?.completedLessonNumbers;
-    vung = Object.entries(docVung(kt.data) ?? {}).filter(([, v]) => v.daVung).map(([id]) => id);
+    g = { enrolled: asList(cu.data, 'enrolled'), mastered_units: { python_advanced: Object.entries(docVung(kt.data) ?? {}).filter(([, v]) => v.daVung).map(([id]) => id) } };
   }
   const { survey = null, created_at = null } = (ks.data ?? {}) as { survey?: unknown; created_at?: unknown };
   nho = {
     chu: chuTuToken(phienTrongMay().access)?.id ?? null,
-    xongPython: danhSachSo(xong),
-    phanVung: Array.isArray(vung) ? vung.filter((x): x is string => typeof x === 'string') : [],
+    ...tuTongQuan(g),
     khaoSat: docKhaoSat(survey),
     daHoi: survey !== null,
     lucKhaoSat: typeof created_at === 'string' ? Date.parse(created_at) || 0 : 0,
@@ -89,9 +102,11 @@ export function ghepHoSo({ chu, kho, mayChu }: { chu: Chu; kho: Kho | null; mayC
     bai: gopBai(bangChung, xong),
     phanVung: mc?.phanVung ?? [],
     bangChung,
+    tuDau: docHoiNhanh(chu, kho).tuDau,
+    tatGoiY: may.tatGoiY,
   };
 }
 
 export function docHoSo(): HoSo {
-  return ghepHoSo({ chu: chuTuToken(phienTrongMay().access), kho: khoMay(), mayChu: nho });
+  return ghepHoSo({ chu: chuTuToken(phienTrongMay().access), kho: khoMay(), mayChu: phanMayChu() });
 }

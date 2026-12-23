@@ -294,7 +294,7 @@ export const BAN_DO = [
   {
     // Lối vào: Góc học → Thành tựu → "Mở kệ cúp", thẻ Thành tựu trên thanh trên cùng, giấy nhớ khi tới ngày làm lần hai.
     id: 'cup-ky-nang',
-    ten: 'Cúp kỹ năng: đạt hai lần, câu khác nhau, cách nhau ít nhất 7 ngày',
+    ten: 'Cúp kỹ năng: đạt lần một có cúp, đạt đề khác sau ít nhất 7 ngày thì lên vàng',
     thucHien: 'frontend/src/lib/cup.ts:viecCup',
     mount: 'frontend/src/components/cup/KeCupView.tsx',
     manHinh: '/cup',

@@ -47,7 +47,7 @@ export function taoGhiChu({
   /* Đứng đầu: đây là mẩu duy nhất có hẹn theo ngày, và phòng chỉ dán hai tờ. */
   const mo = user.cups?.find((c) => c.trang === 'mo');
   if (mo) ra.push({ ic: 'Lần hai', sh: mo.ten, l3: 'làm được rồi', k: 'Hẹn từ kệ cúp', t: `Lần hai của cúp ${mo.ten}`,
-    b: `${mo.lan1 ? `Bạn đạt lần một ngày ${chuNgay(mo.lan1.ngay)}. ` : ''}Làm ${mo.soCau} câu không trùng với lần một để xem còn nhớ tới đâu.`,
+    b: `${mo.lan1 ? `Bạn đạt lần một ngày ${chuNgay(mo.lan1.ngay)}. ` : ''}Làm ${mo.soCau} câu không trùng với lần một để cúp lên vàng.`,
     act: 'Mở kệ cúp', go: ['achievements', {}], c: '--note-p' });
   if (cur) ra.push({ ic: 'Bài ' + cur.l.no, sh: cur.m.short, l3: cur.l.minutes ? cur.l.minutes + ' phút' : '',
     k: 'Bài tiếp theo', t: cur.l.title,

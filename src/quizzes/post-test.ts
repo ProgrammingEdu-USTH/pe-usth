@@ -93,7 +93,7 @@ const MOT_NGAY_MS = 86_400_000;
  */
 /**
  * Mỗi bài có 3 câu để dành, chia cho ba việc theo VỊ TRÍ trong mảng (không theo nội dung, để kho gốc không phải đổi):
- * câu 1 cho bài KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), câu 2 cho đề LẤY CÚP (`khoCupCua`, xem `cup.ts`), câu 3 cho bài
+ * câu 1 cho bài KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), câu 2 cho đề LÊN VÀNG của cúp (`khoCupCua`, xem `cup.ts`), câu 3 cho bài
  * hậu kiểm có trễ. Tách ra để không việc nào dùng chung câu với việc khác: hai việc đầu cho làm lại và hiện đáp án sau mỗi
  * lần nộp, nên câu nào đã qua tay chúng thì không còn là câu "chưa từng thấy" — tính chất làm bài hậu kiểm đáng dùng, và
  * cũng là lý do lần 2 của cúp phải khác câu lần 1.
@@ -115,7 +115,7 @@ export function khoHauKiemCua(courseId: string): Map<string, unknown[]> {
   return courseId === KHO.course_id ? THEO_MA : new Map<string, unknown[]>();
 }
 
-/** Câu dành cho đề lấy cúp, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */
+/** Câu dành cho đề lên vàng của cúp, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */
 export function khoCupCua(courseId: string): Map<string, unknown[]> {
   return courseId === KHO.course_id
     ? THEO_MA_CUP

@@ -1,6 +1,6 @@
 import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
-import { SO_NGAY_NGHI, chuTrang, cupTrong, henCup, soCup } from '@/lib/cup';
+import { SO_NGAY_NGHI, bacCup, chuTrang, cupTrong, demCup, henCup, soCup } from '@/lib/cup';
 import { datGiaoDien, docDotTv, docGiaoDien } from '@/lib/giao-dien';
 import { taoGhiChu } from '@/lib/goc-hoc-ghi-chu';
 import { startSnow } from '@/lib/snow/engine';
@@ -694,11 +694,11 @@ function body(r){
     /* Chưa có phiên thì chắc chắn chưa có cúp nào: vẽ kệ trống. Có phiên mà không đọc được thì nói thế, vì một kệ trống sẽ làm
        người đang có cúp tưởng mình mất cúp. */
     const list = USER.cups ?? (CO_PHIEN ? null : cupTrong());
-    const o = (c) => `<a class="bdg${c.trang==='co'?'':' soon'}" href="/cup#${c.phan}"><i class="med" data-phan="${c.trang==='co'?'du':c.lan1?'nua':'chua'}"></i><b>${esc(c.ten)}</b><span>${chuTrang(c)}</span></a>`;
+    const o = (c) => `<a class="bdg${c.trang==='chua'?' soon':''}" href="/cup#${c.phan}"><i class="med" data-bac="${bacCup(c)}"></i><b>${esc(c.ten)}</b><span>${chuTrang(c)}</span></a>`;
     const tang = (cs) => `<div class="plank">${cs.map(o).join('')}</div>`;
     const than = list ? `<div class="trophy" id="trophy">${tang(list.slice(0,4))}${tang(list.slice(4))}<div class="sweep" id="sweep"></div></div>`
       : trong('Chưa đọc được cúp', 'Máy chủ chưa trả về cúp của bạn. Cúp đã có vẫn được giữ; tải lại trang sau ít phút.');
-    return `<div class="pg"><div class="pghead"><div><h1>Kệ cúp</h1><p>${USER.cups ? `${soCup(USER.cups)}/${USER.cups.length} cúp. ` : ''}Đạt hai lần, cách nhau ít nhất ${SO_NGAY_NGHI} ngày, thì có cúp.</p></div><a class="btn" href="/cup" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Mở kệ cúp</a></div>${than}</div>`;
+    return `<div class="pg"><div class="pghead"><div><h1>Kệ cúp</h1><p>${USER.cups ? `${demCup(USER.cups)}. ` : ''}Đạt bài kiểm tra cuối phần là có cúp; đạt thêm lần nữa sau ít nhất ${SO_NGAY_NGHI} ngày thì cúp lên vàng.</p></div><a class="btn" href="/cup" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Mở kệ cúp</a></div>${than}</div>`;
   }
 
   if (r==='phone'){
@@ -1186,7 +1186,7 @@ function apDungSo(){
   // thấy "chưa đọc được" ở hai ô này — đọc ra là trang hỏng, trong khi máy chủ
   // chưa hề được hỏi (laySo() trả sớm khi không có phiên).
   const chuaDoc = USER.signedIn ? 'chưa đọc được' : 'chưa có phiên học';
-  T('navAchv', USER.cups ? `${soCup(USER.cups)}/${USER.cups.length} cúp` : chuaDoc);
+  T('navAchv', USER.cups ? demCup(USER.cups) : chuaDoc);
   T('navRank', USER.rank ? `Hạng ${USER.rank.rank} theo XP` : chuaDoc);
 
   T('courseDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL} bài`);

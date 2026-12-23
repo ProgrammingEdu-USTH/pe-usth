@@ -121,7 +121,7 @@ export class QuizzesController {
   }
 
   /**
-   * Phát đề lần 2 để lấy cúp của một phần (luật ở `cup.ts`). Trạng thái cúp nằm trong `GET module-tests`, trường `cup`.
+   * Phát đề lần 2 để cúp của một phần lên vàng (luật ở `cup.ts`). Trạng thái cúp nằm trong `GET module-tests`, trường `cup`.
    */
   @Post('courses/:id/cups/:unit/generate')
   @HttpCode(HttpStatus.OK)

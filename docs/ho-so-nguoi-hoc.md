@@ -147,7 +147,7 @@ Mã và bảng số ở PR sau (thư mục `ml/ca-nhan-hoa`). Mô hình chỉ đ
 | Kết quả từng câu trong bài | nháp bài học | không |
 | Bài đã xong | khoá tĩnh | khoá Python (`lesson_progress`) |
 | Đã vững | không | bài kiểm tra cuối phần |
-| Cúp | không | hai lần đạt cách nhau 7 ngày, đọc ra từ `quizzes` và `review_quiz_results` (`src/quizzes/cup.ts`) |
+| Cúp | không | đạt lần một thì có, đạt lần hai sau 7 ngày thì lên vàng; đọc ra từ `quizzes` và `review_quiz_results` (`src/quizzes/cup.ts`) |
 | Kết quả Quán Mây, Playground | khoá của từng phần | không |
 
 Đăng nhập, đăng xuất đều xoá bản chụp. Không có bảng mới, không có migration.

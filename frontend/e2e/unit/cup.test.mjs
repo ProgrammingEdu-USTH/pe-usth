@@ -8,10 +8,10 @@
  * ABLATION (số ca đỏ) ghi trong commit.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { PHAN_CO_CUP, SO_NGAY_NGHI, baiVuong, chuTrang, cupTrong, docCup, henCup, soCup, viecCup } from '../../src/lib/cup.ts';
+import { PHAN_CO_CUP, SO_NGAY_NGHI, bacCup, baiVuong, chuTrang, cupTrong, demCup, docCup, henCup, soCup, viecCup } from '../../src/lib/cup.ts';
 import { HO_SO_TRONG, khoaBai, khoaBangChung } from '../../src/lib/ho-so/kieu.ts';
 import { NUT_THEO_ID, baiCuaNut, hocPhanPython } from '../../src/lib/lo-trinh/tong.ts';
 import { docKetQua } from '../../src/lib/review-quiz.ts';
@@ -32,9 +32,24 @@ test('đọc được cả hai hình của máy chủ, và ra cùng một kết 
   const long = phang.map(({ unit, ...cup }) => ({ unit, question_count: 3, pass_mark: 3, mastered: true, cup }));
   const a = docCup(phang);
   assert.deepEqual(docCup(long), a, '`units[].cup` phải đọc số câu của CÚP, không phải của bài kiểm tra cuối phần');
-  assert.deepEqual(a.map((c) => [c.phan, c.trang, c.moTu]), [['py-nen', 'co', null], ['py-numpy', 'cho', '2026-12-30']]);
+  assert.deepEqual(a.map((c) => [c.phan, c.trang, c.moTu]), [['py-nen', 'vang', null], ['py-numpy', 'cho', '2026-12-30']]);
   assert.deepEqual(a[0].lan2, { diem: 8, tong: 10, ngay: '2026-12-18' });
-  assert.equal(soCup(a), 1);
+});
+
+test('đạt lần một là có cúp, lần hai mới lên vàng: đếm, hình và chữ cùng nói một điều', () => {
+  const ds = cups(mc('py-nen', 'earned', { first: L1, second: { score: 8, total: 10, on: '2026-12-18' } }), mc('py-numpy', 'waiting', { opens_on: '2099-12-30', first: L1 }),
+    mc('py-pandas', 'open', { first: L1 }), mc('py-tkinter', 'none', { attempts: 0 }));
+  assert.deepEqual(ds.map(bacCup), ['vang', 'cup', 'cup', 'chua']);
+  assert.deepEqual(ds.map((c) => chuTrang(c).replace(/ \S*\d$/, '')), ['Cúp vàng từ', 'Có cúp, lần hai từ', 'Có cúp, làm được lần hai', 'Chưa có cúp']);
+  assert.equal(soCup(ds), 3);
+  assert.equal(demCup(ds), '3/4 cúp, 1 cúp vàng');
+  assert.equal(demCup(ds.slice(1)), '2/3 cúp', 'chưa có cúp vàng nào thì không nhắc số 0');
+  assert.deepEqual(cups(mc('py-nen', 'open')).map(bacCup), ['cup'], 'ngày của lần một đọc hỏng thì cúp vẫn còn');
+  /* Hai màn vẽ cúp đều phải có đủ hai hình: thiếu tệp hay sai tên thì cúp vàng là một ô trống mà không ai thấy lỗi. */
+  for (const css of ['src/components/cup/cup.module.css', 'src/components/goc-hoc/scene.css']) {
+    const anh = doc(css).match(/data-bac='?vang'?\]::after\s*\{\s*background-image:\s*url\('?([^')]+)/)?.[1];
+    assert.ok(anh && existsSync(new URL(`../../public${anh}`, import.meta.url)), `${css}: ${anh}`);
+  }
 });
 
 test('máy chủ bản cũ, đang lỗi hay trả hình lạ: null, không phải kệ trống', () => {
@@ -99,7 +114,7 @@ test('một lần viết mã chưa chạy đúng đổi được việc tiếp t
 test('chữ trên kệ và dòng hẹn trên lịch', () => {
   const nam = new Date().getFullYear();
   const [cho, mo, chua] = cups(mc('py-nen', 'waiting', { opens_on: `${nam}-12-30`, first: L1 }), mc('py-numpy', 'open', { first: L1 }), mc('py-pandas', 'none'));
-  assert.deepEqual([chuTrang(cho), chuTrang(mo), chuTrang(chua)], ['Lần hai từ 30/12', 'Làm được lần hai', 'Chưa đạt lần một']);
+  assert.deepEqual([chuTrang(cho), chuTrang(mo), chuTrang(chua)], ['Có cúp, lần hai từ 30/12', 'Có cúp, làm được lần hai', 'Chưa có cúp']);
   assert.match(henCup([cho, chua]), /Python nền tảng: từ 30\/12/);
   assert.match(henCup([cho, mo]), /Hôm nay.*NumPy/);
   assert.equal(henCup([chua]), null);

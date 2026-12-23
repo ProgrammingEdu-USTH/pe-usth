@@ -94,7 +94,7 @@ test('có phiên: ĐÚNG MỘT lời gọi /api/me/overview và dựng đúng s�
     ten: 'Lan',
     xp: 30,
     xong: 2,
-    cup: ['py-nen co', 'py-numpy chua'],
+    cup: ['py-nen vang', 'py-numpy chua'],
     hang: { rank: 2, value: 30 },
     loai: 'khach',
   });

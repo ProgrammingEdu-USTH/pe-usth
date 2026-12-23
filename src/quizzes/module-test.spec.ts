@@ -134,7 +134,7 @@ describe('danh sách phần', () => {
     expect(phanCua('database', 'py-nen')).toBeNull();
   });
 
-  it('kho chia đúng: kiểm tra phần, lấy cúp và hậu kiểm mỗi việc một câu mỗi bài, cả khoá KHÔNG có câu nào chung', () => {
+  it('kho chia đúng: kiểm tra phần, lên vàng và hậu kiểm mỗi việc một câu mỗi bài, cả khoá KHÔNG có câu nào chung', () => {
     const ba = [khoKiemTraPhanCua, khoCupCua, khoHauKiemCua].map((f) =>
       f('python_advanced'),
     );

@@ -147,12 +147,12 @@
   font-weight: 700;
 }
 
-.ke a[data-trang='co'] span {
+.ke a[data-trang='vang'] span {
   color: var(--lt-done-ink);
   font-weight: 700;
 }
 
-/* ── Cúp: lớp dưới là cúp mờ, lớp trên là phần đã có ── */
+/* ── Cúp: lớp dưới là cúp mờ, lớp trên là cúp thường hoặc cúp vàng ── */
 .cup {
   position: relative;
   display: block;
@@ -173,16 +173,12 @@
   opacity: 0.26;
 }
 
-.cup::after {
-  clip-path: inset(100% 0 0 0);
+.cup[data-bac='chua']::after {
+  content: none;
 }
 
-.cup[data-phan='nua']::after {
-  clip-path: inset(50% 0 0 0);
-}
-
-.cup[data-phan='du']::after {
-  clip-path: none;
+.cup[data-bac='vang']::after {
+  background-image: url('/goc-hoc/items/held/cupVang.webp');
 }
 
 .cup[data-lon] {

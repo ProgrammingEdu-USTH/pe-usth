@@ -16,7 +16,7 @@ import { QuizzesService } from './quizzes.service';
  * CÚP KỸ NĂNG. Một cúp chỉ có nghĩa khi không có đường tắt, nên phần lớn ca dưới đây là các đường tắt: học thuộc đáp án
  * vừa hiện, nộp hai đề phát cùng lúc, bấm lấy đề tới khi gặp đề dễ, làm lần hai ngay hôm sau.
  *
- * Phần cuối chạy QuizzesService thật trên một bảng `quizzes` trong bộ nhớ, đi từ lần 1 tới lúc có cúp bằng đúng các hàm
+ * Phần cuối chạy QuizzesService thật trên một bảng `quizzes` trong bộ nhớ, đi từ lần 1 tới lúc cúp lên vàng bằng đúng các hàm
  * mà route gọi.
  */
 
@@ -27,7 +27,7 @@ const nop = (score: number, ngay: string, luc?: string, total = 10) => ({
   total,
   submittedAt: gio(ngay, luc),
 });
-/** Lượt đề lấy cúp: phát lúc 07:00 cùng ngày, trừ khi ca nói khác. */
+/** Lượt đề lên vàng: phát lúc 07:00 cùng ngày, trừ khi ca nói khác. */
 const nopCup = (
   score: number,
   ngay: string,
@@ -69,7 +69,7 @@ describe('xetCup: luật hai lần', () => {
     });
   });
 
-  it('có cúp khi lần 2 đạt, và cúp ở lại dù sau đó làm gì', () => {
+  it('cúp lên vàng khi lần 2 đạt, và ở lại dù sau đó làm gì', () => {
     const r = xetCup(
       [nop(8, '01')],
       [nopCup(9, '08'), nopCup(1, '20')],
@@ -83,7 +83,7 @@ describe('xetCup: luật hai lần', () => {
     });
   });
 
-  it('lần 2 trượt, hay đạt mà chưa đủ 7 ngày, thì không có cúp', () => {
+  it('lần 2 trượt, hay đạt mà chưa đủ 7 ngày, thì chưa lên vàng', () => {
     const lan1 = [nop(8, '01')];
     expect(xetCup(lan1, [nopCup(7, '08')], 18, gio('08')).state).toBe(
       'waiting',
@@ -91,7 +91,7 @@ describe('xetCup: luật hai lần', () => {
     expect(xetCup(lan1, [nopCup(10, '07')], 32, gio('08')).state).toBe('open');
   });
 
-  it('đề lần 2 bị cắt cụt không ra cúp dù đúng hết', () => {
+  it('đề lần 2 bị cắt cụt không lên vàng dù đúng hết', () => {
     const it7 = nopCup(7, '08', undefined, SO_CAU_CUP_TOI_THIEU - 1);
     expect(xetCup([nop(8, '01')], [it7], 32, gio('09')).state).toBe('open');
   });
@@ -145,7 +145,7 @@ describe('xetCup: hẹn lại sau khi trượt', () => {
 });
 
 describe('nhãn kind', () => {
-  it('đề lấy cúp không bị đọc nhầm thành bài kiểm tra cuối phần, và ngược lại', () => {
+  it('đề lên vàng không bị đọc nhầm thành bài kiểm tra cuối phần, và ngược lại', () => {
     expect(phanTuNhanCup(nhanCup('py-nen'))).toBe('py-nen');
     expect(phanTuNhan(nhanCup('py-nen'))).toBeNull();
     expect(phanTuNhanCup(nhanKiemTraPhan('py-nen'))).toBeNull();
@@ -263,7 +263,7 @@ function maySach() {
   };
 }
 
-describe('từ lần 1 tới cúp, qua service thật', () => {
+describe('từ lần 1 tới cúp vàng, qua service thật', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: gio('01') });
   });
@@ -280,7 +280,7 @@ describe('từ lần 1 tới cúp, qua service thật', () => {
     return { m, lan1: quiz_id };
   }
 
-  it('đi hết đường: đạt lần 1, bị chặn tới ngày 08, làm câu khác hẳn, có cúp; người khác không được hưởng', async () => {
+  it('đi hết đường: đạt lần 1, bị chặn tới ngày 08, làm câu khác hẳn, lên vàng; người khác không được hưởng', async () => {
     const { m, lan1 } = await daDatLan1('py-numpy');
     sang('07');
     await expect(m.phat('py-numpy')).rejects.toThrow('08/12/2026');
@@ -311,7 +311,7 @@ describe('từ lần 1 tới cúp, qua service thật', () => {
     await expect(m.phat('py-numpy')).rejects.toThrow(ConflictException);
   });
 
-  it('đề lấy cúp chỉ gồm câu dành cho cúp của đúng phần đó', async () => {
+  it('đề lên vàng chỉ gồm câu dành cho cúp của đúng phần đó', async () => {
     const { m } = await daDatLan1('py-nen');
     sang('08');
     const { quiz_id } = await m.phat('py-nen');
@@ -380,7 +380,7 @@ describe('từ lần 1 tới cúp, qua service thật', () => {
     expect(m.bang).toHaveLength(0);
   });
 
-  it('ít nhất 5 phần lấy được cúp', async () => {
+  it('ít nhất 5 phần có cúp vàng để lấy', async () => {
     const { units } = await maySach().sv.getModuleTests(1, 'python_advanced');
     const co = units.filter((u) => u.cup.state !== 'unavailable');
     expect(co.length).toBeGreaterThanOrEqual(5);

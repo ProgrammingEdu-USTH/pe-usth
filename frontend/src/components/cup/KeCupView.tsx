@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { SO_NGAY_NGHI, baiVuong, chuNgay, chuTrang, cupTrong, viecCup, type Cup } from '@/lib/cup';
+import { SO_NGAY_NGHI, bacCup, baiVuong, chuNgay, chuTrang, cupTrong, demCup, viecCup, type Cup } from '@/lib/cup';
 import { khoaBai } from '@/lib/ho-so/kieu';
 import type { BaiNut } from '@/lib/lo-trinh/tong';
 import type { VungNut } from '@/lib/lo-trinh/vung';
@@ -51,7 +51,7 @@ export default function KeCupView({ bai }: { bai: Record<string, BaiNut[]> }) {
           <>
             <h1 ref={dauTrang} tabIndex={-1}>Kệ cúp</h1>
             <p className={styles.luat}>
-              Mỗi cúp cần hai lần đạt: bài kiểm tra cuối phần, rồi một đề khác sau ít nhất {SO_NGAY_NGHI} ngày.
+              Đạt bài kiểm tra cuối phần là có cúp. Đạt thêm một đề khác sau ít nhất {SO_NGAY_NGHI} ngày thì cúp lên vàng.
             </p>
             {ke && <ViecTiep cups={ke} bai={bai} hoSo={sanSang ? hoSo : null} coPhien={coPhien} />}
             {ke ? (
@@ -72,8 +72,7 @@ export default function KeCupView({ bai }: { bai: Record<string, BaiNut[]> }) {
               </p>
             )}
             <p className={styles.gioiHan}>
-              Có cúp nghĩa là bạn đã hai lần trả lời đúng từ 80% số câu, cách nhau ít nhất {SO_NGAY_NGHI} ngày. XP và số ngày học không đổi ra cúp.
-              Bạn làm bài ở nhà với bộ câu hỏi luyện tập, nên cúp không phải chứng chỉ.
+              Mỗi lần đạt là trả lời đúng từ 80% số câu. XP và số ngày học không đổi ra cúp. Bạn làm bài ở nhà với bộ câu hỏi luyện tập, nên cúp không phải chứng chỉ.
             </p>
           </>
         )}
@@ -82,9 +81,8 @@ export default function KeCupView({ bai }: { bai: Record<string, BaiNut[]> }) {
   );
 }
 
-/** Đạt lần một thì nửa dưới của cúp có màu, đủ hai lần thì cả cúp. */
 function HinhCup({ cup, lon }: { cup: Cup; lon?: boolean }) {
-  return <i className={styles.cup} data-phan={cup.trang === 'co' ? 'du' : cup.lan1 ? 'nua' : 'chua'} data-lon={lon || undefined} aria-hidden="true" />;
+  return <i className={styles.cup} data-bac={bacCup(cup)} data-lon={lon || undefined} aria-hidden="true" />;
 }
 
 function ViecTiep({ cups, bai, hoSo, coPhien }: {
@@ -96,7 +94,7 @@ function ViecTiep({ cups, bai, hoSo, coPhien }: {
   if (coPhien === false) {
     return (
       <div className={styles.viec}>
-        <p>Cúp gắn với tài khoản, vì hai lần làm cách nhau cả tuần. Bạn vẫn học và xem mọi bài khi chưa có tài khoản.</p>
+        <p>Cúp gắn với tài khoản, để tuần sau quay lại vẫn còn. Bạn vẫn học và xem mọi bài khi chưa có tài khoản.</p>
         <div className={styles.hangNut}>
           <Link className={styles.nutChinh} href="/register">Tạo tài khoản</Link>
           <Link className={styles.nutNhe} href="/login">Đăng nhập</Link>
@@ -105,9 +103,8 @@ function ViecTiep({ cups, bai, hoSo, coPhien }: {
     );
   }
   const viec = hoSo && viecCup(cups, bai, hoSo);
-  const co = cups.filter((c) => c.trang === 'co').length;
   const cho = cups.filter((c) => c.trang === 'cho').sort((a, b) => a.moTu!.localeCompare(b.moTu!))[0];
-  if (!viec && !cho && !co) return null;
+  if (!viec && !cho && cups.every((c) => c.trang === 'chua')) return null;
   return (
     <div className={styles.viec}>
       {viec && (
@@ -119,7 +116,7 @@ function ViecTiep({ cups, bai, hoSo, coPhien }: {
         </>
       )}
       <p className={styles.nho}>
-        {co}/{cups.length} cúp{cho && ` · Hẹn gần nhất: ${cho.ten}, từ ${chuNgay(cho.moTu!)}`}
+        {demCup(cups)}{cho && ` · Hẹn lần hai gần nhất: ${cho.ten}, từ ${chuNgay(cho.moTu!)}`}
       </p>
       {coPhien && <GhiChuKhach />}
     </div>
@@ -157,10 +154,10 @@ function MotCup({ cup, bai, vung, coPhien, onNop, vuong, dauTrang }: {
   };
   const { lan1, lan2 } = cup;
   const buoc = [
-    { ten: 'Lần một', xong: Boolean(lan1), chu: lan1 ? `Đạt ${lan1.diem}/${lan1.tong} ngày ${chuNgay(lan1.ngay)}` : `Bài kiểm tra cuối phần: đúng từ 80% số câu` },
-    { ten: `Nghỉ ${SO_NGAY_NGHI} ngày`, xong: cup.trang === 'mo' || cup.trang === 'co' || cup.luot > 0,
+    { ten: 'Lần một: có cúp', xong: Boolean(lan1), chu: lan1 ? `Đạt ${lan1.diem}/${lan1.tong} ngày ${chuNgay(lan1.ngay)}` : 'Bài kiểm tra cuối phần, đúng từ 80% số câu' },
+    { ten: `Nghỉ ${SO_NGAY_NGHI} ngày`, xong: cup.trang === 'mo' || cup.trang === 'vang' || cup.luot > 0,
       chu: cup.trang === 'cho' && !cup.luot ? `Tới hết ngày ${chuNgay(homTruoc(cup.moTu!))}` : 'Để xem còn nhớ hay chỉ vừa đọc xong' },
-    { ten: 'Lần hai', xong: Boolean(lan2),
+    { ten: 'Lần hai: cúp lên vàng', xong: Boolean(lan2),
       chu: lan2 ? `Đạt ${lan2.diem}/${lan2.tong} ngày ${chuNgay(lan2.ngay)}`
         : cup.trang === 'cho' ? `Làm được từ ${chuNgay(cup.moTu!)}`
         : cup.trang === 'mo' ? 'Làm được ngay' : `${cup.soCau} câu khác, đúng từ ${cup.diemDat} câu` },
@@ -186,7 +183,7 @@ function MotCup({ cup, bai, vung, coPhien, onNop, vuong, dauTrang }: {
           </div>
         </div>
         <div className={styles.lam}>
-          {vuong.length > 0 && cup.trang !== 'co' && vuaNop === null && (
+          {vuong.length > 0 && cup.trang !== 'vang' && vuaNop === null && (
             <div className={styles.vuong} data-vi={vuong.flatMap((v) => v.vi).join(' ')}>
               <b>Sửa trước rồi hãy làm đề: mã ở đây chưa chạy đúng</b>
               <ul>
@@ -205,19 +202,19 @@ function MotCup({ cup, bai, vung, coPhien, onNop, vuong, dauTrang }: {
               </div>
             </div>
           ) : cup.trang === 'chua' || vuaNop === 1 ? (
-            <KiemTraPhan unit={cup.phan} vung={vung} coPhien={coPhien} onNop={nopLan(1)} bai={bai} />
+            <KiemTraPhan unit={cup.phan} vung={vung} coPhien={coPhien} onNop={nopLan(1)} bai={bai} cup={cup} />
           ) : cup.trang === 'mo' || vuaNop === 2 ? (
             <LanHai cup={cup} bai={bai} onNop={nopLan(2)} />
           ) : cup.trang === 'cho' ? (
             <div className={styles.viec}>
               <p>
-                {cup.luot > 0 ? 'Lần hai vừa rồi chưa đạt. Lần một vẫn được giữ.' : 'Lần một đã xong. Giờ cứ học tiếp phần khác.'} Quay lại
-                từ <b>{chuNgay(cup.moTu!)}</b> để làm {cup.soCau} câu không trùng với lần một.
+                {cup.luot > 0 ? 'Lần hai vừa rồi chưa đạt. Cúp bạn đang có vẫn được giữ.' : 'Bạn đã có cúp này. Giờ cứ học tiếp phần khác.'} Từ{' '}
+                <b>{chuNgay(cup.moTu!)}</b>, quay lại làm {cup.soCau} câu không trùng với lần một để cúp lên vàng.
               </p>
             </div>
           ) : (
             <div className={styles.viec}>
-              <p>Bạn đạt cả hai lần, cách nhau ít nhất {SO_NGAY_NGHI} ngày. Cúp này ở lại với bạn.</p>
+              <p>Bạn đạt cả hai lần, cách nhau ít nhất {SO_NGAY_NGHI} ngày. Cúp vàng này ở lại với bạn.</p>
             </div>
           )}
           <details className={styles.bai}>

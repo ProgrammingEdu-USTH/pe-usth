@@ -2,12 +2,12 @@ import { toStudyDate } from 'src/common/streak/streak.service';
 import { SO_CAU_DE, diemDat, laDat } from './module-test';
 
 /**
- * CÚP KỸ NĂNG: mỗi phần của khoá có một cúp, và cúp cần HAI lần máy chủ chấm đạt.
+ * CÚP KỸ NĂNG: mỗi phần của khoá có một cúp, hai bậc, cả hai đều do máy chủ chấm (chủ dự án chọn ngày 23/12/2026).
  *
- *  · Lần 1: bài kiểm tra cuối phần (`module_test:<phần>`), như trước giờ.
- *  · Lần 2: đề kiểm tra lại (`cup_check:<phần>`), chỉ mở sau `SO_NGAY_CUP` ngày và chỉ gồm câu khác hẳn lần 1.
+ *  · Lần 1, bài kiểm tra cuối phần (`module_test:<phần>`) như trước giờ: đạt là CÓ CÚP.
+ *  · Lần 2, đề kiểm tra lại (`cup_check:<phần>`), chỉ mở sau `SO_NGAY_CUP` ngày và chỉ gồm câu khác hẳn lần 1: đạt là CÚP VÀNG.
  *
- * Vì sao hai lần: đạt một lần rồi quên sau một tuần thì chưa phải kỹ năng. XP, chuỗi ngày, số bài đã xong và thời gian
+ * Vì sao có bậc vàng: đạt một lần rồi quên sau một tuần thì chưa phải kỹ năng. XP, chuỗi ngày, số bài đã xong và thời gian
  * ngồi máy KHÔNG đi vào đây dưới bất kỳ hình thức nào.
  *
  * KHÔNG CÓ BẢNG MỚI, cùng lý do như `module-test.ts`: cúp được ĐỌC RA từ `quizzes.kind` và `review_quiz_results`, nên không
@@ -20,7 +20,7 @@ import { SO_CAU_DE, diemDat, laDat } from './module-test';
  * đáp án, nên theo quyết định #106 điểm 6 cúp là mốc của riêng người học, không phải bằng chứng đưa cho trường hay nhà
  * tuyển dụng.
  *
- * NGƯỜI CHỈ CHÉP CŨNG CÓ CÚP: mỗi lượt nộp hiện đáp án, mà kho mỗi phần chỉ có một câu lần 2 cho mỗi bài, nên
+ * NGƯỜI CHỈ CHÉP CŨNG CÓ CÚP VÀNG: mỗi lượt nộp hiện đáp án, mà kho mỗi phần chỉ có một câu lần 2 cho mỗi bài, nên
  * chọn bừa rồi chép lại thì sau khoảng 2 tới 3 tuần là đạt (đo bằng người học giả, 23/12/2026: 200/200 lần ở cả tám phần).
  * Giấu đáp án khi trượt không chặn được, chỉ chậm thêm; cần nhiều bản khác số cho mỗi câu.
  *
@@ -44,7 +44,7 @@ const MOT_NGAY_MS = 86_400_000;
 
 export const nhanCup = (phan: string): string => `${TIEN_TO_CUP}${phan}`;
 
-/** Lấy id phần từ `kind`, hoặc null khi `kind` không phải đề lấy cúp. */
+/** Lấy id phần từ `kind`, hoặc null khi `kind` không phải đề lên vàng của cúp. */
 export function phanTuNhanCup(kind: string | null | undefined): string | null {
   return typeof kind === 'string' && kind.startsWith(TIEN_TO_CUP)
     ? kind.slice(TIEN_TO_CUP.length)
@@ -71,8 +71,8 @@ export interface LanDat {
 
 export interface TrangThaiCup {
   /**
-   * none: chưa đạt lần 1 · waiting: chưa tới ngày làm lần 2 · open: làm được lần 2 ngay · earned: có cúp ·
-   * unavailable: phần chưa đủ câu cho lần 2.
+   * none: chưa có cúp · waiting: có cúp, chưa tới ngày làm lần 2 · open: có cúp, làm được lần 2 ngay ·
+   * earned: cúp vàng · unavailable: phần chưa đủ câu cho lần 2.
    */
   state: 'none' | 'waiting' | 'open' | 'earned' | 'unavailable';
   /** Ngày làm được lần 2, chỉ có khi `waiting`. */

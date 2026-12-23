@@ -1,8 +1,8 @@
 /**
  * CÚP KỸ NĂNG ở phía trình duyệt: đọc trạng thái máy chủ gửi về và chọn MỘT việc nên làm tiếp.
  *
- * Luật cấp cúp nằm trọn ở máy chủ (`src/quizzes/cup.ts`): hai lần đạt bằng câu hỏi khác nhau, cách nhau ít nhất 7 ngày. Ở đây
- * không có phép tính nào ra được một cúp, và không chỗ nào đọc XP hay chuỗi ngày.
+ * Luật nằm trọn ở máy chủ (`src/quizzes/cup.ts`), chủ dự án chọn ngày 23/12/2026: đạt lần một thì có cúp, đạt lần hai bằng câu
+ * khác sau ít nhất 7 ngày thì cúp lên vàng. Ở đây không có phép tính nào ra được một cúp, và không chỗ nào đọc XP hay chuỗi ngày.
  */
 import { khoaBai, khoaBangChung, lanTheoBai, maConVuong, type HoSo } from './ho-so/kieu.ts';
 import { NUT, type BaiNut } from './lo-trinh/tong.ts';
@@ -12,8 +12,8 @@ export type Cup = {
   /** id nút trên bản đồ lộ trình, cũng là id phần ở máy chủ. */
   phan: string;
   ten: string;
-  /** chua: chưa đạt lần một · cho: chưa tới ngày làm lần hai · mo: làm được lần hai ngay · co: đã có cúp. */
-  trang: 'chua' | 'cho' | 'mo' | 'co';
+  /** chua: chưa có cúp · cho: có cúp, chưa tới ngày làm lần hai · mo: có cúp, làm được lần hai ngay · vang: cúp vàng. */
+  trang: 'chua' | 'cho' | 'mo' | 'vang';
   /** Ngày làm được lần hai, chỉ có khi `cho`. */
   moTu: string | null;
   soCau: number;
@@ -46,7 +46,7 @@ export const cupTrong = (): Cup[] =>
 const banGhi = (x: unknown): Record<string, unknown> | null => (typeof x === 'object' && x !== null ? (x as Record<string, unknown>) : null);
 const so = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? Math.trunc(x) : null);
 const ngay = (x: unknown): string | null => (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null);
-const TRANG = { none: 'chua', waiting: 'cho', open: 'mo', earned: 'co' } as const;
+const TRANG = { none: 'chua', waiting: 'cho', open: 'mo', earned: 'vang' } as const;
 
 function docLan(x: unknown): LanDat | null {
   const l = banGhi(x);
@@ -83,13 +83,23 @@ export function chuNgay(iso: string, nam = new Date().getFullYear()): string {
 
 /** Một dòng ngắn dưới tên cúp. */
 export function chuTrang(c: Cup): string {
-  if (c.trang === 'co') return c.lan2 ? `Có cúp từ ${chuNgay(c.lan2.ngay)}` : 'Đã có cúp';
-  if (c.trang === 'mo') return 'Làm được lần hai';
-  if (c.trang === 'cho') return `Lần hai từ ${chuNgay(c.moTu!)}`;
-  return 'Chưa đạt lần một';
+  if (c.trang === 'vang') return c.lan2 ? `Cúp vàng từ ${chuNgay(c.lan2.ngay)}` : 'Cúp vàng';
+  if (c.trang === 'mo') return 'Có cúp, làm được lần hai';
+  if (c.trang === 'cho') return `Có cúp, lần hai từ ${chuNgay(c.moTu!)}`;
+  return 'Chưa có cúp';
 }
 
-export const soCup = (cups: readonly Cup[]): number => cups.filter((c) => c.trang === 'co').length;
+/** Hình của cúp trên kệ. Chỉ đọc `trang`: máy chủ trả ngày lần một thiếu hay hỏng thì cúp vẫn còn đó. */
+export const bacCup = (c: Pick<Cup, 'trang'>): 'chua' | 'cup' | 'vang' => (c.trang === 'cho' || c.trang === 'mo' ? 'cup' : c.trang);
+
+/** Số cúp đã có, cả thường lẫn vàng. */
+export const soCup = (cups: readonly Cup[]): number => cups.filter((c) => c.trang !== 'chua').length;
+
+/** "3/8 cúp, 1 cúp vàng". */
+export function demCup(cups: readonly Cup[]): string {
+  const vang = cups.filter((c) => c.trang === 'vang').length;
+  return `${soCup(cups)}/${cups.length} cúp${vang ? `, ${vang} cúp vàng` : ''}`;
+}
 
 /** Một câu cho lịch ở Góc học: lần hai đang chờ làm, không thì lần hẹn gần nhất. `null` khi không có hẹn nào. */
 export function henCup(cups: readonly Cup[] | null): string | null {
@@ -119,11 +129,11 @@ export function baiVuong(bai: readonly BaiNut[], hoSo: HoSo): { bai: BaiNut; vi:
 }
 
 /**
- * MỘT việc nên làm tiếp để có cúp, kèm lý do. Lần hai đang mở đứng trước, vì để lâu là quên thêm; rồi tới phần đã học được nhiều
+ * MỘT việc nên làm tiếp trên kệ cúp, kèm lý do. Lần hai đang mở đứng trước, vì để lâu là quên thêm; rồi tới phần đã học được nhiều
  * nhất. Phần đó còn bài viết mã chưa chạy đúng thì sửa bài trước: đề hỏi đúng những thứ bài ấy dạy. Phần đang chờ ngày mà còn mã
  * như vậy thì đứng ngay sau lần hai đang mở: tuần chờ là lúc sửa tốt nhất, mời sang phần khác lúc đó là bỏ phí nó.
  *
- * `null` khi không có việc nào làm được hôm nay (mọi cúp đã có, hoặc chỉ còn chờ ngày và không vướng gì), và khi người học tắt gợi ý.
+ * `null` khi không có việc nào làm được hôm nay (mọi cúp đã vàng, hoặc chỉ còn chờ ngày và không vướng gì), và khi người học tắt gợi ý.
  */
 export function viecCup(cups: readonly Cup[], bai: Record<string, BaiNut[]>, hoSo: HoSo): ViecCup | null {
   if (hoSo.tatGoiY) return null;
@@ -136,7 +146,7 @@ export function viecCup(cups: readonly Cup[], bai: Record<string, BaiNut[]>, hoS
   const mo = cups.filter((c) => c.trang === 'mo').sort((a, b) => (a.lan1?.ngay ?? '').localeCompare(b.lan1?.ngay ?? ''))[0];
   if (mo) {
     return chuSua(mo, suaXong(mo)) ?? { cup: mo, nut: `Làm lần hai: ${mo.ten}`, href: `#${mo.phan}`, vi: [],
-      lyDo: mo.lan1 ? `Bạn đạt lần một ngày ${chuNgay(mo.lan1.ngay)}. Đã đủ ${SO_NGAY_NGHI} ngày, giờ xem còn nhớ tới đâu.` : 'Đã tới ngày làm lần hai.' };
+      lyDo: mo.lan1 ? `Bạn đạt lần một ngày ${chuNgay(mo.lan1.ngay)}. Đã đủ ${SO_NGAY_NGHI} ngày: đạt thêm lần này thì cúp lên vàng.` : 'Đã tới ngày làm lần hai.' };
   }
   const cho = cups.filter((c) => c.trang === 'cho').sort((a, b) => a.moTu!.localeCompare(b.moTu!));
   for (const c of cho) {

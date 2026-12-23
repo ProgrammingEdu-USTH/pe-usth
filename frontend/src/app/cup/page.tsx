@@ -10,7 +10,7 @@ import { NUT_THEO_ID, baiCuaNut } from '@/lib/lo-trinh/tong';
 
 export const metadata: Metadata = {
   title: 'Kệ cúp',
-  description: 'Mỗi phần Python một cúp: đạt bài kiểm tra cuối phần, nghỉ ít nhất 7 ngày, rồi đạt thêm một đề khác.',
+  description: 'Mỗi phần Python một cúp: đạt bài kiểm tra cuối phần là có cúp, đạt thêm một đề khác sau ít nhất 7 ngày thì cúp lên vàng.',
 };
 
 export default function CupPage() {

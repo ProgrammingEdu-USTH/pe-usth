@@ -31,6 +31,13 @@ async function giaMayChu(page: Page, tuyChon: { cu?: boolean; dung?: number } = 
     if (p.endsWith('/cups/py-numpy/generate')) {
       return tra({ ok: true, quiz_id: 41, pass_mark: 8, unit: 'py-numpy', questions: Array.from({ length: 10 }, (_, i) => ({ index: i, question: `Dòng cuối in ra gì? (${i + 1})\n\na = np.arange(${i + 3})\nprint(a[1:].sum())`, options: ['Một số', 'Một mảng', 'Báo lỗi'] })) });
     }
+    if (p.endsWith('/module-tests/py-tkinter/generate')) {
+      return tra({ ok: true, quiz_id: 42, pass_mark: 8, unit: 'py-tkinter', questions: Array.from({ length: 10 }, (_, i) => ({ index: i, question: `Câu số ${i + 1}?`, options: ['Đúng', 'Sai', 'Báo lỗi'] })) });
+    }
+    if (p === '/api/quizzes/42/submit') {
+      cups['py-tkinter'] = cup('waiting', { opens_on: '2099-01-05', first: { score: 9, total: 10, on: '2098-12-29' } });
+      return tra({ ok: true, score: 9, total: 10, detail: Array.from({ length: 10 }, (_, i) => ({ question: 'q', given: 0, correct: i ? 0 : 1, is_correct: i > 0, explanation: null, lesson_id: i, lesson_code: 'TK01' })) });
+    }
     if (p === '/api/quizzes/41/submit') {
       const dung = tuyChon.dung ?? 8;
       cups['py-numpy'] = dung >= 8 ? cup('earned', { first: L1, second: { score: dung, total: 10, on: '2026-12-23' }, attempts: 1 }) : cup('waiting', { opens_on: '2099-01-03', first: L1, attempts: 1 });
@@ -56,9 +63,9 @@ for (const [ten, viewport] of [['điện thoại', { width: 390, height: 664 }],
     const goi = await giaMayChu(page);
     await page.goto('/cup');
     const o = (phan: string) => page.locator(`main li a[href="#${phan}"]`);
-    await expect(o('py-nen')).toContainText('Có cúp từ 18/12');
-    await expect(o('py-numpy')).toContainText('Làm được lần hai');
-    await expect(o('py-pandas')).toContainText('Lần hai từ 02/01/2099');
+    await expect(o('py-nen')).toContainText('Cúp vàng từ 18/12');
+    await expect(o('py-numpy')).toContainText('Có cúp, làm được lần hai');
+    await expect(o('py-pandas')).toContainText('Có cúp, lần hai từ 02/01/2099');
     await expect(page.locator('main li a')).toHaveCount(8);
     await khongTran(page);
 
@@ -75,20 +82,38 @@ for (const [ten, viewport] of [['điện thoại', { width: 390, height: 664 }],
     await expect(nop).toBeDisabled();
     for (let i = 1; i <= 10; i++) await page.getByRole('group', { name: `Câu ${i}`, exact: true }).getByText('Một số').click();
     await nop.click();
-    await trongMan(page, /Bạn có cúp NumPy/);
+    await trongMan(page, /Cúp NumPy đã lên vàng/);
     /* Máy chủ báo cúp đã đổi, nhưng điểm và lời giải thích phải còn đó cho người học đọc. */
     await expect(page.getByText('Đạt 8/10 ngày 23/12')).toBeAttached();
     await expect(page.getByText('Vì a[1:] bỏ phần tử đầu.').first()).toBeAttached();
     await expect(page.getByText('Nên mở lại, theo những câu bạn vừa sai:')).toBeAttached();
 
     await page.goBack();
-    await expect(o('py-numpy')).toContainText('Có cúp từ 23/12');
-    await expect(page.locator('main')).toContainText('2/8 cúp');
+    await expect(o('py-numpy')).toContainText('Cúp vàng từ 23/12');
+    await expect(page.locator('main')).toContainText('3/8 cúp, 2 cúp vàng');
     expect(goi.filter((g) => g.startsWith('POST'))).toEqual(['POST /api/courses/python_advanced/cups/py-numpy/generate', 'POST /api/quizzes/41/submit']);
     expect(loi).toEqual([]);
     await ctx.close();
   });
 }
+
+test('đạt lần một là có cúp ngay, và biết ngày nào quay lại để lên vàng', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await coPhien(page);
+  await giaMayChu(page);
+  await page.goto('/cup#py-tkinter');
+  const hinh = page.locator('main [data-bac]');
+  await expect(hinh).toHaveAttribute('data-bac', 'chua');
+  await page.getByRole('button', { name: 'Làm bài kiểm tra →' }).click();
+  for (let i = 1; i <= 10; i++) await page.getByRole('group', { name: `Câu ${i}`, exact: true }).getByText('Đúng').click();
+  await page.getByRole('button', { name: 'Nộp bài →' }).click();
+  await trongMan(page, /Bạn có cúp Tkinter/);
+  await trongMan(page, /Từ 05\/01\/2099, đạt thêm một đề khác thì cúp lên vàng/);
+  await expect(hinh).toHaveAttribute('data-bac', 'cup');
+  await page.goto('/cup');
+  await expect(page.locator('main li a[href="#py-tkinter"]')).toContainText('Có cúp, lần hai từ 05/01/2099');
+  await expect(page.locator('main')).toContainText('4/8 cúp, 1 cúp vàng');
+});
 
 test('lần hai chưa đạt: nói cần bao nhiêu câu, chỉ đúng bài nên mở lại, hẹn ngày; không có nút làm lại ngay', async ({ page }) => {
   await coPhien(page);

@@ -781,7 +781,7 @@ export class QuizzesService {
   // ---------- CÚP KỸ NĂNG ----------
 
   /**
-   * Phát đề lần 2, đề quyết định người học có cúp của phần này không. Luật nằm ở `cup.ts`; ở đây chỉ thi hành:
+   * Phát đề lần 2, đề quyết định cúp của phần này có lên vàng không. Luật nằm ở `cup.ts`; ở đây chỉ thi hành:
    *
    *  · Cổng ngày do MÁY CHỦ giữ, đọc từ cùng một hàm với `getModuleTests`, nên giao diện và cổng không nói khác nhau.
    *  · Đang có một đề chưa nộp thì trả lại ĐÚNG đề đó. Không thì ai cũng bấm lấy đề tới khi gặp đề dễ.
@@ -797,16 +797,16 @@ export class QuizzesService {
       throw new BadRequestException('Phần này chưa đủ câu hỏi để có cúp');
     }
     if (cup.state === 'earned') {
-      throw new ConflictException('Bạn đã có cúp của phần này rồi');
+      throw new ConflictException('Cúp của phần này đã lên vàng rồi');
     }
     if (cup.state === 'none') {
       throw new BadRequestException(
-        'Cần đạt bài kiểm tra cuối phần trước, rồi mới làm được đề lấy cúp',
+        'Cần đạt bài kiểm tra cuối phần trước, rồi mới làm được đề lên vàng',
       );
     }
     if (cup.state === 'waiting') {
       const ngay = (cup.opens_on ?? '').split('-').reverse().join('/');
-      throw new BadRequestException(`Đề lấy cúp mở từ ngày ${ngay}`);
+      throw new BadRequestException(`Đề lên vàng mở từ ngày ${ngay}`);
     }
 
     const cacDe = await this.prisma.quiz.findMany({
@@ -866,7 +866,7 @@ export class QuizzesService {
         SO_CAU_DE,
       );
     const picked = [...boc(chuaGap), ...boc(daGap)].slice(0, SO_CAU_DE);
-    /* Kho đủ câu mà DB thiếu bài (môi trường mới dựng): thà không phát còn hơn phát một đề đạt cũng không ra cúp. */
+    /* Kho đủ câu mà DB thiếu bài (môi trường mới dựng): thà không phát còn hơn phát một đề đạt cũng không lên vàng. */
     if (picked.length < SO_CAU_CUP_TOI_THIEU) {
       throw new BadRequestException('Phần này chưa đủ câu hỏi để có cúp');
     }

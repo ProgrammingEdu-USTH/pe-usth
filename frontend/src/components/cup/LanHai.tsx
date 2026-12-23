@@ -27,7 +27,7 @@ export default function LanHai({ cup, bai, onNop }: { cup: Cup; bai: readonly Ba
       {!de && (
         <>
           <p>
-            {cup.soCau} câu, không câu nào trùng với lần một. Đúng từ {cup.diemDat} câu là có cúp. Làm một mình, không mở lại bài thì mới biết
+            {cup.soCau} câu, không câu nào trùng với lần một. Đúng từ {cup.diemDat} câu thì cúp lên vàng. Làm một mình, không mở lại bài thì mới biết
             mình còn nhớ tới đâu.
           </p>
           {nutLay(cup.luot > 0 ? 'Làm lại lần hai →' : 'Làm lần hai →')}
@@ -49,10 +49,10 @@ export default function LanHai({ cup, bai, onNop }: { cup: Cup; bai: readonly Ba
           {ketQua && (
             <div ref={khoiDiem} className={kt.ktDiem}>
               <p className={dat ? kt.ktTot : kt.ktChua} role="status">
-                <b>{dat ? `Bạn có cúp ${cup.ten}.` : `Chưa đạt: cần ${diemDat} câu đúng.`}</b> {nhanDiem(ketQua)}
+                <b>{dat ? `Cúp ${cup.ten} đã lên vàng.` : `Chưa đạt: cần ${diemDat} câu đúng.`}</b> {nhanDiem(ketQua)}
                 {dat && `, sau ít nhất ${SO_NGAY_NGHI} ngày.`}
               </p>
-              {!dat && cup.trang === 'cho' && <p>Lần một vẫn được giữ. Làm lại lần hai được từ {chuNgay(cup.moTu!)}.</p>}
+              {!dat && cup.trang === 'cho' && <p>Cúp bạn đang có vẫn được giữ. Làm lại lần hai được từ {chuNgay(cup.moTu!)}.</p>}
               <NenMoLai ketQua={ketQua} bai={bai} />
             </div>
           )}

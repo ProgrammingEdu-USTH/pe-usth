@@ -1,5 +1,6 @@
 'use client';
 
+import { SO_NGAY_NGHI, chuNgay, type Cup } from '@/lib/cup';
 import { daChonHet, nhanDiem } from '@/lib/review-quiz';
 import type { BaiNut } from '@/lib/lo-trinh/tong';
 import type { VungNut } from '@/lib/lo-trinh/vung';
@@ -19,6 +20,7 @@ export default function KiemTraPhan({
   coPhien,
   onNop,
   bai = [],
+  cup,
 }: {
   unit: string;
   vung: VungNut | undefined;
@@ -27,6 +29,8 @@ export default function KiemTraPhan({
   onNop: () => void;
   /** Bài của phần này, để sau khi chấm chỉ đúng bài nên mở lại. */
   bai?: readonly BaiNut[];
+  /** Chỉ có ở Kệ cúp: bài này là lần một của cúp, nên đạt thì phải nói là có cúp. */
+  cup?: Cup;
 }) {
   const { de, diemDat, chon, chonDapAn, ketQua, khoiDiem, dat, dangGoi, loi, phat, nop, dong } = useDe(
     `/api/courses/python_advanced/module-tests/${encodeURIComponent(unit)}/generate`,
@@ -66,7 +70,7 @@ export default function KiemTraPhan({
       {!de && (
         <>
           <p>
-            {vung ? `${vung.soCau} câu` : 'Một đề'}, chấm ở máy chủ. Đúng từ {vung ? vung.diemDat : '…'} câu thì phần này được đánh dấu “đã vững”.
+            {vung ? `${vung.soCau} câu` : 'Một đề'}, chấm ở máy chủ. Đúng từ {vung ? vung.diemDat : '…'} câu thì {cup ? 'bạn có cúp này' : 'phần này được đánh dấu “đã vững”'}.
             Chưa học cũng làm được: đây là bài kiểm tra đầu vào để nhảy cóc. Không cộng XP, và bài học vẫn mở như cũ.
           </p>
           {vung?.daVung && vung.tot && (
@@ -103,8 +107,11 @@ export default function KiemTraPhan({
             <>
               <div ref={khoiDiem} className={styles.ktDiem}>
                 <p className={dat ? styles.ktTot : styles.ktChua} role="status">
-                  <b>{dat ? '✓ Đạt! Phần này đã vững.' : `Chưa đạt: cần ${diemDat} câu đúng.`}</b> {nhanDiem(ketQua)}
+                  <b>{dat ? (cup ? `Bạn có cúp ${cup.ten}.` : '✓ Đạt! Phần này đã vững.') : `Chưa đạt: cần ${diemDat} câu đúng.`}</b> {nhanDiem(ketQua)}
                 </p>
+                {dat && cup?.trang === 'cho' && (
+                  <p>Từ {chuNgay(cup.moTu!)}, đạt thêm một đề khác thì cúp lên vàng. {SO_NGAY_NGHI} ngày đó cứ học tiếp phần khác.</p>
+                )}
                 <NenMoLai ketQua={ketQua} bai={bai} />
               </div>
               <button type="button" className={styles.ktNut} onClick={() => void phat()} disabled={dangGoi}>

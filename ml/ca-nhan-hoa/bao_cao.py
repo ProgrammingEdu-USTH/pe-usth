@@ -11,10 +11,10 @@ def hieu(h, n=3):
 def viet(bang, dk, dat, mh) -> str:
     from chay import CHI_DO, CHINH, MO_HINH, SO_CAU, WEB
     lay = lambda t, c, k=CHINH: bang[t]["cau"][k][c]
-    d = ["# Kết quả đo trên người học GIẢ LẬP, vòng 2", "",
+    d = ["# Kết quả đo trên người học GIẢ LẬP, vòng 3", "",
          "Tệp do `chay.py` sinh ra, đừng sửa tay. Không dòng nào ở đây đến từ người thật, và không con số nào ở đây nói rằng sinh",
-         "viên học tốt hơn. Cách đo và điều kiện chốt trước ở `../DAC-TA.md`. Vòng 1, vòng mà mô hình trượt, ở `vong-1/`.", "",
-         f"**Kết luận theo điều kiện đã chốt: {'mô hình ĐƯỢC dùng thay phần ước lượng của luật' if dat else 'mô hình CHƯA được dùng, web chạy bằng luật có kiểm'}.**", ""]
+         "viên học tốt hơn. Cách đo và điều kiện chốt trước ở `../DAC-TA.md`. Hai vòng trước, mô hình đều trượt, ở `vong-1/` và `vong-2/`.", "",
+         f"**Kết luận theo điều kiện đã chốt: {'mô hình ĐƯỢC dùng thay phần ước lượng của luật' if dat else 'mô hình CHƯA được dùng, web chạy bằng luật và không tự bảo bỏ bài nào'}.**", ""]
     d += [f"- {t}: {'đạt' if v['dat'] else 'TRƯỢT'}" + (f" ({', '.join(v['o']) or 'không quần thể nào'})" if "o" in v else f" ({so(v['ece'])})") for t, v in dk.items()]
     thu = sorted(bang, key=lambda t: (t not in CHI_DO, -lay(t, WEB)["hieu"]["chi_phi"][0]))
     d += ["", f"## Như lúc chạy thật, {CHINH} câu hỏi", "",

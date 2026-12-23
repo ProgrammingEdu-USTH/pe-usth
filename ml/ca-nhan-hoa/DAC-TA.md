@@ -129,3 +129,36 @@ Chỉ chạy một lần. Trượt thì web chạy bằng luật có kiểm và 
 
 Nới so với vòng 1: điều kiện 3 trước đây đòi 15% ở MỌI quần thể. Trên quần thể gần như không ai biết gì, vài bài lẻ đủ đẩy tỉ lệ
 quá 15% dù số bài rất ít, nên nay là trung bình, kèm trần 25% cho từng quần thể. Bảng vẫn in tỉ lệ của từng quần thể.
+
+## Vòng 3, chốt TRƯỚC khi mở Q11 tới Q14
+
+Vòng 2 mô hình trượt điều kiện 2 và 3 (`ket-qua/vong-2/`): thua ở Q9, nơi có người nhờ AI hoặc bạn trả lời hộ, và hoà ở Q8. Từ
+đây Q1 tới Q10 đều là quần thể đã thấy.
+
+### Đổi gì và vì sao
+
+1. **Mô hình giữ sẵn khả năng 5% là câu trả lời do người khác làm hộ.** Người đúng hết mọi câu khó tin so với phần đã khai thì
+   khả năng đó lớn lên và các con số được kéo về mức chưa hỏi gì. 5% là lựa chọn của nhóm.
+2. **Người mẫu lấy từ cả mười quần thể đã thấy** thay vì chỉ Q1 và Q2. Ở nhiều quần thể, làm được bài cuối của một cụm không kéo
+   theo cả cụm; mô hình cần thấy điều đó.
+3. **Ngưỡng bỏ bài về đúng điểm hoà vốn 0,75**: phần dôi 0,05 của vòng 2 nay do hai thay đổi trên lo. Khoá thứ hai (phải có câu đúng
+   đỡ) giữ nguyên.
+4. **Trượt thì web không tự bảo bỏ bài nào**, thay cho "luật có kiểm" đã ghi ở vòng 2: bảng vòng 2 cho thấy luật đó tệ hơn không
+   bỏ bài nào ở cả bốn quần thể mới.
+
+### Quần thể chỉ để đo
+
+| Quần thể | Người viết | Nội dung được giao |
+|---|---|---|
+| Q11 năm hai, năm ba | Tác giả độc lập thứ tư | Muốn đi thực tập, học chắp vá, đã quên một phần |
+| Q12 lớp thử thật | Tác giả độc lập thứ tư | Hình dung trung thực nhất về một lớp thử 20 tới 60 sinh viên tình nguyện |
+| Q13 nhờ AI viết mã | Tác giả độc lập thứ năm | Khai làm được vì từng nộp bài chạy được, tự viết thì không vững |
+| Q14 chuyển ngôn ngữ | Tác giả độc lập thứ năm | Đã biết ngôn ngữ khác hoặc bảng tính, vấp cú pháp Python, SQL |
+
+Cả bốn tự khai mức đoán trúng và trượt tay cho câu phải tự gõ, dùng nguyên. "Tác giả độc lập" là các lượt làm việc riêng của trợ lý
+AI, mỗi lượt chỉ nhận đề bài và giao diện hàm; không phải người thật và không phải chuyên gia giáo dục.
+
+### Điều kiện
+
+Bốn điều kiện của vòng 2 giữ nguyên, tính trên Q11 tới Q14. Thêm một ý vào điều kiện 2: **không quần thể nào mô hình tệ hơn luật
+rõ rệt** (khoảng tin cậy nằm trọn trên 0). Chỉ chạy một lần, 30 nhóm × 30 người mỗi quần thể.

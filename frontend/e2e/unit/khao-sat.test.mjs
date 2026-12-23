@@ -13,7 +13,7 @@ import { buocSau, cacCau, CAU, chuCho, chuTraLoi, docCho, luaChon } from '../../
 import { docKhaoSatMayChu, ghepHoSo } from '../../src/lib/ho-so/doc.ts';
 import { canGui, chuyenNganKhach, guiKhaoSat, noiDen, thanGui } from '../../src/lib/ho-so/dong-bo.ts';
 import { baiTuanNay, veDuong } from '../../src/lib/ho-so/duong-hoc.ts';
-import { docHoiNhanh, ghiHoiNhanh, khoaHoiNhanh, tuHoiNhanh } from '../../src/lib/ho-so/hoi-nhanh.ts';
+import { docHoiNhanh, ghiHoiNhanh, khoaHoiNhanh } from '../../src/lib/ho-so/hoi-nhanh.ts';
 import { danhDauDaGui, datTatGoiY, docKhaoSat, docKhaoSatLuu, ghiKhaoSat, khoaCua, nhanTuMayChu } from '../../src/lib/ho-so/kho.ts';
 import { HO_SO_TRONG } from '../../src/lib/ho-so/kieu.ts';
 import { tenBai } from '../../src/lib/ho-so/ten-bai.ts';

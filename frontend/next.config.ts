@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 import { DAI_LA_TRANG_CHU } from "./src/lib/dai-thien-van/cau-hinh";
 import { COOKIE_XEM_TRUOC, KHOA_GIAO_DIEN, THIEN_VAN_DOT_2 } from "./src/lib/giao-dien";
@@ -81,12 +84,21 @@ const PYTHON_WORKERS = [
   "studio-lesson.worker.js",
 ];
 
+// TEM CỦA WORKER /ide. Trình duyệt chỉ giữ worker lâu được khi nội dung đổi thì địa chỉ cũng đổi, nên tem là sha256 của chính
+// ba tệp ấy: sửa tệp là tự có tem mới, không ai phải nhớ tăng số. Nhờ vậy rớt mạng mà vẫn cắt được vòng lặp vô hạn rồi dựng
+// lại worker. `next dev` để trống, không thì sửa worker xong trình duyệt vẫn chạy bản cũ.
+const TEP_IDE = ["ide.worker.js", "ide-boc.js", "dem-tai.js"];
+const temIde = isDev
+  ? ""
+  : `?v=${TEP_IDE.reduce((h, tep) => h.update(readFileSync(join(__dirname, "public/static/js", tep))), createHash("sha256")).digest("hex").slice(0, 12)}`;
+
 // Máy đã bật xem trước giao diện thiên văn (`/?tv-thu=1`).
 const xemTruoc = { type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" };
 
 const nextConfig: NextConfig = {
   // Không quảng cáo máy chủ đang chạy gì.
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_TEM_IDE: temIde },
   turbopack: {
     // Ghim gốc dự án vào chính thư mục frontend/.
     // Turbopack tự dò gốc bằng cách đi ngược lên tìm lockfile; ở repo này thư
@@ -164,6 +176,12 @@ const nextConfig: NextConfig = {
       ...PYTHON_WORKERS.map((file) => ({
         source: `/static/js/${file}`,
         headers: [{ key: "Content-Security-Policy", value: workerCsp }],
+      })),
+      // Chỉ khi có tem: đường trần (Quán Mây còn dùng) vẫn phải hỏi lại máy chủ mỗi lần.
+      ...TEP_IDE.map((file) => ({
+        source: `/static/js/${file}`,
+        has: [{ type: "query" as const, key: "v" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       })),
       {
         // Worker Python của máy tính Góc học cũng chạy mã học viên.

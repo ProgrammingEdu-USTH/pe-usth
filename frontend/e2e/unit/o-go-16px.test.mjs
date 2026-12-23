@@ -64,11 +64,32 @@ const O_GO = [
     vi: 'ô soạn file Python của mini project (/du-an/<id>)',
   },
   {
+    lop: 'oSo',
+    sel: '.oSo',
+    css: 'src/components/du-an/du-an-nho.module.css',
+    tsx: 'src/components/du-an/DuAnNhoView.tsx',
+    vi: 'ô gõ đầu vào ở bước "Tìm chỗ hỏng" của dự án nhỏ',
+  },
+  {
     lop: 'codeArea',
     sel: '.codeArea',
     css: 'src/components/code-input/code-input.module.css',
     tsx: 'src/components/code-input/CodeField.tsx',
     vi: 'ô soạn mã của /ide trên màn cảm ứng, thay cho Monaco',
+  },
+  {
+    lop: 'goInput',
+    sel: '.goInput',
+    css: 'src/app/ide/ide.module.css',
+    tsx: 'src/app/ide/IdeClient.tsx',
+    vi: 'ô gõ cho input() ở /ide',
+  },
+  {
+    lop: 'oTraLoi',
+    sel: '.oTraLoi',
+    css: 'src/components/thu-hong/thu-hong.module.css',
+    tsx: 'src/components/thu-hong/BaoCao.tsx',
+    vi: 'ô trả lời câu hỏi của "Thử cho hỏng" ở /ide',
   },
   {
     lop: 'practiceInput',
@@ -323,9 +344,11 @@ const DA_PHU = {
   'src/components/ho-so/HoiNhanhView.tsx': 1, // `.oGo` ở ho-so.module.css (O_GO)
   'src/components/bat-loi-ai/OVao.tsx': 1, // `.oGo` ở bat-loi-ai.module.css (O_GO)
   'src/components/bat-loi-ai/TongHopView.tsx': 2, // `.oDan` và ô chọn lớp `.oGo`, cùng tệp CSS (O_GO)
-  'src/app/ide/IdeClient.tsx': 2, // `.select` + `.fallbackInput`, cả hai ở ide.module.css
+  'src/app/ide/IdeClient.tsx': 3, // `.select` + `.fallbackInput` + `.goInput` (gõ cho input()), cả ba ở ide.module.css
+  'src/components/thu-hong/BaoCao.tsx': 1, // `.oTraLoi` ở thu-hong.module.css (O_GO)
   'src/components/auth/truong-nhap.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
   'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
+  'src/components/du-an/DuAnNhoView.tsx': 1, // `.oSo` ở du-an-nho.module.css (O_GO)
   'src/components/code-input/CodeField.tsx': 1, // `.codeArea` ở code-input.module.css (O_GO)
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,

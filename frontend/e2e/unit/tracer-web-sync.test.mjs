@@ -76,7 +76,9 @@ test('worker của /ide tải đúng tên file này', () => {
   // bản sửa không bắt được gì.
   assert.match(
     w,
-    /fetch\('\/static\/py\/pe_tracer\.min\.py'/,
-    'ide.worker.js không còn fetch /static/py/pe_tracer.min.py',
+    /const TRACER = '\/static\/py\/pe_tracer\.min\.py';/,
+    'ide.worker.js không còn trỏ tới /static/py/pe_tracer.min.py',
   );
+  assert.match(w, /async function trace\(code\) \{[\s\S]{0,200}await layPy\(TRACER\)/, 'trace() không còn tải bộ ghi vết');
+  assert.match(w, /function layPy\(duong\) \{[\s\S]{0,120}fetch\(duong,/, 'layPy() không còn fetch');
 });

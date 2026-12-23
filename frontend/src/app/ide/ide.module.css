@@ -116,6 +116,69 @@
   outline-offset: 2px;
 }
 
+/* "Thử cho hỏng": cùng cỡ với nút Chạy, viền thay vì nền đặc vì một thanh chỉ có một nút chính. */
+.thuHong {
+  height: 42px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--edu-t1);
+  background: var(--edu-panel-bg-solid);
+  border: 1.5px solid var(--ds-violet);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.thuHong:disabled { opacity: 0.6; cursor: progress; }
+@media (hover: hover) and (pointer: fine) {
+  .thuHong:hover:not(:disabled) { background: var(--edu-track-bg); }
+}
+.thuHong:focus-visible,
+.choGoNut:focus-visible,
+.goInput:focus-visible {
+  outline: 2px solid var(--ds-violet);
+  outline-offset: 2px;
+}
+
+/* Ô gõ cho input(): cùng phông và cùng hàng với câu hỏi mà chương trình vừa in. */
+.choGo { margin: 0; }
+.choGoDong {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--edu-t1);
+}
+.choGoHoi { white-space: pre-wrap; overflow-wrap: anywhere; }
+.goInput {
+  flex: 1 1 8ch;
+  min-width: 8ch;
+  min-height: 36px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--edu-pill-bg);
+  border: 1px solid var(--ds-violet);
+  border-radius: 8px;
+}
+.choGoNut {
+  min-height: 36px;
+  margin: 6px 0 0 8px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--edu-t1);
+  background: var(--edu-panel-bg-solid);
+  border: 1px solid color-mix(in srgb, var(--edu-t1) 34%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.notice .choGoNut { margin-left: 0; }
+.moiThu { margin: 16px 0 0; padding-top: 12px; font-size: 14px; color: var(--edu-t2); border-top: 1px solid var(--edu-card-line); }
+
 /* Đếm ngược mấy giây cuối. `tabular-nums` để con số không làm dòng chữ co giãn
    mỗi lần đổi — chữ nhảy cạnh nút người ta đang định bấm là tệ hơn không đếm. */
 .countdown {
@@ -387,22 +450,30 @@
   .toolbar,
   .actions,
   .split { display: contents; }
-  .main > * { grid-column: 1 / -1; order: 7; margin-top: 0; }
+  .main > * { grid-column: 1 / -1; order: 9; margin-top: 0; }
   .title { order: 1; align-self: center; }
   .exampleLabel { order: 1; }
   .select { width: 100%; }
   .main > .restored { order: 2; margin: 0; }
   .editorPane { order: 3; grid-column: 1 / -1; height: 55vh; }
   .touchPane { height: auto; }
+  /* Chạy một hàng riêng vì nó là nút chính; hai cách xem kỹ hơn đứng cạnh nhau ngay dưới. */
   .visualizeSlot > button,
+  .thuHong,
   .run,
-  .stop { order: 4; width: 100%; padding: 0 8px; justify-content: center; }
+  .stop { order: 6; width: 100%; padding: 0 8px; justify-content: center; }
+  .run,
+  .stop { order: 4; grid-column: 1 / -1; }
   .countdown { order: 5; grid-column: 1 / -1; text-align: right; }
-  .outputPane { order: 6; grid-column: 1 / -1; min-height: 200px; }
+  .outputPane { order: 7; grid-column: 1 / -1; min-height: 200px; }
+  /* Chưa có kết quả thì thẻ dự án gợi ý lên đầu khung: đo ở 390×664, để nguyên thì cả thẻ nằm dưới mép màn. */
+  .outputPane[data-trong] .paneHead { display: none; }
+  .outputPane[data-trong] .outputBody { display: flex; flex-direction: column; gap: 0; max-height: none; padding-top: 10px; }
+  .outputPane[data-trong] .outputBody > section { order: -1; margin: 0 0 14px; }
   /* `.split` là `display: contents` nên lớp tuyết đọng mất chỗ bám; điện thoại chỉ còn tuyết rơi phía sau. */
   .split > :is(.muTrai, .muPhai) { display: none; }
   /* Khung kết quả từng cao theo phần in ra: in 300 dòng là 6389px, lỗi và "Xem từng bước" nằm sau mười màn cuộn. */
-  .outputBody { max-height: 60svh; }
+  .outputBody:not([data-ca-khoi]) { max-height: 60svh; } /* câu hỏi của "Thử cho hỏng" ngắn, và nút trả lời không được nằm trong khung cuộn thứ hai */
 }
 .touchPane .editorBody { padding: 0; }
 .touchPane .xemTruoc { position: static; }
@@ -521,7 +592,10 @@
    * `dich-bam-vo-bai-hoc.test.mjs` canh sàn này. */
   .select,
   .run,
-  .stop { height: 44px; }
+  .stop,
+  .thuHong { height: 44px; }
+  .choGoNut { min-height: 44px; }
+  .goInput { min-height: 44px; font-size: 16px; }
   .restoredAction { min-height: 44px; }
   .restoredClose { width: 44px; height: 44px; }
   /* `.retry` chỉ hiện khi Monaco không nạp được (trình soạn thảo dự phòng),

@@ -82,7 +82,7 @@ export type MonacoHandle = { editor: MountArgs[0]; monaco: MountArgs[1] };
 type State =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; doc: TraceDocument; run: TraceRunInfo; code: string }
+  | { status: 'ready'; doc: TraceDocument; run: TraceRunInfo; code: string; dauVao?: string }
   // `busy` (429 của máy chủ) không còn nguồn nào sinh ra từ khi bỏ đường backend.
   | { status: 'error'; kind: 'infra' | 'other'; message: string; detail?: string };
 
@@ -105,6 +105,7 @@ export default function CodeVisualizer({
   triggerHost,
   showSource = false,
   locked = false,
+  moRef,
 }: {
   /**
    * Nội dung editor MỚI NHẤT. Nhận ref chứ không nhận chuỗi `code`: IdeClient
@@ -129,6 +130,11 @@ export default function CodeVisualizer({
   showSource?: boolean;
   /** Mã từ link chưa được xác nhận. Ghi vết cũng là CHẠY mã, nên khoá cùng nút Chạy. */
   locked?: boolean;
+  /**
+   * "Thử cho hỏng" mở bảng này với đúng đầu vào nó vừa tìm được. Đoạn mã đưa vào giữ nguyên số dòng của mã đang soạn, nên
+   * dòng tô trong Monaco vẫn trỏ đúng chỗ.
+   */
+  moRef?: { current: ((ma: string, dauVao: string) => void) | null };
 }) {
   const [state, setState] = useState<State>({ status: 'idle' });
   const [index, setIndex] = useState(0);
@@ -158,13 +164,13 @@ export default function CodeVisualizer({
     keoVaoMan(veRef.current, { tuDau: true, canThay: hep ? 380 : 120, den: panelRef.current });
   }, [state]);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (rieng?: { ma: string; dauVao: string }) => {
     if (abortRef.current) return; // đang chạy: bỏ qua cú bấm thứ hai
     // Bàn phím ảo còn mở thì che đúng bảng sắp hiện ra.
     if (window.matchMedia('(pointer: coarse)').matches) (document.activeElement as HTMLElement | null)?.blur();
     const controller = new AbortController();
     abortRef.current = controller;
-    const code = codeRef.current;
+    const code = rieng?.ma ?? codeRef.current;
     setState({ status: 'loading' });
     setIndex(0);
     setPlaying(false); // vết mới: đừng để nhịp tự chạy của vết CŨ chạy tiếp
@@ -182,7 +188,7 @@ export default function CodeVisualizer({
       try {
         const payload = await traceInBrowser(code);
         if (!controller.signal.aborted) {
-          setState({ status: 'ready', doc: payload.trace, run: payload.run, code });
+          setState({ status: 'ready', doc: payload.trace, run: payload.run, code, dauVao: rieng?.dauVao });
         }
       } catch (e) {
         if (!controller.signal.aborted) {
@@ -210,6 +216,13 @@ export default function CodeVisualizer({
       abortRef.current = null;
     }
   }, [codeRef]);
+  useEffect(() => {
+    if (!moRef) return;
+    moRef.current = (ma, dauVao) => void start({ ma, dauVao });
+    return () => {
+      moRef.current = null;
+    };
+  }, [moRef, start]);
 
   // Rời trang giữa chừng thì huỷ request đang treo (container tự hết giờ ở máy chủ).
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -372,6 +385,9 @@ export default function CodeVisualizer({
 
       {/* Nói trước cái giá, ở TRÊN MẶT chứ không chỉ trong tài liệu. */}
       <p className={styles.note}>{TRACE_COST_NOTE}</p>
+      {state.status === 'ready' && state.dauVao && (
+        <p className={styles.hint}>Đang xem với đầu vào vừa tìm được: <code>{state.dauVao}</code></p>
+      )}
 
       {state.status === 'error' && (
         <div

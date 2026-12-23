@@ -534,3 +534,7 @@ jobs:
       # Qua cổng mốc nền: nó chạy chính lệnh trên rồi so "65 phép kiểm" với bảng,
       # nên nó THAY bước cũ. Cổng tự chọn `python` ngoài Windows.
       - run: node scripts/check-moc-chay.mjs tracer
+
+      # "Thử cho hỏng": 72 hàm lỗi do người khác viết, ba câu hỏi phải còn lộ được ít nhất 37, và 24 hàm đúng không bị
+      # nói oan lần nào. Đây là con số ghi trong hồ sơ, nên nó phải tự tái lập được.
+      - run: python scripts/thu-hong/do.py --canh

@@ -29,6 +29,8 @@ import {
   quenMatKhau,
 } from '@/lib/auth-session';
 
+import { noiDenSauDangNhap } from '@/lib/ho-so/sau-dang-nhap';
+
 import tv from './auth-thien-van.module.css';
 import SnowButton from '@/components/snow/SnowButton';
 import SnowCap from '@/components/snow/SnowCap';
@@ -137,7 +139,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
       ? await dangKy({ ten: g('ten'), dinhDanh: g('dinhDanh'), matKhau: g('matKhau'), nhapLai: g('nhapLai') })
       : await dangNhap(g('dinhDanh'), g('matKhau'), nhoPhien);
     if (kq.ok) {
-      router.replace('/');
+      router.replace(await noiDenSauDangNhap(dk));
       return;
     }
     baoLoi(form, kq);

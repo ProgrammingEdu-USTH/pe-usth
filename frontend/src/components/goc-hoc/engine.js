@@ -48,6 +48,8 @@ const CUR = (() => {
   const m0 = MODULES[0];
   return m0 && m0.lessons[0] ? { m: m0, l: m0.lessons[0] } : null;
 })();
+/* Bài mà hồ sơ người học chỉ tới (lib/ho-so/bai-ke.ts), kèm lý do. Có nó thì nó thắng CUR ở mọi chỗ nói "bài tiếp theo". */
+const TIEP = state.hoSo?.tiep ?? null;
 const lessonHref = (no) => CONTENT.course.lessonUrl + '?lesson=' + Math.max(0, no - 1);
 /* Ba câu hỏi gợi ý của hộp "Hỏi gợi ý". Chúng là câu hỏi để NGƯỜI HỌC tự trả
    lời, không phải câu trả lời của một trợ lý — bản gốc cũng vậy, nhưng câu của
@@ -719,7 +721,8 @@ function body(r){
           : `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/register" style="display:inline-flex;align-items:center;min-height:44px">Tạo tài khoản</a><a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng nhập</a></div><div class="sample" style="padding:8px 0 0">Tạo tài khoản ở đây thì tiến độ đang học được giữ lại.</div>`}</div>
         <div><div class="xpb"><i style="width:${PCT}%"></i></div><div class="xpl"><span>${USER.lessonsDone == null ? '— bài' : `${USER.lessonsDone}/${TOTAL} bài`}</span><span>${esc(CONTENT.course.name)}</span></div></div>
         <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.badges ? USER.badges.done : '—'}</b><small>huy hiệu</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
-        <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#5b6890">${CUR ? esc(CUR.l.title) : ''}</div></div></div>
+        <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(TIEP ? TIEP.phan : CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#5b6890">${TIEP ? esc(TIEP.ten) : CUR ? esc(CUR.l.title) : ''}</div></div></div>
+        <div class="act"><h5>Mục tiêu và gợi ý</h5><a class="btn" href="/khao-sat" style="display:inline-flex;align-items:center;min-height:44px">${state.hoSo?.daHoi ? 'Xem và sửa' : 'Trả lời vài câu'}</a></div>
         <div class="sample">Những ô ghi "—" là số chưa đọc được, không phải số 0.</div>
       </div></div>
       <div class="pv" id="pvRank" ${t!=='rank'?'hidden':''}>
@@ -781,7 +784,7 @@ function veTuSach(){
 }
 /* "Học tiếp" mở thẳng bài đang gợi ý ở trang bài học. */
 function vaoBai(){
-  const url = CUR ? lessonHref(CUR.l.no) : CONTENT.course.lessonUrl;
+  const url = TIEP ? TIEP.href : CUR ? lessonHref(CUR.l.no) : CONTENT.course.lessonUrl;
   if (location.hash === '#learn') location.replace(url); else location.assign(url);
 }
 /* Lộ trình, Máy tính và Quán Mây là trang riêng: lia máy quay tới đồ vật rồi mới chuyển trang. */
@@ -1167,11 +1170,21 @@ function apDungSo(){
      chưa đăng nhập (chủ dự án báo 02/12/2026). Người chưa đăng nhập đã có hàng Đăng nhập / Tạo tài khoản. */
   const prof = $('#profile'); if (prof) prof.hidden = USER.taiKhoan !== 'that';
 
-  T('heroEyebrow', CUR ? CUR.m.name : CONTENT.course.name);
-  T('heroTitle', USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');
-  T('heroSub', CUR ? `Bài ${CUR.l.no}/${TOTAL} · ${CUR.l.title}` : '');
-  T('heroPct', USER.lessonsDone == null ? '—' : PCT + '%');
-  const hp = $('#heroProg'); if (hp) hp.style.width = (USER.lessonsDone == null ? 0 : PCT) + '%';
+  const pct = TIEP ? Math.round((TIEP.xong / TIEP.tong) * 100) : USER.lessonsDone == null ? null : PCT;
+  T('heroEyebrow', TIEP ? TIEP.phan : CUR ? CUR.m.name : CONTENT.course.name);
+  T('heroTitle', TIEP ? TIEP.nhan : USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');
+  T('heroSub', TIEP ? TIEP.ten : CUR ? `Bài ${CUR.l.no}/${TOTAL} · ${CUR.l.title}` : '');
+  T('heroPct', pct == null ? '—' : pct + '%');
+  const hp = $('#heroProg'); if (hp) hp.style.width = (pct ?? 0) + '%';
+  const vi = $('#heroVi'); if (vi && TIEP) { vi.textContent = TIEP.lyDo; vi.hidden = false; }
+  /* Một dòng dưới ô "Học tiếp": bài kế cho người không muốn ôn lại, không thì lối vào khảo sát. */
+  const khac = $('#heroKhac');
+  if (khac) {
+    khac.href = TIEP?.ke ? TIEP.ke.href : '/khao-sat';
+    khac.textContent = TIEP?.ke ? `Học tiếp: ${TIEP.ke.ten}` : state.hoSo?.daHoi ? 'Mục tiêu và gợi ý của bạn'
+      : USER.lessonsDone ? 'Chọn mục tiêu học: vài câu ngắn' : 'Nên bắt đầu từ đâu? Trả lời vài câu';
+    khac.hidden = false;
+  }
 
   T('navRoadmap', 'Học theo nghề: Backend');
   T('navCourses', 'Tủ sách: Python · SQL · Machine Learning');
@@ -1189,7 +1202,7 @@ function apDungSo(){
     ? (CO_PHIEN ? 'Chưa đọc được tiến độ: máy chủ có thể đang thức dậy. Tải lại sau ít giây.' : 'Chưa có phiên học trên máy này, nên chưa có tiến độ. Mở một bài là có.')
     : `Đang ở học phần ${CUR ? CUR.m.short : '—'}.`);
   T('courseName', CONTENT.course.name);
-  T('courseSub', CUR ? `Bài tiếp theo: ${CUR.l.title}` : '');
+  T('courseSub', CUR && !TIEP ? `Bài tiếp theo: ${CUR.l.title}` : '');
   const cl = $('#courseLink'); if (cl) cl.href = '/bookshelf/python';
   // Link góp ý: chỉ hiện khi trang (server) đưa xuống một địa chỉ đã qua
   // feedbackHref(). Không có thì GIỮ `hidden` — đặt biến môi trường rỗng là
@@ -1207,7 +1220,7 @@ function apDungSo(){
 
 /* ---------- giấy nhớ: dựng từ số THẬT ----------
  * Luật sinh ở lib/goc-hoc-ghi-chu.ts: phiếu quan sát của Đài thiên văn dùng đúng các mẩu này. */
-const GHI_CHU = taoGhiChu({ user: USER, cur: CUR, total: TOTAL, pct: PCT, tenKhoa: CONTENT.course.name });
+const GHI_CHU = taoGhiChu({ user: USER, cur: TIEP ? null : CUR, total: TOTAL, pct: PCT, tenKhoa: CONTENT.course.name });
 
 /* ---------- boot ---------- */
 TOD = nowH(); applyTOD(TOD);

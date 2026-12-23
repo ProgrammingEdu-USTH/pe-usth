@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Logger } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { HealthController, describeDbError } from './health.controller';
 import { docBuildSha } from './build-sha';
 
@@ -29,6 +29,30 @@ describe('HealthController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('/health/proxy (đo TRUST_PROXY_HOPS)', () => {
+    const cu = process.env.HEALTH_PROXY_PROBE;
+    afterEach(() => {
+      if (cu === undefined) delete process.env.HEALTH_PROXY_PROBE;
+      else process.env.HEALTH_PROXY_PROBE = cu;
+    });
+    const req = {
+      ip: '198.51.100.7',
+      headers: { 'x-forwarded-for': '198.51.100.7, 10.0.0.2' },
+    } as never;
+
+    it('mặc định 404 như route không tồn tại', () => {
+      delete process.env.HEALTH_PROXY_PROBE;
+      expect(() => controller.proxy(req)).toThrow(NotFoundException);
+    });
+
+    it('HEALTH_PROXY_PROBE=true thì trả số mục, không trả IP nào', () => {
+      process.env.HEALTH_PROXY_PROBE = 'true';
+      const r = controller.proxy(req);
+      expect(r.forwardedEntries).toBe(2);
+      expect(JSON.stringify(r)).not.toContain('198.51');
+    });
   });
 
   it('trả về ok kèm trạng thái db khi query được database', async () => {

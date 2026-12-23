@@ -18,6 +18,7 @@ import {
   trustProxyHops,
   type ProxyProbe,
 } from 'src/api-gateway/trust-proxy';
+import { docBuildSha } from './build-sha';
 
 /** Kết quả kiểm tra DB được dùng lại trong bao lâu (ms). */
 const DB_CHECK_TTL_MS = Number(process.env.HEALTH_DB_TTL_MS ?? 5000);
@@ -60,6 +61,11 @@ export class HealthController {
   };
   /** Lời gọi kiểm tra đang bay — gộp mọi request cùng lúc vào 1 truy vấn. */
   private inFlight: Promise<void> | null = null;
+  /**
+   * SHA bản dựng, đọc MỘT lần lúc khởi động (biến môi trường không đổi trong
+   * đời tiến trình). `null` khi không biết — xem build-sha.ts.
+   */
+  private readonly sha = docBuildSha();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -86,6 +92,7 @@ export class HealthController {
       status: 200,
       message: 'ok',
       db: this.dbCache.ok ? 'up' : 'down',
+      sha: this.sha,
     };
   }
 
@@ -138,6 +145,7 @@ export class HealthController {
       status: ok ? 200 : 503,
       message: ok ? 'ready' : 'DB không với tới được',
       db: ok ? 'up' : 'down',
+      sha: this.sha,
     };
   }
 

@@ -198,24 +198,24 @@ export class LessonsService {
    * khoá, không phải dữ liệu công khai.
    */
   async getLessonContent(userId: number, courseId: string, lessonNo: number) {
-    // HAI truy vấn SONG SONG, không phải ba tuần tự.
+    // BA truy vấn SONG SONG, đúng MỘT vòng tới DB.
     //
-    // Đo trên chính DB đang dùng (trung vị 9 lượt, bài 82): ba vòng tuần tự
-    // 150 ms → cách này 99 ms, nhanh hơn 34%. Mỗi lần mở bài đi qua đây đúng
-    // một lần, nên đây là 51 ms mà MỌI học viên trả ở mọi bài.
-    //
-    // `enrollment` và `lesson` độc lập nhau nên chạy song song được; còn
-    // `lessonProgress` thì cần `lesson.id`, nên gộp luôn vào truy vấn lesson
-    // bằng quan hệ `Lesson.lessonProgress` thay vì đi thêm một vòng.
+    // Bản trước lồng `lessonProgress` vào truy vấn lesson và tưởng thế là hết
+    // vòng thừa. Đo 23/12/2026 bằng Postgres đặt sau một đường truyền giả lập
+    // 230 ms (khoảng cách thật từ Render tới Neon): mở bài vẫn tốn 476 ms, tức
+    // HAI vòng, vì Prisma nạp quan hệ lồng bằng một truy vấn nối tiếp sau truy
+    // vấn cha. Hỏi tiến độ qua chiều ngược lại (`lesson: { courseId, sortOrder }`)
+    // thì không cần biết `lesson.id` trước, nên cả ba câu đi cùng lúc.
     //
     // ĐÃ THỬ `$transaction([...])` và nó CHẬM HƠN: 251 ms, tức +101 ms so với
     // bản cũ, vì transaction tương tác thêm vòng BEGIN/COMMIT. Đừng dùng nó để
     // "gộp" truy vấn ĐỌC.
     //
     // Giá phải trả, nói ra để không ai tưởng là sơ suất: người CHƯA ghi danh
-    // vẫn làm tốn một truy vấn lesson rồi mới bị 403. Đổi lấy 51 ms cho mọi
-    // lượt mở bài hợp lệ — và không lộ gì, vì hàm throw trước khi dùng tới nó.
-    const [enrollment, found] = await Promise.all([
+    // vẫn làm tốn hai truy vấn rồi mới bị 403, và mỗi lượt mở bài mượn ba kết
+    // nối của pool trong MỘT vòng thay vì hai kết nối trong hai vòng (tổng thời
+    // gian giữ kết nối không tăng). Không lộ gì, vì hàm throw trước khi dùng tới.
+    const [enrollment, lesson, daXong] = await Promise.all([
       this.prisma.enrollment.findUnique({
         where: { userId_courseId: { userId, courseId } },
         select: { userId: true },
@@ -230,16 +230,19 @@ export class LessonsService {
           sortOrder: true,
           xpReward: true,
           contentJson: true,
-          // `take: 1` vì chỉ cần BIẾT có hay không. Khoá chính của
-          // lesson_progress là (user_id, lesson_id) nên nhiều nhất cũng một
-          // hàng, nhưng đừng dựa vào điều đó: `status` là cột nullable và bộ
-          // lọc này mới là thứ quyết định.
-          lessonProgress: {
-            where: { userId, courseId, status: 'completed' },
-            select: { lessonId: true },
-            take: 1,
-          },
         },
+      }),
+      // `status` là cột nullable nên bộ lọc này mới là thứ quyết định "đã xong",
+      // không phải việc có hàng hay không. (course_id, sort_order) là duy nhất
+      // (`uq_lessons_course_sort`) nên đây luôn là tiến độ của ĐÚNG bài đang mở.
+      this.prisma.lessonProgress.findFirst({
+        where: {
+          userId,
+          courseId,
+          status: 'completed',
+          lesson: { courseId, sortOrder: lessonNo },
+        },
+        select: { lessonId: true },
       }),
     ]);
 
@@ -259,13 +262,9 @@ export class LessonsService {
       knownAdmin = true;
     }
 
-    if (!found) throw new NotFoundException('Không tìm thấy bài học');
+    if (!lesson) throw new NotFoundException('Không tìm thấy bài học');
 
-    // TÁCH `lessonProgress` ra khỏi `lesson`: cuối hàm trả `{ ok, lesson,
-    // completed }` với `lesson` nguyên đối tượng, nên để nguyên là bê một mảng
-    // `[{lessonId}]` vào response và đổi hình dạng API mà không ai yêu cầu.
-    const { lessonProgress, ...lesson } = found;
-    const completed = lessonProgress.length > 0;
+    const completed = daXong !== null;
 
     // CHỈ giữ lời giải mẫu lại ở bài cửa tự kiểm tra và khi học viên chưa xong
     // bài. Không mở rộng sang mọi bài vì ở các bài còn lại "Hiện lời giải" là

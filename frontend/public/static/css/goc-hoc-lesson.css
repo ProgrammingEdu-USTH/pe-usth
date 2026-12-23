@@ -123,6 +123,12 @@ html:not([data-theme="thien-van"]) [data-gh-bar] {
   backdrop-filter: blur(10px);
 }
 
+/* Tuyết rơi sau hai thanh thì kính mờ phải tính lại mỗi khung hình: máy không có GPU rớt còn 20-38 khung/giây cho tới
+ * khi tuyết tự tắt. Nền thanh đã đục 90% nên bỏ kính không ai thấy khác. */
+html[data-tuyet="roi"]:not([data-theme="thien-van"]) [data-gh-bar] {
+  backdrop-filter: none;
+}
+
 html:not([data-theme="thien-van"]) [data-gh-spread] {
   padding-top: 24px;
   padding-bottom: 24px;
@@ -361,6 +367,29 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
 
   html:not([data-theme="thien-van"]) [data-gh-spread] > [data-gh-page]::after {
     display: none;
+  }
+
+  /* Màn tổng kết và ngộ nhận không có thẻ ShellB nên không có lề của thẻ: chữ dính mép giấy. */
+  html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-pair] {
+    padding: 14px 10px 0;
+  }
+}
+
+/* Điện thoại nằm ngang (cao 375px): lề trang trí đẩy câu đầu tiên xuống y = 227, chỉ còn 83px chữ bài trên thanh dưới.
+   LessonChrome.module.css có hạ lề ở khổ này nhưng hai luật [data-gh-spread] ở trên đặc hiệu hơn nên nó không ăn. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html:not([data-theme="thien-van"]) [data-gh-spread] {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  html:not([data-theme="thien-van"]) [data-gh-spread] > [data-gh-page] {
+    padding: 4px 12px 20px;
+    border-width: 4px;
+  }
+
+  html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-card] {
+    padding-top: 8px;
   }
 }
 

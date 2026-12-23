@@ -30,7 +30,7 @@ import LessonChrome from '@/components/lesson-chrome/LessonChrome';
 import ShellB from '@/components/lesson-chrome/ShellB';
 import c from './studio-chrome.module.css';
 import AdminAnswerKey from './AdminAnswerKey';
-import LessonOverlays from './LessonOverlays';
+import LessonOverlays, { LessonMessage } from './LessonOverlays';
 import { answerKeyFor } from './answer-key';
 import { primaryCta, secondaryCta, type Action, type Cta } from './cta';
 import { useLessonRun } from './useCodeRunner';
@@ -45,6 +45,7 @@ import { isStaticCourse, STATIC_COURSES } from '@/lib/static-courses';
 import { datLaiCauOn, layCauOn, themCauSai, xoaCauOn, type CauOn } from '@/lib/spaced-review';
 
 import ConsentBanner from './ConsentBanner';
+import ConsentLine from './ConsentLine';
 import OnGianCach from './OnGianCach';
 import {
   buildScreens,
@@ -105,11 +106,15 @@ export default function StudioLesson({
     enroll,
     consent,
     decideConsent,
+    consentBox,
+    toggleConsentBox,
   } = data;
   const load = data.reload;
   const d = draftState.draft;
   const update = draftState.update;
   const saveStatus = draftState.saveStatus;
+  const nhapHong = saveStatus.startsWith('Không');
+  const [daDocNhapHong, setDaDocNhapHong] = useState(false);
 
   const screens = useMemo(() => (lesson ? buildScreens(lesson) : []), [lesson]);
 
@@ -378,7 +383,8 @@ export default function StudioLesson({
       if (missing) goTo(screens.indexOf(missing) + 1);
       return;
     }
-    if (action === 'complete') return void complete();
+    // Tiêu đề đổi thành "Đã hoàn thành bài học!" ở đầu trang, còn nút vừa bấm ở cuối: không cuộn thì không ai thấy.
+    if (action === 'complete') return void complete().then(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     if (action === 'submit') return run(true);
     if (action === 'check') {
       if (!scr || !lesson) return;
@@ -508,8 +514,9 @@ export default function StudioLesson({
             ? `${courseName} · ` + (lesson?.step_1?.brief?.title || meta?.title)
             : `${courseName} Studio`)
         }
-        // Lưu nháp thành công thì giữ đúng câu của Figma; chỉ đổi khi có lỗi.
-        saveLabel={saveStatus.startsWith('Không') ? saveStatus : '✓ Tiến độ tự lưu'}
+        // Lưu nháp thành công thì giữ đúng câu của Figma; chỉ đổi khi có lỗi. Nhãn này bị cắt ở phần lớn khổ màn (nhường
+        // chỗ cho nút), nên lỗi còn phải nói ở `message` bên dưới: đó là thứ duy nhất báo rằng bài sẽ mất khi tải lại.
+        saveLabel={nhapHong ? 'Chưa lưu được' : '✓ Tiến độ tự lưu'}
         onClose={leave}
         primaryLabel={cta.label}
         primaryTone={cta.tone}
@@ -566,9 +573,30 @@ export default function StudioLesson({
         {...over}
         /* HỘP XIN ĐỒNG Ý kiểu thanh cookie, đứng ngay trên thanh nút (30/11/2026, chủ dự án yêu cầu): luôn thấy
            mà không chiếm chỗ trong trang sách, và KHÔNG chặn bài (chặn bài để lấy sự đồng ý là cưỡng chế).
-           `consent?.shouldAsk` chứ không `!consent?.granted`: người đã TỪ CHỐI cũng là `granted: false` nhưng KHÔNG
-           được hỏi lại — xem `canHoiLai()` ở backend. `consent === null` (chưa đọc xong) cũng không hiện. */
-        notice={consent?.shouldAsk ? <ConsentBanner onDecide={decideConsent} /> : null}
+           `consentBox` là `'asked'` khi trang TỰ hỏi (luật ở useLessonData: `shouldAsk` của máy chủ và chưa có cookie
+           đã hỏi; không bao giờ theo `!granted`), là `'opened'` khi người học tự mở từ dòng ở chân trang bài. */
+        notice={
+          consentBox ? (
+            <ConsentBanner
+              onDecide={decideConsent}
+              version={consent?.version ?? ''}
+              focus={consentBox === 'opened'}
+              onClose={toggleConsentBox}
+            />
+          ) : null
+        }
+        pageFoot={
+          consent?.version && consentBox !== 'asked' ? (
+            <ConsentLine granted={consent.granted} open={consentBox === 'opened'} onToggle={toggleConsentBox} />
+          ) : null
+        }
+        message={
+          <LessonMessage
+            // Hộp xin đồng ý đang mở thì đợi: hai khối chồng nhau chừa lại cho bài 195 trên 664px (đo 22/12/2026).
+            text={message || (nhapHong && !daDocNhapHong && !consentBox ? `${saveStatus}: tải lại trang là mất phần đang làm.` : '')}
+            onDismiss={() => (message ? setMessage('') : setDaDocNhapHong(true))}
+          />
+        }
       >
         {/* Ô ÔN GIÃN CÁCH, chỉ ở MÀN ĐẦU của bài: hỏi giữa chừng là cắt ngang
             mạch đang đọc. Đứng NGOÀI luồng màn nên nó không
@@ -600,8 +628,6 @@ export default function StudioLesson({
           onCelebrateEnd={() => setCelebrate(0)}
           awards={awards}
           onDismissAwards={() => setAwards([])}
-          message={message}
-          onDismissMessage={() => setMessage('')}
         />
       </LessonChrome>
     );
@@ -724,6 +750,8 @@ export default function StudioLesson({
           xpGained={xpGained}
           xpReward={meta?.xpReward ?? 0}
           onFinish={() => doAction(primary().action)}
+          finishLabel={primary().label}
+          finishDisabled={primary().disabled}
         />
       )}
       {adminKey && (

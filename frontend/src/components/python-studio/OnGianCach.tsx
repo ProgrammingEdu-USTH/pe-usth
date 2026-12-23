@@ -19,7 +19,10 @@
 
 import { useState } from 'react';
 
+import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import { withInlineCode } from '@/lib/inline-code';
+import { toCodeLines } from '@/lib/py-highlight';
+import { tachDeVaCode } from '@/lib/studio-lesson';
 import type { CauOn } from '@/lib/spaced-review';
 
 import c from './studio-chrome.module.css';
@@ -33,6 +36,7 @@ export default function OnGianCach({
   onXong: (dung: boolean) => void;
 }) {
   const [chon, setChon] = useState<number | null>(null);
+  const { de, code } = tachDeVaCode(cau.question);
   const daChon = chon !== null;
   const dung = daChon && Boolean(cau.options[chon]?.correct);
 
@@ -42,7 +46,8 @@ export default function OnGianCach({
         <span aria-hidden="true">🔁</span> ÔN 30 GIÂY · câu này bạn từng trả lời sai ở bài{' '}
         {cau.maBai}
       </p>
-      <p className={c.onGianCachHoi}>{withInlineCode(cau.question)}</p>
+      <p className={c.onGianCachHoi}>{withInlineCode(de)}</p>
+      {code && <CodeBlock filename="python" langTag="đoạn code của câu hỏi" lines={toCodeLines(code)} />}
 
       <ul className={c.onGianCachDs}>
         {cau.options.map((o, i) => {

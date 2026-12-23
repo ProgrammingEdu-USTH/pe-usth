@@ -5031,7 +5031,9 @@ def _notes(result):
 # ---------------------------------------------------------------- điểm vào
 
 _PRELOAD = {'numpy': ('numpy',), 'pandas': ('pandas',), 'matplotlib': ('matplotlib', 'matplotlib.pyplot'),
-            'sqlite3': ('sqlite3',)}
+            'sqlite3': ('sqlite3',),
+            # Không có dòng này thì wheel tzdata rớt mạng vẫn bị coi là đã tải: ZoneInfo hỏng tới khi tải lại trang.
+            'tzdata': ('tzdata',)}
 
 
 def _studio_preload(packages_json='[]'):

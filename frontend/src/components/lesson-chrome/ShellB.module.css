@@ -87,6 +87,7 @@
   color: var(--edu-t1);
   line-height: 1.4;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 /* Đài thiên văn: tiêu đề màn bằng EB Garamond (tự lưu trữ, một bậc 600, tải
    lười nên lofi 0 yêu cầu phông). letter-spacing 0 vì dấu âm của lofi làm chữ
@@ -114,6 +115,8 @@
   color: var(--edu-t2);
   line-height: 1.65;
   margin: 8px 0 0;
+  /* Đề bài có biểu thức dài không dấu cách: ở 360px nó tràn khỏi trang và bị cắt, không cuộn tới được. */
+  overflow-wrap: anywhere;
 }
 .descriptionCentered {
   composes: description;

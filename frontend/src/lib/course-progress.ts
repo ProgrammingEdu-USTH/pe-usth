@@ -6,6 +6,7 @@
  * `apiFetch` gặp 401 sẽ thử refresh rồi RƠI XUỐNG `ensureGuest()` (api.ts), tức mọi khách vãng lai và mọi con
  * bot đều tạo một tài khoản khách. Nên trang công khai chỉ gọi API khi `hasStoredSession` nói máy đã có phiên.
  */
+import { quenDaHoi } from './da-hoi-dong-y.ts';
 
 /** Khoá localStorage chứa access token — cùng khoá với api.ts và pe-bridge.js. */
 export const LS_ACCESS = 'pe_access';
@@ -61,6 +62,7 @@ export function donPhienTam(
   if (kho.getItem(PHIEN_TAM) !== '1') return false;
   if (doc.cookie.split(';').some((c) => c.trim() === `${PHIEN_TAM}=1`)) return false;
   for (const k of [LS_ACCESS, LS_LEGACY_REFRESH, PHIEN_TAM]) kho.removeItem(k);
+  quenDaHoi(doc);
   doc.cookie = 'pe_has_session=; path=/; max-age=0; SameSite=Lax';
   return true;
 }

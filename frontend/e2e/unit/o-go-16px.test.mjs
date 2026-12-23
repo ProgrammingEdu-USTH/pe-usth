@@ -29,6 +29,20 @@ const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/
 /** Ô gõ nào, ở tệp nào, chọn bằng selector nào. */
 const O_GO = [
   {
+    lop: 'oGo',
+    sel: '.oGo',
+    css: 'src/components/bat-loi-ai/bat-loi-ai.module.css',
+    tsx: 'src/components/bat-loi-ai/OVao.tsx',
+    vi: 'ô gõ đầu vào của Bắt lỗi AI',
+  },
+  {
+    lop: 'oDan',
+    sel: '.oDan',
+    css: 'src/components/bat-loi-ai/bat-loi-ai.module.css',
+    tsx: 'src/components/bat-loi-ai/TongHopView.tsx',
+    vi: 'ô dán mã phiếu của người tổ chức buổi thử',
+  },
+  {
     lop: 'codeBody',
     sel: 'textarea.codeBody',
     css: 'src/components/lesson-chrome/exercises/exercises.module.css',
@@ -41,6 +55,13 @@ const O_GO = [
     css: 'src/components/du-an/du-an.module.css',
     tsx: 'src/components/du-an/DuAnLamView.tsx',
     vi: 'ô soạn file Python của mini project (/du-an/<id>)',
+  },
+  {
+    lop: 'codeArea',
+    sel: '.codeArea',
+    css: 'src/components/code-input/code-input.module.css',
+    tsx: 'src/components/code-input/CodeField.tsx',
+    vi: 'ô soạn mã của /ide trên màn cảm ứng, thay cho Monaco',
   },
   {
     lop: 'practiceInput',
@@ -81,6 +102,13 @@ const O_GO = [
     css: 'src/components/auth/auth.module.css',
     tsx: 'src/components/auth/truong-nhap.tsx',
     vi: 'ô của trang đăng nhập / đăng ký / quên mật khẩu — giao diện nhánh test viết 13px, ở đây giữ sàn 16px',
+  },
+  {
+    lop: 'oTen',
+    sel: '.oTen',
+    css: 'src/components/man-chao/man-chao.module.css',
+    tsx: 'src/components/man-chao/ManChao.tsx',
+    vi: 'ô tên trong ba dòng code của màn chào — ô gõ ĐẦU TIÊN mà người mới chạm trên điện thoại',
   },
 ];
 
@@ -285,11 +313,15 @@ const boCtDong = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$
 
 /** Tệp -> số ô gõ, và sàn 16px được canh ở đâu. */
 const DA_PHU = {
+  'src/components/bat-loi-ai/OVao.tsx': 1, // `.oGo` ở bat-loi-ai.module.css (O_GO)
+  'src/components/bat-loi-ai/TongHopView.tsx': 2, // `.oDan` và ô chọn lớp `.oGo`, cùng tệp CSS (O_GO)
   'src/app/ide/IdeClient.tsx': 2, // `.select` + `.fallbackInput`, cả hai ở ide.module.css
   'src/components/auth/truong-nhap.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
   'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
+  'src/components/code-input/CodeField.tsx': 1, // `.codeArea` ở code-input.module.css (O_GO)
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,
+  'src/components/man-chao/ManChao.tsx': 1, // `.oTen` ở man-chao.module.css (O_GO)
   'src/components/python-studio/screens/PracticeScreen.tsx': 1,
   'src/components/python-studio/screens/ReadScreen.tsx': 2,
   'src/components/python-studio/screens/StepTrace.tsx': 1, // dùng chung `.tracePredictInput`

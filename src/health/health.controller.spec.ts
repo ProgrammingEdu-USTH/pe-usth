@@ -2,12 +2,21 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Logger, NotFoundException } from '@nestjs/common';
 import { HealthController, describeDbError } from './health.controller';
+import { docBuildSha } from './build-sha';
 
 describe('HealthController', () => {
   let controller: HealthController;
   let prisma: { $queryRaw: jest.Mock };
 
+  const envGoc = { ...process.env };
+  afterEach(() => {
+    process.env = { ...envGoc };
+  });
+
   beforeEach(async () => {
+    // Máy chạy test không được rò SHA của chính nó vào kết quả.
+    delete process.env.RENDER_GIT_COMMIT;
+    delete process.env.GIT_COMMIT_SHA;
     prisma = { $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]) };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -51,6 +60,7 @@ describe('HealthController', () => {
       status: 200,
       message: 'ok',
       db: 'up',
+      sha: null,
     });
     expect(prisma.$queryRaw).toHaveBeenCalled();
   });
@@ -66,6 +76,7 @@ describe('HealthController', () => {
       status: 200,
       message: 'ok',
       db: 'down',
+      sha: null,
     });
   });
 
@@ -124,6 +135,7 @@ describe('HealthController', () => {
         status: 200,
         message: 'ready',
         db: 'up',
+        sha: null,
       });
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -138,6 +150,7 @@ describe('HealthController', () => {
         status: 503,
         message: 'DB không với tới được',
         db: 'down',
+        sha: null,
       });
       expect(res.status).toHaveBeenCalledWith(503);
     });
@@ -184,5 +197,60 @@ describe('HealthController', () => {
   it('describeDbError không ném với giá trị lạ', () => {
     expect(describeDbError(undefined)).toBe('không rõ nguyên nhân');
     expect(describeDbError('chuỗi')).toBe('chuỗi');
+  });
+
+  /**
+   * T-06: smoke test sau phát hành (scripts/smoke-prod.mjs) đọc khoá `sha` để
+   * biết Render đang chạy commit nào. Trước đây /health không trả SHA nên phép
+   * so ấy luôn "CHƯA ĐO ĐƯỢC".
+   */
+  describe('SHA bản dựng (T-06)', () => {
+    const dung = async () => {
+      const module = await Test.createTestingModule({
+        controllers: [HealthController],
+        providers: [{ provide: PrismaService, useValue: prisma }],
+      }).compile();
+      return module.get<HealthController>(HealthController);
+    };
+
+    it('có RENDER_GIT_COMMIT thì /health và /health/ready đều trả sha', async () => {
+      process.env.RENDER_GIT_COMMIT =
+        'C8D2FE9A1B2C3D4E5F60718293A4B5C6D7E8F901';
+      const c = await dung();
+      const sha = 'c8d2fe9a1b2c3d4e5f60718293a4b5c6d7e8f901';
+      expect((await c.check()).sha).toBe(sha);
+      expect((await c.ready({ status: jest.fn() } as never)).sha).toBe(sha);
+    });
+
+    it('docBuildSha: Render trước, GIT_COMMIT_SHA sau, không có thì null', () => {
+      expect(docBuildSha({})).toBeNull();
+      expect(docBuildSha({ GIT_COMMIT_SHA: 'abc1234' })).toBe('abc1234');
+      expect(
+        docBuildSha({
+          RENDER_GIT_COMMIT: 'def5678',
+          GIT_COMMIT_SHA: 'abc1234',
+        }),
+      ).toBe('def5678');
+      expect(docBuildSha({ RENDER_GIT_COMMIT: '  def5678\n' })).toBe('def5678');
+    });
+
+    // Endpoint công khai: giá trị lạ trong biến môi trường (dán nhầm, kể cả
+    // một chuỗi kết nối) không bao giờ được phản chiếu ra ngoài.
+    it('docBuildSha: giá trị không phải 7–40 hex thì KHÔNG trả ra', () => {
+      for (const v of [
+        'postgres://u:matkhau@host/db',
+        'abc12', // quá ngắn
+        'a'.repeat(41), // quá dài
+        'main',
+        'g123456',
+        '',
+      ]) {
+        expect(docBuildSha({ RENDER_GIT_COMMIT: v })).toBeNull();
+      }
+      // Render đặt giá trị lạ thì vẫn rơi về biến dự phòng hợp lệ.
+      expect(
+        docBuildSha({ RENDER_GIT_COMMIT: 'main', GIT_COMMIT_SHA: 'abc1234' }),
+      ).toBe('abc1234');
+    });
   });
 });

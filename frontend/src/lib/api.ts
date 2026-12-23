@@ -223,7 +223,11 @@ function ensureGuest(): Promise<string | null> {
   return guesting;
 }
 
-export async function apiFetch(path: string, opts: RequestInit = {}): Promise<Response> {
+/**
+ * `taoKhach: false` cho lời gọi chỉ có nghĩa với ĐÚNG tài khoản đang mở (rút lại đồng ý): phiên đã chết thì trả 401 cho
+ * người gọi, thay vì ghi câu trả lời vào một tài khoản khách vừa tạo rồi báo là xong.
+ */
+export async function apiFetch(path: string, opts: RequestInit = {}, { taoKhach = true } = {}): Promise<Response> {
   const base = origin();
   const send = (access: string | null) => {
     const headers = new Headers(opts.headers || {});
@@ -237,7 +241,7 @@ export async function apiFetch(path: string, opts: RequestInit = {}): Promise<Re
     // chỉ khi không còn phiên nào mới tạo khách mới. Refresh lỗi TẠM (5xx, 429, mất mạng) thì dấu phiên còn
     // nguyên: tạo khách lúc đó là ghi đè phiên đang học (khách mất tiến độ, người có tài khoản bị đẩy ra) —
     // trả 401 cho người gọi, lượt sau thử refresh lại.
-    const access = (await refreshAccess()) ?? (coPhienLuu() ? null : await ensureGuest());
+    const access = (await refreshAccess()) ?? (!taoKhach || coPhienLuu() ? null : await ensureGuest());
     if (access) res = await send(access);
   }
   return res;

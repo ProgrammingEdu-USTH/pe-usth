@@ -101,9 +101,8 @@ export type TraceResponse = { trace: TraceDocument; run: TraceRunInfo };
  * không có mạng cũng không có bàn phím.
  */
 export const TRACE_COST_NOTE =
-  'Xem từng bước chạy chương trình MỘT lần trong sandbox rồi ghi lại toàn bộ '
-  + 'đường đi, nên chậm hơn bấm Chạy. Vết có trần số bước, sandbox không có mạng '
-  + 'và không có bàn phím (input() không dùng được).';
+  'Máy chạy chương trình một lần, ghi lại từng dòng rồi cho bạn tua lại: dòng nào đang chạy, biến nào vừa đổi. '
+  + 'Vì phải ghi nên nó chậm hơn bấm Chạy, chỉ ghi được một số bước đầu, và không dùng được input() hay mạng.';
 
 /** Nhãn cho từng loại sự kiện, nói bằng tiếng người học chứ không phải tên API. */
 export const EVENT_LABELS: Record<TraceStep['event'], string> = {

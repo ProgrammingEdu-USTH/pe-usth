@@ -7021,10 +7021,22 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   **Bài học:** CSS nạp theo trang phải có cổng nhận ra ĐÚNG màn của nó, không chỉ "có một bề mặt theme"; và phép đo rò phải
   BẤM LIÊN KẾT, vì tải thẳng một mình không bao giờ thấy.
 
+- **"CHẠM NÚT MÀ KHÔNG THẤY GÌ": KẾT QUẢ HIỆN Ở NƠI MẮT KHÔNG NHÌN (22/12/2026, soát điện thoại).**
+  Soát 390×664 · 360×640 · 844×390 ở sáu khu ra khoảng 110 lỗi, và nhóm nặng nhất là CÙNG một lỗi viết ở tám màn: bấm Nộp,
+  Chấm bài, Gợi ý, Xem từng bước, Chặng sau thì nội dung mới nằm dưới mép màn (hoặc dưới bàn phím) mà không gì đưa nó lên. Ở
+  máy tính hai cột cạnh nhau nên không ai thấy. **Cách sửa chung:** `keoVaoMan` (`src/lib/keo-vao-man.ts`): chỉ cuộn khi phần cần
+  đọc CHƯA thấy, chừa chỗ cho thanh dính và bàn phím ảo, tức thì khi giảm chuyển động. Màn mới có nút sinh ra nội dung thì gọi
+  nó, và TỰ bỏ tiêu điểm ở ô gõ trước đó để bàn phím xuống (hàm này không làm hộ). **Vì sao cổng cũ không thấy:** ca e2e hỏi "chữ có trong DOM không" (`toBeVisible` của
+  Playwright vẫn đúng khi phần tử nằm ngoài khung nhìn). Phải hỏi `getBoundingClientRect` so với hàng nút dính, như
+  `e2e/dien-thoai.spec.ts` làm. Cùng đợt: luật nộp bài đòi mọi câu trắc nghiệm ĐÚNG trong khi câu sai không cho làm lại,
+  nên sai một câu là không bao giờ nộp được bài (`manChanNopBai` ở `src/lib/studio-lesson.ts` nay đọc "đã trả lời"). **Giới hạn:** đo trên Chromium giả lập cảm
+  ứng và Chrome của Windows ở khung 390; bàn phím ảo thật và Safari chưa thử.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.
 
+Mốc trước là 1143; thêm keo-vao-man 5, ma-cu 3, ide-may-chu 4 → 5, loi-python 6 → 7, may-tinh-icon 1 → 2, mcq-next-after-wrong 23 → 24 (SOÁT ĐIỆN THOẠI: chạm nút thì kết quả phải vào màn; sai một câu trắc nghiệm không còn chặn việc nộp bài; máy cũ thiếu `AbortSignal.any` vẫn chạy được mã; chấm đỏ của Đấu trường) — 22/12/2026.
 Mốc trước là 963; thêm dai-thien-van 2 (LỰA CHỌN GIAO DIỆN TỚI ĐƯỢC MÁY CHỦ: máy chủ không đọc được localStorage nên lựa chọn khác lúc chưa chọn được chép sang cookie `pe-giao-dien`; người dùng lofi không có cookie nào, #60) — 08/12/2026.
 Mốc trước là 957; thêm một ca `giao-dien-trang-chu` (NÚT VÔ HÌNH Ở GÓC HỌC KHI CHỌN "ĐÀI THIÊN VĂN": luật `.btn` của lớp khoác (0,3,1) đè `.namebox .btn` và `.btn.ghost` (0,2,0), chữ nâu đậm trên nền tối đo 1,04–1,28:1; sửa bằng `:where()` quanh cả cổng bề mặt lẫn `.btn`) → 958 — 08/12/2026.
 Mốc trước là 859; thêm lo-trinh-nghe 10, goc-hoc-lo-trinh 11 → 2 (LỘ TRÌNH LÀ LỘ TRÌNH NGHỀ: người dùng chỉ ra "Lộ trình" phải là đường học theo nghề, không phải bảng các học phần của một khoá; bản đồ Backend ở /lo-trinh thay màn trong phòng, kỹ năng nào có bài của mình thì dẫn thẳng tới bài; nội dung tự soạn vì giấy phép của roadmap.sh không cho đăng lại) — 01/12/2026.

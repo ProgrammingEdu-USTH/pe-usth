@@ -13,7 +13,7 @@ table.kq th, table.kq td { padding: 7px 12px; text-align: left; border-bottom: 1
 table.kq th { color: var(--ink-2); font-weight: 700; background: var(--surface-2); }
 table.kq tr:last-child td { border-bottom: 0; }
 table.kq td.bad { color: var(--bad); background: var(--bad-soft); }
-table.kq td.null { color: var(--ink-3); font-style: italic; }
+table.kq td.null { color: var(--ink-2); font-style: italic; }
 
 /* Ô soạn SQL: cùng diện mạo khối code của Quán Mây (.code), nhưng là textarea. 16px chống iOS phóng to trang. */
 textarea.code { display: block; width: 100%; min-height: 230px; resize: vertical; font-size: 16px; line-height: 1.5; border: 0; tab-size: 2; white-space: pre; }
@@ -22,6 +22,8 @@ textarea.code:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .ghi { font-size: 13.5px; color: var(--ink-2); }
 .ghi b { color: var(--ink); }
 .hint { background: var(--accent-soft); border: 1.5px solid color-mix(in srgb, var(--edge) 45%, var(--line)); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+.giup { display: flex; flex-wrap: wrap; gap: 8px; }
+.hint + .hint { margin-top: 8px; }
 .hint b { font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); margin-right: 6px; }
 .sao { display: inline-flex; gap: 2px; letter-spacing: 3px; font: 800 20px/1 var(--display); color: var(--line); }
 .sao .on { color: var(--accent); }
@@ -55,7 +57,7 @@ tr.in { animation: led-in .35s ease-out both; }
 .gat small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--ink-2); }
 .gat .tg { flex: none; min-width: 52px; text-align: center; border-radius: 99px; padding: 4px 10px; font: 700 12px var(--mono); background: var(--surface-2); border: 1.5px solid var(--line); }
 .gat[aria-checked="true"] { border-color: var(--edge); background: var(--accent-soft); }
-.gat[aria-checked="true"] .tg { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.gat[aria-checked="true"] .tg { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--surface); }
 .gat:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .gat-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
@@ -82,7 +84,8 @@ table.kq.nho { font-size: 12.5px; }
 table.kq.nho th, table.kq.nho td { padding: 6px 9px; }
 table.kq tr.hl td { background: var(--accent-soft); }
 table.kq tr.bam { cursor: pointer; }
-table.kq tr.bam:hover td { background: var(--surface-2); }
+/* Màn cảm ứng giữ :hover sau cú chạm, đè mất màu đúng/sai của dòng vừa chạm. */
+@media (hover: hover) and (pointer: fine) { table.kq tr.bam:not(.chon):not(.lac):hover td { background: var(--surface-2); } }
 table.kq tr.bam:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 table.kq tr.chon td { background: var(--ok-soft); font-weight: 700; }
 table.kq tr.lac td { background: var(--bad-soft); }
@@ -103,3 +106,16 @@ dl.tu dd { margin: 0; color: var(--ink-2); }
 @media (max-width: 900px) { .chi-rong { display: none; } }
 .so { min-width: 0; }
 .luoc-do { margin: 0; font-size: 13px; line-height: 1.9; color: var(--ink-2); }
+
+/* ---- Điện thoại ---- */
+@media (max-width: 900px) {
+  /* Màn cuối: .side là display: contents, nên khối nào không có order thì leo lên trước lời Linh và số sao. */
+  .side > .mai, .side > .ghi { order: 3; }
+  .side > .kn-where, .side > .lesson { order: 4; }
+  /* Bấm dòng ở sổ thứ ba thì câu phản hồi ở đầu khung đã trôi mất. */
+  .vv-tin { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+  .vv-tin.xong { background: var(--ok-soft); }
+  /* Đang gõ: bàn phím chiếm nửa màn, hàng nút dính sẽ đè lên chính ô đang gõ. */
+  .ep-grid:has(input:focus, textarea:focus) .acts { position: static; }
+}
+@media (max-width: 400px) { .acts .btn.primary { flex-basis: 140px; } } /* hai nút trên một hàng, kể cả ở 320px */

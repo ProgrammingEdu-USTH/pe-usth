@@ -11,6 +11,9 @@
 import { useState, type CSSProperties } from 'react';
 
 import type { BookshelfSlug } from '@/components/bookshelf/bookshelf-catalog';
+import SnowButton from '@/components/snow/SnowButton';
+import SnowCap from '@/components/snow/SnowCap';
+import SnowLayer from '@/components/snow/SnowLayer';
 import ThemePicker from '@/components/ThemePicker';
 
 import styles from './LessonChrome.module.css';
@@ -80,6 +83,11 @@ export interface LessonChromeProps {
   wide?: boolean;
   /** Thông báo kiểu cookie đứng ngay trên thanh nút (hộp xin đồng ý); nằm TRONG thanh dưới để phép đo đáy màn tính cả nó. */
   notice?: React.ReactNode;
+  /** Thông báo vừa phát sinh ("Hãy hoàn thành…", "Chưa lưu được…"), đứng sát trên hàng nút: người học vừa bấm ở đó nên
+   *  đang nhìn ở đó. Đặt cuối trang bài thì ở 390×664 nó nằm dưới đáy 700px và cú bấm trông như không ăn. */
+  message?: React.ReactNode;
+  /** Một dòng ở chân trang giấy, dưới nội dung của mọi màn (trạng thái ghi lại quá trình học). */
+  pageFoot?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -106,6 +114,8 @@ export default function LessonChrome({
   doneSteps,
   wide,
   notice,
+  message,
+  pageFoot,
   children,
 }: LessonChromeProps) {
   // Hướng của lần đổi màn: đi LÙI thì màn mới chỉ mờ vào (`.stepEnter[data-huong]`
@@ -130,7 +140,9 @@ export default function LessonChrome({
     // chưa thiết kế không đổi màu nửa vời. Gắn ở gốc khung (không ở `.main`)
     // vì overlay/toast dựng ở `document.body` cần token từ phần tử <html>.
     <div className={styles.chrome} data-tv-surface="" data-gh-room="" data-khoa={khoa}>
-      <header className={styles.topBar} data-gh-bar="">
+      {/* Màn đọc: tuyết thưa, chỉ rơi ở khoảng trống hai bên cuốn sách. Điện thoại không có khoảng trống nên chỉ có tuyết đọng. */}
+      <SnowLayer from={1000} />
+      <header className={styles.topBar} data-thanh-tren="" data-gh-bar="">
         <div className={styles.topBarInner}>
           <button
             type="button"
@@ -221,6 +233,7 @@ export default function LessonChrome({
           {/* Chọn giao diện + sáng/tối. Nằm ngoài dòng chảy (xem `.themeSlot`):
               dưới 861px không còn pixel nào trống trên thanh này. */}
           <div className={styles.themeSlot}>
+            <SnowButton />
             <ThemePicker />
           </div>
         </div>
@@ -231,10 +244,12 @@ export default function LessonChrome({
           className={wide ? `${styles.contentContainer} ${styles.contentWide}` : styles.contentContainer}
           data-gh-page=""
         >
+          <SnowCap height={18} border={8} inset={14} />
           {/* key={step} để mỗi lần đổi bước là một lần chạy lại animation vào */}
           <div key={step} className={styles.stepEnter} data-huong={lui ? 'lui' : undefined}>
             {children}
           </div>
+          {pageFoot}
           {/* Số trang của cuốn sách (goc-hoc-lesson.css): mỗi màn là một lần mở,
               hai trang. Chỉ để nhìn — vị trí trong bài đã đọc được ở thanh trên. */}
           <span data-gh-folio="trai" aria-hidden="true">
@@ -250,9 +265,13 @@ export default function LessonChrome({
           tập chấm đo nó để biết ô kết quả vừa về có nằm sau thanh không (SandboxEditor). */}
       <footer className={styles.bottomBar} data-thanh-duoi="" data-gh-bar="">
         {notice}
-        {/* data-co-nut-phu: có nút phụ (Gợi ý / Chọn lại) thì ở khổ điện thoại nhãn
-            "Tiến độ tự lưu" nhường chỗ — xem `.bottomBarInner[data-co-nut-phu]`. */}
-        <div className={styles.bottomBarInner} data-co-nut-phu={secondaryLabel ? '1' : undefined}>
+        {message}
+        {/* data-co-nut-phu: có nút phụ (Gợi ý / Chọn lại), hoặc nhãn nút chính dài quá một dòng ("Đánh dấu đã hoàn
+            thành ✓"), thì ở khổ điện thoại nhãn "Tiến độ tự lưu" nhường chỗ — xem `.bottomBarInner[data-co-nut-phu]`. */}
+        <div
+          className={styles.bottomBarInner}
+          data-co-nut-phu={secondaryLabel || primaryLabel.length > 20 ? '1' : undefined}
+        >
           {/* Ô trái giữ nguyên MỘT ô của lưới 3 cột, nếu không nút chính lệch
               khỏi giữa thanh. Nút quay lại đứng trước nhãn lưu vì nó là thứ
               người ta đi tìm; nhãn lưu chỉ để đọc. */}

@@ -88,17 +88,27 @@ export async function chayTrenMayChu(
     stdin?: string;
   },
 ): Promise<KetQuaMayChu> {
+  // Ghép tay thay vì `AbortSignal.any`: iPhone iOS 17.3 trở xuống không có hàm đó, lỗi rơi vào `catch` bên dưới rồi bị
+  // đọc thành "máy chủ chưa sẵn sàng", nên tài khoản thật trên các máy ấy không bao giờ chạy được trên máy chủ.
+  const cat = new AbortController();
+  const huy = () => cat.abort();
+  if (signal.aborted) huy();
+  signal.addEventListener('abort', huy);
+  const hen = setTimeout(huy, IDE_MAY_CHU_TIMEOUT_MS);
   try {
     const res = await fetcher('/api/python/run', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, stdin }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(IDE_MAY_CHU_TIMEOUT_MS)]),
+      signal: cat.signal,
     });
     const body: unknown = await res.json().catch(() => null);
     return docPhanHoiMayChu(res.status, body);
   } catch {
     if (signal.aborted) return { kind: 'dung' };
     return docPhanHoiMayChu(0, null);
+  } finally {
+    clearTimeout(hen);
+    signal.removeEventListener('abort', huy);
   }
 }

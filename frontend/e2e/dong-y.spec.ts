@@ -86,3 +86,149 @@ for (const [width, height] of [
     expect(quyetDinh).toEqual([{ granted: false }]);
   });
 }
+
+// 22/12/2026: chưa trả lời thì hộp từng hiện lại ở MỌI bài. Nay cookie `pe_da_hoi` nhớ là đã hỏi, và chân trang bài có dòng
+// mở lại hộp để trả lời hay đổi ý. Cookie không phải sự đồng ý: chưa bấm nút thì không một sự kiện nào rời máy.
+for (const [width, height] of [
+  [375, 812],
+  [1440, 900],
+]) {
+  test(`xin đồng ý ${width}px: chỉ tự hỏi một lần, đổi ý được ở chân trang bài, Quán Mây dùng chung`, async ({ page, context }) => {
+    const may = { traLoi: null as boolean | null, version: '2026-11-19', hong: false, cho: 0, gui: [] as boolean[], suKien: 0 };
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
+    await context.addInitScript(() => localStorage.setItem('pe_access', 'fx'));
+    await page.route(`${API}/**`, async (route: Route) => {
+      const req = route.request();
+      const p = new URL(req.url()).pathname;
+      const tra = (body: unknown, status = 200) =>
+        route.fulfill({
+          status,
+          contentType: 'application/json',
+          headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' },
+          body: JSON.stringify(body),
+        });
+      if (req.method() === 'OPTIONS') return tra({});
+      if (p === '/api/events') return (may.suKien += 1), tra({ ok: true }, 202);
+      if (p === '/api/events/consent') {
+        if (req.method() === 'POST') {
+          if (may.cho) await new Promise((xong) => setTimeout(xong, may.cho));
+          if (may.hong) return tra({ error: { status: 503, message: 'bận' } }, 503);
+          may.traLoi = req.postDataJSON().granted;
+          may.gui.push(may.traLoi!);
+        }
+        return tra({ granted: may.traLoi === true, shouldAsk: may.traLoi === null, version: may.version });
+      }
+      const nd = /\/lessons\/(\d+)\/content$/.exec(p);
+      if (nd) {
+        const r = rows.find((x) => x.sort_order === Number(nd[1]))!;
+        return tra({ ok: true, completed: false, lesson: { title: r.title, xpReward: r.xp_reward, contentJson: r.content_json } });
+      }
+      if (p === '/api/enrolled')
+        return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: rows.length, completedLessons: 0 }] });
+      return tra({ ok: true, id: 1, email: 'fx@guest.local', name: 'Khách thử', access: 'fx' });
+    });
+    await page.setViewportSize({ width, height });
+
+    const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
+    const dong = page.getByRole('button', { name: /^Ghi lại quá trình học:/ });
+    const moBai = (n: number) => page.goto(`/lesson/python_advanced?lesson=${n}`);
+    // Lô sự kiện chỉ rời máy sau 10 giây hoặc khi trang bị ẩn: không giục thì "0 sự kiện" đúng cả lúc đang ghi.
+    const anTrang = () =>
+      page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete (document as { visibilityState?: string }).visibilityState;
+      });
+
+    await moBai(0);
+    await expect(hop).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    await expect(dong, 'đang hỏi thì chưa cần dòng nhắc').toHaveCount(0);
+    expect((await context.cookies()).find((c) => c.name === 'pe_da_hoi')?.value).toBe(may.version);
+
+    // Đã trả lời mà máy chủ không ghi được: hộp ở lại, nói ra, và đóng được.
+    may.hong = true;
+    await expect(hop.getByRole('button'), 'trang đang hỏi thì chỉ có hai câu trả lời').toHaveCount(2);
+    await hop.getByRole('button', { name: 'Không, cảm ơn' }).click();
+    await expect(hop.getByRole('status')).toHaveText(/Chưa lưu được/);
+    await hop.getByRole('button', { name: 'Đóng lại' }).click();
+    await expect(hop).toHaveCount(0);
+    await expect(dong).toHaveText(/đang tắt/);
+    may.hong = false;
+
+    // Bài sau và tải lại trang: không hỏi nữa, dù chưa trả lời.
+    await moBai(1);
+    await expect(dong).toHaveText(/đang tắt/, { timeout: 30_000 });
+    await expect(hop).toHaveCount(0);
+    await page.locator('[data-cta="primary"]').click();
+    await anTrang();
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(dong).toBeVisible({ timeout: 30_000 });
+    await expect(hop).toHaveCount(0);
+    expect((await dong.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect([may.gui.length, may.suKien], 'im lặng mà đã ghi').toEqual([0, 0]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    // Tự mở lại; máy chủ không ghi được thì hộp ở lại và nói ra.
+    await dong.click();
+    await expect(hop).toBeInViewport({ ratio: 1 });
+    await expect(hop).toBeFocused();
+    // Tự mở ra xem thì đóng được ngay trong hộp: dòng ở chân trang có thể đã nằm dưới hộp.
+    await hop.getByRole('button', { name: 'Đóng lại' }).click();
+    await expect(hop).toHaveCount(0);
+    await expect(dong).toBeFocused();
+    await dong.click();
+    may.hong = true;
+    await hop.getByRole('button', { name: 'Đồng ý' }).click();
+    await expect(hop.getByRole('status')).toHaveText(/Chưa lưu được/);
+    await expect(dong).toHaveText(/đang tắt/);
+    may.hong = false;
+    await hop.getByRole('button', { name: 'Đồng ý' }).click();
+    await expect(hop).toHaveCount(0);
+    await expect(dong).toHaveText(/đang bật/);
+    await expect(dong).toBeFocused();
+    await page.locator('[data-cta="primary"]').click();
+    await anTrang();
+    await expect.poll(() => may.suKien, { message: 'đã đồng ý mà không ghi: phép đo "0 sự kiện" ở trên vô nghĩa' }).toBeGreaterThan(0);
+
+    // Rút lại ở một bài khác.
+    await moBai(2);
+    await expect(dong).toHaveText(/đang bật/, { timeout: 30_000 });
+    await dong.click();
+    const truoc = may.suKien;
+    may.cho = 1_500; // máy chủ chậm: bấm "Không" xong là dừng, không đợi trả lời
+    await hop.getByRole('button', { name: 'Không, cảm ơn' }).click();
+    await anTrang();
+    await expect(dong).toHaveText(/đang tắt/);
+    may.cho = 0;
+    expect(may.suKien, 'sự kiện rời máy sau khi đã bấm "Không"').toBe(truoc);
+    expect(may.gui).toEqual([true, false]);
+
+    // Bản mô tả đổi phiên bản thì phải hỏi lại; Quán Mây thấy cùng cookie nên không hỏi thêm lần nữa.
+    may.traLoi = null;
+    may.version = '2027-01-01';
+    await moBai(0);
+    await expect(hop).toBeVisible({ timeout: 30_000 });
+    await page.addInitScript((base) => Object.assign(window, { __PE_API_ORIGIN: base }), API);
+    await page.goto('/quan-may', { waitUntil: 'domcontentloaded' });
+    await expect(dong).toHaveText(/đang tắt/, { timeout: 15_000 });
+    await expect(hop).toHaveCount(0);
+    await dong.click();
+    await expect(hop).toBeInViewport({ ratio: 1 });
+    await hop.getByRole('button', { name: 'Không' }).click();
+    await expect(hop).toHaveCount(0);
+    await expect(dong).toBeFocused();
+    expect(may.gui).toEqual([true, false, false]);
+
+    // Quán Mây tự hỏi mà máy chủ hỏng: hộp cũng nói ra và đóng được, không nằm lì trên trò chơi.
+    may.traLoi = null;
+    may.hong = true;
+    await context.clearCookies();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await hop.getByRole('button', { name: 'Không' }).click();
+    await expect(hop.getByRole('status')).toHaveText(/Chưa lưu được/);
+    await hop.getByRole('button', { name: 'Đóng lại' }).click();
+    await expect(hop).toHaveCount(0);
+    await expect(dong).toHaveText(/đang tắt/);
+  });
+}

@@ -1,0 +1,220 @@
+{
+ "du_lieu": "ProgFeed",
+ "nguoi_hoc_pe": false,
+ "so_nguoi": 214,
+ "nguoi_hoc": 114,
+ "nguoi_thu": 100,
+ "so_cau": 45,
+ "so_phan": 11,
+ "so_lan": 6612,
+ "lan_thu": 3092,
+ "trung_vi_lan": 28.5,
+ "ti_le_dung": 0.732,
+ "cach": {
+  "do-kho": {
+   "auc": {
+    "so": 0.7487,
+    "khoang": [
+     0.728,
+     0.7697
+    ]
+   },
+   "auc_trong_cau": {
+    "so": 0.5,
+    "khoang": [
+     0.5,
+     0.5
+    ]
+   },
+   "log_loss": {
+    "so": 0.506,
+    "khoang": [
+     0.4782,
+     0.5344
+    ]
+   },
+   "ece": 0.0291,
+   "he_so": [
+    0.013,
+    0.99
+   ]
+  },
+  "luat-pe": {
+   "auc": {
+    "so": 0.7505,
+    "khoang": [
+     0.7302,
+     0.7713
+    ]
+   },
+   "auc_trong_cau": {
+    "so": 0.5204,
+    "khoang": [
+     0.5002,
+     0.5419
+    ]
+   },
+   "log_loss": {
+    "so": 0.5051,
+    "khoang": [
+     0.4771,
+     0.5331
+    ]
+   },
+   "ece": 0.0259,
+   "he_so": [
+    -0.341,
+    0.992,
+    0.551
+   ]
+  },
+  "elo": {
+   "auc": {
+    "so": 0.7583,
+    "khoang": [
+     0.7366,
+     0.7789
+    ]
+   },
+   "auc_trong_cau": {
+    "so": 0.5938,
+    "khoang": [
+     0.5609,
+     0.6232
+    ]
+   },
+   "log_loss": {
+    "so": 0.4977,
+    "khoang": [
+     0.4711,
+     0.5238
+    ]
+   },
+   "ece": 0.0136,
+   "he_so": [
+    -0.0,
+    1.013,
+    0.623
+   ]
+  },
+  "ung-vien": {
+   "auc": {
+    "so": 0.7605,
+    "khoang": [
+     0.7383,
+     0.7807
+    ]
+   },
+   "auc_trong_cau": {
+    "so": 0.5999,
+    "khoang": [
+     0.5648,
+     0.6317
+    ]
+   },
+   "log_loss": {
+    "so": 0.4973,
+    "khoang": [
+     0.471,
+     0.5235
+    ]
+   },
+   "ece": 0.0228,
+   "he_so": [
+    0.112,
+    1.048,
+    0.915,
+    -0.69,
+    -0.297
+   ]
+  }
+ },
+ "hieu": {
+  "do-kho": {
+   "auc": {
+    "so": 0.0118,
+    "khoang": [
+     -0.0031,
+     0.0252
+    ]
+   },
+   "auc_trong_cau": {
+    "so": 0.0999,
+    "khoang": [
+     0.0648,
+     0.1317
+    ]
+   },
+   "log_loss": {
+    "so": -0.0088,
+    "khoang": [
+     -0.0177,
+     -0.0003
+    ]
+   }
+  },
+  "luat-pe": {
+   "auc": {
+    "so": 0.01,
+    "khoang": [
+     -0.0042,
+     0.0231
+    ]
+   },
+   "auc_trong_cau": {
+    "so": 0.0795,
+    "khoang": [
+     0.0427,
+     0.1154
+    ]
+   },
+   "log_loss": {
+    "so": -0.0078,
+    "khoang": [
+     -0.0168,
+     0.0006
+    ]
+   }
+  },
+  "elo": {
+   "auc": {
+    "so": 0.0022,
+    "khoang": [
+     -0.0006,
+     0.0052
+    ]
+   },
+   "auc_trong_cau": {
+    "so": 0.0061,
+    "khoang": [
+     -0.005,
+     0.0176
+    ]
+   },
+   "log_loss": {
+    "so": -0.0004,
+    "khoang": [
+     -0.0027,
+     0.0017
+    ]
+   }
+  }
+ },
+ "ba_cau": {
+  "do-kho": 0.503,
+  "luat-pe": 0.507,
+  "elo": 0.503,
+  "ung-vien": 0.503,
+  "chon-bua": 0.239
+ },
+ "nguoi_ba_cau": 98,
+ "ket_luan": {
+  "dieu_kien": {
+   "Hơn Elo, khoảng tin cậy không chứa 0": false,
+   "Hơn luật của PE, khoảng tin cậy không chứa 0": false,
+   "Nói 70% thì đúng khoảng 70% (ECE không quá 0,05)": true,
+   "Người học PE đã đồng ý, ít nhất 100 người, trung vị 20 lần làm": false
+  },
+  "duoc_thay_luat": false
+ }
+}

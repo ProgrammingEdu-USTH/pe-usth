@@ -53,20 +53,27 @@ def xem_tap_hoc(hoc, phan, luot=8):
     return {k: dict(zip(D.THUOC, np.mean(v, 0).round(4).tolist())) for k, v in gop.items()}
 
 
-def chon_ba_cau(P, thu, sau=10, lay=3):
-    """Sau `sau` lần làm, chọn `lay` câu còn lại nên luyện nhất: bao nhiêu phần trăm là câu người đó sẽ sai thật?"""
-    ra = {k: [] for k in [*P, "chon-bua"]}
-    dau = 0
+def chon_ba_cau(hoc, thu, phan, sau=10, lay=3):
+    """Dừng ở lượt nộp đầu tiên sau `sau` lần làm, chỉ biết tới đó, chọn `lay` câu còn lại nên luyện nhất: bao nhiêu phần trăm
+    là câu người đó sẽ sai thật?"""
+    ra = {k: [] for k in [*M.CACH, "chon-bua"]}
+    lua, dau = [], []
     for q in thu:
-        cuoi = dau + len(q)
-        con = [i for i in range(len(q)) if i >= sau]
-        if len(con) >= 2 * lay:
-            sai = np.array([1 - q[i].dung for i in con])
-            for k, p in P.items():
-                ra[k].append(sai[np.argsort(p[dau:cuoi][con], kind="stable")[:lay]].mean())
-            ra["chon-bua"].append(sai.mean())
-        dau = cuoi
-    return {k: round(float(np.mean(v)), 3) for k, v in ra.items()}, len(ra["chon-bua"])
+        cat = next((i for i, _ in M.theo_luot(q) if i >= sau), len(q))
+        if len(q) - cat >= 2 * lay:
+            # Đặt mọi câu còn lại vào cùng một lượt: chúng không nhìn thấy kết quả của nhau.
+            lua.append(q[:cat] + [x._replace(luc=q[cat].luc) for x in q[cat:]])
+            dau.append(cat)
+    for k in M.CACH:
+        p = M.hoc_roi_doan(k, hoc, lua, phan)[0]
+        i = 0
+        for q, cat in zip(lua, dau):
+            sai = np.array([1 - x.dung for x in q[cat:]])
+            ra[k].append(sai[np.argsort(p[i + cat:i + len(q)], kind="stable")[:lay]].mean())
+            if k == "elo":
+                ra["chon-bua"].append(sai.mean())
+            i += len(q)
+    return {k: round(float(np.mean(v)), 3) for k, v in ra.items()}, len(lua)
 
 
 def ket_luan(kq, la_pe: bool) -> dict:
@@ -99,7 +106,7 @@ def chay(bo, la_pe):
                          "khoang": [round(x, 4) for x in D.khoang(lai["ung-vien"][t] - lai[v][t])]} for t, f in D.THUOC.items()}
                  for v in M.CACH if v != "ung-vien"},
     }
-    kq["ba_cau"], kq["nguoi_ba_cau"] = chon_ba_cau(P, thu)
+    kq["ba_cau"], kq["nguoi_ba_cau"] = chon_ba_cau(hoc, thu, bo.phan)
     kq["ket_luan"] = ket_luan(kq, la_pe)
     return kq
 
@@ -129,8 +136,14 @@ def bang(kq) -> str:
         "|---|---|---|",
         *(f"| {M.TEN[k]} | {o(v['auc_trong_cau'], 4)} | {o(v['log_loss'], 4)} |" for k, v in kq["hieu"].items()),
         "",
-        f"Chọn 3 câu nên luyện sau 10 lần làm đầu ({kq['nguoi_ba_cau']} người). Tỉ lệ câu chọn ra là câu người đó sai thật: "
-        + ", ".join(f"{M.TEN.get(k, 'chọn bừa').lower() if k != 'elo' and k != 'luat-pe' else M.TEN[k]} {so(v * 100, 1)}%" for k, v in kq["ba_cau"].items()) + ".",
+        f"## Chọn 3 câu nên luyện, sau 10 lần làm đầu ({kq['nguoi_ba_cau']} người)",
+        "",
+        "| Cách chọn | Trong 3 câu chọn ra, tỉ lệ câu người đó sai thật |",
+        "|---|---|",
+        *(f"| {M.TEN.get(k, 'Chọn bừa')} | {so(v * 100, 1)}% |" for k, v in kq["ba_cau"].items()),
+        "",
+        "Elo và mô hình ứng viên luôn chọn đúng danh sách của độ khó: sức của một người cộng đều vào mọi câu nên không đổi thứ tự.",
+        "Chúng nói được người học HỢP MỨC KHÓ NÀO, không nói được nên luyện CÂU NÀO.",
         "",
         "## Có được thay luật trên web không",
         "",

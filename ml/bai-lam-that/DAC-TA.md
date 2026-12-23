@@ -32,6 +32,7 @@ Cả bốn đều biết độ khó của câu và qua cùng một bước hồi
 
 1. **Chỉ biết câu nào khó.** Không biết gì về người học.
 2. **Luật của PE.** Đúng các mức trong `goi-y.ts`: lần gần nhất trong cùng phần đúng thì 0,9, sai thì 0,35. Chưa làm thì 0,6.
+   Đây là bản phỏng theo: web xét từng bài học, còn ProgFeed không có bài học nên xét từng bài lab. [thêm, xem cuối]
 3. **Elo.** Hệ số 0,5, không giảm dần. Chọn trên tập học; mạnh hơn bản giảm dần mà thread kia dùng, nên là đối thủ khó hơn.
 4. **Mô hình ứng viên.** Hồi quy trên ba dữ kiện: Elo, sức trung bình của mọi lần làm, và phải nộp sai thêm bao nhiêu lần mới sửa
    xong những câu từng sai. Tổng cộng 5 hệ số.
@@ -66,4 +67,7 @@ Trên tập học (kiểm chéo theo người, 8 lượt): trong từng câu, lu
 
 ## Thay đổi
 
-Chưa có.
+1. **Bảng "chọn 3 câu nên luyện"**, sửa sau lần chạy đầu. Bản đầu xếp các câu còn lại theo xác suất tính ở thời điểm làm TỪNG câu,
+   tức cách chọn được biết cả kết quả sau lúc phải chọn. Bảng khi đó ra Elo 37,7%, mô hình 37,0%, độ khó 49,8%, là số vô nghĩa.
+   Nay dừng ở một thời điểm rồi mới chọn. Bảng này không nằm trong điều kiện nào; các số khác không đổi.
+2. **Ghi rõ "Luật của PE" là bản phỏng theo**, và đổi tên dòng đó trong bảng. Cách tính không đổi.

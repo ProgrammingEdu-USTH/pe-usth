@@ -29,7 +29,7 @@ def do_kho(chuoi: list[list[Lan]], so_cau: int) -> np.ndarray:
     return np.clip((s + CO_VE * dung.mean()) / (n + CO_VE), 0.02, 0.98)
 
 
-def _theo_luot(q: list[Lan]):
+def theo_luot(q: list[Lan]):
     """Các đoạn [i, j) nộp cùng một lúc, theo thứ tự thời gian."""
     i = 0
     while i < len(q):
@@ -43,7 +43,7 @@ def _theo_luot(q: list[Lan]):
 def elo(q, p, phan, k=0.5):
     """Một con số về sức của người học, cộng trừ sau mỗi lần làm theo mức bất ngờ của kết quả."""
     ra, suc = np.zeros(len(q)), 0.0
-    for i, j in _theo_luot(q):
+    for i, j in theo_luot(q):
         ra[i:j] = suc
         for x in q[i:j]:
             suc += k * (x.dung - sigmoid(logit(p[x.cau]) + suc))
@@ -51,9 +51,10 @@ def elo(q, p, phan, k=0.5):
 
 
 def luat_pe(q, p, phan):
-    """Mức nắm của luật đang chạy trên web (goi-y.ts): lần gần nhất trong cùng phần đúng 0,9, sai 0,35, chưa làm 0,6."""
+    """Phỏng theo luật trên web (goi-y.ts): đúng thì coi như nắm 0,9, sai thì 0,35, chưa có gì thì 0,6. Web xét từng BÀI HỌC;
+    ProgFeed không có bài học nên ở đây xét từng phần, lấy lần gần nhất."""
     ra, muc = np.zeros(len(q)), {}
-    for i, j in _theo_luot(q):
+    for i, j in theo_luot(q):
         ra[i:j] = [muc.get(phan[x.cau], 0.6) for x in q[i:j]]
         for x in q[i:j]:
             muc[phan[x.cau]] = 0.9 if x.dung else 0.35
@@ -62,7 +63,7 @@ def luat_pe(q, p, phan):
 
 def _suc(q, p, gia_tri):
     ra = np.zeros(len(q))
-    for i, j in _theo_luot(q):
+    for i, j in theo_luot(q):
         truoc = q[:i]
         ra[i:j] = sum(gia_tri(x, q[i].luc) for x in truoc) / (sum(p[x.cau] * (1 - p[x.cau]) for x in truoc) + 2)
     return ra
@@ -86,7 +87,7 @@ CACH = {
 }
 TEN = {
     "do-kho": "Chỉ biết câu nào khó",
-    "luat-pe": "Luật của PE",
+    "luat-pe": "Luật của PE, phỏng theo",
     "elo": "Elo",
     "ung-vien": "Mô hình ứng viên",
 }

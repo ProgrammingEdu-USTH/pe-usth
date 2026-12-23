@@ -160,7 +160,7 @@ test('tắt gợi ý thì mọi thứ quay về mặc định, trừ bài đã h
   const k = kho();
   ghiKhaoSat(KS, null, k, 5);
   datTatGoiY(true, null, k);
-  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: KS, daHoi: true, luc: 5, tatGoiY: true, daGui: false }, 'tắt gợi ý không xoá câu trả lời');
+  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: KS, daHoi: true, luc: 5, tatGoiY: true, daGui: false, mu: false }, 'tắt gợi ý không xoá câu trả lời');
   assert.equal(ghepHoSo({ chu: null, kho: k, mayChu: null }).tatGoiY, true);
 });
 

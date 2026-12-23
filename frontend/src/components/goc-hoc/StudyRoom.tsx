@@ -168,6 +168,8 @@ export default function StudyRoom(props: StudyRoomProps) {
         });
         setCanhSan(true);
         ghiDaXemMoDau();
+        /* Chạy nền: gửi câu trả lời khảo sát chưa kịp gửi, và nhận bản sửa ở máy khác. Lần mở sau phòng nói theo bản mới. */
+        if (!muon && user.taiKhoan === 'that') void import('@/lib/ho-so/dong-bo').then((m) => m.dongBoKhaoSat()).catch(() => undefined);
       },
     );
 

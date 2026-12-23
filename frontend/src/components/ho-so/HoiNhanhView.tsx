@@ -44,6 +44,7 @@ export default function HoiNhanhView({ khai, duong, traDau, luot, moRong, onTra,
   const [kq, setKq] = useState<KetQuaCau | null>(null);
   const than = useRef<HTMLDivElement>(null);
   const ketQua = useRef<HTMLDivElement>(null);
+  const hangNut = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (so === 1) return;
@@ -51,7 +52,7 @@ export default function HoiNhanhView({ khai, duong, traDau, luot, moRong, onTra,
     keoVaoMan(than.current, { tuDau: true, canThay: 320 });
   }, [so]);
   useEffect(() => {
-    if (kq) keoVaoMan(ketQua.current, { canThay: 200 });
+    if (kq) keoVaoMan(ketQua.current, { canThay: 400, den: hangNut.current }); // cả nút đi tiếp, không thì trông như hết đường
   }, [kq]);
 
   if (!hoi) {
@@ -111,7 +112,7 @@ export default function HoiNhanhView({ khai, duong, traDau, luot, moRong, onTra,
           </div>
         )}
       </div>
-      <div className={css.hangNut}>
+      <div ref={hangNut} className={css.hangNut}>
         {kq
           ? <button type="button" className={css.nutChinh} onClick={() => sang(tra)}>{conNua ? 'Câu tiếp' : 'Xem kết quả'}</button>
           : <button type="button" className={css.nutNhe} onClick={() => sang(them(null))}>Mình chưa học phần này</button>}

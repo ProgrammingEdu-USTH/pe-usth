@@ -56,9 +56,9 @@ test('khảo sát: mã lạ bị bỏ, không làm hỏng câu trả lời còn 
 test('"Để sau" khác với chưa hỏi, và mỗi tài khoản thật một ngăn', () => {
   const k = kho();
   const an = chuTuToken(token(7, 'an@x.vn')), binh = chuTuToken(token(8, 'binh@x.vn')), khach = chuTuToken(token(9, 'guest_1@guest.local'));
-  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: null, daHoi: false, luc: 0, tatGoiY: false, daGui: false });
+  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: null, daHoi: false, luc: 0, tatGoiY: false, daGui: false, mu: false });
   assert.equal(ghiKhaoSat(null, an, k, 5), true);
-  assert.deepEqual(docKhaoSatLuu(an, k), { khaoSat: null, daHoi: true, luc: 5, tatGoiY: false, daGui: false });
+  assert.deepEqual(docKhaoSatLuu(an, k), { khaoSat: null, daHoi: true, luc: 5, tatGoiY: false, daGui: false, mu: false });
   ghiKhaoSat(KS, binh, k, 6);
   assert.equal(docKhaoSatLuu(an, k).khaoSat, null);
   assert.equal(docKhaoSatLuu(khach, k).daHoi, false);

@@ -5,7 +5,7 @@
  * Đây là vòng nối giữa làm và học: câu trả lời lúc đầu đặt chỗ bắt đầu, còn kết quả làm bài thật sửa lại chỗ đó. Bắt đầu
  * quá xa thì người học vấp, và bước tiếp theo quay về đúng bài nền còn thiếu thay vì bắt làm lại từ đầu.
  */
-import type { MucTieu } from '../lo-trinh/ghep.ts';
+import { bao, type MucTieu } from '../lo-trinh/ghep.ts';
 import { cauVuong, hoSoDeGoiY, uocLuongLuat, viTu } from './goi-y.ts';
 import { khoaBai, lanTheoBai, maConVuong, type BaiRef, type HoSo } from './kieu.ts';
 import { baiDaChoThay, baiRef, canTrucTiep, duongHoc, mocDaHoi } from './thang.ts';
@@ -36,6 +36,12 @@ export type BuocTiep = {
   vi: string[];
 };
 
+/** Chỉ hạ chữ cái đầu: "AI" viết thường thành "ai", một từ khác hẳn. */
+const chuThuongDau = (s: string) => s[0].toLocaleLowerCase('vi') + s.slice(1);
+
+/** Khoá Python gồm nhiều mảng (PY, NP, PD, VZ), nhận ra bằng chữ đầu của mã bài. Khoá khác thì cả khoá là một mảng. */
+const mangCua = (ma: string) => { const { khoa } = baiRef(ma); return khoa === 'python_advanced' ? ma.replace(/\d+$/, '') : khoa; };
+
 /** Đi ngược tối đa ngần này bước tìm bài nền. Xa hơn thì chỗ hổng không còn chắc là nguyên nhân của lần vấp. */
 const XA_NHAT = 2;
 
@@ -65,7 +71,18 @@ export function buocTiep(hoSoDu: HoSo, tenBai: (b: BaiRef) => string = (b) => b.
   /* Bài kế trên đường. Phần đã cho thấy bằng câu trả lời thì để lại sau, trừ khi người học muốn đi từ bài 1. */
   const choThay = hoSo.tuDau ? new Set<string>() : baiDaChoThay(hoSo);
   const conLai = duong.filter((b) => !daHoc(b.ma));
-  const ke = conLai.find((b) => !choThay.has(b.ma)) ?? conLai[0];
+  const viTri = new Map(duong.map((b, i) => [b.ma, i]));
+  const dat = hoSo.tuDau ? [] : mocDaHoi(hoSo).filter((m) => m.dat && viTri.has(m.moc.ma)).map((m) => ({ ...m, phu: bao([m.moc.ma]) }));
+  /*
+   * Mốc đã qua cho phép đứng sau nó để học tiếp, kể cả khi trước nó còn vài bài nhánh mà mốc không dùng tới. Không có luật này
+   * thì một bài nhánh không có câu hỏi nào ghim chỗ bắt đầu lại, trả lời đúng thêm bao nhiêu cũng vậy. Các bài nhánh vẫn nằm
+   * trong lộ trình, và mở ra trước khi có bài nào cần tới chúng.
+   */
+  const qua = (m: (typeof dat)[number], ma: string) => m.phu.has(ma) || (mangCua(ma) === mangCua(m.moc.ma) && viTri.get(ma)! < viTri.get(m.moc.ma)!);
+  const nhanh = new Set(conLai.filter((b) => !choThay.has(b.ma) && dat.some((m) => qua(m, b.ma))).map((b) => b.ma));
+  const dich = conLai.find((b) => !choThay.has(b.ma) && !nhanh.has(b.ma));
+  const nenCuaDich = dich && bao([dich.ma]);
+  const ke = (nenCuaDich && conLai.find((b) => nhanh.has(b.ma) && nenCuaDich.has(b.ma))) || dich || conLai.find((b) => !choThay.has(b.ma)) || conLai[0];
   const lui = { vap: null, truocDo: 0, ke: ke ? baiRef(ke.ma) : null };
 
   /* 1. Vấp khi LÀM: bài học, Đấu trường, dự án. Không tính câu hỏi nhanh, vì chỗ vấp đó đã đặt làm chỗ bắt đầu rồi. */
@@ -108,22 +125,24 @@ export function buocTiep(hoSoDu: HoSo, tenBai: (b: BaiRef) => string = (b) => b.
   /* 2. Đi tiếp. */
   if (!ke) return { ...lui, loai: 'xong', bai: null, lyDo: 'Bạn đã học hết các bài trong lộ trình này.', vi: [] };
   const truocDo = conLai.indexOf(ke);
-  const boSot = choThay.has(ke.ma);
+  const boSot = !dich;
 
   const vietLyDo = (): Pick<BuocTiep, 'lyDo' | 'vi'> => {
     const theo = (lyDo: string, vi: string[] = []) => ({ lyDo, vi });
-    if (boSot) return theo(`Bạn đã học hết phần sau. Còn ${conLai.length} bài ở phần đầu bạn chưa mở.`);
-    if (truocDo > 0) {
-      const dat = mocDaHoi(hoSo).filter((m) => m.dat && choThay.has(m.moc.ma) && !daHoc(m.moc.ma));
-      const cuoi = dat.filter((m) => m.thang.id === dat[dat.length - 1]?.thang.id).map((m) => m.moc);
-      return theo(
-        `Bạn trả lời đúng phần ${cuoi.map((m) => m.ten).join(', ') || 'trước đó'}. Đây là bài đầu tiên bạn chưa cho thấy là đã biết.`,
-        viTu(hoSo.bangChung.filter((b) => b.nguon === 'hoi-nhanh' && cuoi.some((m) => m.ma === b.muc))),
-      );
+    const viCua = (ma: readonly string[]) => viTu(hoSo.bangChung.filter((b) => b.nguon === 'hoi-nhanh' && ma.includes(b.muc)));
+    /* Hết bài phía sau mà chưa học bài nào trên đường: hết là nhờ câu trả lời, đừng nói là đã học. */
+    if (boSot && conLai.length === duong.length) return theo('Bạn trả lời đúng tới phần cuối của đường này. Mở bài nào bạn muốn xem lại; đây là bài đầu tiên.', viCua(dat.map((m) => m.moc.ma)));
+    if (boSot) return theo(`Bạn đã ${dat.length ? 'học hoặc trả lời đúng' : 'học'} hết phần sau. Còn ${conLai.length} bài ở phần đầu bạn chưa mở.`);
+    if (dich !== ke) return theo(`Bài sau đó, ${ten(dich.ma)}, dùng tới phần này.`);
+    /* Kể đúng thang đã đưa cờ tới đây: thang của mốc phủ bài đứng ngay trước. Kể thang khác thì câu lý do nói sai môn. */
+    const thang = truocDo > 0 ? dat.find((m) => qua(m, conLai[truocDo - 1].ma))?.thang.id : null;
+    if (thang) {
+      const cuoi = dat.filter((m) => m.thang.id === thang).map((m) => m.moc);
+      return theo(`Bạn trả lời đúng phần ${cuoi.map((m) => m.ten).join(', ')}. Đây là bài đầu tiên bạn chưa cho thấy là đã biết.`, viCua(cuoi.map((m) => m.ma)));
     }
     if (hoSo.khaoSat?.career_target && !duPhong) {
       const mo = conLai.length === duong.length ? 'Bài đầu tiên' : 'Bài kế tiếp';
-      return theo(`${mo} trên đường tới mục tiêu bạn chọn: ${TEN_MUC_TIEU[hoSo.khaoSat.career_target].toLocaleLowerCase('vi')}.`);
+      return theo(`${mo} trên đường tới mục tiêu bạn chọn: ${chuThuongDau(TEN_MUC_TIEU[hoSo.khaoSat.career_target])}.`);
     }
     return theo(conLai.length === duong.length ? 'Bài đầu tiên của lộ trình, chưa cần biết gì trước.' : 'Bài kế tiếp trong lộ trình của bạn.');
   };

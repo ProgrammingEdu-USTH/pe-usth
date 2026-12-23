@@ -36,6 +36,7 @@ export default function KetQuaView({ hoSo, hoi, duong, tenBai, noiLuu, onSua, on
   onXoa: () => void;
 }) {
   const [hoiXoa, setHoiXoa] = useState(false);
+  const [hoiLai, setHoiLai] = useState(false);
   if (!tenBai) return <><h2 tabIndex={-1}>Đang tìm chỗ bắt đầu…</h2></>;
 
   const ks = hoSo.khaoSat ?? KHAO_SAT_TRONG;
@@ -89,7 +90,7 @@ export default function KetQuaView({ hoSo, hoi, duong, tenBai, noiLuu, onSua, on
       {!hoSo.tatGoiY && conCauHoi(ks, hoi.tra, true) && (
         <section>
           <h3>{moc.length ? 'Muốn PE hỏi thêm?' : 'Đã biết một phần rồi?'}</h3>
-          <p>Mỗi câu là một đoạn mã hoặc một bảng nhỏ, bạn gõ kết quả. Trả lời đúng thì chỗ bắt đầu dời lên.</p>
+          <p>Mỗi câu là một đoạn mã hoặc một bảng nhỏ, bạn gõ kết quả. Trả lời đúng thì chỗ bắt đầu có thể dời lên.</p>
           <button type="button" className={css.nutNhe} onClick={() => onHoiThem(false)}>Trả lời vài câu ngắn</button>
         </section>
       )}
@@ -109,10 +110,19 @@ export default function KetQuaView({ hoSo, hoi, duong, tenBai, noiLuu, onSua, on
               <dt>Câu hỏi ngắn</dt>
               <dd>
                 <ul>
-                  {moc.map((m) => <li key={m.moc.ma}>{m.thang.ten}, {m.moc.ten}: {!m.dat ? 'chưa đúng' : m.coSai ? 'đúng ở lần hai' : 'đúng'}</li>)}
+                  {moc.map((m) => <li key={m.moc.ma}>{m.thang.ten}, {m.moc.ten}: {!m.dat ? (hoi.tra.some((t) => t.ma === m.moc.ma && t.dung === null) ? 'chưa học' : 'chưa đúng') : m.coSai ? 'đúng ở lần hai' : 'đúng'}</li>)}
                 </ul>
               </dd>
-              <button type="button" className={css.nutChu} aria-label="Hỏi lại từ đầu các câu hỏi ngắn" onClick={() => onHoiThem(true)}>Hỏi lại</button>
+              <button type="button" className={css.nutChu} aria-label="Hỏi lại từ đầu các câu hỏi ngắn" onClick={() => setHoiLai(true)}>Hỏi lại</button>
+            </div>
+          )}
+          {hoiLai && (
+            <div className={css.chuaDung} role="alert">
+              <p>Hỏi lại từ đầu thì kết quả câu hỏi ngắn lần trước bị xoá.</p>
+              <div className={css.hangNut}>
+                <button type="button" className={css.nutNhe} onClick={() => onHoiThem(true)}>Hỏi lại từ đầu</button>
+                <button type="button" className={css.nutNhe} onClick={() => setHoiLai(false)}>Giữ kết quả cũ</button>
+              </div>
             </div>
           )}
           <div>
@@ -121,7 +131,7 @@ export default function KetQuaView({ hoSo, hoi, duong, tenBai, noiLuu, onSua, on
           </div>
         </dl>
         <p className={css.nho}>
-          {CHU_NOI_LUU[noiLuu]} {noiLuu === 'khach' && <Link href="/register">Tạo tài khoản</Link>}
+          {noiLuu === 'tai-khoan' && moc.length > 0 ? 'Khảo sát đã lưu vào tài khoản của bạn. Kết quả câu hỏi ngắn chỉ nằm trên máy này.' : CHU_NOI_LUU[noiLuu]} {noiLuu === 'khach' && <Link href="/register">Tạo tài khoản</Link>}
         </p>
         <div className={css.hangNut}>
           <button type="button" className={css.nutNhe} aria-pressed={hoSo.tatGoiY} onClick={() => onTatGoiY(!hoSo.tatGoiY)}>{hoSo.tatGoiY ? 'Bật lại gợi ý' : 'Tắt gợi ý'}</button>

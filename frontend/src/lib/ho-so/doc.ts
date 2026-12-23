@@ -47,29 +47,44 @@ function tuTongQuan(g: Record<string, unknown>): Pick<TuMayChu, 'xongPython' | '
   };
 }
 
+export type KhaoSatMayChu = Pick<TuMayChu, 'chu' | 'khaoSat' | 'daHoi' | 'lucKhaoSat' | 'coKhaoSat'>;
+
+/**
+ * Hỏi máy chủ câu trả lời khảo sát, rồi chép về máy. Máy chưa có phiên thì không gọi gì. Phiên hết hạn hoặc đổi tài khoản
+ * trong lúc chờ thì trả null: câu trả lời đang cầm là của người khác.
+ */
+export async function docKhaoSatMayChu(): Promise<KhaoSatMayChu | null> {
+  const phien = phienTrongMay();
+  if (!hasStoredSession(phien)) return null;
+  const truoc = chuTuToken(phien.access);
+  const lucKhiHoi = docKhaoSatLuu(truoc).luc;
+  const { data } = await doc('/api/survey');
+  const chu = chuTuToken(phienTrongMay().access);
+  if (!hasStoredSession(phienTrongMay()) || (truoc && truoc.id !== chu?.id)) return null;
+  const { survey = null, created_at = null } = (data ?? {}) as { survey?: unknown; created_at?: unknown };
+  const ra: KhaoSatMayChu = {
+    chu: chu?.id ?? null,
+    khaoSat: docKhaoSat(survey),
+    daHoi: survey !== null,
+    lucKhaoSat: typeof created_at === 'string' ? Date.parse(created_at) || 0 : 0,
+    coKhaoSat: typeof data === 'object' && data !== null && 'survey' in data,
+  };
+  if (chu?.that && ra.daHoi) nhanTuMayChu(ra.khaoSat, ra.lucKhaoSat, chu, khoMay(), truoc ? lucKhiHoi : undefined);
+  return ra;
+}
+
 /** Đọc phần ở máy chủ. Máy chưa có phiên thì không gọi gì: trang công khai không được tự sinh tài khoản khách. */
 export async function napMayChu(): Promise<TuMayChu | null> {
-  const phien = phienTrongMay();
-  if (!hasStoredSession(phien)) return (nho = null);
-  const [gop, ks] = await Promise.all([doc('/api/me/overview'), doc('/api/survey')]);
+  if (!hasStoredSession(phienTrongMay())) return (nho = null);
+  const [gop, ks] = await Promise.all([doc('/api/me/overview'), docKhaoSatMayChu()]);
   let g = (gop.data ?? {}) as Record<string, unknown>;
   if (gop.status === 404) {
     /* Backend trên production còn bản chưa có route gộp: đi hai đường cũ. */
     const [cu, kt] = await Promise.all([doc('/api/enrolled'), doc('/api/courses/python_advanced/module-tests')]);
     g = { enrolled: asList(cu.data, 'enrolled'), mastered_units: { python_advanced: Object.entries(docVung(kt.data) ?? {}).filter(([, v]) => v.daVung).map(([id]) => id) } };
   }
-  const { survey = null, created_at = null } = (ks.data ?? {}) as { survey?: unknown; created_at?: unknown };
-  const chu = chuTuToken(phienTrongMay().access);
-  nho = {
-    chu: chu?.id ?? null,
-    ...tuTongQuan(g),
-    khaoSat: docKhaoSat(survey),
-    daHoi: survey !== null,
-    lucKhaoSat: typeof created_at === 'string' ? Date.parse(created_at) || 0 : 0,
-    coKhaoSat: typeof ks.data === 'object' && ks.data !== null && 'survey' in ks.data,
-  };
-  if (chu?.that && nho.daHoi) nhanTuMayChu(nho.khaoSat, nho.lucKhaoSat, chu);
-  return nho;
+  if (!ks || ks.chu !== (chuTuToken(phienTrongMay().access)?.id ?? null)) return (nho = null);
+  return (nho = { ...tuTongQuan(g), ...ks });
 }
 
 function gopBai(bangChung: readonly BangChung[], xong: Iterable<readonly [KhoaTong, string]>): HoSo['bai'] {

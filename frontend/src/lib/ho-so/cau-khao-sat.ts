@@ -70,8 +70,12 @@ export function luaChon(b: BuocHoi, ks: KhaoSat): LuaChon[] {
   return { 'muc-tieu': mucTieu, mang, 'thoi-gian': thoiGian, 'so-thich': soThich, 'nam-hoc': namHoc }[b];
 }
 
-/** "Mảng nào" chỉ có nghĩa khi người học chọn thử nhiều mảng. */
-export const cacCau = (ks: KhaoSat): BuocHoi[] => (Object.keys(CAU) as BuocHoi[]).filter((b) => b !== 'mang' || ks.career_target === 'nhieu-mang');
+/**
+ * "Mảng nào" chỉ có nghĩa khi người học chọn thử nhiều mảng. "Bao lâu mỗi tuần" chỉ có nghĩa khi bài trên đường có thời lượng:
+ * khoá Database chưa có, nên câu trả lời sẽ không đổi được gì.
+ */
+export const cacCau = (ks: KhaoSat): BuocHoi[] => (Object.keys(CAU) as BuocHoi[]).filter((b) =>
+  b === 'mang' ? ks.career_target === 'nhieu-mang' : b !== 'thoi-gian' || duongHoc(ks).bai.some((x) => x.phut !== null));
 
 /** Lời khai có gì để hỏi lại không. */
 export const conCauHoi = (ks: KhaoSat, tra: readonly TraLoi[], hoiTiep = false): boolean =>

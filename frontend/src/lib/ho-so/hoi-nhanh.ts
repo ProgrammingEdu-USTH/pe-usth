@@ -28,7 +28,7 @@ export function docHoiNhanh(chu: Chu, kho: Kho | null = khoMay()): HoiNhanh {
       typeof t?.id === 'string' && typeof t.ma === 'string' && Object.hasOwn(MOC_THEO_MA, t.ma) && (t.dung === null || typeof t.dung === 'boolean')
         ? [{ id: t.id, ma: t.ma, dung: t.dung, luc: Number(t.luc) || 0 }]
         : []);
-    return { tra, luot: Number.isInteger(o.luot) ? (o.luot as number) : 0, tuDau: o.tuDau === true };
+    return { tra, luot: Number.isInteger(o.luot) ? Math.max(0, o.luot as number) : 0, tuDau: o.tuDau === true };
   } catch {
     return HOI_NHANH_TRONG;
   }

@@ -31,11 +31,14 @@ export function chonCau(ma: string, lan: 0 | 1, luot = 0): CauHoi {
   return hai[(lan + luot) % hai.length];
 }
 
-/** Bỏ khác biệt về cách gõ: dấu cách thừa, dấu nháy bao ngoài, dấu phẩy thập phân, đơn vị viết sau con số. */
+/**
+ * Bỏ khác biệt về cách gõ: dấu cách thừa, dấu nháy bao ngoài, dấu phẩy thập phân. Cả câu chỉ có đúng một con số thì lấy con số
+ * đó, nên "gấp 6 lần" và "B = 9" đều được nhận. Hai con số thì giữ nguyên chữ: "13 14" không phải là 13.
+ */
 function chuan(go: string): string | number {
-  const s = go.normalize('NFC').trim().replace(/^(["'`])([^]*)\1$/, '$2').trim().replace(/\s+/g, ' ');
-  const so = /^([+-]?\d+(?:[.,]\d+)?)\.?(?:\s*[^\d\s.,][^\d]*)?$/.exec(s);
-  return so ? Number(so[1].replace(',', '.')) : s.toLocaleLowerCase('vi');
+  const s = go.normalize('NFC').trim().replace(/^(["'`])([^]*)\1$/, '$2').trim().replace(/\s+/g, ' ').replace(/−/g, '-');
+  const so = s.match(/[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)/g);
+  return so?.length === 1 ? Number(so[0].replace(',', '.')) : s.toLocaleLowerCase('vi');
 }
 
 export type KetQuaCau = { dung: boolean; /** Câu nói đang hiểu nhầm ở đâu, khi đáp án sai trùng một lỗi hay gặp. */ vi: string | null };

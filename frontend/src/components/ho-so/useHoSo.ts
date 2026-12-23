@@ -23,7 +23,7 @@ export function useHoSo() {
       setSanSang(true);
     });
     void napMayChu().then((mc) => {
-      if (song && mc) docLai();
+      if (song) docLai(); // cả khi phiên vừa hết hạn: từ đây máy đọc ngăn của khách
       void guiKhaoSat(mc);
     });
     /* Tab khác vừa sửa khảo sát, vừa học xong bài hay vừa đổi tài khoản. */

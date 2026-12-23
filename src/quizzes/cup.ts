@@ -23,7 +23,8 @@ import { SO_CAU_DE, diemDat, laDat } from './module-test';
  *
  * NGƯỜI CHỈ CHÉP ĐÁP ÁN: mỗi lượt nộp hiện đáp án, nên với một câu cố định cho mỗi bài thì chọn bừa rồi chép lại là lên vàng
  * sau 2 tới 3 tuần, 200/200 lần. Có nhiều bản thì trong 30 ngày họ lên vàng nhiều nhất 5/200 lần ở mỗi phần (người học
- * giả, 23/12/2026), kể cả người nhớ dáng của các đáp án cũ rồi chọn phương án giống nhất.
+ * giả, 23/12/2026). Người chọn theo dáng đáp án cũ: nhiều nhất 9/200. Người nhớ cả đáp án đúng lẫn phương án sai cũ rồi so:
+ * tới 27/200 ở pandas. Chỗ hở này để nguyên: chặn bằng cách bắt chờ 7 ngày sau mỗi lần trượt thì người học thật chịu thiệt.
  *
  * Khi có kho đánh giá riêng (nạp thẳng vào DB) thì đổi nguồn ở đúng một chỗ: `khoCupCua` trong `post-test.ts`.
  */

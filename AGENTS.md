@@ -390,8 +390,9 @@ phần là có cúp; đạt thêm một đề khác, mở sau ít nhất 7 ngày
 - **Cúp là mốc của riêng người học, không phải bằng chứng đưa cho trường hay nhà tuyển dụng**: kho câu nằm công khai kèm đáp án, người học
   làm ở nhà, và câu trắc nghiệm đo đọc hiểu mã chứ chưa đo tự viết mã. Có kho đánh giá riêng (#106 điểm 6) thì đổi nguồn ở
   một chỗ: `khoCupCua`.
-- **Người không đọc mã** mà chỉ dùng đáp án đã hiện (chép, hoặc chọn phương án giống đáp án cũ nhất) lên vàng trong 30 ngày nhiều nhất 5/200
-  lần ở mỗi phần (người học giả, 23/12/2026); trước khi có nhiều bản là 200/200. Ai chạy đoạn mã trong đề bằng Python thì vẫn ra đáp án. Chữ
+- **Người không đọc mã** mà chỉ chép đáp án đã hiện lên vàng trong 30 ngày nhiều nhất 5/200 lần ở mỗi phần (người học giả, 23/12/2026);
+  trước khi có nhiều bản là 200/200. Chọn theo dáng đáp án đúng cũ: nhiều nhất 9/200. Nhớ cả đáp án đúng lẫn phương án sai cũ rồi so: tới
+  27/200 ở pandas, 23/200 ở Python ứng dụng. Đó là chỗ hở đã biết. Ai chạy đoạn mã trong đề bằng Python thì vẫn ra đáp án. Chữ
   trên màn chỉ nói việc đã xảy ra (đúng từ 80%, cách 7 ngày lịch), không nói người học "hiểu", "thành thạo" hay "tự làm được".
 - Hình cúp vàng `cupVang.webp` sinh bằng `python3 scripts/cup/cup-vang.py` từ `cupTop.webp`; vành lá trên thân là để người không phân
   biệt được hai màu vẫn nhận ra.

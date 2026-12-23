@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { ALL_PRECEDENCES } from '@/components/PageStyles';
+import GhiBanChup from '@/components/ho-so/GhiBanChup';
 import ThanhTaiPython from '@/components/ThanhTaiPython';
 import { SCRIPT_TRUOC_PAINT } from '@/lib/giao-dien';
 
@@ -165,6 +166,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TRUOC_PAINT }} />
         {children}
         <ThanhTaiPython />
+        <GhiBanChup />
       </body>
     </html>
   );

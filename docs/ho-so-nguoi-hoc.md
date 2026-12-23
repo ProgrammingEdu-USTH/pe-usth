@@ -28,7 +28,7 @@ Playground (pe-du-an:*) ──────────────────�
 | `components/ho-so/useHoSo.ts` | `useHoSo()` cho màn React: `{ hoSo, sanSang, docLai }` |
 | `lib/ho-so/bang-chung.ts` | danh sách `NGUON`: mỗi phần thêm **một dòng** là hàm đọc của mình |
 | `lib/ho-so/goi-y.ts` | `xepHang()`, luật nền `uocLuongLuat()`, `canCuaBai()` |
-| `lib/ho-so/buoc-tiep.ts` | `baiKeChung(hoSo, tenBai)`: **bài kế tiếp duy nhất của cả web**, kèm lý do và `vi`. Màn nào mời "học tiếp" thì mời đúng bài này; bài khác chỉ được đứng cạnh, kèm lý do. Góc học và kết quả khảo sát đọc hàm này. `buocTiep()` là phần luật bên trong. Bài được mời có thể nằm ngoài đường tới mục tiêu, khi người học đang làm dở bài đó. Loại `on-lai` và `quay-lai` có thêm `ke`, bài kế khi người học không muốn quay lại; màn hình phải cho chọn nó |
+| `lib/ho-so/buoc-tiep.ts` | `baiKeChung(hoSo, tenBai)`: **bài kế tiếp duy nhất của cả web**, kèm lý do và `vi`. Màn nào mời "học tiếp" thì mời đúng bài này; bài khác chỉ được đứng cạnh, kèm lý do. Góc học và kết quả khảo sát đọc hàm này. `buocTiep()` là phần luật bên trong. Bài được mời có thể nằm ngoài đường tới mục tiêu, khi người học đang làm dở bài đó. `quay-lai` mời bài đầu tiên học được ngay trong phần nền còn thiếu, không mời bài còn thiếu bài đứng trước. Loại `on-lai` và `quay-lai` có thêm `ke`, bài đi tiếp khi người học không muốn quay lại (có khi là chính bài đang vấp); màn hình phải cho chọn nó |
 | `lib/ho-so/thang.ts` | thang câu hỏi "hỏi vài câu": mốc của từng mảng, `cauKe()` chọn câu kế, `baiDaChoThay()`, `duongHoc()` |
 | `lib/ho-so/hoi-nhanh.ts` | câu đã trả lời ở "hỏi vài câu" và lựa chọn "học từ bài 1" |
 | `lib/ho-so/kho.ts` | câu trả lời khảo sát trên máy, khoá duy nhất hồ sơ tự ghi |

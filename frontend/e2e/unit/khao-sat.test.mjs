@@ -107,10 +107,10 @@ test('tuần này: vừa số phút đã chọn, bắt đầu từ bài kế ti�
   const h = vuaHoc(KS, [[6, 'PY06']]);
   const bai = Object.fromEntries(['PY01', 'PY02', 'PY03', 'PY04', 'PY05', 'PY06'].map((m) => [`python_advanced:${m}`, { dung: 0, sai: 0, lanDau: null, ...h.bai[`python_advanced:${m}`], xong: true }]));
   assert.deepEqual(baiTuanNay({ ...h, bai }).bai.slice(0, 3).map((b) => b.ma), ['PY06', 'PY07', 'PY08']);
-  /* Mở thử một bài xa mà vấp: làm bài nền của nó trước, rồi vẫn học tiếp từ chỗ đang dở là bài 1. */
+  /* Chưa học gì mà mở thử một bài xa rồi vấp: phần nền bắt đầu từ bài 1, và ai không muốn quay lại thì làm tiếp bài đó. */
   const xa = vuaHoc({ ...KS, time: 'tren-6h' }, [[24, 'NP06']]);
-  assert.deepEqual([veDuong(xa).tiep.loai, veDuong(xa).tiep.ke.ma], ['quay-lai', 'PY01']);
-  assert.deepEqual(baiTuanNay(xa).bai.slice(1, 3).map((b) => b.ma), ['PY01', 'PY02']);
+  assert.deepEqual([veDuong(xa).tiep.loai, veDuong(xa).tiep.bai.ma, veDuong(xa).tiep.ke.ma], ['quay-lai', 'PY01', 'NP06']);
+  assert.deepEqual(baiTuanNay(xa).bai.slice(0, 3).map((b) => b.ma), ['PY01', 'PY02', 'PY03']);
 });
 
 test('Góc học: chưa có mục tiêu và chưa vướng gì thì giữ thứ tự khoá học; có mục tiêu thì nói bài và lý do; đang vướng thì có lối đi tiếp', () => {

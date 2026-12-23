@@ -64,7 +64,8 @@ export function baiTuanNay(hoSoDu: HoSo): { bai: BaiRef[]; phut: number } | null
   /* Bài cần ôn đứng đầu tuần, rồi học tiếp từ chỗ đang dở chứ không từ bài ôn. */
   const dau = d.tiep.bai.ma;
   const tat = d.phan.flatMap((p) => p.bai);
-  const ke = d.tiep.ke?.ma;
+  /* Lối đi tiếp là chính bài đang vấp thì tuần vẫn học từ bài nền, không nhảy tới bài đó. */
+  const ke = d.tiep.ke?.ma === d.tiep.vap?.ma ? undefined : d.tiep.ke?.ma;
   const tu = tat.findIndex((b) => (ke ? b.ma === ke : b.batDau));
   const sau = (tu < 0 ? [] : tat.slice(tu)).filter((b) => b.ma !== dau && b.o !== 'xong' && !hoSo.bai[khoaBai(baiRef(b.ma).khoa, b.ma)]?.xong);
   const ra: BaiRef[] = [];

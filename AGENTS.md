@@ -268,6 +268,11 @@ Cả web có **một** hồ sơ. Hợp đồng đầy đủ: [docs/ho-so-nguoi-h
 - Đang chạy bằng **luật**, không có mô hình. Lời khai không tự bỏ bài nào của ai. Người học tắt được gợi ý (`tatGoiY`).
 - Không đọc `learning_events` để gợi ý: người học chưa đồng ý cho việc đó.
 - `can-hoc-truoc.json` sinh bằng `node scripts/lo-trinh/can-hoc-truoc.mjs` từ nội dung bài; đừng sửa tay.
+- **Khảo sát ở `/khao-sat`** (`components/ho-so/`, luật ở `lib/ho-so/`): sáu câu, rồi nhiều nhất 10 câu gõ kết quả nếu người học khai đã
+  biết gì, rồi chỗ bắt đầu kèm lý do. Mở một lần sau khi tạo tài khoản; "Để sau" là không tự hỏi nữa. Khách làm hết mà không gọi máy chủ.
+- **Góc học** mở bài do `baiKeCua()` chọn khi đã có mục tiêu hoặc đang vướng một bài viết mã; không thì giữ luật cũ, bài chưa xong nhỏ nhất.
+- Kho 40 câu hỏi ngắn ở `cau-hoi.json`: sửa câu nào thì `kho-cau-hoi.test.mjs` chạy lại câu đó bằng Python (Pyodide) và SQL (sql.js) thật.
+  Hai câu của một mốc phải khác đáp án, nếu không câu thử lại không đo được gì.
 
 ## Tuyết mùa lễ (từ 22/12/2026)
 

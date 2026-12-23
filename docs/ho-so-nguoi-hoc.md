@@ -32,6 +32,13 @@ Playground (pe-du-an:*) ──────────────────�
 | `lib/ho-so/thang.ts` | thang câu hỏi "hỏi vài câu": mốc của từng mảng, `cauKe()` chọn câu kế, `baiDaChoThay()`, `duongHoc()` |
 | `lib/ho-so/hoi-nhanh.ts` | câu đã trả lời ở "hỏi vài câu" và lựa chọn "học từ bài 1" |
 | `lib/ho-so/kho.ts` | câu trả lời khảo sát trên máy, khoá duy nhất hồ sơ tự ghi |
+| `lib/ho-so/cau-khao-sat.ts` | sáu câu khảo sát, câu nào đứng sau câu nào, mã trên địa chỉ (`#muc-tieu`, `#sua-muc-tieu`, `#ket-qua`) |
+| `lib/ho-so/cau-hoi.json`, `cau-hoi.ts` | 40 câu hỏi ngắn cho 20 mốc và cách chấm. `kho-cau-hoi.test.mjs` chạy lại từng đáp án bằng Python và SQL thật |
+| `lib/ho-so/duong-hoc.ts` | `veDuong()` con đường để vẽ, `baiTuanNay()` các bài vừa số phút một tuần |
+| `lib/ho-so/ung-vien.ts` | tập Quán Mây và mini project gợi ý được. Phần nào có mục mới thì thêm vào đây |
+| `lib/ho-so/bai-ke.ts` | `baiKeCua(hoSo)`: chữ và liên kết cho ô "Học tiếp" của Góc học |
+| `lib/ho-so/dong-bo.ts` | gửi bản khảo sát lên `POST /api/survey`, chuyển câu trả lời của khách sang tài khoản vừa tạo, `noiDen()` sau khi vào tài khoản |
+| `components/ho-so/KhaoSatView.tsx` | trang `/khao-sat` |
 | `lib/ho-so/chup.ts`, `components/ho-so/GhiBanChup.tsx` | bản chụp cho trang tĩnh, tự ghi ở mọi trang của app |
 
 ## Đọc hồ sơ
@@ -101,6 +108,19 @@ Luật không được phá:
 
 7. Lời khai không tự bỏ bài nào. Trả lời đúng ở "hỏi vài câu" chỉ dời **chỗ bắt đầu**; mọi bài vẫn nằm trong lộ trình, và người học
    quay về bài 1 bằng một nút.
+
+## Khảo sát `/khao-sat`
+
+- **Khi nào mở:** ngay sau khi tạo tài khoản hoặc đăng nhập, nếu người đó chưa trả lời và chưa bấm "Để sau", ở máy này hay máy khác.
+  Mở tay từ Góc học, từ Hồ sơ, từ màn chào. Không màn nào bắt phải trả lời.
+- **Trả lời câu nào lưu câu đó.** Khách: chỉ trên máy. Tài khoản thật: thêm một bản ở máy chủ, khi backend có `GET /api/survey` (#155).
+  Backend chưa có route đó thì mọi thứ vẫn chạy trên máy và không có lượt gửi nào.
+- **Câu trả lời của khách theo sang tài khoản chỉ khi ĐĂNG KÝ** hoặc phiên khách được nâng cấp. Đăng nhập vào tài khoản có sẵn thì
+  không: trên máy dùng chung, câu trả lời đang nằm đó có thể của người khác.
+- **Hỏi vài câu:** chỉ khi người học khai đã làm được việc gì, nhiều nhất 10 câu một lượt, dừng lúc nào cũng được. Gõ kết quả chứ
+  không chọn đáp án. Không lưu chữ đã gõ.
+- **Người học xem, sửa, tải về, tắt gợi ý và xoá** ngay ở màn kết quả, mục "PE biết gì về bạn".
+- Thêm một câu khảo sát thì câu đó phải đổi được điều gì, và nói ra ở `vi`. Câu hỏi thêm dữ liệu cá nhân cần chủ dự án duyệt.
 
 ## Vì sao chưa dùng mô hình
 

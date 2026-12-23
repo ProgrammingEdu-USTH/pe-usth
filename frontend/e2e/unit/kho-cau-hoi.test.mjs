@@ -33,6 +33,7 @@ test('mỗi mốc của thang có đúng hai câu, và không câu nào đứng 
   assert.equal(new Set(KHO_CAU.map((c) => c.id)).size, KHO_CAU.length);
   for (const ma of Object.keys(MOC_THEO_MA)) {
     assert.notEqual(chonCau(ma, 0).id, chonCau(ma, 1).id, 'câu thử lại phải khác câu vừa sai');
+    assert.notEqual(chonCau(ma, 0).dapAn, chonCau(ma, 1).dapAn, 'cùng đáp án thì câu thử lại chỉ cần gõ lại số vừa thấy');
     assert.equal(chonCau(ma, 0, 1).id, chonCau(ma, 1, 0).id, 'làm lại thì gặp câu kia trước');
   }
 });

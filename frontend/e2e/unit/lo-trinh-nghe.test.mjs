@@ -108,3 +108,17 @@ test('mọi lối vào "Lộ trình" dẫn tới /lo-trinh, không còn màn cũ
   assert.match(doc('src/components/ui/LofiRoomChrome.tsx'), /id: 'roadmap', label: 'Lộ trình', href: '\/lo-trinh'/);
   assert.match(doc('src/app/sitemap.ts'), /'\/lo-trinh'/);
 });
+
+test('khung trang không mang nét vẽ: chữ và biểu tượng trong SVG không thừa kế nét đứt của ô khung', () => {
+  // Hai khối `.khung` (khung trang và ô khung trên bản đồ) từng trùng tên: CSS module gộp chúng thành một lớp, thẻ gốc
+  // của trang nhận stroke 2.5 và dasharray 9 6, rồi mọi <text> và biểu tượng không tự khai nét đều vẽ theo.
+  const css = doc('src/components/lo-trinh/lo-trinh.module.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const khoi = (ten) => [...css.matchAll(new RegExp(`(?<=^|\\})\\s*\\.${ten}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]);
+  assert.equal(khoi('khung').length, 1, 'lớp khung trang khai nhiều lần');
+  assert.doesNotMatch(khoi('khung')[0], /(?:^|[;\s])(?:fill|stroke[\w-]*)\s*:/, 'khung trang mang nét vẽ');
+  assert.match(khoi('khungNhom')[0] ?? '', /stroke-dasharray:\s*9 6/, 'ô khung trên bản đồ Backend mất nét đứt');
+  for (const tep of ['LoTrinhView', 'TongView']) {
+    const goc = [...doc(`src/components/lo-trinh/${tep}.tsx`).matchAll(/<(\w+)[^>]*className=\{styles\.khung\}/g)].map((m) => m[1]);
+    assert.deepEqual(goc, ['div'], `${tep}: lớp khung trang chỉ dành cho thẻ gốc`);
+  }
+});

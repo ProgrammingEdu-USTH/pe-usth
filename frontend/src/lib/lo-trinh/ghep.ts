@@ -69,9 +69,24 @@ export const KHUON: Partial<Record<MucTieu, Khuon>> = {
       { id: 'ai', ten: 'AI', dich: ['NP16', 'ML04', 'ML12'], mang: 'ai' },
     ],
   },
+  /* Hai khuôn dưới lấy theo đề xuất ở Giao_Trinh_PE#13. Bài đích của `ai` là mọi bài cuối nhánh của khoá Machine Learning.
+     Issue đó ghi Database là `Z01`–`Z04`, nhưng bốn bài ấy không khai bài nào phải học trước nên ghép ra đúng bốn bài. */
+  ai: {
+    id: 'ai',
+    ten: 'Hiểu và xây mô hình AI',
+    chang: [
+      { id: 'nen', ten: 'Nền chung', dich: ['NP16'] },
+      { id: 'ai', ten: 'AI', dich: ['ML06', 'ML11', 'ML12', 'ML14', 'ML16', 'ML18', 'ML22', 'ML24', 'ML25', 'ML27', 'ML28'] },
+    ],
+  },
+  database: {
+    id: 'database',
+    ten: 'Làm việc với cơ sở dữ liệu',
+    chang: [{ id: 'database', ten: 'Database', dich: ['S18', 'D09', 'I03'] }],
+  },
 };
 
-/** Chưa khảo sát, hoặc mục tiêu chưa có khuôn (ai, database, mon-hoc chờ Giao_Trinh_PE#13): dùng khuôn này. */
+/** Chưa khảo sát, hoặc mục tiêu chưa có khuôn (`mon-hoc`: chưa biết là môn nào): dùng khuôn này. */
 export const KHUON_MAC_DINH: MucTieu = 'nhieu-mang';
 
 export type DauVao = {

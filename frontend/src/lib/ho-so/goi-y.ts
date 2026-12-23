@@ -1,13 +1,14 @@
 /**
  * GỢI Ý: một luật xếp hạng chung cho bài học, ôn lại, mini project, tập Quán Mây và đề Đấu trường.
  *
- * Hàm thuần, chạy trong trình duyệt, giải thích được. Đây là LUẬT NỀN: mô hình (mo-hinh.ts) chỉ được thay phần ước lượng
- * "người này nắm bài nào tới đâu", còn điều kiện học trước, cách chấm điểm và câu lý do vẫn ở đây. Vì vậy mô hình đoán sai
- * thì nhiều nhất là chọn mục kém hợp hơn, không đẩy ai vào bài họ chưa đủ nền.
+ * Hàm thuần, chạy trong trình duyệt, giải thích được. Đây là LUẬT, chưa có mô hình nào: ba vòng thử trên người học giả lập,
+ * mô hình chưa hơn luật (docs/ho-so-nguoi-hoc.md). `UocLuong` để ngỏ chỗ cho một mô hình sau này, và chỉ chỗ đó: điều kiện
+ * học trước, cách chấm điểm và câu lý do luôn nằm ở đây, nên đoán sai cũng không đẩy ai vào bài họ chưa đủ nền.
  */
-import { bao, BAI_MOC, docDoThi, ghepLoTrinh, type ViecDaLam } from '../lo-trinh/ghep.ts';
+import { docDoThi } from '../lo-trinh/ghep.ts';
 import { NUT_THEO_ID } from '../lo-trinh/tong.ts';
-import { khoaBai, THOI_GIAN, type BaiRef, type GoiY, type HoSo, type KhoaBai, type UngVien } from './kieu.ts';
+import { HO_SO_TRONG, khoaBai, khoaBangChung, THOI_GIAN, type BaiRef, type BangChung, type GoiY, type HoSo, type KhoaBai, type UngVien } from './kieu.ts';
+import { baiConKhai, duongHoc } from './thang.ts';
 
 const DO_THI = docDoThi();
 
@@ -37,7 +38,7 @@ function baiVung(phanVung: readonly string[]): Set<KhoaBai> {
 
 export function uocLuongLuat(hoSo: HoSo): UocLuong {
   const vung = baiVung(hoSo.phanVung);
-  const khai = bao((hoSo.khaoSat?.skill_detail ?? []).map((v) => BAI_MOC[v as ViecDaLam]).filter(Boolean));
+  const khai = baiConKhai(hoSo);
   const xet = (b: BaiRef): MucNam['vi'] & keyof typeof MUC => {
     const k = khoaBai(b.khoa, b.ma);
     const t = hoSo.bai[k];
@@ -61,9 +62,28 @@ export const canCuaBai = (b: BaiRef): BaiRef[] =>
 
 /** Các bài nằm trong lộ trình của mục tiêu đã chọn, kể cả bài đã học. */
 function baiMucTieu(hoSo: HoSo): { ten: Set<KhoaBai>; coMucTieu: boolean } {
-  const ks = hoSo.khaoSat;
-  const lt = ghepLoTrinh({ mucTieu: ks?.career_target, mang: ks?.areas });
-  return { ten: new Set(lt.nhom.flatMap((n) => n.bai.map((b) => khoaBai(b.khoa, b.ma)))), coMucTieu: Boolean(ks?.career_target) && !lt.duPhong };
+  const d = duongHoc(hoSo.khaoSat);
+  return { ten: new Set(d.bai.map((b) => khoaBai(b.khoa, b.ma))), coMucTieu: Boolean(hoSo.khaoSat?.career_target) && !d.duPhong };
+}
+
+/** Người học đã tắt gợi ý thì chỉ còn bài đã xong: thứ tự quay về mặc định, không dùng khảo sát hay kết quả làm bài. */
+export function hoSoDeGoiY(hoSo: HoSo): HoSo {
+  if (!hoSo.tatGoiY) return hoSo;
+  const bai = Object.fromEntries(Object.entries(hoSo.bai).filter(([, t]) => t!.xong).map(([k]) => [k, { xong: true, dung: 0, sai: 0, lanDau: null }]));
+  return { ...HO_SO_TRONG, bai, tatGoiY: true };
+}
+
+/** Mã các lần làm, lần gần nhất đứng đầu. */
+export const viTu = (ds: readonly BangChung[]): string[] => [...ds].sort((a, b) => b.luc - a.luc).map(khoaBangChung);
+
+/** Các lần làm có dính tới từng bài. */
+function lanTheoBai(ds: readonly BangChung[]): Map<KhoaBai, BangChung[]> {
+  const ra = new Map<KhoaBai, BangChung[]>();
+  for (const b of ds) for (const r of b.bai) {
+    const k = khoaBai(r.khoa, r.ma);
+    ra.set(k, [...(ra.get(k) ?? []), b]);
+  }
+  return ra;
 }
 
 const TRONG_SO = { mucTieu: 0.4, canLuyen: 0.45, vuaGio: 0.15 };
@@ -78,9 +98,19 @@ export type TuyChonXepHang = {
  * Xếp các ứng viên từ nên làm nhất. Ứng viên thiếu bài học trước luôn đứng sau mọi ứng viên đủ điều kiện, và nói rõ thiếu
  * bài nào. Hoà điểm thì giữ thứ tự đưa vào, nên hồ sơ trống cho ra đúng thứ tự mặc định của từng phần.
  */
-export function xepHang(hoSo: HoSo, ungVien: readonly UngVien[], { uoc = uocLuongLuat(hoSo), tenBai = (b) => b.ma }: TuyChonXepHang = {}): GoiY[] {
+export function xepHang(hoSoDu: HoSo, ungVien: readonly UngVien[], { uoc, tenBai = (b) => b.ma }: TuyChonXepHang = {}): GoiY[] {
+  const hoSo = hoSoDeGoiY(hoSoDu);
+  uoc ??= uocLuongLuat(hoSo);
   const muc = baiMucTieu(hoSo);
   const phutTuan = hoSo.khaoSat?.time ? THOI_GIAN[hoSo.khaoSat.time] : null;
+  const lan = lanTheoBai(hoSo.bangChung);
+  /* Câu lý do luôn nói số câu, không nói chung chung "từng làm sai": người học đối chiếu được, và thêm hay bớt một lần làm
+     thì câu này đổi theo. */
+  const dem = (b: BaiRef, kieu: 'dung' | 'sai') => {
+    const { dung = 0, sai = 0 } = hoSo.bai[khoaBai(b.khoa, b.ma)] ?? {};
+    const vi = viTu((lan.get(khoaBai(b.khoa, b.ma)) ?? []).filter((x) => (x.ketQua === 'tu-lam') === (kieu === 'dung')));
+    return { cau: `làm ${kieu === 'dung' ? 'đúng' : 'sai'} ${kieu === 'dung' ? dung : sai} trong ${dung + sai} câu của bài`, vi };
+  };
   return ungVien
     .map((u, i) => {
       const thieu = baiThieu(u.can, hoSo, uoc);
@@ -91,15 +121,27 @@ export function xepHang(hoSo: HoSo, ungVien: readonly UngVien[], { uoc = uocLuon
       const canLuyen = nam.length ? nam.reduce((s, x) => s + (x.vi === 'lam-sai' ? 1 : 1 - x.p), 0) / nam.length : 0;
       const vuaGio = !u.phut || !phutTuan ? 0.5 : Math.min(1, phutTuan / u.phut);
       const diem = TRONG_SO.mucTieu * (u.luyen.length ? trung.length / u.luyen.length : 0) + TRONG_SO.canLuyen * canLuyen + TRONG_SO.vuaGio * vuaGio;
-      return { i, thieu, goiY: { loai: u.loai, id: u.id, diem: Math.round(diem * 1000) / 1000, lyDo: vietLyDo(), nguon: uoc.nguon, thieu } satisfies GoiY };
+      return { i, thieu, goiY: { loai: u.loai, id: u.id, diem: Math.round(diem * 1000) / 1000, nguon: uoc.nguon, thieu, ...vietLyDo() } satisfies GoiY };
 
-      function vietLyDo(): string {
-        const conLai = (n: number) => (n > 1 ? ` và ${n - 1} bài nữa` : '');
-        if (thieu.length) return `Nên học trước: ${tenBai(thieu[0])}${conLai(thieu.length)}.`;
-        if (sai.length) return `Bạn từng làm sai ở bài ${tenBai(sai[0].b)}, mục này cho luyện lại đúng phần đó.`;
-        if (trung.length && muc.coMucTieu) return `Luyện ${tenBai(trung[0])}, bài nằm trong lộ trình bạn chọn.`;
-        if (nam.length && nam.every((x) => x.p >= NGUONG_NAM)) return `Bạn đã học ${tenBai(nam[0].b)}, mục này cho dùng lại nó trong tình huống mới.`;
-        return u.can.length ? 'Bạn đã đủ bài nền để làm mục này.' : 'Bắt đầu được ngay, không cần học bài nào trước.';
+      function vietLyDo(): Pick<GoiY, 'lyDo' | 'vi'> {
+        const theo = (lyDo: string, vi: string[] = []) => ({ lyDo, vi });
+        if (thieu.length) {
+          const truoc = `Nên học trước: ${tenBai(thieu[0])}${thieu.length > 1 ? ` và ${thieu.length - 1} bài nữa` : ''}.`;
+          if (uoc!.nam(thieu[0]).vi !== 'lam-sai') return theo(truoc);
+          const d = dem(thieu[0], 'sai');
+          return theo(`${truoc} Bạn ${d.cau} đó.`, d.vi);
+        }
+        if (sai.length) {
+          const d = dem(sai[0].b, 'sai');
+          return theo(`Bạn ${d.cau} ${tenBai(sai[0].b)}. Mục này cho luyện lại đúng phần đó.`, d.vi);
+        }
+        if (trung.length && muc.coMucTieu) return theo(`Luyện ${tenBai(trung[0])}, bài nằm trong lộ trình bạn chọn.`);
+        if (nam.length && nam.every((x) => x.p >= NGUONG_NAM)) {
+          if (nam[0].vi !== 'lam-dung') return theo(`Bạn đã học ${tenBai(nam[0].b)}. Mục này cho dùng lại nó trong tình huống mới.`);
+          const d = dem(nam[0].b, 'dung');
+          return theo(`Bạn ${d.cau} ${tenBai(nam[0].b)}. Mục này cho dùng lại nó trong tình huống mới.`, d.vi);
+        }
+        return theo(u.can.length ? 'Bạn đã đủ bài nền để làm mục này.' : 'Bắt đầu được ngay, không cần học bài nào trước.');
       }
     })
     .sort((a, b) => Number(a.thieu.length > 0) - Number(b.thieu.length > 0) || (a.thieu.length && b.thieu.length ? a.thieu.length - b.thieu.length : 0) || b.goiY.diem - a.goiY.diem || a.i - b.i)

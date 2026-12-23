@@ -11,7 +11,8 @@ import CAN_HOC from '../lo-trinh/can-hoc-truoc.json' with { type: 'json' };
 import type { KhoaTong } from '../lo-trinh/tong.ts';
 import { TIEN_TO_NHAP } from '../nhap-bai.ts';
 import { LOCAL_LEARNER } from '../static-courses.ts';
-import type { BaiRef, BangChung, KetQua } from './kieu.ts';
+import { KET_QUA, type BaiRef, type BangChung, type KetQua } from './kieu.ts';
+import { tuHoiNhanh } from './hoi-nhanh.ts';
 import type { Chu, Kho } from './kho.ts';
 
 const MA_BAI = CAN_HOC as unknown as Record<KhoaTong, [string, ...unknown[]][]>;
@@ -59,10 +60,25 @@ function tuBaiHoc(chu: Chu, kho: Kho): BangChung[] {
   return ra;
 }
 
+/** Chỉ nhận mã ngắn: một nguồn viết nhầm mã nguồn hay chữ người học gõ vào đây thì hồ sơ bỏ nó đi. */
+export const maLoi = (x: unknown): { loi?: string } => (typeof x === 'string' && /^[a-z][a-z0-9-]{1,39}$/.test(x) ? { loi: x } : {});
+
+/** Đấu trường tự ghi sổ này (nhánh của thread Đấu trường); ở đây chỉ đọc. Mã mục mang sẵn số bài: `viet/PY14-…`, `doan/q14-…`. */
+function tuDauTruong(chu: Chu, kho: Kho): BangChung[] {
+  const s = JSON.parse(kho.getItem(chu?.that ? `pe-dau-truong-v1:u${chu.id}` : 'pe-dau-truong-v1') ?? 'null') as { v?: unknown; muc?: Record<string, { k?: unknown; luc?: unknown; loi?: unknown }> } | null;
+  if (s?.v !== 1) return [];
+  return Object.entries(s.muc ?? {}).flatMap(([muc, d]) => {
+    const so = /^(?:viet\/PY|bat\/PY|doan\/q)(\d\d)-/.exec(muc)?.[1];
+    if (!so || !(KET_QUA as readonly unknown[]).includes(d?.k)) return [];
+    const doan = muc.startsWith('doan/');
+    return [{ nguon: 'dau-truong' as const, muc, bai: [{ khoa: 'python_advanced' as const, ma: `PY${so}` }], kieu: doan ? ('tra-loi' as const) : ('chay-ma' as const), ketQua: d.k as KetQua, luc: Number(d.luc) || 0, ...maLoi(d.loi) }];
+  });
+}
+
 export type DocBangChung = (chu: Chu, kho: Kho) => BangChung[];
 
-/** Quán Mây, Playground và Đấu trường thêm hàm của mình vào đây, mỗi phần một dòng. */
-export const NGUON: readonly DocBangChung[] = [tuBaiHoc];
+/** Mỗi phần của web một dòng: Quán Mây và Playground thêm hàm đọc của mình vào đây. */
+export const NGUON: readonly DocBangChung[] = [tuBaiHoc, tuHoiNhanh, tuDauTruong];
 
 /** Một nguồn hỏng không được làm mất các nguồn còn lại. */
 export function docBangChung(chu: Chu, kho: Kho | null, nguon: readonly DocBangChung[] = NGUON): BangChung[] {

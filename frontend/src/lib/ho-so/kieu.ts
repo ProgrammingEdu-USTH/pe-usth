@@ -65,7 +65,15 @@ export type BangChung = {
   ketQua: KetQua;
   /** Mili giây; 0 khi nguồn không giữ thời điểm. */
   luc: number;
+  /**
+   * Mã lỗi hiểu sai, chữ thường và gạch nối (`lech-mot`). Chỉ điền khi máy đã kiểm chứng: có một đầu vào làm mã chạy sai
+   * và một chỗ sửa làm mã chạy đúng. Không chắc thì bỏ trống. Không bao giờ chứa mã nguồn hay chữ người học gõ.
+   */
+  loi?: string;
 };
+
+/** Mã của một bằng chứng, để gợi ý chỉ lại đúng lần làm đã sinh ra nó. */
+export const khoaBangChung = (b: Pick<BangChung, 'nguon' | 'muc'>): string => `${b.nguon}:${b.muc}`;
 
 /** Tóm tắt bằng chứng của một bài học, gộp mọi nguồn. */
 export type TrangThaiBai = {
@@ -89,9 +97,13 @@ export type HoSo = {
   /** id nút của bản đồ (`tong.ts`) đã đạt bài kiểm tra cuối phần. */
   phanVung: string[];
   bangChung: BangChung[];
+  /** Người học chọn học từ bài 1 dù đã trả lời đúng vài phần ở "hỏi vài câu". */
+  tuDau: boolean;
+  /** Người học đã tắt gợi ý theo hồ sơ: mọi phần dùng thứ tự mặc định, và không đọc khảo sát hay bằng chứng để gợi ý. */
+  tatGoiY: boolean;
 };
 
-export const HO_SO_TRONG: HoSo = { phienBan: PHIEN_BAN_HO_SO, khaoSat: null, daHoi: false, bai: {}, phanVung: [], bangChung: [] };
+export const HO_SO_TRONG: HoSo = { phienBan: PHIEN_BAN_HO_SO, khaoSat: null, daHoi: false, bai: {}, phanVung: [], bangChung: [], tuDau: false, tatGoiY: false };
 
 export type LoaiGoiY = 'bai' | 'on-lai' | 'du-an' | 'quan-may' | 'dau-truong';
 
@@ -114,8 +126,13 @@ export type GoiY = {
   diem: number;
   /** Một câu tiếng Việt nói vì sao, chỉ dùng dữ liệu người học thấy và sửa được. */
   lyDo: string;
-  /** `mo-hinh`: thứ tự có dùng mô hình. Mô hình hiện học từ DỮ LIỆU GIẢ LẬP, chưa từ người học thật. */
+  /** Hiện luôn là `luat`. `mo-hinh` để dành: ba vòng thử trên người học giả lập, mô hình chưa hơn luật. */
   nguon: 'luat' | 'mo-hinh';
   /** Bài còn thiếu trước khi làm được. Rỗng là làm được ngay. */
   thieu: BaiRef[];
+  /**
+   * Mã (`khoaBangChung`) của những lần làm mà câu lý do đang nói tới, lần gần nhất đứng đầu. Bỏ một lần trong đây khỏi hồ
+   * sơ thì gợi ý hoặc câu lý do phải đổi theo. Rỗng: lý do dựa vào khảo sát, bài đã học hoặc thứ tự mặc định.
+   */
+  vi: string[];
 };

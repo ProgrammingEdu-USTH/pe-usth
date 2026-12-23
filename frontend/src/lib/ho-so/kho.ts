@@ -60,28 +60,37 @@ export function docKhaoSat(tho: unknown): KhaoSat | null {
   return ks.career_target || ks.areas.length || ks.skill_detail.length || ks.time || ks.interest || ks.year ? ks : null;
 }
 
-export type KhaoSatLuu = { khaoSat: KhaoSat | null; daHoi: boolean; luc: number };
-const CHUA_HOI: KhaoSatLuu = { khaoSat: null, daHoi: false, luc: 0 };
+export type KhaoSatLuu = { khaoSat: KhaoSat | null; daHoi: boolean; luc: number; tatGoiY: boolean };
+const CHUA_HOI: KhaoSatLuu = { khaoSat: null, daHoi: false, luc: 0, tatGoiY: false };
 
 export function docKhaoSatLuu(chu: Chu, kho: Kho | null = khoMay()): KhaoSatLuu {
   try {
     const o = JSON.parse(kho?.getItem(khoaCua(chu)) ?? 'null') as Record<string, unknown> | null;
     if (!o || o.v !== PHIEN_BAN_HO_SO) return CHUA_HOI;
-    return { khaoSat: docKhaoSat(o.khaoSat), daHoi: true, luc: Number(o.luc) || 0 };
+    return { khaoSat: docKhaoSat(o.khaoSat), daHoi: true, luc: Number(o.luc) || 0, tatGoiY: o.tatGoiY === true };
   } catch {
     return CHUA_HOI;
   }
 }
 
-/** `null` là bấm "Để sau". Trả `false` khi trình duyệt không cho ghi, để giao diện đừng báo đã lưu. */
-export function ghiKhaoSat(khaoSat: KhaoSat | null, chu: Chu, kho: Kho | null = khoMay(), luc = Date.now()): boolean {
+const ghi = (o: Omit<KhaoSatLuu, 'daHoi'>, chu: Chu, kho: Kho | null): boolean => {
   if (!kho) return false;
   try {
-    kho.setItem(khoaCua(chu), JSON.stringify({ v: PHIEN_BAN_HO_SO, khaoSat, luc }));
+    kho.setItem(khoaCua(chu), JSON.stringify({ v: PHIEN_BAN_HO_SO, ...o }));
     return true;
   } catch {
     return false;
   }
+};
+
+/** `null` là bấm "Để sau". Trả `false` khi trình duyệt không cho ghi, để giao diện đừng báo đã lưu. */
+export const ghiKhaoSat = (khaoSat: KhaoSat | null, chu: Chu, kho: Kho | null = khoMay(), luc = Date.now()): boolean =>
+  ghi({ khaoSat, luc, tatGoiY: docKhaoSatLuu(chu, kho).tatGoiY }, chu, kho);
+
+/** Tắt hay bật gợi ý theo hồ sơ. Câu trả lời khảo sát và thời điểm của nó giữ nguyên. */
+export function datTatGoiY(tatGoiY: boolean, chu: Chu, kho: Kho | null = khoMay()): boolean {
+  const { khaoSat, luc } = docKhaoSatLuu(chu, kho);
+  return ghi({ khaoSat, luc, tatGoiY }, chu, kho);
 }
 
 export function xoaKhaoSat(chu: Chu, kho: Kho | null = khoMay()): void {

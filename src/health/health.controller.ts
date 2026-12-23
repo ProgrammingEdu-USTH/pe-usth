@@ -4,12 +4,20 @@ import {
   Get,
   HttpStatus,
   Logger,
+  NotFoundException,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from 'src/common/decorators/public.decorators';
 import { PrismaService } from 'src/prisma/prisma.service';
+import {
+  proxyProbe,
+  proxyProbeEnabled,
+  trustProxyHops,
+  type ProxyProbe,
+} from 'src/api-gateway/trust-proxy';
 import { docBuildSha } from './build-sha';
 
 /** Kết quả kiểm tra DB được dùng lại trong bao lâu (ms). */
@@ -86,6 +94,22 @@ export class HealthController {
       db: this.dbCache.ok ? 'up' : 'down',
       sha: this.sha,
     };
+  }
+
+  /**
+   * Phép đo số hop proxy cho TRUST_PROXY_HOPS (T-06, #142). Mặc định 404.
+   *
+   * Vì sao cần: Render không công bố có bao nhiêu proxy đứng trước ứng dụng, và đoán sai
+   * theo hướng nào cũng hỏng — thấp quá thì cả Internet chung một bucket rate-limit (IP của
+   * proxy), cao quá thì X-Forwarded-For do client bịa vượt được mọi hạn mức theo IP. Không trả
+   * IP nào, chỉ trả số mục và một cờ đúng/sai — xem trust-proxy.ts để biết cách đọc.
+   *
+   * Không @SkipThrottle: route này chỉ dùng tay vài lần, cứ để chung hạn mức mặc định.
+   */
+  @Get('proxy')
+  proxy(@Req() req: Request): ProxyProbe {
+    if (!proxyProbeEnabled()) throw new NotFoundException();
+    return proxyProbe(req, trustProxyHops());
   }
 
   /**

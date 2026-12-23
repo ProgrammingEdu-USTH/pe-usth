@@ -81,4 +81,11 @@ export const IDE_EXAMPLES: IdeExample[] = [
   },
 ];
 
-export const DEFAULT_CODE = 'print("Xin chào, Programming EDU!")\n';
+export const DEFAULT_CODE = lines(
+  '# Chia tiền trà sữa cho cả nhóm.',
+  'tong_tien = 120000',
+  'so_ban = 4',
+  '',
+  'moi_ban = tong_tien / so_ban',
+  'print("Mỗi bạn trả", moi_ban, "đồng")',
+);

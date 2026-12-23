@@ -203,7 +203,7 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
     } else {
       // Pyodide trong trình duyệt in đúng câu của mã mặc định. Tìm TRONG ô Kết quả: khung xem trước mã lúc Monaco
       // còn tải cũng là <pre> chứa câu này, khớp nhầm nó thì dòng thông báo bên dưới chỉ được chờ 5 giây.
-      await expect(page.getByRole('region', { name: 'Kết quả' }).getByText('Xin chào, Programming EDU!')).toBeVisible({ timeout: 120_000 });
+      await expect(page.getByRole('region', { name: 'Kết quả' }).getByText('Mỗi bạn trả 30000.0 đồng')).toBeVisible({ timeout: 120_000 });
       await expect(page.getByText(/Chạy trên máy chủ/)).toHaveCount(0);
       if (ten === 'khách') expect(goiMayChu, 'khách không được gọi máy chủ').toBe(0);
       else await expect(page.getByText(/chưa sẵn sàng, nên mã này đã chạy trong trình duyệt/)).toBeVisible();

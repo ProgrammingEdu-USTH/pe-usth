@@ -9,6 +9,7 @@
  */
 import CAN_HOC from '../lo-trinh/can-hoc-truoc.json' with { type: 'json' };
 import type { KhoaTong } from '../lo-trinh/tong.ts';
+import { bangChungDuAn } from '../du-an/nho-tien-do.ts';
 import { TIEN_TO_NHAP } from '../nhap-bai.ts';
 import { LOCAL_LEARNER } from '../static-courses.ts';
 import { KET_QUA, type BaiRef, type BangChung, type KetQua } from './kieu.ts';
@@ -77,8 +78,8 @@ function tuDauTruong(chu: Chu, kho: Kho): BangChung[] {
 
 export type DocBangChung = (chu: Chu, kho: Kho) => BangChung[];
 
-/** Mỗi phần của web một dòng: Quán Mây và Playground thêm hàm đọc của mình vào đây. */
-export const NGUON: readonly DocBangChung[] = [tuBaiHoc, tuHoiNhanh, tuDauTruong];
+/** Mỗi phần của web một dòng: Quán Mây thêm hàm đọc của mình vào đây. */
+export const NGUON: readonly DocBangChung[] = [tuBaiHoc, tuHoiNhanh, tuDauTruong, bangChungDuAn];
 
 /** Một nguồn hỏng không được làm mất các nguồn còn lại. */
 export function docBangChung(chu: Chu, kho: Kho | null, nguon: readonly DocBangChung[] = NGUON): BangChung[] {

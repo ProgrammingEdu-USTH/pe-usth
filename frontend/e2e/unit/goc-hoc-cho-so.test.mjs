@@ -88,7 +88,7 @@ test('StudyRoom dùng choSoCoTran (không Promise.race), truyền `muon` xuống
   const s = doc('components/goc-hoc/StudyRoom.tsx')
     .replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((d) => !d.trim().startsWith('//')).join('\n');
   assert.doesNotMatch(s, /Promise\.race/, 'Promise.race quay lại ⇒ số về muộn lại bị vứt.');
-  assert.match(s, /choSoCoTran<KetQua & \{ hoSo: GocHocHoSo \| null \}>\(/);
+  assert.match(s, /choSoCoTran<KetQua & \{ hoSo: Awaited<ReturnType<typeof layHoSo>> \}>\(/);
   assert.match(s, /boQuaMoDau:\s*muon/, 'lần dựng lại không báo cho engine ⇒ màn mở đầu chạy lần hai.');
   assert.match(s, /huyCho\(\);/, 'cleanup không huỷ bộ chờ ⇒ số muộn dựng lên DOM đã gỡ.');
 });

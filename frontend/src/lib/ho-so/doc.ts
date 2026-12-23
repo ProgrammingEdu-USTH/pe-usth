@@ -16,11 +16,11 @@ import { chuTuToken, docKhaoSat, docKhaoSatLuu, khoMay, nhanTuMayChu, type Chu, 
 import { HO_SO_TRONG, khoaBai, lanTheoBai, maConVuong, type BangChung, type HoSo, type KhaoSat, type TrangThaiBai } from './kieu.ts';
 
 /** Phần của hồ sơ nằm ở máy chủ. `khaoSat` là null khi máy chủ chưa có câu trả lời nào. */
-export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number; /** Máy chủ đã có `GET /api/survey`, nên biết chắc là chưa trả lời chứ không phải chưa đọc được. */ coKhaoSat: boolean };
+export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number; /** Máy chủ đã có `GET /api/survey`, nên biết chắc là chưa trả lời chứ không phải chưa đọc được. */ coKhaoSat: boolean; /** Đọc được danh sách bài đã xong. false thì `xongPython` rỗng không có nghĩa là chưa học bài nào. */ coTienDo: boolean };
 
 let nho: TuMayChu | null = null;
 
-const CHUA_DOC: TuMayChu = { chu: null, xongPython: [], phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0, coKhaoSat: false };
+const CHUA_DOC: TuMayChu = { chu: null, xongPython: [], phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0, coKhaoSat: false, coTienDo: false };
 
 /** Phần máy chủ đang có trong tay: `napMayChu()` đã đọc, hoặc Góc học vừa đọc cho màn của nó. */
 export function phanMayChu(): TuMayChu | null {
@@ -39,9 +39,10 @@ async function doc(path: string): Promise<{ status: number; data: unknown }> {
   }
 }
 
-function tuTongQuan(g: Record<string, unknown>): Pick<TuMayChu, 'xongPython' | 'phanVung'> {
+function tuTongQuan(g: Record<string, unknown>): Pick<TuMayChu, 'xongPython' | 'phanVung' | 'coTienDo'> {
   const vung = (g.mastered_units as Record<string, unknown> | undefined)?.python_advanced;
   return {
+    coTienDo: Array.isArray(g.enrolled),
     xongPython: danhSachSo(findEnrollment(asList(g, 'enrolled'), 'python_advanced')?.completedLessonNumbers),
     phanVung: Array.isArray(vung) ? vung.filter((x): x is string => typeof x === 'string') : [],
   };
@@ -81,7 +82,7 @@ export async function napMayChu(): Promise<TuMayChu | null> {
   if (gop.status === 404) {
     /* Backend trên production còn bản chưa có route gộp: đi hai đường cũ. */
     const [cu, kt] = await Promise.all([doc('/api/enrolled'), doc('/api/courses/python_advanced/module-tests')]);
-    g = { enrolled: asList(cu.data, 'enrolled'), mastered_units: { python_advanced: Object.entries(docVung(kt.data) ?? {}).filter(([, v]) => v.daVung).map(([id]) => id) } };
+    g = { enrolled: cu.data === null ? undefined : asList(cu.data, 'enrolled'), mastered_units: { python_advanced: Object.entries(docVung(kt.data) ?? {}).filter(([, v]) => v.daVung).map(([id]) => id) } };
   }
   if (!ks || ks.chu !== (chuTuToken(phienTrongMay().access)?.id ?? null)) return (nho = null);
   return (nho = { ...tuTongQuan(g), ...ks });

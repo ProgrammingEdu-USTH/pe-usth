@@ -307,6 +307,16 @@ export const BAN_DO = [
     toiThieu: 5,
   },
   {
+    id: 'so-tay',
+    ten: 'Sổ tay: bài đã đi qua tách khỏi việc tự viết mã làm được',
+    thucHien: 'frontend/src/lib/ky-nang/ky-nang.ts:xemKyNang',
+    mount: 'frontend/src/components/so-tay/SoTayView.tsx',
+    manHinh: '/so-tay',
+    // Số việc trong sổ, đếm trên chính bảng tám việc.
+    dem: () => [...readFileSync(new URL('../frontend/src/lib/ky-nang/ky-nang.ts', import.meta.url), 'utf8').split('PYTHON_NEN')[1].matchAll(/\bid: '/g)].length,
+    toiThieu: 8,
+  },
+  {
     // Dựng và chạy được, nhưng người học chưa tới được: cổng đợt 2 của "Đài thiên văn" còn đóng.
     id: 'phong-quan-trac',
     ten: 'Phòng quan trắc: trang chủ của giao diện "Đài thiên văn"',

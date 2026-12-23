@@ -66,13 +66,13 @@ export const maLoi = (x: unknown): { loi?: string } => (typeof x === 'string' &&
 
 /** Đấu trường tự ghi sổ này (nhánh của thread Đấu trường); ở đây chỉ đọc. Mã mục mang sẵn số bài: `viet/PY14-…`, `doan/q14-…`. */
 function tuDauTruong(chu: Chu, kho: Kho): BangChung[] {
-  const s = JSON.parse(kho.getItem(chu?.that ? `pe-dau-truong-v1:u${chu.id}` : 'pe-dau-truong-v1') ?? 'null') as { v?: unknown; muc?: Record<string, { k?: unknown; luc?: unknown; loi?: unknown }> } | null;
+  const s = JSON.parse(kho.getItem(chu?.that ? `pe-dau-truong-v1:u${chu.id}` : 'pe-dau-truong-v1') ?? 'null') as { v?: unknown; muc?: Record<string, { k?: unknown; luc?: unknown; dau?: unknown; loi?: unknown }> } | null;
   if (s?.v !== 1) return [];
   return Object.entries(s.muc ?? {}).flatMap(([muc, d]) => {
     const so = /^(?:viet\/PY|bat\/PY|doan\/q)(\d\d)-/.exec(muc)?.[1];
     if (!so || !(KET_QUA as readonly unknown[]).includes(d?.k)) return [];
     const doan = muc.startsWith('doan/');
-    return [{ nguon: 'dau-truong' as const, muc, bai: [{ khoa: 'python_advanced' as const, ma: `PY${so}` }], kieu: doan ? ('tra-loi' as const) : ('chay-ma' as const), ketQua: d.k as KetQua, luc: Number(d.luc) || 0, ...maLoi(d.loi) }];
+    return [{ nguon: 'dau-truong' as const, muc, bai: [{ khoa: 'python_advanced' as const, ma: `PY${so}` }], kieu: doan ? ('tra-loi' as const) : ('chay-ma' as const), ketQua: d.k as KetQua, luc: Number(d.luc) || 0, ...(Number(d.dau) > 0 ? { lucDau: Number(d.dau) } : {}), ...maLoi(d.loi) }];
   });
 }
 

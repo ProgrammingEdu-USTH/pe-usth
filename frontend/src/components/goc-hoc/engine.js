@@ -51,6 +51,8 @@ const CUR = (() => {
 })();
 /* Bài mà hồ sơ người học chỉ tới (lib/ho-so/bai-ke.ts), kèm lý do. Có nó thì nó thắng CUR ở mọi chỗ nói "bài tiếp theo". */
 const TIEP = state.hoSo?.tiep ?? null;
+/* Tám việc của cuốn sổ và mức của từng việc (lib/ky-nang/so-tay.ts). null: máy chưa có gì về người này. */
+const SO_TAY = state.hoSo?.soTay ?? null;
 const lessonHref = (no) => CONTENT.course.lessonUrl + '?lesson=' + Math.max(0, no - 1);
 /* Ba câu hỏi gợi ý của hộp "Hỏi gợi ý". Chúng là câu hỏi để NGƯỜI HỌC tự trả
    lời, không phải câu trả lời của một trợ lý — bản gốc cũng vậy, nhưng câu của
@@ -92,7 +94,7 @@ const GROUPS = [
   {g:'computer', route:'computer', label:'Laptop · Mở máy tính', keys:['laptop']},
   {g:'roadmap', route:'roadmap', label:'Bảng ghim · Lộ trình nghề', keys:['corkboard']},
   {g:'calendar', route:'calendar', label:'Lịch · Hôm nay', keys:['calendar']},
-  {g:'practice', route:'practice', label:'Cuốn sổ · Ôn tập', keys:['notebook']},
+  {g:'practice', route:'practice', label:'Cuốn sổ · Sổ tay và ôn tập', keys:['notebook']},
   {g:'phone', route:'phone', label:'Điện thoại · Hồ sơ và xếp hạng', keys:['phone']},
   {g:'mug', route:'mug', label:'Cốc cà phê · Nghỉ 5 phút', keys:['mug']},
   {g:'speaker', route:'speaker', label:'Loa · Bật nhạc lofi', keys:['speaker']},
@@ -220,7 +222,7 @@ const FOCUS = {
   practice:[1280,1265,1625,1385], achievements:[1920,360,2170,950], phone:[1683,1300,1845,1386], calendar:[745,520,960,800]
 };
 const ROUTES = ['learn','roadmap','courses','practice','achievements','phone'];
-const NAMES = {learn:'Học tiếp',roadmap:'Lộ trình',courses:'Khoá học',practice:'Ôn tập',achievements:'Thành tựu',phone:'Điện thoại'};
+const NAMES = {learn:'Học tiếp',roadmap:'Lộ trình',courses:'Khoá học',practice:'Sổ tay',achievements:'Thành tựu',phone:'Điện thoại'};
 
 /* ---------- ambient ---------- */
 const stars = $('#stars');
@@ -678,13 +680,15 @@ function body(r){
     const done = USER.lessonsDone;
     const xong = MODULES.flatMap(m=>m.lessons).filter(l=>l.state==='done');
     const moDuoc = done != null && done >= 2;
-    return `<div class="pg"><div class="pghead"><div><h1>Ôn tập</h1><p>Câu hỏi lấy từ chính những bài bạn đã xong — xong càng nhiều thì kho câu càng rộng</p></div></div>
-    <div class="spread" id="spread"><div class="leafp l"><h3>Mở được chưa?</h3>
-      <p class="hw">${done == null ? 'Chưa đọc được tiến độ của bạn, nên chưa biết. Mở một bài học là máy có phiên và chỗ này tự có số.'
-        : moDuoc ? `Rồi. Bạn đã xong ${done} bài, đủ để sinh một đề ôn.`
-        : `Chưa. Cần xong 2 bài (bạn đang có ${done}) vì mỗi bài chỉ góp 3 câu, mà một đề cần ít nhất 5 câu.`}</p>
-      <p class="hw" style="margin-top:12px">Đề ôn nằm ở màn cuối của bài đã xong, ngay dưới phần tóm tắt. Bấm một bài để mở lại.</p></div>
-      <div class="leafp r"><h3>Bài đã xong</h3>
+    return `<div class="pg"><div class="pghead"><div><h1>Sổ tay</h1><p>Việc bạn đã tự viết mã làm được, và bài để ôn lại.</p></div></div>
+    <div class="spread" id="spread"><div class="leafp l"><h3>Việc bạn tự làm được</h3>
+      ${SO_TAY ? `<ul class="viec">${SO_TAY.viec.map(v=>`<li data-muc="${v.muc}"><i>${esc(v.ten)}</i></li>`).join('')}</ul>`
+        : '<p class="hw">Sổ còn trắng. Nó sẽ tự ghi khi mã của bạn chạy đúng ở một đề ngoài bài học.</p>'}
+      <a class="mo" href="/so-tay">Mở cuốn sổ</a></div>
+      <div class="leafp r"><h3>Ôn lại bài đã xong</h3>
+      <p class="hw">${done == null ? 'Chưa đọc được tiến độ của bạn, nên chưa biết đã có đề ôn chưa.'
+        : moDuoc ? 'Đề ôn nằm ở màn cuối của bài đã xong, ngay dưới phần tóm tắt. Bấm một bài để mở lại.'
+        : `Đề ôn mở khi bạn xong 2 bài (đang có ${done}). Đề nằm ở màn cuối của bài đã xong.`}</p>
       ${xong.length ? `<ul class="plist">${xong.slice(-6).reverse().map(l=>`<li><a href="${lessonHref(l.no)}"><span class="s d"></span><span>${esc(l.title)}<small>Bài ${l.no}${l.code?` · ${esc(l.code)}`:''}</small></span><span class="x">+${l.xp||0}</span></a></li>`).join('')}</ul>`
         : `<p class="hw">${done == null ? (CO_PHIEN ? 'Chưa đọc được tiến độ của bạn.' : 'Chưa có phiên học trên máy này.') : 'Chưa có bài nào. Xong bài đầu tiên là nó hiện ở đây.'}</p>`}
       </div><div class="flip" id="flip"></div></div></div>`;
@@ -1181,7 +1185,7 @@ function apDungSo(){
 
   T('navRoadmap', 'Học theo nghề: Backend');
   T('navCourses', 'Tủ sách: Python · SQL · Machine Learning');
-  T('navPractice', USER.lessonsDone == null ? 'Câu hỏi lấy từ bài đã xong' : `Kho câu từ ${USER.lessonsDone} bài đã xong`);
+  T('navPractice', SO_TAY?.duoc ? `${SO_TAY.duoc} việc tự làm được · Ôn tập` : 'Việc tự làm được · Ôn tập');
   // "Chưa có phiên" KHÁC "có phiên mà đọc hỏng": người mở trang lần đầu từng
   // thấy "chưa đọc được" ở hai ô này — đọc ra là trang hỏng, trong khi máy chủ
   // chưa hề được hỏi (laySo() trả sớm khi không có phiên).

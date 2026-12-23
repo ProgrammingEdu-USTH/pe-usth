@@ -76,9 +76,11 @@ Viết một hàm `(chu, kho) => BangChung[]` trong thư mục của phần mìn
   `chua-duoc` (đã thử, chưa được). Chưa thử thì **không có dòng nào**.
 - `loi` (tuỳ chọn) là mã lỗi hiểu sai, chỉ điền khi máy đã kiểm chứng bằng một đầu vào làm mã chạy sai và một chỗ sửa làm mã
   chạy đúng. Không chắc thì bỏ trống. Đọc từ khoá của mình thì cho qua `maLoi()`: nó chỉ nhận mã ngắn, không nhận mã nguồn.
+- `lucDau` (tuỳ chọn) là lúc **lần đầu** tự làm được, ghi một lần rồi giữ. `luc` đổi mỗi lần làm lại nên không dùng để biết "sau 7 ngày còn
+  làm được không". Không biết ngày thì bỏ trống, đừng lấy ngày khác thay. Sổ tay (`/so-tay`) đọc ô này.
 - `bai` là mã bài có thật, có test đối chiếu. Giáo trình chưa có bài thì để rỗng, đừng gán bài gần đúng.
 - Một mục một dòng: làm lại thì sửa dòng cũ. Chỉ mang kết quả; **không** mã nguồn, chữ người học gõ, thời gian ngồi máy.
-- Đấu trường đã có hàm đọc: khoá `pe-dau-truong-v1` (tài khoản thật thêm `:u<id>`), mã mục `viet/PY14-…`, `bat/PY10-…`, `doan/q06-…`.
+- Đấu trường đã có hàm đọc: khoá `pe-dau-truong-v1` (tài khoản thật thêm `:u<id>`), mã mục `viet/PY14-…`, `bat/PY10-…`, `doan/q06-…`; ô `dau` thành `lucDau`.
 - Hai khoá Database chỉ có câu tự luyện không chấm, nên chưa sinh bằng chứng nào. Bằng chứng SQL phải tới từ phòng SQL hoặc Quán Mây.
 - Bài học đã có sẵn: kết quả lần đầu của từng câu nằm trong nháp bài (`score.firstTry`). Hàng chờ ôn (`spaced-review.ts`)
   không dùng được vì nó chỉ giữ câu sai và xoá câu sau khi ôn.

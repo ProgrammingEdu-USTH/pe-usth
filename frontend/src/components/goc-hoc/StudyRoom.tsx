@@ -42,7 +42,6 @@ import { useEffect, useRef, useState } from 'react';
 import { hasStoredSession } from '@/lib/course-progress';
 import { buildContent, EMPTY_USER, type LessonMetaRow, type ModuleRow } from '@/lib/goc-hoc';
 import { choSoCoTran } from '@/lib/goc-hoc-cho-so';
-import type { GocHocHoSo } from '@/lib/ho-so/bai-ke';
 import { KHOA_HO_SO } from '@/lib/ho-so/kho';
 import { KHOA_CHUP } from '@/lib/ho-so/kieu';
 import { laySo, lsGet, phienTrongMay, taiKhoanCua, type KetQua } from '@/lib/so-nguoi-hoc';
@@ -78,7 +77,8 @@ const ghiDaXemMoDau = () => {
 async function layHoSo() {
   if (!hasStoredSession(phienTrongMay()) && !lsGet(KHOA_CHUP) && !lsGet(KHOA_HO_SO)) return null;
   try {
-    return (await import('@/lib/ho-so/bai-ke')).hoSoChoGocHoc();
+    const [ke, doc, so] = await Promise.all([import('@/lib/ho-so/bai-ke'), import('@/lib/ho-so/doc'), import('@/lib/ky-nang/so-tay')]);
+    return { ...ke.hoSoChoGocHoc(), soTay: so.tomTatSo(doc.docHoSo()) };
   } catch {
     return null; // tải hỏng: phòng dùng thứ tự khoá học như cũ
   }
@@ -123,7 +123,7 @@ export default function StudyRoom(props: StudyRoomProps) {
     // Máy đã có phiên mà số chưa về thì nói "chưa đọc được", đừng nói "chưa có phiên học".
     const phienLuc = phienTrongMay();
     const duPhong = hasStoredSession(phienLuc) ? { ...EMPTY_USER, signedIn: true, taiKhoan: taiKhoanCua(phienLuc) } : EMPTY_USER;
-    const huyCho = choSoCoTran<KetQua & { hoSo: GocHocHoSo | null }>(
+    const huyCho = choSoCoTran<KetQua & { hoSo: Awaited<ReturnType<typeof layHoSo>> }>(
       /* Hồ sơ đọc SAU khi có số: bài đã xong của khoá Python nằm trong số đó. */
       laySo(props.courseId, total).then(async (so) => ({ ...so, hoSo: await layHoSo() })),
       TRAN_CHO_MS,

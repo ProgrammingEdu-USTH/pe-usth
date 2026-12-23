@@ -549,7 +549,7 @@ test('đăng ký khi bàn phím đang mở: phím "Tiếp" sang ô kế, sai ô 
   expect(await phong(page.getByRole('heading', { level: 1 }))).toBe(await phong(page.getByRole('link', { name: /Học không cần tài khoản/ })));
 });
 
-/** Mở một app của Máy tính Góc học. Máy chủ coi như đang tắt: đấu với máy và Bàn thí nghiệm vẫn phải dùng được. */
+/** Mở một app của Máy tính Góc học. Máy chủ coi như đang tắt: phòng luyện và Bàn thí nghiệm vẫn phải dùng được. */
 async function moMayTinh(page: Page, app: 'arena' | 'project') {
   await page.route(`${API}/**`, (r) => r.abort());
   await page.goto('/may-tinh');
@@ -559,11 +559,11 @@ async function moMayTinh(page: Page, app: 'arena' | 'project') {
 }
 
 for (const [ten, width, height] of [['dọc 390×664', 390, 664], ['ngang 667×375', 667, 375]] as const) {
-  test(`Đoán output, ${ten}: bốn đáp án nằm trong màn và trông như nút bấm`, async ({ page }) => {
+  test(`Đoán kết quả, ${ten}: bốn đáp án nằm trong màn và trông như nút bấm`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const dau = await moMayTinh(page, 'arena');
-    await dau.locator('[data-mode="quiz"]').tap();
-    await dau.locator('#qzBot').tap();
+    await dau.locator('[data-lam="loai"][data-id="doan"]').tap();
+    await dau.locator('#arVao').tap();
     const dapAn = dau.locator('.qz-opt');
     await expect(dapAn).toHaveCount(4);
     for (const o of await dapAn.all()) await expect(o).toBeInViewport({ ratio: 1 });
@@ -571,11 +571,10 @@ for (const [ten, width, height] of [['dọc 390×664', 390, 664], ['ngang 667×3
   });
 }
 
-test('Đấu trường: Back giữa trận thì hỏi lại rồi mới đóng, vẫn ở trang máy tính; trận sau không mở ra bài dở của đề cũ', async ({ page }) => {
+test('Đấu trường: Back giữa trận thì hỏi lại rồi mới đóng, vẫn ở trang máy tính; đề khác không mở ra bài dở của đề cũ', async ({ page }) => {
   let dau = await moMayTinh(page, 'arena');
-  await dau.locator('[data-at="practice"]').tap();
-  await dau.locator('[data-bot]').first().tap();
-  await dau.locator('#arCode').fill('def solve():\n    return "bai do dang"');
+  await dau.locator('#arVao').tap();
+  await dau.locator('#arCode').fill('gia = "bai do dang"');
   await page.goBack();
   await expect(dau.getByText(/Bấm lần nữa để rời/)).toBeVisible();
   await expect(dau.locator('#arCode')).toBeVisible();
@@ -585,8 +584,9 @@ test('Đấu trường: Back giữa trận thì hỏi lại rồi mới đóng, 
 
   await page.reload();
   dau = await moMayTinh(page, 'arena');
-  await dau.locator('[data-at="practice"]').tap();
-  await dau.locator('[data-bot]').nth(1).tap();
+  await expect(dau.locator('[data-lam="lam-tiep"]')).toBeVisible(); // bài dở không mất, nhưng người chơi quyết có làm tiếp không
+  await dau.locator('[data-lam="de-khac"]').tap();
+  await dau.locator('#arVao').tap();
   await expect(dau.locator('#arCode')).toBeVisible();
   await expect(dau.locator('#arCode')).not.toHaveValue(/bai do dang/);
 });

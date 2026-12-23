@@ -5,11 +5,10 @@
 // arena.html — các ca dưới đi đường đó. Ca cuối đi đường thật của người học: /may-tinh, máy tính nằm trong
 // iframe, trang cha dựng lớp phủ (components/goc-hoc/ArenaOverlay.tsx).
 //
-// VÌ SAO CÓ SPEC NÀY. Arena port từ PE-3d là ES module gốc nạp bằng import() trong một trang TĨNH, chấm
-// bài "đấu với máy" bằng worker MODULE + Pyodide 314 tự host. Ba thứ đó chỉ đo được trên trình duyệt thật:
-// CSP của trang có cho worker module + wasm không, CSS @container theo cửa sổ có vỡ ở khổ nhỏ không, và
-// người chơi có tới được màn "Bạn thắng!" khi KHÔNG có máy chủ (đấu với máy là chế độ duy nhất còn sống
-// lúc backend ngủ). Bộ unit arena-grader.test.mjs chạy cùng mã đó trong Node — không có CSP, không layout.
+// VÌ SAO CÓ SPEC NÀY. Màn mở đầu là PHÒNG LUYỆN: ES module gốc nạp bằng import() trong một trang TĨNH, chấm bằng worker
+// MODULE + Pyodide 314 tự host, không cần máy chủ. Ba thứ chỉ đo được trên trình duyệt thật: CSP của trang có cho worker
+// module + wasm không; bấm xong thì kết quả có nằm TRONG màn điện thoại không; và chưa bấm "Đấu với người thật" thì có thật
+// là không gọi API nào không (gọi là tạo tài khoản khách). Bộ unit arena-grader/arena-luyen chạy cùng mã đó trong Node.
 //
 // KHÔNG CẦN BACKEND: mọi request tới cổng 5000 bị chặn (connection refused) — đúng tình huống "máy chủ
 // chưa chạy", và không request nào chạm DB dùng chung. Trình duyệt: PW_CHANNEL=chrome nếu máy không có
@@ -44,13 +43,25 @@ async function moArena(page: Page) {
   await page.goto(URL_MAY);
   await page.locator('.ic[data-app="arena"]').tap();
   await expect(page).toHaveURL(/\/goc-hoc\/may-tinh\/arena\.html$/);
-  await expect(page.locator('#arBot')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#arVao')).toBeVisible({ timeout: 20_000 });
+}
+/** Từ phòng luyện sang phần đấu với người thật (nạp ui.js, bắt đầu gọi API). */
+async function sangOnline(page: Page) {
+  await page.locator('[data-lam="online"]').tap();
+  await expect(page.locator('#arQueue')).toBeVisible({ timeout: 20_000 });
+}
+/** Người đã học tới một bài, chọn sẵn kiểu trận: đúng thứ sảnh tự cất khi người chơi chọn. */
+const daChon = (context: BrowserContext, bai: string, loai: 'viet' | 'bat' | 'doan') =>
+  context.addInitScript(([b, l]) => { if (!localStorage.getItem('pe-dau-truong-chon')) localStorage.setItem('pe-dau-truong-chon', JSON.stringify({ bai: b, loai: l, doi: 'de' })); }, [bai, loai]);
+async function vaoDe(page: Page, ma: string) {
+  await page.locator(`[data-lam="chon-de"][data-id="${ma}"]`).tap();
+  await page.locator('#arVao').tap();
 }
 
 /** Đo bằng offsetWidth/offsetHeight: màn kết quả có hoạt ảnh scale khi vào, getBoundingClientRect nói dối lúc đó. */
 const doKhung = (page: Page) => page.evaluate(() => {
   const nho: string[] = [];
-  for (const el of document.querySelectorAll<HTMLElement>('.arena button, .arena a[href], .arena input, .arena summary, #arBack')) {
+  for (const el of document.querySelectorAll<HTMLElement>('.arena button, .arena a[href], .arena input, .arena select, .arena summary, #arBack')) {
     const r = el.getBoundingClientRect();
     if (!r.width || el.closest('[hidden]') || getComputedStyle(el).visibility === 'hidden') continue;
     if (r.bottom < 0 || r.top > innerHeight) continue;
@@ -65,11 +76,15 @@ const doKhung = (page: Page) => page.evaluate(() => {
   };
 });
 
+const SAI = 'tre = 0\nfor phut in den:\n    if phut >= 15:\n        tre += 1\n';
+const DUNG = SAI.replace('>=', '>');
+
 test.describe('Đấu trường · cảm ứng', () => {
   for (const [w, h] of KHO) {
-    test(`sảnh ${w}×${h}: không tràn ngang, đích bấm ≥ 44px, máy chủ tắt thì khoá online nhưng vẫn đấu với máy`, async ({ browser }) => {
+    test(`sảnh ${w}×${h}: thấy ngay "Vào trận", không tràn ngang, đích bấm ≥ 44px, và chưa gọi API nào`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
-      await chuanBi(context);
+      const api: string[] = [];
+      await chuanBi(context, (r) => { api.push(r.request().url()); return r.abort('connectionrefused'); });
       const page = await context.newPage();
       const loi: string[] = [];
       page.on('pageerror', (e) => loi.push(e.message));
@@ -84,27 +99,49 @@ test.describe('Đấu trường · cảm ứng', () => {
       await expect(page.locator('#dock [data-app="arena"] svg')).toHaveCount(1);
       await page.locator('.ic[data-app="arena"]').tap();
       await expect(page).toHaveURL(/\/goc-hoc\/may-tinh\/arena\.html$/);
-      await expect(page.locator('#arBot')).toBeVisible({ timeout: 20_000 });
-      await expect(page.locator('.ar-conn')).toContainText('Offline', { timeout: 20_000 });
-      await expect(page.locator('#arQueue')).toBeDisabled();
-      await expect(page.locator('#arBot')).toBeEnabled();
-      // chưa có hồ sơ đấu thật thì không in Elo mặc định như thể là của người chơi
-      await expect(page.locator('.arena')).toContainText('Chưa có số liệu trận online');
-      await expect(page.locator('.arena')).not.toContainText('1000 Elo');
-      const d = await doKhung(page);
-      expect(d.tranTrang, 'trang tràn ngang').toBeLessThanOrEqual(0);
-      expect(d.tranArena, 'trang Đấu trường tràn ngang').toBeLessThanOrEqual(0);
-      expect(d.nho, 'đích bấm dưới 44px').toEqual([]);
-      // …và không đi theo sang trang Đấu trường (từng che 2/5 nút "Đấu online")
-      expect(d.goiYXoay).toBe(false);
+      await expect(page.locator('#arVao')).toBeInViewport({ ratio: 1, timeout: 20_000 });
+      await expect(page.locator('.arena')).toContainText('không phải AI');
+      for (const loai of ['bat', 'doan', 'viet']) {
+        await page.locator(`[data-lam="loai"][data-id="${loai}"]`).tap();
+        await expect(page.locator('#arVao'), loai).toBeInViewport({ ratio: 1 });
+        const d = await doKhung(page);
+        expect(d.tranTrang, `${loai}: trang tràn ngang`).toBeLessThanOrEqual(0);
+        expect(d.tranArena, `${loai}: trang Đấu trường tràn ngang`).toBeLessThanOrEqual(0);
+        expect(d.nho, `${loai}: đích bấm dưới 44px`).toEqual([]);
+        // …và không đi theo sang trang Đấu trường (từng che 2/5 nút "Đấu online")
+        expect(d.goiYXoay).toBe(false);
+      }
+      expect(api, 'mở phòng luyện không được gọi API: gọi là tạo tài khoản khách').toEqual([]);
       expect(loi).toEqual([]);
       await context.close();
     });
   }
 
+  test('máy chủ tắt: phần đấu với người thật khoá nút và nói chưa kết nối được, "Về phòng luyện" vẫn đưa về chỗ chơi được', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    await chuanBi(context);
+    const page = await context.newPage();
+    const loi: string[] = [];
+    page.on('pageerror', (e) => loi.push(e.message));
+    await moArena(page);
+    await sangOnline(page);
+    await expect(page.locator('.ar-conn')).toContainText('Chưa kết nối được máy chủ', { timeout: 20_000 });
+    await expect(page.locator('#arQueue')).toBeDisabled();
+    // chưa có hồ sơ đấu thật thì không in Elo mặc định như thể là của người chơi
+    await expect(page.locator('.arena')).toContainText('Chưa có số liệu trận online');
+    await expect(page.locator('.arena')).not.toContainText('1000 Elo');
+    const d = await doKhung(page);
+    expect([d.tranTrang, d.tranArena].every((x) => x <= 0), JSON.stringify(d)).toBe(true);
+    expect(d.nho, 'đích bấm dưới 44px').toEqual([]);
+    await page.locator('#arVeLuyen').tap();
+    await expect(page.locator('#arVao')).toBeVisible();
+    expect(loi).toEqual([]);
+    await context.close();
+  });
+
   // 02/12/2026: DB production thiếu bảng arena_*, mọi lượt đọc trả 500 — trang báo "Offline · chưa kết nối được máy
   // chủ" và người vận hành đi bật máy chấm Azure. Máy chủ CÓ trả lời thì phải nói đó là lỗi máy chủ, kèm mã yêu cầu.
-  test('máy chủ trả 500: báo "máy chủ đang gặp lỗi" kèm mã yêu cầu, KHÔNG báo Offline; vẫn đấu với máy được', async ({ browser }) => {
+  test('máy chủ trả 500: báo "máy chủ đang gặp lỗi" kèm mã yêu cầu, KHÔNG báo chưa kết nối được', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
     const cors = { 'Access-Control-Allow-Origin': 'http://localhost:3000', 'Access-Control-Allow-Credentials': 'true' };
     await chuanBi(context, (r) => {
@@ -122,20 +159,21 @@ test.describe('Đấu trường · cảm ứng', () => {
     const loi: string[] = [];
     page.on('pageerror', (e) => loi.push(e.message));
     await moArena(page);
+    await sangOnline(page);
     const banner = page.locator('.ar-conn');
     await expect(banner).toContainText('Máy chủ Arena đang gặp lỗi (mã 500)', { timeout: 20_000 });
     await expect(banner).toContainText('req-arena-500');
-    await expect(banner).not.toContainText('Offline');
+    await expect(banner).not.toContainText('Chưa kết nối được');
     await expect(page.locator('#arQueue')).toBeDisabled();
-    await expect(page.locator('#arBot')).toBeEnabled();
+    await expect(page.locator('#arVeLuyen')).toBeEnabled();
     expect(loi).toEqual([]);
     await context.close();
   });
 
   // Máy chủ sống, đã đăng nhập thật, nhưng chưa cấu hình máy chấm (ARENA_GRADER_SANDBOX mặc định pyodide, không có
   // gói): trước đây người chơi ghép xong mới nhận 503 GRADER_OFFLINE. Nay GET /api/arena/me báo graderReady:false và
-  // sảnh nói trước, khoá đúng các nút cần chấm, giữ nút đấu với máy.
-  test('máy chấm online chưa bật (graderReady:false): băng báo rõ, khoá đấu code online, đấu với máy vẫn bấm được', async ({ browser }) => {
+  // sảnh nói trước và khoá đúng các nút cần chấm.
+  test('máy chấm online chưa bật (graderReady:false): băng báo rõ, khoá đấu code online, đường về phòng luyện vẫn mở', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
     const cors = { 'Access-Control-Allow-Origin': 'http://localhost:3000', 'Access-Control-Allow-Credentials': 'true' };
     await chuanBi(context, (r) => {
@@ -159,89 +197,186 @@ test.describe('Đấu trường · cảm ứng', () => {
     const loi: string[] = [];
     page.on('pageerror', (e) => loi.push(e.message));
     await moArena(page);
+    await sangOnline(page);
     const banner = page.locator('#arGrader');
     await expect(banner).toContainText('Máy chấm online chưa bật', { timeout: 20_000 });
-    await expect(banner).toContainText('Đoán output');
+    await expect(banner).toContainText('Đoán kết quả');
     await expect(page.locator('#arQueue')).toBeDisabled();
     await expect(page.locator('#arCreate')).toBeDisabled();
-    await expect(page.locator('#arBot')).toBeEnabled();
-    // máy chủ đã nối được thì không được báo "Offline"
-    await expect(page.locator('.ar-conn.bad').filter({ hasText: 'Offline' })).toHaveCount(0);
+    await expect(page.locator('#arVeLuyen')).toBeEnabled();
+    // máy chủ đã nối được thì không được báo là chưa
+    await expect(page.locator('.ar-conn.bad').filter({ hasText: 'Chưa kết nối được' })).toHaveCount(0);
     expect(loi).toEqual([]);
     await context.close();
   });
 
-  test('mức của máy: Vừa là mặc định, chọn Khó thì nút bật và nhớ qua lần mở lại; nút ≥ 44px', async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  for (const [w, h] of [[390, 664], [844, 390]] as Array<[number, number]>) {
+    test(`Viết mã ${w}×${h}: nộp sai thì thấy ngay đầu vào nhỏ nhất làm mã sai, sửa xong thì thắng và có đường về đúng bài`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+      await chuanBi(context);
+      await daChon(context, 'PY14', 'viet');
+      const page = await context.newPage();
+      const loi: string[] = [];
+      page.on('pageerror', (e) => loi.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error' && !/ERR_CONNECTION_REFUSED/.test(m.text())) loi.push(m.text()); });
+      await moArena(page);
+      await vaoDe(page, 'PY14-di-tre');
+      const ma = page.locator('#arCode');
+      await expect(ma).toHaveCSS('font-size', '16px'); // dưới 16px thì iOS tự phóng to trang
+      const d = await doKhung(page);
+      expect(d.tranTrang).toBeLessThanOrEqual(0);
+      expect(d.tranArena).toBeLessThanOrEqual(0);
+      expect(d.nho, 'đích bấm trong phòng đấu').toEqual([]);
+
+      await ma.fill(SAI);
+      await page.locator('#arNop').tap();
+      const ca = page.locator('#arOut .ar-ca');
+      await expect(ca).toContainText('den = [15]', { timeout: 60_000 });
+      await expect(ca).toBeInViewport({ ratio: 0.9 });
+      await page.locator('[data-lam="vi-sao"]').tap();
+      await expect(page.locator('#arOut')).toContainText('>= tính cả giá trị nằm đúng ở mốc');
+      await expect(ma, 'nộp sai không mất bài').toHaveValue(SAI);
+
+      await ma.fill(DUNG);
+      await page.locator('#arNop').tap();
+      await expect(page.locator('.ar-result h2')).toHaveText('Bạn thắng!', { timeout: 30_000 });
+      await expect(page.locator('.ar-result h2')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.ar-result .ar-bai')).toHaveAttribute('href', '/lesson/python_advanced?lesson=8');
+      const kho = await page.evaluate(() => JSON.stringify(localStorage));
+      expect(JSON.parse(JSON.parse(kho)['pe-dau-truong-v1']).muc['viet/PY14-di-tre']).toMatchObject({ k: 'can-goi-y', lan: 1 });
+      expect(kho, 'sổ kết quả không giữ mã nguồn').not.toContain('tre += 1');
+      expect((await doKhung(page)).nho, 'đích bấm ở màn kết quả').toEqual([]);
+      expect(loi).toEqual([]);
+      await context.close();
+    });
+  }
+
+  test('Bắt lỗi 390×664: ví dụ của đề không lộ lỗi, nhập đúng mốc thì lộ, sửa một dấu là xong', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
     await chuanBi(context);
+    await daChon(context, 'PY14', 'bat');
     const page = await context.newPage();
-    const loi: string[] = [];
-    page.on('pageerror', (e) => loi.push(e.message));
     await moArena(page);
-    const nut = (id: string) => page.locator(`.ar-level[data-level="${id}"]`);
-    await expect(nut('normal')).toHaveAttribute('aria-pressed', 'true');
-    await expect(nut('easy')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('.arena')).toContainText('không phải AI');
-    await nut('hard').tap();
-    await expect(nut('hard')).toHaveAttribute('aria-pressed', 'true');
-    await expect(nut('normal')).toHaveAttribute('aria-pressed', 'false');
-    expect(await page.evaluate(() => localStorage.getItem('pe-arena-bot-level'))).toBe('hard');
+    await vaoDe(page, 'PY14-di-tre');
+    // Lần chơi thứ mấy thì ra bản sai thứ mấy: đọc mã đang hiện để biết đầu vào nào làm lộ nó
+    const code = (await page.locator('.ar-dongma').allInnerTexts()).map((x) => x.replace(/^\s*\d+/, '')).join('\n');
+    const [lo, sua] = code.includes('tre + phut') ? ['[16]', ['tre = tre + phut', 'tre = tre + 1']] : code.includes('>=') ? ['[15]', ['>=', '>']] : ['[16, 16]', ['tre = 1', 'tre += 1']];
+    await page.locator('#arThu').tap(); // ô nhập điền sẵn một ví dụ mà mã vẫn đúng
+    await expect(page.locator('#arOut')).toContainText('Chỗ này mã vẫn đúng', { timeout: 60_000 });
+    await expect(page.locator('#arOut p').first()).toBeInViewport({ ratio: 1 });
+    await page.locator('input[name="v0"]').fill('[15');
+    await page.locator('#arThu').tap();
+    await expect(page.locator('#arOut .ar-err')).toContainText('Viết như trong Python');
+    await page.locator('input[name="v0"]').fill(lo as string);
+    await page.locator('#arThu').tap();
+    await expect(page.locator('#arOut .ar-tieude')).toContainText('Bắt được rồi', { timeout: 30_000 });
+    await expect(page.locator('#arOut .ar-tieude')).toBeInViewport({ ratio: 1 });
+    const ma = page.locator('#arCode');
+    await ma.fill((await ma.inputValue()).replace(sua[0], sua[1]));
+    await page.locator('#arNop').tap();
+    await expect(page.locator('.ar-result h2')).toHaveText('Bạn thắng!', { timeout: 30_000 });
+    await expect(page.locator('.ar-result')).toContainText('Lỗi cài sẵn ở dòng');
+    await context.close();
+  });
+
+  test('tải lại trang giữ bài đang viết; mở Đấu trường lần khác thì sảnh mời làm tiếp đúng trận đó', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    await chuanBi(context);
+    await daChon(context, 'PY14', 'viet');
+    const page = await context.newPage();
+    await moArena(page);
+    await vaoDe(page, 'PY14-di-tre');
+    await page.locator('#arCode').fill(SAI);
     await page.reload();
-    await expect(page.locator('#arBot')).toBeVisible({ timeout: 20_000 });
-    await expect(nut('hard')).toHaveAttribute('aria-pressed', 'true');
-    for (const id of ['easy', 'normal', 'hard']) {
-      const hop = await nut(id).boundingBox();
-      expect(hop!.width, `nút mức ${id} hẹp`).toBeGreaterThanOrEqual(44);
-      expect(hop!.height, `nút mức ${id} thấp`).toBeGreaterThanOrEqual(44);
-    }
-    expect(loi).toEqual([]);
+    await expect(page.locator('#arCode')).toHaveValue(SAI, { timeout: 20_000 });
+    await page.goto('about:blank');
+    await page.goto('/goc-hoc/may-tinh/arena.html');
+    await expect(page.locator('.ar-loithach')).toContainText('Bạn đang làm dở đề Đếm người đi trễ', { timeout: 20_000 });
+    await page.locator('[data-lam="lam-tiep"]').tap();
+    await expect(page.locator('#arCode')).toHaveValue(SAI);
     await context.close();
   });
 
-  test('đấu với máy khi máy chủ tắt (844×390): bài sai vẫn đấu tiếp, bài đúng → "Bạn thắng!"', async ({ browser }) => {
-    test.setTimeout(120_000);
-    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  test('sảnh theo hồ sơ người học: đề của bài mới nhất ra trước, đề cần bài chưa học thì khoá và nói cần bài nào', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
     await chuanBi(context);
+    await context.addInitScript(() => localStorage.setItem('pe-ho-so-chup-v1', JSON.stringify({
+      v: 1, khaoSat: null, xong: ['PY01', 'PY02', 'PY04', 'PY05', 'PY06', 'PY09'].map((ma) => ({ khoa: 'python_advanced', ma })), sai: [], phanVung: [], goiY: [],
+    })));
     const page = await context.newPage();
-    const loi: string[] = [];
-    page.on('pageerror', (e) => loi.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && !/ERR_CONNECTION_REFUSED/.test(m.text())) loi.push(m.text()); });
     await moArena(page);
-    await page.locator('#arBot').tap();
-    await expect(page.locator('#arCode')).toBeVisible({ timeout: 20_000 });
-    // Lời giải theo ĐỀ (đề với máy chọn ngẫu nhiên trong 5 đề của offline-problems.js)
-    const de = await page.locator('.ar-stmt').textContent();
-    const GIAI: Array<[string, string, string]> = [
-      ['tổng của hai số', 'def solve(a, b):\n    return a + b\n', 'def solve(a, b):\n    return a - b\n'],
-      ['là số chẵn', 'def solve(n):\n    return n % 2 == 0\n', 'def solve(n):\n    return n % 2\n'],
-      ['lớn hơn 0', 'def solve(nums):\n    return sum(1 for x in nums if x > 0)\n', 'def solve(nums):\n    return len(nums)\n'],
-      ['ký tự letter', 'def solve(text, letter):\n    return text.count(letter)\n', 'def solve(text, letter):\n    return 0\n'],
-      ['nhân 2', 'def solve(nums):\n    return [x * 2 for x in nums]\n', 'def solve(nums):\n    return nums\n'],
-    ];
-    const g = GIAI.find(([k]) => (de || '').includes(k));
-    expect(g, `đề lạ: ${de}`).toBeTruthy();
-    const [, dung, sai] = g!;
-    const ed = await page.evaluate(() => getComputedStyle(document.getElementById('arCode')!).fontSize);
-    expect(ed, 'ô soạn mã < 16px thì iOS tự phóng to trang').toBe('16px');
-    const d = await doKhung(page);
-    expect(d.tranTrang).toBeLessThanOrEqual(0);
-    expect(d.tranArena).toBeLessThanOrEqual(0);
-    expect(d.nho, 'đích bấm trong phòng thi').toEqual([]);
+    await expect(page.locator('.ar-de-chon')).toContainText('Bài 9');
+    await expect(page.locator('.ar-de-chon')).toContainText('bài gần nhất bạn đã học');
+    await expect(page.locator('.ar-sanh')).toContainText('Lấy từ những bài bạn đã học xong trên PE');
+    const khoa = page.locator('[data-lam="chon-de"][data-id="PY14-di-tre"]');
+    await expect(khoa).toBeDisabled();
+    await expect(khoa).toContainText('Cần học bài 14');
+    // Người học sửa được: tự chọn bài, rồi quay lại dữ liệu của mình
+    await page.locator('#arBaiDaHoc').selectOption('PY14');
+    await expect(khoa).toBeEnabled();
+    await page.locator('[data-lam="theo-du-lieu"]').tap();
+    await expect(khoa).toBeDisabled();
+    await context.close();
+  });
 
-    await page.locator('#arCode').fill(sai);
-    await page.locator('#arSubmit').tap();
-    await expect(page.locator('#arOut')).toContainText('Bài đã nộp', { timeout: 60_000 });
-    await expect(page.locator('.ar-me')).toContainText(/nộp 1\//);
-    await expect(page.locator('.ar-me')).not.toContainText('6/6');
-    await expect(page.locator('#arCode'), 'bài sai không kết thúc trận').toBeVisible();
-
-    await expect(page.locator('#arSubmit')).toBeEnabled({ timeout: 15_000 }); // khoảng cách 10 s giữa hai lần nộp
-    await page.locator('#arCode').fill(dung);
-    await page.locator('#arSubmit').tap();
+  test('thách bạn bè bằng đường dẫn: không gọi máy chủ, nói rõ kết quả là do người gửi tự gửi', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    const api: string[] = [];
+    await chuanBi(context, (r) => { api.push(r.request().url()); return r.abort('connectionrefused'); });
+    // Trình duyệt trong ứng dụng nhắn tin: không có navigator.share, và chặn chép
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('chặn')) }, configurable: true });
+    });
+    await daChon(context, 'PY14', 'viet');
+    const page = await context.newPage();
+    await moArena(page);
+    await vaoDe(page, 'PY14-di-tre');
+    await page.locator('#arCode').fill(DUNG);
+    await page.locator('#arNop').tap();
     await expect(page.locator('.ar-result h2')).toHaveText('Bạn thắng!', { timeout: 60_000 });
-    await expect(page.locator('.ar-result')).toContainText('6/6');
-    await expect(page.locator('.ar-result')).toContainText('không tính Elo');
-    expect(loi).toEqual([]);
+    await page.locator('summary', { hasText: 'Thách bạn bè' }).tap();
+    await page.locator('#arTen').fill('An lớp B1');
+    await page.locator('[data-lam="gui-thach"]').tap();
+    const link = await page.locator('.ar-duongdan').inputValue();
+    expect(link).toContain('/goc-hoc/may-tinh/arena.html#thach=');
+
+    const ban = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+    await chuanBi(ban, (r) => { api.push(r.request().url()); return r.abort('connectionrefused'); });
+    const p2 = await ban.newPage();
+    await p2.goto(link);
+    const moi = p2.locator('.ar-loithach');
+    await expect(moi).toContainText('An lớp B1 thách bạn', { timeout: 20_000 });
+    await expect(moi).toContainText('PE không kiểm được');
+    await expect(moi).toContainText('bạn chưa học tới');
+    await p2.locator('[data-lam="nhan-thach"]').tap();
+    await expect(p2.locator('.ar-score')).toContainText('An lớp B1');
+    await expect(p2.locator('.ar-prob h2')).toHaveText('Đếm người đi trễ');
+    expect(api).toEqual([]);
+    await context.close(); await ban.close();
+  });
+
+  test('bật tiết kiệm dữ liệu: mở sảnh không tự tải Python, và Đoán kết quả chơi hết mà không cần Python', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+    await chuanBi(context);
+    await context.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true, addEventListener() {} }, configurable: true }));
+    const nang: string[] = [];
+    context.on('request', (r) => { if (/\/pyodide\//.test(r.url())) nang.push(r.url()); });
+    const page = await context.newPage();
+    await moArena(page);
+    await page.locator('[data-lam="loai"][data-id="doan"]').tap();
+    await page.locator('#arVao').tap();
+    for (let i = 0; i < 5; i++) {
+      const o = page.locator('.qz-opt');
+      await expect(o).toHaveCount(4);
+      for (const x of await o.all()) await expect(x).toBeInViewport({ ratio: 1 });
+      await o.nth(i % 4).tap();
+      await expect(page.locator('#arGiai b')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#arCauTiep')).toBeInViewport({ ratio: 1 });
+      await page.locator('#arCauTiep').tap();
+    }
+    await expect(page.locator('.ar-result .ar-cau li')).toHaveCount(5);
+    expect(nang).toEqual([]);
     await context.close();
   });
 
@@ -258,7 +393,7 @@ test.describe('Đấu trường · cảm ứng', () => {
       const phu = page.locator('iframe[title="Đấu trường"]');
       await expect(phu).toBeVisible({ timeout: 20_000 });
       const arena = page.frameLocator('iframe[title="Đấu trường"]');
-      await expect(arena.locator('#arBot')).toBeVisible({ timeout: 20_000 });
+      await expect(arena.locator('#arVao')).toBeVisible({ timeout: 20_000 });
       // máy tính vẫn ở chỗ cũ, KHÔNG tự chuyển sang arena.html bên trong màn laptop
       await expect(may.locator('#dock')).toBeAttached();
       await page.waitForTimeout(600); // hết hoạt ảnh phóng ra

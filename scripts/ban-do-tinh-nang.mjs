@@ -292,6 +292,21 @@ export const BAN_DO = [
       'vẹn vào ngày pe-v4 bật lại, cùng lý do AGENTS.md giữ `scripts/pe-v4/**`.',
   },
   {
+    // Lối vào: Góc học → Thành tựu → "Mở kệ cúp", thẻ Thành tựu trên thanh trên cùng, giấy nhớ khi tới ngày làm lần hai.
+    id: 'cup-ky-nang',
+    ten: 'Cúp kỹ năng: đạt lần một có cúp, đạt đề khác sau ít nhất 7 ngày thì lên vàng',
+    thucHien: 'frontend/src/lib/cup.ts:viecCup',
+    mount: 'frontend/src/components/cup/KeCupView.tsx',
+    manHinh: '/cup',
+    // Số phần đủ câu dành riêng cho lần hai, đếm trên chính kho câu của máy chủ.
+    dem: () => {
+      const doc = (f) => JSON.parse(readFileSync(new URL(`../src/quizzes/${f}`, import.meta.url), 'utf8'));
+      const coCau = new Set(doc('post-test-bank.json').lessons.map((l) => l.lesson_code));
+      return doc('module-test-units.json').units.filter((p) => p.codes.filter((m) => coCau.has(m)).length >= 8).length;
+    },
+    toiThieu: 5,
+  },
+  {
     // Dựng và chạy được, nhưng người học chưa tới được: cổng đợt 2 của "Đài thiên văn" còn đóng.
     id: 'phong-quan-trac',
     ten: 'Phòng quan trắc: trang chủ của giao diện "Đài thiên văn"',

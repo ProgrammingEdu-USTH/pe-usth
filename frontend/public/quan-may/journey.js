@@ -39,7 +39,7 @@ function monthsToInternship(year, now = new Date()) {
 }
 
 function audience() {
-  const months = monthsToInternship(S.profile && S.profile.year);
+  const months = monthsToInternship(QM.who().year);
   return h('div', { class: 'for-whom' },
     h('p', {}, T(O('Dành cho sinh viên CNTT năm 2–3: thấy mã của mình chạy thành hình, rồi tự viết khi không còn hình.', 'For ICT students in years 2–3: watch your code move the shop, then write it with the picture gone.'))),
     months == null ? null : h('p', { class: 'countdown' },

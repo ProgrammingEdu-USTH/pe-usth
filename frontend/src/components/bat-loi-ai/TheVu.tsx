@@ -4,13 +4,13 @@ import type { VuViec } from '@/lib/bat-loi-ai/vu-viec';
 
 import css from './bat-loi-ai.module.css';
 
-export function KhoiMa({ ma, nhan }: { ma: string; nhan: string }) {
+export function KhoiMa({ ma, nhan, sql = false }: { ma: string; nhan: string; sql?: boolean }) {
   return (
     <pre className={css.ma} aria-label={nhan} tabIndex={0}>
       {ma.trimEnd().split('\n').map((dong, i) => (
         <code key={i}>
           <i aria-hidden="true">{i + 1}</i>
-          <span>{highlightPython(dong)}</span>
+          <span>{sql ? dong : highlightPython(dong)}</span>
         </code>
       ))}
     </pre>

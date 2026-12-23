@@ -87,6 +87,8 @@ const TEP = [
   // Bản đồ lộ trình nghề (/lo-trinh): ô bản đồ, ba nút trạng thái và nút đóng đều khai sàn 44px; trên màn rộng
   // chuột (`.banDo .o`) ô co theo bản đồ, còn cảm ứng và màn hẹp thì dùng danh sách dọc.
   'src/components/lo-trinh/lo-trinh.module.css',
+  // Lộ trình của bạn (/lo-trinh): nút, thẻ và ô chọn đều khai sàn 44px.
+  'src/components/lo-trinh/cua-ban.module.css',
   // Mini project (/du-an/<id>): nút chặng 52px, nút chạy/phụ 44px, tóm tắt gập 44px.
   'src/components/du-an/du-an.module.css',
   // Màn chào của trang chủ: nút Chạy 48px, "Vào bài 1" 64px, mọi liên kết và ô tên 44px.
@@ -101,6 +103,14 @@ const TEP = [
   'src/components/snow/snow.css',
   // Bắt lỗi AI (/bat-loi-ai): nút chính 48px, hai lựa chọn và chip đầu vào 44px, tóm tắt gập 44px.
   'src/components/bat-loi-ai/bat-loi-ai.module.css',
+  // Khảo sát (/khao-sat): lựa chọn 52px, nút 48px, nút chữ và tóm tắt gập từ 44px.
+  'src/components/ho-so/ho-so.module.css',
+  // "Thử cho hỏng" trong khung kết quả của /ide: nút trả lời, nút nhãn và liên kết đều 44px trên máy cảm ứng.
+  'src/components/thu-hong/thu-hong.module.css',
+  // Thẻ gợi ý một dự án trong /ide và ở cuối dự án: hai nút 44px.
+  'src/components/du-an/the-goi-y.module.css',
+  // Kệ cúp (/cup): nút chính 48px, tóm tắt gập và mọi liên kết trong danh sách 44px.
+  'src/components/cup/cup.module.css',
 ];
 
 /**
@@ -209,6 +219,12 @@ const NGOAI_TAM = {
     + 'DỌC: đo trên production ra 11×24 (rect chỉ 11×6). Trục ngang vẫn 11px và đó '
     + 'là việc THIẾT KẾ (một bộ chọn màn riêng cho điện thoại), không phải một dòng '
     + 'CSS. Và có đường đi tương đương: nút "Quay lại" lùi từng màn.',
+  '.vat':
+    'Một phần của bản vẽ hệ thống: nhóm SVG nên `min-height` không có tác dụng, vùng bấm là `<rect class=vungBam>` '
+    + '80×84 đơn vị. Đo ở khổ 390 trên Chromium 22/12/2026: 50×53px.',
+  '.viec':
+    'Một việc trong sơ đồ use case: nhóm SVG, vùng bấm là `<rect class=vungViec>` cao bằng cả hàng. Đo ở khổ 390 '
+    + 'trên Chromium 22/12/2026, năm việc: 130×48px.',
 };
 
 
@@ -285,9 +301,9 @@ test('đích bấm: ngoại lệ phải NÓI RA lý do, và lý do phải mang s
     const vi = NGOAI_TAM[t];
     assert.ok(vi.length > 120, `lý do cho \`${t}\` quá ngắn để kiểm được`);
     assert.match(vi, /\d/, `lý do cho \`${t}\` không có số đo nào`);
-    // Và mục khai phải trỏ vào một selector CÓ THẬT trong file.
+    // Và mục khai phải trỏ vào một selector CÓ THẬT trong một tệp đang được phủ (danh sách này dùng chung cho cả `TEP`).
     assert.ok(
-      moiRule(CSS).some((r) => r.sels.includes(t)),
+      TEP.some((p) => moiRule(readFileSync(join(GOC, p), 'utf8')).some((r) => r.sels.includes(t))),
       `NGOAI_TAM khai \`${t}\` nhưng file không còn rule nào có selector đó`,
     );
   }

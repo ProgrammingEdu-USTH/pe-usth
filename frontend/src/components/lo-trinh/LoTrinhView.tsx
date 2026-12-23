@@ -166,7 +166,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
         <div className={styles.giay}>
           <header className={styles.dauGiay}>
             <Link className={styles.veToanKhoa} href="/lo-trinh">
-              ← Bản đồ toàn khoá
+              ← Lộ trình của bạn
             </Link>
             <h1>Lộ trình Backend Developer</h1>
             <p>Từng bước để làm được phần máy chủ của một sản phẩm: dữ liệu, API, an toàn và đưa lên chạy thật.</p>
@@ -197,7 +197,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
               <text className={styles.tenNghe} x={BAN_DO.goc.x} y="98">Backend</text>
               {BAN_DO.khung.map((k) => (
                 <g key={k.ten}>
-                  <rect className={styles.khung} x={k.x} y={k.y} width={k.w} height={k.h} rx="16" />
+                  <rect className={styles.khungNhom} x={k.x} y={k.y} width={k.w} height={k.h} rx="16" />
                   <text className={styles.tenKhung} x={k.x + k.w / 2} y={k.y + 27}>{k.ten}</text>
                 </g>
               ))}

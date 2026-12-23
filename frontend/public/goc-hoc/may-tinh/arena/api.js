@@ -219,6 +219,19 @@ export async function request(path, opts = {}) {
   return parse(res);
 }
 
+/**
+ * Số thứ tự các bài Python đã học xong, hoặc null. Chỉ hỏi khi máy đã có phiên, và 401 thì thôi: mở phòng luyện không được
+ * tự tạo tài khoản khách như `request`.
+ */
+export async function baiDaHocTrenMayChu() {
+  if (!hasSession()) return null;
+  try {
+    const { enrolled } = await parse(await raw('/api/enrolled', { timeoutMs: 30000 }));
+    const so = enrolled.find((e) => (e.id ?? e.courseId) === 'python_advanced')?.completedLessonNumbers;
+    return Array.isArray(so) ? so : null;
+  } catch { return null; }
+}
+
 /** Người đang chơi: { id, name, guest } (GET /api/user), để thanh tài khoản và khoá bản nháp theo người. */
 let who = null;
 export async function whoAmI() {

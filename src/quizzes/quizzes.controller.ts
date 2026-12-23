@@ -120,6 +120,19 @@ export class QuizzesController {
     return this.quizzes.generateModuleTest(userId, courseId, unit);
   }
 
+  /**
+   * Phát đề lần 2 để cúp của một phần lên vàng (luật ở `cup.ts`). Trạng thái cúp nằm trong `GET module-tests`, trường `cup`.
+   */
+  @Post('courses/:id/cups/:unit/generate')
+  @HttpCode(HttpStatus.OK)
+  generateCupCheck(
+    @CurrentUserId() userId: number,
+    @Param('id') courseId: string,
+    @Param('unit') unit: string,
+  ) {
+    return this.quizzes.generateCupCheck(userId, courseId, unit);
+  }
+
   // ---------- Task 132 ----------
   @Post('quizzes/:id/submit')
   @HttpCode(HttpStatus.OK)

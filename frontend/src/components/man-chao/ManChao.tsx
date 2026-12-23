@@ -29,7 +29,7 @@ import styles from './man-chao.module.css';
 
 /* Thẻ <a> thường chứ không <Link>: scene.css đặt `body{overflow:hidden}` và ở lại trong <head> khi chuyển trang phía
    client, nên trang kế sẽ không cuộn được. Góc học cũng rời trang bằng cách tải lại. */
-const DUONG = { dangNhap: '/login', dangKy: '/register', loTrinh: '/lo-trinh' } as const;
+const DUONG = { dangNhap: '/login', dangKy: '/register', khaoSat: '/khao-sat' } as const;
 
 type Buoc = 'cho' | 'tai' | 'chay' | 'xong' | 'loi';
 
@@ -215,7 +215,7 @@ export default function ManChao({ bai }: { bai: BaiDau[] }) {
         </div>
 
         <div className={styles.khac}>
-          <a href={DUONG.loTrinh} onClick={nhoDaChao}>Đã biết lập trình? Xem lộ trình</a>
+          <a href={DUONG.khaoSat} onClick={nhoDaChao}>Đã biết lập trình? Tìm chỗ bắt đầu</a>
           <button type="button" onClick={vaoPhong}>Vào thẳng góc học</button>
         </div>
       </div>

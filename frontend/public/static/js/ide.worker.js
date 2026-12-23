@@ -21,11 +21,19 @@
  * được vòng lặp vô hạn.
  */
 
-import { dem, demTai } from './dem-tai.js';
-
 const PYODIDE_DIR = '/pyodide/v314.0.7/';
-demTai(PYODIDE_DIR);
-dem.bat = true; // ide-runner bỏ qua thông điệp lạ nên gửi luôn
+
+/**
+ * Hai tệp dùng kèm, nạp bằng import ĐỘNG để mang theo tem `?v=…` của chính worker này (next.config.ts). Có tem thì trình duyệt
+ * giữ được tệp, nên lúc rớt mạng mà phải cắt một vòng lặp vô hạn, trang vẫn dựng được worker mới. Import tĩnh thì không có tem,
+ * lần nào cũng hỏi lại máy chủ, và mất mạng là /ide chết hẳn sau lần cắt đầu tiên.
+ */
+const NAP = Promise.all(['dem-tai.js', 'ide-boc.js'].map((tep) => import(`./${tep}${self.location.search}`))).then(([{ dem, demTai }, { BOC_PYTHON }]) => {
+  demTai(PYODIDE_DIR);
+  dem.bat = true; // ide-runner bỏ qua thông điệp lạ nên gửi luôn
+  return BOC_PYTHON;
+});
+NAP.catch(() => {}); // lỗi thật hiện ra ở getRuntime()
 
 // Bỏ hẳn `Worker` khỏi worker này TRƯỚC khi chạy mã học viên.
 //
@@ -60,6 +68,7 @@ const LAM_NONG = { matplotlib: 'matplotlib.pyplot' };
 
 async function getRuntime() {
   if (runtime) return runtime;
+  await NAP;
   // import() động chứ không tĩnh ở đầu file: runtime chỉ nạp khi thật sự cần.
   const { loadPyodide } = await import(PYODIDE_DIR + 'pyodide.mjs');
   const box = { out: '', err: '' };
@@ -127,79 +136,6 @@ function guiDanDan(bucPhai = false) {
   });
 }
 
-/*
- * Lớp bọc Python cho mỗi lần Chạy. CỐ Ý viết bằng Python chứ không xử ở JS: chỉ
- * trong Python mới lọc được frame của traceback theo `co_filename`, và cũng chỉ
- * ở đây mới thay được `input()`.
- */
-const BOC_PYTHON = [
-  'import builtins, sys, traceback',
-  '',
-  '_ide = {"eof": 0}',
-  '',
-  'def _ide_input(prompt=""):',
-  // Pyodide không có stdin: mặc định `input()` ném "OSError: [Errno 29] I/O
-  // error" — đúng về kỹ thuật nhưng người mới học không đọc được, và nó còn
-  // khác hẳn câu mà ô chạy tự do của trang bài học đưa ra cho CÙNG một đoạn mã.
-  // Ném EOFError giống CPython khi `python main.py < input.txt` cạn dòng, rồi
-  // nói thêm bằng lời ở cuối.
-  '    sys.stdout.write(str(prompt))',
-  '    _ide["eof"] += 1',
-  '    raise EOFError("EOF when reading a line")',
-  '',
-  'builtins.input = _ide_input',
-  '',
-  'try:',
-  '    exec(compile(__ide_src, "main.py", "exec"), {"__name__": "__main__"})',
-  'except SystemExit as e:',
-  // CPython: `sys.exit("lời nhắn")` IN lời nhắn ra stderr rồi thoát 1. Bắt
-  // SystemExit mà quên in thì người học gọi sys.exit("thiếu dữ liệu") sẽ
-  // thấy một ô console trống và không hiểu vì sao chương trình dừng.
-  '    if e.code is None:',
-  '        sys.__ide_exit = 0',
-  '    elif isinstance(e.code, int):',
-  '        sys.__ide_exit = e.code',
-  '    else:',
-  '        print(e.code, file=sys.stderr)',
-  '        sys.__ide_exit = 1',
-  'except BaseException as e:',
-  // Bỏ các frame KHÔNG thuộc chương trình người học: ruột Pyodide
-  // (`_pyodide/_base.py` → `eval_code_async` → `run_async`) và chính lớp bọc
-  // này (`<exec>`, trong đó có `_ide_input` ở trên). Không lọc thì mỗi lỗi lòi
-  // ra 10 dòng vô nghĩa TRƯỚC dòng của người học — đường Docker cũ chạy
-  // `python main.py` nên traceback vốn đã sạch, để nguyên thì chính lần chuyển
-  // sang client làm thông báo lỗi tệ hơn trước.
-  //
-  // Lọc theo danh sách LOẠI TRỪ, không phải chỉ giữ main.py: lỗi nằm trong
-  // thư viện thật (`json/decoder.py`…) thì frame đó vẫn cần hiện, y như CPython.
-  //
-  // Vẫn in ra STDERR: `ide-runner.ts:263` nhận diện MemoryError/OverflowError
-  // bằng regex trên stderr để thay worker, đổi chỗ in là phá luôn việc đó.
-  '    def _bo(f):',
-  '        return f.filename == "<exec>" or "/_pyodide/" in f.filename',
-  '    def _don(te):',
-  '        te.stack = traceback.StackSummary.from_list(',
-  '            [f for f in te.stack if not _bo(f)])',
-  // `raise X from Y` và lỗi lồng trong except: mỗi tầng có stack riêng, không
-  // dọn thì vẫn lòi ruột Pyodide ở tầng dưới.
-  '        for con in (te.__cause__, te.__context__):',
-  '            if con is not None:',
-  '                _don(con)',
-  '    te = traceback.TracebackException.from_exception(e)',
-  '    _don(te)',
-  '    sys.stderr.write("".join(te.format()))',
-  '    sys.__ide_exit = 1',
-  'else:',
-  '    sys.__ide_exit = 0',
-  '',
-  'if _ide["eof"]:',
-  // Cùng một câu với ô chạy tự do (xem `_notes()` trong studio-harness.py): hai
-  // nơi nói khác nhau về cùng một giới hạn thì người học tưởng là hai lỗi khác.
-  '    print("[nhập liệu] Ô này không nhập được từ bàn phím, nên input() báo "',
-  '          "EOFError. Gán sẵn giá trị để thử: ten = \\"Hoa\\" thay cho "',
-  '          "ten = input(\\"Tên: \\").", file=sys.stderr)',
-].join('\n');
-
 /**
  * Nạp gói mà đoạn mã sắp chạy cần — DÙNG CHUNG cho "Chạy" và "Xem từng bước".
  *
@@ -240,7 +176,9 @@ async function napGoi(py, code) {
   }
 }
 
-async function run(code) {
+/** `nhap`: các dòng người học đã gõ cho input() ở những lượt trước của CÙNG lần chạy này (xem ide-boc.js). */
+async function run(code, nhap) {
+  const BOC_PYTHON = await NAP;
   const { py, box } = await getRuntime();
   box.out = '';
   box.err = '';
@@ -259,13 +197,16 @@ async function run(code) {
 
   const t0 = performance.now();
   let exitCode = 0;
+  let choNhap = false;
   try {
     // Tên file 'main.py' là hằng số CHUNG của dự án: pe_tracer.py lọc sự kiện
     // theo `co_filename == "main.py"`, studio-harness.py compile mã học viên
     // với đúng tên đó, và bộ đo độ hiệu quả cũng lọc theo nó. Đừng đổi lẻ.
     py.globals.set('__ide_src', code);
+    py.globals.set('__ide_nhap_json', JSON.stringify(nhap ?? { dong: [], hat: null, het: true }));
     await py.runPythonAsync(BOC_PYTHON);
     exitCode = py.runPython('import sys; getattr(sys, "__ide_exit", 0)');
+    choNhap = Boolean(py.runPython('_ide["cho"]'));
   } catch (error) {
     // Traceback của mã người học đã ra stderr qua stdout/stderr hook; ở đây chỉ
     // còn việc nói rằng chương trình kết thúc bằng lỗi. Mã thoát 1 là quy ước
@@ -288,6 +229,8 @@ async function run(code) {
     outputTruncated: Boolean(box.cat),
     durationMs: Math.round(performance.now() - t0),
     queuedMs: 0,
+    // Chương trình đang đứng ở một input() chưa có câu trả lời: không phải lỗi, trang hiện ô để gõ tiếp.
+    choNhap,
   };
 }
 
@@ -313,19 +256,31 @@ async function run(code) {
  *    giữa "đã in vết" và "đã thoát". Trong worker, `os._exit` giết luôn runtime
  *    đang được giữ lại — đổi thành ném một ngoại lệ riêng, bắt ngay bên dưới.
  */
-let tracerSrc = null;
+const TRACER = '/static/py/pe_tracer.min.py';
+const BO_THU = '/static/py/pe_thu.py';
+const tepPy = new Map();
+
+/**
+ * Tải một tệp Python của trang, mỗi worker một lần. `no-cache`: vẫn dùng bản trong cache nhưng hỏi lại server (ETag), để bộ
+ * ghi vết và bộ thử luôn là bản mới nhất. Mất mạng thì dùng bản cũ trong cache: worker nào vừa bị thay vì vòng lặp vô hạn vẫn chạy tiếp được.
+ */
+function layPy(duong) {
+  if (!tepPy.has(duong)) {
+    const hoi = fetch(duong, { cache: 'no-cache' }).catch(() => fetch(duong, { cache: 'force-cache' })).then((r) => {
+      if (!r.ok) throw new Error(`không tải được ${duong} (${r.status})`);
+      return r.text();
+    });
+    tepPy.set(duong, hoi);
+    hoi.catch(() => tepPy.delete(duong));
+  }
+  return tepPy.get(duong);
+}
 
 async function trace(code) {
   const { py, box } = await getRuntime();
   box.out = '';
   box.err = '';
-  if (tracerSrc === null) {
-    // no-cache: vẫn dùng bản trong cache nhưng hỏi lại server (ETag), để vết
-    // luôn khớp với tracer vừa được sinh lại.
-    const r = await fetch('/static/py/pe_tracer.min.py', { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`không tải được bộ ghi vết (${r.status})`);
-    tracerSrc = await r.text();
-  }
+  const tracerSrc = await layPy(TRACER);
   // Nạp gói TRƯỚC khi tracer chạy: tracer chạy mã người học ngay trong `_pe_run`, nên thiếu bước này
   // thì dòng `import pandas` là bước đầu tiên và cũng là bước cuối (xem `napGoi`).
   await napGoi(py, code);
@@ -369,6 +324,35 @@ async function trace(code) {
   };
 }
 
+/**
+ * "Thử cho hỏng": `pe_thu.py` tự chạy mã với vài trăm đầu vào rồi trả về đầu vào nhỏ nhất làm nó hỏng.
+ *
+ * Nó tự đếm bước để cắt vòng lặp vô hạn của từng lượt (xem đầu tệp Python), nên một `while True` không giết cả cuộc tìm.
+ * Hẹn giờ ở `src/lib/thu-hong/chay.ts` vẫn cần: một lời gọi thư viện dài thì không bộ đếm nào chen vào được.
+ */
+async function thu(code, tuy) {
+  const { py, box } = await getRuntime();
+  box.out = '';
+  box.err = '';
+  const thuSrc = await layPy(BO_THU);
+  await napGoi(py, `${code}\n${tuy.banKhac ?? ''}`);
+  self.postMessage({ type: 'progress', xong: true });
+  // Không gian tên riêng: tên của bộ thử không được lẫn vào nơi mã người học hay bộ ghi vết chạy.
+  const rieng = py.toPy({});
+  try {
+    await py.runPythonAsync(thuSrc, { globals: rieng });
+    self.postMessage({ type: 'started', loai: 'thu' });
+    // Báo đầu vào TRƯỚC mỗi lượt: có lời gọi không bộ đếm nào cắt được (`sum(itertools.count())`), và khi trang phải bỏ
+    // worker này thì nó vẫn nói được "đứng ở đầu vào nào".
+    rieng.set('_pe_bao_', (goi) => self.postMessage({ type: 'dang-thu', loai: 'thu', goi: String(goi) }));
+    rieng.set('__ma', code);
+    rieng.set('__tuy', JSON.stringify(tuy));
+    return JSON.parse(await py.runPythonAsync('_pe_thu(__ma, __tuy)', { globals: rieng }));
+  } finally {
+    rieng.destroy();
+  }
+}
+
 /*
  * HÀNG ĐỢI TUẦN TỰ + NHÃN LOẠI YÊU CẦU (17/11/2026).
  *
@@ -391,16 +375,19 @@ async function xuLy(data) {
     try {
       await getRuntime();
       self.postMessage({ type: 'ready' });
+      // Lấy sẵn hai bộ này: rớt mạng sau khi Python đã nạp thì hai nút cạnh nút Chạy vẫn dùng được.
+      if (data.kemBoThu) for (const tep of [TRACER, BO_THU]) layPy(tep).catch(() => {});
     } catch (error) {
       self.postMessage({ type: 'fatal', message: String(error && error.message ? error.message : error) });
     }
     return;
   }
-  if (!data || (data.type !== 'run' && data.type !== 'trace')) return;
+  if (!data || !['run', 'trace', 'thu'].includes(data.type)) return;
   try {
-    const result = data.type === 'trace'
-      ? await trace(String(data.code ?? ''))
-      : await run(String(data.code ?? ''));
+    const code = String(data.code ?? '');
+    const result = data.type === 'trace' ? await trace(code)
+      : data.type === 'thu' ? await thu(code, data.tuy ?? {})
+        : await run(code, data.nhap);
     self.postMessage({ type: 'result', loai: data.type, result });
   } catch (error) {
     // Lỗi của HẠ TẦNG (không nạp được runtime, không tải được gói) — khác hẳn

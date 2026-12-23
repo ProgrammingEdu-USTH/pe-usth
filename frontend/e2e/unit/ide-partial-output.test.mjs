@@ -179,7 +179,7 @@ test('worker import sẵn thư viện trước khi bắt đầu đo thời gian'
   // 17/11/2026: khối nạp gói đã tách thành `napGoi(py, code)` để "Xem từng bước" dùng chung (xem
   // ide-trace-nap-goi.test.mjs). Tính chất cần giữ KHÔNG đổi và vẫn được kiểm ở đây: run() gọi
   // napGoi TRƯỚC khi bấm giờ, và trong napGoi thì loadPackage đứng trước câu import làm nóng.
-  const run = /async function run\(code\) \{([\s\S]*?)\n\}/.exec(src);
+  const run = /async function run\(code, nhap\) \{([\s\S]*?)\n\}/.exec(src);
   assert.ok(run, 'không tìm thấy hàm run() trong ide.worker.js');
   const nap = /async function napGoi\(py, code\) \{([\s\S]*?)\n\}/.exec(src);
   assert.ok(nap, 'không tìm thấy hàm napGoi() trong ide.worker.js');
@@ -254,11 +254,12 @@ test('tải đứng yên quá trần thì báo tải chậm; còn byte về thì
   assert.equal(lan.w.daTerminate, true);
 });
 
-test('ide.worker.js báo started trước khi chạy mã, cho cả Chạy lẫn Xem từng bước', () => {
+test('ide.worker.js báo started trước khi chạy mã, cho cả Chạy, Xem từng bước và Thử cho hỏng', () => {
   const van = readFileSync(new URL('../../public/static/js/ide.worker.js', import.meta.url), 'utf8');
   for (const [loai, truoc, sau] of [
     ['run', "type: 'progress', xong: true", 'runPythonAsync(BOC_PYTHON)'],
     ['trace', 'runPythonAsync(tracerSrc)', "py.globals.set('__ide_src', code);"],
+    ['thu', 'runPythonAsync(thuSrc', "'_pe_thu(__ma, __tuy)'"],
   ]) {
     const i = van.indexOf(`self.postMessage({ type: 'started', loai: '${loai}' });`);
     assert.ok(i > 0, `${loai}: không ai gửi started, đồng hồ cắt mã không bao giờ chạy`);

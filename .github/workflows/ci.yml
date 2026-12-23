@@ -113,6 +113,10 @@ jobs:
       # eslint, không bằng `grep -c warning` — hai dòng khác cũng chứa chữ ấy.
       - run: npm run lint -- --max-warnings 90
 
+      # Đề Đấu trường: dựng lại từ scripts/arena bằng Pyodide trong repo (~10 s) rồi so với tệp đã commit. Đề nào sai lời giải,
+      # cần bài chưa khai, hay có bản sai mà bài thử không bắt được thì đỏ ở đây.
+      - run: node ../scripts/arena/dung.mjs --check
+
       # Bộ chấm bài nằm hẳn ở trình duyệt (AGENTS.md: server tin `quizScore` do
       # client gửi), nên `src/lib/studio-lesson.ts` là thứ duy nhất quyết định
       # học viên đạt hay trượt. Test này chạy bằng `node --test` trên chính JSON
@@ -454,6 +458,13 @@ jobs:
       # có trượt. Chạy đúng chương trình Python mà trang gửi cho worker.
       - run: node scripts/check-quan-may-solo.mjs
 
+      # KHO CÂU LÊN VÀNG CỦA CÚP — đáp án do chạy mã mà có, nên sửa khuôn mà quên dựng lại, hay sửa tay một đáp án, là đỏ.
+      - run: node scripts/cup/dung.mjs --check
+
+      # CÂU TKINTER trong kho đó dựng bằng một bản thay thế nhóm tự viết (Pyodide không có Tk). Dựng lại bằng Tkinter thật để
+      # bản thay thế hiểu sai Tk thì đỏ ở đây, không thành một câu dạy sai.
+      - run: xvfb-run -a python scripts/cup/kiem-tk-that.py
+
       # CỔNG TÀI NGUYÊN CHẾT — câu hỏi NGƯỢC với check-duong-toi.mjs. Cái kia
       # hỏi "tính năng này có ai đi qua không"; cái này hỏi "tệp này có ai tới
       # được không". Cùng là lỗi IM LẶNG: một tệp trong public/ mà không trang
@@ -533,3 +544,7 @@ jobs:
       # Qua cổng mốc nền: nó chạy chính lệnh trên rồi so "65 phép kiểm" với bảng,
       # nên nó THAY bước cũ. Cổng tự chọn `python` ngoài Windows.
       - run: node scripts/check-moc-chay.mjs tracer
+
+      # "Thử cho hỏng": 72 hàm lỗi do người khác viết, ba câu hỏi phải còn lộ được ít nhất 37, và 24 hàm đúng không bị
+      # nói oan lần nào. Đây là con số ghi trong hồ sơ, nên nó phải tự tái lập được.
+      - run: python scripts/thu-hong/do.py --canh

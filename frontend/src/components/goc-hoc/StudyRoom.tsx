@@ -42,6 +42,9 @@ import { useEffect, useRef, useState } from 'react';
 import { hasStoredSession } from '@/lib/course-progress';
 import { buildContent, EMPTY_USER, type LessonMetaRow, type ModuleRow } from '@/lib/goc-hoc';
 import { choSoCoTran } from '@/lib/goc-hoc-cho-so';
+import type { GocHocHoSo } from '@/lib/ho-so/bai-ke';
+import { KHOA_HO_SO } from '@/lib/ho-so/kho';
+import { KHOA_CHUP } from '@/lib/ho-so/kieu';
 import { laySo, lsGet, phienTrongMay, taiKhoanCua, type KetQua } from '@/lib/so-nguoi-hoc';
 
 import { initStudyRoom } from './engine';
@@ -70,6 +73,16 @@ const ghiDaXemMoDau = () => {
     /* lưu trữ bị chặn: màn mở đầu chạy lại, không hỏng gì */
   }
 };
+
+/** Bài nên mở tiếp theo hồ sơ người học. Máy chưa có gì về người này thì khỏi tải, để lần đầu ghé trang vẫn nhẹ. */
+async function layHoSo() {
+  if (!hasStoredSession(phienTrongMay()) && !lsGet(KHOA_CHUP) && !lsGet(KHOA_HO_SO)) return null;
+  try {
+    return (await import('@/lib/ho-so/bai-ke')).hoSoChoGocHoc();
+  } catch {
+    return null; // tải hỏng: phòng dùng thứ tự khoá học như cũ
+  }
+}
 
 /** Tên hiển thị người test tự đặt — xem màn Xếp hạng. Chỉ nằm trong máy họ. */
 const LS_TEN = 'pe_goc_hoc_ten';
@@ -110,11 +123,12 @@ export default function StudyRoom(props: StudyRoomProps) {
     // Máy đã có phiên mà số chưa về thì nói "chưa đọc được", đừng nói "chưa có phiên học".
     const phienLuc = phienTrongMay();
     const duPhong = hasStoredSession(phienLuc) ? { ...EMPTY_USER, signedIn: true, taiKhoan: taiKhoanCua(phienLuc) } : EMPTY_USER;
-    const huyCho = choSoCoTran<KetQua>(
-      laySo(props.courseId, total),
+    const huyCho = choSoCoTran<KetQua & { hoSo: GocHocHoSo | null }>(
+      /* Hồ sơ đọc SAU khi có số: bài đã xong của khoá Python nằm trong số đó. */
+      laySo(props.courseId, total).then(async (so) => ({ ...so, hoSo: await layHoSo() })),
       TRAN_CHO_MS,
-      { user: duPhong, done: [] },
-      ({ user, done }, muon) => {
+      { user: duPhong, done: [], hoSo: null },
+      ({ user, done, hoSo }, muon) => {
         // Cleanup đã chạy (StrictMode, hoặc người dùng đi sang trang khác trong
         // lúc chờ): không được dựng cảnh lên một DOM đã bỏ.
         if (huy || !hostRef.current) return;
@@ -135,6 +149,7 @@ export default function StudyRoom(props: StudyRoomProps) {
         dispose = initStudyRoom(host, {
           content,
           user,
+          hoSo,
           feedback: props.feedbackUrl ?? null,
           // Lần dựng lại KHÔNG chạy lại màn mở đầu (đèn bật, 3,1 s): người học
           // đã xem nó, và nó có thể còn đang chạy dở lúc số về.
@@ -153,6 +168,8 @@ export default function StudyRoom(props: StudyRoomProps) {
         });
         setCanhSan(true);
         ghiDaXemMoDau();
+        /* Chạy nền: gửi câu trả lời khảo sát chưa kịp gửi, và nhận bản sửa ở máy khác. Lần mở sau phòng nói theo bản mới. */
+        if (!muon && user.taiKhoan === 'that') void import('@/lib/ho-so/dong-bo').then((m) => m.dongBoKhaoSat()).catch(() => undefined);
       },
     );
 

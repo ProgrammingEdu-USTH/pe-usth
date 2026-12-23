@@ -56,6 +56,8 @@ export type IdeRunResult = {
    * có mã thoát nào cả).
    */
   cutBy?: 'timeout' | 'user';
+  /** Chương trình đứng ở một `input()` chưa có câu trả lời (ide-boc.js): trang hiện ô để gõ rồi chạy tiếp. */
+  choNhap?: boolean;
 };
 
 /** Lỗi HẠ TẦNG (không nạp được runtime) — khác lỗi trong chương trình của người học. */
@@ -64,7 +66,8 @@ export class IdeRunnerError extends Error {
   taiCham?: boolean;
 }
 
-const WORKER_URL = '/static/js/ide.worker.js';
+/** Tem `?v=…` do next.config.ts tính từ nội dung ba tệp worker; trống ở `next dev` và ở `node --test`. */
+const WORKER_URL = `/static/js/ide.worker.js${process.env.NEXT_PUBLIC_TEM_IDE ?? ''}`;
 
 /**
  * Giới hạn thời gian. Dài hơn 10 s của Docker vì ở client không ai trả tiền CPU
@@ -164,7 +167,7 @@ export function dropIdeWorker(): void {
 export function warmIdeRunner(): void {
   if (worker || mangYeu()) return;
   try {
-    spawn().postMessage({ type: 'warmup' });
+    spawn().postMessage({ type: 'warmup', kemBoThu: true });
   } catch {
     // Trình duyệt không cho tạo worker (CSP, tắt JS module worker): im lặng ở
     // đây, lần bấm Chạy sẽ báo lỗi tử tế thay vì làm hỏng lúc mở trang.
@@ -204,7 +207,10 @@ export function disposeIdeRunner(): void {
   dungLanChay = null;
 }
 
-export function runInBrowser(code: string, onStarted?: () => void): Promise<IdeRunResult> {
+/** Các câu người học đã gõ cho input() trong lần chạy này. `hat` giữ nguyên giữa các lượt chạy lại (xem public/static/js/ide-boc.js). */
+export type NhapIde = { dong: string[]; hat: number; het: boolean };
+
+export function runInBrowser(code: string, onStarted?: () => void, nhap?: NhapIde): Promise<IdeRunResult> {
   return new Promise((resolve, reject) => {
     let w: Worker;
     try {
@@ -349,7 +355,7 @@ export function runInBrowser(code: string, onStarted?: () => void): Promise<IdeR
       });
     };
 
-    w.postMessage({ type: 'run', code });
+    w.postMessage({ type: 'run', code, nhap });
   });
 }
 

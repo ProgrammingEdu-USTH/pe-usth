@@ -1,5 +1,5 @@
 /**
- * Số của người học (bài đã xong, XP, tên, huy hiệu, hạng) — một chỗ lấy cho mọi màn đọc nó.
+ * Số của người học (bài đã xong, XP, tên, cúp, hạng) — một chỗ lấy cho mọi màn đọc nó.
  *
  * Tách khỏi `components/goc-hoc/StudyRoom.tsx` (TV-28) vì các màn Ôn tập, Thành tựu, Hồ sơ của Đài thiên văn
  * cần đúng các con số này. Mỗi nơi tự viết một bản là mỗi nơi tự viết một PHÉP CHẶN PHIÊN, và bản nào quên
@@ -11,6 +11,7 @@
 import { apiFetch, asList, findEnrollment } from './api.ts';
 import { loaiTaiKhoan } from './auth-session.ts';
 import { completedLessonSet, hasStoredSession, LS_ACCESS, LS_LEGACY_REFRESH } from './course-progress.ts';
+import { docCup } from './cup.ts';
 import { EMPTY_USER, type RoomUser } from './goc-hoc.ts';
 
 export function lsGet(key: string): string | null {
@@ -48,11 +49,11 @@ type NamThu = {
   done: number[] | null;
   xp: number | null;
   name: string | null;
-  badges: RoomUser['badgeList'];
+  cups: RoomUser['cups'];
   board: { list: NonNullable<RoomUser['board']>; me: RoomUser['rank'] } | null;
 };
 
-/* Năm phép đọc dưới đây dùng CHUNG cho response gộp và cho năm route cũ: cùng một luật, hai nguồn. Mỗi phép nhận
+/* Các phép đọc dưới đây dùng CHUNG cho response gộp và cho bốn route cũ: cùng một luật, hai nguồn. Mỗi phép nhận
    đúng mẩu dữ liệu của nó và trả `null` khi mẩu đó không đúng hình. */
 
 const docBaiXong = (enrolled: unknown, courseId: string, total: number): number[] | null => {
@@ -62,15 +63,6 @@ const docBaiXong = (enrolled: unknown, courseId: string, total: number): number[
 };
 
 const docTen = (n: unknown): string | null => (typeof n === 'string' && n.trim() ? n.trim() : null);
-
-const docHuyHieu = (list: unknown): RoomUser['badgeList'] =>
-  Array.isArray(list)
-    ? (list as Array<Record<string, unknown>>).map((a) => ({
-        code: typeof a.code === 'string' ? a.code : '',
-        name: typeof a.name === 'string' ? a.name : '',
-        unlocked: a.unlocked === true,
-      }))
-    : null;
 
 const docBang = (entries: unknown): NamThu['board'] => {
   if (!Array.isArray(entries)) return null;
@@ -83,6 +75,10 @@ const docBang = (entries: unknown): NamThu['board'] => {
   const me = rows.find((r) => r.isMe) ?? null;
   return { list: rows, me: me ? { rank: me.rank, value: me.value } : null };
 };
+
+/** Response gộp gần nhất của tab này. Hồ sơ người học (ho-so/doc.ts) dùng lại nó thay vì gọi máy chủ thêm một lượt. */
+let gopGanNhat: { access: string | null; data: Record<string, unknown> } | null = null;
+export const tongQuanGanNhat = () => gopGanNhat;
 
 /** Có phiên mà không có access trong localStorage (chỉ còn cookie mốc) thì coi là khách: an toàn hơn là hiện "Đăng xuất" nhầm. */
 export function taiKhoanCua(session: ReturnType<typeof phienTrongMay>): 'that' | 'khach' {
@@ -105,15 +101,11 @@ export function phienTrongMay() {
  *
  * ĐƯỜNG CŨ chỉ chạy khi máy chủ trả 404 cho `/api/me/overview`, tức backend trên production chưa có bản mới.
  * Frontend và backend lên production riêng (Vercel, Render) và từng lệch nhau, nên không có đường lui thì Góc học
- * trắng số trong khoảng lệch đó. Năm route cũ:
+ * trắng số trong khoảng lệch đó. Bốn route cũ (máy chủ bản đó chưa có cúp, nên cúp là `null`):
  *  · `/api/enrolled`      → `completedLessonNumbers` (chỉ đường này trả nó —
  *                           `/api/courses-enrolled` KHÔNG có, nên đừng đổi);
  *  · `/api/stats`         → tổng XP;
  *  · `/api/user`          → tên tài khoản;
- *  · `/api/achievements`  → huy hiệu (hiện trả MẢNG RỖNG: chưa dòng mã nào ghi
- *                           vào bảng danh mục thành tựu, mà vẫn HTTP 200 — nên
- *                           màn Thành tựu phải phân biệt "rỗng" với "không đọc
- *                           được", xem `body('achievements')` trong engine.js);
  *  · `/api/leaderboard`   → bảng xếp hạng theo XP.
  * Gỡ đường cũ khi `node scripts/check-da-deploy.mjs` xác nhận production đã có bản chứa route gộp.
  */
@@ -126,11 +118,12 @@ export async function laySo(courseId: string, total: number): Promise<KetQua> {
     '/api/me/overview',
     (data) => {
       const d = (data ?? {}) as Record<string, unknown>;
+      gopGanNhat = { access: lsGet(LS_ACCESS), data: d };
       return {
         done: docBaiXong(d.enrolled, courseId, total),
         xp: soHay(d.xp),
         name: docTen(d.name),
-        badges: docHuyHieu(d.achievements),
+        cups: docCup(d.cups),
         board: docBang((d.leaderboard as Record<string, unknown> | null | undefined)?.entries),
       };
     },
@@ -139,19 +132,18 @@ export async function laySo(courseId: string, total: number): Promise<KetQua> {
 
   let so: NamThu;
   if (gop === CHUA_CO) {
-    const [done, xp, name, badges, board] = await Promise.all([
+    const [done, xp, name, board] = await Promise.all([
       doc('/api/enrolled', (data) => docBaiXong(asList(data, 'enrolled'), courseId, total)),
       doc('/api/stats', (data) => soHay((data as { xp?: unknown })?.xp)),
       doc('/api/user', (data) => docTen((data as { name?: unknown })?.name)),
-      doc('/api/achievements', (data) => docHuyHieu(asList(data, 'achievements'))),
       doc('/api/leaderboard', (data) => docBang(asList(data, 'entries'))),
     ]);
-    so = { done, xp, name, badges, board };
+    so = { done, xp, name, cups: null, board };
   } else {
-    so = gop ?? { done: null, xp: null, name: null, badges: null, board: null };
+    so = gop ?? { done: null, xp: null, name: null, cups: null, board: null };
   }
 
-  const { done, xp, name, badges, board } = so;
+  const { done, xp, name, cups, board } = so;
   return {
     user: {
       signedIn: true,
@@ -159,11 +151,8 @@ export async function laySo(courseId: string, total: number): Promise<KetQua> {
       name,
       xp,
       lessonsDone: done ? done.length : null,
-      badges: badges
-        ? { done: badges.filter((b) => b.unlocked).length, total: badges.length }
-        : null,
       rank: board ? board.me : null,
-      badgeList: badges,
+      cups,
       board: board ? board.list : null,
     },
     // Tập bài đã xong đi RIÊNG khỏi `user`: nó không phải một con số để hiện ra

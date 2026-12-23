@@ -90,7 +90,7 @@ QM.areaOf = (id) => AREA[id];
 /* ---------- the intake ---------- */
 let editing = false;
 function intake() {
-  const now = QM.who(), picked = { interest: now.interest, year: now.year || '2', goal: now.goal || 'web' };
+  const now = QM.who(), picked = { interest: now.interest, year: now.year || '1', goal: now.goal || 'web' };
   const groups = CHOICES.map((c) => {
     const row = h('div', { class: 'picks', role: 'group', 'aria-label': T(c.ask) });
     const draw = () => row.replaceChildren(...c.options.map(([v, label]) => h('button', { type: 'button', class: 'pick', 'data-k': c.key, 'data-v': v, 'aria-pressed': String(picked[c.key] === v), onclick: () => { picked[c.key] = v; draw(); } }, T(label))));

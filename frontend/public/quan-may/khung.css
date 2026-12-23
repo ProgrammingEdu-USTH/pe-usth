@@ -1,0 +1,149 @@
+/* KHUNG MÀN HỌC của Quán Mây: thanh trên một hàng, ngăn kéo "Các tập", đầu tập với thanh bước, và màn kể chuyện một cột.
+   Tệp riêng, nạp SAU quan-may.css: phòng SQL (/lab-sql/ad01.html) dùng chung quan-may.css, kể cả .ep-head và .phases, nên sửa thẳng ở đó là
+   đổi luôn phòng SQL. Phần dựng DOM ở khung.js; mực cho chữ trên trời đêm ở quan-may-thien-van.css. */
+
+/* Windows: bước ngắn không có thanh cuộn, bước dài thì có; không chừa sẵn chỗ thì cả trang nhảy ngang mỗi lần đổi bước. */
+@media (hover: hover) and (pointer: fine) {
+  html { scrollbar-gutter: stable; }
+}
+
+/* ---------- thanh trên ---------- */
+/* Giữ flex-wrap: wrap của quan-may.css: bề ngang nào chưa tính tới thì thanh thêm một hàng, chứ không đẩy nút ra ngoài màn. Số hàng ở từng khổ do
+   các mốc phía dưới lo; khung-quan-may.spec.ts quét mọi bề ngang từ 360 tới 1100px. */
+#bar { gap: 10px; min-height: 56px; padding-block: 5px 7px; }
+#bar .brand { min-height: 44px; white-space: nowrap; }
+.trong-tap .brand { gap: 6px; }
+.lui { font: 700 26px/1 var(--body); color: var(--ink-2); }
+.mo-ngan { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 15px 0 12px; border: 1.5px solid var(--edge); border-radius: 99px; background: var(--surface); color: var(--ink); box-shadow: 2px 3px 0 var(--drop); font: 600 14px/1 var(--body); white-space: nowrap; }
+.mo-ngan:active { transform: translate(2px, 3px); box-shadow: none; }
+.mo-ngan b { padding-left: 9px; border-left: 1.5px solid var(--line); font: 700 14px/1.4 var(--display); color: var(--accent-ink); }
+.mo-ic { display: grid; } .mo-ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.ke { width: 44px; height: 44px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); text-decoration: none; font: 700 22px/1 var(--body); }
+
+.yen { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
+.yen svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .yen .day { fill: currentColor; }
+.yen[aria-pressed="true"] { border-color: var(--edge); background: var(--accent-soft); color: var(--accent-ink); }
+/* Kê tên từng thứ chạy mãi, không dừng `*`: dừng cả hoạt ảnh vào màn thì ngăn kéo đứng lại giữa đường. !important vì `animation` viết tắt ở bản đêm
+   (nạp sau) đặt lại trạng thái chạy. Thêm một hoạt ảnh `infinite` mà quên kê ở đây thì quan-may-khung.test.mjs đỏ. */
+:root[data-yen] .bob, :root[data-yen] .pulse, :root[data-yen] .sway, :root[data-yen] .iso-steam, :root[data-yen] .iso-led, :root[data-yen] .brand svg, :root[data-yen]::after { animation-play-state: paused !important; }
+/* Tuyết mùa lễ vẽ bằng canvas nên luật trên không với tới: đã xin dừng thì tuyết thôi rơi, chỉ còn tuyết đọng. */
+:root[data-yen] .tuyet-lop { opacity: 0; }
+
+/* ---------- ngăn kéo ---------- */
+.ngan { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(400px, 90vw); max-width: none; height: 100vh; height: 100dvh; max-height: none; padding: 0; border: 0; border-right: 2px solid var(--edge); background: var(--bg); color: var(--ink); overflow: hidden; }
+.ngan::backdrop { background: rgb(20 14 8 / .55); }
+.ngan-trong { height: 100%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.ngan-dau { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: calc(10px + env(safe-area-inset-top, 0px)) 10px; background: var(--bg); }
+.ngan-dau h2 { font-size: 22px; } .ngan-dau .btn { min-height: 44px; }
+.ngan .eps { order: 0; flex-flow: column nowrap; gap: 7px; width: 100%; max-width: none; padding: 0 3px 4px 0; }
+.ngan .muc { padding-top: 8px; font: 700 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--ink-2); }
+.ngan .eps a { flex: none; display: flex; align-items: center; gap: 11px; width: 100%; min-width: 0; height: auto; min-height: 54px; padding: 7px 12px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); font: 400 14px/1.35 var(--body); text-align: left; }
+.ngan .eps a.on { outline: none; border-color: var(--edge); background: var(--accent-soft); box-shadow: 2px 3px 0 var(--drop); }
+.ngan .eps a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ngan .so { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink); font: 700 15px/1 var(--display); }
+.ngan .case .so { background: var(--bad-soft); color: var(--bad); }
+.ngan .ten { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ngan .ten b { font: 700 15px/1.3 var(--display); } .ngan .ten small { font-size: 12.5px; color: var(--ink-2); }
+.ngan .xong { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: var(--surface); font: 700 13px/1 var(--mono); }
+.ngan-cuoi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 4px; padding-top: 12px; border-top: 1.5px solid var(--line); }
+.ngan-cuoi a { display: inline-flex; align-items: center; min-height: 44px; }
+.ngan-cuoi .lang { margin-left: auto; min-height: 44px; align-items: center; }
+
+/* ---------- đầu tập: tên, rồi thanh bước ---------- */
+#view .ep-head { flex-flow: column nowrap; align-items: stretch; gap: 8px; max-width: 760px; margin-inline: auto; padding-block: 12px 10px; text-align: center; }
+#view .ep-head h1 { font-size: clamp(23px, 2.8vw, 31px); }
+#view .ep-head h1:focus { outline: none; }
+#view .phases { gap: 7px; padding: 0; border: 0; border-radius: 0; background: none; }
+#view .phases li { flex: 1 1 0; min-width: 0; }
+#view .phases button { display: grid; align-content: start; justify-items: center; gap: 5px; width: 100%; min-height: 44px; padding: 8px 0 4px; border-radius: 8px; font-size: 13.5px; line-height: 1.3; }
+#view .phases button::before { content: ""; width: 100%; height: 8px; border-radius: 99px; border: 1.5px solid var(--ink-3); background: var(--surface); }
+#view .phases li.past button::before { border-color: var(--ok); background: var(--ok); }
+#view .phases li.on button { background: none; }
+#view .phases li.on button::before { border-color: var(--edge); background: var(--accent); }
+/* Bản đêm: thanh bước của khung này đứng thẳng trên trời. Luật nằm ở đây vì thanh bước của phòng SQL vẫn nằm trên giấy; để chung ở
+   quan-may-thien-van.css thì bốn bước bên đó thành chữ sáng trên nền sáng. */
+:root[data-giao-dien="thien-van"] #view .phases { --ink: var(--ink-nen); --ink-2: var(--ink-nen-2); }
+:root[data-giao-dien="thien-van"] #view .phases .on button { color: var(--accent-nen); }
+.case-track { justify-content: center; }
+#view .context { border-left: 5px solid var(--accent); border-radius: 4px 12px 12px 4px; }
+/* kiểu chữ của NHÃN không được lan vào chữ đậm trong câu */
+#view .context span b { font: inherit; font-weight: 700; letter-spacing: 0; text-transform: none; color: inherit; }
+
+/* ---------- mỗi lúc một việc ---------- */
+/* Kể chuyện và đoán: cảnh, lời thoại, một nút. Cột phải của bản cũ gần như trống ở chặng này. */
+.ep-grid.ph-intro { grid-template-columns: minmax(0, 1fr); max-width: 760px; margin-inline: auto; }
+.context:has(+ .ph-intro) { max-width: 760px; margin-inline: auto; }
+.ph-intro .main-col, .ph-intro .side { display: contents; }
+.ph-intro .stage { order: 1; min-height: 0; } .ph-intro .talk { order: 2; } .ph-intro .ctl { order: 3; } .ph-intro .acts { order: 4; } .ph-intro .kn-row { order: 5; }
+.acts .btn.primary { min-height: 52px; border-radius: 14px; font-size: 16.5px; }
+
+/* Đúc kết: thẻ cao theo nội dung (bài ghép chỉ có ba hàng, khung 470px của bước Làm để trống nửa dưới); cảnh ở cột phải chỉ để trang trí nên
+   nhường chỗ cho nút "Về sơ đồ quán". Mọi thứ khác trong cột, kể cả đầu tập, cao tối đa 564px (tập 3). */
+.ph-debrief .stage { min-height: 0; }
+@media (min-width: 901px) {
+  .ph-choice .stage { min-height: 340px; }
+  .ph-debrief .scene-mini .scene { max-height: calc(100vh - 580px); }
+}
+@media (min-width: 901px) and (max-height: 699px) {
+  .ph-debrief .scene-mini { display: none; }
+}
+/* cột phải cao hơn màn mà bám thì nút ở cuối cột bị giấu tới tận cuối trang: chỉ bám khi màn đủ cao */
+@media (min-width: 901px) and (min-height: 760px) {
+  .ep-grid:not(.ph-intro, .ph-solo) .side { position: sticky; top: 72px; }
+}
+/* phần đọc của Đúc kết dài hơn hai màn: cột phải đã thu gọn ở trên, bám theo được thì nút đi tiếp luôn ở trong tầm mắt */
+@media (min-width: 901px) and (min-height: 600px) {
+  .ph-debrief .side { position: sticky; top: 72px; }
+}
+/* Máy tính bảng cầm dọc, điện thoại cầm ngang. Bản đầu giữ nguyên thanh của máy tính tới tận 621px: ở 700px nút ngôn ngữ nằm ngoài màn, cả trang
+   kéo ngang được. */
+@media (max-width: 900px) {
+  /* trong tập: hình cái ly là đường về sơ đồ quán */
+  .trong-tap .brand > span:last-child { display: none; }
+  #bar .hud { gap: 6px; } #bar .hud-i { padding-inline: 7px; }
+  /* Mùa lễ có thêm nút bông tuyết ở đây: nút ngôn ngữ chỉ ghi thứ tiếng sẽ chuyển sang. */
+  #bar > .bar-r { gap: 6px; } #bar > .bar-r .lang { min-width: 44px; justify-content: center; } #bar > .bar-r .lang .on { display: none; }
+}
+/* Sơ đồ quán: hai hàng có chủ đích (đường đi ở trên, số liệu và nút ở dưới), không bám mép trên vì hai hàng bám thì che mất gần một phần ba màn ngang. */
+@media (max-width: 800px) {
+  #bar:not(.trong-tap) { position: static; }
+  #bar:not(.trong-tap) .hud { flex: 1 1 calc(100% - 180px); margin-left: 0; }
+}
+@media (max-width: 760px) {
+  .ke, .trong-tap .hud-i:first-child > span:first-child { display: none; }
+  /* Ba con số của quán chỉ đổi ở Quyết định, Đúc kết và trong vụ việc; ở các bước khác chúng chỉ chiếm chỗ. */
+  #app:has(.ph-intro, .ph-play, .ph-solo) .trong-tap .hud { display: none; }
+}
+@media (max-width: 620px) {
+  #bar { justify-content: space-between; gap: 8px 6px; }
+  /* trong tập: nút "Các tập" chiếm phần còn lại của hàng */
+  .trong-tap .mo-ngan { flex: 1; } .trong-tap .mo-ngan b { margin-left: auto; padding-left: 0; border-left: 0; }
+  #bar .hud { order: 0; flex: 1; width: auto; } #bar .hud-i { padding-inline: 6px; }
+  #bar.trong-tap .hud { order: 1; flex: 0 0 100%; }
+  #view .ep-head { gap: 6px; padding-block: 9px 8px; }
+  #view .phases { gap: 5px; } #view .phases button { padding-inline: 0; font-size: clamp(11px, 3.1vw, 12px); }
+  .acts .btn.primary { flex-basis: 150px; }
+  /* Đúc kết của tập đã xong có ba nút trong hàng dính đáy: hai nút phụ chung một hàng, không thì chúng che mất 170px của bài vừa học */
+  .ph-debrief .acts .btn.primary { flex-basis: 100%; } .ph-debrief .acts .btn.ghost { flex: 1 1 0; min-width: 0; padding-inline: 10px; font-size: 13.5px; line-height: 1.3; white-space: normal; }
+  /* nhãn và câu chảy chung một dòng: đứng thành hai cột thì câu một dòng hoá ba dòng */
+  #view .context { display: block; } #view .context > b { margin-right: 8px; }
+}
+/* sơ đồ quán: ba con số, bông tuyết, nút tạm dừng và nút ngôn ngữ chung một hàng, tới tận máy 360px */
+@media (max-width: 430px) {
+  #bar .hud { gap: 4px; } #bar .hud-i { gap: 4px; padding-inline: 5px; } #bar .hud-i:first-child > span:first-child { display: none; }
+  :root[lang="en"] #bar .brand > span:last-child { display: none; } /* chữ Anh dài hơn: giữ hình cái ly, bỏ tên quán */
+}
+@media (max-width: 380px) {
+  #bar .hud-i { gap: 3px; padding-inline: 4px; } #bar .hud-i b { font-size: 12px; } #bar .hud-i svg { width: 13px; height: 13px; }
+  .trong-tap .mo-ic { display: none; }
+}
+@media (max-width: 350px) {
+  #bar .brand > span:last-child { display: none; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .mo-ngan:hover, .ke:hover, .yen:hover, .ngan .eps a:hover { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ngan[open] { animation: ngan-vao .18s ease-out; }
+}
+@keyframes ngan-vao { from { opacity: .5; transform: translateX(-32px); } }

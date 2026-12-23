@@ -535,7 +535,7 @@ test('ôn sau 7 ngày: chỉ tập đã xong đủ một tuần và chưa ôn', 
   assert.doesNotThrow(() => QM.world.hub());
 });
 
-/* ---------- cho sinh viên năm 2–3 ---------- */
+/* ---------- cho sinh viên năm nhất, và đường tới kỳ thực tập ---------- */
 test('lộ trình ba chặng: đủ mười tập, không đặt tập trước thứ nó cần, đổi theo mục tiêu', () => {
   const QM = load();
   const seen = new Set();

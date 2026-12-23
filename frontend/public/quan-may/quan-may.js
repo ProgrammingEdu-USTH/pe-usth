@@ -7,7 +7,7 @@
 /* The site's day/night choice, when the visitor has made one; otherwise the system's. */
 try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch { /* private window */ }
 /* Quán Mây — story-mode prototype. Core: helpers, i18n, state, shared pieces. */
-const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null, themed: (o) => o, interest: () => 'cafe', log: () => {}, seen: () => {} };
+const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null, themed: (o) => o, interest: () => 'cafe', log: () => {}, seen: () => {}, film: () => () => {} };
 const O = (vi, en) => ({ vi, en });
 /* an interest pack (themes.js) may re-tell a sentence before it is shown */
 const T = (o) => { if (o == null) return ''; if (typeof o === 'string') return o; const told = QM.themed(o); return told[S.lang] ?? told.vi; };
@@ -60,6 +60,8 @@ const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: '
 
 /* ---------- timers are cleared on every screen change ---------- */
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* no moving pictures: asked of the system, or with the button in the bar (khung.js) */
+const still = () => calm || Boolean(S.still);
 let cleanups = [];
 const onLeave = (fn) => cleanups.push(fn);
 const runCleanups = () => { cleanups.forEach((f) => f()); cleanups = []; };
@@ -71,6 +73,15 @@ function loop(fn) {
   const stop = () => { live = false; cancelAnimationFrame(id); };
   onLeave(stop);
   return stop;
+}
+/* A picture 640 wide shrinks to half on a phone, and its 12px labels with it. Pictures that carry numbers have a second, upright
+   layout about 340 wide, so on a phone they are drawn at their own size; it is drawn again when the phone is turned. */
+const narrowScreen = window.matchMedia ? matchMedia('(max-width: 620px)') : null;
+const narrow = () => Boolean(narrowScreen && narrowScreen.matches);
+function onTurn(redraw) {
+  if (!narrowScreen || !narrowScreen.addEventListener) return;
+  narrowScreen.addEventListener('change', redraw);
+  onLeave(() => narrowScreen.removeEventListener('change', redraw));
 }
 
 /* ---------- motion: FLIP (things glide from where they were to where they are) ---------- */
@@ -105,7 +116,7 @@ const UI = {
   brand: O('Quán Mây', 'Cloud Café'),
   episodes: O('Các tập', 'Episodes'),
   ep: O('Tập', 'Episode'),
-  phStory: O('Chuyện', 'Story'), phPlay: O('Làm', 'Do'), phChoice: O('Quyết định', 'Decide'), phSolo: O('Viết mã', 'Code'), phDebrief: O('Đúc kết', 'Debrief'),
+  steps: O('Các bước của tập', 'Steps of this episode'), phStory: O('Chuyện', 'Story'), phPlay: O('Làm', 'Do'), phChoice: O('Quyết định', 'Decide'), phSolo: O('Viết mã', 'Code'), phDebrief: O('Đúc kết', 'Debrief'),
   next: O('Tiếp', 'Next'), start: O('Vào việc', 'Get to work'), skip: O('Tới câu đoán', 'Go to the guess'),
   you: O('Bạn', 'You'), linh: O('Linh', 'Linh'), hr: O('Người phỏng vấn', 'Interviewer'),
   mission: O('Nhiệm vụ', 'Mission'),
@@ -193,6 +204,9 @@ function contextOf(ep, phase, goals) {
 function scene(o = {}) { return window.QuanMayIso.shop({ ...o, interest: QM.interest() }, T(o.office ? O('Phòng phỏng vấn', 'Interview room') : O('Quán Mây', 'Cloud Café'))); }
 
 /* ---------- episode shell ---------- */
+/* A new step begins at its title, for the eye and for a screen reader: the button just pressed is gone. */
+function toTop() { window.scrollTo(0, 0); const title = $('#view h1'); if (title) title.focus({ preventScroll: true }); }
+QM.toTop = toTop;
 const PHASES = ['intro', 'play', 'choice', 'solo', 'debrief'];
 const PHKEY = { intro: 'phStory', play: 'phPlay', choice: 'phChoice', solo: 'phSolo', debrief: 'phDebrief' };
 /* only an episode that registered code tasks has the coding step */
@@ -231,16 +245,17 @@ function renderEpisode(ep) {
         }));
     },
     actions(...b) { acts.replaceChildren(...b.filter(Boolean)); },
-    go(phase) { run.phase = phase; if (phase === 'intro') run.beat = 0; renderEpisode(ep); },
+    /* solo.js draws its own step again when a tab changes: only a new step starts at the top */
+    go(phase) { const moved = phase !== run.phase; run.phase = phase; if (phase === 'intro') run.beat = 0; renderEpisode(ep); if (moved) toTop(); },
     finish() { ui.actions(btn(T(UI.askMore) + ' →', () => ui.go('choice'), 'primary')); },
   };
 
-  const stepper = h('ol', { class: 'phases' }, phases.map((p, i) => h('li', { class: p === run.phase ? 'on' : phases.indexOf(run.phase) > i ? 'past' : '' },
+  const stepper = h('ol', { class: 'phases', 'aria-label': T(UI.steps) }, phases.map((p, i) => h('li', { class: p === run.phase ? 'on' : phases.indexOf(run.phase) > i ? 'past' : '' },
     h('button', { type: 'button', onclick: () => ui.go(p), 'aria-current': p === run.phase ? 'step' : null }, T(UI[PHKEY[p]])))));
   view.replaceChildren(
     h('div', { class: 'ep-head' },
-      h('div', {}, h('span', { class: 'eyebrow' }, `${T(UI.ep)} ${n} · ${T(ep.subjectName)}`), h('h1', {}, T(ep.title))),
-      h('div', { class: 'ep-meta' }, h('span', { class: 'chip', html: mechIcon(ep.mech) + esc(T(MECH[ep.mech].name)) }), stepper)),
+      h('div', {}, h('span', { class: 'eyebrow' }, `${T(UI.ep)} ${n} · ${T(ep.subjectName)}`), h('h1', { tabindex: '-1' }, T(ep.title))),
+      stepper),
     context,
     h('div', { class: 'ep-grid ' + ep.id + ' ph-' + run.phase }, h('div', { class: 'main-col' }, stage, window.PEKhaiNiem.row(ep.id), goalsEl), h('aside', { class: 'side' }, talk, ctl, acts)));
 
@@ -264,9 +279,12 @@ function renderEpisode(ep) {
 }
 
 function playIntro(ep, ui) {
-  ui.stage.innerHTML = `<div class="scene-wrap">${scene(ep.scene())}</div>`;
+  const box = h('div', { class: 'scene-wrap', html: scene(ep.scene()) });
+  ui.stage.replaceChildren(box);
   const last = ep.intro.length;
+  const film = QM.film(box, ep.id); /* canh.js: the picture moves to what the line is about */
   const show = () => {
+    film(ui.run.beat);
     if (ui.run.beat >= last) { QM.world.predict(ep, ui); return; }
     const b = ep.intro[ui.run.beat];
     ui.say(b.who, b.text, b.mood);
@@ -334,7 +352,7 @@ function playDebrief(ep, ui) {
   ui.stage.replaceChildren(card);
   ui.say('linh', d.thanks, 'happy');
   ui.ctl.replaceChildren(
-    QM.world.starsEl(ep.id),
+    QM.world.starsEl(ep.id) || '',
     QM.solo[ep.id] && !(S.solo[ep.id] && S.solo[ep.id].done) ? btn(T(UI.toSolo) + ' →', () => ui.go('solo')) : '',
     h('div', { class: 'scene-mini', html: scene(ep.after()) }),
     COURSES[ep.subject] ? h('a', { class: 'lesson', href: COURSES[ep.subject][0] }, `${T(UI.lesson)} ${COURSES[ep.subject][1]} →`) : '',
@@ -820,8 +838,8 @@ QM.seasons = [
       const f = FIELDS[q.col];
       whereRow.replaceChildren(window.PEKhaiNiem.chip('sql-select-where', 'WHERE', { kw: true }),
         sel('w-col', 'WHERE', [['', T(O('(không lọc)', '(no filter)'))], ...Object.keys(FIELDS).map((k) => [k, k])], q.col, (v) => { q.col = v; if (v) { q.op = FIELDS[v].ops[0]; q.val = FIELDS[v].vals[0]; } drawControls(); preview(); }),
-        f ? sel('w-op', T(O('phép so sánh', 'operator')), f.ops.map((o) => [o, o]), q.op, (v) => { q.op = v; preview(); }) : null,
-        f ? sel('w-val', T(O('giá trị', 'value')), f.vals.map((v, i) => [String(i), lit(v)]), String(Math.max(0, f.vals.indexOf(q.val))), (v) => { q.val = f.vals[+v]; preview(); }) : null);
+        f ? sel('w-op', T(O('phép so sánh', 'operator')), f.ops.map((o) => [o, o]), q.op, (v) => { q.op = v; preview(); }) : '',
+        f ? sel('w-val', T(O('giá trị', 'value')), f.vals.map((v, i) => [String(i), lit(v)]), String(Math.max(0, f.vals.indexOf(q.val))), (v) => { q.val = f.vals[+v]; preview(); }) : '');
       groupRow.replaceChildren(window.PEKhaiNiem.chip('sql-group-by', 'GROUP BY', { kw: true }), sel('g-col', 'GROUP BY', [['', T(O('(không gom)', '(no grouping)'))], ['ma_giam', 'ma_giam'], ['mon', 'mon']], q.group, (v) => { q.group = v; preview(); }));
     }
     const text = () => `SELECT ${q.group ? q.group + ', COUNT(*), SUM(gia)' : '*'}\nFROM don_hang${q.col ? `\nWHERE ${q.col} ${q.op} ${lit(q.val)}` : ''}${q.group ? `\nGROUP BY ${q.group}` : ''};`;
@@ -942,7 +960,8 @@ QM.seasons = [
   const LO = 6, HI = 11, STEP = 0.25, N = Math.round((HI - LO) / STEP) + 1, YMAX = 60;
   const wait1 = (l) => (l / (MU * (MU - l))) * 60;            // M/M/1 queue wait, minutes
   const wait2 = (l) => { const a = l / MU, r = a / 2, p0 = 1 / (1 + a + (a * a) / (2 * (1 - r))); const lq = (p0 * a * a * r) / (2 * (1 - r) ** 2); return (lq / l) * 60; };
-  const W = 640, H = 330, L = 46, R = 96, TOP = 16, B = 40;
+  let W, H, L, R, TOP, B;
+  const fit = () => { [W, H, L, R, TOP, B] = narrow() ? [340, 300, 32, 78, 20, 42] : [640, 330, 46, 96, 16, 40]; };
   const X = (l) => L + ((l - LO) / (HI - LO)) * (W - L - R);
   const Y = (m) => TOP + (1 - Math.min(m, YMAX) / YMAX) * (H - TOP - B);
   const xs = Array.from({ length: N }, (_, i) => LO + i * STEP);
@@ -951,6 +970,7 @@ QM.seasons = [
 
   function play(ui) {
     const run = ui.run;
+    fit(); onTurn(() => ui.go('play'));
     const guess = (run.guess = run.guess || Array(N).fill(null));
     guess[0] = wait1(LO);
     let cursor = 0, last = null;
@@ -992,6 +1012,7 @@ QM.seasons = [
       series.innerHTML = s;
       if (animateKey && !calm) { const p = $('.ln.' + animateKey, series); if (p) p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1500, easing: 'cubic-bezier(.45,0,.25,1)' }); }
       zone.style.display = run.revealed || drawn() > 1 ? 'none' : '';
+      svg.classList.toggle('read', Boolean(run.revealed)); /* nothing left to draw: a finger on the chart scrolls the page again */
       legend.replaceChildren(...[['guess', O('Bạn đoán', 'Your guess'), true], ['one', O('1 người pha', '1 barista'), run.revealed], ['two', O('2 người pha', '2 baristas'), run.two]].filter((x) => x[2]).map((x) => h('span', { class: 'key ' + x[0] }, h('i'), T(x[1]))));
       drawTable();
     }
@@ -1003,7 +1024,7 @@ QM.seasons = [
         h('tbody', {}, [6, 8, 9, 10, 11].map((l) => h('tr', {}, h('td', {}, String(l)), h('td', {}, min(f[Math.round((l - LO) / STEP)])), h('td', {}, min(wait1(l))), run.two ? h('td', {}, min(wait2(l))) : null)))));
     }
     const goals = () => ui.goals([
-      { ok: ready() || run.revealed, label: O('Kéo chuột vẽ dự đoán tới mốc **11 khách**', 'Drag to draw your guess out to **11 guests**') },
+      { ok: ready() || run.revealed, label: O('Kéo trên biểu đồ, vẽ dự đoán tới mốc **11 khách**', 'Drag to draw your guess out to **11 guests**') },
       { ok: run.revealed, label: O('Lật bài xem đường thật', 'Reveal the real curve') },
       { ok: run.two, label: O('Thử thêm người pha thứ hai', 'Try adding a second barista') },
     ]);
@@ -1056,22 +1077,24 @@ QM.seasons = [
     const dots = h('div', { class: 'q-dots' }), servers = h('div', { class: 'q-servers' });
     const out = h('p', { class: 'q-out' });
     const el = h('div', { class: 'queue-sim' }, servers, dots, out);
-    let lambda = ui.run.revealed ? 11 : 6, n = ui.run.two ? 2 : 1, waiting = [], busy = [], clock = 0, nextAt = 0, id = 0;
+    let lambda = ui.run.revealed ? 11 : 6, n = ui.run.two ? 2 : 1, waiting = [], busy = [], bars = [], clock = 0, nextAt = 0, id = 0;
     const exp = (rate) => -Math.log(1 - Math.random()) / rate;
-    const reset = () => { waiting = []; busy = Array(n).fill(null); clock = 0; nextAt = exp(lambda / 60); dots.replaceChildren(); servers.replaceChildren(...busy.map(() => h('span', { class: 'srv' }, h('span', { html: avatar('linh', 'happy') }), h('i')))); };
+    const reset = () => { waiting = []; busy = Array(n).fill(null); clock = 0; nextAt = exp(lambda / 60); dots.replaceChildren(); bars = busy.map(() => h('i')); servers.replaceChildren(...bars.map((bar) => h('span', { class: 'srv' }, h('span', { html: avatar('linh', 'happy') }), bar))); };
     const text = () => { out.textContent = `${T(O('Mô phỏng ngẫu nhiên', 'Random simulation'))}: ${lambda} ${T(O('khách/giờ', 'guests/h'))}, ${n} ${T(O('người pha', n > 1 ? 'baristas' : 'barista'))} · ${T(O('đang chờ', 'waiting'))} ${waiting.length}`; };
-    reset(); text();
     const step = (m) => {
       clock += m;
-      while (clock >= nextAt) { const dot = h('i', { class: 'guest g' + (id++ % 4) }); waiting.push({ at: nextAt, dot }); dots.append(dot); enter(dot, 0, 'translateX(60px)'); nextAt += exp(lambda / 60); }
+      while (clock >= nextAt) { const dot = h('i', { class: 'guest g' + (id++ % 4) }); waiting.push({ at: nextAt, dot }); dots.append(dot); if (!still()) enter(dot, 0, 'translateX(60px)'); nextAt += exp(lambda / 60); }
       busy.forEach((b, i) => {
         if (b && clock >= b.until) busy[i] = null;
         if (!busy[i] && waiting.length) { const c = waiting.shift(); c.dot.remove(); busy[i] = { until: clock + exp(1 / (60 / MU)), from: clock }; }
-        const bar = servers.children[i].lastChild; bar.style.width = busy[i] ? Math.min(100, ((clock - busy[i].from) / (busy[i].until - busy[i].from)) * 100) + '%' : '0%';
+        bars[i].style.width = busy[i] ? Math.min(100, ((clock - busy[i].from) / (busy[i].until - busy[i].from)) * 100) + '%' : '0%';
       });
     };
-    if (!calm) loop((dt) => { step((dt / 1000) * 8); text(); return true; });
-    return { el, set(l, k) { lambda = l; n = k; reset(); if (calm) step(120); text(); } };
+    /* with motion off the queue is shown as it stands after two hours; half a minute at a time, since one step lets each barista serve one guest */
+    const start = () => { reset(); if (still()) for (let i = 0; i < 240; i++) step(0.5); text(); };
+    start();
+    if (!calm) loop((dt) => { if (!still()) { step((dt / 1000) * 8); text(); } return true; });
+    return { el, set(l, k) { lambda = l; n = k; start(); } };
   }
 
   QM.order.push('ep4');
@@ -1163,7 +1186,7 @@ QM.seasons = [
     const cols = {};
     const board = h('div', { class: 'bins' }, BINS.map(([k, l]) => { cols[k] = h('div', { class: 'bin-b' }); return h('div', { class: 'bin bin-' + k }, h('h3', {}, T(l)), cols[k]); }));
     const events = h('ol', { class: 'events', 'aria-live': 'polite' });
-    ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Danh sách mong muốn của Linh: 2 tuần, 20 điểm công', 'Linh’s wish list: 2 weeks, 20 effort points'))), meterText), meterBar, pool, board);
+    ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Danh sách mong muốn của Linh: 2 tuần, 20 điểm công', 'Linh’s wish list: 2 weeks, 20 effort points')))), h('div', { class: 'cap-row' }, meterBar, meterText), pool, board);
     ui.ctl.replaceChildren(events); /* launch-day results sit beside the board */
 
     const goals = () => ui.goals([
@@ -1272,6 +1295,10 @@ QM.seasons = [
     tab: { x: 322, y: 288, ports: 1, name: O('Tablet quầy', 'Counter tablet'), art: '<rect x="-17" y="-24" width="34" height="46" rx="6"/><path d="M-5 15h10"/>' },
     prn: { x: 530, y: 288, ports: 1, name: O('Máy in bếp', 'Kitchen printer'), art: '<rect x="-24" y="-8" width="48" height="26" rx="5"/><path d="M-14 -8v-14h28v14M-12 12h24"/>' },
   };
+  /* the same shop on a phone: standing up, every device one thumb wide */
+  const TALL = { net: [56, 56], router: [170, 56], sw: [170, 186], pc: [56, 318], tab: [170, 318], prn: [284, 318] };
+  /* these two sit on top of a cable, so their names go beside it */
+  const LABEL = { router: [-10, 46, 'end'], sw: [-46, 5, 'end'] };
   const DEVICES = ['pc', 'tab', 'prn'];
   const key = (a, b) => [a, b].sort().join('-');
   const RIGHT = [key('net', 'router'), key('router', 'sw'), key('sw', 'pc'), key('sw', 'tab'), key('sw', 'prn')];
@@ -1285,14 +1312,16 @@ QM.seasons = [
 
   /* The drawing, shared by both levels and the final question. */
   function diagram(opts = {}) {
-    const wrap = h('div', { class: 'netw' });
-    wrap.innerHTML = `<svg viewBox="0 0 640 370" role="group" aria-label="${esc(T(O('Sơ đồ mạng của quán', 'The shop network')))}"><g class="halos"></g><g class="cables"></g><g class="nodes">${Object.entries(NODES).map(([id, n]) => `<g class="node n-${id}" data-id="${id}" transform="translate(${n.x} ${n.y})" ${opts.onNode ? 'tabindex="0" role="button"' : ''} aria-label="${esc(T(n.name))}"><circle r="40" class="hit"/><g class="art">${n.art}</g><text y="46" class="nname">${esc(T(n.name))}</text><text y="63" class="nip"></text></g>`).join('')}</g><g class="extra"></g><g class="packets"></g></svg>`;
+    const wrap = h('div', { class: 'netw' }), tall = narrow();
+    const at = Object.fromEntries(Object.entries(NODES).map(([id, n]) => [id, tall ? { x: TALL[id][0], y: TALL[id][1] } : { x: n.x, y: n.y }]));
+    const label = (id, cls, down, text) => { const [x, y, side] = LABEL[id] || [0, 46, 'middle']; return `<text x="${x}" y="${y + down}" style="text-anchor:${side}" class="${cls}">${text}</text>`; };
+    wrap.innerHTML = `<svg viewBox="0 0 ${tall ? '340 392' : '640 370'}" role="group" aria-label="${esc(T(O('Sơ đồ mạng của quán', 'The shop network')))}"><g class="halos"></g><g class="cables"></g><g class="nodes">${Object.entries(NODES).map(([id, n]) => `<g class="node n-${id}" data-id="${id}" transform="translate(${at[id].x} ${at[id].y})" ${opts.onNode ? 'tabindex="0" role="button"' : ''} aria-label="${esc(T(n.name))}"><circle r="40" class="hit"/><g class="art">${n.art}</g>${label(id, 'nname', 0, esc(T(n.name)))}${label(id, 'nip', 17, '')}</g>`).join('')}</g><g class="extra"></g><g class="packets"></g></svg>`;
     const svg = $('svg', wrap);
     if (opts.onNode) svg.querySelectorAll('.node').forEach((g) => { g.addEventListener('click', () => opts.onNode(g.dataset.id)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opts.onNode(g.dataset.id); } }); });
     const api = {
-      el: wrap, svg,
+      el: wrap, svg, at, tall,
       cables(list, fresh) {
-        $('.cables', svg).innerHTML = list.map((c) => { const [a, b] = c.split('-'); return `<g class="cable" data-c="${c}"><line x1="${NODES[a].x}" y1="${NODES[a].y}" x2="${NODES[b].x}" y2="${NODES[b].y}" pathLength="1"/></g>`; }).join('');
+        $('.cables', svg).innerHTML = list.map((c) => { const [a, b] = c.split('-'); return `<g class="cable" data-c="${c}"><line x1="${at[a].x}" y1="${at[a].y}" x2="${at[b].x}" y2="${at[b].y}" pathLength="1"/></g>`; }).join('');
         if (fresh && !calm) { const l = svg.querySelector(`.cable[data-c="${fresh}"] line`); if (l) l.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 420, easing: 'ease-out' }); }
       },
       ip(id, text, bad) { const t = svg.querySelector(`.n-${id} .nip`); t.textContent = text; t.classList.toggle('bad', !!bad); },
@@ -1304,7 +1333,7 @@ QM.seasons = [
         const layer = $('.packets', svg);
         later(delay, () => {
           layer.append(dot);
-          const pts = path.map((n) => NODES[n]);
+          const pts = path.map((n) => at[n]);
           const seg = 330;
           const finish = () => { if (!ok) { const p = pts[pts.length - 1]; layer.insertAdjacentHTML('beforeend', `<text x="${p.x + 34}" y="${p.y - 20}" class="cross">✕</text>`); } dot.remove(); done(); };
           if (calm || pts.length < 2) { dot.setAttribute('transform', `translate(${pts[0].x} ${pts[0].y})`); later(200, finish); return; }
@@ -1331,6 +1360,7 @@ QM.seasons = [
     run.cables = run.cables || [];
     let sel = null;
     const d = diagram({ onNode: tap });
+    onTurn(() => ui.go('play'));
     ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Cắm dây: bấm một thiết bị, rồi bấm thiết bị kia', 'Cabling: tap one device, then another'))), h('span', { class: 'count' }, '1/2')), d.el);
     const ports = h('ul', { class: 'ports' });
     ui.ctl.replaceChildren(ports);
@@ -1383,6 +1413,7 @@ QM.seasons = [
     const run = ui.run;
     const cfg = (run.cfg = run.cfg || { tabIp: '192.168.2.20', tabGw: '192.168.1.1', prnIp: '192.168.1.10' });
     const d = diagram();
+    onTurn(() => ui.go('play'));
     ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Đặt địa chỉ: mặt nạ mạng 255.255.255.0', 'Addresses: subnet mask 255.255.255.0'))), h('span', { class: 'count' }, '2/2')), d.el);
     const field = (id, label, k, opts) => {
       const s = h('select', { id, onchange: (e) => { cfg[k] = e.target.value; run.tabOk = run.noDup = false; d.clearPackets(); labels(); goalsFor(ui); ui.actions(test); } }, opts.map((v) => h('option', { value: v }, v)));
@@ -1441,16 +1472,20 @@ QM.seasons = [
     ],
     play,
     choice(ui) {
-      const d = diagram();
+      const d = diagram(), { sw, pc, router } = d.at;
+      onTurn(() => ui.go('choice'));
+      /* where the guest sits: beside the switch when sharing the counter's wifi, in a corner of their own otherwise */
+      const near = d.tall ? { x: 288, y: 186 } : { x: 530, y: 178 }, apart = d.tall ? { x: 276, y: 80 } : { x: 546, y: 108 };
+      const box = d.tall ? 'x="214" y="6" width="124" height="134"' : 'x="468" y="30" width="156" height="150"', top = d.tall ? 26 : 52;
       const note = h('p', { class: 'phone-badge', 'aria-live': 'polite' });
       ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Thêm điện thoại của khách vào sơ đồ', 'Add a guest’s phone to the picture')))), d.el, note);
       const phone = (x, y) => `<g transform="translate(${x} ${y})" class="node guestn"><rect x="-14" y="-22" width="28" height="42" rx="6" class="art"/><text y="40" class="nname">${esc(T(O('Máy khách', 'Guest phone')))}</text></g>`;
       const draw = (mode) => {
         d.cables(RIGHT);
         let x = '';
-        if (mode === 'same') x = `<path d="M530 178L${NODES.sw.x} ${NODES.sw.y}" class="air"/><path d="M530 190Q380 250 ${NODES.pc.x + 30} ${NODES.pc.y - 20}" class="spy"/>` + phone(530, 178);
-        if (mode === 'guest') x = `<rect x="468" y="30" width="156" height="150" rx="16" class="zone"/><text x="546" y="52" class="nname">${esc(T(O('Mạng khách riêng', 'Guest network')))}</text><path d="M546 112L${NODES.router.x} ${NODES.router.y}" class="air"/>` + phone(546, 108);
-        if (mode === 'none') x = phone(546, 108) + '<text x="580" y="96" class="cross">✕</text>';
+        if (mode === 'same') x = `<path d="M${near.x} ${near.y}L${sw.x} ${sw.y}" class="air"/><path d="M${near.x} ${near.y + 12}Q${(near.x + pc.x) / 2 + 60} ${near.y + 72} ${pc.x + 30} ${pc.y - 20}" class="spy"/>` + phone(near.x, near.y);
+        if (mode === 'guest') x = `<rect ${box} rx="16" class="zone"/><text x="${apart.x}" y="${top}" class="nname">${esc(T(O('Mạng khách riêng', 'Guest network')))}</text><path d="M${apart.x} ${apart.y}L${router.x} ${router.y}" class="air"/>` + phone(apart.x, apart.y);
+        if (mode === 'none') x = phone(apart.x, apart.y) + `<text x="${apart.x + 34}" y="${apart.y - 12}" class="cross">✕</text>`;
         $('.extra', d.svg).innerHTML = x;
         d.mark('pc', mode === 'same' ? 'bad' : mode ? 'good' : '');
         note.hidden = !mode;
@@ -1547,12 +1582,14 @@ QM.seasons = [
     const pick = (run.pick = run.pick || { mid: 'lo', less: 'lo = mid + 1', more: 'hi = mid - 1' });
     const sel = (k, label) => { const s = h('select', { id: 'b-' + k, 'aria-label': label, onchange: (e) => { pick[k] = e.target.value; reset(); } }, BLANKS[k].map((v) => h('option', { value: v }, v))); s.value = pick[k]; return s; };
     const L = (...kids) => h('div', { class: 'cl' }, ...kids);
+    /* the body of a branch on its own line: a blank kept as plain text is dropped inside a flex row, and Python lives by its indent */
+    const inner = (...kids) => h('div', { class: 'cl in2' }, ...kids);
     const code = h('div', { class: 'css code7' },
       L('lo, hi = 0, n - 1'), L('while lo <= hi:'),
       L('    mid = ', sel('mid', 'mid')),
       L('    if orders[mid] == target: return mid'),
-      L('    elif orders[mid] < target: ', sel('less', T(O('khi nhỏ hơn', 'when smaller')))),
-      L('    else: ', sel('more', T(O('khi lớn hơn', 'when larger')))));
+      L('    elif orders[mid] < target:'), inner(sel('less', T(O('khi nhỏ hơn', 'when smaller')))),
+      L('    else:'), inner(sel('more', T(O('khi lớn hơn', 'when larger')))));
     const funnel = h('div', { class: 'funnel' });
     const big = h('p', { class: 'big-n', 'aria-live': 'polite' });
     ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Máy tìm đơn ở vị trí 73.421 trong 100.000', 'The machine looks for position 73,421 of 100,000'))), h('span', { class: 'count' }, '2/2')), code, big, funnel);
@@ -1806,7 +1843,9 @@ QM.seasons = [
   ];
   // 13 staff (people mistyping) and 10 break-in attempts; three of the latter are slow "password spraying".
   const ATTACKS = DATA.filter((d) => d.bad).length, FP_MAX = 1;
-  const W = 640, H = 330, L = 46, R = 18, T0 = 16, B = 42, XMAX = 60, YMAX = 10;
+  const XMAX = 60, YMAX = 10;
+  let W, H, L, R, T0, B, dot;
+  const fit = () => { [W, H, L, R, T0, B, dot] = narrow() ? [340, 310, 28, 12, 20, 42, 0.66] : [640, 330, 46, 18, 16, 42, 1]; };
   const X = (f) => L + (f / XMAX) * (W - L - R);
   const Y = (u) => T0 + (1 - u / YMAX) * (H - T0 - B);
   const judge = (t1, t2) => {
@@ -1816,6 +1855,7 @@ QM.seasons = [
 
   function play(ui) {
     const run = ui.run;
+    fit(); onTurn(() => ui.go('play'));
     run.level = run.level || 0;
     run.t1 = run.t1 || 30; run.t2 = run.t2 || 10;
     const two = run.level === 1;
@@ -1824,7 +1864,7 @@ QM.seasons = [
     let g = '';
     [0, 10, 20, 30, 40, 50, 60].forEach((v) => { g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T0}" y2="${H - B}" class="grid"/><text x="${X(v)}" y="${H - B + 18}" text-anchor="middle" class="tick">${v}</text>`; });
     [0, 2, 4, 6, 8, 10].forEach((v) => { g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="tick">${v}</text>`; });
-    const mark = (d, i) => `<g class="pt ${d.bad ? 'att' : 'staff'}" data-i="${i}" transform="translate(${X(d.f)} ${Y(d.u)})"><circle class="ring" r="13"/>${d.bad ? '<path class="dot" d="M0-8 8 0 0 8-8 0Z"/>' : '<circle class="dot" r="6"/>'}<title>${esc(T(d.bad ? O('dò mật khẩu', 'break-in') : O('người của quán', 'staff')))}: ${d.f} / ${d.u}</title></g>`;
+    const mark = (d, i) => `<g class="pt ${d.bad ? 'att' : 'staff'}" data-i="${i}" transform="translate(${X(d.f)} ${Y(d.u)}) scale(${dot})"><circle class="ring" r="13"/>${d.bad ? '<path class="dot" d="M0-8 8 0 0 8-8 0Z"/>' : '<circle class="dot" r="6"/>'}<title>${esc(T(d.bad ? O('dò mật khẩu', 'break-in') : O('người của quán', 'staff')))}: ${d.f} / ${d.u}</title></g>`;
     wrap.innerHTML = `<div class="legend"><span class="key staff"><i></i>${esc(T(O('Người của quán gõ sai', 'Staff mistyping')))}</span><span class="key att"><i></i>${esc(T(O('Kẻ dò mật khẩu', 'Break-in attempt')))}</span><span class="key ringk"><i></i>${esc(T(O('Chuông reo', 'Alarm')))}</span></div>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T(O('Biểu đồ số lần đăng nhập sai và số tài khoản bị thử', 'Chart of failed logins against usernames tried')))}">${g}<text x="${(L + W - R) / 2}" y="${H - 5}" text-anchor="middle" class="axis">${esc(T(O('số lần đăng nhập sai', 'failed logins')))}</text><text x="${L}" y="11" class="axis">${esc(T(O('số tài khoản khác nhau bị thử', 'different usernames tried')))}</text><rect class="zone1"/><rect class="zone2" ${two ? '' : 'hidden'}/><line class="th th1" y1="${T0}" y2="${H - B}"/><line class="th th2" x1="${L}" x2="${W - R}" ${two ? '' : 'hidden'}/>${DATA.map(mark).join('')}</svg>`;
     const tiles = h('div', { class: 'stats', 'aria-live': 'polite' });
@@ -1985,6 +2025,7 @@ QM.seasons = [
     ]);
     function board(lit) {
       scn.innerHTML = scene({ office: true, offer: run.picks.length === Q.length && total() >= PASS });
+      QM.film(scn, 'ep10')(1, true);
       const s = score();
       meters.replaceChildren(...METERS.map(([, name], k) => h('div', { class: 'meter' }, h('span', {}, T(name)), h('div', { class: 'mbar' }, h('i', { style: `width:${(s[k] / MAX[k]) * 100}%` })), h('b', {}, String(s[k])))));
       stars.replaceChildren(...STAR.map(([c, name]) => h('span', { class: lit && lit.includes(c) ? 'on' : '' }, h('b', {}, c), T(name))));
@@ -2196,6 +2237,7 @@ function renderChrome(key) {
     h('div', { class: 'hud' }, Object.keys(ICON).map((k) => h('span', { class: 'hud-i', title: T(UI[k]) }, h('span', { html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>` }), h('span', { class: 'sr' }, T(UI[k]) + ': '), h('b', { id: 'hud-' + k })))),
     h('div', { class: 'bar-r' }, h('a', { class: 'maplink' + (key === 'map' ? ' on' : ''), href: '#map' }, T(UI.map)),
       h('button', { type: 'button', class: 'lang', 'aria-label': S.lang === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; save(); route(); } }, h('b', { class: S.lang === 'vi' ? 'on' : '' }, 'VI'), h('b', { class: S.lang === 'en' ? 'on' : '' }, 'EN'))));
+  if (QM.frame) QM.frame(key); /* khung.js: one slim row, the rest goes into a drawer */
   updateHud(false);
 }
 
@@ -2227,11 +2269,11 @@ function startOver() {
   save(); persist(); route();
 }
 /* what world.js and cases.js build on */
-QM.lib = { S, save, persist, $, h, btn, O, T, rich, esc, enter, flip, later, loop, onLeave, runCleanups, calm, money, num, avatar, bubble, scene, updateHud, hudNow, MECH, mechIcon, UI, RULES, FEEDBACK, startOver, route };
+QM.lib = { S, save, persist, $, h, btn, O, T, rich, esc, enter, flip, later, loop, onLeave, runCleanups, calm, still, narrow, onTurn, money, num, avatar, bubble, scene, updateHud, hudNow, MECH, mechIcon, UI, RULES, FEEDBACK, startOver, route };
 window.QuanMay = QM;
 /* the other scripts register themselves before the first screen is drawn */
 document.addEventListener('DOMContentLoaded', () => {
-  window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { route(); toTop(); });
   restoreRuns();
   route();
 });

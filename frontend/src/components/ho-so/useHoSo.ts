@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { docHoSo, napMayChu } from '@/lib/ho-so/doc';
+import { guiKhaoSat } from '@/lib/ho-so/dong-bo';
 import { HO_SO_TRONG, type HoSo } from '@/lib/ho-so/kieu';
 
 /**
@@ -23,6 +24,7 @@ export function useHoSo() {
     });
     void napMayChu().then((mc) => {
       if (song && mc) docLai();
+      void guiKhaoSat(mc);
     });
     /* Tab khác vừa sửa khảo sát, vừa học xong bài hay vừa đổi tài khoản. */
     window.addEventListener('storage', docLai);

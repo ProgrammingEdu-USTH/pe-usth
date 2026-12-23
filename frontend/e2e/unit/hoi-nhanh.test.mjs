@@ -106,7 +106,7 @@ test('khai mà chưa trả lời thì lá cờ vẫn ở bài 1; trả lời đ�
   const b = buocTiep(h, (r) => r.ma);
   assert.equal(b.loai, 'tiep');
   assert.ok(!bao(['PY12']).has(b.bai.ma) && maDuong(khai).indexOf(b.bai.ma) === b.truocDo);
-  assert.equal(b.lyDo, 'Bạn trả lời đúng phần chuỗi và ký tự, danh sách và từ điển. Đây là bài đầu tiên sau phần đó.');
+  assert.equal(b.lyDo, 'Bạn trả lời đúng phần chuỗi và ký tự, danh sách và từ điển. Đây là bài đầu tiên bạn chưa cho thấy là đã biết.');
   assert.deepEqual(b.vi, ['hoi-nhanh:PY06', 'hoi-nhanh:PY12']);
   assert.equal(baiDaChoThay(h).size, b.truocDo);
   assert.equal(maDuong(h.khaoSat).length, 96, 'trả lời đúng không làm bài nào rời lộ trình');
@@ -160,7 +160,7 @@ test('tắt gợi ý thì mọi thứ quay về mặc định, trừ bài đã h
   const k = kho();
   ghiKhaoSat(KS, null, k, 5);
   datTatGoiY(true, null, k);
-  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: KS, daHoi: true, luc: 5, tatGoiY: true }, 'tắt gợi ý không xoá câu trả lời');
+  assert.deepEqual(docKhaoSatLuu(null, k), { khaoSat: KS, daHoi: true, luc: 5, tatGoiY: true, daGui: false }, 'tắt gợi ý không xoá câu trả lời');
   assert.equal(ghepHoSo({ chu: null, kho: k, mayChu: null }).tatGoiY, true);
 });
 

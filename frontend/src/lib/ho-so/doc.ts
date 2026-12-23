@@ -12,15 +12,15 @@ import { phienTrongMay, tongQuanGanNhat } from '../so-nguoi-hoc.ts';
 import { readDone, STATIC_COURSES, type StaticCourseId } from '../static-courses.ts';
 import { docBangChung, maBai } from './bang-chung.ts';
 import { docHoiNhanh } from './hoi-nhanh.ts';
-import { chuTuToken, docKhaoSat, docKhaoSatLuu, khoMay, type Chu, type Kho } from './kho.ts';
+import { chuTuToken, docKhaoSat, docKhaoSatLuu, khoMay, nhanTuMayChu, type Chu, type Kho } from './kho.ts';
 import { HO_SO_TRONG, khoaBai, lanTheoBai, maConVuong, type BangChung, type HoSo, type KhaoSat, type TrangThaiBai } from './kieu.ts';
 
 /** Phần của hồ sơ nằm ở máy chủ. `khaoSat` là null khi máy chủ chưa có câu trả lời nào. */
-export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number };
+export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number; /** Máy chủ đã có `GET /api/survey`, nên biết chắc là chưa trả lời chứ không phải chưa đọc được. */ coKhaoSat: boolean };
 
 let nho: TuMayChu | null = null;
 
-const CHUA_DOC: TuMayChu = { chu: null, xongPython: [], phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0 };
+const CHUA_DOC: TuMayChu = { chu: null, xongPython: [], phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0, coKhaoSat: false };
 
 /** Phần máy chủ đang có trong tay: `napMayChu()` đã đọc, hoặc Góc học vừa đọc cho màn của nó. */
 export function phanMayChu(): TuMayChu | null {
@@ -59,13 +59,16 @@ export async function napMayChu(): Promise<TuMayChu | null> {
     g = { enrolled: asList(cu.data, 'enrolled'), mastered_units: { python_advanced: Object.entries(docVung(kt.data) ?? {}).filter(([, v]) => v.daVung).map(([id]) => id) } };
   }
   const { survey = null, created_at = null } = (ks.data ?? {}) as { survey?: unknown; created_at?: unknown };
+  const chu = chuTuToken(phienTrongMay().access);
   nho = {
-    chu: chuTuToken(phienTrongMay().access)?.id ?? null,
+    chu: chu?.id ?? null,
     ...tuTongQuan(g),
     khaoSat: docKhaoSat(survey),
     daHoi: survey !== null,
     lucKhaoSat: typeof created_at === 'string' ? Date.parse(created_at) || 0 : 0,
+    coKhaoSat: typeof ks.data === 'object' && ks.data !== null && 'survey' in ks.data,
   };
+  if (chu?.that && nho.daHoi) nhanTuMayChu(nho.khaoSat, nho.lucKhaoSat, chu);
   return nho;
 }
 

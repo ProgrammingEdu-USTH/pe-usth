@@ -60,14 +60,21 @@ export function docKhaoSat(tho: unknown): KhaoSat | null {
   return ks.career_target || ks.areas.length || ks.skill_detail.length || ks.time || ks.interest || ks.year ? ks : null;
 }
 
-export type KhaoSatLuu = { khaoSat: KhaoSat | null; daHoi: boolean; luc: number; tatGoiY: boolean };
-const CHUA_HOI: KhaoSatLuu = { khaoSat: null, daHoi: false, luc: 0, tatGoiY: false };
+export type KhaoSatLuu = {
+  khaoSat: KhaoSat | null;
+  daHoi: boolean;
+  luc: number;
+  tatGoiY: boolean;
+  /** Máy chủ đã nhận bản này. Chưa nhận (mất mạng, máy chủ đang ngủ) thì lần đọc hồ sơ sau gửi lại. */
+  daGui: boolean;
+};
+const CHUA_HOI: KhaoSatLuu = { khaoSat: null, daHoi: false, luc: 0, tatGoiY: false, daGui: false };
 
 export function docKhaoSatLuu(chu: Chu, kho: Kho | null = khoMay()): KhaoSatLuu {
   try {
     const o = JSON.parse(kho?.getItem(khoaCua(chu)) ?? 'null') as Record<string, unknown> | null;
     if (!o || o.v !== PHIEN_BAN_HO_SO) return CHUA_HOI;
-    return { khaoSat: docKhaoSat(o.khaoSat), daHoi: true, luc: Number(o.luc) || 0, tatGoiY: o.tatGoiY === true };
+    return { khaoSat: docKhaoSat(o.khaoSat), daHoi: true, luc: Number(o.luc) || 0, tatGoiY: o.tatGoiY === true, daGui: o.daGui === true };
   } catch {
     return CHUA_HOI;
   }
@@ -85,12 +92,24 @@ const ghi = (o: Omit<KhaoSatLuu, 'daHoi'>, chu: Chu, kho: Kho | null): boolean =
 
 /** `null` là bấm "Để sau". Trả `false` khi trình duyệt không cho ghi, để giao diện đừng báo đã lưu. */
 export const ghiKhaoSat = (khaoSat: KhaoSat | null, chu: Chu, kho: Kho | null = khoMay(), luc = Date.now()): boolean =>
-  ghi({ khaoSat, luc, tatGoiY: docKhaoSatLuu(chu, kho).tatGoiY }, chu, kho);
+  ghi({ khaoSat, luc, tatGoiY: docKhaoSatLuu(chu, kho).tatGoiY, daGui: false }, chu, kho);
 
 /** Tắt hay bật gợi ý theo hồ sơ. Câu trả lời khảo sát và thời điểm của nó giữ nguyên. */
 export function datTatGoiY(tatGoiY: boolean, chu: Chu, kho: Kho | null = khoMay()): boolean {
-  const { khaoSat, luc } = docKhaoSatLuu(chu, kho);
-  return ghi({ khaoSat, luc, tatGoiY }, chu, kho);
+  const { khaoSat, luc, daGui } = docKhaoSatLuu(chu, kho);
+  return ghi({ khaoSat, luc, tatGoiY, daGui }, chu, kho);
+}
+
+/** Máy chủ vừa nhận bản ghi lúc `luc`. Người học kịp sửa trong lúc gửi thì bản mới vẫn là chưa gửi. */
+export function danhDauDaGui(luc: number, chu: Chu, kho: Kho | null = khoMay()): void {
+  const { khaoSat, luc: hienCo, tatGoiY } = docKhaoSatLuu(chu, kho);
+  if (luc === hienCo) ghi({ khaoSat, luc, tatGoiY, daGui: true }, chu, kho);
+}
+
+/** Câu trả lời đọc được từ máy chủ, chép về máy để mọi màn thấy mà không gọi mạng. Bản trên máy mới hơn thì giữ nó. */
+export function nhanTuMayChu(khaoSat: KhaoSat | null, luc: number, chu: Chu, kho: Kho | null = khoMay()): void {
+  const may = docKhaoSatLuu(chu, kho);
+  if (luc > may.luc) ghi({ khaoSat, luc, tatGoiY: may.tatGoiY, daGui: true }, chu, kho);
 }
 
 export function xoaKhaoSat(chu: Chu, kho: Kho | null = khoMay()): void {

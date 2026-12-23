@@ -55,9 +55,6 @@ const GIU_DU_CHET = {
     'dựng danh sách bước có dữ liệu cho màn `brief`/`explain` — hai màn mà bộ 179 bài '
     + 'có 0/179, nhưng pe-v4 thì có. Cùng lý do AGENTS.md giữ nguyên `scripts/pe-v4/**`: '
     + 'xoá đi là mất đường quay đầu.',
-  'frontend/src/components/ho-so/useHoSo.ts#useHoSo':
-    'cửa đọc hồ sơ người học cho màn React, theo hợp đồng docs/ho-so-nguoi-hoc.md. Màn khảo sát và trang lộ trình '
-    + 'gọi nó ở hai nhánh đi sau; nhánh nào vào trước thì cổng này đỏ và gỡ dòng này đi.',
   'frontend/src/lib/studio-lesson.ts#assembleScaffold':
     'điền `{{slotN}}` cho màn `scaffold`, loại màn mà bộ 179 bài không có. Cùng lý do '
     + 'với `presentSteps`.',

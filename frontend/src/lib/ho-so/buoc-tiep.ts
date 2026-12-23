@@ -117,7 +117,7 @@ export function buocTiep(hoSoDu: HoSo, tenBai: (b: BaiRef) => string = (b) => b.
       const dat = mocDaHoi(hoSo).filter((m) => m.dat && choThay.has(m.moc.ma) && !daHoc(m.moc.ma));
       const cuoi = dat.filter((m) => m.thang.id === dat[dat.length - 1]?.thang.id).map((m) => m.moc);
       return theo(
-        `Bạn trả lời đúng phần ${cuoi.map((m) => m.ten).join(', ') || 'trước đó'}. Đây là bài đầu tiên sau phần đó.`,
+        `Bạn trả lời đúng phần ${cuoi.map((m) => m.ten).join(', ') || 'trước đó'}. Đây là bài đầu tiên bạn chưa cho thấy là đã biết.`,
         viTu(hoSo.bangChung.filter((b) => b.nguon === 'hoi-nhanh' && cuoi.some((m) => m.ma === b.muc))),
       );
     }

@@ -30,8 +30,13 @@ const token = (sub, email) => `x.${Buffer.from(JSON.stringify({ sub, email })).t
 const KS = { career_target: 'du-lieu', areas: [], skill_detail: [], time: '2-4h', interest: 'music', year: '1' };
 const tl = (ma, dung) => ({ id: `${ma}-x`, ma, dung, luc: 1 });
 const maDuong = (ks) => duongHoc(ks).bai.map((b) => b.ma);
-const bangChung = (tra) => { const k = kho(); ghiHoiNhanh({ tra, luot: 0, tuDau: false }, null, k); return tuHoiNhanh(null, k); };
-const hoSo = (ks, tra = [], them = {}) => ({ ...HO_SO_TRONG, khaoSat: ks, daHoi: true, bangChung: bangChung(tra), ...them });
+/** Đi qua đúng hàm ghép của web: dựng hồ sơ bằng tay thì thiếu phần tổng kết theo bài, và ca kiểm xanh vì lý do sai. */
+const hoSo = (ks, tra = [], them = {}) => {
+  const k = kho();
+  ghiKhaoSat(ks, null, k, 5);
+  ghiHoiNhanh({ tra, luot: 0, tuDau: false }, null, k);
+  return { ...ghepHoSo({ chu: null, kho: k, mayChu: null }), ...them };
+};
 /** Hồ sơ của người vừa học trong bài thật: `sai` là các bài có một lần viết mã chưa chạy đúng. */
 const vuaHoc = (ks, sai) => {
   const k = kho();
@@ -100,6 +105,10 @@ test('tuần này: vừa số phút đã chọn, bắt đầu từ bài kế ti�
   const h = vuaHoc(KS, [[6, 'PY06']]);
   const bai = Object.fromEntries(['PY01', 'PY02', 'PY03', 'PY04', 'PY05', 'PY06'].map((m) => [`python_advanced:${m}`, { dung: 0, sai: 0, lanDau: null, ...h.bai[`python_advanced:${m}`], xong: true }]));
   assert.deepEqual(baiTuanNay({ ...h, bai }).bai.slice(0, 3).map((b) => b.ma), ['PY06', 'PY07', 'PY08']);
+  /* Mở thử một bài xa mà vấp: làm bài nền của nó trước, rồi vẫn học tiếp từ chỗ đang dở là bài 1. */
+  const xa = vuaHoc({ ...KS, time: 'tren-6h' }, [[24, 'NP06']]);
+  assert.deepEqual([veDuong(xa).tiep.loai, veDuong(xa).tiep.ke.ma], ['quay-lai', 'PY01']);
+  assert.deepEqual(baiTuanNay(xa).bai.slice(1, 3).map((b) => b.ma), ['PY01', 'PY02']);
 });
 
 test('Góc học: chưa có mục tiêu và chưa vướng gì thì giữ thứ tự khoá học; có mục tiêu thì nói bài và lý do; đang vướng thì có lối đi tiếp', () => {
@@ -132,10 +141,7 @@ test('gợi ý ngoài bài học khớp concepts.js, liên quan tới đường 
   assert.ok(/^Bắt đầu được ngay, không cần học bài nào trước\./.test(them[0].lyDo) && !them[0].lyDo.includes('uyện'), `người mới bị rủ "luyện" bài chưa học: ${them[0].lyDo}`);
   /* Sai hay bỏ qua một câu hỏi ngắn không phải là làm sai bài học: chưa mở bài đó lần nào. */
   for (const [tra, cau] of [[[tl('S07', null)], 'Bạn chưa trả lời được câu hỏi ngắn về đếm và gộp nhóm.'], [[tl('S07', false), tl('S07', true)], 'Bạn trả lời đúng câu hỏi ngắn về đếm và gộp nhóm ở lần thứ hai.']]) {
-    const k = kho();
-    ghiKhaoSat(KS, null, k, 5);
-    ghiHoiNhanh({ tra, luot: 1, tuDau: false }, null, k);
-    const g = goiYThem(ghepHoSo({ chu: null, kho: k, mayChu: null }), duong, { tenBai })[0];
+    const g = goiYThem(hoSo(KS, tra), duong, { tenBai })[0];
     assert.ok(g.id === 'ep3' && g.lyDo.startsWith(cau), g.lyDo);
     assert.deepEqual(g.vi, ['hoi-nhanh:S07']);
   }
@@ -259,12 +265,12 @@ const het = async () => { for (let i = 0; i < 20; i++) await new Promise((xong) 
 test('sửa hai lần liền tay: gửi lần lượt, bản cuối ở máy chủ là bản cuối trên máy; đổi tài khoản lúc chờ thì không chép nhầm', async () => {
   const an = { id: 7, that: true };
   const hang = [];
-  let mo;
+  let mo, lanGui = 0;
   const cho = new Promise((xong) => { mo = xong; });
   await trongMay({}, async (p, m, body) => {
     if (p !== '/api/survey') return { ok: true };
     if (m === 'GET') return { ok: true, survey: hang.at(-1) ?? null, created_at: hang.length ? new Date(1000 * hang.length).toISOString() : null };
-    if (!hang.length) await cho; // lượt đầu đi chậm
+    if (!lanGui++) await cho; // lượt đầu đi chậm hơn lượt sau
     hang.push(body);
     return { ok: true };
   }, async (k) => {
@@ -273,6 +279,7 @@ test('sửa hai lần liền tay: gửi lần lượt, bản cuối ở máy ch�
     const mot = guiKhaoSat(mc);
     ghiKhaoSat({ ...KS, career_target: 'ai' }, an, k);
     const hai = guiKhaoSat(mc);
+    await het();
     mo();
     await Promise.all([mot, hai]);
     assert.deepEqual(hang.map((h) => h.career_target), ['du-lieu', 'ai']);

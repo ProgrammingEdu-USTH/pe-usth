@@ -202,7 +202,7 @@ test('khách trả lời rồi tạo tài khoản: câu trả lời theo sang, g
   await page.goto('/khao-sat');
   await expect(page.getByRole('link', { name: 'Vào bài này' })).toBeVisible();
   await page.getByText('PE biết gì về bạn').click();
-  await expect(page.locator('main')).toContainText('Khảo sát đã lưu vào tài khoản của bạn.');
+  await expect(page.locator('main')).toContainText('Câu trả lời đã lưu vào tài khoản của bạn.');
   await page.reload();
   await expect(page.getByRole('link', { name: 'Vào bài này' })).toBeVisible();
   await page.waitForTimeout(500);

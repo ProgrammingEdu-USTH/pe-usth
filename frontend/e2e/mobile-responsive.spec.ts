@@ -2,10 +2,8 @@
 //
 // TIÊU CHÍ (DoD): không tràn ngang + nội dung chính hiển thị ở mọi trang.
 //
-// Chỉ còn các trang KHÔNG cần đăng nhập: trang chủ (lưới khóa học) và trang chi
-// tiết từng khóa. Bản trước đo thêm login/register/dashboard/questionaire — các
-// trang đó đã gỡ khỏi frontend nên spec đi theo, và nhờ không còn gọi
-// `helpers.login()` nên chạy được trong CI mà không cần backend.
+// Chỉ đo các trang mở được khi KHÔNG đăng nhập, nên chạy được trong CI mà không cần backend.
+// `/may-tinh` được đo tràn ngang ở ca riêng phía dưới.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -35,6 +33,7 @@ async function auditMobile(page: Page): Promise<Audit> {
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
       if (r.right <= vw + 2 && r.left >= -2) return;
+      if (el.closest('.monaco-aria-container')) return;  // Monaco cố ý đặt vùng cho màn đọc ngoài màn
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') return;
       if (isClippedOrScrollable(el)) return;
@@ -67,7 +66,7 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
 // Đại diện khóa dùng JS legacy (/courses/db_design) đã đi cùng trang của nó ngày
 // 25/11/2026 — đường đó nay chuyển hướng về Tủ sách. Bản trước đo thêm /courses/java (giáo trình dài nhất, 110 bài): java đã rời
 // danh mục tĩnh 13/10/2026 nên route động trả 404, đo một trang 404 là đo vô ích.
-for (const path of ['/', '/courses/python_advanced', '/bookshelf', '/lo-trinh', '/lo-trinh/backend']) {
+for (const path of ['/', '/courses/python_advanced', '/bookshelf', '/lo-trinh', '/lo-trinh/backend', '/ide', '/login', '/register', '/reset-password']) {
   test(`không tràn ngang: ${path}`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1500); // chờ font/script legacy dựng xong nội dung

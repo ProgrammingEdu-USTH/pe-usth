@@ -164,7 +164,7 @@ test('mọi luật tự đặt cả chữ lẫn nền bằng biến --lt-* đề
 // ───────────────────────── bài kiểm cuối chặng ─────────────────────────
 
 test('bài kiểm: đáp án đúng và lựa chọn sai nói bằng CHỮ, không chỉ bằng màu; dấu "đã vững" có chữ', () => {
-  const kt = doc('src/components/lo-trinh/KiemTraPhan.tsx');
+  const kt = doc('src/components/lo-trinh/KiemTraPhan.tsx') + doc('src/components/lo-trinh/CacCauHoi.tsx');
   assert.match(kt, /data-kt=\{ketQua \? \(dung === j \? 'dung' : daChon \? 'sai' : undefined\) : undefined\}/);
   const rule = moiRule(TEP);
   const noiDung = (loai) =>

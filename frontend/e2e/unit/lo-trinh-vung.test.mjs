@@ -85,7 +85,7 @@ test('mọi phần Python có đủ câu để làm bài trừ phần thật s�
 // ───────────────────────── nối vào giao diện ─────────────────────────
 
 test('đường gọi API: đúng route, nộp bằng route chấm chung, không XP, và chỉ gọi khi máy đã có phiên', () => {
-  const kt = doc('src/components/lo-trinh/KiemTraPhan.tsx'), hook = doc('src/components/lo-trinh/useVung.ts'), ngan = doc('src/components/lo-trinh/NganNut.tsx'), view = doc('src/components/lo-trinh/TongView.tsx');
+  const kt = doc('src/components/lo-trinh/KiemTraPhan.tsx') + doc('src/components/lo-trinh/useDe.ts'), hook = doc('src/components/lo-trinh/useVung.ts'), ngan = doc('src/components/lo-trinh/NganNut.tsx'), view = doc('src/components/lo-trinh/TongView.tsx');
   assert.match(kt, /\/api\/courses\/python_advanced\/module-tests\/\$\{encodeURIComponent\(unit\)\}\/generate/);
   assert.match(kt, /\/api\/quizzes\/\$\{de\.quizId\}\/submit/, 'nộp bằng route chấm ở máy chủ, không có đường chấm thứ hai');
   assert.match(kt, /goiDapAn\(chon, de\.cauHoi\.length\)/);

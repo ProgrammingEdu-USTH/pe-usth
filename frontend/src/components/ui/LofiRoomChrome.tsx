@@ -49,7 +49,7 @@ const ROOM_TABS: Array<{ id: LofiRoomTab; label: string; href: string }> = [
   { id: 'roadmap', label: 'Lộ trình', href: '/lo-trinh' },
   { id: 'courses', label: 'Khoá học', href: '/bookshelf' },
   { id: 'practice', label: 'Ôn tập', href: '/#practice' },
-  { id: 'achievements', label: 'Thành tựu', href: '/#achievements' },
+  { id: 'achievements', label: 'Thành tựu', href: '/cup' },
   { id: 'phone', label: 'Điện thoại', href: '/#phone' },
 ];
 

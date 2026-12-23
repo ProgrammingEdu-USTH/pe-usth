@@ -19,6 +19,7 @@
  * course-progress.ts — bộ test chạy bằng `node --test` thuần, không phân giải
  * alias.
  */
+import type { Cup } from './cup.ts';
 
 /** Một học phần trong `curricula.json` (cùng hình dạng với dashboard-plan.ts). */
 export type ModuleRow = { title: string; lessons: string[] };
@@ -169,10 +170,9 @@ export type RoomUser = {
   xp: number | null;
   /** Đã xong bao nhiêu bài của khoá đang chạy. */
   lessonsDone: number | null;
-  badges: { done: number; total: number } | null;
   rank: { rank: number; value: number } | null;
-  /** Danh sách huy hiệu cho kệ cúp; null = chưa biết. */
-  badgeList: Array<{ code: string; name: string; unlocked: boolean }> | null;
+  /** Cúp kỹ năng (lib/cup.ts); null = chưa đọc được, KHÔNG phải chưa có cúp nào. */
+  cups: Cup[] | null;
   /** Bảng xếp hạng cho điện thoại; null = chưa biết. */
   board: Array<{ rank: number; name: string; value: number; isMe: boolean }> | null;
 };
@@ -183,9 +183,8 @@ export const EMPTY_USER: RoomUser = {
   name: null,
   xp: null,
   lessonsDone: null,
-  badges: null,
   rank: null,
-  badgeList: null,
+  cups: null,
   board: null,
 };
 

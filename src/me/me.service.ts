@@ -16,8 +16,9 @@ import { UserService } from 'src/user/user.service';
  * `/achievements`, `/leaderboard`. Ở đây gọi lại ĐÚNG các hàm của năm route đó chứ không viết lại truy vấn, để hai
  * đường không lệch nhau; năm route cũ giữ nguyên vì nơi khác còn dùng.
  *
- * Thêm hai phần mà chưa route nào trả:
+ * Thêm ba phần mà chưa route nào trả:
  *  · `mastered_units`: phần đã vững của từng khoá có bài kiểm tra phần (đọc bằng `getModuleTests`);
+ *  · `cups`: cúp kỹ năng của từng phần (luật ở `quizzes/cup.ts`), cùng một lượt đọc với `mastered_units`;
  *  · `study_days`: các ngày đã xong ít nhất một bài, lấy từ `lesson_progress.completed_at`. Lịch Góc học đang ghi
  *    "hệ thống chưa lưu ngày học của từng bài" nhưng dữ liệu này có sẵn, chỉ thiếu API trả ra.
  *
@@ -58,6 +59,11 @@ export class MeService {
       ]);
 
     const mastered_units: Record<string, string[]> = {};
+    const cups = moduleTests.flatMap(({ courseId, res }) =>
+      res.units
+        .filter((u) => u.cup.state !== 'unavailable')
+        .map((u) => ({ course_id: courseId, unit: u.unit, ...u.cup })),
+    );
     for (const { courseId, res } of moduleTests) {
       mastered_units[courseId] = res.units
         .filter((u) => u.mastered)
@@ -73,6 +79,7 @@ export class MeService {
       achievements: badges.achievements,
       leaderboard: { entries: board.entries, me: board.me },
       mastered_units,
+      cups,
       study_days: studyDays,
     };
   }

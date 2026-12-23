@@ -1176,7 +1176,7 @@ function apDungSo(){
   T('heroSub', TIEP ? TIEP.ten : CUR ? `Bài ${CUR.l.no}/${TOTAL} · ${CUR.l.title}` : '');
   T('heroPct', pct == null ? '—' : pct + '%');
   const hp = $('#heroProg'); if (hp) hp.style.width = (pct ?? 0) + '%';
-  const vi = $('#heroVi'); if (vi && TIEP) { vi.textContent = TIEP.lyDo; vi.hidden = false; }
+  const vi = $('#heroVi'); if (vi && TIEP) { vi.textContent = TIEP.lyDo; vi.hidden = false; if (TIEP.vi.length) vi.dataset.vi = TIEP.vi.join(' '); }
   /* Một dòng dưới ô "Học tiếp": bài kế cho người không muốn ôn lại, không thì lối vào khảo sát. */
   const khac = $('#heroKhac');
   if (khac) {

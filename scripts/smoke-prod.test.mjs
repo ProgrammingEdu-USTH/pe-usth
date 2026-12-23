@@ -133,6 +133,16 @@ test('backend báo SHA: lệch thì đỏ; --doi-backend-sha mà chưa có SHA t
   assert.equal(doi.thoat, 1);
 });
 
+// T-06: backend thật trả khoá `sha` (40 ký tự từ RENDER_GIT_COMMIT) hoặc `sha: null`.
+test('T-06: khoá `sha` của /health được đọc; `sha: null` là chưa đo, không đỏ', async () => {
+  const dung = await chay(khoe({ health: { status: 200, message: 'ok', db: 'up', sha: SHA } }));
+  assert.equal(ket(dung, 'SHA bản dựng backend'), 'dat');
+  assert.equal(ket(dung, 'Không lộ thông tin nhạy cảm'), 'dat');
+  const rong = await chay(khoe({ health: { status: 200, message: 'ok', db: 'up', sha: null } }));
+  assert.equal(ket(rong, 'SHA bản dựng backend'), 'chua-do');
+  assert.equal(rong.thoat, 0);
+});
+
 test('lộ thông tin: x-powered-by, stack trace, trường `error` trong /health → thoát 1', async () => {
   const xp = await chay(
     khoe({ tuyen: { [`${BE}/health`]: () => traLoi(200, { status: 200, message: 'ok', db: 'up' }, { 'x-powered-by': 'Express' }) } }),

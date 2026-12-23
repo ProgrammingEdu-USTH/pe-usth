@@ -10,8 +10,19 @@ import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { toStudyDate } from 'src/common/streak/streak.service';
 import {
+  SO_CAU_CUP_TOI_THIEU,
+  SO_NGAY_CUP,
+  TIEN_TO_CUP,
+  nhanCup,
+  phanTuNhanCup,
+  xetCup,
+  type LuotCup,
+  type LuotNop,
+} from './cup';
+import {
   KHOA_SO_NGAY_TRE,
   POST_TEST_KIND,
+  khoCupCua,
   khoHauKiemCua,
   khoKiemTraPhanCua,
   mocDuTre,
@@ -68,6 +79,12 @@ interface QuizQuestion {
    * có khoá ngoại, không nhận null. Cũng chỉ backend đọc.
    */
   courseId: string;
+  /**
+   * Mã bài (`NP12`), chỉ có ở đề của một phần. Sau khi CHẤM thì trả về trong
+   * chi tiết để màn cúp chỉ đúng bài nên mở lại; lúc PHÁT đề thì không, vì mã
+   * bài đứng cạnh câu hỏi là một lời mách.
+   */
+  lessonCode?: string;
 }
 
 @Injectable()
@@ -332,6 +349,8 @@ export class QuizzesService {
         // số câu sai theo từng bài. Không phải đáp án nên không vi phạm
         // nguyên tắc "không lộ correct/explanation" mà spec đang assert.
         lesson_id: q.lessonId,
+        // Mã bài để màn chấm chỉ đúng bài cần mở lại. `lesson_id` là id trong DB, trình duyệt không tra ra bài nào từ nó.
+        ...(q.lessonCode ? { lesson_code: q.lessonCode } : {}),
       };
     });
 
@@ -638,13 +657,21 @@ export class QuizzesService {
         userId,
         courseId,
         status: 'submitted',
-        kind: { startsWith: TIEN_TO_KIEM_TRA_PHAN },
+        OR: [
+          { kind: { startsWith: TIEN_TO_KIEM_TRA_PHAN } },
+          { kind: { startsWith: TIEN_TO_CUP } },
+        ],
       },
       select: {
         kind: true,
-        reviewQuizResults: { select: { score: true, total: true } },
+        createdAt: true,
+        reviewQuizResults: {
+          select: { score: true, total: true, submittedAt: true },
+        },
       },
     });
+    const lan1 = new Map<string, LuotNop[]>();
+    const lan2 = new Map<string, LuotCup[]>();
     const luot = new Map<
       string,
       {
@@ -654,8 +681,18 @@ export class QuizzesService {
       }
     >();
     for (const r of rows) {
+      const cup = phanTuNhanCup(r.kind);
+      if (cup) {
+        const nop = r.reviewQuizResults.map((kq) => ({
+          ...kq,
+          issuedAt: r.createdAt,
+        }));
+        lan2.set(cup, [...(lan2.get(cup) ?? []), ...nop]);
+        continue;
+      }
       const phan = phanTuNhan(r.kind);
       if (!phan) continue;
+      lan1.set(phan, [...(lan1.get(phan) ?? []), ...r.reviewQuizResults]);
       const cur = luot.get(phan) ?? {
         attempts: 0,
         mastered: false,
@@ -677,6 +714,8 @@ export class QuizzesService {
     }
 
     const kho = khoKiemTraPhanCua(courseId);
+    const khoCup = khoCupCua(courseId);
+    const bayGio = new Date();
     return {
       ok: true,
       units: phans.map((p) => {
@@ -692,6 +731,12 @@ export class QuizzesService {
           attempts: l?.attempts ?? 0,
           best_score: l?.best?.score ?? null,
           best_total: l?.best?.total ?? null,
+          cup: xetCup(
+            lan1.get(p.id) ?? [],
+            lan2.get(p.id) ?? [],
+            p.codes.filter((c) => (khoCup.get(c)?.length ?? 0) > 0).length,
+            bayGio,
+          ),
         };
       }),
     };
@@ -707,20 +752,11 @@ export class QuizzesService {
     if (!phan)
       throw new NotFoundException('Không có bài kiểm tra cho phần này');
 
-    const lessons = await this.prisma.lesson.findMany({
-      where: { courseId, lessonCode: { in: phan.codes } },
-      select: { id: true, courseId: true, lessonCode: true },
-    });
-    const kho = khoKiemTraPhanCua(courseId);
-    const pool: QuizQuestion[] = [];
-    for (const lesson of lessons) {
-      if (!lesson.lessonCode) continue;
-      for (const raw of kho.get(lesson.lessonCode) ?? []) {
-        const q = this.normalizeQuestion(raw);
-        if (q)
-          pool.push({ ...q, lessonId: lesson.id, courseId: lesson.courseId });
-      }
-    }
+    const pool = await this.cauCuaPhan(
+      courseId,
+      phan.codes,
+      khoKiemTraPhanCua(courseId),
+    );
     if (pool.length < SO_CAU_TOI_THIEU) {
       throw new BadRequestException(
         'Phần này chưa đủ câu hỏi cho bài kiểm tra',
@@ -740,6 +776,135 @@ export class QuizzesService {
       nhanKiemTraPhan(phan.id),
     );
     return { ...de, unit: phan.id, pass_mark: diemDat(picked.length) };
+  }
+
+  // ---------- CÚP KỸ NĂNG ----------
+
+  /**
+   * Phát đề lần 2, đề quyết định người học có cúp của phần này không. Luật nằm ở `cup.ts`; ở đây chỉ thi hành:
+   *
+   *  · Cổng ngày do MÁY CHỦ giữ, đọc từ cùng một hàm với `getModuleTests`, nên giao diện và cổng không nói khác nhau.
+   *  · Đang có một đề chưa nộp thì trả lại ĐÚNG đề đó. Không thì ai cũng bấm lấy đề tới khi gặp đề dễ.
+   *  · Câu đã hiện đáp án trong 7 ngày qua thì không hỏi lại; câu chưa gặp bao giờ được lấy trước.
+   */
+  async generateCupCheck(userId: number, courseId: string, phanId: string) {
+    const phan = phanCua(courseId, phanId);
+    if (!phan) throw new NotFoundException('Không có cúp cho phần này');
+
+    const { units } = await this.getModuleTests(userId, courseId);
+    const cup = units.find((u) => u.unit === phanId)!.cup;
+    if (cup.state === 'unavailable') {
+      throw new BadRequestException('Phần này chưa đủ câu hỏi để có cúp');
+    }
+    if (cup.state === 'earned') {
+      throw new ConflictException('Bạn đã có cúp của phần này rồi');
+    }
+    if (cup.state === 'none') {
+      throw new BadRequestException(
+        'Cần đạt bài kiểm tra cuối phần trước, rồi mới làm được đề lấy cúp',
+      );
+    }
+    if (cup.state === 'waiting') {
+      const ngay = (cup.opens_on ?? '').split('-').reverse().join('/');
+      throw new BadRequestException(`Đề lấy cúp mở từ ngày ${ngay}`);
+    }
+
+    const cacDe = await this.prisma.quiz.findMany({
+      where: { userId, courseId, kind: nhanCup(phanId) },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        status: true,
+        createdAt: true,
+        questionsJson: true,
+        reviewQuizResults: { select: { submittedAt: true } },
+      },
+    });
+    const nop = cacDe.flatMap((d) =>
+      d.reviewQuizResults.map((r) => ({
+        luc: r.submittedAt,
+        cau: (d.questionsJson as unknown as QuizQuestion[]).map(
+          (q) => q.question,
+        ),
+      })),
+    );
+    const nopCuoi = Math.max(0, ...nop.map((n) => n.luc.getTime()));
+
+    const dangDo = cacDe.find(
+      (d) => d.status !== 'submitted' && d.createdAt.getTime() > nopCuoi,
+    );
+    if (dangDo) {
+      const cau = dangDo.questionsJson as unknown as QuizQuestion[];
+      return {
+        ok: true,
+        quiz_id: dangDo.id,
+        questions: this.stripAnswers(cau),
+        unit: phan.id,
+        pass_mark: diemDat(cau.length),
+      };
+    }
+
+    const homNay = toStudyDate().getTime();
+    const lanLoCuoi = new Map<string, number>();
+    for (const n of nop) {
+      const ngay = toStudyDate(n.luc).getTime();
+      for (const c of n.cau) {
+        lanLoCuoi.set(c, Math.max(ngay, lanLoCuoi.get(c) ?? 0));
+      }
+    }
+    const moc = homNay - SO_NGAY_CUP * 86_400_000;
+    const pool = (
+      await this.cauCuaPhan(courseId, phan.codes, khoCupCua(courseId))
+    ).filter((q) => (lanLoCuoi.get(q.question) ?? 0) <= moc);
+
+    const chuaGap = pool.filter((q) => !lanLoCuoi.has(q.question));
+    const daGap = pool.filter((q) => lanLoCuoi.has(q.question));
+    const boc = (ds: QuizQuestion[]) =>
+      this.weightedSampleWithoutReplacement(
+        ds,
+        ds.map(() => 1),
+        SO_CAU_DE,
+      );
+    const picked = [...boc(chuaGap), ...boc(daGap)].slice(0, SO_CAU_DE);
+    /* Kho đủ câu mà DB thiếu bài (môi trường mới dựng): thà không phát còn hơn phát một đề đạt cũng không ra cúp. */
+    if (picked.length < SO_CAU_CUP_TOI_THIEU) {
+      throw new BadRequestException('Phần này chưa đủ câu hỏi để có cúp');
+    }
+
+    const de = await this.persistQuiz(
+      userId,
+      courseId,
+      picked,
+      nhanCup(phan.id),
+    );
+    return { ...de, unit: phan.id, pass_mark: diemDat(picked.length) };
+  }
+
+  /** Câu của một phần, lấy từ kho đã chia (`post-test.ts`) theo mã bài và gắn id bài trong DB. */
+  private async cauCuaPhan(
+    courseId: string,
+    codes: string[],
+    kho: Map<string, unknown[]>,
+  ): Promise<QuizQuestion[]> {
+    const lessons = await this.prisma.lesson.findMany({
+      where: { courseId, lessonCode: { in: codes } },
+      select: { id: true, courseId: true, lessonCode: true },
+    });
+    return lessons.flatMap((lesson) =>
+      (kho.get(lesson.lessonCode ?? '') ?? []).flatMap((raw) => {
+        const q = this.normalizeQuestion(raw);
+        return q
+          ? [
+              {
+                ...q,
+                lessonId: lesson.id,
+                courseId: lesson.courseId,
+                lessonCode: lesson.lessonCode ?? undefined,
+              },
+            ]
+          : [];
+      }),
+    );
   }
 
   /**

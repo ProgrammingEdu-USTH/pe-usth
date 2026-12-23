@@ -1,5 +1,6 @@
 import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
+import { SO_NGAY_NGHI, chuTrang, cupTrong, henCup, soCup } from '@/lib/cup';
 import { datGiaoDien, docDotTv, docGiaoDien } from '@/lib/giao-dien';
 import { taoGhiChu } from '@/lib/goc-hoc-ghi-chu';
 import { startSnow } from '@/lib/snow/engine';
@@ -646,8 +647,7 @@ function onEscape(e){
 on(window,'keydown',onEscape);
 /* ---------- nội dung các màn ----------
  * Mọi màn dưới đây dựng từ `CONTENT` (giáo trình thật) và `USER` (số thật hoặc
- * null). Chuỗi nào đến từ SERVER (tên người, tên trong bảng xếp hạng, tên huy
- * hiệu) đều đi qua `esc()` trước khi vào innerHTML — chúng là dữ liệu người
+ * null). Chuỗi nào đến từ SERVER (tên người, tên trong bảng xếp hạng) đều đi qua `esc()` trước khi vào innerHTML — chúng là dữ liệu người
  * dùng nhập được, không phải chữ của mình. */
 const page = $('#page');
 
@@ -691,19 +691,14 @@ function body(r){
   }
 
   if (r==='achievements'){
-    const list = USER.badgeList;
-    let than;
-    if (list == null) than = trong('Chưa đọc được huy hiệu',
-      'Huy hiệu gắn với tài khoản. Mở một bài học để máy có phiên, rồi quay lại đây.');
-    else if (!list.length) than = trong('Danh mục huy hiệu đang trống',
-      'Server trả về danh sách rỗng: chưa có huy hiệu nào được định nghĩa trong hệ thống (bảng danh mục chưa ai ghi vào). Kệ cúp sẽ tự có đồ khi danh mục có dòng đầu tiên.');
-    else {
-      const rows = [];
-      for (let i=0;i<list.length;i+=8) rows.push(list.slice(i,i+8));
-      than = `<div class="trophy" id="trophy">${rows.map(row=>`<div class="plank">${row.map(b=>`<div class="bdg${b.unlocked?'':' soon'}" title="${esc(b.name)}"><div class="med bronze">${esc((b.code||'?').slice(0,4))}</div><span>${esc(b.name)}</span></div>`).join('')}</div>`).join('')}<div class="sweep" id="sweep"></div></div>`;
-    }
-    const mo = list ? list.filter(b=>b.unlocked).length : null;
-    return `<div class="pg"><div class="pghead"><div><h1>Thành tựu</h1><p>${list == null ? (USER.signedIn ? 'chưa đọc được' : 'chưa có phiên học') : `${mo}/${list.length} huy hiệu đã mở`}</p></div></div>${than}</div>`;
+    /* Chưa có phiên thì chắc chắn chưa có cúp nào: vẽ kệ trống. Có phiên mà không đọc được thì nói thế, vì một kệ trống sẽ làm
+       người đang có cúp tưởng mình mất cúp. */
+    const list = USER.cups ?? (CO_PHIEN ? null : cupTrong());
+    const o = (c) => `<a class="bdg${c.trang==='co'?'':' soon'}" href="/cup#${c.phan}"><i class="med" data-phan="${c.trang==='co'?'du':c.lan1?'nua':'chua'}"></i><b>${esc(c.ten)}</b><span>${chuTrang(c)}</span></a>`;
+    const tang = (cs) => `<div class="plank">${cs.map(o).join('')}</div>`;
+    const than = list ? `<div class="trophy" id="trophy">${tang(list.slice(0,4))}${tang(list.slice(4))}<div class="sweep" id="sweep"></div></div>`
+      : trong('Chưa đọc được cúp', 'Máy chủ chưa trả về cúp của bạn. Cúp đã có vẫn được giữ; tải lại trang sau ít phút.');
+    return `<div class="pg"><div class="pghead"><div><h1>Kệ cúp</h1><p>${USER.cups ? `${soCup(USER.cups)}/${USER.cups.length} cúp. ` : ''}Đạt hai lần, cách nhau ít nhất ${SO_NGAY_NGHI} ngày, thì có cúp.</p></div><a class="btn" href="/cup" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Mở kệ cúp</a></div>${than}</div>`;
   }
 
   if (r==='phone'){
@@ -720,7 +715,7 @@ function body(r){
           ? `<a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng xuất</a>`
           : `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/register" style="display:inline-flex;align-items:center;min-height:44px">Tạo tài khoản</a><a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng nhập</a></div><div class="sample" style="padding:8px 0 0">Tạo tài khoản ở đây thì tiến độ đang học được giữ lại.</div>`}</div>
         <div><div class="xpb"><i style="width:${PCT}%"></i></div><div class="xpl"><span>${USER.lessonsDone == null ? '— bài' : `${USER.lessonsDone}/${TOTAL} bài`}</span><span>${esc(CONTENT.course.name)}</span></div></div>
-        <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.badges ? USER.badges.done : '—'}</b><small>huy hiệu</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
+        <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.cups ? soCup(USER.cups) : '—'}</b><small>cúp</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
         <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(TIEP ? TIEP.phan : CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#5b6890">${TIEP ? esc(TIEP.ten) : CUR ? esc(CUR.l.title) : ''}</div></div></div>
         <div class="act"><h5>Mục tiêu và gợi ý</h5><a class="btn" href="/khao-sat" style="display:inline-flex;align-items:center;min-height:44px">${state.hoSo?.daHoi ? 'Xem và sửa' : 'Trả lời vài câu'}</a></div>
         <div class="sample">Những ô ghi "—" là số chưa đọc được, không phải số 0.</div>
@@ -893,10 +888,8 @@ async function reveal(r, fresh){
     sa.querySelectorAll('.leafp .hw li, .plist li').forEach((li,i)=>li.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:450,delay:i*60,easing:EASE,fill:'backwards'}));
   } else if (r==='achievements'){
     const tr = $('#trophy');
-    /* Không có kệ để vẽ: màn Thành tựu đang là khối 'chưa có số' (chưa đọc được
-       huy hiệu, hay danh mục rỗng). Bản gốc không bao giờ gặp cảnh này vì nó có
-       sẵn 24 huy hiệu viết cứng — ở đây thiếu phép kiểm là một TypeError ngay
-       giữa hoạt ảnh và cả màn đứng im. */
+    /* Không có kệ để vẽ: màn Thành tựu đang là khối 'chưa đọc được cúp'. Thiếu phép kiểm này là một TypeError ngay giữa
+       hoạt ảnh và cả màn đứng im. */
     if (!tr){ await anim(sa,[{opacity:0},{opacity:1}],{duration:RM?1:400}); return; }
     await anim(tr,[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:600});
     const tw = tr.getBoundingClientRect(); const sweepDur = 1300;
@@ -1158,7 +1151,7 @@ function apDungSo(){
   const ring = $('#avaRing'); if (ring) ring.setAttribute('stroke-dasharray', `${(PCT/100*150.8).toFixed(1)} 150.8`);
   T('pillDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL}`);
   T('pillXp', SO(USER.xp));
-  T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
+  T('pillBadge', USER.cups ? String(soCup(USER.cups)) : '—');
   /* NGƯỜI MỚI: chưa xong bài nào thì chưa có gì để đếm, để xếp hạng hay để ôn. Trước 22/12/2026 họ gặp năm dấu "—" và ba
      câu báo thiếu phiên ngay màn đầu. scene.css (`.moi`) giấu các mục đó tới khi xong bài đầu tiên; đường tới chúng
      (#practice, #achievements, #phone, vật trong phòng) vẫn mở. Có phiên mà CHƯA ĐỌC ĐƯỢC số thì không phải người mới. */
@@ -1193,7 +1186,7 @@ function apDungSo(){
   // thấy "chưa đọc được" ở hai ô này — đọc ra là trang hỏng, trong khi máy chủ
   // chưa hề được hỏi (laySo() trả sớm khi không có phiên).
   const chuaDoc = USER.signedIn ? 'chưa đọc được' : 'chưa có phiên học';
-  T('navAchv', USER.badges ? `${USER.badges.done}/${USER.badges.total} huy hiệu` : chuaDoc);
+  T('navAchv', USER.cups ? `${soCup(USER.cups)}/${USER.cups.length} cúp` : chuaDoc);
   T('navRank', USER.rank ? `Hạng ${USER.rank.rank} theo XP` : chuaDoc);
 
   T('courseDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL} bài`);
@@ -1211,10 +1204,11 @@ function apDungSo(){
 
   T('calPopT', new Date().toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' }));
   /* Lịch chỉ khoanh hôm nay: API trả đúng một con số `streak`, không trả tập
-     ngày đã học, nên không vẽ được ngày nào khác mà không bịa. */
+     ngày đã học, nên không vẽ được ngày nào khác mà không bịa. Hẹn làm lần hai của một cúp thì có thật, nên nói bằng chữ. */
+  const hen = henCup(USER.cups);
   T('calPopB', USER.lessonsDone == null
     ? (CO_PHIEN ? 'Chưa đọc được tiến độ, nên lịch chỉ khoanh hôm nay.' : 'Chưa có phiên học, nên lịch chỉ khoanh hôm nay.')
-    : `Đã xong ${USER.lessonsDone}/${TOTAL} bài. Lịch chỉ khoanh hôm nay — hệ thống chưa lưu ngày học của từng bài.`);
+    : `Đã xong ${USER.lessonsDone}/${TOTAL} bài. Lịch chỉ khoanh hôm nay — hệ thống chưa lưu ngày học của từng bài.${hen ? ' ' + hen : ''}`);
   if (rankTag) rankTag.textContent = USER.rank ? `Hạng ${USER.rank.rank} theo XP` : CO_PHIEN ? 'Xếp hạng · chưa đọc được' : 'Xếp hạng · chưa có phiên';
 }
 

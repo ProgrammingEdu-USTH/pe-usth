@@ -92,28 +92,34 @@ const MOT_NGAY_MS = 86_400_000;
  * chứ không thành lỗi 500.
  */
 /**
- * Mỗi bài có 3 câu hậu kiểm. CÂU ĐẦU dành cho bài KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), hai câu còn lại cho
- * bài hậu kiểm có trễ. Tách ra để hai thứ không dùng chung một câu: kiểm tra cuối phần cho người học làm lại nhiều
- * lần và hiện đáp án sau mỗi lần nộp, nên câu nào đã qua tay nó thì không còn là câu "chưa từng thấy" — tính chất
- * làm bài hậu kiểm đáng dùng. Chia theo VỊ TRÍ trong mảng (không theo nội dung) để kho gốc không phải đổi.
+ * Mỗi bài có 3 câu để dành, chia cho ba việc theo VỊ TRÍ trong mảng (không theo nội dung, để kho gốc không phải đổi):
+ * câu 1 cho bài KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), câu 2 cho đề LẤY CÚP (`khoCupCua`, xem `cup.ts`), câu 3 cho bài
+ * hậu kiểm có trễ. Tách ra để không việc nào dùng chung câu với việc khác: hai việc đầu cho làm lại và hiện đáp án sau mỗi
+ * lần nộp, nên câu nào đã qua tay chúng thì không còn là câu "chưa từng thấy" — tính chất làm bài hậu kiểm đáng dùng, và
+ * cũng là lý do lần 2 của cúp phải khác câu lần 1.
+ *
+ * Trước khi có cúp, hậu kiểm giữ hai câu mỗi bài. Còn một câu nên nó cần 5 bài đủ trễ (trước là 3) mới đủ `MIN_POOL`.
  */
 export const SO_CAU_KIEM_TRA_PHAN_MOI_BAI = 1;
+export const SO_CAU_CUP_MOI_BAI = 1;
 
-const THEO_MA = new Map(
-  KHO.lessons.map((m) => [
-    m.lesson_code,
-    m.questions.slice(SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
-  ]),
-);
-const THEO_MA_KIEM_TRA_PHAN = new Map(
-  KHO.lessons.map((m) => [
-    m.lesson_code,
-    m.questions.slice(0, SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
-  ]),
-);
+const chiaKho = (tu: number, den?: number) =>
+  new Map(KHO.lessons.map((m) => [m.lesson_code, m.questions.slice(tu, den)]));
+
+const HET_CUP = SO_CAU_KIEM_TRA_PHAN_MOI_BAI + SO_CAU_CUP_MOI_BAI;
+const THEO_MA_KIEM_TRA_PHAN = chiaKho(0, SO_CAU_KIEM_TRA_PHAN_MOI_BAI);
+const THEO_MA_CUP = chiaKho(SO_CAU_KIEM_TRA_PHAN_MOI_BAI, HET_CUP);
+const THEO_MA = chiaKho(HET_CUP);
 
 export function khoHauKiemCua(courseId: string): Map<string, unknown[]> {
   return courseId === KHO.course_id ? THEO_MA : new Map<string, unknown[]>();
+}
+
+/** Câu dành cho đề lấy cúp, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */
+export function khoCupCua(courseId: string): Map<string, unknown[]> {
+  return courseId === KHO.course_id
+    ? THEO_MA_CUP
+    : new Map<string, unknown[]>();
 }
 
 /** Câu dành cho bài kiểm tra cuối phần, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */

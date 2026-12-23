@@ -1,24 +1,12 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-
-import { apiFetch } from '@/lib/api';
-import {
-  daChonHet, docDe, docKetQua, goiDapAn, nhanDiem, thongDiepLoi, viTriDung, type DeOn, type KetQuaCham,
-} from '@/lib/review-quiz';
+import { daChonHet, nhanDiem } from '@/lib/review-quiz';
+import type { BaiNut } from '@/lib/lo-trinh/tong';
 import type { VungNut } from '@/lib/lo-trinh/vung';
 
+import CacCauHoi, { NenMoLai } from './CacCauHoi';
 import styles from './lo-trinh.module.css';
-
-async function goi(path: string, init?: RequestInit): Promise<{ ok: boolean; body: unknown; loi: string }> {
-  try {
-    const res = await apiFetch(path, init);
-    const body: unknown = await res.json().catch(() => null);
-    return res.ok ? { ok: true, body, loi: '' } : { ok: false, body, loi: thongDiepLoi(body, res.status) };
-  } catch {
-    return { ok: false, body: null, loi: 'Không nối được máy chủ. Kiểm tra mạng rồi thử lại.' };
-  }
-}
+import { useDe } from './useDe';
 
 /**
  * Bài kiểm tra cuối phần của một nút Python: đề rút ở máy chủ, chấm ở máy chủ, đạt thì phần đó "đã vững".
@@ -30,51 +18,20 @@ export default function KiemTraPhan({
   vung,
   coPhien,
   onNop,
+  bai = [],
 }: {
   unit: string;
   vung: VungNut | undefined;
   coPhien: boolean | null;
   /** Gọi sau khi nộp được, để trang đọc lại trạng thái "đã vững". */
   onNop: () => void;
+  /** Bài của phần này, để sau khi chấm chỉ đúng bài nên mở lại. */
+  bai?: readonly BaiNut[];
 }) {
-  const [de, setDe] = useState<DeOn | null>(null);
-  const [diemDat, setDiemDat] = useState(0);
-  const [chon, setChon] = useState<Array<number | null>>([]);
-  const [ketQua, setKetQua] = useState<KetQuaCham | null>(null);
-  const [dangGoi, setDangGoi] = useState(false);
-  const [loi, setLoi] = useState('');
-
-  const phat = useCallback(async () => {
-    setDangGoi(true);
-    setLoi('');
-    const r = await goi(`/api/courses/python_advanced/module-tests/${encodeURIComponent(unit)}/generate`, { method: 'POST' });
-    setDangGoi(false);
-    if (!r.ok) return setLoi(r.loi);
-    const d = docDe(r.body);
-    const dat = (r.body as { pass_mark?: unknown } | null)?.pass_mark;
-    if (!d || typeof dat !== 'number') return setLoi('Máy chủ trả về một đề không đọc được. Thử lại sau.');
-    setDe(d);
-    setDiemDat(dat);
-    setChon(d.cauHoi.map(() => null));
-    setKetQua(null);
-  }, [unit]);
-
-  const nop = useCallback(async () => {
-    if (!de) return;
-    setDangGoi(true);
-    setLoi('');
-    const r = await goi(`/api/quizzes/${de.quizId}/submit`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answers: goiDapAn(chon, de.cauHoi.length) }),
-    });
-    setDangGoi(false);
-    if (!r.ok) return setLoi(r.loi);
-    const kq = docKetQua(r.body);
-    if (!kq) return setLoi('Đã nộp nhưng không đọc được kết quả. Tải lại trang để xem lại.');
-    setKetQua(kq);
-    onNop();
-  }, [chon, de, onNop]);
+  const { de, diemDat, chon, chonDapAn, ketQua, khoiDiem, dat, dangGoi, loi, phat, nop, dong } = useDe(
+    `/api/courses/python_advanced/module-tests/${encodeURIComponent(unit)}/generate`,
+    onNop,
+  );
 
   if (!de && coPhien === false) {
     return (
@@ -103,7 +60,6 @@ export default function KiemTraPhan({
     );
   }
 
-  const dat = ketQua ? ketQua.diem >= diemDat : false;
   return (
     <section className={styles.kiemTra} aria-label="Kiểm tra cuối phần">
       <h3>Kiểm tra cuối phần</h3>
@@ -136,43 +92,7 @@ export default function KiemTraPhan({
               {de.cauHoi.length} câu. Cần đúng ít nhất {diemDat} câu. Mỗi đề chỉ nộp được một lần.
             </p>
           )}
-          {de.cauHoi.map((q, i) => {
-            const ct = ketQua?.chiTiet[i];
-            const dung = ct ? viTriDung(ct.correct, q.options) : null;
-            return (
-              <div className={styles.ktCau} key={`${q.index}-${i}`}>
-                <p className={styles.ktDeBai}>
-                  <span>
-                    Câu {i + 1}/{de.cauHoi.length}
-                  </span>
-                  {q.question}
-                </p>
-                <div role="group" aria-label={`Câu ${i + 1}`} className={styles.ktPhuongAn}>
-                  {q.options.map((o, j) => {
-                    const daChon = chon[i] === j;
-                    const lop = [styles.ktChon, ketQua ? (dung === j ? styles.ktDung : daChon ? styles.ktSai : '') : daChon ? styles.ktDaChon : ''];
-                    return (
-                      <label
-                        className={lop.join(' ')}
-                        key={j}
-                        data-kt={ketQua ? (dung === j ? 'dung' : daChon ? 'sai' : undefined) : undefined}
-                      >
-                        <input
-                          type="radio"
-                          name={`kt-${de.quizId}-${i}`}
-                          checked={daChon}
-                          disabled={Boolean(ketQua) || dangGoi}
-                          onChange={() => setChon((truoc) => { const sau = [...truoc]; sau[i] = j; return sau; })}
-                        />
-                        <span>{o}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {ct?.giaiThich && <p className={styles.ktGiaiThich}>{ct.giaiThich}</p>}
-              </div>
-            );
-          })}
+          <CacCauHoi de={de} chon={chon} onChon={chonDapAn} ketQua={ketQua} khoa={dangGoi} />
 
           {!ketQua && (
             <button type="button" className={styles.ktNut} onClick={() => void nop()} disabled={dangGoi || !daChonHet(chon, de.cauHoi.length)}>
@@ -181,13 +101,16 @@ export default function KiemTraPhan({
           )}
           {ketQua && (
             <>
-              <p className={dat ? styles.ktTot : styles.ktChua} role="status">
-                <b>{dat ? '✓ Đạt! Phần này đã vững.' : `Chưa đạt: cần ${diemDat} câu đúng.`}</b> {nhanDiem(ketQua)}
-              </p>
+              <div ref={khoiDiem} className={styles.ktDiem}>
+                <p className={dat ? styles.ktTot : styles.ktChua} role="status">
+                  <b>{dat ? '✓ Đạt! Phần này đã vững.' : `Chưa đạt: cần ${diemDat} câu đúng.`}</b> {nhanDiem(ketQua)}
+                </p>
+                <NenMoLai ketQua={ketQua} bai={bai} />
+              </div>
               <button type="button" className={styles.ktNut} onClick={() => void phat()} disabled={dangGoi}>
                 {dangGoi ? 'Đang lấy đề…' : dat ? 'Làm một đề khác' : 'Làm lại với đề khác →'}
               </button>
-              <button type="button" className={styles.ktPhu} onClick={() => { setDe(null); setKetQua(null); }}>
+              <button type="button" className={styles.ktPhu} onClick={dong}>
                 Xong
               </button>
             </>

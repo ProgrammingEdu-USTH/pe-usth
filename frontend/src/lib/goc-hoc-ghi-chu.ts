@@ -8,6 +8,7 @@
  * trong đó có nguồn dữ liệu, nên cả sáu đi; thay bằng hai–ba mẩu dựng từ chính giáo trình và tiến độ.
  */
 
+import { chuNgay, type Cup } from './cup.ts';
 import type { RoomLesson, RoomModule, RoomUser } from './goc-hoc.ts';
 
 export type GhiChu = {
@@ -35,7 +36,7 @@ export function taoGhiChu({
   pct,
   tenKhoa,
 }: {
-  user: Pick<RoomUser, 'signedIn' | 'lessonsDone' | 'rank'>;
+  user: Pick<RoomUser, 'signedIn' | 'lessonsDone' | 'rank'> & { cups?: Cup[] | null };
   /** Bài được gợi ý học tiếp (hoặc bài đầu khoá khi chưa biết tiến độ) và học phần của nó. */
   cur: { m: Pick<RoomModule, 'name' | 'short'>; l: Pick<RoomLesson, 'no' | 'title' | 'minutes' | 'xp'> } | null;
   total: number;
@@ -43,6 +44,11 @@ export function taoGhiChu({
   tenKhoa: string;
 }): GhiChu[] {
   const ra: GhiChu[] = [];
+  /* Đứng đầu: đây là mẩu duy nhất có hẹn theo ngày, và phòng chỉ dán hai tờ. */
+  const mo = user.cups?.find((c) => c.trang === 'mo');
+  if (mo) ra.push({ ic: 'Lần hai', sh: mo.ten, l3: 'làm được rồi', k: 'Hẹn từ kệ cúp', t: `Lần hai của cúp ${mo.ten}`,
+    b: `${mo.lan1 ? `Bạn đạt lần một ngày ${chuNgay(mo.lan1.ngay)}. ` : ''}Làm thêm ${mo.soCau} câu khác để xem còn nhớ tới đâu.`,
+    act: 'Mở kệ cúp', go: ['achievements', {}], c: '--note-p' });
   if (cur) ra.push({ ic: 'Bài ' + cur.l.no, sh: cur.m.short, l3: cur.l.minutes ? cur.l.minutes + ' phút' : '',
     k: 'Bài tiếp theo', t: cur.l.title,
     b: `${cur.m.name}. ${cur.l.minutes ? cur.l.minutes + ' phút' : ''}${cur.l.xp ? ` · +${cur.l.xp} XP` : ''}.`,

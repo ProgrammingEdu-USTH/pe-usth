@@ -435,7 +435,7 @@ test('Góc học, tờ lịch: nằm trọn trong màn, chạm để đóng khô
   await expect(page.locator('#app')).toHaveClass(/away/);
   // Đọc MỘT lần: `toHaveCSS` tự thử lại tới 5 giây, đủ để cốc về chỗ và luật sai cũng thành đúng.
   expect(await page.locator('#side').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('auto');
-  await page.locator('#side').getByRole('button', { name: /Ôn tập/ }).dispatchEvent('click');
+  await page.locator('#side').getByRole('button', { name: /Sổ tay/ }).dispatchEvent('click');
   await expect(page.locator('#page')).toHaveClass(/live/, { timeout: 15_000 });
 });
 
@@ -477,7 +477,7 @@ test('Góc học trên máy tính: bấm vào cốc đang nhấc không mở tra
   await page.mouse.click(30, 780, { button: 'right' });
   await expect(phong).not.toHaveClass(/away/, { timeout: 10_000 });
   await page.waitForTimeout(600);
-  await page.locator('#side').getByRole('button', { name: /Ôn tập/ }).focus();
+  await page.locator('#side').getByRole('button', { name: /Sổ tay/ }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#page')).toHaveClass(/live/, { timeout: 10_000 });
   await page.context().close();
@@ -520,7 +520,7 @@ test('Góc học, bảng xếp hạng: thấy được nhiều dòng chứ khôn
   await expect.poll(soDong).toBeGreaterThanOrEqual(3);
 });
 
-test('Góc học, màn Ôn tập: nói đề ôn ở đâu, bấm được vào bài đã xong, không bị trang giấy che khi giảm chuyển động', async ({ page }) => {
+test('Góc học, màn Sổ tay: nói đề ôn ở đâu, bấm được vào bài đã xong, không bị trang giấy che khi giảm chuyển động', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await moGocHoc(page);
   await page.locator('[data-go="practice"]').tap();

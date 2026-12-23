@@ -3,13 +3,15 @@
 // Vì sao là ES module gốc của trình duyệt chứ không qua bundler: /goc-hoc/may-tinh/ là trang TĨNH trong
 // public/ (mac.js là script cổ điển, không qua Next). Bản PE-3d dựa vào Vite cho ba thứ, ở đây thay bằng:
 //   - `import './arena.css'`     → chèn <link> lúc mở Arena lần đầu (ensureAssets);
-//   - `import X from '*.json'`   → offline-problems.js / offline-quiz-bank.js (`export default …`);
 //   - `import.meta.env.*`        → api.js đọc origin backend từ trang cha (window.__PE_API_ORIGIN),
 //                                  grader.js trỏ thẳng Pyodide tự host /pyodide/v314.0.7/.
 // Không đăng ký Service Worker như PE-3d (public/sw.js của họ cache cả trang ở gốc site): ở pe-usth một
 // SW ở gốc sẽ chen vào MỌI trang của app; Pyodide đã có Cache-Control immutable (next.config.ts) nên
 // lần mở sau vẫn không tải lại ~13 MB.
-import { mount as mountUI, unmount as unmountUI, status } from './ui.js';
+//
+// Hai nửa: PHÒNG LUYỆN (luyen.js, màn mở đầu, chạy trọn trong trình duyệt) và ĐẤU VỚI NGƯỜI THẬT (ui.js, cần máy chủ và tài
+// khoản). Nửa sau chỉ nạp khi người chơi bấm vào, vì mở nó là kết nối máy chủ và tạo phiên khách.
+import * as Luyen from './luyen.js';
 
 const BASE = new URL('./', import.meta.url).href;
 
@@ -42,14 +44,34 @@ function ensureAssets() {
   return assets;
 }
 
+const ONLINE = 'pe-arena-online'; // nhớ trong tab: tải lại trang giữa trận online thì về đúng trận
+const nho = (v) => { try { if (v) sessionStorage.setItem(ONLINE, '1'); else sessionStorage.removeItem(ONLINE); } catch { /* chế độ riêng tư */ } };
+const dangNho = () => { try { return sessionStorage.getItem(ONLINE) === '1' && !location.hash; } catch { return false; } };
+
+let nua = null; // nửa đang hiện
+
 /** Gắn Arena vào `el` (thân cửa sổ). options: { toast, playerName }. */
 export async function mount(el, options = {}) {
   el.innerHTML = '<div class="arena-host"><div class="arena" style="padding:20px;color:#cdbfd6">Đang mở đấu trường…</div></div>';
   await ensureAssets();
-  const root = el.querySelector('.arena');
-  if (!root || !root.isConnected) return; // cửa sổ đã đóng trong lúc chờ CSS
-  root.removeAttribute('style');
-  mountUI(root, options);
+  const host = el.querySelector('.arena-host');
+  if (!host?.isConnected) return; // cửa sổ đã đóng trong lúc chờ CSS
+  /** Mỗi lần đổi nửa là một khung mới: nửa cũ còn việc dang dở thì việc đó vẽ vào khung đã gỡ, không đè lên nửa mới. */
+  const vao = async (online) => {
+    nua?.unmount();
+    nua = null;
+    host.innerHTML = '<div class="arena"></div>';
+    const root = host.firstElementChild;
+    let N = Luyen;
+    if (online) {
+      try { N = await import('./ui.js'); } catch { options.toast?.('Chưa tải được phần đấu online. Kiểm tra mạng rồi thử lại.'); }
+    }
+    if (!root.isConnected) return;
+    nho(N !== Luyen);
+    nua = N;
+    N.mount(root, { ...options, vaoOnline: () => void vao(true), veLuyen: () => void vao(false) });
+  };
+  await vao(dangNho());
 }
-export function unmount() { unmountUI(); }
-export { status };
+export function unmount() { nua?.unmount(); nua = null; }
+export const status = () => nua?.status() ?? { text: 'Đấu trường', live: false };

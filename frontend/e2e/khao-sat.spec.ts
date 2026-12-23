@@ -59,8 +59,13 @@ for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }],
     }
     await nut(page, 'Viết hàm và vòng lặp bằng Python').click();
     await chamRoiThay(page, () => nut(page, 'Tiếp').click(), 'Mỗi tuần bạn học được bao lâu?');
-    /* Nút Quay lại của trình duyệt đi đúng một câu, và câu đã chọn còn nguyên. */
+    /* Nút Quay lại của trình duyệt đi đúng một câu, kể cả về câu đầu, và câu đã chọn còn nguyên. */
     await page.goBack();
+    await expect(tieuDe(page)).toContainText('Việc nào bạn đã tự làm được?');
+    await page.goBack();
+    await expect(tieuDe(page), 'Quay lại về câu đầu mà ra màn khác').toContainText('Bạn muốn học để làm gì?');
+    await expect(nut(page, /^Làm việc với dữ liệu/)).toHaveAttribute('aria-pressed', 'true');
+    await page.goForward();
     await expect(nut(page, 'Viết hàm và vòng lặp bằng Python')).toHaveAttribute('aria-pressed', 'true');
     await page.goForward();
     await chamRoiThay(page, () => nut(page, '2 tới 4 giờ').click(), 'Bạn thích chuyện nào nhất?');
@@ -76,7 +81,10 @@ for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }],
       await o.press('Enter');
       const kq = page.locator('main [role="status"]');
       await expect(kq).toContainText('Đúng.');
-      await expect.poll(() => kq.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight + 1), { message: 'kết quả nằm dưới mép màn' }).toBe(true);
+      const tiep = nut(page, /^(Câu tiếp|Xem kết quả)$/);
+      for (const [o2, ten2] of [[kq, 'kết quả'], [tiep, 'nút đi tiếp']] as const) {
+        await expect.poll(() => o2.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight + 1), { message: `${ten2} nằm dưới mép màn (${cau.id})` }).toBe(true);
+      }
       await khongTran(page);
       await nut(page, /^(Câu tiếp|Xem kết quả)$/).click();
     }
@@ -176,6 +184,7 @@ test('khách trả lời rồi tạo tài khoản: câu trả lời theo sang, g
     if (p.endsWith('/auth/register')) return { body: { ok: true, access, refreshExpiresIn: 3600 } };
     if (p === '/api/survey' && m === 'GET') return { body: { ok: true, survey: daCo, created_at: daCo ? new Date().toISOString() : null } };
     if (p === '/api/me/overview') return { body: { ok: true, enrolled: [] } };
+    if (p === '/api/survey') daCo = { career_target: 'du-lieu' };
     return p === '/api/survey' ? { body: { ok: true } } : null;
   });
   await page.goto('/khao-sat');
@@ -189,15 +198,73 @@ test('khách trả lời rồi tạo tài khoản: câu trả lời theo sang, g
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(`${ORIGIN}/`);
   const gui = () => goi.filter((g) => g.path === '/api/survey' && g.method === 'POST').map((g) => g.body);
+  await expect.poll(gui, { message: 'gửi ngay sau khi đăng ký, không đợi mở lại /khao-sat' }).toEqual([{ career_target: 'du-lieu' }]);
   await page.goto('/khao-sat');
   await expect(page.getByRole('link', { name: 'Vào bài này' })).toBeVisible();
-  await expect.poll(gui).toEqual([{ career_target: 'du-lieu' }]);
-  daCo = { career_target: 'du-lieu' };
   await page.getByText('PE biết gì về bạn').click();
-  await expect(page.locator('main')).toContainText('Câu trả lời đã lưu vào tài khoản của bạn.');
+  await expect(page.locator('main')).toContainText('Khảo sát đã lưu vào tài khoản của bạn.');
   await page.reload();
   await expect(page.getByRole('link', { name: 'Vào bài này' })).toBeVisible();
   await page.waitForTimeout(500);
   expect(gui()).toHaveLength(1);
   expect(await page.evaluate(() => localStorage.getItem('pe-ho-so-v1')), 'ngăn khách phải trống sau khi chuyển').toBeNull();
+});
+
+test('chạm hai lần liền tay thì chỉ đi một câu; rời đi rồi bấm Quay lại, trang vẫn cuộn được', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await giaApi(page);
+  await page.goto('/khao-sat');
+  await expect(tieuDe(page)).toContainText('Bạn muốn học để làm gì?');
+  await nut(page, /^Làm việc với dữ liệu/).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const cham = () => (document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) as HTMLElement | null)?.closest('button')?.click();
+    cham();
+    window.setTimeout(cham, 120);
+  });
+  await page.waitForTimeout(700);
+  await expect(tieuDe(page)).toContainText('Việc nào bạn đã tự làm được?');
+  await expect(page.locator('main button[aria-pressed="true"]'), 'cú chạm thứ hai chọn giùm một câu trả lời').toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Về góc học' }).click();
+  await expect(page.locator('#heroVi')).toBeVisible();
+  await page.goBack();
+  await expect(tieuDe(page)).toBeVisible();
+  const cuon = await page.evaluate(async () => {
+    window.scrollTo(0, 0);
+    window.scrollTo({ top: 400, behavior: 'instant' });
+    await new Promise((xong) => requestAnimationFrame(xong));
+    return [window.scrollY, document.documentElement.scrollHeight > window.innerHeight];
+  });
+  expect(cuon[1] ? cuon[0] : 1, 'CSS của Góc học còn khoá cuộn').toBeGreaterThan(0);
+  await ctx.close();
+});
+
+test('tài khoản đã có câu trả lời, máy mới, máy chủ chậm: "Để sau" không xoá nó; phiên hết giữa chừng thì nói ra', async ({ page }) => {
+  const access = token('lan@dung.vn');
+  let mo = () => {};
+  const cham = new Promise<void>((xong) => { mo = xong; });
+  const goi = await giaApi(page);
+  await page.route(`${API}/api/survey`, async (route) => {
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'authorization,content-type' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (route.request().method() === 'POST') { goi.push({ method: 'POST', path: '/api/survey', body: route.request().postDataJSON() }); return route.fulfill({ status: 200, headers: cors, json: { ok: true } }); }
+    await cham;
+    return route.fulfill({ status: 200, headers: cors, json: { ok: true, survey: { career_target: 'ai' }, created_at: '2026-12-01T00:00:00Z' } });
+  });
+  await page.goto('/khao-sat');
+  await page.evaluate((a) => localStorage.setItem('pe_access', a), access);
+  await page.reload();
+  await page.getByRole('link', { name: 'Để sau' }).click();
+  await expect(page.locator('#heroTitle')).toBeVisible();
+  mo();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pe-ho-so-v1:u7') ?? '{}').khaoSat?.career_target)).toBe('ai');
+  expect(goi.filter((g) => g.path === '/api/survey' && g.method === 'POST'), '"Để sau" ghi đè câu trả lời ở máy chủ').toEqual([]);
+
+  await page.goto('/khao-sat#so-thich');
+  await expect(tieuDe(page)).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('pe_access'));
+  await page.locator('main button[aria-pressed]').first().click();
+  await expect(page.getByRole('heading', { name: 'Phiên đăng nhập đã hết' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Đăng nhập lại' })).toBeVisible();
 });

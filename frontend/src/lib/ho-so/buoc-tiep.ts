@@ -72,13 +72,14 @@ export function buocTiep(hoSoDu: HoSo, tenBai: (b: BaiRef) => string = (b) => b.
   const choThay = hoSo.tuDau ? new Set<string>() : baiDaChoThay(hoSo);
   const conLai = duong.filter((b) => !daHoc(b.ma));
   const viTri = new Map(duong.map((b, i) => [b.ma, i]));
-  const dat = hoSo.tuDau ? [] : mocDaHoi(hoSo).filter((m) => m.dat && viTri.has(m.moc.ma)).map((m) => ({ ...m, phu: bao([m.moc.ma]) }));
+  /* Đổi mục tiêu sau khi trả lời thì mốc có thể không còn trên đường, mà phần nó bao trùm vẫn còn: giữ mốc nào chạm tới đường này. */
+  const dat = hoSo.tuDau ? [] : mocDaHoi(hoSo).filter((m) => m.dat).map((m) => ({ ...m, phu: bao([m.moc.ma]) })).filter((m) => duong.some((b) => m.phu.has(b.ma)));
   /*
    * Mốc đã qua cho phép đứng sau nó để học tiếp, kể cả khi trước nó còn vài bài nhánh mà mốc không dùng tới. Không có luật này
    * thì một bài nhánh không có câu hỏi nào ghim chỗ bắt đầu lại, trả lời đúng thêm bao nhiêu cũng vậy. Các bài nhánh vẫn nằm
    * trong lộ trình, và mở ra trước khi có bài nào cần tới chúng.
    */
-  const qua = (m: (typeof dat)[number], ma: string) => m.phu.has(ma) || (mangCua(ma) === mangCua(m.moc.ma) && viTri.get(ma)! < viTri.get(m.moc.ma)!);
+  const qua = (m: (typeof dat)[number], ma: string) => m.phu.has(ma) || (mangCua(ma) === mangCua(m.moc.ma) && viTri.get(ma)! < (viTri.get(m.moc.ma) ?? 0));
   const nhanh = new Set(conLai.filter((b) => !choThay.has(b.ma) && dat.some((m) => qua(m, b.ma))).map((b) => b.ma));
   const dich = conLai.find((b) => !choThay.has(b.ma) && !nhanh.has(b.ma));
   const nenCuaDich = dich && bao([dich.ma]);

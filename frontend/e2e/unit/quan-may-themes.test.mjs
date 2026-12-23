@@ -96,6 +96,22 @@ test('hồ sơ đã lưu bị hỏng hoặc lạ thì dùng quán nước; ?goi=
   assert.equal(load({}, '?goi=<script>').interest(), 'cafe');
 });
 
+test('khảo sát chung của web là câu mặc định của quán: không ghi đè, không thắng điều người học tự chọn', () => {
+  const chup = (khaoSat, v = 1) => ({ 'pe-ho-so-chup-v1': JSON.stringify({ v, khaoSat }) });
+  const QM = load(chup({ interest: 'football', year: '2', career_target: 'database' }));
+  assert.deepEqual(plain(QM.who()), { interest: 'football', year: '2', goal: 'data' });
+  assert.equal(QM.lib.S.profile, null, 'chép câu trả lời vào sổ của quán thì sửa ở /khao-sat không còn tới đây');
+  assert.equal(QM.rank(['ep5', 'ep2', 'ep3'])[0], 'ep3', 'mục tiêu dữ liệu thì tập dữ liệu lên đầu');
+  QM.lib.S.profile = { interest: 'music', year: '3', goal: 'web' };
+  assert.deepEqual(plain(QM.who()), { interest: 'music', year: '3', goal: 'web' });
+  /* "Để sau" trong quán không phải là chọn quán nước. */
+  QM.lib.S.profile = { interest: 'cafe', skipped: true };
+  assert.equal(QM.interest(), 'football');
+  for (const la of [chup({ interest: 'football' }, 2), chup({ interest: 'constructor', year: 9, career_target: '__proto__' }), { 'pe-ho-so-chup-v1': '{hỏng' }, chup(null)]) {
+    assert.deepEqual(plain(load(la).who()), { interest: 'cafe' });
+  }
+});
+
 test('thay chữ theo câu gốc, kể cả câu có số chèn vào', () => {
   const QM = load();
   QM.addTheme('music', { text: [

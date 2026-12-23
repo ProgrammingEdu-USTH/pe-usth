@@ -1074,6 +1074,7 @@ print(root.grid_size())
   [('range($n)', 'range($n + 1)'), ('row=i // $c, column=i % $c', 'row=i % $c, column=i // $c'), ('row=rows', 'row=rows - 1'), ('range($n)', 'range($n - 1)')],
   'Hàng và cột đếm từ 0. grid_size() trả về số cột trước, số hàng sau, và nút mới thêm một hàng.')
 
+# Các mốc cách nhau nửa giây: cách 50 mili giây thì máy bận một chút là Tk thật chạy cả việc tới giờ SAU lúc dừng (CI, 23/12/2026).
 K('GU11', 'Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc.', TK + '''
 log = []
 for name, ms in zip($m, $t):
@@ -1081,8 +1082,8 @@ for name, ms in zip($m, $t):
 root.after($q, root.quit)
 root.mainloop()
 print(" ".join(log))
-''', {'m': chon(4, QUAY), 't': day(4, 50, 350, 100), 'q': [200, 300]},
-  [('root.after($q', 'root.after(900'), ('root.after(ms, ', 'root.after(0, '), ('root.after(ms, ', 'root.after(400 - ms, ')],
+''', {'m': chon(4, QUAY), 't': day(4, 500, 3500, 1000), 'q': [2000, 3000]},
+  [('root.after($q', 'root.after(4500'), ('root.after(ms, ', 'root.after(0, '), ('root.after(ms, ', 'root.after(4000 - ms, ')],
   'after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy.')
 
 K('GU12', 'Lưu đơn ra chuỗi, rồi quầy bấm thêm một lần nữa.', 'import json\n' + TK + '''

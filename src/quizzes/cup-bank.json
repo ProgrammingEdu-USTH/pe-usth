@@ -9645,7 +9645,7 @@
   ],
   "GU11": [
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['B', 'E', 'C', 'A'], [350, 50, 250, 150]):\n    root.after(ms, log.append, name)\nroot.after(200, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['B', 'E', 'C', 'A'], [3500, 500, 2500, 1500]):\n    root.after(ms, log.append, name)\nroot.after(2000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "B E C A",
      "B C",
@@ -9656,7 +9656,7 @@
     "explanation": "after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy."
    },
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['C', 'F', 'E', 'A'], [350, 250, 150, 50]):\n    root.after(ms, log.append, name)\nroot.after(200, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['C', 'F', 'E', 'A'], [3500, 2500, 1500, 500]):\n    root.after(ms, log.append, name)\nroot.after(2000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "C F E A",
      "A E F C",
@@ -9667,7 +9667,7 @@
     "explanation": "after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy."
    },
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['B', 'D', 'E', 'C'], [250, 350, 150, 50]):\n    root.after(ms, log.append, name)\nroot.after(300, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['B', 'D', 'E', 'C'], [2500, 3500, 1500, 500]):\n    root.after(ms, log.append, name)\nroot.after(3000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "D B E",
      "C E B D",
@@ -9678,7 +9678,7 @@
     "explanation": "after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy."
    },
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['C', 'F', 'E', 'D'], [250, 350, 50, 150]):\n    root.after(ms, log.append, name)\nroot.after(300, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['C', 'F', 'E', 'D'], [2500, 3500, 500, 1500]):\n    root.after(ms, log.append, name)\nroot.after(3000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "F C D E",
      "C F E D",
@@ -9689,7 +9689,7 @@
     "explanation": "after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy."
    },
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['B', 'E', 'A', 'C'], [250, 50, 350, 150]):\n    root.after(ms, log.append, name)\nroot.after(300, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['B', 'E', 'A', 'C'], [2500, 500, 3500, 1500]):\n    root.after(ms, log.append, name)\nroot.after(3000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "E C B",
      "A B C E",
@@ -9700,7 +9700,7 @@
     "explanation": "after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy."
    },
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['F', 'C', 'E', 'D'], [150, 50, 350, 250]):\n    root.after(ms, log.append, name)\nroot.after(300, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['F', 'C', 'E', 'D'], [1500, 500, 3500, 2500]):\n    root.after(ms, log.append, name)\nroot.after(3000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "E D F",
      "E D F C",
@@ -9711,7 +9711,7 @@
     "explanation": "after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy."
    },
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['E', 'D', 'A', 'C'], [250, 50, 150, 350]):\n    root.after(ms, log.append, name)\nroot.after(200, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['E', 'D', 'A', 'C'], [2500, 500, 1500, 3500]):\n    root.after(ms, log.append, name)\nroot.after(2000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "D A",
      "C E",
@@ -9722,7 +9722,7 @@
     "explanation": "after chỉ hẹn giờ, việc nào tới giờ trước thì chạy trước. Sau khi vòng sự kiện dừng, việc hẹn muộn hơn không chạy."
    },
    {
-    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['E', 'D', 'A', 'C'], [350, 50, 150, 250]):\n    root.after(ms, log.append, name)\nroot.after(300, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
+    "question": "Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc. Đoạn mã này in ra gì?\n\nimport tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\nlog = []\nfor name, ms in zip(['E', 'D', 'A', 'C'], [3500, 500, 1500, 2500]):\n    root.after(ms, log.append, name)\nroot.after(3000, root.quit)\nroot.mainloop()\nprint(\" \".join(log))",
     "options": [
      "D A C E",
      "E C A",

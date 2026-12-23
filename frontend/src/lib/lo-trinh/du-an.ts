@@ -108,8 +108,8 @@ export function baiCuaManh(m: Manh, gt: GiaoTrinhTong): BaiNut[] {
 
 // ───────────────────────── hình học ─────────────────────────
 
-export const KHUNG = { rong: 1180, cao: 900 };
-export const TAM = { cx: 590, cy: 470, w: 330, h: 250 };
+export const KHUNG = { rong: 1180, cao: 740 };
+export const TAM = { cx: 590, cy: 372, w: 330, h: 236 };
 export const MANH = { w: 200, h: 78 };
 
 export type ViTriManh = { id: string; x: number; y: number; w: number; h: number; tuX: number; tuY: number; denX: number; denY: number };
@@ -119,7 +119,7 @@ export function xepVong(manh: readonly Manh[]): ViTriManh[] {
   const n = manh.length;
   return manh.map((m, i) => {
     const goc = -Math.PI / 2 + (2 * Math.PI * i) / n;
-    const px = TAM.cx + 410 * Math.cos(goc), py_ = TAM.cy + 320 * Math.sin(goc);
+    const px = TAM.cx + 450 * Math.cos(goc), py_ = TAM.cy + 296 * Math.sin(goc);
     const r = (v: number) => Math.round(v * 10) / 10;
     return {
       id: m.id, x: r(px - MANH.w / 2), y: r(py_ - MANH.h / 2), w: MANH.w, h: MANH.h,

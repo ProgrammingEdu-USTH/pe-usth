@@ -210,8 +210,8 @@
  "nguoi_ba_cau": 98,
  "ket_luan": {
   "dieu_kien": {
-   "Hơn Elo, khoảng tin cậy không chứa 0": false,
-   "Hơn luật của PE, khoảng tin cậy không chứa 0": false,
+   "Hơn Elo ở cả hai thước, khoảng tin cậy không chứa 0 (trong từng câu: chưa, log loss: chưa)": false,
+   "Hơn luật của PE ở cả hai thước, khoảng tin cậy không chứa 0 (trong từng câu: có, log loss: chưa)": false,
    "Nói 70% thì đúng khoảng 70% (ECE không quá 0,05)": true,
    "Người học PE đã đồng ý, ít nhất 100 người, trung vị 20 lần làm": false
   },

@@ -35,8 +35,8 @@ Chúng nói được người học HỢP MỨC KHÓ NÀO, không nói được 
 
 ## Có được thay luật trên web không
 
-- TRƯỢT: Hơn Elo, khoảng tin cậy không chứa 0.
-- TRƯỢT: Hơn luật của PE, khoảng tin cậy không chứa 0.
+- TRƯỢT: Hơn Elo ở cả hai thước, khoảng tin cậy không chứa 0 (trong từng câu: chưa, log loss: chưa).
+- TRƯỢT: Hơn luật của PE ở cả hai thước, khoảng tin cậy không chứa 0 (trong từng câu: có, log loss: chưa).
 - ĐẠT: Nói 70% thì đúng khoảng 70% (ECE không quá 0,05).
 - TRƯỢT: Người học PE đã đồng ý, ít nhất 100 người, trung vị 20 lần làm.
 

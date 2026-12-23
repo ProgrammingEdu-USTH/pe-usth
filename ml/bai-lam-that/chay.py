@@ -80,11 +80,15 @@ def ket_luan(kq, la_pe: bool) -> dict:
     """Điều kiện chốt trước ở DAC-TA.md. Trả từng điều đạt hay trượt, và câu cuối."""
     def hon(voi):
         h = kq["hieu"][voi]
-        return h["log_loss"]["khoang"][1] < 0 and h["auc_trong_cau"]["khoang"][0] > 0
+        return {"trong từng câu": h["auc_trong_cau"]["khoang"][0] > 0, "log loss": h["log_loss"]["khoang"][1] < 0}
+
+    # Phải hơn ở CẢ HAI thước. Ghi từng thước ra, vì hơn ở một thước mà dòng chỉ nói "trượt" thì người đọc tưởng bảng tự cãi nhau.
+    def dong(ten, voi):
+        return f"Hơn {ten} ở cả hai thước, khoảng tin cậy không chứa 0 (" + ", ".join(f"{t}: {'có' if v else 'chưa'}" for t, v in hon(voi).items()) + ")"
 
     dk = {
-        "Hơn Elo, khoảng tin cậy không chứa 0": hon("elo"),
-        "Hơn luật của PE, khoảng tin cậy không chứa 0": hon("luat-pe"),
+        dong("Elo", "elo"): all(hon("elo").values()),
+        dong("luật của PE", "luat-pe"): all(hon("luat-pe").values()),
         "Nói 70% thì đúng khoảng 70% (ECE không quá 0,05)": kq["cach"]["ung-vien"]["ece"] <= 0.05,
         "Người học PE đã đồng ý, ít nhất 100 người, trung vị 20 lần làm": la_pe and kq["so_nguoi"] >= 100 and kq["trung_vi_lan"] >= 20,
     }

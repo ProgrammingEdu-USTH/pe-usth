@@ -30,13 +30,19 @@ Cả bảng đọc thẳng `process.env` lúc nạp class. Joi trong `src/config
 
 | Biến | Đề xuất | Vì sao |
 |---|---|---|
-| `THROTTLE_LOGIN_LIMIT` | `120` (TTL giữ 60) | 40 người đăng nhập dồn trong một phút còn dư gấp 3. Khoá 5 lần sai/15 phút theo tài khoản vẫn chặn đoán mật khẩu một người; trần 10000/ngày/IP vẫn chặn rải mật khẩu số lớn |
-| `THROTTLE_REGISTER_LIMIT` | `60` (TTL giữ 60) | Đủ cho 40 người đăng ký đầu buổi. Thấp hơn login vì mỗi lượt tạo một hàng trong `users` |
+| `THROTTLE_LOGIN_LIMIT` | `50` (TTL giữ 60) | Đủ cho một lớp 40 người, và không vượt xa sức máy chủ (khoảng 45 lượt băm mật khẩu mỗi phút, xem dưới). Khoá 5 lần sai/15 phút theo tài khoản vẫn chặn đoán mật khẩu một người |
+| `THROTTLE_REGISTER_LIMIT` | `45` (TTL giữ 60) | Đủ cho 40 người đăng ký đầu buổi. Thấp hơn login vì mỗi lượt tạo một hàng trong `users` |
 | `THROTTLE_GUEST_LIMIT` | giữ `120` / giờ | Đủ cho hai lớp trong cùng một giờ |
 
-Đánh đổi phải nói ra: nới mức theo IP thì một máy lạ cũng được thử nhanh hơn. Đăng nhập dùng scrypt (tốn CPU), Render Free/Starter
-dưới 1 CPU: 120 lượt/phút ≈ 2 lượt/giây, chưa đo trên Render. Quay lại: xoá biến (về mặc định) hoặc đặt lại số cũ, Render tự khởi
-động lại.
+**Nới hạn mức chỉ bỏ lỗi 429, không làm máy chủ nhanh hơn.** Đăng nhập và đăng ký băm mật khẩu bằng scrypt, mỗi lúc một lượt cho cả
+tiến trình (#166, `src/common/security/werkzeug-scrypt-hasher.ts`). Đo ở máy đo cùng hạn mức 0,1 CPU ngày 23/12/2026: khoảng 45 người
+đăng nhập cùng một lúc thì người cuối chờ tới mốc 60 giây và nhận 503. Vì vậy:
+
+- Đừng đặt cao hơn nhiều so với 45/phút: hàng chờ là chung cho cả hệ thống, nên chỉ một IP gửi đủ nhanh cũng làm nghẽn đăng nhập của
+  mọi người.
+- Cho lớp vào thành 2–3 đợt cách nhau khoảng một phút, hoặc tạo tài khoản từ hôm trước.
+- Chỉ nới trong buổi học. Quay lại: xoá biến (về mặc định) hoặc đặt lại số cũ, Render tự khởi động lại.
+- Đo số hop ở §3 TRƯỚC khi nới: nếu `TRUST_PROXY_HOPS` đang thấp hơn thật thì mọi người chưa đăng nhập vẫn chung một hạn mức.
 
 Vì sao KHÔNG thêm hạn mức "theo IP + tài khoản" cho đăng nhập: khoá theo tài khoản đã có (đếm lần SAI, theo email/SĐT đã chuẩn hoá,
 có test ở `auth.be12.spec.ts`). Một tầng đếm cả lượt đúng theo IP + email không chặn thêm kiểu tấn công nào mà khoá kia bỏ sót.

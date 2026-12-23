@@ -4,7 +4,7 @@
 import { BAI, DE, CAU } from './de-theo-bai.js';
 import * as T from './tran.js';
 import { MUC, lichMay, lucXong } from './doi-thu.js';
-import { daHoc, baiMoiNhat, baiCua, duongBai, conThieu, xepDe, chonCau, chonLoi } from './chon-de.js';
+import { daHoc, coBaiXong, baiMoiNhat, baiCua, duongBai, conThieu, xepDe, chonCau, chonLoi } from './chon-de.js';
 import { chamBai, chayViDu, thuDauVao, dienLoi, timChoSua } from './cham.js';
 import { hienPy, docPy, saiKhuon } from './soi.js';
 import { docSo, ghi, ghiLuot, ketQuaCua, daLam } from './nhat-ky.js';
@@ -109,7 +109,7 @@ function tinhHoc() {
 }
 /** Hồ sơ trên máy chưa có thì hỏi máy chủ, và chỉ khi đã có phiên: mở Đấu trường không được tự tạo tài khoản khách. */
 async function hoiMayChu() {
-  if (hoc.coDuLieu) return;
+  if (coBaiXong(docChup())) return;
   soBai = await baiDaHocTrenMayChu();
   if (!root || !soBai?.length) return;
   tinhHoc();
@@ -163,7 +163,7 @@ function sanhHTML() {
       <div class="ar-rays" aria-hidden="true"></div>
       <label class="ar-hoc" for="arBaiDaHoc"><span>Bạn đã học tới</span>
         <select id="arBaiDaHoc">${BAI.map((b) => `<option value="${b.ma}" ${b.ma === baiMoiNhat(hoc.ma) ? 'selected' : ''}>Bài ${b.so} · ${esc(b.ten)}</option>`).join('')}</select></label>
-      <p class="ar-nguon">${hoc.nguon === 'du-lieu' ? 'Lấy từ những bài bạn đã học xong trên PE. Chưa đúng thì chọn lại.'
+      <p class="ar-nguon">${hoc.nguon === 'du-lieu' ? 'Lấy từ những bài bạn đã làm trên PE. Chưa đúng thì chọn lại.'
         : hoc.nguon === 'tu-chon' && hoc.coDuLieu ? 'Bạn tự chọn. <button type="button" class="ar-link" data-lam="theo-du-lieu">Dùng bài đã học trên PE</button>'
           : 'Chọn bài gần nhất bạn đã học, đề sẽ đổi theo.'}</p>
       <div class="ar-loai" role="group" aria-label="Kiểu trận">${Object.entries(LOAI).map(([id, l]) => `<button type="button" data-lam="loai" data-id="${id}" aria-pressed="${chon.loai === id}"><b>${l.ten}</b><span>${l.noi}</span></button>`).join('')}</div>

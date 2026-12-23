@@ -26,6 +26,9 @@ function lanSaiCua(chup) {
     .sort((a, b) => (b.nguon === 'bai-hoc') - (a.nguon === 'bai-hoc') || b.luc - a.luc || THU[b.ma] - THU[a.ma]);
 }
 
+/** Bản chụp có nói bài nào đã xong không. Không thì danh sách đó còn ở máy chủ, hỏi được thì nên hỏi. */
+export const coBaiXong = (chup) => chup?.v === 1 && maCua(chup.xong).length > 0;
+
 /**
  * Người chơi đã học những bài nào (`ma`) và từng vướng ở đâu (`sai`, `lanSai`). Bài đã học lấy theo thứ tự: chỗ họ tự chọn ở sảnh,
  * hồ sơ người học (bản chụp `pe-ho-so-chup-v1`), tiến độ trên máy chủ (số thứ tự bài, từ 1). Không có gì thì coi như mới học bài đầu.
@@ -34,11 +37,12 @@ export function daHoc({ tuChon, chup, soBai } = {}) {
   const hoSo = chup?.v === 1 ? chup : {}, lanSai = lanSaiCua(hoSo), sai = new Set(maCua(hoSo.sai));
   const la = (nguon, ds) => ({ nguon, ma: new Set([BAI[0].ma, ...ds]), sai, lanSai });
   if (tuChon in THU) return la('tu-chon', BAI.slice(0, THU[tuChon] + 1).map((b) => b.ma));
+  const xong = maCua(hoSo.xong), dangLam = lanSai.filter((x) => x.nguon === 'bai-hoc').map((x) => x.ma);
+  const da = xong.length ? xong : BAI.filter((b) => soBai?.includes(b.so)).map((b) => b.ma);
   // Đã nộp bài tập viết mã ở cuối bài mà chưa qua thì bài đó chưa "xong", nhưng chính họ cần đề của bài đó nhất
-  const xong = [...maCua(hoSo.xong), ...lanSai.filter((x) => x.nguon === 'bai-hoc').map((x) => x.ma)];
-  if (xong.length) return la('du-lieu', xong);
-  const so = BAI.filter((b) => soBai?.includes(b.so)).map((b) => b.ma);
-  return so.length ? la('du-lieu', so) : la('chua-biet', []);
+  if (da.length) return la('du-lieu', [...da, ...dangLam]);
+  // Danh sách bài đã xong nằm ở máy chủ, có lúc chưa về tới máy này. Người vừa nộp bài 14 thì không phải người mới học bài 1.
+  return dangLam.length ? la('du-lieu', BAI.slice(0, THU[baiMoiNhat(dangLam)] + 1).map((b) => b.ma)) : la('chua-biet', []);
 }
 
 /** Bài còn thiếu để làm đề này. */

@@ -398,7 +398,7 @@ test.describe('Đấu trường · cảm ứng', () => {
     await moArena(page);
     await expect(page.locator('.ar-de-chon')).toContainText('Bài 9');
     await expect(page.locator('.ar-de-chon')).toContainText('bài gần nhất bạn đã học');
-    await expect(page.locator('.ar-sanh')).toContainText('Lấy từ những bài bạn đã học xong trên PE');
+    await expect(page.locator('.ar-sanh')).toContainText('Lấy từ những bài bạn đã làm trên PE');
     const khoa = page.locator('[data-lam="chon-de"][data-id="PY14-di-tre"]');
     await expect(khoa).toBeDisabled();
     await expect(khoa).toContainText('Cần học bài 14');

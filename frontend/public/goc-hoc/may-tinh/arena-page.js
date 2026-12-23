@@ -51,6 +51,9 @@ addEventListener('keydown', (e) => {
   back();
 });
 addEventListener('pagehide', () => { try { unmount(); } catch { /* đã gỡ */ } });
+// Bấm Back từ bài học về đây, trình duyệt có thể dựng lại nguyên trang đã gỡ ở trên: nút nào cũng chết. Tải lại thì trận và
+// màn kết quả được lấy lại từ sessionStorage.
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
 mount($('#arStage'), { toast }).catch(() => {
   $('#arStage').innerHTML = '<p style="padding:20px">Không mở được Đấu trường. Thử Chrome, Edge, Firefox hoặc Safari bản mới.</p>';

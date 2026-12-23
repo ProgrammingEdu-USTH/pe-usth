@@ -1,18 +1,17 @@
-// Giao diện Arena trong PE-3d: sảnh → tìm đối thủ / phòng riêng → phòng thi → kết quả, kèm lịch sử và bảng xếp hạng.
+// ĐẤU VỚI NGƯỜI THẬT: sảnh → tìm đối thủ / phòng riêng → phòng thi → kết quả, kèm lịch sử và bảng xếp hạng. Cần máy chủ.
+// Luyện một mình, đua với máy và thách bạn bè ở luyen.js, không đi qua tệp này.
 // Chuyển từ demo_web/frontend/src/components/arena/{LobbyView,MatchView,ListViews}.tsx sang JS thuần
 // (PE-3d không dùng React). Trạng thái lấy từ backend qua engine.js; UI chỉ hiển thị và gọi lệnh.
 // "Chạy thử" chạy các ví dụ công khai ngay trên trình duyệt (grader.js, Pyodide); "Nộp bài" do server chấm.
-// Chế độ thứ hai "Đoán output" (từ máy tính Góc học của pe-usth) nằm ở quiz.js; ui.js chỉ đổi qua lại hai chế độ.
+// Chế độ thứ hai "Đoán kết quả" (từ máy tính Góc học của pe-usth) nằm ở quiz.js; ui.js chỉ đổi qua lại hai chế độ.
 import * as E from './engine.js';
 import * as Q from './quiz.js';
-import * as O from './offline.js';
-import { levelPickerHTML, bindLevelPicker } from './bot-levels.js';
 import { arenaApi, describe } from './api.js';
 import { grade, warmUp, isLoaded, onLoadState } from './grader.js';
+import { esc, ico, COARSE, mangYeu, ganSoan } from './chung.js';
 
 const DIFF = { easy: 'Dễ', medium: 'Trung bình' };
 const REASON = { solved: 'Giải xong tất cả test', timeout: 'Hết giờ', forfeit: 'Đầu hàng', judged: 'Cả hai đã chốt bài' };
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const json = (v) => { try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch { return String(v); } };
 const clock = (sec) => { const s = Math.max(0, Math.floor(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const delta = (n) => (n > 0 ? `+${n}` : String(n));
@@ -28,13 +27,7 @@ const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2);
 const draftKey = (id) => `pe-arena-draft-${E.account() || 'guest'}-${id}`;
 const loadDraft = (id) => { try { return localStorage.getItem(draftKey(id)); } catch { return null; } };
 const saveDraft = (id, c) => { try { localStorage.setItem(draftKey(id), c); } catch { /* bỏ qua */ } };
-/** Trận với máy không sống qua lần tải trang, nên nháp của các trận cũ là rác. */
-const donNhapVoiMay = () => { try { Object.keys(localStorage).filter((k) => /^pe-arena-draft-.*-off-/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* bỏ qua */ } };
 const clearDraft = (id) => { try { localStorage.removeItem(draftKey(id)); } catch { /* bỏ qua */ } };
-const COARSE = matchMedia('(pointer: coarse)');
-/** Tiết kiệm dữ liệu hoặc mạng 2G/3G: chưa vào trận thì đừng tự tải Python (cùng luật với mangYeu ở src/lib/tai-python.ts). */
-const mangYeu = () => { const c = navigator.connection; return !!c && (c.saveData || ['slow-2g', '2g', '3g'].includes(c.effectiveType)); };
-const ico = (id) => `<svg class="i"><use href="#i-${id}"/></svg>`;
 
 let root = null, ctx = {}, timer = null, unsub = null, unload = null;
 /** Đổi tài khoản từ màn hình chính (hoặc phiên tab hết hạn): vẽ lại thanh tài khoản. */
@@ -43,11 +36,7 @@ let view = '', tab = 'problems', lastStatus = null, runOut = null, busy = false,
 const MODE_KEY = 'pe-arena-mode';
 let mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'quiz' ? 'quiz' : 'code'; } catch { return 'code'; } })();
 function setMode(m) { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { /* bỏ qua */ } render(true); }
-// Trận đấu code đang chạy đến từ đâu: engine offline (đấu với máy) khi có trận với máy, còn lại là server.
-const src = () => (O.active() ? O : E);
-const snap = () => src().snapshot();
-/** Đấu code với máy: chạy trên trình duyệt, không cần máy chủ (offline.js). */
-const startBot = (problemId) => doAct(async () => { donNhapVoiMay(); O.start(problemId, { rating: E.snapshot().me.rating, name: ctx.playerName }); });
+const snap = () => E.snapshot();
 
 /* ================= mount ================= */
 export function mount(el, options = {}) {
@@ -58,14 +47,13 @@ export function mount(el, options = {}) {
   void E.start(); // tạo/khôi phục phiên khách, nạp hồ sơ + trận đang dở
   if (!mangYeu()) void warmUp(); // nạp Pyodide sẵn trong nền
   unload = onLoadState(() => updatePy());
-  const u1 = E.subscribe(() => render()), u2 = O.subscribe(() => render());
-  unsub = () => { u1(); u2(); };
+  unsub = E.subscribe(() => render());
   addEventListener('pearena:auth', onAuth);
   view = ''; lastStatus = null; runOut = null;
   render(true);
   timer = setInterval(() => {
     if (!root || !root.isConnected) return unmount();
-    E.poll(); O.poll();
+    E.poll();
     tickUI();
   }, 500);
 }
@@ -78,9 +66,8 @@ export function unmount() {
 }
 /** Tóm tắt cho menu bên ngoài phòng. */
 export function status() {
-  const s = O.active() ? O.poll() : E.poll();
+  const s = E.poll();
   const m = s.match;
-  if (m?.offline && m.status === 'active') return { text: `Đấu với máy · còn ${clock((m.deadlineAt - Date.now()) / 1000)}`, live: true, me: s.me };
   if (m?.status === 'active') return { text: `Đang đấu · còn ${clock((m.deadlineAt - Date.now()) / 1000)}`, live: true, me: s.me };
   if (m?.status === 'waiting') return { text: m.isPublic ? 'Đang tìm đối thủ…' : `Phòng ${m.code} · chờ bạn vào`, live: true, me: s.me };
   const qs = Q.status(); if (qs) return { ...qs, me: s.me };
@@ -147,38 +134,39 @@ function updatePy() { const c = $('#arPy'); if (c) { c.classList.toggle('ok', is
 
 /* ---------- sảnh ---------- */
 function connHTML(s) {
-  if (s.conn === 'offline') return `<div class="ar-conn bad"><b>Offline · chưa kết nối được máy chủ Arena.</b><span>Đấu online tạm khoá, nhưng bạn vẫn <b>đấu với máy</b> được ngay (chấm bài trên trình duyệt). Máy chủ có thể đang khởi động (lần đầu mất khoảng một phút) hoặc bảo trì — đợi chút rồi bấm Thử lại.</span><button class="btn ghost" id="arRetry">Thử lại</button></div>`;
+  if (s.conn === 'offline') return `<div class="ar-conn bad"><b>Chưa kết nối được máy chủ Arena.</b><span>Đấu với người thật tạm khoá. Máy chủ có thể đang khởi động (lần đầu mất khoảng một phút) hoặc bảo trì: đợi chút rồi bấm Thử lại. Phòng luyện vẫn chơi được ngay.</span><button class="btn ghost" id="arRetry">Thử lại</button></div>`;
   if (s.conn === 'error') {
     const tieuDe = s.errStatus === 503 ? 'Máy chủ Arena đang bận' : `Máy chủ Arena đang gặp lỗi${s.errStatus ? ` (mã ${s.errStatus})` : ''}`;
-    return `<div class="ar-conn bad"><b>${esc(tieuDe)}.</b><span>Đã kết nối được máy chủ nhưng nó trả lỗi${s.error ? `: ${esc(s.error)}` : ''} — không phải do mạng của bạn. Đấu online tạm khoá; <b>đấu với máy</b> vẫn chơi được ngay.${s.requestId ? ` Mã yêu cầu: <code>${esc(s.requestId)}</code>.` : ''}</span><button class="btn ghost" id="arRetry">Thử lại</button></div>`;
+    return `<div class="ar-conn bad"><b>${esc(tieuDe)}.</b><span>Đã kết nối được máy chủ nhưng nó trả lỗi${s.error ? `: ${esc(s.error)}` : ''} — không phải do mạng của bạn. Đấu với người thật tạm khoá; phòng luyện vẫn chơi được ngay.${s.requestId ? ` Mã yêu cầu: <code>${esc(s.requestId)}</code>.` : ''}</span><button class="btn ghost" id="arRetry">Thử lại</button></div>`;
   }
   if (s.conn !== 'ok') return `<div class="ar-conn"><span class="ar-spin"></span><span>Đang kết nối máy chủ Arena…</span></div>`;
   return '';
 }
 /** Máy chủ nối được nhưng bộ chấm online chưa bật (thiếu cấu hình runner): nói trước ở sảnh, thay vì để người
- *  chơi ghép xong mới nhận 503. Chỉ dùng ở chế độ Đấu code; Đoán output online không cần bộ chấm. */
+ *  chơi ghép xong mới nhận 503. Chỉ dùng ở chế độ Đấu code; Đoán kết quả online không cần bộ chấm. */
 const graderHTML = (s) => (s.conn === 'ok' && s.graderReady === false
-  ? `<div class="ar-conn bad" role="status"><b>Máy chấm online chưa bật.</b><span>Đấu code online, tạo phòng và vào phòng tạm khoá. <b>Đấu với máy</b> và <b>Đoán output</b> vẫn chơi được ngay.</span></div>` : '');
+  ? `<div class="ar-conn bad" role="status"><b>Máy chấm online chưa bật.</b><span>Đấu code online, tạo phòng và vào phòng tạm khoá. <b>Đoán kết quả</b> và phòng luyện vẫn chơi được ngay.</span></div>` : '');
 function wireConn() { $('#arRetry')?.addEventListener('click', () => { void E.start(); }); }
 function modeHTML() {
   return `<div class="ar-mode" id="arMode" role="tablist" aria-label="Chế độ đấu">
     <button role="tab" data-mode="code" aria-selected="${mode === 'code'}">Đấu code 1v1</button>
-    <button role="tab" data-mode="quiz" aria-selected="${mode === 'quiz'}">Đoán output nhanh</button></div>`;
+    <button role="tab" data-mode="quiz" aria-selected="${mode === 'quiz'}">Đoán kết quả nhanh</button></div>`;
 }
 function wireMode() { root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.mode !== mode && !Q.hasLive()) setMode(b.dataset.mode); })); }
-/** Chế độ Đoán output: khung chung (tiêu đề, chọn chế độ, kết nối) + phần riêng do quiz.js vẽ. */
+/** Chế độ Đoán kết quả: khung chung (tiêu đề, chọn chế độ, kết nối) + phần riêng do quiz.js vẽ. */
 function quizHTML(s) {
   const ch = connHTML(s);
-  return `<div class="pghead"><div><h1>Đấu trường</h1><p>Đoán output nhanh · 1 chọi 1 · 5 câu, 15 giây mỗi câu</p></div></div>
+  return `<div class="pghead"><div><h1>Đấu với người thật</h1><p>Đoán kết quả nhanh · 1 chọi 1 · 5 câu, 15 giây mỗi câu</p></div>${veLuyenHTML}</div>
   ${accountBarHTML()}
   ${modeHTML()}
   <div id="arConn" data-k="${esc(ch)}">${ch}</div>
   <div id="qzRoot" class="qz"></div>`;
 }
+const veLuyenHTML = '<button type="button" class="btn ghost" id="arVeLuyen">Về phòng luyện</button>';
 function lobbyHTML(s) {
   const ch = connHTML(s);
-  return `<div class="pghead"><div><h1>Đấu trường</h1><p>Đấu code 1v1 · cùng một đề Python · người thắng được cộng Elo và XP</p></div>
-    <div class="ar-head" id="arHead">${headStats(s.me)}</div></div>
+  return `<div class="pghead"><div><h1>Đấu với người thật</h1><p>Đấu code 1v1 · cùng một đề Python · người thắng được cộng Elo và XP</p></div>
+    ${veLuyenHTML}<div class="ar-head" id="arHead">${headStats(s.me)}</div></div>
   ${accountBarHTML()}
   ${modeHTML()}
   <div id="arConn" data-k="${esc(ch)}">${ch}</div>
@@ -187,27 +175,24 @@ function lobbyHTML(s) {
       <div class="ar-rays" aria-hidden="true"></div>
       <div class="eyebrow">Arena · Python</div>
       <h2>Tìm đối thủ</h2>
-      <p>Cùng một đề Python, đua giải trước khi hết giờ. Đấu online với người thật, hoặc đấu với máy ngay cả khi offline.</p>
-      <div class="ar-cta"><button class="btn ar-go" id="arQueue" data-online>${ico('play')}Đấu online</button><button class="btn ar-bot" id="arBot">Đấu với máy (mô phỏng)</button>${pyChip()}</div>
-      ${levelPickerHTML()}
+      <p>Cùng một đề Python, đua giải trước khi hết giờ. Đề online có thể dùng cả những phần bạn chưa học.</p>
+      <div class="ar-cta"><button class="btn ar-go" id="arQueue" data-online>${ico('play')}Đấu online</button>${pyChip()}</div>
       <div id="arGrader">${graderHTML(s)}</div>
       <div class="ar-room-row">
         <button class="btn ghost" id="arCreate" data-online>Tạo phòng riêng</button>
         <form id="arJoin" class="ar-join"><input id="arJoinCode" maxlength="8" placeholder="Mã phòng" autocomplete="off" spellcheck="false" aria-label="Mã phòng 4–8 ký tự" data-online><button class="btn ghost" type="submit" data-online>Vào phòng</button></form>
       </div>
-      <p class="ar-needlogin" id="arNeedLogin" hidden><span>Đấu online, tạo phòng và vào phòng cần <b>đăng nhập</b>. Tài khoản khách vẫn đấu với máy được.</span><a class="btn ghost" href="/login" target="_top">Đăng nhập</a></p>
+      <p class="ar-needlogin" id="arNeedLogin" hidden><span>Đấu online, tạo phòng và vào phòng cần <b>đăng nhập</b>. Phòng luyện thì không cần.</span><a class="btn ghost" href="/login" target="_top">Đăng nhập</a></p>
       <ul class="ar-rules">
         <li><b>Online</b>: trận kết thúc khi <b>cả hai đã chốt bài</b> (đúng hết test, hết lượt nộp, hoặc bấm “Chốt bài”). Bài tốt nhất được phân định: đúng nhiều test hơn → <b>Big O thời gian</b> → Big O bộ nhớ → chạy nhanh hơn → tốn ít bộ nhớ hơn. Mỗi bài chạy trong sandbox Docker trên máy chủ.</li>
         <li><b>Hết giờ</b> mà chưa chốt: phân định luôn theo cùng thứ tự trên; mọi thứ ngang nhau thì ai đạt kết quả đó sớm hơn thắng.</li>
         <li><b>Nộp bài</b> tối đa 10 lần, cách nhau ít nhất 10 giây. <b>Chạy thử</b> thì không giới hạn.</li>
         <li><b>Đầu hàng</b> trước 60 giây, hoặc khi đối thủ chưa đúng test nào: không tính điểm.</li>
-        <li><b>Với máy</b>: đối thủ là kịch bản mô phỏng chạy trên trình duyệt, <b>không phải AI</b>; chọn mức Dễ / Vừa / Khó. Bài của bạn vẫn được chấm thật bằng Python (Pyodide) ngay trên máy, nên chơi được cả khi mất mạng; trận luyện, không tính Elo.</li>
       </ul>
     </section>
     <section class="ar-panel glass">
       <div class="seg" role="tablist">
         <button role="tab" data-at="problems" aria-selected="${tab === 'problems'}">Đề online</button>
-        <button role="tab" data-at="practice" aria-selected="${tab === 'practice'}">Đề với máy</button>
         <button role="tab" data-at="history" aria-selected="${tab === 'history'}">Lịch sử</button>
         <button role="tab" data-at="rank" aria-selected="${tab === 'rank'}">Xếp hạng</button>
       </div>
@@ -219,16 +204,13 @@ let tabKey = '';
 function fillTab() {
   const el = $('#arTab'); if (!el) return;
   let html;
-  if (tab === 'problems' || tab === 'practice') {
-    const practice = tab === 'practice';
+  if (tab === 'problems') {
     const online = E.snapshot().conn === 'ok';
-    const list = practice ? O.problems() : E.problems();
+    const list = E.problems();
     html = list.length ? `<ul class="ar-list ar-probs">${list.map((p) => `<li><span class="ar-dot ${p.difficulty}"></span>
       <span><b>${esc(p.title)}</b><small>${p.topic ? `${esc(p.topic)} · ` : ''}${DIFF[p.difficulty] || p.difficulty} · ${minutes(p.durationSec)}${p.testCount ? ` · ${p.testCount} test` : ''}</small></span>
-      <span class="ar-pbtn">${practice
-        ? `<button class="btn ghost" data-bot="${esc(p.id)}">Với máy</button>`
-        : `<button class="btn ghost" data-challenge="${esc(p.id)}" data-online ${online ? '' : 'disabled'}>Tạo phòng</button>`}</span></li>`).join('')}</ul>`
-      : '<p class="ar-empty">Kho đề online cần kết nối máy chủ. Bạn có thể mở tab Đề với máy để luyện.</p>';
+      <span class="ar-pbtn"><button class="btn ghost" data-challenge="${esc(p.id)}" data-online ${online ? '' : 'disabled'}>Tạo phòng</button></span></li>`).join('')}</ul>`
+      : '<p class="ar-empty">Kho đề online cần kết nối máy chủ. Phòng luyện có đề riêng, chơi được ngay.</p>';
   } else if (tab === 'history') {
     const h = E.history();
     html = h.length ? `<ul class="ar-list">${h.map((x) => `<li><span class="ar-res ${x.outcome}">${x.outcome === 'win' ? 'Thắng' : x.outcome === 'loss' ? 'Thua' : 'Hoà'}</span>
@@ -245,12 +227,11 @@ function fillTab() {
   if (html === tabKey && el.innerHTML) return; // không vẽ lại khi không đổi (giữ focus/hover)
   tabKey = html; el.innerHTML = html;
   el.querySelectorAll('[data-challenge]').forEach((b) => b.addEventListener('click', () => doAct(() => E.createRoom(b.dataset.challenge))));
-  el.querySelectorAll('[data-bot]').forEach((b) => b.addEventListener('click', () => startBot(b.dataset.bot)));
   el.querySelectorAll('[data-review]').forEach((b) => b.addEventListener('click', () => openReview(b.dataset.review)));
 }
 
 /* ---------- tài khoản: khách hoặc đăng nhập ---------- */
-/** Thanh tài khoản ngay dưới tiêu đề Đấu trường — hiện ở cả hai chế độ (đấu code, đoán output). */
+/** Thanh tài khoản ngay dưới tiêu đề Đấu trường — hiện ở cả hai chế độ (đấu code, đoán kết quả). */
 function syncAccount() { const a = $('#arAccount'); const h = accountHTML(); if (a && a.dataset.k !== h) { a.dataset.k = h; a.innerHTML = h; } }
 function accountBarHTML() {
   return `<div class="ar-accbar" id="arAccount">${accountHTML()}</div>`;
@@ -261,11 +242,10 @@ function accountHTML() {
   const w = E.identity();
   if (!w) return '';
   return w.guest
-    ? `<div class="ar-account"><span>Đang chơi bằng <b>tài khoản khách</b> trên máy này: chỉ đấu với máy. Đăng nhập để đấu online, giữ Elo và lịch sử trên mọi máy.</span>
+    ? `<div class="ar-account"><span>Đang chơi bằng <b>tài khoản khách</b>. Đăng nhập để đấu với người thật, giữ Elo và lịch sử trên mọi máy.</span>
         <a class="btn ghost" href="/login" target="_top">Đăng nhập</a></div>`
     : `<div class="ar-account"><span class="ar-acc-who"><span class="av">${esc(initials(w.name || '?').toUpperCase())}</span>Đang chơi bằng tài khoản <b>${esc(w.name)}</b></span></div>`;
 }
-function wireAccount() { /* không còn nút nào cần nối: đăng nhập/đăng xuất là việc của app */ }
 
 /* ---------- chờ ghép trận / chờ bạn vào phòng ---------- */
 function waitingHTML(s) {
@@ -273,10 +253,10 @@ function waitingHTML(s) {
   const room = !m.isPublic;
   return `<div class="ar-wait">
     <div class="ar-radar" aria-hidden="true"><i></i><i></i><i></i><span>${esc(initials(s.me.name || 'Bạn'))}</span></div>
-    <h2>${m.offline ? 'Máy đang vào trận…' : room ? 'Phòng riêng đã mở' : 'Đang tìm đối thủ…'}</h2>
+    <h2>${room ? 'Phòng riêng đã mở' : 'Đang tìm đối thủ…'}</h2>
     ${room ? `<p>Gửi mã này cho bạn cùng đấu, họ bấm “Vào phòng” và nhập mã:</p>
     <div class="ar-code"><b aria-label="Mã phòng ${esc(m.code.split('').join(' '))}">${esc(m.code)}</b><button class="btn ghost" id="arCopy">Chép mã</button></div>` : ''}
-    <p>${m.offline ? 'Đấu với máy · offline · không tính Elo' : `Đề hiện ra khi trận bắt đầu · Elo của bạn ${s.me.rating}`}</p>
+    <p>Đề hiện ra khi trận bắt đầu · Elo của bạn ${s.me.rating}</p>
     <p class="ar-mono" id="arWaitT">0:00</p>
     <div class="ar-cta">${pyChip()}<button class="btn ghost" id="arCancel">${room ? 'Đóng phòng' : 'Huỷ tìm'}</button></div>
   </div>`;
@@ -301,10 +281,10 @@ function matchHTML(s) {
       <div class="bar"><b>solution.py</b><span class="ar-clock" id="arClock">${clock((m.deadlineAt - Date.now()) / 1000)}</span>
         <button class="btn ar-run" id="arRun">${ico('play')}Chạy thử</button>
         <button class="btn run" id="arSubmit">${ico('send')}Nộp bài</button>
-        ${m.offline ? '' : '<button class="btn ghost ar-final" id="arFinalize" title="Không nộp thêm; trận kết thúc khi cả hai đã chốt">Chốt bài</button>'}</div>
+        <button class="btn ghost ar-final" id="arFinalize" title="Không nộp thêm; trận kết thúc khi cả hai đã chốt">Chốt bài</button></div>
       <div class="ar-ed"><pre class="gut" id="arGut" aria-hidden="true"></pre><textarea id="arCode" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Mã Python của bạn">${esc(code)}</textarea></div>
-      ${m.offline ? '' : `<div class="ar-review-options">
-        <p>Trận kết thúc khi <b>cả hai đã chốt bài</b> (đúng hết test, hết lượt nộp, hoặc bấm “Chốt bài”). Máy phân định bằng bài tốt nhất: đúng nhiều test hơn → <b>Big O thời gian</b> → Big O bộ nhớ → chạy nhanh hơn → tốn ít bộ nhớ hơn.</p></div>`}
+      <div class="ar-review-options">
+        <p>Trận kết thúc khi <b>cả hai đã chốt bài</b> (đúng hết test, hết lượt nộp, hoặc bấm “Chốt bài”). Máy phân định bằng bài tốt nhất: đúng nhiều test hơn → <b>Big O thời gian</b> → Big O bộ nhớ → chạy nhanh hơn → tốn ít bộ nhớ hơn.</p></div>
       <div class="out ar-out" id="arOut">${outHTML(s)}</div>
     </div>
   </div>`;
@@ -357,9 +337,9 @@ function resultHTML(s) {
       <div><span class="av" style="background:${o.color}">${esc(initials(o.name))}</span><b>${r.opponentBestPassed}/${r.total}</b><small>${esc(o.name)}</small></div></div>
     <div class="ar-gain" id="arGain">${gainHTML(s)}</div>
     ${r.judge ? judgeHTML(r, o) : ''}
-    ${r.unscored && !r.practice ? '<p>Đầu hàng quá sớm hoặc người thắng chưa đúng test nào nên không cộng trừ điểm.</p>' : ''}
-    ${m.offline ? '' : '<div class="ar-bigo" id="arBigO" aria-live="polite"><p class="ar-bigo-wait"><span class="ar-spin"></span>Máy đang đo Big O của hai bài…</p></div>'}
-    <div class="ar-cta">${m.offline ? '' : '<button class="btn ar-go" id="arReview">Đối chiếu bài làm</button>'}<button class="btn ghost" id="arAgain">${ico('play')}Đấu trận mới</button><button class="btn ghost" id="arLobby">Về sảnh</button></div>
+    ${r.unscored ? '<p>Đầu hàng quá sớm hoặc người thắng chưa đúng test nào nên không cộng trừ điểm.</p>' : ''}
+    <div class="ar-bigo" id="arBigO" aria-live="polite"><p class="ar-bigo-wait"><span class="ar-spin"></span>Máy đang đo Big O của hai bài…</p></div>
+    <div class="ar-cta"><button class="btn ar-go" id="arReview">Đối chiếu bài làm</button><button class="btn ghost" id="arAgain">${ico('play')}Đấu trận mới</button><button class="btn ghost" id="arLobby">Về sảnh</button></div>
   </div>`;
 }
 
@@ -534,7 +514,6 @@ function openReview(id) {
 
 function gainHTML(s) {
   const r = s.match.result;
-  if (r.practice) return '<span class="pill glass">Trận luyện với máy · offline · không tính Elo</span>';
   return r.unscored ? '<span class="pill glass">Trận không tính điểm</span>'
     : `<span class="pill glass ${r.myRatingDelta >= 0 ? 'up' : 'down'}"><b>${delta(r.myRatingDelta)}</b>&nbsp;Elo → ${s.me.rating}</span><span class="pill glass"><b>+${r.myXp}</b>&nbsp;XP</span>`;
 }
@@ -542,13 +521,11 @@ function gainHTML(s) {
 /* ================= sự kiện ================= */
 function wire(v, s) {
   if (v === 'quiz') {
-    wireConn(); wireMode(); wireAccount();
+    wireConn(); wireMode(); $('#arVeLuyen').addEventListener('click', () => ctx.veLuyen?.());
     Q.mount($('#qzRoot'), { toast, playerName: ctx.playerName });
   } else if (v === 'lobby') {
-    wireConn(); wireMode(); wireAccount();
+    wireConn(); wireMode(); $('#arVeLuyen').addEventListener('click', () => ctx.veLuyen?.());
     $('#arQueue').addEventListener('click', () => doAct(() => E.queue()));
-    $('#arBot').addEventListener('click', () => startBot());
-    bindLevelPicker(root);
     lockOnline(s);
     $('#arCreate').addEventListener('click', () => doAct(() => E.createRoom()));
     $('#arJoin').addEventListener('submit', (ev) => {
@@ -564,30 +541,24 @@ function wire(v, s) {
     }));
     tabKey = ''; fillTab();
   } else if (v === 'waiting') {
-    $('#arCancel').addEventListener('click', () => doAct(() => src().cancel(), s.match.offline ? '' : s.match.isPublic ? 'Đã huỷ tìm trận' : 'Đã đóng phòng'));
+    $('#arCancel').addEventListener('click', () => doAct(() => E.cancel(), s.match.isPublic ? 'Đã huỷ tìm trận' : 'Đã đóng phòng'));
     $('#arCopy')?.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(s.match.code); toast(`Đã chép mã phòng ${s.match.code}`); } catch { toast(`Mã phòng: ${s.match.code}`); }
     });
   } else if (v === 'match') {
     runOut = null;
     void warmUp();
-    const ta = $('#arCode');
-    const sync = () => { $('#arGut').textContent = Array.from({ length: ta.value.split('\n').length }, (_, i) => i + 1).join('\n'); };
-    sync();
-    ta.addEventListener('input', () => { sync(); saveDraft(s.match.id, ta.value); });
-    ta.addEventListener('scroll', () => { $('#arGut').scrollTop = ta.scrollTop; });
-    ta.addEventListener('keydown', onKey);
+    ganSoan($('#arCode'), $('#arGut'), { doi: (v) => saveDraft(s.match.id, v), chayThu: () => void onRun(), nop: () => void onSubmit() });
     $('#arRun').addEventListener('click', onRun);
     $('#arSubmit').addEventListener('click', onSubmit);
-    $('#arFinalize')?.addEventListener('click', onFinalize);
+    $('#arFinalize').addEventListener('click', onFinalize);
     $('#arForfeit').addEventListener('click', onForfeit);
   } else if (v === 'result') {
     clearDraft(s.match.id);
-    const off = !!s.match.offline;
-    $('#arAgain').addEventListener('click', () => { src().dismiss(); if (off) startBot(); else doAct(() => E.queue()); });
-    $('#arLobby').addEventListener('click', () => { src().dismiss(); });
-    $('#arReview')?.addEventListener('click', () => openReview(s.match.id));
-    if (!off) void loadBigO(s.match.id);
+    $('#arAgain').addEventListener('click', () => { E.dismiss(); doAct(() => E.queue()); });
+    $('#arLobby').addEventListener('click', () => { E.dismiss(); });
+    $('#arReview').addEventListener('click', () => openReview(s.match.id));
+    void loadBigO(s.match.id);
     const card = root.querySelector('.ar-result');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) card.animate([{ opacity: 0, transform: 'scale(.92) translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
@@ -603,7 +574,7 @@ async function doAct(fn, okMsg) {
   root?.querySelectorAll('.ar-lobby .btn, .ar-wait .btn').forEach((b) => { b.disabled = false; });
   lockOnline(E.snapshot());
 }
-/** Không có máy chủ, hoặc đang là khách: khoá các nút đấu online, giữ nút đấu với máy.
+/** Không có máy chủ, hoặc đang là khách: khoá các nút đấu online.
  *  Khách bị máy chủ trả LOGIN_REQUIRED ở ghép / tạo phòng / vào phòng (ArenaService.assertMember) —
  *  khoá sẵn ở đây chỉ để không mời bấm một nút chắc chắn hỏng, và chỉ ra chỗ đăng nhập. Chưa biết
  *  người chơi là ai (identity null, lúc mới kết nối) thì chưa khoá: máy chủ vẫn chặn nếu là khách. */
@@ -620,29 +591,6 @@ function lockOnline(s) {
   }
   const gr = $('#arGrader'); if (gr) { const h = graderHTML(s); if (gr.dataset.k !== h) { gr.dataset.k = h; gr.innerHTML = h; } }
   const note = $('#arNeedLogin'); if (note) note.hidden = !guest;
-}
-
-function onKey(e) {
-  const ta = e.target;
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); return e.shiftKey ? onSubmit() : onRun(); }
-  if (e.key === 'Tab') {
-    e.preventDefault();
-    const { selectionStart: a, selectionEnd: b, value: v } = ta;
-    if (e.shiftKey) {
-      const ls = v.lastIndexOf('\n', a - 1) + 1;
-      const rm = v.slice(ls, ls + 4).match(/^ {1,4}/)?.[0].length || 0;
-      if (rm) { ta.setRangeText('', ls, ls + rm, 'preserve'); ta.selectionStart = ta.selectionEnd = Math.max(ls, a - rm); }
-    } else ta.setRangeText('    ', a, b, 'end');
-    ta.dispatchEvent(new Event('input'));
-  } else if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    const { selectionStart: a, selectionEnd: b, value: v } = ta;
-    const line = v.slice(v.lastIndexOf('\n', a - 1) + 1, a);
-    let ind = line.match(/^\s*/)[0];
-    if (/:\s*$/.test(line)) ind += '    ';
-    ta.setRangeText('\n' + ind, a, b, 'end');
-    ta.dispatchEvent(new Event('input'));
-  }
 }
 
 /** Điện thoại: khung kết quả nằm dưới ô soạn mã, ngoài màn. Gập bàn phím rồi cuộn tới nó. */
@@ -677,8 +625,7 @@ async function onSubmit() {
   const code = $('#arCode')?.value ?? '';
   busy = true; setBtns();
   try {
-    const review = m.offline ? undefined : { shareForReview: true };
-    const r = await src().submit(code, review);
+    const r = await E.submit(code, { shareForReview: true });
     const x = r.submission;
     if (x.status === 'graded') toast(x.passed === x.total ? 'Đúng hết bộ test!' : `Đúng ${x.passed}/${x.total} test`);
     else toast(x.status === 'rejected' ? 'Mã bị từ chối khi kiểm tra' : (x.message || 'Có lỗi khi chấm'));
@@ -704,7 +651,7 @@ function onForfeit() {
   const m = snap().match; if (!m || m.status !== 'active') return;
   const b = $('#arForfeit');
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Bấm lần nữa để đầu hàng'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Đầu hàng'; } }, 3000); return; }
-  src().forfeit().catch((e) => toast(e.message));
+  E.forfeit().catch((e) => toast(e.message));
 }
 
 function setBtns() {
@@ -723,7 +670,7 @@ function setBtns() {
 /* nhịp 0,5 s: đồng hồ, nút */
 function tickUI() {
   if (!root) return;
-  const md = $('#arMode'); if (md) md.hidden = Q.hasLive(); // đang trong trận đoán output: không đổi chế độ
+  const md = $('#arMode'); if (md) md.hidden = Q.hasLive(); // đang trong trận đoán kết quả: không đổi chế độ
   root.classList.toggle('ar-live', view === 'quiz' && Q.hasLive());
   const m = snap().match;
   if (view === 'waiting' && m) { const el = $('#arWaitT'); if (el) { const t = Math.floor((Date.now() - m.createdAt) / 1000); el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }

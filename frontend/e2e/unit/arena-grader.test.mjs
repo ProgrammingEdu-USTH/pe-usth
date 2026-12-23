@@ -1,12 +1,9 @@
-// Đấu trường · ĐẤU VỚI MÁY chấm bằng Pyodide THẬT, chạy đúng ba tệp trình duyệt dùng:
-// arena/grader.js (đếm giờ, dựng lại worker) → arena/grader.worker.js → arena/harness.js (luật cấm import).
+// Đấu trường · CHẤM bằng Pyodide THẬT, chạy đúng các tệp trình duyệt dùng: arena/grader.js (đếm giờ, dựng lại worker) →
+// arena/grader.worker.js → arena/harness.js + harness-bai.js (luật cấm import, trần số bước).
 //
-// VÌ SAO CÓ TỆP NÀY. Chế độ đấu với máy là thứ DUY NHẤT của Arena còn chạy khi không có backend, và nó chấm
-// hoàn toàn ở trình duyệt: đề + test ẩn + đáp án nằm ở offline-problems.js, bộ chấm ở grader.js. Khi port
-// từ PE-3d sang trang tĩnh, cả ba tệp đều đổi (JSON → `export default`, importScripts → MODULE worker với
-// pyodide.mjs 314, CDN → /pyodide/v314.0.7/ tự host) mà chưa ca nào chạy chúng — bộ jest của backend
-// chấm ở MÁY CHỦ, không đụng tới mã này. Một đáp án gõ nhầm trong offline-problems.js làm người chơi trượt
-// oan mà không cổng nào đỏ; một luật cấm import bị nới làm mã người chơi đọc được hệ thống tệp ảo.
+// VÌ SAO CÓ TỆP NÀY. Phòng luyện chấm hoàn toàn ở trình duyệt: đề, lời giải mẫu và bài thử nằm ở de-theo-bai.js, bộ jest của
+// backend không đụng tới chúng. Hỏng ở đây là người học viết đúng mà máy bảo sai, viết sai mà máy bảo đúng, hoặc máy chỉ ra
+// một "đầu vào làm sai" mà thật ra không sai. `soi` là đường của phòng luyện, `grade` là nút "Chạy thử" của trận online.
 //
 // CÁCH CHẠY. `Worker` của trình duyệt được giả bằng worker_threads (tệp worker THẬT chạy trong luồng riêng,
 // `self.postMessage`/`self.onmessage` nối qua parentPort). Chỗ duy nhất bị nắn là `indexURL`: trình duyệt
@@ -65,35 +62,25 @@ class WebWorker extends EventTarget {
 globalThis.Worker = WebWorker;
 globalThis.location = { origin: 'http://localhost:3000', hostname: 'localhost' };
 
-// Date.now có thể "tua" để trận với máy qua màn chờ 1,5–3,5 s mà không phải ngồi chờ thật.
-const realNow = Date.now;
-let skew = 0;
-Date.now = () => realNow() + skew;
-
 const haveFiles = existsSync(join(PYO, 'pyodide.mjs')) && existsSync(join(DIR, 'grader.js'));
 const G = haveFiles ? await import(pathToFileURL(join(DIR, 'grader.js')).href) : null;
-const PROBLEMS = haveFiles ? (await import(pathToFileURL(join(DIR, 'offline-problems.js')).href)).default : [];
-const O = haveFiles ? await import(pathToFileURL(join(DIR, 'offline.js')).href) : null;
+const { DE } = await import(pathToFileURL(join(DIR, 'de-theo-bai.js')).href);
+const C = await import(pathToFileURL(join(DIR, 'cham.js')).href);
+const S = await import(pathToFileURL(join(DIR, 'soi.js')).href);
 
 after(async () => {
-  Date.now = realNow;
   await new Promise((r) => setTimeout(r, 300)); // grader.js dựng worker dự phòng sau 50 ms
   await Promise.all([...live].map((w) => w.terminate()));
 });
 
-const byId = (id) => PROBLEMS.find((p) => p.id === id);
-const chấm = (p, code, perTestMs = p.perTestMs) =>
-  G.grade(code, [...p.publicTests, ...p.hiddenTests], { perTestMs, publicCount: p.publicTests.length });
+const de = (ma) => DE.find((d) => d.ma === ma);
+/** Nộp một bài ở phòng luyện, với đầu vào ngẫu nhiên lặp lại được. */
+const nộp = (ma, code) => C.chamBai(de(ma), code, G.soi, 7);
 
-// Lời giải mẫu viết TỪ ĐỀ BÀI (không chép từ đáp án): nếu chúng trượt thì đáp án trong
-// offline-problems.js sai, hoặc bộ chấm so sai.
-const MẪU = {
-  'practice-add': 'def solve(a, b):\n    return a + b\n',
-  'practice-is-even': 'def solve(n):\n    return n % 2 == 0\n',
-  'practice-count-positive': 'def solve(nums):\n    return sum(1 for x in nums if x > 0)\n',
-  'practice-count-letter': 'def solve(text, letter):\n    return text.count(letter)\n',
-  'practice-double-list': 'def solve(nums):\n    return [x * 2 for x in nums]\n',
-};
+// Đề kiểu trận online: hàm solve, vài test công khai rồi tới test ẩn
+const CỘNG = { ct: [[1, 2, 3], [10, 5, 15]], ẩn: [[-4, 4, 0], [100, 250, 350], [0, 0, 0], [7, -9, -2]] };
+const chấm = (o, code, perTestMs = 2000) =>
+  G.grade(code, [...o.ct, ...o.ẩn].map((t) => ({ args: t.slice(0, -1), expected: t.at(-1) })), { perTestMs, publicCount: o.ct.length });
 
 test('Pyodide tự host có mặt (không có thì mọi ca dưới đây không đo được gì)', { skip: false }, () => {
   assert.ok(haveFiles, `thiếu ${join(PYO, 'pyodide.mjs')} hoặc ${join(DIR, 'grader.js')}`);
@@ -103,36 +90,109 @@ test('Pyodide tự host có mặt (không có thì mọi ca dưới đây không
   }
 });
 
-test('mọi đề đấu với máy đều có lời giải mẫu, và lời giải mẫu đúng HẾT test (công khai + ẩn)', { skip: !haveFiles }, async () => {
-  assert.deepEqual(PROBLEMS.map((p) => p.id).sort(), Object.keys(MẪU).sort(), 'thêm đề mới thì thêm lời giải mẫu vào MẪU');
-  for (const p of PROBLEMS) {
-    const r = await chấm(p, MẪU[p.id]);
-    assert.equal(r.status, 'graded', `${p.id}: ${r.message}`);
-    assert.equal(r.passed, r.total, `${p.id}: ${r.passed}/${r.total} — ${JSON.stringify(r.details.filter((d) => !d.passed))}`);
-    assert.equal(r.hiddenPassed, p.hiddenTests.length, p.id);
+/* ================= phòng luyện: soi ================= */
+
+test('lời giải mẫu của MỌI đề đạt hết, trên bài thử và trên 200 đầu vào ngẫu nhiên', { skip: !haveFiles }, async () => {
+  for (const d of DE) {
+    const r = await nộp(d.ma, d.giai);
+    assert.deepEqual([r.loai, r.dung, r.daThu], ['dat', d.thu.length, d.thu.length + 200], `${d.ma}: ${JSON.stringify(r)}`);
   }
 });
 
+test('mọi bản sai của mọi đề đều bị bắt, đầu vào chỉ ra THẬT SỰ làm nó sai, và nói đúng kiểu sai', { skip: !haveFiles }, async () => {
+  let n = 0;
+  for (const d of DE) {
+    for (const l of d.loi.filter((x) => x.code)) {
+      const r = await nộp(d.ma, l.code);
+      assert.equal(r.loai, 'sai', `${d.ma}/${l.ma}`);
+      const [x] = await G.soi([l.code, d.giai], { kieu: d.kieu, vao: d.vao, ra: d.ra }, [r.ca.vao]).then(([a, b]) => [[a.kq[0], b.kq[0]]]);
+      assert.ok(!S.nhuNhau(...x), `${d.ma}/${l.ma}: ${JSON.stringify(r.ca)} không làm mã sai`);
+      assert.deepEqual(d.vao.map((k, i) => S.saiKhuon(k, r.ca.vao[i])).filter(Boolean), [], `${d.ma}/${l.ma}: đầu vào đề không cho phép`);
+      assert.ok(S.coLon(r.ca.vao) <= S.coLon(l.nho) * 1.5 + 6, `${d.ma}/${l.ma}: ${JSON.stringify(r.ca.vao)} lớn hơn hẳn ${JSON.stringify(l.nho)}`);
+      assert.equal(r.vi?.giang, l.giang, `${d.ma}/${l.ma}`);
+      // Ví dụ hiện ở bước 1 của Bắt lỗi phải là chỗ mã có lỗi vẫn ĐÚNG, nếu không thì đề tự lộ đáp án
+      const ví = await G.soi([l.code], { kieu: d.kieu, vao: d.vao, ra: d.ra }, l.viDu.map((v) => v[0]));
+      ví[0].kq.forEach((k, i) => assert.ok(S.nhuNhau(k, { json: JSON.stringify(l.viDu[i][1]) }), `${d.ma}/${l.ma}: ví dụ ${i + 1} đã sai sẵn`));
+      n++;
+    }
+  }
+  assert.ok(n >= 70, `chỉ thử ${n} bản sai`);
+});
+
+test('viết riêng cho từng bài thử, hoặc in thẳng đáp án của ví dụ, thì không đạt', { skip: !haveFiles }, async () => {
+  const d = de('PY14-di-tre');
+  const thuộc = `bang = {${d.thu.map(([v, r]) => `${JSON.stringify(JSON.stringify(v[0]))}: ${r}`).join(', ')}}\ntre = bang.get(str(den).replace(" ", ""), 0)\n`.replace(/, (?=\d)/g, ',');
+  const r = await nộp(d.ma, thuộc);
+  assert.equal(r.loai, 'sai');
+  assert.equal(r.dung, d.thu.length - 1, 'qua hết bài thử nhưng hỏng ở đầu vào mới: vẫn là chưa xong');
+  assert.equal(r.vi, null, 'không khớp kiểu sai nào đã biết thì đừng đoán');
+  assert.equal((await nộp(d.ma, 'tre = 2\n')).loai, 'sai');
+});
+
+test('sai giống nhau nhưng viết khác nhau: không giảng về thứ không có trong mã người học', { skip: !haveFiles }, async () => {
+  const viết = async (ma, code) => (await nộp(ma, code)).vi?.giang ?? null;
+  assert.match(await viết('PY14-di-tre', 'tre = 0\nfor x in den:\n    if x >= 15:\n        tre += 1\n'), /^`>=` tính cả/);
+  assert.equal(await viết('PY14-di-tre', 'tre = 0\nfor x in den:\n    if x > 14:\n        tre += 1\n'), null);
+  assert.match(await viết('PY15-heo-dat', 'so_ngay = 0\nwhile dang_co <= muc_tieu:\n    dang_co += moi_ngay\n    so_ngay += 1\n'), /^`<=` tính cả/);
+  assert.match(await viết('PY15-heo-dat', 'so_ngay = (muc_tieu - dang_co) // moi_ngay + 1\n'), /^Kết quả dôi ra một ngày/);
+});
+
+test('viết cách khác mà vẫn đúng thì đạt', { skip: !haveFiles }, async () => {
+  assert.equal((await nộp('PY14-di-tre', 'tre = len([x for x in den if not x <= 15])\n')).loai, 'dat');
+  assert.equal((await nộp('PY14-di-tre', 'def dem(ds):\n    return sum(1 for x in ds if x >= 16)\ntre = dem(den)\n')).loai, 'dat');
+});
+
+test('mã chạy mãi: báo không dừng trong vài giây, không treo trang, và lượt sau vẫn chấm được', { skip: !haveFiles }, async () => {
+  const t = Date.now(), d = de('PY14-di-tre');
+  const r = await nộp(d.ma, 'tre = 0\nwhile True:\n    tre += 1\n');
+  assert.equal(r.loai, 'sai');
+  assert.match(C.dienLoi(r.ca.cua, d).cau, /không dừng/);
+  // Nuốt cả trần bước bằng except trần: worker bị cắt, người chơi nhận một câu chứ không phải trang đứng im
+  await assert.rejects(nộp(d.ma, 'tre = 0\nwhile True:\n    try:\n        tre += 1\n    except:\n        pass\n'), (e) => e.code === 'LAU');
+  assert.ok(Date.now() - t < 30_000, `${Date.now() - t} ms`);
+  assert.equal((await nộp(d.ma, d.giai)).loai, 'dat');
+});
+
+test('sai cú pháp và thứ bị cấm: chưa tính là nộp sai; quên gán biến thì nói tên biến', { skip: !haveFiles }, async () => {
+  const d = de('PY14-di-tre');
+  const a = await nộp(d.ma, 'for x in den\n    tre = 1\n');
+  assert.equal(a.loai, 'khong-chay');
+  assert.match(C.dienLoi(a.loi, d).goc, /^SyntaxError.* ở dòng 1$/);
+  assert.equal((await nộp(d.ma, 'import os\ntre = 1\n')).loai, 'khong-chay');
+  const b = await nộp(d.ma, 'dem = 0\n');
+  assert.deepEqual([b.loai, b.ca.vao], ['sai', [[]]]);
+  assert.match(C.dienLoi(b.ca.cua, d).cau, /chưa có biến `tre`/);
+  const c = await nộp(d.ma, 'tre = 0\nfor x in den:\n    if x > 15:\n        tre += y\n');
+  assert.match(C.dienLoi(c.ca.cua, d).goc, /NameError.* ở dòng 4$/);
+});
+
+test('bước 1 của Bắt lỗi: đầu vào chưa lộ lỗi thì nói chưa, đúng mốc thì lộ', { skip: !haveFiles }, async () => {
+  const d = de('PY14-di-tre'), l = d.loi.find((x) => x.ma === 'moc-thua');
+  assert.equal((await C.thuDauVao(d, l.code, [[3, 40]], G.soi)).lo, false);
+  const r = await C.thuDauVao(d, l.code, [[15]], G.soi);
+  assert.deepEqual([r.lo, r.cua.json, r.can.json], [true, '1', '0']);
+});
+
+/* ================= nút "Chạy thử" của trận online: grade ================= */
+
 test('so kết quả NGHIÊM theo kiểu JSON: trả 0/1 cho đề True/False là sai, không "gần đúng"', { skip: !haveFiles }, async () => {
-  const r = await chấm(byId('practice-is-even'), 'def solve(n):\n    return 1 - n % 2\n');
+  const r = await chấm({ ct: [[4, true], [7, false]], ẩn: [[0, true]] }, 'def solve(n):\n    return 1 - n % 2\n');
   assert.equal(r.status, 'graded');
-  assert.equal(r.passed, 0, 'True ≠ 1 — bản demo_web và server so cùng luật này');
+  assert.equal(r.passed, 0, 'True ≠ 1, bản máy chủ so cùng luật này');
   assert.equal(G.jsonEqual(true, 1), false);
   assert.equal(G.jsonEqual([1, 2], [2, 1]), false);
   assert.equal(G.jsonEqual({ a: [1] }, { a: [1] }), true);
 });
 
 test('lời giải sai một phần: đếm đúng số test qua, test công khai báo "got" để người chơi sửa', { skip: !haveFiles }, async () => {
-  const p = byId('practice-count-letter');
-  const r = await chấm(p, 'def solve(text, letter):\n    return text.lower().count(letter.lower())\n');
+  const r = await chấm({ ct: [['banana', 'a', 3], ['Hello', 'h', 0]], ẩn: [['', 'x', 0]] }, 'def solve(text, letter):\n    return text.lower().count(letter.lower())\n');
   assert.equal(r.status, 'graded');
-  assert.ok(r.passed > 0 && r.passed < r.total, `${r.passed}/${r.total}`);
+  assert.equal(r.passed, 2);
   const hỏng = r.publicResults.find((x) => !x.passed);
   assert.ok(hỏng && typeof hỏng.got === 'string', JSON.stringify(r.publicResults));
 });
 
 test('luật cấm của harness: import os / import js / open() bị TỪ CHỐI trước khi chạy', { skip: !haveFiles }, async () => {
-  const p = byId('practice-add');
   for (const [code, chữ] of [
     ['import os\ndef solve(a, b):\n    return len(os.listdir("/"))\n', 'os'],
     ['import js\ndef solve(a, b):\n    return a + b\n', 'js'],
@@ -140,7 +200,7 @@ test('luật cấm của harness: import os / import js / open() bị TỪ CHỐ
     // ast.walk gặp thuộc tính NGOÀI CÙNG trước (__subclasses__), nên chỉ đòi tên dunder bất kỳ
     ['def solve(a, b):\n    return ().__class__.__bases__[0].__subclasses__()\n', '"__'],
   ]) {
-    const r = await chấm(p, code);
+    const r = await chấm(CỘNG, code);
     assert.equal(r.status, 'rejected', `${chữ}: ${r.status} ${r.message}`);
     assert.equal(r.passed, 0);
     assert.ok(r.message.includes(chữ), r.message);
@@ -148,39 +208,17 @@ test('luật cấm của harness: import os / import js / open() bị TỪ CHỐ
 });
 
 test('một test chạy vô hạn bị cắt ở perTestMs, worker được dựng lại và các test SAU vẫn được chấm', { skip: !haveFiles }, async () => {
-  const p = byId('practice-add'); // test ẩn (0, 0) là test thứ 5/6
   const code = 'def solve(a, b):\n    while a == 0 and b == 0:\n        pass\n    return a + b\n';
-  const t = realNow();
-  const r = await chấm(p, code, 400);
+  const t = Date.now();
+  const r = await chấm(CỘNG, code, 400);
   assert.equal(r.status, 'graded');
   assert.equal(r.passed, r.total - 1, `${r.passed}/${r.total}`);
-  assert.ok(realNow() - t < 20_000, 'không được chờ tới hạn tổng 30 s');
+  assert.ok(Date.now() - t < 20_000, 'không được chờ tới hạn tổng 30 s');
 });
 
 test('lỗi cú pháp → status error, không tính test nào', { skip: !haveFiles }, async () => {
-  const r = await chấm(byId('practice-add'), 'def solve(a, b)\n    return a + b\n');
+  const r = await chấm(CỘNG, 'def solve(a, b)\n    return a + b\n');
   assert.equal(r.status, 'error');
   assert.equal(r.passed, 0);
   assert.match(r.message, /SyntaxError/);
-});
-
-test('trận với máy: sai → vẫn đấu; nộp lại <10 s bị chặn; đúng hết → THẮNG ngay, không đổi Elo', { skip: !haveFiles }, async () => {
-  O.start('practice-double-list', { rating: 1000, name: 'Bạn' });
-  assert.equal(O.snapshot().match.status, 'waiting');
-  skew += 4000; // qua màn chờ ghép (1,5–3,5 s)
-  assert.equal(O.poll().match.status, 'active');
-  const sai = await O.submit('def solve(nums):\n    return nums\n');
-  assert.equal(sai.submission.status, 'graded');
-  assert.ok(sai.submission.passed < sai.submission.total);
-  assert.equal(sai.match.status, 'active', 'bài sai không kết thúc trận');
-  await assert.rejects(O.submit(MẪU['practice-double-list']), (e) => e.code === 'SUBMIT_TOO_FAST');
-  skew += 10_500; // bot sớm nhất nộp ở giây 12 và chưa thể đúng hết trước giây 66
-  const đúng = await O.submit(MẪU['practice-double-list']);
-  const m = đúng.match;
-  assert.equal(m.status, 'finished');
-  assert.equal(m.result.winnerId, 'me');
-  assert.equal(m.result.endReason, 'solved');
-  assert.equal(m.result.myRatingDelta, 0, 'trận với máy là luyện tập');
-  assert.equal(m.result.practice, true);
-  O.dismiss();
 });

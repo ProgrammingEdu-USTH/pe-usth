@@ -13,16 +13,17 @@ import { SO_CAU_DE, diemDat, laDat } from './module-test';
  * KHÔNG CÓ BẢNG MỚI, cùng lý do như `module-test.ts`: cúp được ĐỌC RA từ `quizzes.kind` và `review_quiz_results`, nên không
  * cần migration và không có bản ghi "đã cấp" nào lệch được với lịch sử nộp bài.
  *
- * Câu hai lần khác nhau nhờ kho chia theo vị trí (`post-test.ts`): lần 1 dùng câu đầu của mỗi bài, lần 2 dùng câu thứ hai.
+ * Câu hai lần khác nhau vì lấy từ hai kho (`post-test.ts`). Kho của lần 2, `cup-bank.json`, có 8 bản khác số cho mỗi bài, đáp
+ * án do chạy mã mà có (`scripts/cup/`). Mỗi bài được hỏi lại nhiều nhất một lần mỗi 7 ngày, lần nào cũng bằng bản chưa gặp.
  *
  * GIỚI HẠN: câu trắc nghiệm hỏi "đoạn mã này cho kết quả gì", nên cúp nói về ĐỌC HIỂU mã, chưa nói gì về việc tự viết
  * được mã. Người học làm bài ở nhà và tra cứu được, nên cúp không phải chứng chỉ. Hơn nữa kho câu nằm trong repo CÔNG KHAI kèm
  * đáp án, nên theo quyết định #106 điểm 6 cúp là mốc của riêng người học, không phải bằng chứng đưa cho trường hay nhà
  * tuyển dụng.
  *
- * NGƯỜI CHỈ CHÉP CŨNG CÓ CÚP VÀNG: mỗi lượt nộp hiện đáp án, mà kho mỗi phần chỉ có một câu lần 2 cho mỗi bài, nên
- * chọn bừa rồi chép lại thì sau khoảng 2 tới 3 tuần là đạt (đo bằng người học giả, 23/12/2026: 200/200 lần ở cả tám phần).
- * Giấu đáp án khi trượt không chặn được, chỉ chậm thêm; cần nhiều bản khác số cho mỗi câu.
+ * NGƯỜI CHỈ CHÉP ĐÁP ÁN: mỗi lượt nộp hiện đáp án, nên với một câu cố định cho mỗi bài thì chọn bừa rồi chép lại là lên vàng
+ * sau 2 tới 3 tuần, 200/200 lần. Có nhiều bản thì trong 30 ngày họ lên vàng nhiều nhất 2/200 lần ở bảy phần (người học giả,
+ * 23/12/2026). Tkinter chưa có câu nhiều bản nên vẫn 200/200.
  *
  * Khi có kho đánh giá riêng (nạp thẳng vào DB) thì đổi nguồn ở đúng một chỗ: `khoCupCua` trong `post-test.ts`.
  */

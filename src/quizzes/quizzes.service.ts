@@ -823,9 +823,7 @@ export class QuizzesService {
     const nop = cacDe.flatMap((d) =>
       d.reviewQuizResults.map((r) => ({
         luc: r.submittedAt,
-        cau: (d.questionsJson as unknown as QuizQuestion[]).map(
-          (q) => q.question,
-        ),
+        cau: d.questionsJson as unknown as QuizQuestion[],
       })),
     );
     const nopCuoi = Math.max(0, ...nop.map((n) => n.luc.getTime()));
@@ -844,28 +842,51 @@ export class QuizzesService {
       };
     }
 
-    const homNay = toStudyDate().getTime();
-    const lanLoCuoi = new Map<string, number>();
+    /* Mỗi BÀI được hỏi lại nhiều nhất một lần mỗi 7 ngày, và lần nào cũng bằng một bản chưa gặp: người chỉ chép đáp án vừa
+       hiện thì không trả lời được bản sau. Hết bản mới thì lấy bản gặp lâu nhất. */
+    const moc = toStudyDate().getTime() - SO_NGAY_CUP * 86_400_000;
+    const lanBai = new Map<string, number>();
+    const lanCau = new Map<string, number>();
+    const ghi = (m: Map<string, number>, k: string, luc: number) =>
+      m.set(k, Math.max(luc, m.get(k) ?? 0));
     for (const n of nop) {
       const ngay = toStudyDate(n.luc).getTime();
-      for (const c of n.cau) {
-        lanLoCuoi.set(c, Math.max(ngay, lanLoCuoi.get(c) ?? 0));
+      for (const q of n.cau) {
+        ghi(lanBai, q.lessonCode ?? '', ngay);
+        ghi(lanCau, q.question, n.luc.getTime());
       }
     }
-    const moc = homNay - SO_NGAY_CUP * 86_400_000;
-    const pool = (
-      await this.cauCuaPhan(courseId, phan.codes, khoCupCua(courseId))
-    ).filter((q) => (lanLoCuoi.get(q.question) ?? 0) <= moc);
-
-    const chuaGap = pool.filter((q) => !lanLoCuoi.has(q.question));
-    const daGap = pool.filter((q) => lanLoCuoi.has(q.question));
-    const boc = (ds: QuizQuestion[]) =>
+    const theoBai = new Map<string, QuizQuestion[]>();
+    for (const q of await this.cauCuaPhan(
+      courseId,
+      phan.codes,
+      khoCupCua(courseId),
+    )) {
+      const ma = q.lessonCode ?? '';
+      if ((lanBai.get(ma) ?? 0) > moc) continue;
+      theoBai.set(ma, [...(theoBai.get(ma) ?? []), q]);
+    }
+    const boc = (ds: QuizQuestion[], n: number) =>
       this.weightedSampleWithoutReplacement(
         ds,
         ds.map(() => 1),
-        SO_CAU_DE,
+        n,
       );
-    const picked = [...boc(chuaGap), ...boc(daGap)].slice(0, SO_CAU_DE);
+    const pool = [...theoBai.values()].map((cacBan) => {
+      const moi = cacBan.filter((q) => !lanCau.has(q.question));
+      if (moi.length > 0) return boc(moi, 1)[0];
+      return cacBan.reduce((a, b) =>
+        lanCau.get(b.question)! < lanCau.get(a.question)! ? b : a,
+      );
+    });
+    const daHoi = (q: QuizQuestion) => lanBai.has(q.lessonCode ?? '');
+    const picked = [
+      ...boc(
+        pool.filter((q) => !daHoi(q)),
+        SO_CAU_DE,
+      ),
+      ...boc(pool.filter(daHoi), SO_CAU_DE),
+    ].slice(0, SO_CAU_DE);
     /* Kho đủ câu mà DB thiếu bài (môi trường mới dựng): thà không phát còn hơn phát một đề đạt cũng không lên vàng. */
     if (picked.length < SO_CAU_CUP_TOI_THIEU) {
       throw new BadRequestException('Phần này chưa đủ câu hỏi để có cúp');

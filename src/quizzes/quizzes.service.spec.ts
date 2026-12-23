@@ -1275,25 +1275,21 @@ describe('QuizzesService', () => {
     });
 
     it('CHỈ bài đã đủ trễ được hỏi, bài vừa học xong thì không', async () => {
-      // Năm bài cũ (đủ trễ) + ba bài mới. Pool phải chỉ gồm câu của năm bài
-      // cũ, nên đề không được chứa lessonId của ba bài mới. (Năm bài cũ vì mỗi
-      // bài góp 1 câu hậu kiểm — hai câu kia dành cho bài kiểm tra cuối phần và
-      // cho cúp — và `MIN_POOL` là 5.)
+      // Ba bài cũ (đủ trễ) + ba bài mới. Pool phải chỉ gồm câu của ba bài
+      // cũ, nên đề không được chứa lessonId của ba bài mới. (Ba bài cũ vì mỗi
+      // bài góp 2 câu hậu kiểm — câu thứ nhất dành cho bài kiểm tra cuối phần —
+      // và `MIN_POOL` là 5.)
       dungTienDo([
         { code: 'PY01', ngayTruoc: 30 },
         { code: 'PY02', ngayTruoc: 30 },
         { code: 'PY03', ngayTruoc: 30 },
-        { code: 'PY04', ngayTruoc: 30 },
-        { code: 'PY05', ngayTruoc: 30 },
+        { code: 'PY04', ngayTruoc: 0 },
+        { code: 'PY05', ngayTruoc: 0 },
         { code: 'PY06', ngayTruoc: 0 },
-        { code: 'PY07', ngayTruoc: 0 },
-        { code: 'PY08', ngayTruoc: 0 },
       ]);
       await service.generatePostTest(1, 'python_advanced');
       const luu = prisma.quiz.create.mock.calls[0][0].data.questionsJson;
-      expect(new Set(luu.map((q) => q.lessonId))).toEqual(
-        new Set([1, 2, 3, 4, 5]),
-      );
+      expect(new Set(luu.map((q) => q.lessonId))).toEqual(new Set([1, 2, 3]));
     });
 
     it('biến môi trường rác KHÔNG làm cổng trễ về 0 ngày', async () => {
@@ -1480,7 +1476,7 @@ describe('QuizzesService', () => {
       // `resolveLesson()` tạo bản ghi lesson với lesson_code NULL — không tra
       // được kho, phải BỎ chứ không được ném.
       prisma.lessonProgress.findMany.mockResolvedValue(
-        [1, 2, 3, 4, 5, 6].map((id) => ({
+        [1, 2, 3, 4].map((id) => ({
           lessonId: id,
           completedAt: new Date(Date.now() - 10 * NGAY),
         })),
@@ -1491,8 +1487,6 @@ describe('QuizzesService', () => {
           { id: 2, courseId: 'python_advanced', lessonCode: null },
           { id: 3, courseId: 'python_advanced', lessonCode: 'PY02' },
           { id: 4, courseId: 'python_advanced', lessonCode: 'PY03' },
-          { id: 5, courseId: 'python_advanced', lessonCode: 'PY04' },
-          { id: 6, courseId: 'python_advanced', lessonCode: 'PY05' },
         ]),
       );
       prisma.quiz.create.mockResolvedValue({ id: 77 });

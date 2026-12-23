@@ -134,22 +134,27 @@ describe('danh sách phần', () => {
     expect(phanCua('database', 'py-nen')).toBeNull();
   });
 
-  it('kho chia đúng: kiểm tra phần, lên vàng và hậu kiểm mỗi việc một câu mỗi bài, cả khoá KHÔNG có câu nào chung', () => {
-    const ba = [khoKiemTraPhanCua, khoCupCua, khoHauKiemCua].map((f) =>
-      f('python_advanced'),
+  it('kho chia đúng: kiểm tra phần 1 câu, hậu kiểm 2 câu mỗi bài, và cả khoá KHÔNG có câu nào chung giữa ba việc', () => {
+    const [phan, cup, hau] = [khoKiemTraPhanCua, khoCupCua, khoHauKiemCua].map(
+      (f) => f('python_advanced'),
     );
+    // Tkinter chưa có câu nhiều bản nên đề lên vàng mượn một câu của hậu kiểm.
+    const muon = new Set(phanCua('python_advanced', 'py-tkinter')!.codes);
     const thay = new Set<string>();
+    let tong = 0;
     for (const m of KHO.lessons) {
-      for (const kho of ba) {
-        const cau = (kho.get(m.lesson_code) ?? []) as Array<{
-          question: string;
-        }>;
-        expect(cau.length).toBe(1);
-        thay.add(cau[0].question);
+      const ma = m.lesson_code;
+      expect(phan.get(ma)).toHaveLength(1);
+      expect(hau.get(ma)).toHaveLength(muon.has(ma) ? 1 : 2);
+      for (const kho of [phan, cup, hau]) {
+        for (const q of (kho.get(ma) ?? []) as Array<{ question: string }>) {
+          thay.add(q.question);
+          tong += 1;
+        }
       }
     }
     // So trên CẢ KHOÁ, không chỉ trong một bài: hai bài khác nhau cũng không được hỏi cùng một câu.
-    expect(thay.size).toBe(KHO.lessons.length * 3);
+    expect(thay.size).toBe(tong);
     expect(khoKiemTraPhanCua('database').size).toBe(0);
     expect(khoCupCua('database').size).toBe(0);
   });

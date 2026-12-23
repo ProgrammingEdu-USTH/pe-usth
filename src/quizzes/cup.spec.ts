@@ -10,6 +10,7 @@ import {
 } from './cup';
 import { nhanKiemTraPhan, phanCua, phanTuNhan } from './module-test';
 import { khoCupCua, khoKiemTraPhanCua } from './post-test';
+import KHO_CUP from './cup-bank.json';
 import { QuizzesService } from './quizzes.service';
 
 /**
@@ -155,7 +156,12 @@ describe('nhãn kind', () => {
 
 // ---------- Service thật trên một bảng trong bộ nhớ ----------
 
-type Cau = { question: string; correct: number; options: string[] };
+type Cau = {
+  question: string;
+  correct: number;
+  options: string[];
+  lessonCode?: string;
+};
 type De = {
   id: number;
   userId: number;
@@ -259,6 +265,7 @@ function maySach() {
     cup: async (phan: string, user = 1) =>
       (await sv.getModuleTests(user, KHOA)).units.find((u) => u.unit === phan)!
         .cup,
+    baiCua: (id: number) => bang[id - 1].questionsJson.map((q) => q.lessonCode),
     cauCua: (id: number) => bang[id - 1].questionsJson.map((q) => q.question),
   };
 }
@@ -350,12 +357,80 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
 
     sang('09');
     const b = await m.phat('py-nen');
-    const lo = new Set(m.cauCua(a.quiz_id));
-    expect(m.cauCua(b.quiz_id).filter((c) => lo.has(c))).toEqual([]);
+    const lo = new Set(m.baiCua(a.quiz_id));
+    expect(m.baiCua(b.quiz_id).filter((c) => lo.has(c))).toEqual([]);
     // Màn hình hứa bao nhiêu câu thì đề có bấy nhiêu (18 bài, đã lộ 10).
     expect(b.questions).toHaveLength(8);
     await m.nop(b.quiz_id, 7);
     expect((await m.cup('py-nen')).state).toBe('earned');
+  });
+
+  it('gặp lại một bài thì luôn là bản khác, tới khi hết 8 bản thì lấy bản gặp lâu nhất', async () => {
+    const { m } = await daDatLan1('py-he-dieu-hanh');
+    const batDau = gio('08', '09:00').getTime();
+    const lich = new Map<string, string[]>();
+    for (let tuan = 0; tuan < 12; tuan++) {
+      jest.setSystemTime(batDau + tuan * 7 * 86_400_000);
+      const { quiz_id } = await m.phat('py-he-dieu-hanh');
+      for (const q of m.bang[quiz_id - 1].questionsJson) {
+        lich.set(q.lessonCode!, [
+          ...(lich.get(q.lessonCode!) ?? []),
+          q.question,
+        ]);
+      }
+      await m.nop(quiz_id, 0);
+    }
+    for (const cau of lich.values()) {
+      expect(new Set(cau.slice(0, 8)).size).toBe(Math.min(8, cau.length));
+      cau.slice(8).forEach((c, i) => expect(c).toBe(cau[i]));
+    }
+    expect(
+      Math.max(...[...lich.values()].map((c) => c.length)),
+    ).toBeGreaterThan(8);
+  });
+
+  it('người chỉ chép đáp án đã hiện: trong 30 ngày lên vàng không quá 5% số lần, ở mọi phần có câu nhiều bản', async () => {
+    const LAN = 25;
+    const phans = [
+      'py-nen',
+      'py-numpy',
+      'py-pandas',
+      'py-truc-quan',
+      'py-ung-dung',
+      'py-he-dieu-hanh',
+      'py-on-tap',
+    ];
+    let vang = 0;
+    let nopDe = 0;
+    for (const phan of phans) {
+      for (let lan = 0; lan < LAN; lan++) {
+        jest.setSystemTime(gio('01'));
+        const { m } = await daDatLan1(phan);
+        const nho = new Map<string, string>();
+        for (let ngay = 7; ngay <= 30; ngay++) {
+          jest.setSystemTime(gio('01').getTime() + ngay * 86_400_000);
+          if ((await m.cup(phan)).state !== 'open') continue;
+          const { quiz_id } = await m.phat(phan);
+          const cau = m.bang[quiz_id - 1].questionsJson;
+          await m.sv.submitQuiz(
+            1,
+            quiz_id,
+            cau.map((q) => {
+              const cu = q.options.indexOf(nho.get(q.question) ?? '');
+              return cu >= 0
+                ? cu
+                : Math.floor(Math.random() * q.options.length);
+            }),
+          );
+          nopDe += 1;
+          cau.forEach((q) => nho.set(q.question, q.options[q.correct]));
+        }
+        if ((await m.cup(phan)).state === 'earned') vang += 1;
+      }
+    }
+    // Đối chứng: người này có làm bài thật, không phải bị cổng chặn hết.
+    expect(nopDe).toBeGreaterThan(phans.length * LAN * 2);
+    expect(vang / (phans.length * LAN)).toBeLessThanOrEqual(0.05);
   });
 
   it('phần nhỏ: qua 7 ngày thì dùng lại câu cũ, nhưng câu chưa gặp được lấy trước', async () => {
@@ -384,5 +459,72 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
     const { units } = await maySach().sv.getModuleTests(1, 'python_advanced');
     const co = units.filter((u) => u.cup.state !== 'unavailable');
     expect(co.length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+// ---------- Kho câu nhiều bản ----------
+
+describe('kho câu lên vàng (cup-bank.json)', () => {
+  const kho = Object.entries(KHO_CUP.lessons as Record<string, Cau[]>);
+  const tatCa = kho.flatMap(([, ds]) => ds);
+
+  it('mỗi bài 8 bản, bản nào cũng có đáp án khác nhau, phương án không trùng nhau', () => {
+    for (const [ma, ds] of kho) {
+      const dapAn = new Set(ds.map((q) => q.options[q.correct]));
+      expect([ma, ds.length, dapAn.size]).toEqual([ma, 8, 8]);
+      for (const q of ds) {
+        const gon = q.options.map((o) => o.split(/\s+/).join(' '));
+        expect(new Set(gon).size).toBe(q.options.length);
+        expect(q.options.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('bảy phần đủ câu nhiều bản cho một đề 10 câu', () => {
+    const coBan = KHO_CUP.lessons as Record<string, Cau[]>;
+    for (const phan of [
+      'py-nen',
+      'py-numpy',
+      'py-pandas',
+      'py-truc-quan',
+      'py-ung-dung',
+      'py-he-dieu-hanh',
+      'py-on-tap',
+    ]) {
+      const co = phanCua('python_advanced', phan)!.codes.filter(
+        (c) => coBan[c],
+      );
+      expect([phan, co.length >= 10]).toEqual([phan, true]);
+    }
+  });
+
+  it('không đọc mã thì không đoán được đáp án bằng cách so các phương án với nhau', () => {
+    /** Xác suất trúng khi luôn chọn phương án có điểm cao nhất; hoà thì bốc thăm. */
+    const trung = (q: Cau, diem: (o: string) => number) => {
+      const d = q.options.map(diem);
+      const cao = Math.max(...d);
+      return d[q.correct] === cao ? 1 / d.filter((x) => x === cao).length : 0;
+    };
+    const tachTu = (o: string) => o.split(/\s+/);
+    const giong = (q: Cau) => (o: string) =>
+      q.options
+        .filter((x) => x !== o)
+        .reduce(
+          (s, x) => s + tachTu(o).filter((c, i) => c === tachTu(x)[i]).length,
+          0,
+        );
+    // Phương án sai thường chỉ khác đáp án một chỗ, nên để tự nhiên thì "giống các phương án khác nhất" trúng 64%.
+    const lo = tatCa.filter((q) => trung(q, giong(q)) > 0.34);
+    expect(lo.map((q) => q.question)).toEqual([]);
+    // Ba mẹo còn lại chỉ canh trên cả kho; bấm bừa là 26%.
+    for (const diem of [
+      (q: Cau) => (o: string) => -giong(q)(o),
+      () => (o: string) => o.length,
+      () => (o: string) => -o.length,
+    ]) {
+      const ti =
+        tatCa.reduce((s, q) => s + trung(q, diem(q)), 0) / tatCa.length;
+      expect(ti).toBeLessThan(0.35);
+    }
   });
 });

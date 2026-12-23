@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { cacPhanCua } from './module-test';
 
 /**
  * KHO ĐỀ BÀI HẬU KIỂM CÓ TRỄ — 516 câu trắc nghiệm mà người học CHƯA TỪNG THẤY.
@@ -85,39 +86,72 @@ export const KHOA_SO_NGAY_TRE = 'POSTTEST_DELAY_DAYS';
 const MOT_NGAY_MS = 86_400_000;
 
 /**
- * Câu hậu kiểm theo MÃ BÀI, chỉ cho khoá mà kho này nói về.
+ * Mỗi bài có 3 câu để dành, chia theo VỊ TRÍ trong mảng (không theo nội dung, để kho gốc không phải đổi): câu 1 cho bài
+ * KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), hai câu còn lại cho bài hậu kiểm có trễ. Tách ra để không việc nào dùng chung câu
+ * với việc khác: bài kiểm tra phần cho làm lại và hiện đáp án sau mỗi lần nộp, nên câu nào đã qua tay nó thì không còn là
+ * câu "chưa từng thấy" — tính chất làm bài hậu kiểm đáng dùng.
+ *
+ * Đề LÊN VÀNG của cúp (`khoCupCua`, xem `cup.ts`) có kho riêng: `cup-bank.json`, mỗi bài 8 bản khác số do
+ * `scripts/cup/dung.mjs` sinh bằng cách chạy mã. Phần nào chưa có bài nào trong kho đó (Tkinter: mã mở cửa sổ, không in ra kết
+ * quả để hỏi) thì mượn câu 2 của kho này, và hậu kiểm của các bài ấy chỉ còn câu 3.
+ */
+export const SO_CAU_KIEM_TRA_PHAN_MOI_BAI = 1;
+export const SO_CAU_CUP_MUON = 1;
+
+const KHO_CUP = JSON.parse(
+  readFileSync(join(__dirname, 'cup-bank.json'), 'utf8'),
+) as { course_id: string; lessons: Record<string, unknown[]> };
+
+const PHAN_CO_NHIEU_BAN = new Set(
+  cacPhanCua(KHO_CUP.course_id)
+    .filter((p) => p.codes.some((c) => KHO_CUP.lessons[c]))
+    .flatMap((p) => p.codes),
+);
+const MUON = new Set(
+  cacPhanCua(KHO_CUP.course_id)
+    .flatMap((p) => p.codes)
+    .filter((c) => !PHAN_CO_NHIEU_BAN.has(c)),
+);
+
+const HET_MUON = SO_CAU_KIEM_TRA_PHAN_MOI_BAI + SO_CAU_CUP_MUON;
+const THEO_MA_KIEM_TRA_PHAN = new Map(
+  KHO.lessons.map((m) => [
+    m.lesson_code,
+    m.questions.slice(0, SO_CAU_KIEM_TRA_PHAN_MOI_BAI),
+  ]),
+);
+const THEO_MA_CUP = new Map([
+  ...Object.entries(KHO_CUP.lessons),
+  ...KHO.lessons
+    .filter((m) => MUON.has(m.lesson_code))
+    .map((m): [string, unknown[]] => [
+      m.lesson_code,
+      m.questions.slice(SO_CAU_KIEM_TRA_PHAN_MOI_BAI, HET_MUON),
+    ]),
+]);
+const THEO_MA = new Map(
+  KHO.lessons.map((m) => [
+    m.lesson_code,
+    m.questions.slice(
+      MUON.has(m.lesson_code) ? HET_MUON : SO_CAU_KIEM_TRA_PHAN_MOI_BAI,
+    ),
+  ]),
+);
+
+/**
+ * Câu hậu kiểm theo mã bài, chỉ cho khoá mà kho này nói về.
  *
  * Trả về Map RỖNG cho khoá khác, không throw: khoá `python` và khoá do quản trị
  * tạo sau này không có kho hậu kiểm, và chuyện đó phải thành "chưa đủ câu hỏi"
  * chứ không thành lỗi 500.
  */
-/**
- * Mỗi bài có 3 câu để dành, chia cho ba việc theo VỊ TRÍ trong mảng (không theo nội dung, để kho gốc không phải đổi):
- * câu 1 cho bài KIỂM TRA CUỐI PHẦN (`khoKiemTraPhanCua`), câu 2 cho đề LÊN VÀNG của cúp (`khoCupCua`, xem `cup.ts`), câu 3 cho bài
- * hậu kiểm có trễ. Tách ra để không việc nào dùng chung câu với việc khác: hai việc đầu cho làm lại và hiện đáp án sau mỗi
- * lần nộp, nên câu nào đã qua tay chúng thì không còn là câu "chưa từng thấy" — tính chất làm bài hậu kiểm đáng dùng, và
- * cũng là lý do lần 2 của cúp phải khác câu lần 1.
- *
- * Trước khi có cúp, hậu kiểm giữ hai câu mỗi bài. Còn một câu nên nó cần 5 bài đủ trễ (trước là 3) mới đủ `MIN_POOL`.
- */
-export const SO_CAU_KIEM_TRA_PHAN_MOI_BAI = 1;
-export const SO_CAU_CUP_MOI_BAI = 1;
-
-const chiaKho = (tu: number, den?: number) =>
-  new Map(KHO.lessons.map((m) => [m.lesson_code, m.questions.slice(tu, den)]));
-
-const HET_CUP = SO_CAU_KIEM_TRA_PHAN_MOI_BAI + SO_CAU_CUP_MOI_BAI;
-const THEO_MA_KIEM_TRA_PHAN = chiaKho(0, SO_CAU_KIEM_TRA_PHAN_MOI_BAI);
-const THEO_MA_CUP = chiaKho(SO_CAU_KIEM_TRA_PHAN_MOI_BAI, HET_CUP);
-const THEO_MA = chiaKho(HET_CUP);
-
 export function khoHauKiemCua(courseId: string): Map<string, unknown[]> {
   return courseId === KHO.course_id ? THEO_MA : new Map<string, unknown[]>();
 }
 
-/** Câu dành cho đề lên vàng của cúp, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */
+/** Các bản câu dành cho đề lên vàng của cúp, theo mã bài; khoá khác thì rỗng (không throw, như `khoHauKiemCua`). */
 export function khoCupCua(courseId: string): Map<string, unknown[]> {
-  return courseId === KHO.course_id
+  return courseId === KHO_CUP.course_id
     ? THEO_MA_CUP
     : new Map<string, unknown[]>();
 }

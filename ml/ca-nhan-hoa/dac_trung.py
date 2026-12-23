@@ -1,7 +1,6 @@
 """Đổi hồ sơ của một người thành dữ kiện cho từng cụm bài.
 
-Mỗi dữ kiện là một số có nghĩa đọc được, vì web phải nói lại với người học con số đó từ đâu ra. Bản TypeScript ở
-`frontend/src/lib/ho-so/mo-hinh.ts` tính lại đúng các số này; `ket-qua/doi-chieu.json` là bộ đáp án để so hai bản.
+Mỗi dữ kiện là một số có nghĩa đọc được, để nói lại được với người học con số đó từ đâu ra.
 """
 from __future__ import annotations
 

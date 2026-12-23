@@ -1,6 +1,6 @@
-"""MỘT LỆNH: sinh người học giả, dựng mô hình, đo, và xuất mô hình cho trình duyệt.
+"""MỘT LỆNH: sinh người học giả, dựng mô hình, đo, và ghi mô hình ra tệp (web CHƯA dùng, xem README.md).
 
-    python3 ml/ca-nhan-hoa/chay.py           # khoảng một phút rưỡi, ghi ket-qua/ và tệp mô hình của web
+    python3 ml/ca-nhan-hoa/chay.py           # khoảng một phút, ghi ket-qua/
     python3 ml/ca-nhan-hoa/chay.py --kiem    # vài giây: chỉ dựng lại mô hình rồi so với tệp đã commit, lệch thì thoát 1
 
 Cùng hạt giống thì ra cùng con số. Không đọc mạng, không đọc dữ liệu người thật.
@@ -17,7 +17,7 @@ import numpy as np
 
 from dac_trung import chua_biet_truc_tiep
 from do_luong import ece, khoang, theo_nguoi
-from do_thi import COC, DICH, GOC, MOC, nap
+from do_thi import COC, DICH, MOC, nap
 from hoi import bai_tren_duong, chon_theo_luat, hoi
 from kho_mau import ESS_TOI_THIEU, KhoMau
 from nguoi_hoc_gia import (ghep, q1_theo_do_thi, q2_nang_luc, q3_do_thi_sai, q4_khai_sai, q6_nguoi_moi, rong, sinh)
@@ -30,7 +30,7 @@ from uoc_luong import HoiQuy, LuatChinhMuc, LuatCoKiem, LuatTay, TiLeChung, so_b
 
 DAY = Path(__file__).resolve().parent
 VONG = 3
-TEP_WEB = GOC / "frontend/src/lib/ho-so/mo-hinh.json"
+TEP_MO_HINH = DAY / "ket-qua/mo-hinh.json"
 QUAN_THE = {
     "Q1 theo đồ thị": (q1_theo_do_thi, 21), "Q2 theo năng lực": (q2_nang_luc, 22), "Q3 đồ thị sai": (q3_do_thi_sai, 23),
     "Q4 khai sai": (q4_khai_sai, 24), "Q5 tự học lỗ chỗ": (q5_tu_hoc, 25), "Q6 gần như người mới": (q6_nguoi_moi, 26),
@@ -144,10 +144,10 @@ def main():
     dt = nap()
     cach = huan_luyen(dt)
     if "--kiem" in sys.argv:
-        cu = json.loads(TEP_WEB.read_text("utf8"))
+        cu = json.loads(TEP_MO_HINH.read_text("utf8"))
         moi = json.loads(gon(xuat_web(cach[-1], dt, cu.get("duocDung"))))
         lech = [k for k in moi if moi[k] != cu.get(k)]
-        print("tệp mô hình của web khớp mã và đồ thị" if not lech else f"LỆCH ở: {', '.join(lech)}. Chạy lại chay.py rồi đọc bảng mới.")
+        print("ket-qua/mo-hinh.json khớp mã và đồ thị" if not lech else f"LỆCH ở: {', '.join(lech)}. Chạy lại chay.py rồi đọc bảng mới.")
         sys.exit(1 if lech else 0)
 
     with ProcessPoolExecutor(4) as ex:
@@ -158,9 +158,7 @@ def main():
     (kq / "bang.json").write_text(chuoi({"vong": VONG, "dieu_kien": dk, "dat": dat, "nhom": NHOM, "nguoi_moi_nhom": NGUOI, "quan_the": bang}), "utf8")
     from bao_cao import viet
     (kq / "bang.md").write_text(viet(bang, dk, dat, cach[-1]), "utf8")
-    TEP_WEB.write_text(gon(xuat_web(cach[-1], dt, dat)), "utf8")
-    from doi_chieu import dung
-    (kq / "doi-chieu.json").write_text(json.dumps(dung(cach[-1], dt), ensure_ascii=False) + "\n", "utf8")
+    TEP_MO_HINH.write_text(gon(xuat_web(cach[-1], dt, dat)), "utf8")
     print((kq / "bang.md").read_text("utf8"))
 
 

@@ -11,7 +11,7 @@ import { before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { baiDuAn } from '../../src/lib/du-an/bai-du-an.ts';
-import { DU_AN_GOI_Y, dangODau, goiYDuAn } from '../../src/lib/du-an/goi-y-du-an.ts';
+import { DU_AN_GOI_Y, HOP_MUC_TIEU, dangODau, goiYDuAn } from '../../src/lib/du-an/goi-y-du-an.ts';
 import { SO_CA_IT_NHAT, docKetQua, docO, haiBen, maDeThu, yeuCau } from '../../src/lib/du-an/nho-cham.ts';
 import { TIEN_DO_MOI, bangChungDuAn, buocCua, docTienDoNho, ghiTienDoNho, khoaNho, maCuaBuoc } from '../../src/lib/du-an/nho-tien-do.ts';
 import { DU_AN_NHO, duAnNho } from '../../src/lib/du-an/nho.ts';
@@ -275,6 +275,36 @@ test('gợi ý: hồ sơ trống vẫn có, sở thích đổi thứ tự, tắt
   assert.deepEqual([...soDu].sort(), [0, 1, 2, 3, 4, 5], 'có tập bài mở được một phần dự án, không thì phép so ở trên không canh gì');
   const het = Object.fromEntries(DU_AN_GOI_Y.map((d) => [d.id, 'xong']));
   assert.deepEqual(xem({}, het), []);
+});
+
+test('gợi ý: đổi mục tiêu thì đổi dự án và nói vì sao; bằng chứng làm sai vẫn đứng trên mục tiêu', () => {
+  const PY = Array.from({ length: 16 }, (_, i) => `PY${String(i + 1).padStart(2, '0')}`);
+  const PD = ['PD06', 'PD12', 'PD14', 'PD21'];
+  const hoc = (ds) => Object.fromEntries(ds.map((m) => [khoaBai('python_advanced', m), { xong: true, dung: 3, sai: 0, lanDau: 'dung' }]));
+  const xem = (career_target, bai, them = {}, areas = []) =>
+    goiYDuAn({ ...HO_SO_TRONG, bai, khaoSat: { career_target, areas, interest: 'cafe', time: '2-4h' }, ...them }, {}, (ma) => ma);
+  const dau = (...a) => xem(...a)[0].id;
+  for (const n of [0, 1, 3, 9, 15, 16]) {
+    const bai = hoc(PY.slice(0, n));
+    for (const [muc, h] of Object.entries(HOP_MUC_TIEU)) {
+      const [id, cau] = Object.entries(h.vi).filter(([k]) => k !== 'bao-cao-doanh-thu')[0];
+      const ds = xem(muc, bai);
+      assert.equal(ds[0].id, id, `${muc}, ${n} bài`);
+      assert.ok(ds[0].lyDo.startsWith(`Hợp với mục tiêu ${h.goi}: ${cau}. `), ds[0].lyDo);
+      assert.equal(ds[1].id, 'chia-tien-tra-sua', 'sở thích đứng ngay sau mục tiêu');
+      assert.equal(ds.at(-1).id, 'bao-cao-doanh-thu', 'chưa học pandas thì chưa mời làm báo cáo');
+    }
+    /* Mục tiêu không dính tới dự án nào thì sở thích quyết, không có câu nào nói về mục tiêu. */
+    assert.equal(dau('mon-hoc', bai), 'chia-tien-tra-sua');
+    assert.ok(xem('mon-hoc', bai).every((g) => !g.lyDo.includes('Hợp với mục tiêu')));
+    assert.equal(dau('nhieu-mang', bai, {}, ['ai', 'du-lieu']), 'doan-so-nong-lanh', 'thử nhiều mảng: theo mảng chọn đầu tiên');
+    assert.equal(dau('ai', bai, { tatGoiY: true }), DU_AN_NHO[0].id);
+  }
+  assert.equal(dau('du-lieu', hoc([...PY, ...PD])), 'bao-cao-doanh-thu', 'đủ bài rồi thì báo cáo thật hợp mục tiêu dữ liệu hơn');
+  /* Đủ bài cho mọi dự án nhỏ, từng làm sai định dạng chữ: dự án luyện đúng bài đó lên đầu dù mục tiêu nghiêng về dự án khác. */
+  const sai = { ...hoc(PY), [khoaBai('python_advanced', 'PY08')]: { xong: true, dung: 0, sai: 2, lanDau: 'sai' } };
+  for (const muc of Object.keys(HOP_MUC_TIEU)) assert.equal(dau(muc, sai), 'dong-ho-bai-hat', muc);
+  for (const h of Object.values(HOP_MUC_TIEU)) for (const id of Object.keys(h.vi)) assert.ok(DU_AN_GOI_Y.some((d) => d.id === id), id);
 });
 
 test('bài học mà dự án nhắc tới có thật trong giáo trình, và lời gọi trong chương trình cuối khớp tên hàm', () => {

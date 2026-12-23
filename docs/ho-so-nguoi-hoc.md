@@ -28,7 +28,7 @@ Playground (pe-du-an:*) ──────────────────�
 | `components/ho-so/useHoSo.ts` | `useHoSo()` cho màn React: `{ hoSo, sanSang, docLai }` |
 | `lib/ho-so/bang-chung.ts` | danh sách `NGUON`: mỗi phần thêm **một dòng** là hàm đọc của mình |
 | `lib/ho-so/goi-y.ts` | `xepHang()`, luật nền `uocLuongLuat()`, `canCuaBai()` |
-| `lib/ho-so/buoc-tiep.ts` | `buocTiep(hoSo, tenBai)`: đúng một bài nên mở bây giờ, kèm lý do. Góc học, kết quả khảo sát và cuối bài cùng đọc hàm này. Loại `on-lai` và `quay-lai` có thêm `ke`, bài kế khi người học không muốn quay lại; màn hình phải cho chọn nó |
+| `lib/ho-so/buoc-tiep.ts` | `baiKeChung(hoSo, tenBai)`: **bài kế tiếp duy nhất của cả web**, kèm lý do và `vi`. Màn nào mời "học tiếp" thì mời đúng bài này; bài khác chỉ được đứng cạnh, kèm lý do. Góc học và kết quả khảo sát đọc hàm này. `buocTiep()` là phần luật bên trong. Bài được mời có thể nằm ngoài đường tới mục tiêu, khi người học đang làm dở bài đó. `quay-lai` mời bài đầu tiên học được ngay trong phần nền còn thiếu, không mời bài còn thiếu bài đứng trước. Loại `on-lai` và `quay-lai` có thêm `ke`, bài đi tiếp khi người học không muốn quay lại (có khi là chính bài đang vấp); màn hình phải cho chọn nó |
 | `lib/ho-so/thang.ts` | thang câu hỏi "hỏi vài câu": mốc của từng mảng, `cauKe()` chọn câu kế, `baiDaChoThay()`, `duongHoc()` |
 | `lib/ho-so/hoi-nhanh.ts` | câu đã trả lời ở "hỏi vài câu" và lựa chọn "học từ bài 1" |
 | `lib/ho-so/kho.ts` | câu trả lời khảo sát trên máy, khoá duy nhất hồ sơ tự ghi |
@@ -36,7 +36,7 @@ Playground (pe-du-an:*) ──────────────────�
 | `lib/ho-so/cau-hoi.json`, `cau-hoi.ts` | 40 câu hỏi ngắn cho 20 mốc và cách chấm. `kho-cau-hoi.test.mjs` chạy lại từng đáp án bằng Python và SQL thật |
 | `lib/ho-so/duong-hoc.ts` | `veDuong()` con đường để vẽ, `baiTuanNay()` các bài vừa số phút một tuần |
 | `lib/ho-so/ung-vien.ts` | tập Quán Mây và mini project gợi ý được. Phần nào có mục mới thì thêm vào đây |
-| `lib/ho-so/bai-ke.ts` | `baiKeCua(hoSo)`: chữ và liên kết cho ô "Học tiếp" của Góc học |
+| `lib/ho-so/bai-ke.ts` | `baiKeCua(hoSo)`: chữ và liên kết cho ô "Học tiếp" của Góc học. Dòng lý do mang `data-vi`: mã những lần làm sinh ra nó |
 | `lib/ho-so/dong-bo.ts` | gửi bản khảo sát lên `POST /api/survey`, chuyển câu trả lời của khách sang tài khoản vừa tạo, `noiDen()` sau khi vào tài khoản |
 | `components/ho-so/KhaoSatView.tsx` | trang `/khao-sat` |
 | `lib/ho-so/chup.ts`, `components/ho-so/GhiBanChup.tsx` | bản chụp cho trang tĩnh, tự ghi ở mọi trang của app |

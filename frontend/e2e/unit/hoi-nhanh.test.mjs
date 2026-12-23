@@ -6,12 +6,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { docBangChung } from '../../src/lib/ho-so/bang-chung.ts';
-import { buocTiep } from '../../src/lib/ho-so/buoc-tiep.ts';
+import { baiKeChung, buocTiep } from '../../src/lib/ho-so/buoc-tiep.ts';
+import { baiKeCua } from '../../src/lib/ho-so/bai-ke.ts';
+import { baiTuanNay, veDuong } from '../../src/lib/ho-so/duong-hoc.ts';
+import { thongTinBai } from '../../src/lib/ho-so/ten-bai.ts';
 import { ghepHoSo } from '../../src/lib/ho-so/doc.ts';
 import { docHoiNhanh, ghiHoiNhanh, tuHoiNhanh, xoaHoiNhanh } from '../../src/lib/ho-so/hoi-nhanh.ts';
 import { datTatGoiY, docKhaoSatLuu, ghiKhaoSat, xoaKhaoSat } from '../../src/lib/ho-so/kho.ts';
 import { HO_SO_TRONG, NAM_HOC, SO_THICH, THOI_GIAN } from '../../src/lib/ho-so/kieu.ts';
-import { baiConKhai, baiDaChoThay, baiRef, cauKe, duongHoc, MOC_THEO_MA, THANG, trangThaiMoc } from '../../src/lib/ho-so/thang.ts';
+import { baiConKhai, baiDaChoThay, baiRef, canTrucTiep, cauKe, duongHoc, MOC_THEO_MA, THANG, trangThaiMoc } from '../../src/lib/ho-so/thang.ts';
 import { BAI_MOC, bao, MUC_TIEU } from '../../src/lib/lo-trinh/ghep.ts';
 
 function kho(dau = {}) {
@@ -141,6 +144,69 @@ test('làm bài thật mà vấp thì quay về đúng bài nền còn thiếu, 
   assert.equal(buocTiep({ ...h, bangChung: [...h.bangChung, ...vap('NP03', 1, 3)] }).loai, 'tiep');
   /* Vấp ngay ở câu hỏi nhanh không phải là vấp khi học. */
   assert.equal(buocTiep(hoSo(khai, [tl('PY06', false), tl('PY06', false)])).loai, 'tiep');
+});
+
+const daHoc = (n) => xong(...[...Array(n)].map((_, i) => `PY${String(i + 1).padStart(2, '0')}`));
+const maSai = (ma) => ({ nguon: 'bai-hoc', muc: `python_advanced/${ma}/s4-sandbox`, bai: [baiRef(ma)], kieu: 'chay-ma', ketQua: 'chua-duoc', luc: 0 });
+
+test('quay lại thì mời bài học được ngay: không bài nào còn thiếu bài đứng trước nó, và luôn có lối làm tiếp', () => {
+  const b = baiKeChung(hoSo({ ...KS, career_target: null }, [], { bangChung: [maSai('PY03')] }), (r) => r.ma);
+  assert.deepEqual([b.loai, b.bai.ma, b.vap.ma, b.ke.ma], ['quay-lai', 'PY01', 'PY03', 'PY03'], 'PY02 cần PY01, mà PY01 chưa học');
+  assert.equal(b.lyDo, 'Bạn còn 1 bài viết mã chưa chạy đúng ở bài PY03. Phần nền của bài đó bắt đầu từ PY01, bài bạn chưa học.');
+  const lech = [];
+  let quayLai = 0;
+  const tra = [tl('PY06', true), tl('PY12', true)];
+  for (const mt of [null, ...MUC_TIEU]) {
+    const ks = { ...KS, career_target: mt };
+    const duong = maDuong(ks);
+    for (let n = 0; n < duong.length; n += 4) for (const ma of duong.slice(n)) for (const them of [{}, { tra }, { tra, tuDau: true }]) {
+      const { tra: dung = [], ...khac } = them;
+      const h = hoSo(ks, [], { bai: xong(...duong.slice(0, n)), bangChung: [...bangChung(dung), maSai(ma)], ...khac });
+      const { loai, bai, ke } = baiKeChung(h);
+      if (loai !== 'quay-lai') continue;
+      quayLai++;
+      const biet = new Set([...duong.slice(0, n), ...(khac.tuDau ? [] : baiDaChoThay(h)), ...dung.map((t) => t.ma)]);
+      const thieu = canTrucTiep(bai.ma).filter((m) => !biet.has(m));
+      if (thieu.length || !ke || ke.ma === bai.ma) lech.push([mt, n, ma, bai.ma, thieu, ke?.ma]);
+    }
+  }
+  assert.ok(quayLai > 1000, `chỉ có ${quayLai} lần quay lại`);
+  assert.deepEqual(lech.slice(0, 5), []);
+});
+
+test('mã chưa chạy đúng ở bài NGOÀI đường tới mục tiêu: vẫn nhắc, có lối đi tiếp, học tiếp một bài là thôi nhắc', () => {
+  const sai = maSai('PY17');
+  const h = hoSo(KS, [], { bai: daHoc(16), bangChung: [sai] });
+  assert.ok(!maDuong(KS).includes('PY17'), 'ca này cần một bài nằm ngoài đường');
+  const b = baiKeChung(h, (r) => r.ma);
+  assert.deepEqual([b.loai, b.bai.ma, b.ke.ma, b.vi], ['on-lai', 'PY17', 'NP01', ['bai-hoc:python_advanced/PY17/s4-sandbox']]);
+  assert.equal(b.lyDo, 'Bạn còn 1 bài viết mã chưa chạy đúng ở bài PY17. Bài này ngoài mục tiêu của bạn, bỏ qua cũng được.');
+  assert.equal(baiKeChung({ ...h, bangChung: [] }).bai.ma, 'NP01', 'bỏ đúng lần đó thì ô phải đổi');
+  assert.equal(baiKeChung({ ...h, bai: { ...h.bai, ...xong('NP01') } }).bai.ma, 'NP02', 'đã học tiếp thì không nhắc mãi');
+  assert.equal(baiKeChung({ ...h, bai: {} }).bai.ma, 'PY01', 'thiếu bài nền của nó thì không đem ra mời');
+  /* Mục tiêu ở khoá khác: động vào khoá đó rồi thì thôi nhắc bài Python đang dở. */
+  const db = { ...h, khaoSat: { ...KS, career_target: 'database' } };
+  assert.deepEqual([baiKeChung(db).bai.ma, baiKeChung(db).ke.ma], ['PY17', 'F01']);
+  assert.equal(baiKeChung({ ...db, bai: { ...h.bai, ...xong('F01') } }).bai.ma, 'F02');
+  /* Con đường và "tuần này" vẫn vẽ được: cờ đứng ở bài kế trên đường, bài đang dở đứng đầu tuần. */
+  assert.deepEqual(veDuong(h).phan.flatMap((p) => p.bai).filter((x) => x.batDau).map((x) => x.ma), ['NP01']);
+  assert.deepEqual(baiTuanNay(h).bai.slice(0, 2).map((x) => x.ma), ['PY17', 'NP01']);
+  const goc = baiKeCua(h);
+  assert.deepEqual([goc.nhan, goc.vi, Boolean(goc.phan)], ['Ôn lại', b.vi, true]);
+});
+
+test('mọi màn mời cùng một bài: Góc học, con đường và hàm chung không bao giờ lệch nhau', () => {
+  const lech = [];
+  for (const mt of [null, ...MUC_TIEU]) for (let n = 0; n <= 18; n++) for (const them of [{}, { tatGoiY: true }, { bangChung: [maSai(`PY${String(Math.max(n, 1)).padStart(2, '0')}`)] }, { bangChung: bangChung([tl('PY06', true), tl('PY12', true)]) }]) {
+    const h = hoSo({ ...KS, career_target: mt }, [], { bai: daHoc(n), ...them });
+    const chung = baiKeChung(h);
+    const goc = baiKeCua(h);
+    /* Góc học trả null thì tự mở bài Python chưa xong nhỏ nhất. */
+    const href = goc ? goc.href : `/lesson/python_advanced?lesson=${n}`;
+    if (thongTinBai(chung.bai).href !== href || veDuong(h).tiep.bai.ma !== chung.bai.ma) lech.push([mt, n, Object.keys(them)[0], chung.bai.ma, href]);
+    assert.equal(veDuong(h).phan.flatMap((p) => p.bai).filter((x) => x.batDau).length, 1, 'con đường luôn có đúng một cờ');
+  }
+  assert.deepEqual(lech, []);
 });
 
 test('học hết phần sau thì nhắc phần đầu đã để lại; học hết cả đường thì nói là hết', () => {

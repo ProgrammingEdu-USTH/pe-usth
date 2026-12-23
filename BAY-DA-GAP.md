@@ -7032,6 +7032,15 @@ Ghi lại để không ai vấp lại. Mỗi dòng là một lỗi có thật đ
   nên sai một câu là không bao giờ nộp được bài (`manChanNopBai` ở `src/lib/studio-lesson.ts` nay đọc "đã trả lời"). **Giới hạn:** đo trên Chromium giả lập cảm
   ứng và Chrome của Windows ở khung 390; bàn phím ảo thật và Safari chưa thử.
 
+- **`overflow: hidden` VẪN CUỘN ĐƯỢC BẰNG LỆNH: KHUNG GÓC HỌC TRƯỢT NGANG 229px (23/12/2026).**
+  CI đỏ 1/167 ở ca "ghi chú … bật nhạc thì có nút tắt" trên một PR không đụng giao diện, chạy lại thì xanh. Nút có trong DOM,
+  `display: grid`, nhưng nằm ở x = −51: `#app` có `scrollLeft` = 229, cả cột nút ra ngoài màn và không có gì kéo về. Căn phòng
+  rộng hơn màn điện thoại, và `hidden` chỉ chặn NGƯỜI cuộn, không chặn `scrollIntoView` hay việc đưa tiêu điểm tới một vật
+  ngoài màn. Máy chậm thì Playwright thử lại cú chạm bằng cách tự cuộn, nên ca đỏ chập chờn. **Sửa:** `overflow: clip`.
+  **Đo dưới tải (8 luồng, 40 lượt):** 9 lượt hỏng → 0. **Ablate:** ca này nay đặt thẳng `scrollLeft = 300`; bản cũ ra 229 → đỏ
+  mọi lần, bản mới ra 0. **Bài học:** ca chập chờn thì in vị trí và `scrollLeft` của khung cha trước khi đổ cho máy chậm.
+  **Giới hạn:** chưa thấy người học nào gặp; Tab bằng bàn phím ở 390px không gây ra, ở 844×390 khung lệch 3px.
+
 ## Phần 2 · Lịch sử số ca test frontend (dòng "Mốc trước là…" của bảng mốc nền)
 
 Mỗi dòng ghi một lần số ca đổi và VÌ SAO. Dời từ mục "Mốc nền" của AGENTS.md; con số HIỆN TẠI và khối phân rã theo tệp vẫn ở AGENTS.md.

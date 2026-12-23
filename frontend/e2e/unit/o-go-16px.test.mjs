@@ -57,6 +57,13 @@ const O_GO = [
     vi: 'ô soạn file Python của mini project (/du-an/<id>)',
   },
   {
+    lop: 'oSo',
+    sel: '.oSo',
+    css: 'src/components/du-an/du-an-nho.module.css',
+    tsx: 'src/components/du-an/DuAnNhoView.tsx',
+    vi: 'ô gõ đầu vào ở bước "Tìm chỗ hỏng" của dự án nhỏ',
+  },
+  {
     lop: 'codeArea',
     sel: '.codeArea',
     css: 'src/components/code-input/code-input.module.css',
@@ -333,6 +340,7 @@ const DA_PHU = {
   'src/components/thu-hong/BaoCao.tsx': 1, // `.oTraLoi` ở thu-hong.module.css (O_GO)
   'src/components/auth/truong-nhap.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
   'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
+  'src/components/du-an/DuAnNhoView.tsx': 1, // `.oSo` ở du-an-nho.module.css (O_GO)
   'src/components/code-input/CodeField.tsx': 1, // `.codeArea` ở code-input.module.css (O_GO)
   'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,

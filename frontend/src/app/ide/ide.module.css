@@ -466,6 +466,10 @@
   .stop { order: 4; grid-column: 1 / -1; }
   .countdown { order: 5; grid-column: 1 / -1; text-align: right; }
   .outputPane { order: 7; grid-column: 1 / -1; min-height: 200px; }
+  /* Chưa có kết quả thì thẻ dự án gợi ý lên đầu khung: đo ở 390×664, để nguyên thì cả thẻ nằm dưới mép màn. */
+  .outputPane[data-trong] .paneHead { display: none; }
+  .outputPane[data-trong] .outputBody { display: flex; flex-direction: column; gap: 0; max-height: none; padding-top: 10px; }
+  .outputPane[data-trong] .outputBody > section { order: -1; margin: 0 0 14px; }
   /* `.split` là `display: contents` nên lớp tuyết đọng mất chỗ bám; điện thoại chỉ còn tuyết rơi phía sau. */
   .split > :is(.muTrai, .muPhai) { display: none; }
   /* Khung kết quả từng cao theo phần in ra: in 300 dòng là 6389px, lỗi và "Xem từng bước" nằm sau mười màn cuộn. */

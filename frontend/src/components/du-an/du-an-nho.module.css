@@ -1,0 +1,74 @@
+/* DỰ ÁN NHỎ (/du-an/<id>): bốn bước trên một tờ giấy hẹp. Giấy, nút và màu lấy từ du-an.module.css và lo-trinh-tokens.css. */
+.hep.hep { max-width: 760px; } /* lặp lớp để thắng `.giay` của tệp dùng chung, thứ tự hai tệp trong gói thì không chắc */
+
+.dau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.dau h1 { margin: 0; font-size: 15px; font-weight: 700; color: var(--lt-ink-soft); }
+
+.buoc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 10px;
+  font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.buoc:focus { outline: none; } /* nhận focus từ mã để trình đọc màn hình đọc, không phải đích bấm */
+.buoc small { font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif); font-size: 13px; font-weight: 700; color: var(--lt-accent-ink); }
+
+.ke { margin: 0 0 12px; font-size: 16px; line-height: 1.6; }
+.luat { margin: 0 0 12px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+.luat a,
+.nho a { color: var(--lt-accent-ink); font-weight: 700; text-underline-offset: 3px; }
+
+.go { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0 0 12px; }
+.go label { flex: 1 1 150px; min-width: 0; font-size: 14px; font-weight: 700; }
+.go label span { display: block; margin-bottom: 4px; }
+.oSo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 2.5px solid var(--lt-ink-line);
+  border-radius: 10px;
+  background: var(--lt-paper-hi);
+  color: var(--lt-ink);
+  font-family: var(--f-mono, ui-monospace, Menlo, Consolas, monospace);
+  font-size: 17px;
+}
+.oSo:focus-visible { outline: 3px solid var(--lt-open); outline-offset: 2px; }
+
+.haiBen { margin: 0 0 12px; padding: 12px 14px; border: 2.5px solid var(--lt-ink-line); border-radius: 12px; background: var(--lt-paper-hi); font-size: 15px; line-height: 1.55; }
+.haiBen p { margin: 0; }
+.haiBen dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 8px 0; }
+.haiBen dl > div { padding: 8px 12px; border-radius: 8px; background: var(--lt-done); color: var(--lt-done-ink); }
+.haiBen dl > [data-lech] { background: var(--lt-project); color: var(--lt-ink); }
+.haiBen dt { font-size: 13px; font-weight: 700; }
+.haiBen dd { margin: 0; font-family: var(--f-mono, ui-monospace, Menlo, Consolas, monospace); font-size: 18px; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.tin,
+.khop,
+.nhac { margin: 0 0 12px; font-size: 15px; line-height: 1.6; }
+.khop { padding: 10px 14px; border-radius: 10px; background: var(--lt-done); color: var(--lt-done-ink); }
+.nhac { padding: 10px 14px; border-radius: 10px; background: var(--lt-stop-soft); }
+.ke code,
+.luat code,
+.tin code,
+.khop code,
+.nhac code,
+.haiBen p code { padding: 1px 5px; border-radius: 5px; background: var(--lt-card); color: var(--lt-ink); font-family: var(--f-mono, ui-monospace, Menlo, Consolas, monospace); font-size: 0.95em; overflow-wrap: anywhere; }
+
+.oMa { overflow: hidden; border: 2.5px solid var(--lt-ink-line); border-radius: 12px; }
+.nut { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 12px 0; }
+
+.goiY { margin: 0 0 12px; padding: 12px 14px; border: 2px dashed var(--lt-ink-line); border-radius: 12px; font-size: 15px; line-height: 1.6; }
+.goiY ol { margin: 0; padding-left: 20px; }
+.goiY p { margin: 10px 0 6px; }
+.goiY pre { margin: 0; padding: 10px 12px; overflow-x: auto; border-radius: 8px; background: var(--lt-card); font-family: var(--f-mono, ui-monospace, Menlo, Consolas, monospace); font-size: 14px; line-height: 1.55; }
+
+.nho { margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--lt-ink-soft); }
+
+@media (max-width: 639.98px) {
+  .buoc { font-size: 28px; margin-top: 0; }
+}

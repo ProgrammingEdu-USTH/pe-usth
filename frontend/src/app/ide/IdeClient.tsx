@@ -29,6 +29,7 @@ import { preload } from 'react-dom';
 import CodeField from '@/components/code-input/CodeField';
 import CodeVisualizer, { type MonacoHandle } from '@/components/code-visualizer/CodeVisualizer';
 import PageStyles from '@/components/PageStyles';
+import TheGoiY from '@/components/du-an/TheGoiY';
 import SiteHeader from '@/components/SiteHeader';
 import SnowCap from '@/components/snow/SnowCap';
 import SnowLayer from '@/components/snow/SnowLayer';
@@ -56,6 +57,7 @@ import {
   stopInBrowser,
   warmIdeRunner,
 } from '@/lib/ide-runner';
+import type { BaiDuAn } from '@/lib/du-an/bai-du-an';
 import { EDITOR_LOAD_TIMEOUT_MS, editorLoadPhase } from '@/lib/editor-load-gate';
 import { dangKyGiaoDien, docGiaoDien } from '@/lib/giao-dien';
 import { coDauLa, ideCodeHref, readIdeCodeFromHash, themDauLa } from '@/lib/ide-handoff';
@@ -314,7 +316,7 @@ function ghiVaoDiaChi(ma: string, la: boolean) {
 const laMaCuaToi = (ma: string | null | undefined): ma is string =>
   Boolean(ma?.trim()) && ma !== DEFAULT_CODE && !IDE_EXAMPLES.some((v) => v.code === ma);
 
-export default function IdeClient() {
+export default function IdeClient({ bai }: { bai: BaiDuAn }) {
   const [opening] = useState(initialOpening);
   const [code, setCode] = useState(opening.code);
   const [state, setState] = useState<RunState>({ status: 'idle' });
@@ -997,19 +999,24 @@ export default function IdeClient() {
               aria-label="Kết quả"
               aria-live="polite"
               aria-busy={running || dangThu}
+              data-trong={(thuHong.trang.status === 'dong' && state.status === 'idle') || undefined}
             >
               {/* `aria-hidden` cùng lý do như dải bên trái: section đã tên là "Kết
                   quả", nên một dải chữ y hệt chỉ làm trình đọc màn hình nói hai lần. */}
               <div className={styles.paneHead} aria-hidden="true">Kết quả</div>
               <div className={styles.outputBody} data-ca-khoi={thuHong.trang.status !== 'dong' || undefined}>
                 {thuHong.trang.status === 'dong' ? (
-                  <Output
-                    state={state}
-                    onTraLoi={traLoi}
-                    onThoiHoi={thoiHoi}
-                    onToiDong={toiDong}
-                    onThu={askLink ? undefined : () => void thuCho()}
-                  />
+                  <>
+                    <Output
+                      state={state}
+                      onTraLoi={traLoi}
+                      onThoiHoi={thoiHoi}
+                      onToiDong={toiDong}
+                      onThu={askLink ? undefined : () => void thuCho()}
+                    />
+                    {/* Chỉ khi khung còn trống: đã chạy mã thì chỗ này là của kết quả. */}
+                    {state.status === 'idle' && <TheGoiY bai={bai} />}
+                  </>
                 ) : (
                   <BaoCao
                     thu={thuHong}

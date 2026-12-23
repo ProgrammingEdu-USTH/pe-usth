@@ -16,13 +16,13 @@ const NOI = {
   'quan-may': (so) => `phần viết mã về bài ${so} ở Quán Mây`, playground: (so) => `bài viết mã về bài ${so} ở Playground`,
 };
 /**
- * Những lần MÃ CHẠY CHƯA ĐÚNG trong hồ sơ: [{ma, nguon, luc, noi: câu nói đúng lần đó}]. Trả lời nhầm một câu trắc nghiệm thì
+ * Những lần MÃ CHẠY CHƯA ĐÚNG trong hồ sơ: [{ma, nguon, luc, vi: mã của đúng lần đó, noi: câu nói về nó}]. Trả lời nhầm một câu trắc nghiệm thì
  * không tính, vì bấm nhầm một lần không nên làm đổi đề. Bài học đứng đầu: nó không ghi giờ, nhưng còn trong hồ sơ nghĩa là bài
  * tập đó tới giờ vẫn chưa xong. Đề của Đấu trường chỉ lấy đề còn chưa làm được.
  */
 function lanSaiCua(chup) {
   const ds = Array.isArray(chup.lanSai) ? chup.lanSai.filter((b) => b?.kieu === 'chay-ma' && Object.hasOwn(NOI, b.nguon) && Object.hasOwn(KET, b.ketQua) && (b.nguon !== 'dau-truong' || b.ketQua === 'chua-duoc')) : [];
-  return ds.flatMap((b) => maCua(b.bai).map((ma) => ({ ma, nguon: b.nguon, luc: Number(b.luc) || 0, noi: `${KET[b.ketQua]} ${NOI[b.nguon](baiCua(ma).so)}.` })))
+  return ds.flatMap((b) => maCua(b.bai).map((ma) => ({ ma, nguon: b.nguon, luc: Number(b.luc) || 0, vi: `${b.nguon}:${b.muc}`, noi: `${KET[b.ketQua]} ${NOI[b.nguon](baiCua(ma).so)}.` })))
     .sort((a, b) => (b.nguon === 'bai-hoc') - (a.nguon === 'bai-hoc') || b.luc - a.luc || THU[b.ma] - THU[a.ma]);
 }
 
@@ -67,7 +67,7 @@ export function xepDe(loai, { ma, nguon, sai = new Set(), lanSai = [], so = {} }
               : THU[d.bai] === moi ? [2, 0, `Đề này luyện bài ${b.so}, bài ${dungBaiMoi ? 'gần nhất ' : ''}bạn đã học.`]
                 : sai.has(d.bai) ? [3, -THU[d.bai], `Bạn từng trả lời sai ở bài ${b.so}.`]
                   : [4, -THU[d.bai], `Bạn đã học bài ${b.so} mà chưa ${loai === 'bat' ? 'bắt lỗi ở' : 'viết mã cho'} đề này.`];
-    return { de: d, lyDo, xong: nhom === 6, x: [nhom, phu, i] };
+    return { de: d, lyDo, xong: nhom === 6, vi: nhom === 1 ? lai.vi : '', x: [nhom, phu, i] };
   }).sort((a, b) => a.x[0] - b.x[0] || a.x[1] - b.x[1] || a.x[2] - b.x[2]).map(({ x, ...con }) => con);
 }
 
@@ -85,6 +85,7 @@ export function chonCau({ ma, lanSai = [], so = {} }, r = Math.random, n = 5) {
   const con = du.filter((c) => !dau.includes(c)).sort((a, b) => !!so[mucCua('doan', a)] - !!so[mucCua('doan', b)]);
   return {
     cau: [...dau, ...con].slice(0, n).sort((a, b) => THU[a.bai] - THU[b.bai]),
+    vi: lai?.vi ?? '',
     lyDo: lai ? `${lai.noi} Trong 5 câu có câu của bài đó.` : 'Ưu tiên bài gần nhất và câu bạn từng sai.',
   };
 }

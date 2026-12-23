@@ -144,10 +144,10 @@ function veChip() { const c = $('#arPy'); if (c) { c.className = `ar-py ${isLoad
 const kyLuc = (d) => docSo().luot[d];
 function deDangChon() {
   const so = docSo().muc, ds = xepDe(chon.loai, { ...hoc, so });
-  return (deMa && (ds.find((x) => x.de.ma === deMa) ?? { de: DE.find((d) => d.ma === deMa), lyDo: 'Bạn tự chọn đề này.' })) || ds[0];
+  return (deMa && (ds.find((x) => x.de.ma === deMa) ?? { de: DE.find((d) => d.ma === deMa), lyDo: 'Bạn tự chọn đề này.', vi: '' })) || ds[0];
 }
 function sanhHTML() {
-  const doan = chon.loai === 'doan', de = doan ? null : deDangChon();
+  const doan = chon.loai === 'doan', de = doan ? null : deDangChon(), cauLam = doan && chonCau({ ...hoc, so: docSo().muc });
   const luot = de && kyLuc(tenDua(de.de));
   const doi = chon.doi === 'ky-luc' && !luot ? 'de' : chon.doi;
   const loiMoi = doDang || thach; // đã có một lời mời ở trên thì "Vào trận" lùi lại làm nút phụ, để màn chỉ có một nút chính
@@ -169,8 +169,8 @@ function sanhHTML() {
       <div class="ar-loai" role="group" aria-label="Kiểu trận">${Object.entries(LOAI).map(([id, l]) => `<button type="button" data-lam="loai" data-id="${id}" aria-pressed="${chon.loai === id}"><b>${l.ten}</b><span>${l.noi}</span></button>`).join('')}</div>
       <p class="ar-loai-noi">${LOAI[chon.loai].noi}</p>
       <div class="ar-de-chon">${doan
-        ? `<div><b>5 câu từ các bài bạn đã học</b><small class="ar-lydo">${esc(chonCau({ ...hoc, so: docSo().muc }).lyDo)}</small><small>Không cần tải Python.</small></div>`
-        : `<div><b>${esc(de.de.ten)}</b><small>${esc(tenBai(de.de.bai))}</small><small class="ar-lydo">${esc(de.lyDo)}</small></div><button type="button" class="btn ghost" data-lam="de-khac">Đổi đề</button>`}</div>
+        ? `<div data-vi="${esc(cauLam.vi)}"><b>5 câu từ các bài bạn đã học</b><small class="ar-lydo">${esc(cauLam.lyDo)}</small><small>Không cần tải Python.</small></div>`
+        : `<div data-vi="${esc(de.vi)}"><b>${esc(de.de.ten)}</b><small>${esc(tenBai(de.de.bai))}</small><small class="ar-lydo">${esc(de.lyDo)}</small></div><button type="button" class="btn ghost" data-lam="de-khac">Đổi đề</button>`}</div>
       <div class="ar-levels" role="group" aria-label="Đua với"><span class="ar-levels-k">Đua với</span>
         ${MUC.map((m) => nutDoi(m.id, m.ten)).join('')}${luot ? nutDoi('ky-luc', 'Kỷ lục của tôi') : ''}${nutDoi('khong', 'Không đua')}</div>
       <p class="ar-nguon">Muốn đua với bạn bè: làm xong một đề rồi gửi đường dẫn thách.</p>

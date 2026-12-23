@@ -96,6 +96,7 @@ test('một bài viết mã chưa chạy đúng là đủ để đề của bài
   assert.equal(dau([]).de.bai, 'PY14');
   for (const loai of ['viet', 'bat']) assert.equal(dau([lan(6)], {}, loai).de.bai, 'PY06', loai);
   assert.equal(dau([lan(6)]).lyDo, 'Bạn chưa làm được bài tập viết mã của bài 6. Đề này luyện lại đúng bài đó.');
+  assert.deepEqual([dau([lan(6)]).vi, dau([]).vi, C.chonCau(C.daHoc({ chup: chup([lan(6)]) })).vi], ['bai-hoc:x', '', 'bai-hoc:x']); // mã của đúng lần đó, máy đo T1 đọc
   assert.match(dau([lan(9, { nguon: 'quan-may', ketQua: 'can-goi-y', luc: 5 })]).lyDo, /^Bạn cần gợi ý khi làm phần viết mã về bài 9 ở Quán Mây\./);
   assert.match(dau([lan(9, { nguon: 'dau-truong', luc: 5 })]).lyDo, /^Bạn chưa làm được một đề của bài 9 ở Đấu trường\./);
   // Bài tập trong bài học còn dở thì đứng trước; còn lại lần gần nhất trước

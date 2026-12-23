@@ -307,9 +307,11 @@ def lesson(course: str, code: str, path: Path, numbers: dict[str, int], figure: 
     return title, content
 
 
+# Mọi tệp văn bản ghi ra đều kèm newline="\n": mặc định của write_text trên Windows đổi "\n" thành
+# "\r\n", nên bản dựng trên Windows khác bản đã commit ở 212/245 tệp và --check luôn thoát 1.
 def write(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 
 
 def emit(out: Path, course: str, modules: list[dict], bodies: list[dict]) -> dict:
@@ -360,8 +362,11 @@ def database_advanced(out: Path) -> dict:
     grouped.append(("Bổ sung theo bài giảng USTH", [s["id"] for s in manifest["supplementalLessons"]]))
     result = markdown_course(out, "database_advanced", grouped, 0, SRC / "database_advanced" / "assets" / "state-boards")
     notices = SRC / "database_advanced" / "licenses"
-    text = "\n\n".join(p.read_text(encoding="utf-8") for p in sorted(notices.iterdir()) if p.is_file())
-    (out / "database_advanced" / "THIRD-PARTY-NOTICES.txt").write_text(text, encoding="utf-8")
+    # Sắp theo TÊN (chuỗi), không theo Path: WindowsPath so sánh không phân biệt hoa thường nên
+    # THIRD-PARTY-NOTICES.md rơi xuống cuối, còn trên Linux (nơi bản dựng được commit) nó đứng đầu.
+    files = sorted((p for p in notices.iterdir() if p.is_file()), key=lambda p: p.name)
+    text = "\n\n".join(p.read_text(encoding="utf-8") for p in files)
+    (out / "database_advanced" / "THIRD-PARTY-NOTICES.txt").write_text(text, encoding="utf-8", newline="\n")
     return result
 
 
@@ -423,7 +428,7 @@ def machine_learning(out: Path) -> dict:
         page = f.read_text(encoding="utf-8").replace('href="loi-giai.md"', f'href="{solution}"')
         # The source folder's README is not published.
         page = re.sub(r'<a href="README\.md">[^<]*</a>', "", page)
-        (target / f.name).write_text(page, encoding="utf-8")
+        (target / f.name).write_text(page, encoding="utf-8", newline="\n")
     return emit(out, "machine_learning", modules, bodies)
 
 

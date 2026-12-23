@@ -21,7 +21,7 @@ export const TEN_MUC_TIEU: Record<MucTieu, string> = {
 export type BuocTiep = {
   /**
    * quay-lai: vấp ở một bài mà bài nền của nó chưa học; `bai` là bài đầu tiên học được ngay trong phần nền đó.
-   * on-lai: còn bài viết mã chưa chạy đúng, và bài kế tiếp cần tới nó hoặc người học đang làm dở nó (khi đó `bai` có thể nằm ngoài đường tới mục tiêu).
+   * on-lai: còn bài viết mã chưa chạy đúng, và bài kế tiếp cần tới nó hoặc người học đang làm dở nó (khi đó `bai` có thể nằm ngoài đường tới mục tiêu, hoặc xa trước bài kế).
    * tiep: bài kế trên đường. bo-sot: phần sau đã xong, còn bài ở phần đầu chưa mở. xong: hết đường.
    */
   loai: 'quay-lai' | 'on-lai' | 'tiep' | 'bo-sot' | 'xong';
@@ -136,19 +136,20 @@ export function buocTiep(hoSoDu: HoSo, tenBai: (b: BaiRef) => string = (b) => b.
   }
 
   /*
-   * Mã chưa chạy đúng ở một bài NGOÀI đường tới mục tiêu: người học tự mở bài đó và đang dở tay, nên vẫn nhắc, kèm lối đi
-   * tiếp. Bản nháp bài học không ghi thời điểm làm, nên "đang dở" đọc theo thứ tự: chưa động tới bài nào đứng sau nó trong
-   * khoá, và chưa vào khoá của bài kế. Học tiếp một bài là lời nhắc tự hết. Thiếu bài nền của nó thì không nhắc: làm lại
-   * ngay cũng khó xong, mà kéo sang học nền thì rời hẳn đường người học đã chọn.
+   * Mã chưa chạy đúng ở bài người học đang dở tay, mà bài kế không cần tới ngay: bài nằm ngoài đường tới mục tiêu, hoặc bài
+   * thuộc phần đã đạt bài kiểm tra nên bài kế nhảy qua cả phần. Vẫn nhắc, kèm lối đi tiếp. Bản nháp bài học không ghi thời
+   * điểm làm, nên "đang dở" đọc theo thứ tự: chưa động tới bài nào đứng sau nó trong khoá, và chưa vào khoá của bài kế. Học
+   * tiếp một bài là lời nhắc tự hết. Thiếu bài nền của nó thì không nhắc: làm lại ngay cũng khó xong, mà kéo sang học nền thì
+   * rời hẳn đường người học đã chọn.
    */
   const dong = (b: { khoa: BaiRef['khoa']; ma: string }) => lan.has(khoaBai(b.khoa, b.ma)) || Boolean(hoSo.bai[khoaBai(b.khoa, b.ma)]?.xong);
-  const ngoai = THU_TU.findLast((b, i) => !viTri.has(b.ma) && vuong(b.ma)
+  const doTay = THU_TU.findLast((b, i) => vuong(b.ma)
     && canTrucTiep(b.ma).every((m) => daHoc(m) || tt(m).vi === 'lam-dung')
     && !THU_TU.some((x, j) => (x.khoa === b.khoa ? j > i : x.khoa === (ke && baiRef(ke.ma).khoa)) && dong(x)));
-  if (ngoai) {
-    const ds = cuaBai(ngoai.ma).vuong;
-    const them = hoSo.khaoSat?.career_target && !duPhong ? ' Bài này ngoài mục tiêu của bạn, bỏ qua cũng được.' : '';
-    return { ...lui, loai: 'on-lai', bai: baiRef(ngoai.ma), lyDo: `Bạn ${cauVuong(ds)} ${ten(ngoai.ma)}.${them}`, vi: viTu(ds) };
+  if (doTay) {
+    const ds = cuaBai(doTay.ma).vuong;
+    const them = hoSo.khaoSat?.career_target && !duPhong && !viTri.has(doTay.ma) ? ' Bài này ngoài mục tiêu của bạn, bỏ qua cũng được.' : '';
+    return { ...lui, loai: 'on-lai', bai: baiRef(doTay.ma), lyDo: `Bạn ${cauVuong(ds)} ${ten(doTay.ma)}.${them}`, vi: viTu(ds) };
   }
 
   /* 2. Đi tiếp. */

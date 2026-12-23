@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
+import Link from 'next/link';
 import { createPortal } from 'react-dom';
 
 import {
@@ -9,16 +10,13 @@ import {
   type LoTrinh, type MaBiet, type MaBuoc, type MaCho, type MaHong, type MaMuc, type MaVat,
 } from '@/lib/lo-trinh/cua-ban';
 import { docLoi, type ThayDoi } from '@/lib/lo-trinh/doc-loi';
-import { RONG, THE, TRAM, doanDaDi, taoDuong, type Tram } from '@/lib/lo-trinh/duong-cua-ban';
 import { baiTheoMa, nhacViVuong } from '@/lib/lo-trinh/vuong';
 import { TEN_MOC, goiYTiep, lapKeHoach, mocDaDat, moiChung, soTuan, tuKhaoSat, type CayBai } from '@/lib/lo-trinh/ke-hoach';
 import { hoSoDeGoiY } from '@/lib/ho-so/goi-y';
 import type { HoSo } from '@/lib/ho-so/kieu';
 
-import BanVe, { BanUseCase } from './BanVe';
+import BanVe, { BanUseCase, DUONG_CHINH, HinhKhoi } from './BanVe';
 import GoiYHoc from './GoiYHoc';
-import { HinhBuoc } from './HinhVe';
-import { NetVe, type HinhNen } from './NenBanDo';
 import NganBuoc from './NganBuoc';
 import rieng from './cua-ban.module.css';
 import styles from './lo-trinh.module.css';
@@ -30,15 +28,21 @@ const VI_DU = [
 ];
 /** Người học hỏi ngôn ngữ thì trả lời thẳng: lộ trình này không xoay quanh ngôn ngữ. */
 const NGON_NGU = /python|java|golang|\bc\+\+|\bc#|\bphp\b/i;
-/** Nét vẽ hai bên đường, lặp theo hàng: [hình, x, y, cỡ]. x tính từ phía có trạm (hàng lẻ thì lật sang phải), y từ tâm trạm. */
-const NEN_HANG: ReadonlyArray<ReadonlyArray<readonly [HinhNen, number, number, number]>> = [
-  [['nui', 72, 82, 0.8], ['cay', 122, 88, 0.6], ['may', 716, -8, 1]],
-  [['cay', 58, 78, 0.85], ['cay', 88, 90, 0.6], ['laBan', 716, 2, 0.95]],
-  [['song', 74, 80, 0.85], ['nui', 706, 2, 1.05], ['cay', 758, 10, 0.75]],
-  [['may', 80, 82, 0.85], ['cay', 690, 4, 0.95], ['cay', 726, 14, 0.7]],
-  [['cay', 56, 84, 0.8], ['nui', 104, 84, 0.65], ['song', 712, 6, 1]],
-  [['nui', 76, 82, 0.8], ['may', 712, -4, 1], ['cay', 752, 34, 0.6]],
-];
+/** Chuyện gì xảy ra ở từng phần khi một yêu cầu đi qua, từ điện thoại tới kho dữ liệu. */
+const QUA_DAY: Partial<Record<MaBuoc, string>> = {
+  vitri: 'Điện thoại gói thứ bạn vừa bấm thành một yêu cầu rồi gửi đi.',
+  quyen: 'Cổng hỏi: ai gửi, có được làm việc này không? Không thì trả về ngay từ đây.',
+  nhieumay: 'Ngã rẽ chọn một máy đang rảnh. Máy nào cũng làm được như nhau.',
+  api: 'Máy chủ kiểm tra yêu cầu rồi chạy mã lệnh để biết cần đọc hay ghi gì.',
+  hoi: 'Máy chủ viết một câu hỏi cho kho: đọc dòng nào, ghi dòng nào.',
+  dulieu: 'Kho ghi lại, báo đã xong. Câu trả lời đi ngược đường cũ về điện thoại.',
+};
+const MAN_RONG = '(min-width: 1180px) and (pointer: fine)';
+const nghe = (goi: () => void) => {
+  const m = window.matchMedia(MAN_RONG);
+  m.addEventListener('change', goi);
+  return () => m.removeEventListener('change', goi);
+};
 
 type Soi = { kieu: 'viec'; i: number } | { kieu: 'hong'; id: MaHong } | null;
 
@@ -53,8 +57,12 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const [tam, setTam] = useState<MaBuoc | null>(null);
   const [xep, setXep] = useState(false);
   const [moBiet, setMoBiet] = useState(false);
-  const [to, setTo] = useState<'kien-truc' | 'use-case' | 'nho'>('kien-truc');
+  const [to, setTo] = useState<'kien-truc' | 'use-case'>('kien-truc');
+  /** Tờ "Nói để chỉnh" đang mở ở cột trái. */
+  const [noi, setNoi] = useState(false);
   const [soi, setSoi] = useState<Soi>(null);
+  /** Yêu cầu gửi thử đang ở chặng thứ mấy; null là chưa gửi. */
+  const [don, setDon] = useState<number | null>(null);
   const [loi, setLoi] = useState('');
   const [deXuat, setDeXuat] = useState<Array<ThayDoi & { lay: boolean }> | null>(null);
   const [bao, setBao] = useState('');
@@ -63,7 +71,11 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const [hoan, setHoan] = useState<{ l: LoTrinh; cau: string } | null>(null);
   const [khongLuu, setKhongLuu] = useState(false);
   const [keo, setKeo] = useState<MaBuoc | null>(null);
-  const banDo = useRef<HTMLDivElement>(null);
+  const rong = useSyncExternalStore(nghe, () => window.matchMedia(MAN_RONG).matches, () => false);
+  const banDo = useRef<HTMLOListElement>(null);
+  const thuTu = useRef<HTMLElement>(null);
+  const ghim = useRef<HTMLElement>(null);
+  const daKeo = useRef(false);
   const truocKeo = useRef<LoTrinh | null>(null);
 
   useEffect(() => {
@@ -92,7 +104,7 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
     setKhongLuu(!ghiLoTrinh(moi));
   };
 
-  /* Đang xem đề xuất thì con đường và bản vẽ hiện luôn kết quả, chưa lưu gì cho tới khi bấm áp dụng. */
+  /* Đang xem đề xuất thì bản vẽ và thứ tự học hiện luôn kết quả, chưa lưu gì cho tới khi bấm áp dụng. */
   const xem = useMemo(() => (deXuat ?? []).filter((d) => d.lay).reduce((x, d) => d.lam(x), l), [deXuat, l]);
   const dangXem = deXuat !== null && deXuat.length > 0;
   const moi = useMemo(() => new Set(dangXem ? xem.thu.filter((m) => !l.thu.includes(m)) : []), [dangXem, xem, l]);
@@ -101,11 +113,9 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const kh = useMemo(() => lapKeHoach(xem, cay, hs), [xem, cay, hs]);
   const qua = kh.qua;
   const muc = MUC_TIEU[xem.muc];
-  const duong = useMemo(() => taoDuong(xem.thu, mocTheoThuTu(xem), `Đích · dựng xong ${MUC_TIEU[xem.muc].ten}`), [xem]);
   const nhac = loiNhac(xem);
   const soNhac = Object.keys(nhac).length;
-  /* Cờ "học tiếp" trên đường và thẻ gợi ý phải luôn chỉ cùng một chỗ. */
-  /* Nhãn "Học tiếp" trên bản đồ phải nằm ở đúng bước của bài mà thẻ gợi ý đang mời. */
+  /* Nhãn "Học tiếp" và sợi chỉ đỏ phải nằm ở đúng bước của bài mà thẻ gợi ý đang mời. */
   const toi = useMemo(() => {
     const g = goiYTiep(xem, cay, hs, kh).chinh, nhac = g && nhacViVuong(g.ma, cay, hs, kh, xem.daOn, moiChung(xem, hs)).chinh;
     return (nhac && kh.nha[nhac.ma]) ?? g?.buoc;
@@ -121,10 +131,26 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const sang: readonly MaVat[] | null = hong ? hong.di : viec ? viec.di : null;
   const viecThieu = viec ? viec.di.filter((m): m is MaBuoc => m !== 'dichvu' && !xem.thu.includes(m)) : [];
 
+  /** Các phần một yêu cầu đi qua, theo đúng lộ trình đang có. */
+  const chang = DUONG_CHINH.filter((m) => xem.thu.includes(m));
+  const dung = don === null ? undefined : chang[Math.min(don, chang.length - 1)];
+
   const chonTo = (t: typeof to) => {
     setTo(t);
     setSoi(null);
-    if (t !== 'nho') setDeXuat(null);
+    setDon(null);
+  };
+  const moNoi = (co: boolean) => {
+    setNoi(co);
+    setMo(null);
+    setDeXuat(null);
+  };
+  const batXep = (co: boolean) => {
+    setXep(co);
+    if (!co) return;
+    moNoi(false);
+    const em = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.requestAnimationFrame(() => thuTu.current?.scrollIntoView({ block: 'start', behavior: em ? 'auto' : 'smooth' }));
   };
   const hoi = (cau: string) => {
     const s = cau.trim();
@@ -136,10 +162,11 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
     doi(xem, 'Đã đổi lộ trình theo đề xuất.');
     setDeXuat(null);
     setLoi('');
-    setTo('kien-truc');
+    setNoi(false);
   };
 
   const batKeo = (m: MaBuoc) => (e: PointerEvent<HTMLElement>) => {
+    daKeo.current = false;
     if (!xep || e.button !== 0 || e.pointerType === 'touch') return;
     e.currentTarget.setPointerCapture(e.pointerId);
     truocKeo.current = l;
@@ -147,10 +174,14 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   };
   const dangKeo = (e: PointerEvent<HTMLElement>) => {
     if (!keo || !banDo.current) return;
-    const r = banDo.current.getBoundingClientRect(), y = ((e.clientY - r.top) / r.width) * RONG;
-    let gan = 0;
-    duong.tram.forEach((t, i) => { if (Math.abs(t.cy - y) < Math.abs(duong.tram[gan].cy - y)) gan = i; });
-    if (l.thu.indexOf(keo) !== gan) doi(chuyen(l, keo, gan), `“${BUOC[keo].ten}” đang ở bước ${gan + 1}.`, truocKeo.current ?? l);
+    const the = [...banDo.current.querySelectorAll<HTMLElement>('[data-the]')].find((x) => {
+      const r = x.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    const dich = the ? l.thu.indexOf(the.dataset.the as MaBuoc) : -1;
+    if (dich < 0 || dich === l.thu.indexOf(keo)) return;
+    daKeo.current = true;
+    doi(chuyen(l, keo, dich), `“${BUOC[keo].ten}” đang ở bước ${dich + 1}.`, truocKeo.current ?? l);
   };
   const thaKeo = () => setKeo(null);
 
@@ -166,298 +197,128 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const baiLe = l.bietBai.filter((ma) => !TEN_MOC[ma]).length;
   const tenBiet = [...l.biet.map((k) => DA_BIET[k].ten), ...l.bietBai.flatMap((ma) => TEN_MOC[ma] ?? []), ...(baiLe ? [`${baiLe} bài`] : [])];
 
-  const nutTram = (m: MaBuoc, t?: Tram) => {
-    const daQua = qua.has(m), biet = buocDaBiet(xem).includes(m);
-    const lop = [rieng.tram, daQua ? rieng.tramXong : '', m === toi ? rieng.tramToi : '', moi.has(m) ? rieng.tramMoi : '', tam === m ? rieng.tramTam : '', keo === m ? rieng.tramKeo : '', t ? rieng[t.ben] : '', xep ? rieng.tramXep : ''];
-    return (
-      <button
-        type="button"
-        className={lop.filter(Boolean).join(' ')}
-        data-buoc={m}
-        aria-haspopup="dialog"
-        aria-label={`Bước ${so(m)}: ${BUOC[m].ten}${biet ? ', đã biết' : daQua ? ', đã xong' : m === toi ? ', học tiếp' : ''}`}
-        onClick={() => setMo(m)}
-        onPointerDown={batKeo(m)}
-        onPointerMove={dangKeo}
-        onPointerUp={thaKeo}
-        onPointerCancel={thaKeo}
-        onPointerEnter={() => setTam(m)}
-        onPointerLeave={() => setTam(null)}
-      >
-        {(m === toi || moi.has(m)) && <i className={rieng.nhan}>{moi.has(m) ? 'Thêm mới' : kh.daHoc + kh.daBiet ? 'Học tiếp' : 'Bắt đầu ở đây'}</i>}
-        <b className={rieng.so} aria-hidden="true">{daQua ? '✓' : so(m)}</b>
-        <span>{BUOC[m].ten}</span>
-      </button>
-    );
+  const demBai = (m: MaBuoc) => {
+    const ds = kh.cuaBuoc[m] ?? [];
+    return { tong: ds.length, xong: ds.filter((x) => kh.tt[x] === 'xong' || kh.tt[x] === 'vung').length };
   };
 
   const the = (m: MaBuoc) => {
-    const b = BUOC[m], i = xem.thu.indexOf(m), n = nhac[m], ds = kh.cuaBuoc[m]!, hoc = ds.filter((x) => kh.tt[x] === 'xong' || kh.tt[x] === 'vung').length;
+    const b = BUOC[m], i = xem.thu.indexOf(m), n = nhac[m], { xong, tong } = demBai(m);
+    const daQua = qua.has(m), biet = buocDaBiet(xem).includes(m), nhan = moi.has(m) ? 'Thêm mới' : m === toi ? (kh.daHoc + kh.daBiet ? 'Học tiếp' : 'Bắt đầu ở đây') : '';
+    const lop = [rieng.the, daQua ? rieng.theXong : '', m === toi ? rieng.theToi : '', moi.has(m) ? rieng.theMoi : '', tam === m ? rieng.theTam : '', keo === m ? rieng.theKeo : '', xep ? rieng.theXep : ''];
     return (
-      <>
-        <button type="button" className={rieng.theVe} onClick={() => setMo(m)} aria-label={`${b.ten}: bạn làm ra ${b.ve}`} aria-haspopup="dialog">
-          <HinhBuoc ma={m} className={rieng.hinhNho} />
-          <span>
-            <small>Bạn làm ra</small>
-            {b.ve}
-          </span>
+      <li
+        key={m}
+        className={lop.filter(Boolean).join(' ')}
+        data-the={m}
+        onPointerEnter={() => setTam(m)}
+        onPointerLeave={() => setTam(null)}
+      >
+        <i className={rieng.ghim} aria-hidden="true" />
+        {nhan && <i className={rieng.nhan}>{nhan}</i>}
+        <button
+          type="button"
+          className={rieng.tenThe}
+          data-buoc={m}
+          aria-haspopup={rong ? undefined : 'dialog'}
+          aria-label={`Bước ${so(m)}: ${b.ten}${biet ? ', đã biết' : daQua ? ', đã xong' : m === toi ? ', học tiếp' : ''}`}
+          onClick={() => { if (!daKeo.current) setMo(m); daKeo.current = false; }}
+          onPointerDown={batKeo(m)}
+          onPointerMove={dangKeo}
+          onPointerUp={thaKeo}
+          onPointerCancel={thaKeo}
+        >
+          <b className={rieng.so} aria-hidden="true">{daQua ? '✓' : so(m)}</b>
+          <span>{b.ten}</span>
         </button>
+        <div className={rieng.ruotThe}>
+          <HinhKhoi ma={m} phan={daQua ? 1 : tong ? xong / tong : 0} />
+          <p><small>Bạn làm ra</small>{b.ve}</p>
+        </div>
         {xep ? (
           <div className={rieng.hangNut}>
-            <button type="button" disabled={i === 0} onClick={() => doi(chuyen(l, m, i - 1), `“${b.ten}” lên bước ${i}.`)} aria-label={`Đưa ${b.ten} lên trước`}>↑ Trước</button>
-            <button type="button" disabled={i === xem.thu.length - 1} onClick={() => doi(chuyen(l, m, i + 1), `“${b.ten}” xuống bước ${i + 2}.`)} aria-label={`Đưa ${b.ten} ra sau`}>↓ Sau</button>
+            <button type="button" disabled={i === 0} onClick={() => doi(chuyen(l, m, i - 1), `“${b.ten}” lên bước ${i}.`)} aria-label={`Đưa ${b.ten} lên trước`}>← Trước</button>
+            <button type="button" disabled={i === xem.thu.length - 1} onClick={() => doi(chuyen(l, m, i + 1), `“${b.ten}” xuống bước ${i + 2}.`)} aria-label={`Đưa ${b.ten} ra sau`}>Sau →</button>
             <button type="button" onClick={() => doi(boBuoc(l, m), `Đã bỏ “${b.ten}”.`)} aria-label={`Bỏ ${b.ten}`}>✕ Bỏ</button>
           </div>
         ) : n ? (
           <p className={rieng.nhac}>{n.chu}</p>
         ) : (
-          <div className={rieng.hangNut}>
-            {ds.length > 0 ? (
-              <button type="button" onClick={() => setMo(m)} aria-haspopup="dialog" aria-label={`${ds.length} bài học của bước ${b.ten}, đã học ${hoc}`}>
-                <svg className={styles.sach} viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M2 3c2-1 4-1 6 .6C10 2 12 2 14 3v10c-2-1-4-1-6 .6C6 12 4 12 2 13z" />
-                  <path d="M8 3.6v10" />
-                </svg>
-                {hoc > 0 && `${hoc}/`}{ds.length} bài
-              </button>
-            ) : (
-              <span className={rieng.chua}>Tự làm</span>
-            )}
-            {b.choi?.[0] && (
-              <a href={b.choi[0].href} aria-label={`Quán Mây: ${b.choi[0].ten}`}>
-                <svg className={rieng.ly} viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M3 5h9v5q0 4-4.500 4T3 10zM12 6q3 0 2.500 2.500T12 11M5.500 3q1-1 0-2M9 3q1-1 0-2" />
-                </svg>
-                Quán Mây
-              </a>
-            )}
-          </div>
+          <p className={rieng.chanThe}>
+            <span>{tong ? `${xong}/${tong} bài` : 'Tự làm, chưa có bài'}</span>
+            {b.choi?.[0] && <a href={b.choi[0].href} aria-label={`Quán Mây: ${b.choi[0].ten}`}>Chơi ở Quán Mây</a>}
+          </p>
         )}
-      </>
+      </li>
     );
   };
 
-  const moc = (ten: string, dich?: boolean) => (
-    <p key={ten} className={`${rieng.mocDoc} ${dich ? rieng.dichDoc : ''} ${(dich ? toi === undefined && xem.thu.length > 0 : mocDat.includes(ten)) ? rieng.mocDat : ''}`}>
+  const moc = (ten: string, dat: boolean) => (
+    <li key={ten} className={`${rieng.moc} ${dat ? rieng.mocDat : ''}`}>
+      <i className={rieng.ghim} aria-hidden="true" />
       <svg viewBox="0 0 26 34" aria-hidden="true"><path className={rieng.canCo} d="M4 32V2" /><path className={rieng.laCo} d="M5 3h19l-5 7 5 7H5z" /></svg>
-      {ten}
-    </p>
+      <span>{ten}</span>
+    </li>
   );
 
-  const theo = (x: number, y: number, w: number, h: number): CSSProperties => ({
-    left: `${((x - w / 2) / RONG) * 100}%`, top: `${((y - h / 2) / duong.cao) * 100}%`, width: `${(w / RONG) * 100}%`, height: `${(h / duong.cao) * 100}%`,
-  });
-  const daDi = doanDaDi(duong, qua);
+  const goc = () => document.querySelector('[data-lo-trinh]') ?? document.body;
+  const nganBuoc = (taiCho: boolean) => mo && (
+    <NganBuoc
+      id={mo} l={l} cay={cay} hs={hs} kh={kh} taiCho={taiCho} onMo={setMo} onDong={() => setMo(null)}
+      onXong={() => { doi({ ...l, xong: l.xong.includes(mo) ? l.xong.filter((x) => x !== mo) : [...l.xong, mo] }, l.xong.includes(mo) ? '' : `Đã đánh dấu xong “${BUOC[mo].ten}”.`); if (!l.xong.includes(mo)) setMo(null); }}
+      onBiet={(k) => doi({ ...l, biet: l.biet.includes(k) ? l.biet.filter((x) => x !== k) : [...l.biet, k] })}
+      onBo={() => { doi(boBuoc(l, mo), `Đã bỏ “${BUOC[mo].ten}”.`); setMo(null); }}
+      onThem={() => doi(themBuoc(l, mo), `Đã thêm “${BUOC[mo].ten}”.`)}
+    />
+  );
+  const banVe = {
+    l: xem, qua, toi, so, bai: demBai, moi, tam, sang, don: dung ?? null,
+    yeu: hong && (!chiu || hong.vo) ? hong.yeu : null, cuu: hong && chiu ? hong.cuu : null,
+    onMo: (m: MaBuoc) => { if (xep && !l.thu.includes(m)) doi(themBuoc(l, m), `Đã thêm “${BUOC[m].ten}”.`); else setMo(m); },
+    onRe: setTam,
+  };
 
   return (
-    <div className={rieng.haiPhan}>
-      <div className={rieng.phanDuong}>
-        <p className={rieng.cau}>
-          Mình muốn dựng{' '}
-          <select aria-label="Thứ bạn muốn dựng" value={l.muc} onChange={(e) => { setSoi(null); setDeXuat(null); doi(chuan({ ...l, muc: e.target.value as MaMuc })); }}>
-            {(Object.keys(MUC_TIEU) as MaMuc[]).map((k) => <option key={k} value={k}>{MUC_TIEU[k].ten}</option>)}
-          </select>
-          , chạy trên{' '}
-          <select aria-label="Chỗ chạy" value={l.cho} onChange={(e) => { setDeXuat(null); doi(chuan({ ...l, cho: e.target.value as MaCho })); }}>
-            {(Object.keys(CHO_CHAY) as MaCho[]).map((k) => <option key={k} value={k}>{CHO_CHAY[k].ten}</option>)}
-          </select>
-          . Mình đã biết{' '}
-          <button type="button" className={rieng.choTrong} aria-expanded={moBiet} onClick={() => setMoBiet(!moBiet)}>
-            {danhSach(tenBiet) || 'chưa gì cả'}
-          </button>
-          .
-        </p>
-        {moBiet && (
-          <div className={rieng.cacBiet} role="group" aria-label="Phần bạn đã biết">
-            {(Object.keys(DA_BIET) as MaBiet[]).map((k) => (
-              <button key={k} type="button" aria-pressed={l.biet.includes(k)} onClick={() => doiBiet(k)}>
-                {DA_BIET[k].ten}
-              </button>
-            ))}
-            {/* Bài khai từ khảo sát hay từ nút "mình biết rồi" cũng phải thấy và gỡ được ở đây. */}
-            {l.bietBai.map((ma) => (
-              <button key={ma} type="button" aria-pressed="true" onClick={() => doi({ ...l, bietBai: l.bietBai.filter((x) => x !== ma) }, `Đã đưa “${tenBai(ma)}” vào lại lộ trình.`)}>
-                {tenBai(ma)}
-              </button>
-            ))}
-          </div>
-        )}
-        <GoiYHoc
-          l={xem} cay={cay} hs={hs} kh={kh} viKhaoSat={viKhaoSat} onMo={setMo}
-          onBiet={(ma) => doi({ ...l, bietBai: [...l.bietBai, ma] }, `Đã ghi là bạn biết “${cay.bai[ma].ten}”.`)}
-          onOn={(n) => doi({ ...l, daOn: [...l.daOn, ...n.cau.map((c) => c.dau)] }, n.kieu === 'on-truoc' ? `Đã ghi là bạn ôn xong “${cay.bai[n.ma].ten}”.` : `Thôi nhắc về “${baiTheoMa(n.ma, cay).ten}”.`)}
-          onXong={(m) => doi({ ...l, xong: [...l.xong, m] }, `Đã đánh dấu xong “${BUOC[m].ten}”.`)}
-          onThemBuoc={() => setXep(true)}
-        />
-        <div className={rieng.hangLam}>
-          <div className={rieng.tien}>
-            <span className={rieng.haiMau} aria-hidden="true">
-              <b style={{ width: `${kh.tong ? (100 * kh.daHoc) / kh.tong : 0}%` }} />
-              <i style={{ width: `${kh.tong ? (100 * kh.daBiet) / kh.tong : 0}%` }} />
-            </span>
-            <p>
-              Đã học <b>{kh.daHoc}</b>{kh.daBiet > 0 && <>, đã biết <b>{kh.daBiet}</b></>}, còn <b>{kh.con}</b> bài.{' '}
-              {kh.con > 0 && (
-                <span>
-                  Mỗi tuần{' '}
-                  <select aria-label="Số bài bạn định học mỗi tuần" value={l.moiTuan} onChange={(e) => doi({ ...l, moiTuan: Number(e.target.value) })}>
-                    {MOI_TUAN.map((n) => <option key={n} value={n}>{n} bài</option>)}
-                  </select>{' '}
-                  thì khoảng <b>{soTuan(kh, xem)} tuần</b>.
-                </span>
-              )}
-            </p>
-          </div>
-          <button type="button" className={rieng.nutChinh} aria-pressed={to === 'nho'} onClick={() => chonTo(to === 'nho' ? 'kien-truc' : 'nho')}>Nói để chỉnh</button>
-          <button type="button" className={rieng.nut} aria-pressed={xep} onClick={() => { setXep(!xep); setDeXuat(null); if (to === 'nho') setTo('kien-truc'); }}>{xep ? 'Xếp xong' : 'Tự xếp'}</button>
-        </div>
-        {khongLuu && <p className={styles.canhBao}>Trình duyệt không cho lưu, lộ trình này sẽ mất khi đóng trang.</p>}
-
-        {(xep || soNhac > 0) && !dangXem && (
-          <div className={rieng.khoXep}>
-            {soNhac > 0 && (
-              <p>
-                {soNhac} bước đang thiếu thứ cần học trước.{' '}
-                {Object.values(nhac).some((n) => n?.sua) && <button type="button" onClick={() => doi(xepLai(l), 'Đã xếp lại.')}>Xếp lại giúp mình</button>}
-              </p>
-            )}
-            {xep && (
-              <>
-                <p>
-                  <span className={rieng.chiChuot}>Kéo trạm lên xuống, hoặc dùng nút bên cạnh.</span>
-                  <span className={rieng.chiCham}>Dùng nút Trước, Sau, Bỏ ở từng bước.</span>{' '}
-                  Bấm để thêm phần chưa chọn:
-                </p>
-                <div>
-                  {thieu.map((m) => (
-                    <button key={m} type="button" aria-label={`Thêm ${BUOC[m].ten}`} onClick={() => doi(themBuoc(l, m), `Đã thêm “${BUOC[m].ten}”.`)}>
-                      + <span className={rieng.chiChuot}>{BUOC[m].ten}</span><span className={rieng.chiCham}>{BUOC[m].nhan}</span>
-                    </button>
-                  ))}
-                  {daSua(l) && <button type="button" className={rieng.veLai} onClick={() => doi(veGoiY(l), 'Đã về lộ trình gợi ý.')}>Về lộ trình gợi ý</button>}
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Con đường cho màn rộng */}
-        <div ref={banDo} className={rieng.banDo} style={{ aspectRatio: `${RONG} / ${duong.cao}` }}>
-          <svg viewBox={`0 0 ${RONG} ${duong.cao}`} aria-hidden="true">
-            <g className={styles.net}>
-              {duong.tram.flatMap((t, i) => NEN_HANG[i % NEN_HANG.length].map(([hinh, x, y, co]) => (
-                <g key={`${i}-${x}`} transform={`translate(${t.ben === 'trai' ? x : RONG - x} ${t.cy + y}) scale(${co})`}>
-                  <NetVe hinh={hinh} />
-                </g>
-              )))}
-            </g>
-            <g className={styles.duong}>
-              <path className={styles.duongBong} d={duong.d} />
-              <path className={styles.duongNen} d={duong.d} />
-              <path className={styles.duongNet} d={duong.d} />
-              {/* Phủ nền đường lên trước để nét đỏ không chồng lên nét đen. */}
-              {daDi && <path className={styles.duongNen} d={daDi} />}
-              {daDi && <path className={styles.duongDaQua} d={daDi} />}
-            </g>
-            {duong.tram.map((t) => {
-              const x1 = t.ben === 'trai' ? t.cx + TRAM.w / 2 : t.cx - TRAM.w / 2, x2 = t.ben === 'trai' ? t.theX : t.theX + THE.w, g = (x1 + x2) / 2;
-              return (
-                <g key={t.id}>
-                  {[-27, 33].map((dy) => <path key={dy} className={styles.nhanhCham} d={`M${x1} ${t.cy}C${g} ${t.cy} ${g} ${t.cy + dy} ${x2} ${t.cy + dy}`} />)}
-                  <circle className={styles.diemToa} cx={x1} cy={t.cy} r="5" />
-                </g>
-              );
-            })}
-            {duong.moc.map((m) => (
-              <g key={m.ten} className={(m.dich ? toi === undefined && xem.thu.length > 0 : mocDat.includes(m.ten)) ? rieng.mocDat : undefined} transform={`translate(${m.cx - m.w / 2} ${m.cy - 24})`}>
-                <rect className={styles.moc} width={m.w} height="48" rx="24" />
-                <path className={styles.cotCo} d="M32 38V9" />
-                <path className={styles.co} d="M33 10h22l-6 7 6 7H33z" />
-                <text className={styles.chuMoc} x={m.w / 2 + 16} y="31">{m.ten}</text>
-              </g>
-            ))}
-          </svg>
-          {duong.tram.map((t) => (
-            <div key={t.id} className={rieng.choTram} style={theo(t.cx, t.cy, TRAM.w, TRAM.h)}>{nutTram(t.id, t)}</div>
+    <>
+      <p className={rieng.cau}>
+        Mình muốn dựng{' '}
+        <select aria-label="Thứ bạn muốn dựng" value={l.muc} onChange={(e) => { setSoi(null); setDon(null); setDeXuat(null); doi(chuan({ ...l, muc: e.target.value as MaMuc })); }}>
+          {(Object.keys(MUC_TIEU) as MaMuc[]).map((k) => <option key={k} value={k}>{MUC_TIEU[k].ten}</option>)}
+        </select>
+        , chạy trên{' '}
+        <select aria-label="Chỗ chạy" value={l.cho} onChange={(e) => { setDeXuat(null); doi(chuan({ ...l, cho: e.target.value as MaCho })); }}>
+          {(Object.keys(CHO_CHAY) as MaCho[]).map((k) => <option key={k} value={k}>{CHO_CHAY[k].ten}</option>)}
+        </select>
+        . Đã biết{' '}
+        <button type="button" className={rieng.choTrong} aria-expanded={moBiet} onClick={() => setMoBiet(!moBiet)}>
+          {danhSach(tenBiet) || 'chưa gì cả'}
+        </button>
+        .
+      </p>
+      {moBiet && (
+        <div className={rieng.cacBiet} role="group" aria-label="Phần bạn đã biết">
+          {(Object.keys(DA_BIET) as MaBiet[]).map((k) => (
+            <button key={k} type="button" aria-pressed={l.biet.includes(k)} onClick={() => doiBiet(k)}>
+              {DA_BIET[k].ten}
+            </button>
           ))}
-          {duong.tram.map((t) => (
-            <div key={t.id} className={`${rieng.choThe} ${rieng[`the_${t.ben}`]}`} style={theo(t.theX + THE.w / 2, t.cy, THE.w, THE.h)}>{the(t.id)}</div>
+          {/* Bài khai từ khảo sát hay từ nút "mình biết rồi" cũng phải thấy và gỡ được ở đây. */}
+          {l.bietBai.map((ma) => (
+            <button key={ma} type="button" aria-pressed="true" onClick={() => doi({ ...l, bietBai: l.bietBai.filter((x) => x !== ma) }, `Đã đưa “${tenBai(ma)}” vào lại lộ trình.`)}>
+              {tenBai(ma)}
+            </button>
           ))}
         </div>
+      )}
 
-        {/* Điện thoại: cùng nội dung trên một đường dọc */}
-        <ol className={rieng.doc}>
-          {xem.thu.map((m, i) => {
-            const c = mocTheoThuTu(xem).find((x) => x.sau === i);
-            return (
-              <li key={m}>
-                {nutTram(m)}
-                <div className={rieng.theDoc}>{the(m)}</div>
-                {c && moc(c.ten)}
-              </li>
-            );
-          })}
-          <li>{moc(`Đích · dựng xong ${muc.ten}`, true)}</li>
-        </ol>
-      </div>
-
-      <aside className={rieng.to} aria-label="Bản vẽ hệ thống của bạn">
-        <div className={rieng.dauTo}>
-          <h2>{to === 'nho' ? 'Nói để chỉnh lộ trình' : 'Bản vẽ của bạn'}</h2>
-          {to === 'nho' ? (
-            <button type="button" className={rieng.nutNho} onClick={() => chonTo('kien-truc')}>Về bản vẽ</button>
-          ) : (
-            <div className={rieng.haiTo} role="group" aria-label="Loại sơ đồ">
-              <button type="button" aria-pressed={to === 'kien-truc'} onClick={() => chonTo('kien-truc')}>Kiến trúc</button>
-              <button type="button" aria-pressed={to === 'use-case'} onClick={() => chonTo('use-case')}>Use case</button>
+      <div className={rieng.cot}>
+        {rong && mo ? nganBuoc(true) : noi ? (
+          <section className={rieng.toNoi} aria-labelledby="lt-noi">
+            <i className={rieng.ghim} aria-hidden="true" />
+            <div className={rieng.dauNoi}>
+              <h2 id="lt-noi">Nói để chỉnh</h2>
+              <button type="button" className={rieng.nutNho} onClick={() => moNoi(false)}>Đóng</button>
             </div>
-          )}
-        </div>
-
-        {to === 'kien-truc' && (
-          <BanVe
-            l={xem} qua={qua} toi={toi} so={so} moi={moi} tam={tam} sang={sang} hienThieu={xep}
-            yeu={hong && (!chiu || hong.vo) ? hong.yeu : null} cuu={hong && chiu ? hong.cuu : null}
-            onMo={(m) => { if (xep && !l.thu.includes(m)) doi(themBuoc(l, m), `Đã thêm “${BUOC[m].ten}”.`); else setMo(m); }}
-            onRe={setTam}
-          />
-        )}
-        {to === 'use-case' && <BanUseCase l={xem} onViec={(i) => { setTo('kien-truc'); setSoi({ kieu: 'viec', i }); }} />}
-
-        {to === 'kien-truc' && !hong && !viec && (
-          <div className={rieng.thuHong}>
-            <b>Thử cho hỏng</b>
-            {cacHong(xem.muc).map((h) => (
-              <button key={h.id} type="button" onClick={() => setSoi({ kieu: 'hong', id: h.id })}>{h.ten}</button>
-            ))}
-          </div>
-        )}
-        {to === 'use-case' && <p className={rieng.chanTo}>Bấm một việc để xem nó đi qua những phần nào của bản vẽ.</p>}
-        {hong && (
-          <div className={`${rieng.ketQua} ${chiu ? rieng.chiu : rieng.gay}`} role="status">
-            <p>
-              <b>{hong.ten}: {chiu ? 'chịu được.' : 'gãy.'}</b> {chiu ? hong.chiu : hong.gay}
-            </p>
-            <div>
-              {!chiu && <button type="button" className={rieng.nutChinh} onClick={() => doi(themBuoc(l, hong.cuu), `Đã thêm “${BUOC[hong.cuu].ten}”.`)}>Thêm “{BUOC[hong.cuu].nhan}”</button>}
-              <button type="button" className={rieng.nut} onClick={() => setSoi(null)}>{chiu ? 'Thử chuyện khác' : 'Thôi'}</button>
-            </div>
-          </div>
-        )}
-        {viec && (
-          <div className={rieng.ketQua} role="status">
-            <p>
-              <b>{viec.ten}</b> đi theo đường màu đỏ.{viecThieu.length > 0 && <> Lộ trình của bạn chưa có: {danhSach(viecThieu.map((m) => BUOC[m].nhan.toLowerCase()))}.</>}
-            </p>
-            <div>
-              <button type="button" className={rieng.nut} onClick={() => chonTo('use-case')}>Chọn việc khác</button>
-              <button type="button" className={rieng.nut} onClick={() => setSoi(null)}>Xong</button>
-            </div>
-          </div>
-        )}
-
-        {to === 'nho' && (
-          <div className={rieng.nho}>
             <form onSubmit={(e) => { e.preventDefault(); hoi(loi); }}>
               <label htmlFor="lt-loi">Bạn muốn làm gì, đã biết gì, muốn bỏ phần nào?</label>
               <textarea id="lt-loi" rows={3} value={loi} maxLength={400} placeholder="Viết như nhắn cho bạn cùng lớp" onChange={(e) => setLoi(e.target.value)} />
@@ -482,7 +343,7 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
                     </li>
                   ))}
                 </ul>
-                <p className={rieng.tomTat}>
+                <p>
                   {moi.size > 0 && <>Thêm: {danhSach([...moi].map((m) => BUOC[m].ten.toLowerCase()))}. </>}
                   {bot.length > 0 && <>Bớt: {danhSach(bot.map((m) => BUOC[m].ten.toLowerCase()))}. </>}
                   Còn {kh.con} bài phải học{conTruoc !== kh.con && `, trước đó là ${conTruoc}`}.
@@ -495,30 +356,163 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
             )}
             {deXuat !== null && NGON_NGU.test(loi) && <p className={rieng.ghiNho}>Lộ trình này không xoay quanh một ngôn ngữ. Bạn dùng ngôn ngữ nào cũng đi được.</p>}
             <p className={rieng.ghiNho}>Bản này đọc câu của bạn bằng luật có sẵn, chưa gọi AI.</p>
+          </section>
+        ) : (
+          <>
+            <div className={rieng.toTiep}>
+              <i ref={ghim} className={rieng.ghim} aria-hidden="true" />
+              <GoiYHoc
+                l={xem} cay={cay} hs={hs} kh={kh} viKhaoSat={viKhaoSat} onMo={setMo}
+                onBiet={(ma) => doi({ ...l, bietBai: [...l.bietBai, ma] }, `Đã ghi là bạn biết “${cay.bai[ma].ten}”.`)}
+                onOn={(n) => doi({ ...l, daOn: [...l.daOn, ...n.cau.map((c) => c.dau)] }, n.kieu === 'on-truoc' ? `Đã ghi là bạn ôn xong “${cay.bai[n.ma].ten}”.` : `Thôi nhắc về “${baiTheoMa(n.ma, cay).ten}”.`)}
+                onXong={(m) => doi({ ...l, xong: [...l.xong, m] }, `Đã đánh dấu xong “${BUOC[m].ten}”.`)}
+                onThemBuoc={() => batXep(true)}
+              />
+            </div>
+            <div className={rieng.toDem}>
+              <i className={rieng.ghim} aria-hidden="true" />
+              <p>Đã đi qua <b>{kh.daHoc}</b> trong <b>{kh.tong}</b> bài{kh.daBiet > 0 && <>, khai đã biết <b>{kh.daBiet}</b></>}</p>
+              <span className={rieng.haiMau} aria-hidden="true">
+                <b style={{ width: `${kh.tong ? (100 * kh.daHoc) / kh.tong : 0}%` }} />
+                <i style={{ width: `${kh.tong ? (100 * kh.daBiet) / kh.tong : 0}%` }} />
+              </span>
+              {kh.con > 0 && (
+                <p>
+                  Mỗi tuần{' '}
+                  <select aria-label="Số bài bạn định học mỗi tuần" value={l.moiTuan} onChange={(e) => doi({ ...l, moiTuan: Number(e.target.value) })}>
+                    {MOI_TUAN.map((n) => <option key={n} value={n}>{n} bài</option>)}
+                  </select>{' '}
+                  thì khoảng <b>{soTuan(kh, xem)} tuần</b>
+                </p>
+              )}
+            </div>
+            <div className={rieng.toDoi}>
+              <i className={rieng.ghim} aria-hidden="true" />
+              <b>Chưa hợp với bạn?</b>
+              <div>
+                <button type="button" onClick={() => { batXep(false); moNoi(true); }}>Nói để chỉnh</button>
+                <button type="button" aria-pressed={xep} onClick={() => batXep(!xep)}>{xep ? 'Xếp xong' : 'Tự xếp'}</button>
+                <Link href={hs.khaoSat ? '/khao-sat#ket-qua' : '/khao-sat'}>{hs.khaoSat ? 'Xem khảo sát' : 'Làm khảo sát'}</Link>
+              </div>
+            </div>
+          </>
+        )}
+        {khongLuu && <p className={styles.canhBao}>Trình duyệt không cho lưu, lộ trình này sẽ mất khi đóng trang.</p>}
+      </div>
+
+      <section className={rieng.to} aria-label="Bản vẽ hệ thống của bạn">
+        <i className={`${rieng.ghim} ${rieng.ghimTrai}`} aria-hidden="true" />
+        <i className={`${rieng.ghim} ${rieng.ghimPhai}`} aria-hidden="true" />
+        {to === 'kien-truc' ? (
+          <>
+            <BanVe {...banVe} ghim={rong && !mo && !noi ? ghim : undefined} phong={rong ? mo : null} />
+            <BanVe {...banVe} doc phong={null} />
+          </>
+        ) : (
+          <BanUseCase l={xem} onViec={(i) => { setTo('kien-truc'); setSoi({ kieu: 'viec', i }); }} />
+        )}
+
+        <div className={rieng.chanTo}>
+          {hong ? (
+            <div className={`${rieng.ketQua} ${chiu ? rieng.chiu : rieng.gay}`} role="status">
+              <p>
+                <b>{hong.ten}: {chiu ? 'chịu được.' : 'gãy.'}</b> {chiu ? hong.chiu : hong.gay}
+              </p>
+              <div>
+                {!chiu && <button type="button" className={rieng.nutChinh} onClick={() => doi(themBuoc(l, hong.cuu), `Đã thêm “${BUOC[hong.cuu].ten}”.`)}>Thêm “{BUOC[hong.cuu].nhan}”</button>}
+                <button type="button" className={rieng.nut} onClick={() => setSoi(null)}>{chiu ? 'Thử chuyện khác' : 'Thôi'}</button>
+              </div>
+            </div>
+          ) : viec ? (
+            <div className={rieng.ketQua} role="status">
+              <p>
+                <b>{viec.ten}</b> đi theo đường màu đỏ.{viecThieu.length > 0 && <> Lộ trình của bạn chưa có: {danhSach(viecThieu.map((m) => BUOC[m].nhan.toLowerCase()))}.</>}
+              </p>
+              <div>
+                <button type="button" className={rieng.nut} onClick={() => chonTo('use-case')}>Chọn việc khác</button>
+                <button type="button" className={rieng.nut} onClick={() => setSoi(null)}>Xong</button>
+              </div>
+            </div>
+          ) : dung && don !== null ? (
+            <div className={rieng.ketQua}>
+              <p role="status">
+                <b>Chặng {don + 1}/{chang.length}, {BUOC[dung].nhan.toLowerCase()}:</b> {QUA_DAY[dung]}{!qua.has(dung) && ' Bạn chưa học xong phần này nên hình còn nét đứt.'}
+              </p>
+              <div>
+                {don < chang.length - 1 && <button type="button" className={rieng.nutChinh} onClick={() => setDon(don + 1)}>Đi tiếp</button>}
+                <button type="button" className={rieng.nut} onClick={() => setDon(null)}>{don < chang.length - 1 ? 'Thôi' : 'Xong'}</button>
+              </div>
+            </div>
+          ) : to === 'use-case' ? (
+            <p>Bấm một việc để xem nó đi qua những phần nào của bản vẽ.</p>
+          ) : (
+            <div className={rieng.thuHong}>
+              {chang.length > 1 && <button type="button" className={rieng.nutGui} onClick={() => setDon(0)}>Gửi thử một yêu cầu</button>}
+              <b>Thử cho hỏng:</b>
+              {cacHong(xem.muc).map((h) => (
+                <button key={h.id} type="button" onClick={() => { setMo(null); setSoi({ kieu: 'hong', id: h.id }); }}>{h.ten}</button>
+              ))}
+            </div>
+          )}
+          <div className={rieng.haiTo} role="group" aria-label="Loại sơ đồ">
+            <button type="button" aria-pressed={to === 'kien-truc'} onClick={() => chonTo('kien-truc')}>Kiến trúc</button>
+            <button type="button" aria-pressed={to === 'use-case'} onClick={() => chonTo('use-case')}>Use case</button>
+          </div>
+        </div>
+      </section>
+
+      <section ref={thuTu} className={rieng.thuTu} aria-labelledby="lt-thu-tu">
+        <div className={rieng.dauThuTu}>
+          <h2 id="lt-thu-tu">Thứ tự học</h2>
+          <button type="button" className={rieng.nut} aria-pressed={xep} onClick={() => batXep(!xep)}>{xep ? 'Xếp xong' : 'Tự xếp lại'}</button>
+        </div>
+        {(xep || soNhac > 0) && !dangXem && (
+          <div className={rieng.khoXep}>
+            {soNhac > 0 && (
+              <p>
+                {soNhac} bước đang thiếu thứ cần học trước.{' '}
+                {Object.values(nhac).some((n) => n?.sua) && <button type="button" onClick={() => doi(xepLai(l), 'Đã xếp lại.')}>Xếp lại giúp mình</button>}
+              </p>
+            )}
+            {xep && (
+              <>
+                <p>
+                  <span className={rieng.chiChuot}>Kéo tên bước sang chỗ mới, hoặc dùng nút trên từng thẻ.</span>
+                  <span className={rieng.chiCham}>Dùng nút Trước, Sau, Bỏ ở từng thẻ.</span>{' '}
+                  Bấm để thêm phần chưa chọn:
+                </p>
+                <div>
+                  {thieu.map((m) => (
+                    <button key={m} type="button" aria-label={`Thêm ${BUOC[m].ten}`} onClick={() => doi(themBuoc(l, m), `Đã thêm “${BUOC[m].ten}”.`)}>
+                      + <span className={rieng.chiChuot}>{BUOC[m].ten}</span><span className={rieng.chiCham}>{BUOC[m].nhan}</span>
+                    </button>
+                  ))}
+                  {daSua(l) && <button type="button" className={rieng.veLai} onClick={() => doi(veGoiY(l), 'Đã về lộ trình gợi ý.')}>Về lộ trình gợi ý</button>}
+                </div>
+              </>
+            )}
           </div>
         )}
-      </aside>
+        <ol ref={banDo} className={rieng.cacThe}>
+          {xem.thu.flatMap((m, i) => {
+            const c = mocTheoThuTu(xem).find((x) => x.sau === i);
+            return [the(m), ...(c ? [moc(c.ten, mocDat.includes(c.ten))] : [])];
+          })}
+          {moc(`Đích · dựng xong ${muc.ten}`, toi === undefined && xem.thu.length > 0)}
+        </ol>
+      </section>
 
       <p className={rieng.anDi} role="status" aria-live="polite">{bao}</p>
 
-      {/* Đưa ra khỏi tờ giấy: `filter` của tờ giấy làm `position: fixed` bên trong tính theo giấy chứ không theo màn hình. */}
-      {mo && createPortal(
-        <NganBuoc
-          id={mo} l={l} cay={cay} hs={hs} kh={kh} onMo={setMo} onDong={() => setMo(null)}
-          onXong={() => { doi({ ...l, xong: l.xong.includes(mo) ? l.xong.filter((x) => x !== mo) : [...l.xong, mo] }, l.xong.includes(mo) ? '' : `Đã đánh dấu xong “${BUOC[mo].ten}”.`); if (!l.xong.includes(mo)) setMo(null); }}
-          onBiet={(k) => doi({ ...l, biet: l.biet.includes(k) ? l.biet.filter((x) => x !== k) : [...l.biet, k] })}
-          onBo={() => { doi(boBuoc(l, mo), `Đã bỏ “${BUOC[mo].ten}”.`); setMo(null); }}
-          onThem={() => doi(themBuoc(l, mo), `Đã thêm “${BUOC[mo].ten}”.`)}
-        />,
-        document.querySelector('[data-lo-trinh]') ?? document.body,
-      )}
+      {/* Đưa ra khỏi bảng: tổ tiên có `filter` hay `transform` làm `position: fixed` tính theo nó chứ không theo màn hình. */}
+      {mo && !rong && createPortal(nganBuoc(false), goc())}
       {hoan && createPortal(
         <div className={rieng.hoanTac}>
           <span>{hoan.cau}</span>
           <button type="button" onClick={() => { doi(hoan.l); setBao('Đã hoàn tác.'); }}>Hoàn tác</button>
         </div>,
-        document.querySelector('[data-lo-trinh]') ?? document.body,
+        goc(),
       )}
-    </div>
+    </>
   );
 }

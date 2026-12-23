@@ -19,7 +19,7 @@ const HIEN = 5;
 
 /** Ngăn chi tiết của một bước: câu chuyện, điều giữ lâu, công cụ hôm nay, thứ sẽ vẽ, rồi bài học. */
 export default function NganBuoc({
-  id, l, cay, hs, kh, onMo, onXong, onBiet, onBo, onThem, onDong,
+  id, l, cay, hs, kh, onMo, onXong, onBiet, onBo, onThem, onDong, taiCho,
 }: {
   id: MaBuoc;
   l: LoTrinh;
@@ -32,6 +32,8 @@ export default function NganBuoc({
   onBo: () => void;
   onThem: () => void;
   onDong: () => void;
+  /** Màn rộng: nằm ngay trên bảng thay vì trượt ra che bản vẽ. */
+  taiCho?: boolean;
 }) {
   const [tra, setTra] = useState<{ id: MaBuoc; chon: number } | null>(null);
   const [het, setHet] = useState<MaBuoc | null>(null);
@@ -48,7 +50,7 @@ export default function NganBuoc({
   const thu = biet ? CAU_THU[id] : undefined, chon = tra?.id === id ? tra.chon : null;
 
   return (
-    <KhungNgan khoa={id} tenId="lt-ten-buoc" onDong={onDong}>
+    <KhungNgan khoa={id} tenId="lt-ten-buoc" onDong={onDong} taiCho={taiCho}>
       <div className={styles.nganDau}>
         <span className={styles.nhanKhoa}>
           {!trong ? 'Chưa có trong lộ trình' : biet ? 'Bạn đã biết phần này' : l.xong.includes(id) ? 'Đã xong' : `Bước ${l.thu.indexOf(id) + 1} trên ${l.thu.length}`}

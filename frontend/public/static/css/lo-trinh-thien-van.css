@@ -55,6 +55,20 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-
   --lt-nhan-vao: #F2A57C;
   --lt-nhan-du-an: #F29A93;
   --lt-nhan-sap: #A9B4C9;
+  /* bảng ghim ban đêm: tấm bảng sẫm viền đồng, tờ bản vẽ là giấy bản đồ sao phẳng, chỉ và đinh màu vàng */
+  --lt-bang: linear-gradient(#0D1329, #0A0F22);
+  --lt-bang-den: radial-gradient(rgba(156, 195, 255, 0.14) 1px, transparent 1.5px) 0 0 / 26px 26px;
+  --lt-bang-go: linear-gradient(#3B3520, #241F12);
+  --lt-to-anh: none;
+  --lt-to-nen: #101A33;
+  --lt-to-ve: #101A33;
+  --lt-giay-trang: #18233F;
+  --lt-giay-vang: #33290F;
+  --lt-giay-hong: #35223A;
+  --lt-ke: rgba(156, 195, 255, 0.07);
+  --lt-day: #E6C765;
+  --lt-ghim-do: #E6C765;
+  --lt-ghim-xanh: #6FE3D2;
 }
 
 /* ── bài kiểm cuối chặng: trên nền đêm hai màu nền đúng/sai gần nhau, nên thêm viền và CHỮ ── */

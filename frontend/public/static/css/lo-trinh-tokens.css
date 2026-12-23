@@ -36,4 +36,18 @@
   --lt-nhan-vao: #b84a27;
   --lt-nhan-du-an: #bf443c;
   --lt-nhan-sap: #75685d;
+  /* Bảng ghim của Góc học: bần, khung gỗ, tờ bản vẽ xé mép, giấy ghim, đinh và chỉ đỏ. */
+  --lt-bang: url('/lo-trinh/ban.webp') 0 0 / 420px;
+  --lt-bang-den: radial-gradient(90% 70% at 62% 0%, rgba(255, 214, 140, 0.26), transparent 70%);
+  --lt-bang-go: repeating-linear-gradient(92deg, rgba(58, 34, 22, 0.13) 0 2px, transparent 2px 17px, rgba(255, 214, 160, 0.1) 17px 19px, transparent 19px 31px), linear-gradient(#a86f43, #7e4d2c);
+  --lt-to-anh: url('/lo-trinh/to-ve.webp');
+  --lt-to-nen: transparent;
+  --lt-to-ve: #ebcfa2;
+  --lt-giay-trang: #fdf8ec;
+  --lt-giay-vang: #ffe08f;
+  --lt-giay-hong: #fbcdc3;
+  --lt-ke: rgba(84, 122, 176, 0.2);
+  --lt-day: #c23b32;
+  --lt-ghim-do: #c93d33;
+  --lt-ghim-xanh: #3f74b8;
 }

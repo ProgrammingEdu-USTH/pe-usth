@@ -36,7 +36,7 @@ const DU_PHONG = {
   '--lt-khung': 'rgba(255, 248, 228, 0.72)',
   '--lt-khung-nhe': 'rgba(255, 248, 228, 0.62)',
   '--lt-khung-mo': 'rgba(255, 248, 228, 0.3)',
-  '--lt-co-ten-vat': '16px',
+  '--lt-co-ten-vat': '18px',
 };
 
 /** Các tệp .tsx mang dấu `data-lo-trinh` (đánh dấu màn đã thiết kế). */

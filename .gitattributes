@@ -1,3 +1,10 @@
+# Dòng mặc định phải đứng ĐẦU tệp: trong .gitattributes dòng sau thắng dòng trước,
+# nên mọi ngoại lệ `-text` bên dưới mới có hiệu lực.
+# Mặc định cả repo: file văn bản lưu LF trong git (T-02, pilot 2 tuần). Máy Windows
+# đặt core.autocrlf=true từng làm 679 file "đổi" chỉ vì CR/LF trên máy làm việc,
+# che mất 63 file sửa thật. Dòng này không đổi byte nào đã commit: các file đã là
+# LF giữ nguyên, file nhị phân git tự nhận ra.
+* text=auto eol=lf
 # Runtime Pyodide lấy nguyên bản từ cdn.jsdelivr.net. Phải giữ ĐÚNG TỪNG BYTE
 # như bản gốc thì sau này mới đối chiếu được với upstream và nâng cấp an toàn.
 # Không có dòng này, git tự đổi LF thành CRLF khi checkout trên Windows và file
@@ -6,3 +13,7 @@ frontend/public/pyodide/** -text
 # Monaco cũng là file vendor: giữ đúng từng byte như bản trong node_modules,
 # nếu không core.autocrlf sẽ thêm CR và file không còn khớp bản gốc.
 frontend/public/monaco/** -text
+# Bản chép nguyên văn từ Giao_Trinh_PE (xem source/SOURCE.json): 98 file đang ở
+# CRLF hoặc trộn ngay trong git. Giữ đúng từng byte như repo nguồn, giống luật
+# của pyodide/monaco ở trên, để không sinh 98 file "đổi" khi áp dòng mặc định.
+scripts/pe-doc/source/** -text

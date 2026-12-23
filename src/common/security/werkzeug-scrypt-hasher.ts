@@ -1,12 +1,28 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
+import { Semaphore } from '../concurrency/semaphore';
 
-const scryptAsync = promisify(scrypt) as (
+const scryptTho = promisify(scrypt) as (
   password: string,
   salt: string,
   keylen: number,
   options: { N: number; r: number; p: number; maxmem: number },
 ) => Promise<Buffer>;
+
+/**
+ * MỘT lượt băm mỗi lúc cho cả tiến trình.
+ *
+ * Vì sao: scrypt async không chặn event loop, nhưng bốn luồng libuv vẫn ăn hết CPU. Máy chủ hiện chạy trên 0,1 CPU: đo
+ * ở máy đo cùng hạn mức đó (23/12/2026), 40 người đăng nhập một lúc làm người ĐANG HỌC mở bài phải chờ 43 giây. Xếp
+ * hàng ở đây thì người đang học mở bài trong khoảng 0,8 giây, còn người đăng nhập chờ lâu y như cũ (tổng việc không
+ * đổi). Mỗi lượt giữ 32 MB, nên xếp hàng cũng bớt RAM lúc cao điểm.
+ *
+ * Chờ quá 60 giây thì Semaphore ném 503: khoảng 45 người đăng nhập cùng một lúc mới chạm mốc đó.
+ */
+const hangBam = new Semaphore(1, 60_000);
+
+const scryptAsync: typeof scryptTho = (...args) =>
+  hangBam.run(() => scryptTho(...args));
 
 const N = 32768;
 const R = 8;

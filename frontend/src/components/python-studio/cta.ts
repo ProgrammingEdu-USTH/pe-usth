@@ -93,12 +93,24 @@ export function primaryCta(ctx: CtaContext): Cta {
         tone: 'err',
         action: 'toBlocked',
       };
-    if (tests.length)
+    const baiTap = tests.length ? screens.find((x) => x.kind === 'sandbox') : undefined;
+    if (baiTap && !draft.done[baiTap.key])
       return { label: 'Nộp bài ở màn trước', tone: 'accent', action: 'toSandbox' };
+    // Bài tập ĐÃ đạt mà chưa ghi nhận: đang lưu, hoặc lượt lưu vừa hỏng (rớt mạng, máy chủ khởi động lại). Trước đây
+    // chỗ này vẫn bảo "Nộp bài ở màn trước", mà màn trước chỉ còn nút "Tiếp tục" đưa ngược về đây: người học kẹt, bài
+    // không bao giờ được tính là xong. Máy chủ ghi hoàn thành theo lối gọi mấy lần cũng thành một, nên gửi lại an toàn.
+    if (baiTap)
+      return {
+        label: busy ? 'Đang lưu…' : 'Lưu lại kết quả',
+        tone: 'accent',
+        disabled: busy,
+        busy,
+        action: 'complete',
+      };
     // Bài lab desktop / bài quy trình không có ca chấm nào chạy được trong
     // trình duyệt, nên hoàn thành do người học tự xác nhận ở đây.
     return {
-      label: busy ? 'Đang lưu…' : 'Đánh dấu đã hoàn thành ✓',
+      label: busy ? 'Đang lưu…' : 'Đánh dấu đã hoàn thành\u00a0✓',
       tone: 'accent',
       disabled: busy,
       action: 'complete',

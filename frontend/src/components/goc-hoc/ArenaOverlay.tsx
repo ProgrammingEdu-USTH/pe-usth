@@ -26,6 +26,9 @@ function giamChuyenDong(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** arena-page.js treo hàm này: đang trong trận thì nó báo "bấm lần nữa" và trả false ở lần đầu. */
+type CuaSoArena = Window & { peRoiDuoc?: () => boolean };
+
 /** Biến đổi đưa lớp phủ (kín viewport, gốc 0 0) về đúng hình chữ nhật của màn laptop. */
 function veManLaptop(origin: HTMLElement | null): string | null {
   const r = origin?.getBoundingClientRect();
@@ -38,8 +41,10 @@ export default function ArenaOverlay({ originRef }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const closingRef = useRef(false);
+  // Mở Đấu trường thêm một mục lịch sử, để nút Back của điện thoại đóng lớp phủ thay vì rời /may-tinh.
+  const coMucRef = useRef(false);
 
-  const close = useCallback(async () => {
+  const thuVe = useCallback(async () => {
     const box = boxRef.current;
     if (!box || closingRef.current) return;
     closingRef.current = true;
@@ -59,12 +64,44 @@ export default function ArenaOverlay({ originRef }: Props) {
     originRef.current?.querySelector('iframe')?.focus();
   }, [originRef]);
 
+  // Mọi cách đóng (nút "‹ Máy tính", Esc, Back) đi chung một đường: lùi lịch sử, rồi popstate thu lớp phủ về.
+  const close = useCallback(() => {
+    if (coMucRef.current) window.history.back();
+    else void thuVe();
+  }, [thuVe]);
+
+  useEffect(() => {
+    const onPop = () => {
+      if (!coMucRef.current) return;
+      const w = frameRef.current?.contentWindow as CuaSoArena | null | undefined;
+      let giu = false;
+      try {
+        giu = Boolean(w?.peRoiDuoc && !w.peRoiDuoc());
+      } catch {
+        // Mất mạng thì khung là trang lỗi của trình duyệt, khác origin nên đọc là ném. Không có trận nào để giữ.
+      }
+      if (giu) {
+        window.history.pushState(null, '');
+        return;
+      }
+      coMucRef.current = false;
+      void thuVe();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [thuVe]);
+
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       const t = (e.data as { type?: string } | null)?.type;
-      if (t === 'pe-mac:arena') setOpen(true);
-      else if (t === 'pe-arena:close') void close();
+      if (t === 'pe-mac:arena') {
+        if (!coMucRef.current) {
+          coMucRef.current = true;
+          window.history.pushState(null, '');
+        }
+        setOpen(true);
+      } else if (t === 'pe-arena:close') close();
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
@@ -94,7 +131,7 @@ export default function ArenaOverlay({ originRef }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') void close();
+      if (e.key === 'Escape') close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

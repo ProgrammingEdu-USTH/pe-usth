@@ -106,6 +106,10 @@ export default function DuAnView({
           </span>
         </Link>
       )}
+      <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/bat-loi-ai">
+        <b>Bắt lỗi AI</b>
+        <span>Mười đoạn mã viết theo kiểu trợ lý AI, đoạn đúng đoạn sai. Tìm ca làm nó sai rồi sửa lại. Khoảng 15 phút, không cần tài khoản.</span>
+      </Link>
 
       <div className={styles.banDoDuAn} style={{ aspectRatio: `${KHUNG.rong} / ${KHUNG.cao}` }}>
         <svg viewBox={`0 0 ${KHUNG.rong} ${KHUNG.cao}`} aria-hidden="true">

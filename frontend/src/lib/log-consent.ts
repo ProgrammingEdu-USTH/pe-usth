@@ -125,23 +125,28 @@ export async function napTrangThaiDongY(): Promise<TrangThaiDongY> {
  * Cổng client mở/đóng theo trạng thái MÁY CHỦ TRẢ VỀ, không theo `granted` vừa
  * gửi: nếu máy chủ từ chối (429, phiên bản đổi giữa lúc đó) thì tin vào giá trị
  * mình vừa gửi là mở cổng cho một sự đồng ý chưa được ghi.
+ *
+ * "Không" có hiệu lực ở trang này NGAY, trước khi máy chủ trả lời: đo được một lô sự kiện rời máy trong lúc chờ khi máy
+ * chủ chậm. Máy chủ KHÔNG ghi được thì trả `null`, cổng của trang này vẫn đóng, và giao diện nói là chưa lưu; bài sau lại
+ * theo máy chủ, tức dòng ở chân trang vẫn đọc "đang bật" cho tới khi lưu được.
  */
 export async function guiQuyetDinhDongY(
   granted: boolean,
-): Promise<TrangThaiDongY> {
+): Promise<TrangThaiDongY | null> {
+  if (!granted) datDongYGhiNhatKy(false);
   try {
-    const res = await apiFetch('/api/events/consent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ granted }),
-    });
-    if (!res.ok) return KHI_KHONG_DOC_DUOC;
+    const res = await apiFetch(
+      '/api/events/consent',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ granted }) },
+      { taoKhach: false },
+    );
+    if (!res.ok) throw new Error(`consent ${res.status}`);
     const tt = chuanTrangThai(await res.json());
     datDongYGhiNhatKy(tt.granted);
     return tt;
   } catch {
     datDongYGhiNhatKy(false);
-    return KHI_KHONG_DOC_DUOC;
+    return null;
   }
 }
 

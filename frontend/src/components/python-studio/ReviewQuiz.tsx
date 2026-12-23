@@ -16,9 +16,14 @@
 // Ô này KHÔNG được nằm dưới nút "Hoàn thành ✓" của màn tổng kết — xem `extra`
 // trong Recap.tsx. Một đường đi mà người dùng phải cuộn qua nút kết thúc để
 // tìm thì trên thực tế nó không tồn tại, đúng cái bệnh của repo này.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import { apiFetch } from '@/lib/api';
+import { withInlineCode } from '@/lib/inline-code';
+import { keoVaoMan } from '@/lib/keo-vao-man';
+import { toCodeLines } from '@/lib/py-highlight';
+import { tachDeVaCode } from '@/lib/studio-lesson';
 import {
   apDungChon,
   cauCuaCong,
@@ -184,6 +189,13 @@ export default function ReviewQuiz({ courseId }: { courseId: string }) {
     setKetQua(kq);
   }, [chon, courseId, de]);
 
+  // Nút "Nộp đề" biến mất khi có kết quả, nên phải đưa người học tới điểm: trước đây điểm nằm dưới thanh nút và trông như
+  // nút bị mất. Điểm ở ĐẦU đề để đọc xong là xem lại từ câu 1.
+  const diemRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ketQua) keoVaoMan(diemRef.current, { tuDau: true });
+  }, [ketQua]);
+
   if (dangDoc) {
     return (
       <section className={c.hop} aria-busy="true">
@@ -230,7 +242,22 @@ export default function ReviewQuiz({ courseId }: { courseId: string }) {
               {de.cauHoi.length} câu. Đáp án do máy chủ chấm, và mỗi đề chỉ nộp được MỘT lần.
             </p>
           )}
+          {ketQua && (
+            <div ref={diemRef} role="status">
+              <p className={c.diem}>
+                <span aria-hidden="true">🎯</span> {nhanDiem(ketQua)}
+              </p>
+              {/* MẪU SỐ, không phần trăm — và nói ra giới hạn của con số này.
+                  Ba câu của một bài sinh từ MỘT gốc câu hỏi, nên đây là chỉ số
+                  nội bộ của khoá chứ không phải một mức năng lực. */}
+              <p className={c.ghiChu}>
+                Điểm này không vào XP của bài và không thay điểm bài học — nó là đề ôn.
+                Mỗi đề chỉ nộp một lần; cuối đề có nút lấy một đề mới.
+              </p>
+            </div>
+          )}
           {de.cauHoi.map((q, i) => {
+            const { de: cauHoi, code } = tachDeVaCode(q.question);
             const ct = ketQua?.chiTiet[i];
             const dung = ct ? viTriDung(ct.correct, q.options) : null;
             return (
@@ -239,8 +266,9 @@ export default function ReviewQuiz({ courseId }: { courseId: string }) {
                   <span className={c.soCau}>
                     Câu {i + 1}/{de.cauHoi.length}
                   </span>
-                  {q.question}
+                  {withInlineCode(cauHoi)}
                 </p>
+                {code && <CodeBlock filename="python" langTag="đoạn code của câu hỏi" lines={toCodeLines(code)} />}
                 <div className={c.danhPhuongAn} role="group" aria-label={`Câu ${i + 1}`}>
                   {q.options.map((o, j) => {
                     const daChon = chon[i] === j;
@@ -266,7 +294,7 @@ export default function ReviewQuiz({ courseId }: { courseId: string }) {
                             })
                           }
                         />
-                        <span>{o}</span>
+                        <span>{withInlineCode(o)}</span>
                       </label>
                     );
                   })}
@@ -296,21 +324,9 @@ export default function ReviewQuiz({ courseId }: { courseId: string }) {
           )}
 
           {ketQua && (
-            <>
-              <p className={c.diem}>
-                <span aria-hidden="true">🎯</span> {nhanDiem(ketQua)}
-              </p>
-              {/* MẪU SỐ, không phần trăm — và nói ra giới hạn của con số này.
-                  Ba câu của một bài sinh từ MỘT gốc câu hỏi, nên đây là chỉ số
-                  nội bộ của khoá chứ không phải một mức năng lực. */}
-              <p className={c.ghiChu}>
-                Điểm này không vào XP của bài và không thay điểm bài học — nó là đề ôn.
-                Mỗi đề chỉ nộp một lần; bấm nút dưới để lấy một đề mới.
-              </p>
-              <button type="button" className={c.nutPhu} onClick={() => void phatDe()} disabled={dangGoi}>
-                {dangGoi ? 'Đang lấy đề…' : 'Lấy đề ôn khác'}
-              </button>
-            </>
+            <button type="button" className={c.nutPhu} onClick={() => void phatDe()} disabled={dangGoi}>
+              {dangGoi ? 'Đang lấy đề…' : 'Lấy đề ôn khác'}
+            </button>
           )}
         </>
       )}

@@ -17,6 +17,7 @@ import DuAnView, { khoaManh } from './DuAnView';
 import NganManh from './NganManh';
 import { useVung } from './useVung';
 import NganNut from './NganNut';
+import SnowCap from '@/components/snow/SnowCap';
 import styles from './lo-trinh.module.css';
 // Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
@@ -182,6 +183,7 @@ export default function TongView({
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <LofiRoomTopBar activeTab="roadmap" lessonsDone={python.source === 'api' ? python.completedNos.length : null} totalLessons={PYTHON.lessonCount} />
       <main className={styles.trang}>
+        <div className={`${styles.mepGiay} ${styles.mepRong}`}><SnowCap inset={26} /></div>
         <div className={`${styles.giay} ${styles.giayRong}`}>
           <header className={styles.dauGiay}>
             <h1>{kieu === 'ban-do' ? 'Bản đồ học Programming EDU' : 'Học để làm ra một sản phẩm'}</h1>

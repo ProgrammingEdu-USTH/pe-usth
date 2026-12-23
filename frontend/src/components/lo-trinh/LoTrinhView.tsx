@@ -14,6 +14,7 @@ import { readDone } from '@/lib/static-courses';
 
 import NenBanDo from './NenBanDo';
 import NganChiTiet, { NHAN_TRANG_THAI } from './NganChiTiet';
+import SnowCap from '@/components/snow/SnowCap';
 import styles from './lo-trinh.module.css';
 // Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
@@ -161,6 +162,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
         totalLessons={PYTHON.lessonCount}
       />
       <main className={styles.trang}>
+        <div className={styles.mepGiay}><SnowCap inset={26} /></div>
         <div className={styles.giay}>
           <header className={styles.dauGiay}>
             <Link className={styles.veToanKhoa} href="/lo-trinh">

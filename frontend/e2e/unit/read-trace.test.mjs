@@ -208,11 +208,12 @@ test('bảng là CHỮ THẬT: <table> thật, không <img>, không <canvas>', (
   // thì REFLOW — ba trên bốn người thử báo "chữ trong sơ đồ quá nhỏ", và CSS
   // không với tới pixel trong ảnh.
   assert.ok(!/<img|<canvas|<svg/.test(TRACE_CODE), 'bảng dựng bằng ảnh/canvas/svg');
-  assert.match(TRACE_CODE, /<table>/);
+  assert.match(TRACE_CODE, /<table role="table">/);
   // <th scope> và <caption>: trình đọc màn hình đọc được tên cột khi nhảy ô,
   // và biết cái bảng này nói về gì mà không cần đọc hết.
-  assert.match(TRACE_CODE, /<th scope="col">/);
-  assert.match(TRACE_CODE, /<th scope="row">/);
+  // Khai cả `role`: điện thoại xếp dọc bằng `display`, có trình duyệt bỏ vai bảng khi đổi `display`.
+  assert.match(TRACE_CODE, /<th role="columnheader" scope="col">/);
+  assert.match(TRACE_CODE, /<th role="rowheader" scope="row">/);
   assert.match(TRACE_CODE, /<caption>/);
 });
 
@@ -290,7 +291,7 @@ test('build.py ĐỎ khi số vết phát ra không khớp số khối đủ đi
 // 53px (VZ30, một hàng cao 621px, bảng 2 990px) / 49px (SY06). Với 12em: 189px,
 // hàng cao nhất 150 / 45px, bảng 1 110 / 590px.
 test('cột "Sau đó" không bị bóp: ô mang .traceSau và .traceSau có min-width ≥ 10em', () => {
-  assert.match(TRACE_CODE, /<td className=\{c\.traceSau\}>\s*\{dienBien\(r\)/,
+  assert.match(TRACE_CODE, /<td role="cell" className=\{c\.traceSau\}>\s*\{dienBien\(r\)/,
     'ô "Sau đó" thôi mang .traceSau ⇒ ở điện thoại cột giá trị lại còn ~50px.');
   const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   const m = /(^|\})\s*\.traceSau\s*\{([^}]*)\}/.exec(css);

@@ -1,0 +1,92 @@
+/* ══ SÂN KHẤU CỦA TỦ SÁCH ══ Lớp phủ sống qua lúc đổi trang: cảnh màn bìa đang tan vào, cuốn sách đang bay, và tuyết.
+   `--u` và công thức chỗ đứng PHẢI giống .stage và .book ở cover-stage.module.css: cuốn sách đáp đúng ô đó thì lúc gỡ lớp
+   phủ mới không ai thấy. */
+
+.page {
+  display: contents;
+}
+
+.layer {
+  --u: max(100vw / 1600, min(100vh / 860, 100vw / 1400), 0.72px);
+  --canh-w: 1600;
+  --x: var(--m-x);
+  --w: var(--m-w);
+  --van: var(--m-van);
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: clip;
+  color: var(--bs-ink);
+  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
+  pointer-events: none;
+}
+
+/* Có mặt từ trước và trong suốt: ảnh đã giải mã, lớp đã nằm ở bộ ghép hình, lúc bấm chỉ còn đổi độ mờ. */
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.layer[data-bay] .scene {
+  opacity: 1;
+}
+
+.scene [data-lop] {
+  will-change: transform, opacity;
+}
+
+.fly {
+  position: absolute;
+  top: calc((var(--van) - var(--w) * 900 / 651) * var(--u));
+  left: calc(50% + var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  aspect-ratio: 651 / 900;
+  transform-origin: left bottom;
+  will-change: transform;
+}
+
+.part {
+  position: relative;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+/* Bóng ở lại với ván và tường, nên nằm ngoài phần nhấc lên của cuốn sách. */
+.shadow {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+
+.snow[data-roi] {
+  opacity: 1;
+}
+
+@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 639.98px) {
+  .layer {
+    --u: max(min(100vw, 560px) / 390, 100vw / 700);
+    --canh-w: 700;
+    --x: var(--d-x);
+    --w: var(--d-w);
+    --van: var(--d-van);
+  }
+}
+
+@media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {
+  .layer {
+    --u: 100vw / 1600;
+  }
+}

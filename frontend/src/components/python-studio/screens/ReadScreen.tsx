@@ -30,6 +30,7 @@ import {
   type ReadBlock,
 } from '@/lib/studio-lesson';
 
+import BangCuon from '../BangCuon';
 import c from '../studio-chrome.module.css';
 import { paragraphs, ScreenShell } from './chrome';
 import type { LessonScreenProps } from './props';
@@ -198,7 +199,7 @@ function CongDuDoanHinh({
           className={c.tracePredictInput}
           value={doan}
           onChange={(e) => setDoan(e.target.value)}
-          placeholder="ví dụ: trục ngang là giờ, trục dọc là số cốc, 10 cột"
+          placeholder="ngang: giờ, dọc: số cốc, 10 cột"
           aria-label="Đoán xem biểu đồ sắp hiện trông thế nào"
           autoComplete="off"
         />
@@ -337,9 +338,12 @@ function Block({
               tối ưu hoá chỉ thêm một vòng xử lý. width/height là khổ THẬT của
               68/80 ảnh, đặt để trước khi ảnh tải xong khung đã có chỗ; `height:
               auto` trong CSS nên ảnh khổ khác tự về tỉ lệ thật của nó sau khi
-              tải (không bị kéo méo như khi ghim aspect-ratio). */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={block.src} alt={block.alt} width={780} height={455} loading="lazy" />
+              tải (không bị kéo méo như khi ghim aspect-ratio).
+              Bọc trong liên kết như hình lý thuyết: ở điện thoại ảnh 780px co còn 340px, nhãn trục khoảng 6px. */}
+          <a href={block.src} target="_blank" rel="noopener noreferrer" title="Mở hình ở khổ lớn">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={block.src} alt={block.alt} width={780} height={455} loading="lazy" />
+          </a>
         </figure>
       );
       // Khối không đủ điều kiện (hình THỨ HAI của màn) thì hiện thẳng.
@@ -355,7 +359,7 @@ function Block({
     // cột khi nhảy ô — không dùng div grid.
     case 'table':
       return (
-        <div className={c.readTable}>
+        <BangCuon className={c.readTable} nhacClass={c.readTableNhac}>
           <table>
             <thead>
               <tr>
@@ -387,7 +391,7 @@ function Block({
               ))}
             </tbody>
           </table>
-        </div>
+        </BangCuon>
       );
 
     // SƠ ĐỒ bằng DOM, không phải ảnh. Xem ReadBlock để biết vì sao: chữ của

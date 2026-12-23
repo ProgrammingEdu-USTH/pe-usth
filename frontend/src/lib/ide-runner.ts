@@ -449,6 +449,40 @@ export function clearIdeCode(kho: KhoDonGian | null = khoCucBo()): void {
   }
 }
 
+/**
+ * Dấu đứng trước đoạn mã đến từ link mà người học CHƯA nói là tin. Đánh dấu ngay trong chuỗi đem lưu, nên bản tự lưu và
+ * các đoạn đã cất luôn đi cùng câu trả lời "có phải hỏi trước khi chạy không". Trước đây sửa một chữ trong mã của link là
+ * nó thành "mã của bạn", lần mở sau chạy mà không ai hỏi. Ký tự này không gõ được, và `decodeIdeCode` không nhận nó.
+ */
+const DAU_MA_LA = '\u0001';
+export const ghiDauLa = (ma: string, la: boolean): string => (la ? DAU_MA_LA + ma : ma);
+export const docDauLa = (luu: string): { ma: string; la: boolean } =>
+  luu.startsWith(DAU_MA_LA) ? { ma: luu.slice(DAU_MA_LA.length), la: true } : { ma: luu, la: false };
+
+/** Khoá của các đoạn mã bị thay chỗ (lib/ma-cu.ts). Tách khỏi bản tự lưu vì bản tự lưu bị ghi đè 800 ms sau khi thay. */
+export const IDE_MA_CU_KEY = 'pe_ide_code_cu';
+
+/** Đọc các đoạn mã đã cất. Kho hỏng hoặc dữ liệu lạ thì coi như không có. */
+export function loadIdeMaCu(kho: KhoDonGian | null = khoCucBo()): string[] {
+  try {
+    const ds: unknown = JSON.parse(kho?.getItem(IDE_MA_CU_KEY) || '[]');
+    return Array.isArray(ds)
+      ? ds.filter((m): m is string => typeof m === 'string' && m.trim() !== '' && m.length <= MAX_IDE_AUTOSAVE_CHARS)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveIdeMaCu(ds: readonly string[], kho: KhoDonGian | null = khoCucBo()): void {
+  try {
+    if (ds.length) kho?.setItem(IDE_MA_CU_KEY, JSON.stringify(ds));
+    else kho?.removeItem(IDE_MA_CU_KEY);
+  } catch {
+    // Hết chỗ hoặc kho bị chặn: các đoạn mã vẫn còn trên trang tới khi tải lại.
+  }
+}
+
 /** Mã mở ra đến từ đâu — quyết định có nói "đã khôi phục" hay không. */
 export type IdeCodeSource = 'hash' | 'autosave' | 'default';
 

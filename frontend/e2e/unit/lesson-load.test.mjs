@@ -92,7 +92,18 @@ test('BỐN lượt gọi lúc mở bài nằm trong MỘT Promise.all', () => {
 });
 
 test('lượt content song song được DÙNG LẠI, không gọi lần hai vô cớ', () => {
-  // `contentDau ?? await json(...)`: gọi lại chỉ khi lượt đầu bị 403. Bỏ phần
-  // `contentDau ??` thì mọi lượt mở bài tốn thêm một vòng — đúng thứ vừa bỏ.
-  assert.match(NGUON, /const payload = contentDau \?\? \(await json\(duongContent\)\);/);
+  // Gọi lại chỉ khi các lượt song song đều không lấy được. Bỏ phần `noiDung ??` thì mọi lượt mở bài tốn thêm
+  // một vòng — đúng thứ vừa bỏ.
+  assert.match(NGUON, /let noiDung = contentDau;/);
+  assert.match(NGUON, /const payload = noiDung \?\? \(await json\(duongContent\)\);/);
+});
+
+test('người mới: ghi danh xong thì đọc danh sách và nội dung CÙNG LÚC, lượt nội dung hỏng không chặn bài', () => {
+  // Nối đuôi là bài đầu tiên của mỗi người mới hiện muộn thêm một lượt API. Thiếu `.catch(() => null)` thì
+  // `/content` trục trặc bị `catch` ngoài nuốt và người đã ghi danh xong lại thấy màn "chưa ghi danh".
+  const sau = NGUON.slice(NGUON.indexOf('/enroll`'));
+  assert.match(
+    sau,
+    /await Promise\.all\(\[\s*json\('\/api\/enrolled'\),\s*noiDung \?\? json\(duongContent\)\.catch\(\(\) => null\),\s*\]\)/,
+  );
 });

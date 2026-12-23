@@ -57,6 +57,24 @@ test('đọc traceback thật: tên lỗi, câu, và số dòng của khung CU�
   assert.equal(ch?.dong, null);
 });
 
+test('lỗi ném từ trong thư viện: số dòng là dòng của main.py, không phải dòng trong mã của pandas', () => {
+  const tb = [
+    'Traceback (most recent call last):',
+    '  File "/lib/python3.14/site-packages/pandas/core/indexes/base.py", line 3641, in get_loc',
+    "KeyError: 'doanh_thuu'",
+    '',
+    'The above exception was the direct cause of the following exception:',
+    '',
+    'Traceback (most recent call last):',
+    '  File "main.py", line 4, in <module>',
+    '  File "/lib/python3.14/site-packages/pandas/core/frame.py", line 4378, in __getitem__',
+    '  File "/lib/python3.14/site-packages/pandas/core/indexes/base.py", line 3648, in get_loc',
+    "KeyError: 'doanh_thuu'",
+  ];
+  assert.deepEqual([giaiThichLoi(tb.join('\n'))?.ten, giaiThichLoi(tb.join('\n'))?.dong], ['KeyError', 4]);
+  assert.equal(giaiThichLoi(tb.slice(0, 3).join('\n'))?.dong, null, 'không có khung main.py thì không nói dòng nào');
+});
+
 test('lỗi LẠ hoặc không phải lỗi thì KHÔNG bịa câu (null)', () => {
   assert.equal(giaiThichLoi('MergeError: Data columns not unique\n'), null, 'MergeError có trong khoá học nhưng CHƯA có trong bảng — phải để traceback nguyên văn');
   assert.equal(giaiThichLoi('RuntimeError: x\n'), null);

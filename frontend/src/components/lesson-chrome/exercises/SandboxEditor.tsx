@@ -6,7 +6,10 @@
 // Sandbox.tsx giữ nguyên cho trang xem trước; bài học thật dùng file này.
 import { useEffect, useId, useRef, useState } from 'react';
 
+import CodeKeys from '@/components/code-input/CodeKeys';
+import { useCodeTyping } from '@/components/code-input/use-code-typing';
 import { doCuonKetQua } from '@/lib/ide-output-scroll';
+import { tamNhin } from '@/lib/keo-vao-man';
 import { NHAN_KET_QUA_CU } from '@/lib/run-freshness';
 
 import styles from './exercises.module.css';
@@ -29,6 +32,8 @@ export interface SandboxEditorProps {
   onStop: () => void;
   /** Có lời giải mẫu thì hiện nút xem — bài nào không có thì bỏ trống. */
   onShowSolution?: () => void;
+  /** Đã chèn lời giải mẫu đè lên mã của người học: đường lấy lại mã đó. */
+  onRestoreMine?: () => void;
   consoleLines: ConsoleLine[] | null;
   consoleMeta?: string;
   /**
@@ -80,6 +85,7 @@ export default function SandboxEditor({
   onRun,
   onStop,
   onShowSolution,
+  onRestoreMine,
   consoleLines,
   consoleMeta,
   figures,
@@ -90,6 +96,9 @@ export default function SandboxEditor({
   noTestsHint = 'Bài này không có ca kiểm thử tự động',
 }: SandboxEditorProps) {
   const passed = tests.filter((t) => t.status === 'pass').length;
+  const truot = tests.find((t) => t.status === 'fail');
+  // Python báo lỗi thì dòng lỗi đứng đầu ô kết quả đã là câu trả lời; tóm tắt ca trượt lúc đó chỉ đẩy nó xuống.
+  const coLoi = Boolean(consoleLines?.some((l) => l.tone === 'err'));
   const hintId = useId();
   // Tab trong ô này thụt lề chứ không nhảy focus, nên tự nó là một BẪY BÀN PHÍM
   // (WCAG 2.1.2): người dùng bàn phím vào được mà không ra được. Cách thoát quen
@@ -97,6 +106,8 @@ export default function SandboxEditor({
   // Tab đi tiếp như bình thường. Shift+Tab luôn nhường cho trình duyệt nên lúc
   // nào cũng còn một đường lùi ra khỏi ô, kể cả khi chưa biết mẹo Escape.
   const [tabEscapes, setTabEscapes] = useState(false);
+  const codeRef = useRef<HTMLTextAreaElement>(null);
+  useCodeTyping(codeRef);
 
   // KẾT QUẢ VỪA VỀ PHẢI NẰM TRONG MÀN. Ở 390×844 ô "KẾT QUẢ CHẠY" hiện ra ở y = 780–918 trong khi
   // thanh dưới dính che từ y 755: bấm "Chạy thử" xong, ảnh chụp GIỐNG HỆT trước khi bấm (đo 16/11,
@@ -104,19 +115,34 @@ export default function SandboxEditor({
   // true → false chứ không lúc bấm: trong lúc chạy nút "■ Dừng" phải còn trong tầm tay.
   const ketQuaRef = useRef<HTMLDivElement>(null);
   const dangChayRef = useRef(false);
-  useEffect(() => {
-    const vuaXong = dangChayRef.current && !running;
-    dangChayRef.current = running;
-    if (!vuaXong) return;
+  // Hình của lần chạy vừa bấm còn đang giải mã. Quay lại màn này sau đó thì `<img>` dựng lại và cũng bắn `onLoad`, nhưng
+  // lúc ấy không ai vừa bấm gì: cuộn là kéo người học khỏi đề bài họ đang mở lại để đọc.
+  const choHinhRef = useRef(false);
+  const hinhRef = useRef<HTMLImageElement>(null);
+  const cuonToiKetQua = () => {
     const el = ketQuaRef.current;
     if (!el) return;
+    // Hình có thể giải mã xong TRƯỚC effect bên dưới. Hai lượt cuộn mượt mà mỗi lượt nhắm một đích thì lượt sau thắng, và
+    // hình nằm trọn dưới thanh nút (đo 22/12/2026, 390×664), nên lượt nào cũng phải tính tới hình đã có.
+    const hinh = hinhRef.current;
+    const nguong = hinh?.complete && hinh.naturalHeight
+      ? hinh.getBoundingClientRect().bottom - el.getBoundingClientRect().top
+      : undefined;
     const thanhDuoi = document.querySelector('[data-thanh-duoi]');
     const caoThay = thanhDuoi ? thanhDuoi.getBoundingClientRect().top : window.innerHeight;
     const r = el.getBoundingClientRect();
-    const delta = doCuonKetQua(r.top, r.bottom, caoThay);
+    let delta = doCuonKetQua(r.top, r.bottom, caoThay, nguong);
+    // Hình cao hơn màn (điện thoại nằm ngang) thì lỗi và ca trượt được ưu tiên: chúng đứng đầu ô, đừng cuộn qua.
+    if (truot || coLoi) delta = Math.min(delta, r.top - tamNhin().tren);
     if (delta <= 0) return;
     const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: delta, behavior: giamChuyenDong ? 'auto' : 'smooth' });
+  };
+  useEffect(() => {
+    const vuaXong = dangChayRef.current && !running;
+    dangChayRef.current = running;
+    if (running) choHinhRef.current = true;
+    if (vuaXong) cuonToiKetQua();
   }, [running]);
 
   return (
@@ -128,10 +154,15 @@ export default function SandboxEditor({
           <span className={styles.langTag}>{langTag}</span>
         </div>
         <textarea
+          ref={codeRef}
           className={styles.codeBody}
           aria-label="Trình soạn mã Python"
           aria-describedby={hintId}
           spellCheck={false}
+          // Bàn phím điện thoại mặc định viết hoa đầu dòng: `print` thành `Print` rồi báo NameError.
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
           placeholder={placeholder}
           value={code}
           disabled={disabled}
@@ -183,12 +214,17 @@ export default function SandboxEditor({
             requestAnimationFrame(() => el.setSelectionRange(at + 4, at + 4));
           }}
         />
+        <CodeKeys target={codeRef} disabled={disabled} />
       </div>
       <div className={styles.runRow}>
         <button
           type="button"
           className={styles.runBtn}
-          onClick={running ? onStop : onRun}
+          onClick={() => {
+            if (running) return onStop();
+            codeRef.current?.blur(); // hạ bàn phím ảo: để nguyên thì nó che ô kết quả
+            onRun();
+          }}
           disabled={disabled}
         >
           {/* Ký hiệu ■/▶ chỉ là hình: để trần thì trình đọc màn hình đọc thành
@@ -198,6 +234,11 @@ export default function SandboxEditor({
         {onShowSolution && (
           <button type="button" className={styles.chip} onClick={onShowSolution}>
             Xem lời giải mẫu
+          </button>
+        )}
+        {onRestoreMine && (
+          <button type="button" className={styles.chip} onClick={onRestoreMine}>
+            ↩ Lấy lại mã của tôi
           </button>
         )}
         {/* Kết quả chấm phải được ĐỌC LÊN: trước đây chỉ có màu và dấu ✓/✕ đổi,
@@ -245,6 +286,16 @@ export default function SandboxEditor({
       )}
 
       <div ref={ketQuaRef} className={stale ? styles.staleResult : undefined}>
+        {/* Bảng ca kiểm thử nằm dưới ô kết quả, trên điện thoại là ngoài màn: chỉ thấy "không in ra gì" mà không biết
+            sai ở đâu. Câu này là thứ đầu tiên hiện ra sau khi chạy. */}
+        {truot && !coLoi && !running && (
+          <p className={styles.failSummary}>
+            <strong>
+              Đạt {passed}/{tests.length} ca.
+            </strong>{' '}
+            {truot.label}{truot.detail ? `: ${truot.detail}` : ''}
+          </p>
+        )}
         <Console
           title="KẾT QUẢ CHẠY"
           meta={consoleMeta}
@@ -278,6 +329,17 @@ export default function SandboxEditor({
                 <img
                   key={i}
                   src={`data:image/png;base64,${png}`}
+                  // Hình đứng dưới ô kết quả và chỉ có chiều cao sau khi giải mã xong, nên cuộn thêm ở đây.
+                  ref={i === 0 ? hinhRef : undefined}
+                  onLoad={
+                    i === 0
+                      ? () => {
+                          if (!choHinhRef.current) return;
+                          choHinhRef.current = false;
+                          cuonToiKetQua();
+                        }
+                      : undefined
+                  }
                   // Người dùng trình đọc màn hình không thấy được biểu đồ; nói ra
                   // thứ duy nhất chắc chắn đúng là nó là hình thứ mấy của lần
                   // chạy nào. Nội dung biểu đồ thì console và `notes` đã tả.
@@ -324,8 +386,8 @@ export default function SandboxEditor({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                       <span style={{ color: 'var(--edu-t1)' }}>{t.label}</span>
                       <span
-                        className={styles.chip}
-                        style={{ background: style.bg, color: style.text, border: 0, cursor: 'default', flexShrink: 0 }}
+                        className={styles.testStatus}
+                        style={{ background: style.bg, color: style.text }}
                       >
                         {style.label}
                       </span>

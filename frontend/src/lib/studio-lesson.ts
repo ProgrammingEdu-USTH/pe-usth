@@ -440,10 +440,14 @@ export function doanDuocOutput(block: ReadBlock): boolean {
  * hỏi hai lần trên một màn là đúng loại ma sát mà repo đã từ chối khi quyết
  * "khối đã có `trace` thì không dựng thêm cổng output". Hình thứ hai trong cùng
  * màn gần như luôn là biến thể để SO với hình đầu; che nó là phá phép so.
+ *
+ * PHẢI CÓ KHỐI CODE ĐỨNG TRƯỚC, vì có code thì mới có gì để đoán. Khoá Python: 71/71 hình đầu màn có code. Khoá Database
+ * Advanced: 24 hình là bảng các bước bằng chữ, đứng một mình, mà cổng vẫn hỏi "trục ngang là gì, mấy cột".
  */
 export function doanDuocHinh(khoi: ReadBlock[], i: number): boolean {
   if (khoi[i]?.type !== 'figure') return false;
-  return khoi.findIndex((b) => b.type === 'figure') === i;
+  const truoc = khoi.slice(0, i);
+  return truoc.some((b) => b.type === 'code') && !truoc.some((b) => b.type === 'figure');
 }
 
 export type Step1 = {
@@ -919,6 +923,8 @@ export type LessonDraft = {
    */
   recall?: string;
   solutionUsed: boolean;
+  /** Các bản mã của người học bị lời giải mẫu đè lên, để lấy lại được (lib/ma-cu.ts). */
+  maCuaToi?: string[];
   /** Màn hình đã qua, theo `LessonScreen.key`. */
   done: Record<string, boolean>;
   /** Đã bấm "Nộp & Chấm điểm" ít nhất một lần — mở khoá lời giải ở cửa tự kiểm tra. */
@@ -1455,6 +1461,18 @@ export function firstUnfinished(
   d: LessonDraft,
 ): LessonScreen | undefined {
   return screens.find((x) => isGraded(x.kind) && !screenSettled(x, d));
+}
+
+/**
+ * Số thứ tự (từ 1) của màn còn chặn việc NỘP bài tập, 0 là không màn nào.
+ *
+ * Phải hỏi cùng một luật với màn tổng kết. Bản trước đọc thẳng `done`, nên ai trả lời sai MỘT câu trắc nghiệm rồi đi tiếp
+ * bằng "Đã xem đáp án →" thì tới bài tập không nộp được nữa, dù nút vẫn sáng.
+ */
+export function manChanNopBai(screens: LessonScreen[], d: LessonDraft): number {
+  const oSandbox = screens.findIndex((x) => x.kind === 'sandbox');
+  const chan = firstUnfinished(screens.slice(0, Math.max(0, oSandbox)), d);
+  return chan ? screens.indexOf(chan) + 1 : 0;
 }
 
 /**

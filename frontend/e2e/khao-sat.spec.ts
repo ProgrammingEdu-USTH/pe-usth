@@ -173,6 +173,7 @@ test('một bài viết mã chưa chạy đúng: Góc học nói đúng bài đ�
   await page.goto('/');
   await expect(page.locator('#heroTitle')).toHaveText(/^(Ôn lại|Quay lại)$/);
   await expect(page.locator('#heroVi')).toContainText('chưa chạy đúng');
+  await expect(page.locator('#heroVi'), 'lời nhắc phải mang mã của đúng lần làm sai').toHaveAttribute('data-vi', 'bai-hoc:machine_learning/ML02/s4-sandbox');
   await expect(page.locator('#heroKhac')).toHaveText(/^Học tiếp: /);
   await expect(page.locator('#heroKhac')).toHaveAttribute('href', /^\/lesson\/\w+\?lesson=\d+$/);
 });

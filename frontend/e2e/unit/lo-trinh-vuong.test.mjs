@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { ghepHoSo } from '../../src/lib/ho-so/doc.ts';
-import { CHO_CHAY, MUC_TIEU, loTrinhMau } from '../../src/lib/lo-trinh/cua-ban.ts';
+import { CHO_CHAY, MUC_TIEU, chuyen, loTrinhMau } from '../../src/lib/lo-trinh/cua-ban.ts';
 import { baiNen, goiYTiep, lapKeHoach } from '../../src/lib/lo-trinh/ke-hoach.ts';
 import { NGUONG_ON, cauVuong, nhacViVuong } from '../../src/lib/lo-trinh/vuong.ts';
 import { khoaNhap } from '../../src/lib/nhap-bai.ts';
@@ -124,8 +124,8 @@ test('nặng thì mời ôn cả bài, nhẹ thì chỉ mời xem lại câu, v�
 });
 
 test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu bài nền thì chỉ nhắc, làm đạt rồi thì hết', () => {
-  const l = loTrinhMau(), het = lapKeHoach(l, CAY).cuaBuoc.ma;
-  /* Học lẻ khoá Python, chưa đụng tới lộ trình: bài kế tiếp là Database, không cần gì tới Python. */
+  /* Người học tự xếp bước Database lên đầu, còn tay thì học lẻ khoá Python: bài kế tiếp là Database, không cần gì tới Python. */
+  const l = chuyen(loTrinhMau(), 'vitri', 0), het = lapKeHoach(l, CAY).cuaBuoc.ma;
   const lam = {}, xong = het.slice(0, 5), loi = xong[4], sach = the(l, lam, xong);
   assert.equal(CAY.bai[sach.ma].khoa, 'database');
   assert.deepEqual([sach.chinh, sach.phu], [null, null]);

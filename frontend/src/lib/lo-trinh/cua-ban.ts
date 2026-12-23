@@ -364,13 +364,20 @@ const canCo = (l: LoTrinh): MaBuoc[] =>
     (m) => !l.bo.includes(m) && (LOI.includes(m) || MUC_TIEU[l.muc].them.includes(m) || CHO_CHAY[l.cho].them.includes(m) || l.them.includes(m)),
   );
 
+/**
+ * Thứ tự gợi ý. Góc học đưa người mới vào Python trước, trừ mục tiêu cơ sở dữ liệu (`tracuu`), nên lộ trình cũng vậy: hai màn
+ * mà mở đầu bằng hai khoá khác nhau thì người mới không biết nghe bên nào.
+ */
+const THU_GOC = (muc: MaMuc): readonly MaBuoc[] => (muc === 'tracuu' ? MA_BUOC : ['ma', ...MA_BUOC.filter((m) => m !== 'ma')]);
+
 /** Giữ thứ tự người học đã xếp; bước mới chen vào sau các bước nó cần. */
 export function chuan(l: LoTrinh): LoTrinh {
-  const can = canCo(l);
+  const goc = THU_GOC(l.muc);
+  const can = canCo(l).sort((a, b) => goc.indexOf(a) - goc.indexOf(b));
   const thu = l.thu.filter((m, i) => can.includes(m) && l.thu.indexOf(m) === i);
   for (const m of can) {
     if (thu.includes(m)) continue;
-    let i = thu.findIndex((x) => MA_BUOC.indexOf(x) > MA_BUOC.indexOf(m));
+    let i = thu.findIndex((x) => goc.indexOf(x) > goc.indexOf(m));
     if (i < 0) i = thu.length;
     for (const r of BUOC[m].can) i = Math.max(i, thu.indexOf(r) + 1);
     thu.splice(i, 0, m);
@@ -385,6 +392,9 @@ export const loTrinhMau = (muc: MaMuc = 'quan', cho: MaCho = 'mot'): LoTrinh =>
 export const veGoiY = (l: LoTrinh): LoTrinh => chuan({ ...l, them: [], bo: [], thu: [] });
 
 export const daSua = (l: LoTrinh): boolean => veGoiY(l).thu.join() !== l.thu.join();
+
+/** Người học tự đổi thứ tự các bước (thêm hay bỏ bước thì chưa tính). */
+export const tuXep = (l: LoTrinh): boolean => chuan({ ...l, thu: [] }).thu.join() !== l.thu.join();
 
 function theoDieuKien(thu: readonly MaBuoc[], bat: readonly MaBuoc[]): MaBuoc[] {
   const ra: MaBuoc[] = [];

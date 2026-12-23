@@ -93,7 +93,9 @@ for (const [ten, kho] of Object.entries(KHO)) {
       await page.goto('/lo-trinh');
       await expect(the(page)).toBeVisible();
       await page.evaluate(() => {
-        localStorage.removeItem('pe-doc-done:database'); // bài kế tiếp là Database, không cần gì tới bài vừa thua
+        // Người học tự đưa bước Database lên đầu, nên bài kế tiếp là Database, không cần gì tới bài vừa thua.
+        localStorage.removeItem('pe-doc-done:database');
+        localStorage.setItem('pe-lo-trinh:cua-ban', JSON.stringify({ muc: 'quan', xong: ['usecase'], thu: ['vitri', 'usecase', 'ma'] }));
         localStorage.setItem('pe-dau-truong-v1', JSON.stringify({ v: 1, muc: { 'viet/PY05-tron-gio': { k: 'chua-duoc', luc: Date.now(), lan: 1 } }, luot: {} }));
       });
       await page.addInitScript(() => localStorage.removeItem('pe-doc-done:database'));

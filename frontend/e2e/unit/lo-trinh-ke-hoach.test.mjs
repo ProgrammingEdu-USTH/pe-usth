@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { buocTiep } from '../../src/lib/ho-so/buoc-tiep.ts';
 import { HO_SO_TRONG } from '../../src/lib/ho-so/kieu.ts';
 import {
   BUOC, CHO_CHAY, DA_BIET, MA_BUOC, MUC_TIEU, boBuoc, chuyen, docLoTrinh, ghiLoTrinh, loTrinhMau, themBuoc,
@@ -158,7 +159,8 @@ const hoiNhanh = (tra, xong = [], tuDau = false) => ({
 });
 
 test('câu hỏi nhanh trả lời đúng chỉ dời chỗ bắt đầu: không bài nào mất, có nói vì câu nào, và cuối cùng vẫn mời lại phần đầu', () => {
-  const l = { ...loTrinhMau(), xong: ['usecase'] }, dau = lapKeHoach(l, CAY), goc = goiYTiep(l, CAY).chinh.ma;
+  /* Bước Database do người học tự xếp lên đầu, để thử câu hỏi về Python không đổi được bài Database. */
+  const l = { ...chuyen(loTrinhMau(), 'vitri', 0), xong: ['usecase'] }, dau = lapKeHoach(l, CAY), goc = goiYTiep(l, CAY).chinh.ma;
   const co = Object.keys(CAY.bai).includes('PY12') ? { PY06: true, PY12: true } : assert.fail('lộ trình mẫu không còn dùng PY12');
   const python = chuyen(l, 'ma', 0), hs = hoiNhanh(co), g = goiYTiep(python, CAY, hs).chinh;
   assert.equal(lapKeHoach(python, CAY, hs).con, dau.con, 'trả lời đúng mà lộ trình mất bài');
@@ -170,7 +172,7 @@ test('câu hỏi nhanh trả lời đúng chỉ dời chỗ bắt đầu: không
   assert.equal(goiYTiep(python, CAY, hoiNhanh(co, [], true)).chinh.ma, goiYTiep(python, CAY).chinh.ma, 'chọn học từ bài 1 mà vẫn bị dời');
   assert.equal(goiYTiep(python, CAY, hoiNhanh({ PY12: false })).chinh.ma, goiYTiep(python, CAY).chinh.ma, 'trả lời sai mà vẫn được dời');
   assert.equal(goiYTiep(l, CAY, hs).chinh.ma, goc, 'câu hỏi về Python đổi được bài Database');
-  const sql = goiYTiep(loTrinhMau(), CAY, hoiNhanh({ S06: true, S07: true })).chinh;
+  const sql = goiYTiep(chuyen(loTrinhMau(), 'vitri', 0), CAY, hoiNhanh({ S06: true, S07: true })).chinh;
   assert.deepEqual([sql.vi, CAY.bai[sql.ma].khoa], [['hoi-nhanh:S07'], 'python_advanced'], 'nhảy qua cả bước đầu mà không nói vì câu nào');
   /* Đi hết phần sau rồi thì mời lại phần đầu, không báo là đã xong lộ trình. */
   let x = python;
@@ -184,6 +186,35 @@ test('câu hỏi nhanh trả lời đúng chỉ dời chỗ bắt đầu: không
     xong.push(t.ma);
   }
   assert.equal(lapKeHoach(x, CAY, hoiNhanh(co, xong)).con, 0, 'phần đã trả lời đúng bị bỏ quên');
+});
+
+test('thẻ chính mời đúng bài Góc học đang mời; tự xếp lại thứ tự thì theo người học; hết phần khoá đang học thì nói rõ', () => {
+  /* Đo 23/12/2026 trên người giả lập: lệch 16/20, người đã học 15 bài Python bị mời sang bài đầu của khoá Database. */
+  const trong = { career_target: null, areas: [], skill_detail: [], time: null, interest: null, year: null };
+  const khoa = (k) => Object.values({ ...CAY.bai, ...CAY.ngoai }).filter((b) => b.khoa === k).sort((a, b) => a.no - b.no).map((b) => b.code);
+  const PY = khoa('python_advanced').filter((m) => m.startsWith('PY')), DB = khoa('database');
+  let khop = 0;
+  for (const dich of [null, 'du-lieu', 'ai', 'database', 'mon-hoc', 'nhieu-mang']) {
+    const ks = dich && { ...trong, career_target: dich, areas: dich === 'nhieu-mang' ? ['du-lieu', 'ai'] : [] };
+    for (const [ds, cac] of [[PY, [0, 1, 3, 9, 15]], [DB, [1, 4, 9]]]) for (const n of cac) for (const muc of [null, ...MUC]) {
+      const hs = { ...hoSo({ xong: ds.slice(0, n) }), khaoSat: ks }, l = muc ? loTrinhMau(muc) : tuKhaoSat(loTrinhMau(), ks).l;
+      const kh = lapKeHoach(l, CAY, hs), chung = buocTiep(hs).bai.ma, g = goiYTiep(l, CAY, hs, kh), cho = `${dich}/${muc ?? 'theo khảo sát'}, xong ${n} bài ${ds[0]}…`;
+      dungLuat(l, hs, kh, g, cho);
+      if (!kh.nha[chung]) continue;
+      khop++;
+      assert.equal(g.chinh.ma, chung, `${cho}: lộ trình và Góc học chỉ hai bài khác nhau`);
+    }
+  }
+  assert.ok(khop > 200, `chỉ so được ${khop} lần`);
+  for (const dich of ['du-lieu', 'ai', 'mon-hoc']) {
+    const ks = { ...trong, career_target: dich }, l = tuKhaoSat(loTrinhMau(), ks).l;
+    assert.equal(l.thu.indexOf(goiYTiep(l, CAY, { ...HO_SO_TRONG, khaoSat: ks }).chinh.buoc), 0, 'người mới tinh mà bị đưa thẳng vào giữa lộ trình');
+  }
+  const nua = hoSo({ xong: PY.slice(0, 9) }), tu = chuyen(loTrinhMau(), 'vitri', 0);
+  assert.equal(CAY.bai[goiYTiep(tu, CAY, nua).chinh.ma].khoa, 'database', 'người học đưa bước khác lên đầu mà trang bỏ qua');
+  const het = hoSo({ xong: PY }), ke = buocTiep(het).bai.ma, g = goiYTiep(loTrinhMau(), CAY, het).chinh;
+  assert.equal(CAY.bai[g.ma].khoa, 'database');
+  assert.ok(g.lyDo.includes('xong phần Python') && g.lyDo.includes((CAY.bai[ke] ?? CAY.ngoai[ke]).ten), g.lyDo);
 });
 
 test('lưu và đọc lại trên máy: giữ đủ trường, bỏ dữ liệu lạ, và mỗi tài khoản một ngăn', () => {

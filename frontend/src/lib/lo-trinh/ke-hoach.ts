@@ -11,12 +11,13 @@
  *
  * Hàm thuần: không gọi mạng, không đọc `localStorage`, không đọc nhật ký học (#105 luật 3).
  */
+import { buocTiep } from '../ho-so/buoc-tiep.ts';
 import { uocLuongLuat, xepHang, type UocLuong } from '../ho-so/goi-y.ts';
 import { HO_SO_TRONG, khoaBai, khoaBangChung, type BaiRef, type HoSo, type KhaoSat } from '../ho-so/kieu.ts';
 import { baiDaChoThay, mocDaHoi } from '../ho-so/thang.ts';
-import { BUOC, DA_BIET, MA_BUOC, MOC, MUC_TIEU, loTrinhMau, type LoTrinh, type MaBuoc } from './cua-ban.ts';
+import { BUOC, DA_BIET, MA_BUOC, MOC, MUC_TIEU, loTrinhMau, tuXep, type LoTrinh, type MaBuoc } from './cua-ban.ts';
 import { BAI_MOC, bao as baoDoThi, docDoThi, type ViecDaLam } from './ghep.ts';
-import { NUT, type BaiNut, type GiaoTrinhTong } from './tong.ts';
+import { NUT, TEN_KHOA, type BaiNut, type GiaoTrinhTong } from './tong.ts';
 
 export type BaiCay = BaiNut & {
   can: readonly string[];
@@ -179,6 +180,9 @@ export function xepTheoHoSo(hs: HoSo, cay: CayBai, kh: KeHoach, uoc: UocLuong = 
  * Câu hỏi nhanh trả lời đúng chỉ DỜI chỗ bắt đầu qua các bài nó phủ tới; những bài đó vẫn tính là còn phải học, và được mời
  * lại khi phần sau đã hết. Bỏ hẳn thì sai: trong thử nghiệm trên người học giả lập (docs/ho-so-nguoi-hoc.md), người trả lời
  * đúng một câu của một phần vẫn còn quá nửa số bài của phần đó chưa vững.
+ *
+ * Người học chưa tự đổi thứ tự thì bài chính là bài mà Góc học đang mời (`buocTiep`), miễn lộ trình có bài đó. Không có luật
+ * này thì người đã học 15 bài Python được Góc học mời bài 16, còn lộ trình mời bài đầu của khoá Database.
  */
 export function goiYTiep(l: LoTrinh, cay: CayBai, hs: HoSo = HO_SO_TRONG, kh: KeHoach = lapKeHoach(l, cay, hs), xep: XepKhac = xepTheoHoSo(hs, cay, kh)): { chinh: GoiY | null; khac: GoiY[] } {
   const thay = hs.tuDau ? new Set<string>() : baiDaChoThay(hs);
@@ -190,10 +194,15 @@ export function goiYTiep(l: LoTrinh, cay: CayBai, hs: HoSo = HO_SO_TRONG, kh: Ke
   return { ...dau, chinh: { ...dau.chinh, lyDo: `Phần sau bạn đã học hết. Còn ${con} bài ở phần đầu bạn chưa mở.` } };
 }
 
+const baiCua = (ma: string, cay: CayBai) => cay.bai[ma] ?? cay.ngoai[ma];
+
 function timBai(l: LoTrinh, cay: CayBai, hs: HoSo, kh: KeHoach, xep: XepKhac, thay: ReadonlySet<string>): { chinh: GoiY | null; khac: GoiY[] } {
   const ung: GoiY[] = [];
   let nhin = 0;
-  for (const m of l.thu) {
+  const no = (x: string) => kh.tt[x] === 'con' && !thay.has(x);
+  const b = buocTiep(hs), chung = (b.loai === 'tiep' ? b.bai : b.ke)?.ma;
+  const theoChung = chung && !tuXep(l) && kh.nha[chung] && no(chung) && !cay.bai[chung].can.some(no) ? chung : null;
+  for (const m of theoChung ? [kh.nha[theoChung], ...l.thu.filter((x) => x !== kh.nha[theoChung])] : l.thu) {
     if (kh.qua.has(m)) continue;
     if (ung.length && ++nhin >= TAM_NHIN) break;
     if (kh.cuaBuoc[m]!.length === 0) {
@@ -204,8 +213,7 @@ function timBai(l: LoTrinh, cay: CayBai, hs: HoSo, kh: KeHoach, xep: XepKhac, th
       continue;
     }
     const huong = baiNen(kh.cuaBuoc[m]!, cay);
-    const no = (x: string) => kh.tt[x] === 'con' && !thay.has(x);
-    const ma = cay.thu.find((x) => huong.has(x) && no(x) && !ung.some((u) => u.ma === x) && !cay.bai[x].can.some(no));
+    const ma = !ung.length && theoChung ? theoChung : cay.thu.find((x) => huong.has(x) && no(x) && !ung.some((u) => u.ma === x) && !cay.bai[x].can.some(no));
     if (!ma) continue;
     /* Bài chính còn nhảy qua cả những bước đứng trước nó, không chỉ qua các bài nền của nó. */
     const truoc = ung.length ? [] : l.thu.slice(0, l.thu.indexOf(m)).flatMap((x) => kh.cuaBuoc[x]!);
@@ -216,6 +224,11 @@ function timBai(l: LoTrinh, cay: CayBai, hs: HoSo, kh: KeHoach, xep: XepKhac, th
     });
   }
   const [chinh = null, ...con] = ung;
+  /* Lộ trình hết phần của khoá đang học mà Góc học còn mời tiếp khoá đó: nói rõ, đừng để người học tự thấy hai nơi chỉ khác nhau. */
+  const ngoai = chung && !kh.nha[chung] ? baiCua(chung, cay) : undefined;
+  if (chinh?.ma && ngoai && cay.bai[chinh.ma].khoa !== ngoai.khoa && !tuXep(l) && cay.thu.some((x) => cay.bai[x].khoa === ngoai.khoa && kh.tt[x] === 'xong')) {
+    chinh.lyDo = `Bạn đã học xong phần ${TEN_KHOA[ngoai.khoa]} mà lộ trình này cần, nên giờ sang ${TEN_KHOA[cay.bai[chinh.ma].khoa]}. Góc học thì mời “${ngoai.ten}”, bài kế tiếp của khoá ${TEN_KHOA[ngoai.khoa]}.`;
+  }
   const thu = xep(con.flatMap((u) => u.ma ?? []));
   const viTri = (u: GoiY) => { const i = u.ma ? thu.indexOf(u.ma) : -1; return i < 0 ? thu.length : i; };
   con.sort((a, b) => viTri(a) - viTri(b));

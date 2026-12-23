@@ -531,7 +531,7 @@ npx eslint "{src,apps,libs,test}/**/*.ts" --ignore-pattern "src/generated/**"
 
 ## Những cái bẫy đã gặp
 
-Chi tiết 193 bẫy (triệu chứng → nguyên nhân → số đã đo → ablate → giới hạn) nằm ở [BAY-DA-GAP.md](BAY-DA-GAP.md),
+Chi tiết 194 bẫy (triệu chứng → nguyên nhân → số đã đo → ablate → giới hạn) nằm ở [BAY-DA-GAP.md](BAY-DA-GAP.md),
 nguyên văn như trước 17/11/2026 (#227). Chúng không còn nạp vào mỗi phiên: chiếm 662 KB trong 714 KB của tệp này.
 **Trước khi sửa một vùng, tìm tên vùng trong mục lục dưới đây rồi `Read` tệp lưu trữ từ số dòng ghi sau mũi tên** (L123 = dòng 123).
 Bẫy mới: thêm vào cuối phần 1 của BAY-DA-GAP.md và thêm MỘT dòng vào mục lục này.
@@ -553,7 +553,7 @@ Bẫy mới: thêm vào cuối phần 1 của BAY-DA-GAP.md và thêm MỘT dòn
 13. **Đầu ra của `git push` và CÂU của một cổng là PHÉP ĐO, không phải tiếng ồn.** Dòng `remote:` báo repo đã dời; `check-da-nap` in sẵn câu trả lời "mọi bài đã nạp" trong khi người ta lặp "153 bài chưa nạp". Chạy cổng canh việc rồi đọc CÂU, không đọc màu. Khi `check-da-deploy` cảnh báo thì production có thể đang chạy bản cũ dù CI xanh.
 14. **Nghi phép đo trước khi nghi sản phẩm — nhất là khi một phép đo cho hai giá trị KHÔNG THỂ cùng đúng.** `color` và `border-color` cùng một `var()` mà khác nhau (transition đang chạy), 43,3px so với computed 44px (hoạt ảnh), fetch + so HTML trang render ở client (luôn bằng nhau theo cấu tạo), `ℹ` multibyte, tab renderer khác chạy rAF. Kiểm `response.status` trước khi kết luận về sản phẩm; một lượt mở trang bài học trên production bằng trình duyệt là một phép đo CÓ GHI (tạo tài khoản khách).
 
-### Mục lục (193 bẫy, theo thứ tự trong tệp lưu trữ)
+### Mục lục (194 bẫy, theo thứ tự trong tệp lưu trữ)
 
 - 508 khối code màn đọc chia vào nhóm nào — nay KHAI RA, và bộ bắt-tất từng làm cổng RỖNG. → L12
 - PHỄU TIẾN ĐỘ: `lesson_progress` KHÔNG phải mẫu số, và `scripts/` chưa bao giờ được typecheck. → L45
@@ -748,6 +748,7 @@ Bẫy mới: thêm vào cuối phần 1 của BAY-DA-GAP.md và thêm MỘT dòn
 - LỚP KHOÁC THEME THẮNG `@media` CỦA TỆP GỐC: khối điện thoại ngang `main` thêm sau gốc chung bị tiêu đề của theme đè mà diff áp sạch; đo ở đúng khổ đó, lofi cạnh theme. → L7007
 - CỔNG THEO SỰ CÓ MẶT RÒ SAU KHI ĐỔI TRANG PHÍA CLIENT: React giữ stylesheet có `precedence` trong `<head>`; `:has([data-tv-surface])` của lớp theme Tủ sách áp 11 giá trị lên màn kế, bó vào `[data-tu-sach]` thì hết. → L7015
 - "CHẠM NÚT MÀ KHÔNG THẤY GÌ": trên điện thoại kết quả hiện dưới mép màn ở tám màn khác nhau; `toBeVisible` của Playwright vẫn xanh, phải đo `getBoundingClientRect`; dùng `keoVaoMan`. → L7024
+- `overflow: hidden` VẪN CUỘN ĐƯỢC BẰNG LỆNH: `#app` của Góc học trượt ngang 229px, cả cột nút ra ngoài màn, CI đỏ chập chờn 1/167; khung không được cuộn thì dùng `overflow: clip`. → L7035
 
 ## Nạp dữ liệu vào DB — đừng mặc định dùng seed
 

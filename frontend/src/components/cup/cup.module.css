@@ -1,0 +1,370 @@
+/* ══════════════════════════════════════════════════════════════════════
+   KỆ CÚP (/cup): tám cúp trên hai tầng kệ, và màn riêng của từng cúp.
+   Cùng tờ giấy với khảo sát và mini project. Chỉ var(--lt-*) và rgba.
+   ══════════════════════════════════════════════════════════════════════ */
+.trang {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 78px max(10px, env(safe-area-inset-right, 0px)) 28px max(10px, env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+  color: var(--lt-ink);
+  font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
+}
+
+.giay {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 40px 26px;
+  box-sizing: border-box;
+  background: url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat;
+  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.5));
+}
+
+.giay h1 {
+  margin: 0;
+  font-family: 'Patrick Hand', var(--f-hand, cursive);
+  font-size: clamp(30px, 3.6vw, 40px);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.giay h1:focus {
+  outline: none; /* nhận focus từ mã để trình đọc màn hình đọc tên màn mới, không phải đích bấm */
+}
+
+.giay p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.giay .luat {
+  margin-top: 6px;
+}
+
+.giay .nho,
+.giay .gioiHan {
+  font-size: 13.5px;
+  color: var(--lt-ink-soft);
+}
+
+.giay .gioiHan {
+  max-width: 78ch;
+  margin-top: 22px;
+}
+
+.giay .trong {
+  margin-top: 28px;
+}
+
+.giay p a {
+  color: var(--lt-accent-ink);
+  text-underline-offset: 3px;
+}
+
+/* ── Việc tiếp theo ── */
+.viec {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 2px solid var(--lt-ink-line);
+  border-radius: 12px;
+  background: var(--lt-card);
+}
+
+.hangNut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nutChinh,
+.nutNhe {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 22px;
+  box-sizing: border-box;
+  border: 2.5px solid var(--lt-ink-line);
+  border-radius: 12px;
+  background: var(--lt-stop);
+  color: var(--lt-ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nutNhe {
+  border-width: 2px;
+  background: var(--lt-paper);
+  font-weight: 500;
+}
+
+/* ── Kệ ── */
+.ke {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 24px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ke a {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 8px 4px;
+  border-radius: 10px;
+  color: var(--lt-ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+.ke b {
+  /* Tấm ván: các ô đứng sát nhau nên mép trên của tên nối thành một kệ dài. */
+  justify-self: stretch;
+  margin: 0 -8px;
+  padding-top: 9px;
+  border-top: 9px solid var(--lt-road-edge);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.ke span {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--lt-ink-soft);
+}
+
+.ke a[data-trang='mo'] span {
+  color: var(--lt-accent-ink);
+  font-weight: 700;
+}
+
+.ke a[data-trang='vang'] span {
+  color: var(--lt-done-ink);
+  font-weight: 700;
+}
+
+/* ── Cúp: lớp dưới là cúp mờ, lớp trên là cúp thường hoặc cúp vàng ── */
+.cup {
+  position: relative;
+  display: block;
+  width: 96px;
+  aspect-ratio: 607 / 720;
+}
+
+.cup::before,
+.cup::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/goc-hoc/items/held/cupTop.webp') center / contain no-repeat;
+}
+
+.cup::before {
+  filter: grayscale(1);
+  opacity: 0.26;
+}
+
+.cup[data-bac='chua']::after {
+  content: none;
+}
+
+.cup[data-bac='vang']::after {
+  background-image: url('/goc-hoc/items/held/cupVang.webp');
+}
+
+.cup[data-lon] {
+  flex: none;
+  width: 150px;
+}
+
+/* ── Màn của một cúp ── */
+.ve {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lt-accent-ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.hai {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 24px 44px;
+  align-items: start;
+}
+
+.cot {
+  position: sticky; /* đề dài hơn một màn: giữ cúp và ba bước ở lại bên cạnh */
+  top: 84px;
+  display: flex;
+  gap: 24px;
+}
+
+.buoc {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buoc li {
+  position: relative;
+  padding: 0 0 18px 26px;
+}
+
+.buoc li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--lt-ink-line);
+  border-radius: 50%;
+  background: var(--lt-paper);
+}
+
+.buoc li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: -8px;
+  left: 6px;
+  border-left: 2px solid var(--lt-ink-line);
+}
+
+.buoc li[data-o='xong']::before {
+  background: var(--lt-doc);
+}
+
+.buoc li[data-o='dang']::before {
+  background: var(--lt-stop);
+}
+
+.buoc b,
+.buoc span {
+  display: block;
+  line-height: 1.45;
+}
+
+.buoc b {
+  font-size: 15px;
+}
+
+.buoc span {
+  font-size: 14px;
+  color: var(--lt-ink-soft);
+}
+
+.lam {
+  display: grid;
+  gap: 14px;
+}
+
+.lam .viec {
+  margin-top: 0;
+}
+
+.vuong {
+  padding: 12px 18px 6px;
+  border-left: 4px solid var(--lt-flag);
+  background: var(--lt-card);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.vuong ul,
+.bai ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vuong a,
+.bai a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lt-accent-ink);
+  font-size: 14.5px;
+  text-underline-offset: 3px;
+}
+
+.bai summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bai summary::before {
+  content: '▸';
+  margin-right: 8px;
+}
+
+.bai[open] summary::before {
+  content: '▾';
+}
+
+.giay a:focus-visible,
+.bai summary:focus-visible {
+  outline: 3px solid var(--lt-open);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nutChinh:hover {
+    filter: brightness(1.05);
+  }
+
+  .nutNhe:hover,
+  .ke a:hover {
+    background: var(--lt-road);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .giay {
+    padding: 18px 16px 18px;
+  }
+
+  .hai {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cot {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .ke {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cup {
+    width: 82px;
+  }
+
+  .cup[data-lon] {
+    width: 92px;
+  }
+
+  .cot {
+    gap: 16px;
+  }
+}

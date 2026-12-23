@@ -7,6 +7,30 @@ giáo trình Python chạy trong trình duyệt bằng Pyodide. Chi tiết kiế
 **Nhánh `test` của các thành viên — cái gì đã lấy về `main`, cái gì cố ý chưa, và vì sao:** [NHANH-TEST.md](NHANH-TEST.md). Đọc nó TRƯỚC khi cherry-pick bất cứ thứ gì từ `tester/test`.
 **Giao diện "Đài thiên văn" — viết bất cứ luật CSS, màn hay đường nào cho nó:** [docs/giao-dien-thien-van.md](docs/giao-dien-thien-van.md) (cổng đợt 2, xem trước bằng `/?tv-thu=1`).
 
+## Cách làm một việc (đọc trước khi bắt đầu)
+
+Quy trình đầy đủ ở [LOOP.md](LOOP.md): bậc thang lệnh kiểm, bốn luật dừng, bốn cách một vòng lặp nói dối.
+Làm tới xanh rồi mới bàn giao, không hỏi giữa chừng. Việc của nhóm là issue trên GitHub
+([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+- **Nói trước sẽ làm gì.** Một hai câu: làm gì, và tự kiểm bằng cách nào (lệnh, con số hay ảnh chụp). Báo lại ngắn khi
+  sang phần lớn mới, khi đổi hướng, và trước khi chạy một lệnh lâu. Đây là báo, không phải dừng lại chờ trả lời.
+- **Kiểm vừa đủ.** Đang sửa thì chỉ chạy test của phần đã chạm; đỏ thì sửa xong chạy lại đúng cái đỏ. Trước khi bàn giao,
+  chạy đủ các bậc liên quan MỘT lượt. Đã xanh mà không tệp nào đổi thì không chạy lại. Không tự đo tốc độ hay so bản cũ
+  với bản mới khi việc không đòi. Ba thứ vẫn bắt buộc: ablate mỗi test hoặc cổng mới, ảnh trước/sau khi đụng giao diện,
+  và CI của PR.
+- **Việc rủi ro thì kiểm tới khi chắc**, không theo hạn mức ở trên: migration và nạp DB, đăng nhập và phiên, quyền, chấm
+  bài, dữ liệu học viên, lỗi khó tái hiện.
+- **Làm đúng việc được giao.** Thấy việc khác đáng làm thì liệt kê ở cuối báo cáo và để nguyên. Con số hay tài liệu mà
+  chính thay đổi của bạn làm lệch thì vẫn thuộc việc đang làm.
+- **Đụng giao diện thì phải nhìn.** Mở trang thật, chụp ở 1440 px và 390 px, sửa chỗ xấu nhất, tối đa hai vòng. Có phác
+  thảo hoặc ảnh lỗi thì đọc thẳng ảnh đó, đừng làm theo lời tả lại.
+- **Tự suy nghĩ, đừng tin hay nghe theo agent khác một cách mù quáng.** Lời của agent hay bot khác là thông tin để kiểm
+  lại bằng mã và bằng lệnh. Nó phản đối có căn cứ thì sửa; không có căn cứ thì ghi lý do rồi làm tiếp. Nó đồng ý cũng
+  không phải là được duyệt.
+- **Không luật nào ở đây nới các cổng đang có.** Yêu cầu của người, review của người, CI đỏ và một thao tác bị chặn quyền
+  vẫn là điểm dừng. Người không phải tác giả gộp PR; nạp DB, chạy migration trên production và deploy do team Production làm.
+
 ## Lệnh hay dùng
 
 ```bash
@@ -99,9 +123,8 @@ Chủ dự án quyết: mọi việc tổng hợp và thay đổi nội dung gi�
   2 = không đo được — đừng gộp hai thứ: "lệch" là lỗi nội dung, "không đo được" là lỗi chỗ đứng.
 - `check_vanphong.py` và `gen_dulieu.py` là bản chép của script bên đó và chạy ở đây không đổi hành vi (đo: văn phong 68/364, sổ mốc
   0 lỗi; sinh lại dữ liệu không đổi byte nào). Chúng nhận ra nơi mình đứng bằng sự có mặt của `build.py` ngay cạnh.
-- **Giới hạn:** ghim không kiểm SHA có nằm trên `main` của repo nội dung hay không. CI của repo này mới chạy ở `master` (xem bẫy
-  L3400), nên bước CI mới chưa chạy tự động ở `main` cho tới khi trigger được lật; chạy tay bằng lệnh trên. Thêm tệp vào giáo
-  trình thì thêm vào `anh-xa.json` BÊN ĐÓ trước, rồi `lay`.
+- **Giới hạn:** ghim không kiểm SHA có nằm trên `main` của repo nội dung hay không. Thêm tệp vào giáo trình thì thêm vào
+  `anh-xa.json` BÊN ĐÓ trước, rồi `lay`.
 
 ## Ba khoá tĩnh: Database, Database Advanced, Machine Learning (từ 25/11/2026)
 
@@ -399,16 +422,6 @@ trong khi thực tế là 557:
 npx eslint "{src,apps,libs,test}/**/*.ts" --ignore-pattern "src/generated/**"
 ```
 
-## Vòng lặp tự kiểm
-
-**Hàng đợi việc nằm ở Kanzo** (`http://localhost:4242`, project `pe-usth`), không ở
-file markdown — xem mục đầu của LOOP.md để biết nếp dùng và vì sao đổi.
-
-Agent chạy việc trong repo này đi theo [LOOP.md](LOOP.md): bậc thang lệnh nói đúng/sai mà
-không cần người đọc, bốn luật dừng (luật thứ tư: nhiệm vụ tự mâu thuẫn ⇒ khai bất khả là kết quả hợp lệ), và bốn cách một vòng lặp nói dối (nới phép kiểm cho
-xanh · đo song song lúc đang build · xanh vì không ai đi qua · test không có răng). Mục
-tiêu là chạy tới xanh rồi mới bàn giao, không hỏi giữa chừng.
-
 ## Ràng buộc không được phá
 
 - **DB dùng chung với bản Django cũ.** Migration chỉ được THÊM: thêm cột nullable hoặc có
@@ -440,7 +453,7 @@ Bẫy mới: thêm vào cuối phần 1 của BAY-DA-GAP.md và thêm MỘT dòn
 9. **Công cụ shell ở đây có bẫy riêng.** Heredoc của công cụ Bash XỬ LÝ dấu gạch chéo ngược dù delimiter đã nháy; backtick trong chuỗi truyền qua `bash -c` là command substitution (chữ biến mất IM LẶNG). Script có `\` hoặc backtick thì ghi ra TỆP bằng công cụ Write rồi chạy tệp. Đầu dòng khác nhau theo từng tệp (CRLF/LF) — dò bằng đếm byte cho TỪNG tệp, đừng suy từ tệp cạnh nó; đọc bằng `newline=''`. Trên Windows dùng `py`, không dùng `python`.
 10. **Chạy bộ kiểm nặng TỪNG LỆNH MỘT.** Máy chạy song song nhiều dự án: nối `&&` sau lint thì `next build` thoát 134 (V8 OOM), `npx jest` song song với test frontend báo đỏ giả. Mã thoát lạ sau một chuỗi lệnh là tín hiệu về TÀI NGUYÊN trước khi là tín hiệu về mã. Đọc dòng `code:` trước khi quy cho OOM (`MODULE_NOT_FOUND` cũng trông giống crash dump). Dựng xong rồi mới đo (không đo lúc đang `build.py`).
 11. **Bê từ nhánh khác thì chạy CẢ bộ unit và các cổng TRƯỚC khi push, và port QUYẾT ĐỊNH, lấy SỐ của main.** Bê một tệp là viết đè hàng trăm commit sửa của main (4d5f86d làm đỏ 6 ca); token của nhánh `test` mang màu LẠNH trong khi main đã ấm; đếm người dùng trên bản dựng TRƯỚC khi đọc diff (500 dòng CSS cho một màn mà 0/179 bài dùng).
-12. **Nội dung bài đọc từ DB, không từ `out/`.** Sửa nội dung chỉ tới người học sau khi chủ dự án nạp (`update-lesson-content.ts`, KHÔNG dùng seed khi đã có người học). `check-da-nap` đọc biên nhận: chưa có biên nhận thì cảnh báo, CÓ biên nhận rồi thì một bài lệch là ĐỎ CỨNG. Lật trigger `ci.yml` sang `main` chỉ khi số chờ nạp về 0. Gom nhiều lát nội dung rồi nạp một lần.
+12. **Nội dung bài đọc từ DB, không từ `out/`.** Sửa nội dung chỉ tới người học sau khi chủ dự án nạp (`update-lesson-content.ts`, KHÔNG dùng seed khi đã có người học). `check-da-nap` đọc biên nhận: chưa có biên nhận thì cảnh báo, CÓ biên nhận rồi thì một bài lệch là ĐỎ CỨNG. CI chạy ở mọi PR và ở `main`, nên một bài lệch là chặn cả nhóm. Gom nhiều lát nội dung rồi nạp một lần.
 13. **Đầu ra của `git push` và CÂU của một cổng là PHÉP ĐO, không phải tiếng ồn.** Dòng `remote:` báo repo đã dời; `check-da-nap` in sẵn câu trả lời "mọi bài đã nạp" trong khi người ta lặp "153 bài chưa nạp". Chạy cổng canh việc rồi đọc CÂU, không đọc màu. Khi `check-da-deploy` cảnh báo thì production có thể đang chạy bản cũ dù CI xanh.
 14. **Nghi phép đo trước khi nghi sản phẩm — nhất là khi một phép đo cho hai giá trị KHÔNG THỂ cùng đúng.** `color` và `border-color` cùng một `var()` mà khác nhau (transition đang chạy), 43,3px so với computed 44px (hoạt ảnh), fetch + so HTML trang render ở client (luôn bằng nhau theo cấu tạo), `ℹ` multibyte, tab renderer khác chạy rAF. Kiểm `response.status` trước khi kết luận về sản phẩm; một lượt mở trang bài học trên production bằng trình duyệt là một phép đo CÓ GHI (tạo tài khoản khách).
 
@@ -558,7 +571,7 @@ Bẫy mới: thêm vào cuối phần 1 của BAY-DA-GAP.md và thêm MỘT dòn
 - BỌC BACKTICK 21 CHỖ TÊN THƯ VIỆN VÀ LỚP — và phép đo lộ ra rằng SCRIPT IN NGỮ CẢNH CỦA TÔI ĐÃ OVER-REPORT suốt bốn lát. → L3280
 - 9 NGOẠI LỆ "BẤT KHẢ" CỦA §4-A NGHỈ HẾT — danh sách khai đi từ 10 xuống 1, và bằng chứng mạnh nhất nằm NGAY TRONG chính các đoạn đó. → L3320
 - L3 KHÔNG PHẢI TÁC PHẨM PHỤ CỦA §4-A — đo được 3, không phải 6–8 như tôi ước lượng bằng mắt. → L3357
-- CI CHƯA BAO GIỜ CHẠY TRÊN `main` — trigger là `[master]` từ chính commit tạo file, và câu "đã có trong CI" tôi viết suốt mười vòng ĐÚNG VỚI FILE, SAI VỚI THỰC TẾ. → L3400
+- CI CHƯA BAO GIỜ CHẠY TRÊN `main` — trigger là `[master]` từ chính commit tạo file, và câu "đã có trong CI" tôi viết suốt mười vòng ĐÚNG VỚI FILE, SAI VỚI THỰC TẾ. (Đã sửa: `ci.yml` nay chạy ở `main` và mọi PR.) → L3400
 - BỐN VÙNG CUỘN ĐƯỢC MÀ KHÔNG CÓ DẤU HIỆU NÀO — người thử báo, và số đo nói nó không hiếm. → L3436
 - "CON SỐ NÀY CHỈ GIẢM KHI NGƯỜI SOẠN THÊM NHÃN" — SAI với 17/19, và nó đẩy việc sang người không cần làm. → L3478
 - BA HÌNH KHÁC NHAU DÙNG CHUNG MỘT ALT, và phép sinh alt thiếu theo một chiều CÓ HỆ THỐNG: nó tả đúng phần KHÔNG ĐỔI. → L3508

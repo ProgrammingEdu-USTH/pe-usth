@@ -21,8 +21,10 @@
  * nó theo vòng lặp dày: đây không phải bộ giám sát và càng không phải kiểm thử tải.
  *
  * ── BACKEND CHƯA BÁO SHA ────────────────────────────────────────────────
- * Tới 20/12/2026 `/health` chỉ trả `{status, message, db}`, không có SHA bản dựng
- * (việc của T-06). Script đọc `build`/`sha`/`commit` trong body NẾU có; chưa có thì
+ * Tới 20/12/2026 `/health` chỉ trả `{status, message, db}`, không có SHA bản dựng.
+ * T-06 (21/12/2026) thêm khoá `sha` lấy từ `RENDER_GIT_COMMIT`; bản backend CŨ hơn
+ * thì vẫn không có, và `sha: null` nghĩa là máy chủ không biết mình chạy commit nào.
+ * Script đọc `build`/`sha`/`commit` trong body NẾU có; chưa có thì
  * in "CHƯA ĐO ĐƯỢC" và KHÔNG đỏ, trừ khi gọi kèm `--doi-backend-sha`. Không đoán SHA
  * backend từ bất kỳ thứ gì khác.
  *
@@ -211,7 +213,7 @@ export async function chaySmoke(opts = {}) {
       them(
         'SHA bản dựng backend',
         doiBackendSha ? 'truot' : 'chua-do',
-        '/health chưa trả SHA bản dựng (chờ T-06)',
+        '/health không trả SHA bản dựng (backend cũ hơn T-06, hoặc thiếu RENDER_GIT_COMMIT)',
       );
     } else if (!sha) {
       them('SHA bản dựng backend', 'chua-do', `đang chạy ${beSha.slice(0, 7)}; chưa khai --sha nên không so`);

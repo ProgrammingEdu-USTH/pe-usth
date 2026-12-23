@@ -11,7 +11,7 @@
  *
  * Hàm thuần: không gọi mạng, không đọc `localStorage`, không đọc nhật ký học (#105 luật 3).
  */
-import { buocTiep } from '../ho-so/buoc-tiep.ts';
+import { baiKeChung, type BuocTiep } from '../ho-so/buoc-tiep.ts';
 import { uocLuongLuat, xepHang, type UocLuong } from '../ho-so/goi-y.ts';
 import { HO_SO_TRONG, khoaBai, khoaBangChung, type BaiRef, type HoSo, type KhaoSat } from '../ho-so/kieu.ts';
 import { baiDaChoThay, mocDaHoi } from '../ho-so/thang.ts';
@@ -181,7 +181,7 @@ export function xepTheoHoSo(hs: HoSo, cay: CayBai, kh: KeHoach, uoc: UocLuong = 
  * lại khi phần sau đã hết. Bỏ hẳn thì sai: trong thử nghiệm trên người học giả lập (docs/ho-so-nguoi-hoc.md), người trả lời
  * đúng một câu của một phần vẫn còn quá nửa số bài của phần đó chưa vững.
  *
- * Người học chưa tự đổi thứ tự thì bài chính là bài mà Góc học đang mời (`buocTiep`), miễn lộ trình có bài đó. Không có luật
+ * Người học chưa tự đổi thứ tự thì bài chính là bài mà Góc học đang mời (`baiKeChung`), miễn lộ trình có bài đó. Không có luật
  * này thì người đã học 15 bài Python được Góc học mời bài 16, còn lộ trình mời bài đầu của khoá Database.
  */
 export function goiYTiep(l: LoTrinh, cay: CayBai, hs: HoSo = HO_SO_TRONG, kh: KeHoach = lapKeHoach(l, cay, hs), xep: XepKhac = xepTheoHoSo(hs, cay, kh)): { chinh: GoiY | null; khac: GoiY[] } {
@@ -194,14 +194,18 @@ export function goiYTiep(l: LoTrinh, cay: CayBai, hs: HoSo = HO_SO_TRONG, kh: Ke
   return { ...dau, chinh: { ...dau.chinh, lyDo: `Phần sau bạn đã học hết. Còn ${con} bài ở phần đầu bạn chưa mở.` } };
 }
 
+/** Lời mời chung của cả web, đúng bài Góc học đang mời. Người học tự xếp lại thứ tự thì null: họ đã nói muốn đi đường nào. */
+export const moiChung = (l: LoTrinh, hs: HoSo): BuocTiep | null => (tuXep(l) ? null : baiKeChung(hs));
+
 const baiCua = (ma: string, cay: CayBai) => cay.bai[ma] ?? cay.ngoai[ma];
 
 function timBai(l: LoTrinh, cay: CayBai, hs: HoSo, kh: KeHoach, xep: XepKhac, thay: ReadonlySet<string>): { chinh: GoiY | null; khac: GoiY[] } {
   const ung: GoiY[] = [];
   let nhin = 0;
   const no = (x: string) => kh.tt[x] === 'con' && !thay.has(x);
-  const b = buocTiep(hs), chung = (b.loai === 'tiep' ? b.bai : b.ke)?.ma;
-  const theoChung = chung && !tuXep(l) && kh.nha[chung] && no(chung) && !cay.bai[chung].can.some(no) ? chung : null;
+  /* Đang mời ôn thì chỗ này lấy bài đi tiếp; bài ôn do `nhacViVuong` đưa lên thẻ. */
+  const b = moiChung(l, hs), chung = (b?.loai === 'on-lai' ? b.ke : b?.bai)?.ma;
+  const theoChung = chung && kh.nha[chung] && no(chung) && !cay.bai[chung].can.some(no) ? chung : null;
   for (const m of theoChung ? [kh.nha[theoChung], ...l.thu.filter((x) => x !== kh.nha[theoChung])] : l.thu) {
     if (kh.qua.has(m)) continue;
     if (ung.length && ++nhin >= TAM_NHIN) break;
@@ -226,7 +230,7 @@ function timBai(l: LoTrinh, cay: CayBai, hs: HoSo, kh: KeHoach, xep: XepKhac, th
   const [chinh = null, ...con] = ung;
   /* Lộ trình hết phần của khoá đang học mà Góc học còn mời tiếp khoá đó: nói rõ, đừng để người học tự thấy hai nơi chỉ khác nhau. */
   const ngoai = chung && !kh.nha[chung] ? baiCua(chung, cay) : undefined;
-  if (chinh?.ma && ngoai && cay.bai[chinh.ma].khoa !== ngoai.khoa && !tuXep(l) && cay.thu.some((x) => cay.bai[x].khoa === ngoai.khoa && kh.tt[x] === 'xong')) {
+  if (chinh?.ma && ngoai && cay.bai[chinh.ma].khoa !== ngoai.khoa && cay.thu.some((x) => cay.bai[x].khoa === ngoai.khoa && kh.tt[x] === 'xong')) {
     chinh.lyDo = `Bạn đã học xong phần ${TEN_KHOA[ngoai.khoa]} mà lộ trình này cần, nên giờ sang ${TEN_KHOA[cay.bai[chinh.ma].khoa]}. Góc học thì mời “${ngoai.ten}”, bài kế tiếp của khoá ${TEN_KHOA[ngoai.khoa]}.`;
   }
   const thu = xep(con.flatMap((u) => u.ma ?? []));

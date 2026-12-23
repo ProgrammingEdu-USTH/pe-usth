@@ -11,7 +11,7 @@ import {
 import { docLoi, type ThayDoi } from '@/lib/lo-trinh/doc-loi';
 import { RONG, THE, TRAM, doanDaDi, taoDuong, type Tram } from '@/lib/lo-trinh/duong-cua-ban';
 import { baiTheoMa, nhacViVuong } from '@/lib/lo-trinh/vuong';
-import { TEN_MOC, goiYTiep, lapKeHoach, mocDaDat, soTuan, tuKhaoSat, type CayBai } from '@/lib/lo-trinh/ke-hoach';
+import { TEN_MOC, goiYTiep, lapKeHoach, mocDaDat, moiChung, soTuan, tuKhaoSat, type CayBai } from '@/lib/lo-trinh/ke-hoach';
 import { hoSoDeGoiY } from '@/lib/ho-so/goi-y';
 import type { HoSo } from '@/lib/ho-so/kieu';
 
@@ -107,7 +107,7 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   /* Cờ "học tiếp" trên đường và thẻ gợi ý phải luôn chỉ cùng một chỗ. */
   /* Nhãn "Học tiếp" trên bản đồ phải nằm ở đúng bước của bài mà thẻ gợi ý đang mời. */
   const toi = useMemo(() => {
-    const g = goiYTiep(xem, cay, hs, kh).chinh, nhac = g && nhacViVuong(g.ma, cay, hs, kh, xem.daOn).chinh;
+    const g = goiYTiep(xem, cay, hs, kh).chinh, nhac = g && nhacViVuong(g.ma, cay, hs, kh, xem.daOn, moiChung(xem, hs)).chinh;
     return (nhac && kh.nha[nhac.ma]) ?? g?.buoc;
   }, [xem, cay, hs, kh]);
   const mocDat = mocDaDat(xem, kh);

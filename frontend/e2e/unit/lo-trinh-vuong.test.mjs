@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { baiKeChung } from '../../src/lib/ho-so/buoc-tiep.ts';
 import { ghepHoSo } from '../../src/lib/ho-so/doc.ts';
 import { CHO_CHAY, MUC_TIEU, chuyen, loTrinhMau } from '../../src/lib/lo-trinh/cua-ban.ts';
-import { baiNen, goiYTiep, lapKeHoach } from '../../src/lib/lo-trinh/ke-hoach.ts';
+import { baiNen, goiYTiep, lapKeHoach, moiChung, tuKhaoSat } from '../../src/lib/lo-trinh/ke-hoach.ts';
 import { NGUONG_ON, cauVuong, nhacViVuong } from '../../src/lib/lo-trinh/vuong.ts';
 import { khoaNhap } from '../../src/lib/nhap-bai.ts';
 import { doneKey, lessonBundleUrl } from '../../src/lib/static-courses.ts';
@@ -46,7 +47,7 @@ const boCau = (lam, id) => {
 /** Đúng những gì thẻ gợi ý hiện ra. */
 function the(l, lam, xong, them) {
   const hs = hoSo(lam, xong, them), kh = lapKeHoach(l, CAY, hs), g = goiYTiep(l, CAY, hs, kh);
-  return { ma: g.chinh?.ma ?? null, buoc: g.chinh?.buoc, lyDo: g.chinh?.lyDo, khac: g.khac.map((x) => x.ma), ...nhacViVuong(g.chinh?.ma, CAY, hs, kh, l.daOn) };
+  return { ma: g.chinh?.ma ?? null, buoc: g.chinh?.buoc, lyDo: g.chinh?.lyDo, khac: g.khac.map((x) => x.ma), ...nhacViVuong(g.chinh?.ma, CAY, hs, kh, l.daOn, moiChung(l, hs)) };
 }
 const ngauNhien = (hat) => () => ((hat = (hat * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 
@@ -180,6 +181,31 @@ test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu 
   /* Bước người học đã bỏ thì im: họ đã nói là không cần. */
   const it = { ...l, thu: ['usecase'], bo: l.thu.filter((x) => x !== 'usecase') };
   assert.deepEqual([the(it, lam, xong, { de }).chinh, the(it, lam, xong, { de }).phu], [null, null], 'nhắc về bài người học đã bỏ khỏi lộ trình');
+});
+
+test('mã chưa chạy đúng ở bất cứ bài Python nào: thẻ mời đúng bài Góc học đang mời, không thì nói tên bài đó', () => {
+  const PY = Object.values({ ...CAY.bai, ...CAY.ngoai }).filter((b) => b.khoa === 'python_advanced').sort((a, b) => a.no - b.no).map((b) => b.code);
+  const r = ngauNhien(7), chon = (ds) => ds[Math.floor(r() * ds.length)], dem = {};
+  for (let i = 0; i < 1200; i++) {
+    const n = Math.floor(r() * 30), ket = PY[Math.floor(r() * (n + 3))], dich = chon([null, 'du-lieu', 'ai', 'database', 'mon-hoc', 'nhieu-mang']);
+    const lo = hoSo({}, [], { ma: { [ket]: false } }), hoc = r() < 0.5 ? 1 : 0.85, daXong = PY.slice(0, n).filter((m) => m !== ket && r() < hoc);
+    const khaoSat = dich && { career_target: dich, areas: dich === 'nhieu-mang' ? ['du-lieu'] : [], skill_detail: [], time: null, interest: null, year: null };
+    const hs = { ...lo, khaoSat, bai: { ...lo.bai, ...Object.fromEntries(daXong.map((m) => [`python_advanced:${m}`, { xong: true, lanDau: 'dung' }])) } };
+    const { l } = tuKhaoSat(loTrinhMau(), khaoSat), kh = lapKeHoach(l, CAY, hs), g = goiYTiep(l, CAY, hs, kh).chinh;
+    const nhac = nhacViVuong(g.ma, CAY, hs, kh, [], moiChung(l, hs)), moi = baiKeChung(hs), ma = moi.bai.ma, cho = `${dich}, xong ${n} bài, kẹt ở ${ket}`;
+    const ngoai = moi.loai === 'on-lai' && !kh.nha[ma];
+    if ((nhac.chinh?.ma ?? g.ma) === ma) { dem[ngoai ? 'on-ngoai' : moi.loai] = (dem[ngoai ? 'on-ngoai' : moi.loai] ?? 0) + 1; continue; }
+    /* Khác nhau chỉ được phép khi lộ trình không có bài đó, hoặc bài đó còn thiếu bài nền; và thẻ phải gọi tên bài đang vướng. */
+    assert.ok(moi.loai !== 'on-lai' && (!kh.nha[ma] || CAY.bai[ma].can.some((c) => kh.tt[c] === 'con')), `${cho}: Góc học mời ${ma}, lộ trình mời ${nhac.chinh?.ma ?? g.ma}`);
+    assert.equal(nhac.phu.ma, ket, cho);
+    if (moi.loai === 'quay-lai' && !kh.nha[ma]) { assert.equal(nhac.phu.nen, ma, `${cho}: không nói bài nền còn thiếu`); dem.nen = (dem.nen ?? 0) + 1; }
+  }
+  for (const k of ['on-lai', 'on-ngoai', 'tiep', 'quay-lai', 'nen']) assert.ok(dem[k] > 5, `chỉ gặp ${dem[k] ?? 0} lần kiểu ${k}`);
+  /* Tự xếp lại thứ tự thì bài ngoài lộ trình không được chiếm nút chính. */
+  const tu = chuyen(loTrinhMau(), 'vitri', 0), het = PY.slice(0, 16);
+  const loi = the(tu, {}, het, { ma: { PY17: false } }), mau = the(loTrinhMau(), {}, het, { ma: { PY17: false } });
+  assert.deepEqual([loi.chinh, loi.phu.ma, mau.chinh?.ma], [null, 'PY17', 'PY17']);
+  assert.deepEqual(the({ ...loTrinhMau(), daOn: mau.chinh.cau.map((c) => c.dau) }, {}, het, { ma: { PY17: false } }).chinh, null, 'bấm "Để sau" mà vẫn bị giữ lại');
 });
 
 test('câu nào chấm được trong giáo trình cũng có tên riêng, và link mở đúng câu đó', () => {

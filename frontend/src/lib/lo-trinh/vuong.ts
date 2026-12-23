@@ -9,6 +9,7 @@
  * Hàm thuần: không gọi mạng, không đọc nhật ký học (#105 luật 3).
  */
 import { khoaBai, khoaBangChung, maConVuong, type BangChung, type HoSo, type NguonBangChung } from '../ho-so/kieu.ts';
+import type { BuocTiep } from '../ho-so/buoc-tiep.ts';
 import { baiNen, type CayBai, type KeHoach } from './ke-hoach.ts';
 
 export type CauVuong = {
@@ -29,7 +30,8 @@ export type Nhac = {
   /**
    * · on-truoc  một bài nền làm sai từ nửa số câu trở lên, hoặc còn mã chạy chưa đạt: mời ôn bài đó trước;
    * · dang-lam  chính bài sắp học đang làm dở và đã vướng;
-   * · quay-lai  một bài khác trong lộ trình còn mã chạy chưa đạt, và đủ bài nền để làm lại ngay: mời quay lại đó trước;
+   * · quay-lai  một bài khác còn mã chạy chưa đạt, và đủ bài nền để làm lại ngay: mời quay lại đó trước. Thường là bài
+   *             trong lộ trình; bài ngoài lộ trình thì chỉ khi Góc học cũng đang mời làm lại đúng bài đó;
    * · con-no    như trên nhưng còn thiếu bài nền (kèm bài nền đó), hoặc nút chính đã dành cho một bài vướng khác: nhắc thêm một dòng;
    * · ngoai     mã chạy chưa đạt ở một bài không nằm trong lộ trình: nhắc thêm một dòng, không kéo người học ra khỏi đường đã chọn;
    * · luu-y     bài đứng ngay trước có câu vướng, chưa tới mức phải ôn cả bài: chỉ mời xem lại câu đó.
@@ -37,7 +39,7 @@ export type Nhac = {
   kieu: 'on-truoc' | 'dang-lam' | 'quay-lai' | 'con-no' | 'ngoai' | 'luu-y';
   ma: string;
   cau: CauVuong[];
-  /** Chỉ ở `con-no`: bài nền chưa học của bài đang vướng, và học được ngay. Nhiều khi đó mới là chỗ thiếu. */
+  /** Bài nền chưa học của bài đang vướng. Nhiều khi đó mới là chỗ thiếu. */
   nen?: string;
 };
 
@@ -103,6 +105,9 @@ export function cauVuong(ma: string, cay: CayBai, hs: HoSo): CauVuong[] {
  * Hai chỗ trên thẻ gợi ý: `chinh` thay luôn thẻ (ôn trước, học tiếp hoặc quay lại bài đang vướng), `phu` là nhiều nhất một
  * dòng thêm bên dưới. Hơn thế thì người mới không biết nhìn vào đâu.
  *
+ * `moi` là lời mời chung của cả web (`moiChung`). Có nó thì chỉ đúng bài nó mời làm lại mới được thay nút chính, dù bài đó nằm
+ * ngoài lộ trình; bài vướng khác xuống dòng phụ. Không có luật này thì Góc học mời một bài, lộ trình mời bài khác.
+ *
  * Kết quả lần đầu không mất đi khi học lại, nên người học tự bấm "mình ôn rồi" (`daOn`) để khỏi bị nhắc mãi. Vướng nhẹ chỉ
  * nhắc khi bài đó đứng NGAY TRƯỚC bài sắp học: nhắc theo cả chuỗi bài nền thì một câu sai ở bài đầu khoá theo người học
  * tới tận bài cuối. Mã chạy chưa đạt thì khác: làm lại cho đạt là dòng đó tự mất, nên ở đâu cũng nhắc. Riêng bước người học
@@ -111,7 +116,7 @@ export function cauVuong(ma: string, cay: CayBai, hs: HoSo): CauVuong[] {
  * VÌ SAO QUAY LẠI BÀI DỞ TRƯỚC. Bản đầu để nút chính mời bài kế tiếp theo thứ tự bước, dòng nhắc nằm nhỏ bên dưới: người học
  * xong 13 bài Python, kẹt ở bài 14, lại được nút vàng đưa sang khoá Database. Bấm "Để sau" thì thẻ trở lại bài kế tiếp.
  */
-export function nhacViVuong(ma: string | null | undefined, cay: CayBai, hs: HoSo, kh: KeHoach, daOn: readonly string[] = []): { chinh: Nhac | null; phu: Nhac | null } {
+export function nhacViVuong(ma: string | null | undefined, cay: CayBai, hs: HoSo, kh: KeHoach, daOn: readonly string[] = [], moi: BuocTiep | null = null): { chinh: Nhac | null; phu: Nhac | null } {
   const can = ma ? cay.bai[ma].can : [], nen = baiNen(can, cay);
   /* Đạt bài kiểm tra cuối phần thì mọi chỗ vướng cũ của phần đó coi như xong. */
   const conVuong = (x: string) => hs.phanVung.includes(baiTheoMa(x, cay).nut) ? [] : cauVuong(x, cay, hs).filter((c) => !daOn.includes(c.dau));
@@ -138,9 +143,13 @@ export function nhacViVuong(ma: string | null | undefined, cay: CayBai, hs: HoSo
   const cauMa = (cau: CauVuong[]) => cau.filter((c) => c.maHong);
   /* `kh.nha` có cả bài của bước đã bỏ, nên "không có nhà" nghĩa là không bước nào người học từng chọn hay bỏ dùng tới. */
   const [ngoai] = moiNhat([...cay.thu.filter((x) => !trong.has(x) && !kh.nha[x] && x !== ma), ...Object.keys(cay.ngoai)].map((x) => ({ x, cau: conVuong(x) })));
-  const nhacNgoai: Nhac | null = ngoai ? { kieu: 'ngoai', ma: ngoai.x, cau: cauMa(ngoai.cau) } : null;
-  if (no && !chuaHoc.length && !gan?.cau[0].maHong) return { chinh: { kieu: 'quay-lai', ma: no.x, cau: no.cau }, phu: noNua ? { kieu: 'con-no', ma: noNua.x, cau: cauMa(noNua.cau) } : nhacNgoai };
+  const nhacNgoai: Nhac | null = ngoai ? { kieu: 'ngoai', ma: ngoai.x, cau: cauMa(ngoai.cau), ...(moi?.loai === 'quay-lai' && moi.vap?.ma === ngoai.x && baiTheoMa(moi.bai!.ma, cay) ? { nen: moi.bai!.ma } : {}) } : null;
+  const duocMoi = (x: string) => !moi || (moi.loai === 'on-lai' && moi.bai!.ma === x);
+  /* Chỉ xét bài nền trực tiếp: đã học hết chúng thì một bài xa hơn còn sót không cản việc làm lại, cùng luật với `buocTiep`. */
+  const thieuNen = !!no && cay.bai[no.x].can.some((x) => kh.tt[x] === 'con');
+  if (no && !thieuNen && !gan?.cau[0].maHong && duocMoi(no.x)) return { chinh: { kieu: 'quay-lai', ma: no.x, cau: no.cau }, phu: noNua ? { kieu: 'con-no', ma: noNua.x, cau: cauMa(noNua.cau) } : nhacNgoai };
 
+  if (moi && !no && ngoai && !gan?.cau[0].maHong && duocMoi(ngoai.x)) return { chinh: { kieu: 'quay-lai', ma: ngoai.x, cau: ngoai.cau }, phu: null };
   if (no) {
     const thieu = cay.thu.find((x) => x !== ma && chuaHoc.includes(x) && cay.bai[x].can.every((c) => kh.tt[c] !== 'con'));
     return { chinh: gan, phu: { kieu: 'con-no', ma: no.x, cau: cauMa(no.cau), ...(thieu ? { nen: thieu } : {}) } };

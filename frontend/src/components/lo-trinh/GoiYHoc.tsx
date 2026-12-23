@@ -3,9 +3,9 @@
 import Link from 'next/link';
 
 import { BUOC, type LoTrinh, type MaBuoc } from '@/lib/lo-trinh/cua-ban';
-import { goiYTiep, type CayBai, type KeHoach } from '@/lib/lo-trinh/ke-hoach';
+import { goiYTiep, moiChung, type CayBai, type KeHoach } from '@/lib/lo-trinh/ke-hoach';
 import { baiTheoMa, nhacViVuong, type CauVuong, type Nhac } from '@/lib/lo-trinh/vuong';
-import type { HoSo } from '@/lib/ho-so/kieu';
+import { khoaBai, type HoSo } from '@/lib/ho-so/kieu';
 
 import rieng from './cua-ban.module.css';
 
@@ -53,18 +53,18 @@ export default function GoiYHoc({
     );
   }
   const bai = chinh.ma ? cay.bai[chinh.ma] : null, thay = bai ? null : viecThay(chinh.buoc);
-  const { chinh: nhac, phu } = nhacViVuong(chinh.ma, cay, hs, kh, l.daOn), baiOn = nhac && nhac.kieu !== 'dang-lam' ? cay.bai[nhac.ma] : null, quayLai = nhac?.kieu === 'quay-lai', cua = (quayLai && kh.nha[nhac!.ma]) || chinh.buoc, buoc = `bước ${l.thu.indexOf(cua) + 1}: ${BUOC[cua].ten}`;
+  const { chinh: nhac, phu } = nhacViVuong(chinh.ma, cay, hs, kh, l.daOn, moiChung(l, hs)), baiOn = nhac && nhac.kieu !== 'dang-lam' ? baiTheoMa(nhac.ma, cay) : null, quayLai = nhac?.kieu === 'quay-lai', ngoaiLo = quayLai && !kh.nha[nhac!.ma], cua = (quayLai && kh.nha[nhac!.ma]) || chinh.buoc, buoc = `bước ${l.thu.indexOf(cua) + 1}: ${BUOC[cua].ten}`;
   /* Bài đã có link ở dòng nhắc thì khỏi mời lần nữa ở dòng "Hoặc". */
   const khac = moiKhac.filter((g) => !g.ma || (g.ma !== phu?.ma && g.ma !== phu?.nen));
   /* Mã chạy chưa đạt thì lý do gọi tên nó luôn; các câu còn lại xuống dòng "Xem lại". */
   const hong = nhac?.cau[0].maHong ? nhac.cau[0] : null, conXem = nhac?.cau.filter((c) => c !== hong) ?? [];
   /* Thua một đề ở Đấu trường không có nghĩa là bài học của đề đó đang dở: thường người học đã học xong bài ấy rồi. */
-  const dangDo = !!nhac && kh.tt[nhac.ma] === 'con' && nhac.cau.some((c) => c.trongBai);
+  const dangDo = !!nhac && (kh.tt[nhac.ma] === 'con' || (ngoaiLo && !hs.bai[khoaBai(baiOn!.khoa, nhac.ma)]?.xong)) && nhac.cau.some((c) => c.trongBai);
   /* Đấu trường là trang tĩnh, không thuộc bộ định tuyến của Next: dùng <a> thường. */
   const keTen = (cau: readonly CauVuong[]) => cau.map((c, i) => (
     <span key={c.id} data-vi={c.id}>{i > 0 && ', '}{!c.href ? c.ten : c.trongBai ? <Link href={c.href}>{c.ten}</Link> : <a href={c.href}>{c.ten}</a>}</span>
   ));
-  const viSao = quayLai ? <>Bạn chưa làm được {keTen([hong!])} {hong!.trongBai ? 'của' : 'về'} bài này. Nên làm cho chạy đúng rồi hẵng học tiếp.</>
+  const viSao = quayLai ? <>Bạn chưa làm được {keTen([hong!])} {hong!.trongBai ? 'của' : 'về'} bài này. {ngoaiLo ? 'Bài này nằm ngoài lộ trình, bỏ qua cũng được.' : 'Nên làm cho chạy đúng rồi hẵng học tiếp.'}</>
     : baiOn ? <>Bạn {hong ? <>chưa làm được {keTen([hong])} {hong.trongBai ? 'của' : 'về'} bài này</> : `vướng ${nhac!.cau.length} câu ngay lần đầu ở bài này`}, và bài kế tiếp “{bai!.ten}” cần tới nó.</>
     : nhac && !dangDo ? <>Bạn {hong ? <>chưa làm được {keTen([hong])}</> : `từng vướng ${nhac.cau.length} câu`} về bài này.</>
     : nhac ? <>Bạn đang học dở bài này và {hong ? <>chưa làm được {keTen([hong])}</> : `đã vướng ${nhac.cau.length} câu`}.</> : chinh.lyDo;
@@ -73,7 +73,7 @@ export default function GoiYHoc({
   return (
     <section className={rieng.goiY} aria-labelledby="lt-goi-y">
       <div className={rieng.goiYChu}>
-        <small>{quayLai ? `${dangDo ? 'Bài bạn đang làm dở' : 'Nên quay lại bài này'} · ${buoc}` : baiOn ? 'Nên ôn lại trước khi học tiếp' : bai ? `Bài nên học tiếp · ${buoc}` : `Việc nên làm tiếp · ${buoc}`}</small>
+        <small>{quayLai ? `${dangDo ? 'Bài bạn đang làm dở' : 'Nên quay lại bài này'} · ${ngoaiLo ? 'ngoài lộ trình' : buoc}` : baiOn ? 'Nên ôn lại trước khi học tiếp' : bai ? `Bài nên học tiếp · ${buoc}` : `Việc nên làm tiếp · ${buoc}`}</small>
         <h2 id="lt-goi-y">{baiOn?.ten ?? bai?.ten ?? thay?.ten ?? BUOC[chinh.buoc].ve}</h2>
         <p data-vi={(!nhac && chinh.vi.join(' ')) || undefined}><b>Vì sao:</b> {viSao}</p>
         {conXem.length > 0 && <p className={rieng.cauVuong}>Xem lại {keTen(conXem)}</p>}
@@ -82,7 +82,7 @@ export default function GoiYHoc({
             {phu.kieu === 'luu-y'
               ? <>Bạn từng vướng {keTen(phu.cau)} ở “{cay.bai[phu.ma].ten}”, phần mà bài này cần tới. </>
               : <>Bạn chưa làm được {keTen(phu.cau)}, phần <Link href={`${baiTheoMa(phu.ma, cay).href}&man=dau`}>{baiTheoMa(phu.ma, cay).ten}</Link>. {phu.kieu === 'ngoai' && 'Bài này nằm ngoài lộ trình, làm lại lúc nào cũng được. '}</>}
-            {phu.nen && <>Phần đó cần <Link href={cay.bai[phu.nen].href}>{cay.bai[phu.nen].ten}</Link>, bài bạn chưa học. </>}
+            {phu.nen && <>Phần đó cần <Link href={baiTheoMa(phu.nen, cay).href}>{baiTheoMa(phu.nen, cay).ten}</Link>, bài bạn chưa học. </>}
             <button type="button" onClick={() => onOn(phu)}>Mình xem rồi</button>
           </p>
         )}

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buocTiep } from '../../src/lib/ho-so/buoc-tiep.ts';
+import { baiKeChung } from '../../src/lib/ho-so/buoc-tiep.ts';
 import { HO_SO_TRONG } from '../../src/lib/ho-so/kieu.ts';
 import {
   BUOC, CHO_CHAY, DA_BIET, MA_BUOC, MUC_TIEU, boBuoc, chuyen, docLoTrinh, ghiLoTrinh, loTrinhMau, themBuoc,
@@ -198,7 +198,7 @@ test('thẻ chính mời đúng bài Góc học đang mời; tự xếp lại th
     const ks = dich && { ...trong, career_target: dich, areas: dich === 'nhieu-mang' ? ['du-lieu', 'ai'] : [] };
     for (const [ds, cac] of [[PY, [0, 1, 3, 9, 15]], [DB, [1, 4, 9]]]) for (const n of cac) for (const muc of [null, ...MUC]) {
       const hs = { ...hoSo({ xong: ds.slice(0, n) }), khaoSat: ks }, l = muc ? loTrinhMau(muc) : tuKhaoSat(loTrinhMau(), ks).l;
-      const kh = lapKeHoach(l, CAY, hs), chung = buocTiep(hs).bai.ma, g = goiYTiep(l, CAY, hs, kh), cho = `${dich}/${muc ?? 'theo khảo sát'}, xong ${n} bài ${ds[0]}…`;
+      const kh = lapKeHoach(l, CAY, hs), chung = baiKeChung(hs).bai.ma, g = goiYTiep(l, CAY, hs, kh), cho = `${dich}/${muc ?? 'theo khảo sát'}, xong ${n} bài ${ds[0]}…`;
       dungLuat(l, hs, kh, g, cho);
       if (!kh.nha[chung]) continue;
       khop++;
@@ -212,7 +212,7 @@ test('thẻ chính mời đúng bài Góc học đang mời; tự xếp lại th
   }
   const nua = hoSo({ xong: PY.slice(0, 9) }), tu = chuyen(loTrinhMau(), 'vitri', 0);
   assert.equal(CAY.bai[goiYTiep(tu, CAY, nua).chinh.ma].khoa, 'database', 'người học đưa bước khác lên đầu mà trang bỏ qua');
-  const het = hoSo({ xong: PY }), ke = buocTiep(het).bai.ma, g = goiYTiep(loTrinhMau(), CAY, het).chinh;
+  const het = hoSo({ xong: PY }), ke = baiKeChung(het).bai.ma, g = goiYTiep(loTrinhMau(), CAY, het).chinh;
   assert.equal(CAY.bai[g.ma].khoa, 'database');
   assert.ok(g.lyDo.includes('xong phần Python') && g.lyDo.includes((CAY.bai[ke] ?? CAY.ngoai[ke]).ten), g.lyDo);
 });

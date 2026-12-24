@@ -16,6 +16,22 @@ function messageOf(info: unknown): string | undefined {
 function createOAuthCallbackGuard(provider: string): Type<IAuthGuard> {
   @Injectable()
   class OAuthCallbackGuard extends AuthGuard(provider) {
+    override async canActivate(context: ExecutionContext): Promise<boolean> {
+      try {
+        return (await super.canActivate(context)) as boolean;
+      } catch (err) {
+        if (
+          !(err instanceof Error) ||
+          !err.message.startsWith('Unknown authentication strategy')
+        ) {
+          throw err;
+        }
+        const req = context.switchToHttp().getRequest<OAuthErrorRequest>();
+        req.oauthError = 'Cách đăng nhập này chưa được bật trên máy chủ.';
+        return true;
+      }
+    }
+
     handleRequest<TUser = unknown>(
       err: unknown,
       user: unknown,
@@ -38,3 +54,6 @@ export class GoogleCallbackGuard extends createOAuthCallbackGuard('google') {}
 export class FacebookCallbackGuard extends createOAuthCallbackGuard(
   'facebook',
 ) {}
+
+export class GoogleStartGuard extends createOAuthCallbackGuard('google') {}
+export class FacebookStartGuard extends createOAuthCallbackGuard('facebook') {}

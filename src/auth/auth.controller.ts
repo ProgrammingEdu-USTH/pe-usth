@@ -11,14 +11,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AuthGuard } from '@nestjs/passport';
 import { Throttle, seconds } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorators';
 import {
   FacebookCallbackGuard,
+  FacebookStartGuard,
   GoogleCallbackGuard,
+  GoogleStartGuard,
   type OAuthErrorRequest,
 } from 'src/common/guards/jwt-auth/oauth-callback.guard';
 import type { User } from 'src/generated/prisma';
@@ -177,8 +178,10 @@ export class AuthController {
   }
 
   @Get('google')
-  @UseGuards(AuthGuard('google'))
-  googleAuth(): void {}
+  @UseGuards(GoogleStartGuard)
+  googleAuth(@Res() res: Response): void {
+    this.redirectOAuthUnavailable(res, 'oauth_failed');
+  }
 
   @Get('google/callback')
   @UseGuards(GoogleCallbackGuard)
@@ -210,8 +213,17 @@ export class AuthController {
   }
 
   @Get('facebook')
-  @UseGuards(AuthGuard('facebook'))
-  facebookAuth(): void {}
+  @UseGuards(FacebookStartGuard)
+  facebookAuth(@Res() res: Response): void {
+    this.redirectOAuthUnavailable(res, 'facebook_failed');
+  }
+
+  private redirectOAuthUnavailable(res: Response, error: string): void {
+    const frontendUrl =
+      this.configService.getOrThrow<string>('app.frontendUrl');
+    const params = new URLSearchParams({ error, reason: 'khac' });
+    res.redirect(`${frontendUrl}/login?${params.toString()}`);
+  }
 
   @Get('facebook/callback')
   @UseGuards(FacebookCallbackGuard)

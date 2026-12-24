@@ -126,7 +126,11 @@ test('nộp bài tập: trả lời SAI rồi đi tiếp thì vẫn nộp đư�
     soBai += 1;
     assert.equal(manChanNopBai(screens, afterChecks(bai, keys.map((k) => [k, false]))), 0, l.lesson_code);
     const thieu = afterChecks(bai, keys.slice(1).map((k) => [k, true]));
-    assert.equal(manChanNopBai(screens, thieu), screens.findIndex((s) => s.key === keys[0]) + 1, l.lesson_code);
+    const cau = screens.findIndex((s) => s.key === keys[0]);
+    const vietTruoc = screens.findIndex((s) => s.kind === 'sandbox') < cau;
+    assert.equal(vietTruoc, l.lesson_code === 'PY01', l.lesson_code);
+    assert.equal(manChanNopBai(screens, thieu), vietTruoc ? 0 : cau + 1, l.lesson_code);
+    assert.equal(firstUnfinished(screens, { ...thieu, done: { ...thieu.done, 's4-sandbox': true } })?.key, keys[0], l.lesson_code);
   }
   assert.ok(soBai >= 140, `chỉ kiểm được ${soBai} bài`);
   const chay = doc(join(FE, 'src/components/python-studio/useCodeRunner.ts'));
@@ -291,7 +295,7 @@ test('cta.ts: nút CHÍNH sau câu trắc nghiệm sai là ĐI TIẾP, không ph
     ...khoi.slice(0, diTiep).matchAll(/label: '([^']+)'/g),
     ...CTA.slice(CTA.indexOf('export function secondaryCta')).matchAll(/label: '([^']+)'/g),
   ].map((m) => m[1]);
-  assert.equal(nhan.length, 2, 'phải đo đúng hai nhãn: nút chính và nút phụ');
+  assert.deepEqual(nhan, ['Đã xem đáp án →', 'Bỏ qua phim', 'Chọn lại'], 'phải đo đúng ba nhãn: nút chính và hai nút phụ');
   for (const label of nhan) assert.ok(label.length <= 20, `nhãn quá dài cho màn hẹp: ${label}`);
 });
 

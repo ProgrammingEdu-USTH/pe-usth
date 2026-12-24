@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { khoaNhap } from '@/lib/nhap-bai';
+import { doiNhapCu, phimCua } from '@/lib/phim';
 import {
+  buildPlainScreens,
   buildScreens,
   buocTheoLink,
   EMPTY_SCORE,
@@ -45,10 +47,12 @@ export function useLessonDraft({
           localStorage.getItem(khoaNhap(user, courseId, lessonNo)) || 'null',
         );
         if (stored && typeof stored.code === 'string' && stored.revision === lesson.revision) {
+          const phimCu = stored.phim ? null : phimCua(lesson);
+          const plain = phimCu ? buildPlainScreens(lesson) : [];
           restored = {
             ...restored,
             ...stored,
-            step: Math.min(screenCount, Math.max(1, Number(stored.step) || 1)),
+            step: Math.min(phimCu ? plain.length : screenCount, Math.max(1, Number(stored.step) || 1)),
             done: stored.done && typeof stored.done === 'object' ? stored.done : {},
             games: stored.games && typeof stored.games === 'object' ? stored.games : {},
             score:
@@ -57,6 +61,8 @@ export function useLessonDraft({
                 : EMPTY_SCORE,
             code: String(stored.code).slice(0, 15000),
           };
+          if (phimCu)
+            restored = doiNhapCu(restored, plain, buildScreens(lesson), phimCu, lesson.step_4?.starterCode ?? '');
         }
       } catch {
       }

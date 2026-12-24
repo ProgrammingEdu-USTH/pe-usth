@@ -36,6 +36,7 @@ export type LessonScreenProps = {
   runtimeStatus: string;
   result: RunResult | null;
   resultStale: boolean;
+  ranCode: string | null;
   onRun: () => void;
   chayThu: (code: string, onDone: (data: RunResult) => void) => void;
   onStop: () => void;

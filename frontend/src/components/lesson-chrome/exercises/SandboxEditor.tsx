@@ -35,6 +35,7 @@ export interface SandboxEditorProps {
   disabled?: boolean;
   placeholder?: string;
   noTestsHint?: string;
+  coCuon?: boolean;
 }
 
 const STATUS_STYLE: Record<SandboxTestRow['status'], { bg: string; text: string; label: string }> = {
@@ -61,6 +62,7 @@ export default function SandboxEditor({
   disabled,
   placeholder,
   noTestsHint = 'Bài này không có ca kiểm thử tự động',
+  coCuon = true,
 }: SandboxEditorProps) {
   const passed = tests.filter((t) => t.status === 'pass').length;
   const truot = tests.find((t) => t.status === 'fail');
@@ -94,8 +96,8 @@ export default function SandboxEditor({
     const vuaXong = dangChayRef.current && !running;
     dangChayRef.current = running;
     if (running) choHinhRef.current = true;
-    if (vuaXong) cuonToiKetQua();
-  }, [running]);
+    if (vuaXong && coCuon) cuonToiKetQua();
+  }, [running, coCuon]);
 
   return (
     <div>

@@ -23,7 +23,7 @@ function than(src, ten) {
 }
 
 function nguonManFrontend() {
-  const s = than(boChuThich(readFileSync(FE, 'utf8')), 'export function buildScreens');
+  const s = than(boChuThich(readFileSync(FE, 'utf8')), 'export function buildPlainScreens');
   const buoc = { one: 'step_1', two: 'step_2', three: 'step_3', four: 'step_4' };
   const ra = new Set();
   for (const m of s.matchAll(/\b(one|two|three|four)\?\.(\w+)/g)) {

@@ -8,6 +8,7 @@ import {
   EMPTY_SCORE,
   READ_BLOCK_TYPES,
   SELF_EXPLAIN_MIN,
+  buildPlainScreens,
   buildScreens,
   correctIndex,
   gameAnswered,
@@ -752,7 +753,7 @@ test('bài đọc: mỗi lát của step_1.read thành MỘT màn, đúng thứ 
 
   for (const [code, l] of DA)
     assert.equal(
-      buildScreens(l).filter((s) => s.kind === 'read').length,
+      buildPlainScreens(l).filter((s) => s.kind === 'read').length,
       l.step_1.read.length,
       code,
     );

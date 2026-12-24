@@ -1,3 +1,5 @@
+import { phimCua, sapTheoPhim } from './phim/index.ts';
+
 export const STUDIO_LESSON_SCHEMA = 'studio-lesson/v1';
 
 export const STUDIO_LESSON_SCHEMA_V2 = 'studio-lesson/v2';
@@ -471,6 +473,7 @@ export type LessonDraft = {
   assisted?: boolean;
   games?: Record<string, GameState>;
   score?: LessonScore;
+  phim?: { canh: number; chon?: number };
 };
 
 export type GameState = {
@@ -502,6 +505,7 @@ export const EMPTY_SCORE: LessonScore = {
 };
 
 export function initialLessonDraft(lesson: StudioLesson): LessonDraft {
+  const phim = phimCua(lesson);
   return {
     step: 1,
     revision: lesson.revision,
@@ -511,7 +515,8 @@ export function initialLessonDraft(lesson: StudioLesson): LessonDraft {
     explanation: '',
     slots: {},
     counter: '',
-    code: lesson.step_4?.starterCode ?? '',
+    code: phim?.maDau ?? lesson.step_4?.starterCode ?? '',
+    ...(phim && { phim: { canh: 0 } }),
     practice: {},
     practiceSeen: {},
     readGuess: {},
@@ -526,6 +531,7 @@ export function initialLessonDraft(lesson: StudioLesson): LessonDraft {
 }
 
 export type ScreenKind =
+  | 'phim'
   | 'brief'
   | 'read'
   | 'theory'
@@ -565,6 +571,7 @@ export const PHAN_NHAN: Record<PhanBai, string> = {
 
 export function phanCuaMan(kind: ScreenKind): PhanBai | null {
   switch (kind) {
+    case 'phim':
     case 'brief':
     case 'read':
     case 'theory':
@@ -652,6 +659,12 @@ export function gameOf(lesson: StudioLesson, scr: LessonScreen | undefined): Pla
 }
 
 export function buildScreens(lesson: StudioLesson): LessonScreen[] {
+  const man = buildPlainScreens(lesson);
+  const phim = phimCua(lesson);
+  return phim ? sapTheoPhim(man, phim) : man;
+}
+
+export function buildPlainScreens(lesson: StudioLesson): LessonScreen[] {
   if (lesson.play?.games?.length) return buildPlayScreens(lesson, lesson.play);
   const out: LessonScreen[] = [];
   const one = lesson.step_1;

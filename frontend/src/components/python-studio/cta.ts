@@ -10,6 +10,8 @@ import {
   type StudioLesson as Lesson,
 } from '@/lib/studio-lesson';
 
+import { phimCua } from '@/lib/phim';
+
 import type { RunResult } from './runner/types';
 import { eyebrowOf, type ScreenVerdict } from './screens/chrome';
 
@@ -22,6 +24,7 @@ export type Action =
   | 'submit'
   | 'check'
   | 'retry'
+  | 'canhSau'
   | 'next';
 
 export type Cta = {
@@ -68,6 +71,16 @@ export function primaryCta(ctx: CtaContext): Cta {
 
   if (!scr) return { label: 'Về khóa học', tone: 'accent', action: 'leave' };
 
+  if (scr.kind === 'phim') {
+    const canh = phimCua(ctx.lesson)?.canh ?? [];
+    const at = draft.phim?.canh ?? 0;
+    if (canh[at]?.hoi)
+      return { label: 'Bạn đoán xem', tone: 'accent', disabled: true, action: 'canhSau' };
+    return at < canh.length - 1
+      ? { label: 'Xem tiếp →', tone: 'accent', action: 'canhSau' }
+      : { label: 'Viết lại dòng đó →', tone: 'accent', action: 'next' };
+  }
+
   if (scr.kind === 'recap') {
     if (completed)
       return ctx.hasNextLesson
@@ -82,7 +95,11 @@ export function primaryCta(ctx: CtaContext): Cta {
       };
     const baiTap = tests.length ? screens.find((x) => x.kind === 'sandbox') : undefined;
     if (baiTap && !draft.done[baiTap.key])
-      return { label: 'Nộp bài ở màn trước', tone: 'accent', action: 'toSandbox' };
+      return {
+        label: screens.indexOf(baiTap) === screens.length - 2 ? 'Nộp bài ở màn trước' : 'Quay lại viết mã',
+        tone: 'accent',
+        action: 'toSandbox',
+      };
     if (baiTap)
       return {
         label: busy ? 'Đang lưu…' : 'Lưu lại kết quả',
@@ -134,6 +151,8 @@ export function primaryCta(ctx: CtaContext): Cta {
 
 export function secondaryCta(ctx: CtaContext): { label: string; action: Action } | null {
   const { scr, checked, verdict } = ctx;
+  if (scr?.kind === 'phim' && (ctx.draft.phim?.canh ?? 0) < (phimCua(ctx.lesson)?.canh.length ?? 0) - 1)
+    return { label: 'Bỏ qua phim', action: 'next' };
   if (!scr || !checked || !verdict || verdict.correct) return null;
   if (!isChoiceScreen(scr.kind)) return null;
   return { label: 'Chọn lại', action: 'retry' };

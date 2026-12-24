@@ -11,6 +11,7 @@ type Row = { lesson_code: string; sort_order: number; title: string; xp_reward: 
 const rows: Row[] = JSON.parse(
   readFileSync(join(__dirname, '..', '..', 'scripts', 'pe-da', 'out', 'lessons.json'), 'utf8'),
 ).lessons;
+const BAI_KHONG_PHIM = 'Chạy một phép tính và đọc kết quả';
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
 
@@ -31,7 +32,7 @@ async function giaApi(page: Page, dongY: object = {}) {
     const noiDung = /\/lessons\/(\d+)\/content$/.exec(p);
     if (noiDung) {
       const r = rows.find((x) => x.sort_order === Number(noiDung[1]))!;
-      return tra({ ok: true, completed: false, lesson: { title: r.title, xpReward: r.xp_reward, contentJson: r.content_json } });
+      return tra({ ok: true, completed: false, lesson: { title: r.title, xpReward: r.xp_reward, contentJson: r.sort_order === 1 ? { ...r.content_json, title: BAI_KHONG_PHIM } : r.content_json } });
     }
     const xong = /\/lessons\/(\d+)\/complete$/.exec(p);
     if (xong) {

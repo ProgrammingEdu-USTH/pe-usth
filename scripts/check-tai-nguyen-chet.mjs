@@ -89,7 +89,7 @@ const chet = [];
 const nguon = liet(join(FE, 'src'), ['.ts', '.tsx']).filter(
   (p) => !p.includes('.test.'),
 );
-const vanNguon = boChuThich(nguon.map(doc).join('\n'));
+const vanNguon = nguon.map((p) => boChuThich(doc(p))).join('\n');
 
 const loiNapCuaTrangTinh = liet(join(FE, 'public'), ['.html'])
   .filter((p) => !/[\\/](monaco|pyodide|static)[\\/]/.test(p))

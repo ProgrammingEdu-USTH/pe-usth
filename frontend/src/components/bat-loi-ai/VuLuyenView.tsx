@@ -18,11 +18,9 @@ import TheVu, { KhoiMa } from './TheVu';
 
 export type ChayPython = (y: Pick<RunRequest, 'code' | 'tests'>) => Promise<RunResult | null>;
 
-/** Sau từng này lần thử hụt thì mở gợi ý, rồi mở luôn đáp án: kẹt mãi ở vụ đầu là bỏ cả buổi. */
 const MO_GOI_Y = 1, MO_CA_MAU = 3, MO_CACH_SUA = 2;
 
 const TRONG: LuyenVu = { timRa: false, thu: 0, suaDat: false, xemGiai: false, code: null };
-/** Bộ chấm viết giá trị theo JSON; người học đang đọc Python. */
 const nhuMayPython = (s: string) => s.replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False').replace(/\bnull\b/g, 'None');
 
 export default function VuLuyenView({ vu, luu, cuoi, chay, onLuu, onXong }: {
@@ -39,7 +37,6 @@ export default function VuLuyenView({ vu, luu, cuoi, chay, onLuu, onXong }: {
   const [loi, setLoi] = useState('');
   const [thay, setThay] = useState<{ vao: GiaTriVao; kq: KetQuaThu } | null>(null);
   const [goiY, setGoiY] = useState(0);
-  /** Đã qua bước tìm ca: tự tìm ra, hoặc xin xem ca mẫu. */
   const [quaTim, setQuaTim] = useState(l.timRa || l.suaDat || l.xemGiai);
   const [cham, setCham] = useState<RunResult | null>(null);
   const [soSua, setSoSua] = useState(0);
@@ -49,7 +46,6 @@ export default function VuLuyenView({ vu, luu, cuoi, chay, onLuu, onXong }: {
   const oMa = useRef<HTMLTextAreaElement>(null);
   const xong = l.suaDat || l.xemGiai;
 
-  /* Chỉ kéo sau một cú bấm: mở lại vụ đang dở thì để trang ở đầu. */
   useEffect(() => {
     if (thay || loi) keoVaoMan(kqRef.current, { canThay: 160 });
   }, [thay, loi]);
@@ -82,7 +78,7 @@ export default function VuLuyenView({ vu, luu, cuoi, chay, onLuu, onXong }: {
 
   const chamSua = async () => {
     if (ban) return;
-    if (window.matchMedia('(pointer: coarse)').matches) oMa.current?.blur(); // bàn phím ảo che đúng ô kết quả
+    if (window.matchMedia('(pointer: coarse)').matches) oMa.current?.blur();
     setBan(true);
     const r = await chay({ code: maChamSua(vu, code), tests: vu.tests });
     setBan(false);
@@ -98,7 +94,7 @@ export default function VuLuyenView({ vu, luu, cuoi, chay, onLuu, onXong }: {
       e.preventDefault();
       void chamSua();
     } else if (e.key === 'Tab' && !e.shiftKey && e.target === oMa.current) {
-      e.preventDefault(); // thụt dòng; Shift+Tab vẫn ra khỏi ô được
+      e.preventDefault();
       insertText(oMa.current!, INDENT);
     }
   };

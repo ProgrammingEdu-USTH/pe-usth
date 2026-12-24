@@ -7,7 +7,6 @@ import LofiDarkPageShell from '@/components/ui/LofiDarkPageShell';
 
 export const dynamicParams = false;
 
-/** Lớp giao diện thiên văn của Tủ sách; người dùng lofi không khớp luật nào trong đó. */
 const CSS_THIEN_VAN = ['/static/css/bookshelf-thien-van.css'];
 
 export function generateStaticParams() {

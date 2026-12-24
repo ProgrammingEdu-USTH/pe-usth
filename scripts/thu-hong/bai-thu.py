@@ -1,11 +1,3 @@
-"""Bài học nào đem được mã sang "Thử cho hỏng" ở /ide -> frontend/src/lib/thu-hong/bai-thu.json
-
-    python3 scripts/thu-hong/bai-thu.py          # cần numpy trên máy, vì phải chạy lời giải mẫu của các bài NumPy
-
-Chỉ nhận bài mà LỜI GIẢI MẪU đi qua bộ thử không bị chê câu nào và máy có câu để hỏi. Bài nào mã đúng cũng bị chê (thường vì
-đầu vào là dictionary và bộ thử bỏ bớt khoá) thì mời vào chỉ làm người học rối. `bai-vuong.test.mjs` chạy lại điều kiện này
-bằng Pyodide, và so đề bài với bản dựng: sửa đề mà quên chạy lại tệp này thì đỏ.
-"""
 import importlib.util
 import json
 import os

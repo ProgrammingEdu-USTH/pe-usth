@@ -1,14 +1,3 @@
-"""Chép giáo trình 48 bài pe-v4 vào frontend/src/lib/curricula.json (khối CURRICULA.python_advanced).
-
-Trang khoá học và trang chủ đọc file tĩnh này (không gọi API — xem bẫy "hai nguồn
-danh sách bài" trong AGENTS.md), nên sau mỗi lần dựng lại pe-v4 phải chạy bước này,
-nếu không trang khoá học hiện giáo trình cũ trong khi bài học lấy từ DB.
-
-Khoá `python` cơ bản đã gỡ khỏi trang web: script này cũng bỏ khối CURRICULA.python
-và LESSON_URLS.python nếu còn.
-
-    py scripts/pe-v4/sync_curricula.py
-"""
 import json
 import sys
 from pathlib import Path

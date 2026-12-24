@@ -3,7 +3,6 @@ import * as B from './but.mjs';
 
 const { ke, bia } = JSON.parse(readFileSync(new URL('../../frontend/src/components/bookshelf/scene-layout.json', import.meta.url)));
 
-/** Mỗi cảnh hai lớp: `xa` (tường, cửa sổ; kín) và `gan` (ván, đèn, cây; trong suốt). Hai lớp trượt lệch nhau thành chiều sâu 2.5D. */
 export function keMt(noel) {
   const [W, H] = [ke.mt.rong, ke.mt.cao];
   const y = ke.mt.van;
@@ -29,7 +28,6 @@ export function keMt(noel) {
   return { W, H, xa, gan };
 }
 
-/** Bóng tối dưới ván. Thuộc lớp gần: nằm ở lớp tường thì lúc hai lớp trượt lệch nhau, mép trên của nó thò ra khỏi ván. */
 const duoi = (W, H, y, id = 'duoi') => `<defs>${B.dai(id, [[0, '#1a0f1e', 0.5], [0.3, '#1a0f1e', 0.72], [1, '#130a16', 0.94]])}</defs><rect y="${y}" width="${W}" height="${H - y}" fill="url(#${id})"/>`;
 const quangDen = ([x, y], r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#quang)" opacity=".34"/>`;
 
@@ -106,7 +104,6 @@ export function biaDt(noel) {
     ],
   };
 }
-/** Chân tường tan vào màu nền trang (--bs-canh), để màn cao hơn cảnh không thấy đường cắt. */
 const chan = (ham) => (noel) => {
   const c = ham(noel);
   c.xa.push(`<defs>${B.dai('chan', [[0, '#1a0f1d', 0], [1, '#1a0f1d', 1]])}</defs><rect y="${c.H * 0.8}" width="${c.W}" height="${c.H * 0.2 + 1}" fill="url(#chan)"/>`);

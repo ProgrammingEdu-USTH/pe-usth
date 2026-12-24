@@ -1,6 +1,3 @@
-// Khảo sát (/khao-sat) trên trình duyệt THẬT: trả lời, thấy chỗ bắt đầu, rồi Góc học mở đúng bài đó. API giả bằng page.route;
-// khách chưa đăng nhập thì cả luồng phải chạy mà không gọi máy chủ lần nào.
-//   cd frontend && npx playwright test -c e2e/playwright.config.ts "khao-sat\.spec"
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,7 +14,7 @@ async function giaApi(page: Page, tra: (path: string, method: string) => { statu
   await page.route(`${API}/**`, (route: Route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' } });
-    const p = new URL(req.url()).pathname; // /health là lượt đánh thức máy chủ của mọi trang, không mang gì của người học
+    const p = new URL(req.url()).pathname;
     if (p !== '/health') goi.push({ method: req.method(), path: p, body: req.method() === 'POST' ? req.postDataJSON() : null });
     const r = tra(p, req.method()) ?? { status: 404, body: {} };
     return route.fulfill({ status: r.status ?? 200, contentType: 'application/json', headers: cors, body: JSON.stringify(r.body) });
@@ -28,7 +25,6 @@ async function giaApi(page: Page, tra: (path: string, method: string) => { statu
 const tieuDe = (page: Page) => page.locator('main h2').first();
 const nut = (page: Page, name: string | RegExp) => page.locator('main').getByRole('button', { name, exact: typeof name === 'string' });
 
-/** Chạm một nút rồi đòi câu mới nằm TRONG màn: `toBeVisible` của Playwright vẫn xanh khi nó ở dưới mép. */
 async function chamRoiThay(page: Page, bam: () => Promise<unknown>, chu: string | RegExp) {
   await bam();
   await expect(tieuDe(page)).toContainText(chu);
@@ -59,7 +55,6 @@ for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }],
     }
     await nut(page, 'Viết hàm và vòng lặp bằng Python').click();
     await chamRoiThay(page, () => nut(page, 'Tiếp').click(), 'Mỗi tuần bạn học được bao lâu?');
-    /* Nút Quay lại của trình duyệt đi đúng một câu, kể cả về câu đầu, và câu đã chọn còn nguyên. */
     await page.goBack();
     await expect(tieuDe(page)).toContainText('Việc nào bạn đã tự làm được?');
     await page.goBack();
@@ -72,7 +67,6 @@ for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }],
     await chamRoiThay(page, () => nut(page, 'Bóng đá').click(), 'Bạn đang học năm mấy?');
     await chamRoiThay(page, () => nut(page, 'Năm nhất').click(), 'Câu 1');
 
-    /* Khai mà chưa trả lời câu nào thì chỗ bắt đầu vẫn là bài 1: máy chưa bỏ bài nào giùm. */
     for (let i = 0; i < 12 && await page.getByLabel('Gõ kết quả').count(); i++) {
       const cau = await cauDangHoi(page);
       const o = page.getByLabel('Gõ kết quả');
@@ -106,14 +100,12 @@ for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }],
     expect(goi, 'khách làm khảo sát mà có lượt gọi máy chủ').toEqual([]);
     expect(loi).toEqual([]);
 
-    /* Quay lại sau: thấy kết quả, không bị hỏi lại từ đầu. "Học từ bài 1" luôn có, và quay lại chỗ gợi ý cũng vậy. */
     await page.goto('/khao-sat');
     await nut(page, 'Học từ bài 1').click();
     await expect(page.getByRole('link', { name: 'Vào bài này' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=0');
     await nut(page, 'Bắt đầu từ chỗ PE gợi ý').click();
     await expect(page.getByRole('link', { name: 'Vào bài này' })).toHaveAttribute('href', href);
 
-    /* Tắt gợi ý thì Góc học về đúng như chưa từng khảo sát. */
     await page.getByText('PE biết gì về bạn').click();
     await nut(page, 'Tắt gợi ý').click();
     await page.goto('/');
@@ -173,6 +165,7 @@ test('một bài viết mã chưa chạy đúng: Góc học nói đúng bài đ�
   await page.goto('/');
   await expect(page.locator('#heroTitle')).toHaveText(/^(Ôn lại|Quay lại)$/);
   await expect(page.locator('#heroVi')).toContainText('chưa chạy đúng');
+  await expect(page.locator('#heroVi'), 'lời nhắc phải mang mã của đúng lần làm sai').toHaveAttribute('data-vi', 'bai-hoc:machine_learning/ML02/s4-sandbox');
   await expect(page.locator('#heroKhac')).toHaveText(/^Học tiếp: /);
   await expect(page.locator('#heroKhac')).toHaveAttribute('href', /^\/lesson\/\w+\?lesson=\d+$/);
 });

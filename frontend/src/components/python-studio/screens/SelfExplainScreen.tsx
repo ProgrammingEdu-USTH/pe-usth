@@ -1,7 +1,5 @@
 'use client';
 
-// S2 · Tự giải thích: ô viết lời giải thích, chấm theo rubric từ khoá hoặc
-// theo mốc tối thiểu từ/ký tự.
 import SelfExplain from '@/components/lesson-chrome/exercises/SelfExplain';
 import { SELF_EXPLAIN_MIN } from '@/lib/studio-lesson';
 

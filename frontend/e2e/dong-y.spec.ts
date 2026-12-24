@@ -1,6 +1,3 @@
-// Hộp xin đồng ý kiểu thanh cookie (30/11/2026) trên trình duyệt thật, API giả — 0 request tới production.
-// Canh những thứ unit đọc nguồn không thấy: thanh nằm TRỌN trong màn ngay trên thanh nút, KHÔNG che nút chính của bài,
-// hai nút bằng nhau và ≥ 44px, từ chối thì gửi `granted:false` và thanh biến mất.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Route } from '@playwright/test';
@@ -51,7 +48,6 @@ for (const [width, height] of [
     const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
     await expect(hop).toBeInViewport({ ratio: 1, timeout: 30_000 });
     await expect(hop.getByText(/KHÔNG gửi mã Python/)).toBeVisible();
-    // Ba mục "KHÔNG ghi" và hạn lưu phải thấy ngay, không phải cuộn trong hộp (đo 30/11: bản đầu cắt mất mục thứ ba).
     for (const chu of [/KHÔNG có tên, email/, /sau 90 ngày/]) {
       const trong = await hop.getByText(chu).evaluate((el) => {
         let khung: Element | null = el.parentElement;
@@ -76,7 +72,6 @@ for (const [width, height] of [
       return !(tren && (tren === el || el.contains(tren)));
     });
     expect(biChe, 'thanh xin đồng ý che mất nút chính của bài').toBe(false);
-    // Kiểu cookie: nằm ở nửa DƯỚI màn, ngay trên nút chính — không phải một hộp chen đầu trang bài.
     const [hb, cb] = await Promise.all([hop.boundingBox(), chinh.boundingBox()]);
     expect(hb!.y, 'hộp không nằm ở nửa dưới màn').toBeGreaterThan(height * 0.4);
     expect(hb!.y + hb!.height).toBeLessThanOrEqual(cb!.y);
@@ -87,8 +82,6 @@ for (const [width, height] of [
   });
 }
 
-// 22/12/2026: chưa trả lời thì hộp từng hiện lại ở MỌI bài. Nay cookie `pe_da_hoi` nhớ là đã hỏi, và chân trang bài có dòng
-// mở lại hộp để trả lời hay đổi ý. Cookie không phải sự đồng ý: chưa bấm nút thì không một sự kiện nào rời máy.
 for (const [width, height] of [
   [375, 812],
   [1440, 900],
@@ -132,7 +125,6 @@ for (const [width, height] of [
     const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
     const dong = page.getByRole('button', { name: /^Ghi lại quá trình học:/ });
     const moBai = (n: number) => page.goto(`/lesson/python_advanced?lesson=${n}`);
-    // Lô sự kiện chỉ rời máy sau 10 giây hoặc khi trang bị ẩn: không giục thì "0 sự kiện" đúng cả lúc đang ghi.
     const anTrang = () =>
       page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
@@ -145,7 +137,6 @@ for (const [width, height] of [
     await expect(dong, 'đang hỏi thì chưa cần dòng nhắc').toHaveCount(0);
     expect((await context.cookies()).find((c) => c.name === 'pe_da_hoi')?.value).toBe(may.version);
 
-    // Đã trả lời mà máy chủ không ghi được: hộp ở lại, nói ra, và đóng được.
     may.hong = true;
     await expect(hop.getByRole('button'), 'trang đang hỏi thì chỉ có hai câu trả lời').toHaveCount(2);
     await hop.getByRole('button', { name: 'Không, cảm ơn' }).click();
@@ -155,7 +146,6 @@ for (const [width, height] of [
     await expect(dong).toHaveText(/đang tắt/);
     may.hong = false;
 
-    // Bài sau và tải lại trang: không hỏi nữa, dù chưa trả lời.
     await moBai(1);
     await expect(dong).toHaveText(/đang tắt/, { timeout: 30_000 });
     await expect(hop).toHaveCount(0);
@@ -169,11 +159,9 @@ for (const [width, height] of [
     expect([may.gui.length, may.suKien], 'im lặng mà đã ghi').toEqual([0, 0]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // Tự mở lại; máy chủ không ghi được thì hộp ở lại và nói ra.
     await dong.click();
     await expect(hop).toBeInViewport({ ratio: 1 });
     await expect(hop).toBeFocused();
-    // Tự mở ra xem thì đóng được ngay trong hộp: dòng ở chân trang có thể đã nằm dưới hộp.
     await hop.getByRole('button', { name: 'Đóng lại' }).click();
     await expect(hop).toHaveCount(0);
     await expect(dong).toBeFocused();
@@ -191,12 +179,11 @@ for (const [width, height] of [
     await anTrang();
     await expect.poll(() => may.suKien, { message: 'đã đồng ý mà không ghi: phép đo "0 sự kiện" ở trên vô nghĩa' }).toBeGreaterThan(0);
 
-    // Rút lại ở một bài khác.
     await moBai(2);
     await expect(dong).toHaveText(/đang bật/, { timeout: 30_000 });
     await dong.click();
     const truoc = may.suKien;
-    may.cho = 1_500; // máy chủ chậm: bấm "Không" xong là dừng, không đợi trả lời
+    may.cho = 1_500;
     await hop.getByRole('button', { name: 'Không, cảm ơn' }).click();
     await anTrang();
     await expect(dong).toHaveText(/đang tắt/);
@@ -204,7 +191,6 @@ for (const [width, height] of [
     expect(may.suKien, 'sự kiện rời máy sau khi đã bấm "Không"').toBe(truoc);
     expect(may.gui).toEqual([true, false]);
 
-    // Bản mô tả đổi phiên bản thì phải hỏi lại; Quán Mây thấy cùng cookie nên không hỏi thêm lần nữa.
     may.traLoi = null;
     may.version = '2027-01-01';
     await moBai(0);
@@ -220,7 +206,6 @@ for (const [width, height] of [
     await expect(dong).toBeFocused();
     expect(may.gui).toEqual([true, false, false]);
 
-    // Quán Mây tự hỏi mà máy chủ hỏng: hộp cũng nói ra và đóng được, không nằm lì trên trò chơi.
     may.traLoi = null;
     may.hong = true;
     await context.clearCookies();

@@ -1,13 +1,9 @@
-/* Arena (port từ PE-3d/web/src/arena/arena.css). Biến màu và lớp chung: arena-base.css.
-   Đã đổi khi port: @media → @container arena (theo bề rộng CỬA SỔ), vh → cqh (theo chiều cao cửa sổ),
-   bỏ hộp đăng nhập .pe-login (Arena dùng phiên của app). Sửa ở đây, không đồng bộ ngược sang PE-3d. */
 .arena{--ar-bg1:#241a46;--ar-bg2:#4b2a66;--ar-bg3:#b24e6a;transform-origin:0 0}
 .arena .pghead h1{display:flex;align-items:center;gap:10px}
 .ar-head{display:flex;gap:6px;flex-wrap:wrap}
 .ar-head .pill b,.ar-gain .pill b{font-family:var(--f-display);font-size:16px}
 .ar-lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 
-/* thẻ poster */
 .ar-hero,.ar-result,.ar-wait{position:relative;overflow:hidden;border-radius:20px;padding:26px 26px 22px;border:3px solid var(--ar-paper);
   background:linear-gradient(180deg,var(--ar-bg1),var(--ar-bg2) 55%,var(--ar-bg3));box-shadow:0 0 0 2px var(--ar-cocoa),0 30px 60px rgba(var(--ar-black-rgb),.45)}
 .ar-rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(var(--ar-ray-rgb),.08) 0 10deg,transparent 10deg 20deg);pointer-events:none;animation:arSpin 60s linear infinite}
@@ -27,7 +23,6 @@
 .ar-rules{list-style:none;margin:18px 0 0;padding:14px 0 0;border-top:1px dashed rgba(var(--ar-cream-rgb),.25);display:grid;gap:8px;font-size:13px;color:var(--ar-soft)}
 .ar-rules b{color:var(--amber);font-weight:600}
 
-/* bảng bên phải */
 .ar-panel{padding:14px}
 .ar-panel .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(var(--ar-hi-rgb),.06);margin-bottom:10px}
 .ar-panel .seg button{flex:1;height:32px;border-radius:999px;font-size:13px;color:var(--faint)}
@@ -52,7 +47,6 @@
 .ar-link{color:var(--faint);text-decoration:underline;text-underline-offset:3px;font-size:12.5px}
 .ar-link:hover{color:var(--ink)}
 
-/* chờ */
 .ar-wait{max-width:620px;margin:6cqh auto 0;text-align:center}
 .ar-wait p{margin-inline:auto}
 .ar-wait .ar-cta{justify-content:center}
@@ -63,10 +57,8 @@
 .ar-radar span{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:var(--ar-cocoa);font-weight:800;font-size:22px;border:3px solid var(--ar-cocoa)}
 @keyframes arRing{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1.1);opacity:0}}
 
-/* phông JetBrains Mono ghép "==", "!=", ">=" thành một nét: người mới học cần thấy đúng từng ký tự phải gõ */
 .ar-ed,.qz-code,.qz-opt pre,.ar-sig code,.ar-ex code,.ar-runs code,.ar-review-code pre{font-variant-ligatures:none}
 
-/* phòng thi */
 .ar-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;margin:0 0 12px;padding:12px 16px;border-radius:18px;
   background:linear-gradient(90deg,rgba(var(--ar-amber-rgb),.16),rgba(var(--ar-bar-rgb),.6) 40%,rgba(var(--ar-bar-rgb),.6) 60%,rgba(var(--ar-sky-rgb),.14));border:1px solid var(--line)}
 .ar-side{display:flex;gap:12px;align-items:center;min-width:0}
@@ -119,7 +111,6 @@
 .ar-subs .sc.full{color:var(--ok)}.ar-subs .sc.bad{color:var(--ar-err);font-family:var(--f-body);font-size:12px}
 .ar-spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid rgba(var(--ar-hi-rgb),.2);border-top-color:var(--amber);animation:arSpin .8s linear infinite}
 
-/* kết quả */
 .ar-result{max-width:640px;margin:4cqh auto 0;text-align:center}
 .ar-result h2{font-size:56px}
 .ar-result.loss h2{background:linear-gradient(180deg,var(--ar-loss-hi),var(--ar-loss-lo));-webkit-background-clip:text;background-clip:text}
@@ -134,7 +125,6 @@
 .ar-vs .x{font-family:var(--f-display);font-weight:700;font-size:22px;color:var(--amber)}
 .ar-gain{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
 
-/* màn VS */
 .ar-vsfx{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:6vw;pointer-events:none;
   background:radial-gradient(circle at 50% 50%,rgba(var(--ar-amber-rgb),.25),rgba(var(--ar-veil-rgb),.82) 60%)}
 .ar-vsfx > div:not(.bolt){display:grid;justify-items:center;gap:6px}
@@ -153,7 +143,6 @@
   .ar-result h2{font-size:42px}
 }
 
-/* ---------- nối máy chủ: trạng thái kết nối, phòng riêng, mã mời ---------- */
 #arConn:empty{display:none}
 .ar-conn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:14px;
   background:rgba(var(--ar-hi-rgb),.05);border:1px solid var(--line);color:var(--faint);font-size:13px}
@@ -170,7 +159,6 @@
 .ar-acc-who .av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;background:var(--amber);color:var(--ar-on-light);font:700 11px var(--f-display)}
 .ar-account #arLogout{margin-left:auto}
 .ar-account b{color:var(--ink)}
-/* khách: lời mời đăng nhập ngay dưới các nút đấu online (đang bị khoá). :not([hidden]) để display:flex không đè hidden */
 .arena .ar-needlogin:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;padding:10px 12px;border-radius:12px;
   background:rgba(var(--ar-amber-rgb),.12);border:1px solid rgba(var(--ar-amber-rgb),.38);color:var(--ink);font-size:13px;line-height:1.45}
 .arena .ar-needlogin span{flex:1 1 220px}
@@ -187,13 +175,11 @@
   border-radius:12px;background:rgba(var(--ar-well-rgb),.45);border:1px dashed rgba(var(--ar-amber-rgb),.55)}
 @container arena (max-width:560px){.ar-code b{font-size:26px}.ar-join input{width:100px}}
 
-/* ---------- chọn chế độ: Đấu code 1v1 | Đoán output nhanh ---------- */
 .ar-mode{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(var(--ar-hi-rgb),.06);border:1px solid var(--line);margin:0 0 14px}
 .ar-mode[hidden]{display:none}
 .ar-mode button{height:34px;padding:0 16px;border-radius:999px;font-size:13.5px;color:var(--faint);white-space:nowrap}
 .ar-mode button[aria-selected="true"]{background:var(--amber);color:var(--ar-on-amber);font-weight:600}
 
-/* ---------- Đoán output (quiz.js) — chuyển từ máy tính Góc học của pe-usth ---------- */
 .qz-hero h2{font-size:44px}
 .qz-note{background:rgba(var(--ar-amber-rgb),.14);border:1px solid rgba(var(--ar-amber-rgb),.35);border-radius:12px;padding:8px 12px;font-size:13px}
 .qz-me{display:flex;gap:12px;align-items:center;padding:6px 4px 14px;border-bottom:1px dashed var(--line);margin-bottom:12px}
@@ -246,7 +232,6 @@
 .qz .ar-result .ar-cta{justify-content:center}
 @container arena (max-width:640px){.qz-opts{grid-template-columns:1fr}.qz-vs{grid-template-columns:1fr auto 1fr;padding:10px}.qz-vs .p .av{display:none}.qz-vs .sc{font-size:20px}.ar-mode button{padding:0 12px;font-size:12.5px}}
 
-/* ---------- kho đề, đối chiếu bài làm ---------- */
 .ar-probs li{grid-template-columns:auto minmax(0,1fr) auto}
 .ar-panel .seg{flex-wrap:wrap}
 .ar-review-link{appearance:none;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
@@ -259,7 +244,6 @@
 .ar-complexity input{width:100%;min-width:0;box-sizing:border-box;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-hi);background:rgba(var(--ar-well-rgb),.45);color:var(--ink);font:500 13px var(--f-mono)}
 .ar-complexity input::placeholder{color:var(--faint);font-family:var(--f-body)}
 .ar-complexity input:focus-visible,.ar-account input:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
-/* Hộp đối chiếu: kính tím ấm như các thẻ .glass của trang, không dùng màu lạnh riêng */
 .ar-review-dialog{box-sizing:border-box;width:min(920px,calc(100% - 24px));max-height:88dvh;margin:auto;padding:20px 22px;border:1px solid var(--line-hi);border-radius:22px;
   background:linear-gradient(180deg,rgba(var(--ar-dialog-rgb),.97),rgba(var(--ar-bar-rgb),.97));color:var(--ink);overflow:auto;font-family:var(--f-body);
   box-shadow:inset 0 1px 0 rgba(var(--ar-hi-rgb),.08),0 24px 60px rgba(var(--ar-shade-rgb),.6)}
@@ -293,7 +277,6 @@
 .ar-probe summary:hover{color:var(--ink)}
 .ar-probe table{margin-top:6px;background:rgba(var(--ar-well-rgb),.35);border-radius:10px;overflow:hidden}
 .ar-probe td{font-family:var(--f-mono);font-size:12px;word-break:normal}
-/* Big O do máy đo ở màn kết quả */
 .ar-bigo{position:relative;margin:14px auto 4px;max-width:460px;padding:12px 16px;border-radius:16px;background:rgba(var(--ar-well-rgb),.45);border:1px solid var(--line);text-align:left;font-size:13px}
 .ar-bigo-wait{margin:0;display:flex;align-items:center;gap:8px;color:var(--mute)}
 .ar-bigo-head{display:flex;align-items:center;gap:8px;font:700 14px var(--f-display);color:var(--amber);margin-bottom:8px}
@@ -304,7 +287,6 @@
 .ar-bigo-grid div{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ar-bigo-grid small{font-size:11px;color:var(--faint)}
 .ar-bigo-verdict{margin:8px 0 0;color:var(--ok);font-weight:600}
-/* Chốt bài & phân định */
 .ar-final{height:34px}
 .ar-final[data-sure="1"]{border-color:var(--amber);color:var(--amber)}
 .ar-done{color:var(--ok);font-weight:600}
@@ -313,10 +295,8 @@
 .ar-why b{color:var(--amber)}
 
 
-/* ---------- hộp đăng nhập (auth-ui.js) — mở từ màn hình chính hoặc Đấu trường ---------- */
 @keyframes pe-login-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 
-/* số đo chỉ trên một phần bộ test (bảng đối chiếu) */
 .ar-review-table .ar-dim{color:var(--faint);font-size:.85em;font-weight:400}
 .ar-levels{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
 .ar-levels-k{font-size:12.5px;color:var(--faint);margin-right:2px}
@@ -324,14 +304,12 @@
 .ar-level[aria-pressed="true"]{background:var(--ink);color:var(--ar-on-light);font-weight:600;border-color:transparent}
 @media (hover:hover) and (pointer:fine){.ar-level:hover{background:rgba(var(--ar-hi-rgb),.14)}.ar-level[aria-pressed="true"]:hover{background:var(--ink)}}
 
-/* ---------- PHÒNG LUYỆN (luyen.js): sảnh ---------- */
 .ar-hoc{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .ar-hoc span{font-weight:600}
 .ar-hoc select,.ar-thuvao select,.ar-thuvao input,.ar-ten input,.ar-duongdan{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-hi);background:rgba(var(--ar-well-rgb),.55);color:var(--ink);font:500 16px var(--f-body)}
 .ar-hoc select{flex:1 1 220px;min-width:0;max-width:100%}
 .arena option{background:var(--ar-code-bg);color:var(--ink)}
 .arena .ar-nguon{margin:8px 0 0;font-size:12.5px;color:var(--ar-soft);max-width:none}
-/* nửa dưới của thẻ sảnh là nền hồng: chữ mờ ở đó chỉ còn 3,8:1 */
 .arena .ar-sanh :is(.ar-nguon,.ar-levels-k,.ar-py){color:var(--ink)}
 .ar-ten input::placeholder{color:var(--faint);opacity:1}
 .ar-nguon .ar-link{color:var(--ink)}
@@ -364,10 +342,9 @@
 .ar-loithach span{font-size:13px;color:var(--ar-soft)}
 .ar-loithach .ar-cta{margin:0}
 
-/* ---------- PHÒNG LUYỆN: trong trận ---------- */
 .ar-stmt p{margin:0 0 8px}
 .arena .ar-stmt:has(p){white-space:normal}
-.arena .ar-viec{display:none;margin:0 0 10px;color:var(--amber)} /* chỉ hiện khi đoạn mã nằm dưới đề, tức là ngoài màn lúc vừa vào */
+.arena .ar-viec{display:none;margin:0 0 10px;color:var(--amber)}
 @container arena (max-width:820px){.arena .ar-viec{display:block}}
 .ar-room .ar-ex{margin:0 0 14px}
 .ar-can{margin:0 0 14px;font-size:14px;color:var(--ar-code-text)}
@@ -408,7 +385,6 @@
 .qz-opt em.dung{background:var(--ok);color:var(--ar-on-ok)}
 .qz-opt em.sai{background:var(--ar-bad);color:var(--ar-on-bad)}
 
-/* ---------- PHÒNG LUYỆN: kết quả ---------- */
 .ar-bai{display:inline-block;color:var(--amber);font-weight:600;text-underline-offset:3px}
 .ar-trong{color:var(--amber);font-weight:600;text-underline-offset:3px}
 .arena .ar-bangchung{font-size:17px;line-height:1.5;color:var(--ink);margin-bottom:4px}
@@ -441,7 +417,6 @@
   .ar-hero .ar-cta .ar-go{flex:1 1 100%}
   .ar-level{padding:0 12px}
 }
-/* cửa sổ nhỏ: nút "Vào trận" ghim ở đáy, vì mọi lựa chọn trên nó đều đã có sẵn giá trị */
 @container arena (max-width:560px) or (max-height:560px){
   .ar-sanh{overflow:clip}
   .ar-loai{gap:6px;margin:10px 0 8px}
@@ -451,7 +426,6 @@
   .arena .ar-loai-noi{display:block}
   .ar-sanh .ar-py:not(.yeu){display:none}
   .ar-de-chon{scroll-margin:12px 0 90px}
-  /* sticky đứng TRÊN phần đệm đáy của .arena: kéo xuống đúng bằng phần đệm đó thì mới sát mép, không hở một dải chữ ở dưới */
   .arena .ar-sanh .ar-cta:not(.phu){position:sticky;bottom:-24px;z-index:2;margin-inline:-14px;padding:14px 14px 12px;background:linear-gradient(180deg,transparent,rgba(var(--ar-bar-rgb),.97) 14px)}
 }
 @container arena (max-width:560px){
@@ -461,5 +435,4 @@
   .ar-ca dd{margin-bottom:6px}
   .ar-loithach .ar-cta,.ar-loithach .btn{flex:1}
 }
-/* điện thoại nằm ngang: thanh ghim che mất thẻ đề, nên tên đề đứng ngay cạnh nút */
 @container arena (min-width:561px) and (max-height:560px){.ar-cta-de{display:block;flex:1;min-width:0}}

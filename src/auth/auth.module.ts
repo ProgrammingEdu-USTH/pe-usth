@@ -10,15 +10,6 @@ import { MailService } from './mail.service';
 import { PasswordResetService } from './password-reset.service';
 import { RefreshTokenService } from './refresh-token.service';
 
-/**
- * Đăng ký GoogleStrategy qua factory thay vì khai thẳng vào providers.
- *
- * Lý do: PassportStrategy tự đăng ký vào passport ngay trong constructor, và
- * constructor gọi getOrThrow() cho clientID/secret. Nếu môi trường chưa cấu hình
- * OAuth (dev mới clone repo, CI...), khai thẳng sẽ làm app CHẾT lúc bootstrap.
- * Với factory, thiếu credential thì chỉ log cảnh báo và bỏ qua — các route còn
- * lại vẫn chạy bình thường, chỉ /auth/google là không dùng được.
- */
 const googleStrategyProvider = {
   provide: GoogleStrategy,
   inject: [ConfigService, AuthService],
@@ -36,7 +27,6 @@ const googleStrategyProvider = {
   },
 };
 
-// Cùng pattern với Google: thiếu credential thì bỏ qua thay vì chết bootstrap.
 const facebookStrategyProvider = {
   provide: FacebookStrategy,
   inject: [ConfigService, AuthService],

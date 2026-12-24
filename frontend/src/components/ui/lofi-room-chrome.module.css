@@ -1,9 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   LOFI ROOM CHROME — Nền Góc học mờ & Thanh điều hướng TopBar dùng chung
-   Khớp style .top và #scrim của goc-hoc/scene.css.
-   Chỉ dùng var(--bs-*) / var(--ink, ...) — KHÔNG dùng mã màu hex cứng.
-   ══════════════════════════════════════════════════════════════════════ */
-
 .backdropRoot {
   position: fixed;
   inset: 0;
@@ -35,8 +29,6 @@
   );
 }
 
-/* ── Thanh điều hướng trên cùng (khớp scene.css .top / LofiWorkspace) ── */
-
 .topBar {
   position: fixed;
   top: 0;
@@ -51,13 +43,10 @@
     max(16px, env(safe-area-inset-left, 0px));
   pointer-events: none;
   box-sizing: border-box;
-  /* Khai ở đây chứ không trông vào trang: /du-an chỉ đặt phông cho phần thân nên thanh này từng hiện chữ có chân. */
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
 
-/* Kính 58% pha cho nền phòng tối. Trên tờ giấy da (lộ trình, dự án) chữ của trang hiện xuyên qua và chữ menu chỉ còn
-   2,88:1, đo bằng điểm ảnh 22/12/2026. */
-:global(body:has([data-lo-trinh])) .topBar {
+:global(body:has([data-lo-trinh], [data-ke-cup])) .topBar {
   --nen-thanh: var(--bs-glass-dac);
 }
 
@@ -131,9 +120,6 @@
   scrollbar-color: var(--bs-glass-line-hi) transparent;
 }
 
-/* Còn mục nằm khuất ở phía nào thì chữ ở mép phía đó chìm dần vào nền thanh: thanh cuộn của điện thoại ẩn khi không vuốt,
-   nên một dải bị cắt thẳng trông như chỉ có hai mục. Phủ bằng dải màu chứ không dùng mask: mask làm nền thanh mờ theo và
-   chữ của trang phía sau lộ ra đúng chỗ đó. Lề âm = bề rộng + gap, nên bề rộng cuộn không đổi. */
 .topTabs[data-khuat='trai']::before,
 .topTabs[data-khuat='hai']::before,
 .topTabs[data-khuat='phai']::after,
@@ -158,7 +144,6 @@
 }
 
 .topTab {
-  /* Dải hẹp thì cuộn, không ép mục co lại. */
   flex: none;
   height: 32px;
   padding: 0 13px;
@@ -264,7 +249,6 @@
   }
 }
 
-/* Cảm ứng: đích bấm đủ 44px (đo 26/11/2026: thẻ khu vực cao 30px, nút quay lại 38px). */
 @media (pointer: coarse) {
   .topBack,
   .topTab {

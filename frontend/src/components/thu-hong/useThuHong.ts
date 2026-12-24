@@ -9,7 +9,6 @@ import { nhanGiaDinh, noiKhop, noiPhatHien, tenDauVao } from '@/lib/thu-hong/loi
 
 const MOI_DOT = 3;
 
-/** Điều người học đã nói với máy về đoạn mã này. Sống qua các lần sửa, mất khi đổi sang đoạn mã khác. */
 export type PhienThu = {
   giaDinh: GiaDinh[];
   boQua: { khoa: string; nhan: string }[];
@@ -26,17 +25,14 @@ export type TrangThu =
   | { status: 'loi' }
   | { status: 'xong'; kq: KetQuaThu; nguon: string; phien: PhienThu; luot: number };
 
-/** Đang ở câu hỏi nào, và câu vừa trả lời ra sao. */
 export type HoiDap = {
   i: number;
   dang: boolean;
-  /** Câu trước khớp: nói lại một dòng ở trên câu mới. */
   truoc: string | null;
   ket: { loai: 'lech'; mong: string } | { loai: 'khong-chac' } | { loai: 'chua-hieu' } | { loai: 'hong' } | null;
 };
 const HOI_MOI: HoiDap = { i: 0, dang: false, truoc: null, ket: null };
 
-/** Đầu vào đang hiện trên màn thành một ca để kiểm lại: sửa mã xong, máy tự thử đúng đầu vào đó trước. */
 const thanhCa = (p: Pick<PhatHien, 'loai' | 'khoa' | 'args' | 'mong' | 'goi' | 'vao'>, ten: string | null): PhienThu['ca'][number] => ({
   ten,
   loai: p.loai,
@@ -46,7 +42,6 @@ const thanhCa = (p: Pick<PhatHien, 'loai' | 'khoa' | 'args' | 'mong' | 'goi' | '
   mong: p.mong,
 });
 
-/** Câu trả lời lệch với mã, dựng thành một phát hiện để hiện cùng một khung với mọi phát hiện khác. */
 export const lechThanhPhatHien = (h: CauHoi, mong: string): PhatHien => ({
   ...h,
   loai: 'vi-du',
@@ -63,7 +58,6 @@ export function useThuHong(layMa: () => string) {
   const phienRef = useRef(phien);
   const dangRef = useRef(false);
   const luotRef = useRef(0);
-  /** Đổi sang đoạn mã khác giữa lúc máy đang thử: kết quả về muộn là của đoạn cũ, bỏ đi. */
   const doanRef = useRef(0);
   const xongRef = useRef<Extract<TrangThu, { status: 'xong' }> | null>(null);
 
@@ -114,7 +108,6 @@ export function useThuHong(layMa: () => string) {
     }
   }, [ghi, layMa]);
 
-  /** Người học trả lời một câu. Chỉ chạy đúng đầu vào đó trên bản mã đã hỏi, nên gần như tức thì. */
   const traLoi = useCallback(async (h: CauHoi, chu: string) => {
     const nguon = xongRef.current?.nguon;
     if (dangRef.current || nguon === undefined) return;
@@ -156,7 +149,6 @@ export function useThuHong(layMa: () => string) {
     nhoKhongChac({ ten: h.ten, vao: h.args });
     setHoi((x) => ({ ...x, truoc: null, ket: { loai: 'khong-chac' } }));
   }, [nhoKhongChac]);
-  /** Sang câu sau. `h`: người học nhận là mình tính nhầm ở câu này, nên điều đã nói không tính nữa. */
   const sangCau = useCallback((h?: CauHoi) => {
     if (h) nhoKhongChac({ ten: h.ten, vao: h.args });
     setHoi((x) => ({ ...HOI_MOI, i: x.i + 1 }));
@@ -166,7 +158,6 @@ export function useThuHong(layMa: () => string) {
     return thu({ soHoi: p.viDu.length + p.khongChac.length + MOI_DOT });
   }, [thu]);
 
-  /** Người học nói "đầu vào này không bao giờ có" hoặc "đúng ý mình": nhớ lấy, rồi tìm tiếp chỗ khác. */
   const bo = useCallback((phat: PhatHien, kq: Pick<ThuXong, 'dich' | 'ten'>) => {
     if (phat.loai === 'vi-du') {
       nhoKhongChac({ ten: kq.ten, vao: phat.args });
@@ -179,7 +170,6 @@ export function useThuHong(layMa: () => string) {
     return thu({ ca, boQua: [...p.boQua, { khoa: phat.khoa, nhan: noiPhatHien(phat, kq.dich).tieuDe }] });
   }, [nhoKhongChac, thu]);
 
-  /** Gỡ một điều đã nói nhầm. */
   const rut = useCallback((i: number) => {
     const p = phienRef.current;
     return i < p.giaDinh.length
@@ -190,7 +180,6 @@ export function useThuHong(layMa: () => string) {
   const dong = useCallback(() => {
     if (!dangRef.current) setTrang({ status: 'dong' });
   }, []);
-  /** Đoạn mã khác hẳn vừa vào ô soạn: những điều đã nói về đoạn cũ không còn đúng. */
   const quen = useCallback(() => {
     doanRef.current += 1;
     phienRef.current = PHIEN_MOI;

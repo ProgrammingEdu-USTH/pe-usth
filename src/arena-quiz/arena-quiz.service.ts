@@ -42,17 +42,11 @@ type Tx = Prisma.TransactionClient;
 const err = (status: HttpStatus, code: ArenaErrorCode, message: string) =>
   new ArenaHttpError(status, code, message);
 
-/**
- * Arena · Đoán output, đấu online 1v1. Như module Arena (đấu code), mọi thứ được "chốt lười":
- * không có job nền — mỗi lần đọc trận, server tự huỷ phòng chờ quá hạn và chốt trận đã hết giờ.
- */
 @Injectable()
 export class ArenaQuizService {
   private readonly logger = new Logger(ArenaQuizService.name);
 
   constructor(private readonly prisma: PrismaService) {}
-
-  // ---------------------------------------------------------------- helpers
 
   private async lock(tx: Tx, key: number, id?: number): Promise<void> {
     if (id === undefined)
@@ -114,7 +108,6 @@ export class ArenaQuizService {
     return m;
   }
 
-  /** Chốt lười: phòng chờ quá hạn → huỷ; trận đã qua câu cuối → chốt kết quả. */
   private async settle(m: Row, now = Date.now()): Promise<Row> {
     if (m.status === 'waiting' && now - m.createdAt.getTime() >= WAIT_TTL_MS) {
       await this.prisma.arenaQuizMatch.updateMany({
@@ -130,7 +123,6 @@ export class ArenaQuizService {
     return m;
   }
 
-  /** Chốt trận (hết câu hoặc đầu hàng): điểm, người thắng, Elo, XP — một lần duy nhất. */
   private async finish(
     id: number,
     forfeiterId: number | null,
@@ -153,7 +145,6 @@ export class ArenaQuizService {
           );
       const hostScore = sum(m.hostId, 'points'),
         guestScore = sum(m.guestId, 'points');
-      // đầu hàng trước khi câu đầu tiên kết thúc: không tính điểm (tránh "đầu hàng ngay" để phá Elo)
       const unscored =
         !!forfeiterId && (!slots.length || now < slots[0].revealUntil);
       const ratings = await tx.arenaQuizRating.findMany({
@@ -232,7 +223,6 @@ export class ArenaQuizService {
     }, TX_OPTIONS);
   }
 
-  /** Cộng XP vào users.xp + user_daily_xp_logs (cùng cách với ArenaService). */
   private async addXp(tx: Tx, userId: number, xp: number, now: Date) {
     await tx.user.update({
       where: { id: userId },
@@ -253,8 +243,6 @@ export class ArenaQuizService {
       });
     }
   }
-
-  // ----------------------------------------------------------------- views
 
   private async view(m: Row, userId: number) {
     const now = Date.now();
@@ -282,7 +270,6 @@ export class ArenaQuizService {
       uid === undefined
         ? undefined
         : m.answers.find((a) => a.userId === uid && a.qIndex === i);
-    // câu đã đóng: lộ đáp án + lựa chọn của đối thủ; câu đang mở: chỉ biết đối thủ đã trả lời hay chưa
     const shown = slots.filter((s) => finished || s.openAt <= now);
     const questions = shown.map((s) => {
       const q = qs[s.index];
@@ -370,12 +357,9 @@ export class ArenaQuizService {
     };
   }
 
-  // ------------------------------------------------------------- endpoints
-
   async getMatch(userId: number, id: number) {
     let m = await this.participant(userId, id);
     if (m.status === 'waiting' && m.hostId === userId) {
-      // chủ phòng còn trên trang: chỉ ghép với phòng có chủ vừa poll
       await this.prisma.arenaQuizMatch.updateMany({
         where: { id: m.id, status: 'waiting' },
         data: { hostSeenAt: new Date() },
@@ -404,16 +388,15 @@ export class ArenaQuizService {
     };
   }
 
-  /** Vào hàng chờ: gặp phòng công khai còn người chờ thì vào luôn, không thì mở phòng mới. */
   async queue(userId: number) {
-    await this.settleCurrent(userId); // trận cũ đã hết giờ thì chốt trước
+    await this.settleCurrent(userId);
     const { id, matched } = await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, LOCK_QUEUE);
       const mine = await tx.arenaQuizMatch.findFirst({
         where: this.liveWhere(userId),
         orderBy: { id: 'desc' },
       });
-      if (mine) return { id: mine.id, matched: mine.status === 'active' }; // bấm lại: trả trận đang có
+      if (mine) return { id: mine.id, matched: mine.status === 'active' };
       const now = Date.now();
       const cand = await tx.arenaQuizMatch.findFirst({
         where: {
@@ -482,8 +465,6 @@ export class ArenaQuizService {
   }
 
   async answer(userId: number, id: number, index: number, choice: number) {
-    // Giờ trả lời = lúc request tới server, TRƯỚC các lượt đọc DB (Neon mất 1–2 s/lượt): không để độ trễ DB
-    // ăn vào điểm "nhanh" hay làm câu trả lời kịp giờ bị coi là hết giờ.
     const now = Date.now();
     const m = await this.settle(await this.participant(userId, id), now);
     if (m.status !== 'active') {
@@ -541,8 +522,6 @@ export class ArenaQuizService {
     }
     return this.envelope((await this.load(id)) ?? m, userId);
   }
-
-  // ------------------------------------------------------------- hồ sơ / bảng
 
   private async rankOf(r: { userId: number; rating: number; wins: number }) {
     const above = await this.prisma.arenaQuizRating.count({

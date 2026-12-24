@@ -1,11 +1,9 @@
-/** Nền sâu của bầu trời: trời sao, dải ngân hà, tinh vân, thiên hà — tất cả trôi rất chậm. */
 import * as THREE from 'three';
 
 import { anhTex, hat, sprite, tamVe } from './chung';
 import { tinhVanTex, type Lo } from './lo-ve';
 import { truongSao } from './sao';
 
-/** [hạt giống, ba sắc, x, y, z, cỡ, độ mờ, góc xoay] */
 const TINH_VAN: [number, string, string, string, number, number, number, number, number, number][] = [
   [3, '#7a1fa8', '#ff4f9a', '#ffd9a8', -780, 260, -1100, 1500, 0.62, 0.3],
   [5, '#0d4fa8', '#18c7c0', '#d8fff4', 720, 330, -1250, 1700, 0.55, -0.5],
@@ -18,7 +16,6 @@ const TINH_VAN: [number, string, string, string, number, number, number, number,
   [53, '#0a5f78', '#5a2fd0', '#c8f4ff', -820, -330, -650, 1150, 0.5, 2.3],
 ];
 
-/** Một điểm ngẫu nhiên trên mặt cầu bán kính R. */
 const trenCau = (r: () => number, v: THREE.Vector3, R: number) => {
   const z = r() * 2 - 1;
   const a = r() * Math.PI * 2;
@@ -26,13 +23,12 @@ const trenCau = (r: () => number, v: THREE.Vector3, R: number) => {
   v.set(Math.cos(a) * s * R, z * R, Math.sin(a) * s * R);
 };
 
-/** Một thiên hà xoắn nhìn nghiêng, chấm bằng canvas. */
 function thienHaTex(hatGiong: number, trong: string, ngoai: string) {
   const [c, g] = tamVe(256);
   const r = hat(hatGiong);
   for (let i = 0; i < 7600; i += 1) {
     const t = Math.pow(r(), 0.85);
-    const nhanh = i % 5 !== 0; // 1/5 hạt là đĩa bụi, không theo nhánh
+    const nhanh = i % 5 !== 0;
     const a = nhanh ? t * 6.2 + (i % 2) * Math.PI + (r() + r() - 1) * (0.55 + t * 0.9) : r() * Math.PI * 2;
     const R = 4 + t * 108 + (r() - 0.5) * 16;
     g.globalAlpha = Math.max(0, 1 - t) * (nhanh ? 0.62 : 0.3) * (0.4 + r() * 0.6);
@@ -90,7 +86,6 @@ export function dungNen(canh: THREE.Scene, lo: Lo, thoi: { value: number }, coSa
     return s;
   });
   return {
-    /** Một khung trôi; `dt` tính bằng giây. */
     troi(dt: number) {
       saoXa.rotation.y += dt * 0.0025;
       saoGan.rotation.y -= dt * 0.006;

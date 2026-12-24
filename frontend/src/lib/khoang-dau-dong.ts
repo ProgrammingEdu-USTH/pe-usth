@@ -1,9 +1,7 @@
 import { isValidElement, type ReactNode } from 'react';
 
-/** Số khoảng trắng đầu dòng. Dòng đã tô màu là một cây nút, nên đi tới chữ đầu tiên rồi mới đếm. */
 export function khoangDauDong(nut: ReactNode): number {
   let dem = 0;
-  // Trả về true khi đã gặp ký tự khác khoảng trắng.
   const di = (n: ReactNode): boolean => {
     if (typeof n === 'string') {
       const trang = n.length - n.trimStart().length;

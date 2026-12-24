@@ -13,8 +13,6 @@ export class AdminGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request>();
     const user = (req as any).user as JwtPayload | undefined;
 
-    // ForbiddenException (403) chứ không phải Unauthorized (401): user ĐÃ đăng nhập
-    // hợp lệ (JwtAuthGuard toàn cục đã chạy trước), chỉ là không đủ quyền.
     if (user?.role !== 'admin') {
       throw new ForbiddenException();
     }

@@ -1,9 +1,3 @@
-/**
- * Đem đoạn mã đang vướng ở bài học sang "Thử cho hỏng" (23/12/2026). Đề và lời giải mẫu đọc từ bản dựng THẬT của giáo trình, bộ
- * thử `pe_thu.py` chạy bằng Pyodide THẬT.
- *
- * Canh hai điều: mã đúng của bài thì máy không chê câu nào, và chỉ đúng đoạn mã của người đang ngồi máy được đem ra.
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
@@ -49,7 +43,6 @@ test('bảng bài khớp bản dựng, và lời giải mẫu của bài nào c�
     assert.deepEqual(r.thay.map((t) => t.goi), [], `${ma}: mã đúng mà bị chê`);
     assert.ok(r.hoi.length > 0, `${ma}: không có câu nào để hỏi`);
   }
-  // Người mới đứng ở phần này lâu nhất: bài nào có bài tập viết mã thì cũng phải đem ra thử được.
   const thieu = lessons.filter((l) => l.lesson_code.startsWith('PY') && l.content_json.step_4?.tests?.length && !BANG[l.lesson_code]);
   assert.deepEqual(thieu.map((l) => l.lesson_code), []);
 });
@@ -107,7 +100,6 @@ test('đem đúng đoạn mã đang vướng của đúng người, kèm mã c�
   assert.equal(m.href, '/lesson/python_advanced?lesson=13');
   assert.ok(m.code.includes('    total = w\n'));
   assert.ok(m.de.includes('từ 3 kg trở lên'));
-  // Bài xa nhất chưa có gì để thử, hoặc không nằm trong bảng, thì lùi về bài trước còn thử được.
   assert.equal(tim({ [K(5)]: nhap('total = quantity'), [K(14)]: nhap('x = 1'), [K(60)]: nhap('def solve(d):\n    return d') }).ma, 'PY05');
 });
 
@@ -119,18 +111,15 @@ test('không có gì đang vướng thì không mời', () => {
   assert.equal(tim({ [K(14)]: nhap(TONG, { submitted: false, score: { firstTry: { 's2-mcq-0': false } } }) }), null, 'chỉ sai trắc nghiệm');
   assert.equal(tim({ [K(14)]: nhap(TONG) }, { tatGoiY: true }), null, 'đã tắt gợi ý');
   assert.equal(tim({ [K(14)]: '{hỏng' }), null);
-  // Đã viết được một bài mã khác của cùng bài học, ở Đấu trường chẳng hạn: hết vướng.
   const kho = khoGia({ [K(14)]: nhap(TONG) });
   const hs = hoSoTu(kho);
   assert.equal(lanVuong(hs).length, 1);
   hs.bangChung.push({ nguon: 'dau-truong', muc: 'viet/PY14-a', bai: [{ khoa: 'python_advanced', ma: 'PY14' }], kieu: 'chay-ma', ketQua: 'tu-lam', luc: 5 });
   assert.equal(maDangVuong(hs, BANG, TOI, kho), null);
-  // Hỏng một đề ở Đấu trường không phải là hỏng ở bài học: đừng nói "lần nộp ở bài 14 chưa chạy đúng".
   const xong = khoGia({ [K(14)]: nhap(TONG, { done: { 's4-sandbox': true } }) });
   const hs2 = hoSoTu(xong);
   hs2.bangChung.push({ nguon: 'dau-truong', muc: 'viet/PY14-a', bai: [{ khoa: 'python_advanced', ma: 'PY14' }], kieu: 'chay-ma', ketQua: 'chua-duoc', luc: 5 });
   assert.equal(maDangVuong(hs2, BANG, TOI, xong), null);
-  // Nháp bị một thẻ khác xoá hoặc ghi hỏng sau lúc đọc hồ sơ.
   for (const hong of [{}, { [K(14)]: '{hỏng' }]) assert.equal(maDangVuong(hoSoTu(kho), BANG, TOI, khoGia(hong)), null);
 });
 

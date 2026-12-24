@@ -12,12 +12,6 @@ export function lessonState(lesson: BookshelfLessonItem, done: Set<number>, curr
 
 const STATE_TEXT: Record<LessonState, string> = { done: 'đã xong', current: 'đang học', todo: 'chưa học' };
 
-/**
- * Một dòng bài trong mục lục, dùng chung cho sách hai trang và cho điện thoại.
- *
- * Trạng thái nói bằng hình VÀ bằng chữ (cho trình đọc màn hình); chỉ bài đang học có chữ hiện ra. Nhãn "Sẵn sàng" lặp lại
- * ở mọi dòng của bản cũ không phân biệt được bài nào với bài nào. Mã bài (PY01…) cũng bỏ: người học không dùng tới nó.
- */
 export function LessonRow({
   lesson,
   baseHref,

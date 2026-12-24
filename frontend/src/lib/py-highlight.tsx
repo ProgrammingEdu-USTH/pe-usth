@@ -1,14 +1,3 @@
-// Tô màu cú pháp Python ở mức tối thiểu cho các khối code trong bài học.
-//
-// Vì sao tự viết: nội dung bài đến từ `lessons.content_json` dưới dạng chuỗi
-// thuần, trong khi các thẻ code của LessonChrome nhận ReactNode và tô màu bằng
-// class .kw/.str/.num/.cm (xem exercises.module.css). Kéo cả một thư viện
-// highlight về chỉ để làm việc này là quá nặng so với nhu cầu.
-//
-// Phạm vi: từ khoá, chuỗi một dòng, số và chú thích. KHÔNG xử lý chuỗi nhiều
-// dòng (docstring) — dòng giữa docstring sẽ hiện như mã thường, chấp nhận được
-// vì chỉ ảnh hưởng màu sắc.
-
 const KEYWORDS = new Set([
   'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def',
   'del', 'elif', 'else', 'except', 'False', 'finally', 'for', 'from', 'global',
@@ -16,8 +5,6 @@ const KEYWORDS = new Set([
   'raise', 'return', 'True', 'try', 'while', 'with', 'yield',
 ]);
 
-// Thứ tự quan trọng: chuỗi và chú thích phải khớp TRƯỚC khi tách từ, nếu không
-// dấu # trong chuỗi sẽ bị coi là chú thích.
 const TOKEN =
   /("""[\s\S]*?"""|'''[\s\S]*?'''|[frbFRB]{0,2}"(?:\\.|[^"\\])*"|[frbFRB]{0,2}'(?:\\.|[^'\\])*'|#[^\n]*|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b)/g;
 
@@ -78,19 +65,16 @@ function highlightSql(line: string): React.ReactNode {
   return out;
 }
 
-/** Tên hiện trên đầu khối mã. `lang` vắng là khoá Python. */
 export function codeName(lang?: string): string {
   if (!lang) return 'python';
   return lang === 'text' ? 'ghi chép' : lang;
 }
 
-/** Chuỗi mã -> danh sách dòng đánh số cho CodeBlock. */
 export function toCodeLines(
   source: string,
   highlightLine?: number,
   lang = 'python',
 ): { num: number; content: React.ReactNode; highlighted?: boolean }[] {
-  // Ngôn ngữ chưa có bộ tô màu thì để trần: tô SQL bằng luật Python là tô sai.
   const paint =
     lang === 'python' ? highlightPython : lang === 'sql' ? highlightSql : (line: string) => line;
   return source.replace(/\s+$/, '').split('\n').map((line, i) => ({

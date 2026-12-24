@@ -1,6 +1,5 @@
 'use client';
 
-// S3 · Nhật ký biến đổi: từng bước dữ liệu thay đổi thế nào.
 import c from '../studio-chrome.module.css';
 import { ScreenShell } from './chrome';
 import type { ShellProps } from './props';

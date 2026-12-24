@@ -1,9 +1,3 @@
-// Spec mobile responsive (memory-plan/08) — viewport 375×812.
-//
-// TIÊU CHÍ (DoD): không tràn ngang + nội dung chính hiển thị ở mọi trang.
-//
-// Chỉ đo các trang mở được khi KHÔNG đăng nhập, nên chạy được trong CI mà không cần backend.
-// `/may-tinh` được đo tràn ngang ở ca riêng phía dưới.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -14,8 +8,6 @@ test.use({ viewport: { width: 375, height: 812 } });
 type Offender = { sel: string; left: number; right: number };
 type Audit = { vw: number; scrollW: number; offenders: Offender[] };
 
-/** Đo tràn ngang: scrollWidth + phần tử visible vượt mép phải/trái viewport
- *  (bỏ qua phần tử nằm trong container tự cuộn ngang hoặc bị ancestor clip). */
 async function auditMobile(page: Page): Promise<Audit> {
   return page.evaluate(() => {
     const vw = window.innerWidth;
@@ -33,7 +25,7 @@ async function auditMobile(page: Page): Promise<Audit> {
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
       if (r.right <= vw + 2 && r.left >= -2) return;
-      if (el.closest('.monaco-aria-container')) return;  // Monaco cố ý đặt vùng cho màn đọc ngoài màn
+      if (el.closest('.monaco-aria-container')) return;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') return;
       if (isClippedOrScrollable(el)) return;
@@ -62,14 +54,10 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
     .toHaveLength(0);
 }
 
-// ── Trang chủ + chi tiết khóa học ───────────────────────────────────────────
-// Đại diện khóa dùng JS legacy (/courses/db_design) đã đi cùng trang của nó ngày
-// 25/11/2026 — đường đó nay chuyển hướng về Tủ sách. Bản trước đo thêm /courses/java (giáo trình dài nhất, 110 bài): java đã rời
-// danh mục tĩnh 13/10/2026 nên route động trả 404, đo một trang 404 là đo vô ích.
 for (const path of ['/', '/courses/python_advanced', '/bookshelf', '/lo-trinh', '/lo-trinh/backend', '/ide', '/login', '/register', '/reset-password']) {
   test(`không tràn ngang: ${path}`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500); // chờ font/script legacy dựng xong nội dung
+    await page.waitForTimeout(1500);
     await expectNoHorizontalOverflow(page, path);
   });
 }
@@ -78,21 +66,16 @@ test('trang chủ dẫn vào Tủ sách, đường khoá học cũ chuyển về
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const link = page.locator('#courseLink');
   await expect(link).toHaveAttribute('href', '/bookshelf/python');
-  // Không còn liên kết nào tới trang khoá học cũ.
   await expect(page.locator('a[href^="/courses/"]')).toHaveCount(0);
 
   await page.goto('/courses/python_advanced?lesson=19', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/bookshelf\/python\?lesson=19$/);
-  // `?lesson=` mở đúng mục lục của chặng chứa bài đó (bài 20 thuộc chặng 2).
   await expect(page.getByRole('link', { name: /Bài 20 · Lấy một phần tử/ })).toBeInViewport();
 
-  // `/ide` phải còn một lối vào THẤY ĐƯỢC cho người chưa mở bài nào.
   await page.goto('/bookshelf', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('a[href="/ide"]').first()).toBeVisible();
 });
 
-// 28/11/2026: đo ở 390px — 93/127 hoạt ảnh đang chạy nằm ngoài màn mà vẫn bị tính style mỗi khung. Engine tạm dừng
-// cái ngoài màn (IntersectionObserver); ca này đòi ĐÚNG hai chiều: ngoài màn không cái nào chạy, trong màn vẫn chạy.
 test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong màn vẫn chạy', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect
@@ -115,8 +98,6 @@ test('điện thoại: hoạt ảnh Góc học ngoài màn tạm dừng, trong m
     .toEqual({ coTrong: true, ngoaiChay: 0 });
 });
 
-// 28/11/2026: Monaco ~1,2 MB, mạng chậm dựng xong sau ~14,6 s. Trong lúc đó phải thấy mã và bấm Chạy được.
-// Màn cảm ứng không dùng Monaco nữa: xem `sach-va-go-ma.spec.ts`.
 test('/ide cửa sổ hẹp dùng chuột: trình soạn thảo còn tải thì đã thấy mã và nút Chạy bấm được', async ({ page }) => {
   let tha!: () => void;
   const cong = new Promise<void>((r) => (tha = r));
@@ -126,15 +107,13 @@ test('/ide cửa sổ hẹp dùng chuột: trình soạn thảo còn tải thì 
   });
   await page.goto('/ide', { waitUntil: 'domcontentloaded' });
   const xemTruoc = page.locator('pre[aria-label="Mã đang mở (chỉ đọc)"]');
-  await expect(xemTruoc).toContainText('Chia tiền trà sữa'); // dòng đầu của ví dụ mặc định
+  await expect(xemTruoc).toContainText('Chia tiền trà sữa');
   await expect(page.getByRole('button', { name: /Chạy/ }).first()).toBeEnabled();
   tha();
   await expect(page.locator('.monaco-editor .view-lines')).toBeVisible({ timeout: 60_000 });
   await expect(xemTruoc).toHaveCount(0);
 });
 
-// 28/11/2026: thêm mục "Đăng nhập" làm thanh trên tràn ở màn hẹp, mục cuối bị chém sau một thanh cuộn không dấu hiệu;
-// logo cao 25px, mục 37px. Mọi mục phải nằm trong màn và là đích bấm ≥ 44px.
 test('điện thoại: thanh trên không cuộn ngang, mục nào cũng trong màn và cao ≥ 44px', async ({ page }) => {
   await page.goto('/ide', { waitUntil: 'domcontentloaded' });
   const nav = page.locator('header nav');
@@ -151,7 +130,6 @@ test('điện thoại: thanh trên không cuộn ngang, mục nào cũng trong m
   }
 });
 
-// 30/11/2026: bảng "Tùy chỉnh khung cảnh" làm lại (bỏ đoạn "Bản thử nghiệm", thêm nút đóng, hàng ≥ 44px).
 test('bảng Tùy chỉnh: trong màn, nút ≥ 44px, mốc giờ sáng lên, đóng bằng nút và Esc', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
   for (const [width, height] of [
@@ -180,8 +158,6 @@ test('bảng Tùy chỉnh: trong màn, nút ≥ 44px, mốc giờ sáng lên, đ
   }
 });
 
-// 01/12/2026 (port quyết định từ `test`): điện thoại xoay ngang từng bị tấm đáy 52% đè hết phòng (667×375), cột phải
-// bị cắt ở mép (844×390) và điện thoại Hồ sơ còn 104px bề ngang. Máy tính bảng 1024×768: nút Tùy chỉnh thò ra mép.
 for (const [width, height] of [
   [844, 390],
   [667, 375],
@@ -210,10 +186,6 @@ for (const [width, height] of [
   });
 }
 
-// 23/11/2026: cảnh Góc học là DOM do engine.js dựng ở CLIENT, nên HTML thô máy chủ trả cho `/` từng có 0 liên kết,
-// 0 tiêu đề, 0 chữ (đo trên bản build) — trình thu thập và trình đọc màn hình chỉ thấy <title>. Ca này đọc HTML THÔ
-// (không chạy JS, không hydrate) và đòi khối <nav> có đủ: tên khoá, tên MỌI học phần (lấy từ curricula.json chứ không
-// gõ tay), và đúng MỘT liên kết tới một trang mở được — cùng "một cửa" mà ca trên canh cho phần người dùng thấy.
 test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, không cần chạy JS', async ({ request }) => {
   const res = await request.get('/');
   expect(res.status()).toBe(200);
@@ -222,7 +194,7 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   expect(nav, 'HTML thô của / không còn khối <nav aria-label="Điều hướng chính">').toBeTruthy();
 
   const hrefs = [...nav!.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-  expect(hrefs).toEqual(['/bookshelf/python']); // một cửa: không /ide, không /lesson/…
+  expect(hrefs).toEqual(['/bookshelf/python']);
   expect((await request.get(hrefs[0])).status(), 'liên kết trong nav dẫn tới trang không mở được').toBe(200);
 
   const curricula = JSON.parse(
@@ -233,10 +205,9 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });
 
-// Issue #4: điện thoại dọc phải DÙNG được máy tính. Trước đây khung chỉ 335×201, kèm dòng "hãy xoay ngang".
 test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, Bàn thí nghiệm, Đấu trường', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-  await context.route(/\/(api|auth)\//, (r) => r.abort()); // không cần backend, và không được tạo khách
+  await context.route(/\/(api|auth)\//, (r) => r.abort());
   const page = await context.newPage();
   const loi: string[] = [];
   page.on('pageerror', (e) => loi.push(e.message));
@@ -266,7 +237,6 @@ test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, B
   await context.close();
 });
 
-// #11: tiết kiệm dữ liệu thì không tự tải Python. Lượt tắt là đối chứng, để "0 request" không phải "chưa kịp".
 test('mini project điện thoại: bật Save-Data thì không tự tải Python, tắt thì tải trước', async ({ browser }) => {
   const dem = async (saveData: boolean) => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
@@ -284,7 +254,6 @@ test('mini project điện thoại: bật Save-Data thì không tự tải Pytho
   expect(await dem(true)).toBe(0);
 });
 
-// #11: bấm Chạy giữa lúc đang tải trước thì dùng tiếp worker đó (wasm chỉ xin MỘT lần) và thấy thanh tiến trình.
 test('mini project điện thoại: Chạy giữa lúc tải trước hiện tiến trình, không tải lại từ đầu', async ({ page, context }) => {
   test.setTimeout(150_000);
   let wasm = 0;
@@ -300,7 +269,6 @@ test('mini project điện thoại: Chạy giữa lúc tải trước hiện ti�
   await page.getByRole('button', { name: /Chạy và chấm/ }).click();
   const thanh = page.getByRole('progressbar', { name: 'Tiến độ tải Python' });
   await expect(thanh).toBeVisible();
-  // Thanh nổi không được đè điều hướng: người học phải rời trang được trong lúc chờ.
   const hop = (await thanh.locator('..').boundingBox())!;
   const nav = (await page.getByRole('link', { name: 'Góc học' }).first().boundingBox())!;
   expect(hop.y).toBeGreaterThanOrEqual(nav.y + nav.height);
@@ -310,22 +278,17 @@ test('mini project điện thoại: Chạy giữa lúc tải trước hiện ti�
   expect(wasm).toBe(1);
 });
 
-// 08/12/2026 (#60, cổng đợt 2): selector đợt 1 của "Đài thiên văn" khớp `[data-tv-surface=""]`. JSX viết trần thuộc
-// tính thì React dựng ra "true" và theme tắt IM LẶNG trên màn đó — chỉ DOM đã dựng mới nói được. Kèm cổng: đã chọn
-// theme mà chưa mở `/?tv-thu=1` thì <html> không có `data-tv-dot`.
 test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; cổng đợt 2 chỉ mở bằng ?tv-thu=1', async ({ page, context }) => {
   await page.addInitScript(() => {
     localStorage.setItem('pe-giao-dien', 'thien-van');
     sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
   });
   await page.route('http://localhost:5000/**', (r) => r.abort());
-  // Bài hỏng cố ý: màn đọc ném khi dựng, ra error.tsx.
   await page.route('**/static/courses/database/lessons/2.json', (r) =>
     r.fulfill({ json: { title: 'Bài hỏng cố ý', contentJson: { step_1: { read: [[{ type: 'table' }]] } } } }),
   );
   const cong = () => page.locator('html').getAttribute('data-tv-dot');
   const h1 = () => page.getByRole('heading', { level: 1 }).first();
-  // [đường, phần tử báo màn đã dựng, biến chỉ có khi CSS của theme khớp được màn đó]
   for (const [duong, san, bien, giaTri] of [
     ['/', () => page.locator('#app'), '--ground', '#15100B'],
     ['/lesson/database?lesson=0', () => page.locator('[data-cta="primary"]'), '--tv-brass', '#8A6D1E'],
@@ -338,7 +301,6 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
     const be = page.locator('[data-tv-surface]');
     await expect(be, duong).toHaveCount(1);
     expect(await be.getAttribute('data-tv-surface'), duong).toBe('');
-    // chữ thường: CSS đi qua bundler (scene-thien-van.css) bị bộ nén đổi mã màu thành chữ thường
     await expect
       .poll(() => page.evaluate((b) => getComputedStyle(document.documentElement).getPropertyValue(b).trim().toLowerCase(), bien), { message: duong })
       .toBe(giaTri.toLowerCase());
@@ -346,7 +308,6 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
   }
 
   const xemTruoc = async () => (await context.cookies()).find((c) => c.name === 'pe-tv-thu')?.value;
-  // `?tv-thu` đổi cookie ở "/" thì trang tự chuyển sang "/" lần nữa để máy chủ chọn lại phòng: đợi lượt đó.
   const doiCong = async (gia: '0' | '1') => {
     await page.goto(`/?tv-thu=${gia}`, { waitUntil: 'commit' });
     await page.waitForURL((u) => u.search === '', { waitUntil: 'domcontentloaded' });
@@ -359,7 +320,6 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
   expect([await cong(), await xemTruoc()]).toEqual([null, undefined]);
 });
 
-// Issue #49: /, /lo-trinh và trang bài học dùng phông tự lưu trữ, 0 lượt gọi Google Fonts.
 test('phông chữ tự lưu trữ (#49): 0 lượt gọi Google Fonts trên /, /lo-trinh và bài học', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   await context.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
@@ -396,7 +356,6 @@ test('phông chữ tự lưu trữ (#49): 0 lượt gọi Google Fonts trên /, 
   await context.close();
 });
 
-// Issue #33: /lo-trinh và /lo-trinh/backend chỉ được hiện đúng một thanh điều hướng trên cùng (không bóng đôi).
 test('lộ trình: /lo-trinh và /lo-trinh/backend chỉ có đúng một thanh điều hướng trên cùng', async ({ browser }) => {
   for (const [width, height] of [
     [375, 812],
@@ -418,8 +377,97 @@ test('lộ trình: /lo-trinh và /lo-trinh/backend chỉ có đúng một thanh 
   }
 });
 
-// #2: hộp xin đồng ý trên điện thoại (375×812 và 360×640) phải gọn: hai nút thấy ngay không cần cuộn,
-// danh sách 7 mục đóng sẵn và mở ra trong 1 chạm, còn lại ≥ 50% vùng nội dung bài học phía trên.
+test('tối ưu ảnh trang chủ (#22): 375×812 không tải bản 2752px, tổng ảnh ≤ 442 KB, phóng to nạp đủ đồ vật', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await context.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+  await context.route('http://localhost:5000/**', (r) => r.abort());
+  const page = await context.newPage();
+
+  const imgBytes = new Map<string, number>();
+  page.on('response', async (res) => {
+    const u = res.url();
+    if (res.status() !== 200 || !u.includes('/goc-hoc/') || !/\.webp(\?|$)/.test(u)) return;
+    try {
+      const len = (await res.body()).length;
+      imgBytes.set(new URL(u).pathname, len);
+    } catch {
+    }
+  });
+
+  await page.goto('/', { waitUntil: 'load' });
+  await expect(page.locator('#app')).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(async () => page.evaluate(() => {
+      const r = document.getElementById('roomImg') as HTMLImageElement | null;
+      return !!r && r.complete && r.naturalWidth > 0;
+    }))
+    .toBe(true);
+
+  const visibleItems = ['speaker', 'mug', 'phone', 'laptop', 'notebook', 'calendar'];
+  await expect
+    .poll(async () => page.evaluate((keys) => {
+      const quan = document.getElementById('quanSign') as HTMLImageElement | null;
+      if (!quan || !quan.complete || quan.naturalWidth === 0) return false;
+      return keys.every((k) => {
+        const im = document.querySelector(`.item[data-k="${k}"] img`) as HTMLImageElement | null;
+        return !!im && im.complete && im.naturalWidth > 0;
+      });
+    }, visibleItems))
+    .toBe(true);
+
+  const check375 = await page.evaluate(() => {
+    const room = document.getElementById('roomImg') as HTMLImageElement;
+    const offItems = ['corkboard', 'cupTop', 'book0'].map((k) => {
+      const im = document.querySelector(`.item[data-k="${k}"] img`);
+      return { k, loading: im?.getAttribute('loading'), dataItemSrc: im?.getAttribute('data-item-src') };
+    });
+    const blurs = ['blurHole', 'blurFull'].map((id) => {
+      const im = document.getElementById(id);
+      return { id, loading: im?.getAttribute('loading'), dataBlurSrc: im?.getAttribute('data-blur-src') };
+    });
+    return {
+      roomCurrentSrc: room.currentSrc,
+      roomLoading: room.getAttribute('loading'),
+      offItems,
+      blurs,
+    };
+  });
+
+  expect(check375.roomCurrentSrc).toContain('/goc-hoc/room-1024.webp');
+  expect(check375.roomLoading).not.toBe('lazy');
+  expect(imgBytes.has('/goc-hoc/room.webp'), '375×812 không được tải bản 2752px').toBe(false);
+  for (const item of check375.offItems) {
+    expect(item.loading, `${item.k} phải tải lười`).toBe('lazy');
+    expect(item.dataItemSrc, `${item.k} chưa được phép tải`).toBeTruthy();
+  }
+  for (const b of check375.blurs) {
+    expect(b.loading, `${b.id} phải tải lười`).toBe('lazy');
+    expect(b.dataBlurSrc, `${b.id} chưa được phép tải`).toBeTruthy();
+  }
+
+  let totalBytes = 0;
+  for (const b of imgBytes.values()) totalBytes += b;
+  expect(totalBytes, `tổng ảnh ${(totalBytes / 1024).toFixed(1)} KB phải ≤ 442 KB`).toBeLessThanOrEqual(442 * 1024);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect
+    .poll(async () => page.evaluate(() => ['corkboard', 'cupTop'].every((k) => {
+      const im = document.querySelector(`.item[data-k="${k}"] img`) as HTMLImageElement | null;
+      return !!im && im.complete && im.naturalWidth > 0;
+    })), { timeout: 10_000 })
+    .toBe(true);
+
+  const brokenLoaded = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('#items img[src]')).filter((el) => {
+      const im = el as HTMLImageElement;
+      return im.complete && im.naturalWidth === 0;
+    }).length,
+  );
+  expect(brokenLoaded, 'không được có ảnh đồ vật bị hỏng sau khi mở rộng khung').toBe(0);
+
+  await context.close();
+});
+
 test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 mục 1 chạm, giữ ≥ 50% vùng bài', async ({ page }) => {
   const api = process.env.E2E_API_URL || 'http://localhost:5000';
   const origin = 'http://localhost:3000';
@@ -456,7 +504,7 @@ test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 m
     [360, 640],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.context().clearCookies(); // hộp chỉ tự hiện một lần mỗi trình duyệt (`pe_da_hoi`)
+    await page.context().clearCookies();
     await page.goto('/lesson/python_advanced?lesson=0');
     const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
     await expect(hop).toBeVisible({ timeout: 30_000 });
@@ -479,7 +527,6 @@ test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 m
     await expect(details).toHaveAttribute('open', '');
     await expect(details.locator('li')).toHaveCount(7);
 
-    // Quán Mây dùng cùng cam kết khi đã có phiên.
     await page.addInitScript((base) => {
       localStorage.setItem('pe_access', 'fx');
       (window as unknown as { __PE_API_ORIGIN?: string }).__PE_API_ORIGIN = base;

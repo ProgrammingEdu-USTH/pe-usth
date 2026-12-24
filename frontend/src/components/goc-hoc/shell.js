@@ -1,20 +1,6 @@
 import { TUYET_MAI } from './tuyet-mai.js';
 
-/*
- * Markup TĨNH của cảnh (bộ icon + #app). engine.js làm nó sống.
- *
- * Port từ artifact "Góc học PE". Khác bản gốc ở đúng một chỗ, và đó là chỗ
- * quan trọng nhất: MỌI con số về người học đã bị lấy ra khỏi markup. Bản gốc
- * viết thẳng "Hà Thái Sơn · Lv. 14 · 2.340/3.000 XP", "🔥 12", "23 huy hiệu",
- * "Hạng 37 · Giải Bạc", "Nhiệm vụ hôm nay 1/3 xong" vào HTML — tức mở trang
- * chủ lên là thấy tiến độ của một người không tồn tại, mà không có cách nào
- * biết đó không phải của mình.
- *
- * Nay mỗi chỗ đó là một ô trống mang id, mặc định in dấu "—", và engine điền
- * vào khi (và chỉ khi) có số thật từ server. Xem `apDungSo` trong engine.js và
- * luật ở src/lib/goc-hoc.ts.
- */
-export const SHELL_HTML = /* html */ `
+export const SHELL_HTML = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1 2.5 2 3 0-3 0-6 1-8.5z"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
@@ -40,7 +26,7 @@ export const SHELL_HTML = /* html */ `
 <div id="app" class="intro">
   <div id="cam">
     <div id="room">
-      <img id="roomImg" src="/goc-hoc/room.webp" alt="Góc học: bàn học trước cửa sổ, có laptop, cốc cà phê, cuốn sổ, điện thoại, bảng ghim lộ trình, lịch treo tường, kệ sách và kệ cúp">
+      <img id="roomImg" src="/goc-hoc/room.webp" srcset="/goc-hoc/room-1024.webp 1024w, /goc-hoc/room-1600.webp 1600w, /goc-hoc/room.webp 2752w" sizes="(max-width: 820px) 100vw, 179vh" fetchpriority="high" alt="Góc học: bàn học trước cửa sổ, có laptop, cốc cà phê, cuốn sổ, điện thoại, bảng ghim lộ trình, lịch treo tường, kệ sách và kệ cúp">
       ${TUYET_MAI}
       <div id="items"></div>
       <div id="tMul"></div><div id="tDim"></div><div id="tScr"></div>
@@ -54,7 +40,7 @@ export const SHELL_HTML = /* html */ `
       <div id="win" aria-hidden="true"><div class="sash l" id="sashL"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-l-g.webp" alt=""></div><div class="sash r" id="sashR"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-r-g.webp" alt=""></div></div>
       <img id="swag" src="/goc-hoc/swag.webp" alt="">
       <div id="itemsTop"></div>
-      <img id="front" src="/goc-hoc/front.webp" alt="">
+      <img id="front" src="/goc-hoc/front.webp" srcset="/goc-hoc/front-580.webp 580w, /goc-hoc/front.webp 1166w" sizes="(max-width: 820px) 430px, 1166px" alt="">
       <div id="cityG"></div>
       <div id="steamG"></div>
       <div id="dustG"></div>
@@ -63,8 +49,8 @@ export const SHELL_HTML = /* html */ `
       <div id="bulbG"></div>
       <div id="phoneGlow"></div>
       <div id="leafG"></div>
-      <img id="blurHole" class="blurL" src="/goc-hoc/room-blur.webp" alt="">
-      <img id="blurFull" class="blurL" src="/goc-hoc/room-blur.webp" alt="">
+      <img id="blurHole" class="blurL" data-blur-src="/goc-hoc/room-blur.webp" loading="lazy" alt="">
+      <img id="blurFull" class="blurL" data-blur-src="/goc-hoc/room-blur.webp" loading="lazy" alt="">
       <div id="glows"></div>
       <svg id="hotHit" viewBox="0 0 2752 1536"></svg>
       <div id="notes" aria-label="Ghi chú trên bàn"></div>
@@ -87,7 +73,7 @@ export const SHELL_HTML = /* html */ `
     <div class="pills">
       <div class="pill glass dn" title="Bài đã hoàn thành"><svg class="i"><use href="#i-check"/></svg><span id="pillDone">—</span></div>
       <div class="pill glass xpp" title="Tổng XP"><svg class="i"><use href="#i-bolt"/></svg><span id="pillXp">—</span>&nbsp;XP</div>
-      <div class="pill glass bd" title="Huy hiệu"><svg class="i"><use href="#i-medal"/></svg><span id="pillBadge">—</span></div>
+      <div class="pill glass bd" title="Cúp kỹ năng"><svg class="i"><use href="#i-medal"/></svg><span id="pillBadge">—</span></div>
       <span class="sp"></span>
       <button class="ib glass" id="nhacBtn" aria-label="Tắt nhạc lofi" hidden><svg class="i"><use href="#i-pause"/></svg></button>
       <button class="ib glass" id="bellBtn" aria-label="Ghi chú trên bàn"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="badge">0</span></button>

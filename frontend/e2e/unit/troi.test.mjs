@@ -1,7 +1,3 @@
-/**
- * BẦU TRỜI CHUNG của Đài thiên văn (`src/lib/dai-thien-van/troi/`): các lời hứa đo được không cần card đồ hoạ. Số khung,
- * mili giây và hình thì đo bằng `scripts/dai-thien-van/do-troi.mjs` trên máy có card.
- */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -19,7 +15,6 @@ import { soBaiThat } from '../../../scripts/dai-thien-van/may-chu-ts.mjs';
 const THU_MUC = new URL('../../src/lib/dai-thien-van/troi/', import.meta.url);
 const gan = (a, b, sai = 1e-6) => assert.ok(a.every((x, i) => Math.abs(x - b[i]) < sai), `${a} khác ${b}`);
 
-/** WebGL2 giả: mọi lời gọi được ghi lại; hằng số trả chính tên nó. */
 function glGia(nhatKy) {
   let dem = 0;
   const tra = { getProgramParameter: true, getSyncParameter: 'SIGNALED', getParameter: 'card giả', isContextLost: false };
@@ -35,8 +30,6 @@ function glGia(nhatKy) {
     },
   });
 }
-
-/* ── Chọn bậc ── */
 
 const MAY_BAN = { giamChuyenDong: false, tietKiem: false, rong: 1440, cao: 900 };
 const duoc = () => true;
@@ -90,8 +83,6 @@ test('mặc định hỏi chính phép lọc máy của Vũ trụ 3D, không vi�
   assert.doesNotMatch(nguon.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /hardwareConcurrency|deviceMemory|swiftshader/);
 });
 
-/* ── Không thư viện 3D ── */
-
 test('bầu trời chung không kéo three, React hay Next vào chunk của nó', () => {
   const tep = readdirSync(THU_MUC).filter((t) => t.endsWith('.ts'));
   assert.ok(tep.length >= 5, `chỉ thấy ${tep.length} tệp`);
@@ -99,8 +90,6 @@ test('bầu trời chung không kéo three, React hay Next vào chunk của nó'
   assert.ok(nhap.length >= 4, `chỉ thấy ${nhap.length} lời nhập`);
   assert.deepEqual(nhap.filter((d) => !/: (\.\/[\w-]+\.ts|\.\.\/may-ve-duoc\.ts)$/.test(d)), []);
 });
-
-/* ── Hình học ── */
 
 test('trời quay quanh cực Bắc: cực đứng yên, sao khác đổi chỗ, giây 0 chưa quay', () => {
   gan(apM(troiQua(500), CUC), CUC);
@@ -115,8 +104,6 @@ test('chỗ ngắm ở đài: hướng nhìn rơi đúng giữa màn, và màn d
   gan(apM(ph.camSangTheGioi, [0, 0, -1]), ngam.f);
   assert.ok(ngamDai(0.5, 8.3).goc > ngam.goc);
 });
-
-/* ── Nung ảnh ── */
 
 test('nung theo dải: mỗi khung không quá 64 hàng, phủ đúng một lần mọi hàng', () => {
   const nhatKy = [];
@@ -149,8 +136,6 @@ test('kết cấu chi tiết lặp liền mép và lần nào cũng như lần n
   const trong = lech(100, 101);
   assert.ok(trong > 0 && lech(255, 0) < trong * 2, `mép ${lech(255, 0)}, trong ${trong}`);
 });
-
-/* ── Sao ── */
 
 test('màu sao theo nhiệt độ: lạnh thì đỏ, nóng thì xanh, kênh sáng nhất bằng 1', () => {
   const [lanh, trang, nong] = [3000, 6600, 20000].map(mauNhiet);
@@ -190,7 +175,6 @@ test('hình chòm đúng bản vẽ; số học phần khác bản vẽ thì đi
 });
 
 test('choHocPhan(hinh, n) luôn trả ĐÚNG n điểm hữu hạn, với mọi hình và mọi n (kể cả khác bản vẽ)', () => {
-  // sao.ts đi `hocPhan[i]` theo i < n: thiếu điểm thì sao thành NaN, thừa điểm thì bị bỏ phí mà không ai thấy.
   for (const hinh of [...VUNG.map((v) => v.hinh), 'hinh-khong-co']) {
     for (let n = 0; n <= 20; n += 1) {
       const ra = choHocPhan(hinh, n);
@@ -221,7 +205,6 @@ test('sao nền sinh theo mẻ ≤ 6 000; cùng hạt là cùng trời; hướng
     o[1] += 1;
     if (Math.abs(cham(s.slice(0, 3), NGAN_N)) < Math.sin((10 * Math.PI) / 180)) o[0] += 1;
   }
-  // Trời đều thì ~17% sao nằm trong ±10° quanh một mặt phẳng.
   assert.ok(gan.mo[0] / gan.mo[1] > 0.5, `sao mờ gần mặt phẳng ${gan.mo}`);
   assert.ok(gan.sang[0] / gan.sang[1] < 0.35, `sao sáng gần mặt phẳng ${gan.sang}`);
 });
@@ -231,13 +214,10 @@ test('cường độ ∝ f^0,38 và lấp lánh chỉ khi có khí quyển', () 
   assert.match(VS_SAO, /float tw=uLap\*uKhi\*/);
 });
 
-/* ── Khởi tạo ── */
-
 test('không xin được WebGL2 thì trả null để nơi gọi dùng lớp ảnh', async () => {
   assert.equal(await khoiTaoTroi({ getContext: () => null }, 'day'), null);
 });
 
-/** Dựng trời trên WebGL2 giả, màn 1440×900 mật độ 3. */
 async function troiGia(bac, tuyChon, chay) {
   const cu = { raf: globalThis.requestAnimationFrame, dpr: globalThis.devicePixelRatio };
   globalThis.requestAnimationFrame = (f) => setImmediate(f);
@@ -281,7 +261,6 @@ test('trời đủ thì vẽ đúng số sao: nền theo bậc cộng sao khoá 
       troi.ve(ngamDai(1.6, CAU_HINH[bac].magMax), 0, 1);
       const sao = nhatKy.filter((v) => v[0] === 'drawArraysInstanced').at(-1);
       assert.equal(sao[4], CAU_HINH[bac].sao + saoKhoa);
-      // Mỗi mẻ đẩy đúng phần mới, nối tiếp nhau, không hở.
       let tiep = 0;
       for (const [, , byte, , tu, so] of nhatKy.filter((v) => v[0] === 'bufferSubData')) {
         assert.deepEqual([byte, tu], [tiep * 4, tiep]);

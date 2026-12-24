@@ -1,10 +1,3 @@
-"""Tính lại bảng bằng một bản viết khác: chỉ thư viện chuẩn, viết từ DAC-TA.md, không import tệp nào của phép đo.
-
-Một lỗi trong mã đo (nhìn trước đáp án, đếm nhầm hạng) sẽ ra cùng một con số mỗi lần chạy lại, nên chạy lại không bắt được.
-Bản này đếm AUC bằng cách so từng cặp và giải hồi quy bằng phép khử; khác bảng đã commit ở chữ số thứ tư là thoát 1.
-
-    python3 -I ml/bai-lam-that/doi_chieu.py        cần chay.py đã tải dữ liệu
-"""
 import csv
 import hashlib
 import json
@@ -47,7 +40,6 @@ def lg(p):
 
 
 def kho(chuoi):
-    """Độ khó của từng câu, kéo về mức chung như có thêm 4 người."""
     theo = defaultdict(list)
     for q in chuoi:
         for x in q:
@@ -57,7 +49,6 @@ def kho(chuoi):
 
 
 def du_kien(q, p, cach):
-    """(dữ kiện, đúng hay sai, câu) của từng lần làm; các câu nộp cùng lúc không nhìn nhau."""
     ra, truoc, suc, gan = [], [], 0.0, {}
     for t, nhom in groupby(q, key=lambda x: x["t"]):
         nhom = list(nhom)

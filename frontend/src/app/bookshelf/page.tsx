@@ -8,7 +8,6 @@ export const metadata: Metadata = {
   description: 'Chọn khoá học Python, SQL hoặc Machine Learning trên kệ sách Lofi.',
 };
 
-/** Lớp giao diện thiên văn của Tủ sách; người dùng lofi không khớp luật nào trong đó. */
 const CSS_THIEN_VAN = ['/static/css/bookshelf-thien-van.css'];
 
 export default function BookshelfPage() {

@@ -12,7 +12,6 @@ import { lanVuong, maDangVuong, type MaVuong } from '@/lib/thu-hong/bai-vuong';
 
 import s from './the-goi-y.module.css';
 
-/** Bảng bài chỉ tải khi có bài đang vướng, vì phần lớn lượt mở không cần tới. Tải hỏng thì coi như không có. */
 async function timMaVuong(hoSo: Parameters<typeof lanVuong>[0]): Promise<MaVuong | null> {
   if (!lanVuong(hoSo).length) return null;
   const bang = await import('@/lib/thu-hong/bai-thu.json').then((m) => m.default, () => null);
@@ -21,11 +20,9 @@ async function timMaVuong(hoSo: Parameters<typeof lanVuong>[0]): Promise<MaVuong
 
 type Props = {
   bai: BaiDuAn;
-  /** Có hàm này thì đoạn mã đang vướng ở bài học được mời trước dự án. */
   onThuMa?: (m: MaVuong) => void;
 };
 
-/** MỘT việc mỗi lúc, kèm lý do. Người mới gặp năm lựa chọn cùng lúc thì không biết bắt đầu từ đâu. */
 export default function TheGoiY({ bai, onThuMa }: Props) {
   const { hoSo, sanSang } = useHoSo();
   const [dangO, setDangO] = useState<Record<string, DangO> | null>(null);
@@ -35,7 +32,6 @@ export default function TheGoiY({ bai, onThuMa }: Props) {
   useEffect(() => {
     if (!sanSang) return;
     let song = true;
-    /* Biết cả hai rồi mới vẽ, kẻo thẻ dự án hiện ra rồi đổi thành thẻ khác ngay dưới ngón tay. */
     void (coThu ? timMaVuong(hoSo) : Promise.resolve(null)).then((m) => {
       if (!song) return;
       setVuong(m);

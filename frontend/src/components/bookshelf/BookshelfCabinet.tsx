@@ -24,7 +24,6 @@ function BookSlot({
 }: {
   course: BookshelfCourse;
   featured: boolean;
-  /** Cuốn này đang bay: chỗ của nó trên kệ để trống. */
   isAway: boolean;
   onSelect: (course: BookshelfCourse, doneStages: number[], e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
@@ -58,7 +57,6 @@ function BookSlot({
           />
         </span>
         <span className={styles.bookLabel} data-yen="">
-          {/* Tên đã được đọc từ bìa: dòng này chỉ cho mắt, vì chữ trong ảnh không phóng to theo cỡ chữ của trình duyệt. */}
           <strong className={styles.bookName} aria-hidden="true">
             {course.title}
           </strong>
@@ -79,10 +77,6 @@ function BookSlot({
   );
 }
 
-/**
- * Tủ sách: bốn khoá là bốn cuốn sách đứng trên kệ của cảnh nền, mỗi cuốn cùng nhãn dưới kệ là một liên kết. Bấm thì cuốn sách
- * nhấc khỏi kệ rồi trượt vào chỗ của nó ở màn bìa; "Tủ sách" thì đi ngược lại (BookStage.tsx).
- */
 export function BookshelfCabinet() {
   const router = useRouter();
   const cabinetRef = useRef<HTMLDivElement>(null);
@@ -92,12 +86,10 @@ export function BookshelfCabinet() {
     BOOKSHELF_COURSES.forEach((course) => {
       router.prefetch(`/bookshelf/${course.slug}`);
     });
-    // Sau khi ảnh của chính màn này đã xong phần việc gấp.
     const t = window.setTimeout(() => warmCovers(BOOKSHELF_COURSES.map((course) => course.slug)), 1200);
     return () => window.clearTimeout(t);
   }, [router]);
 
-  // Một lần lúc vào trang: nếu có cuốn sách đang được cất, kệ báo mình đã có mặt để nó bay về.
   useLayoutEffect(() => {
     if (cabinetRef.current) shelfReady(cabinetRef.current);
   }, [shelfReady]);
@@ -110,7 +102,6 @@ export function BookshelfCabinet() {
   return (
     <div ref={cabinetRef} className={styles.cabinet} style={shelfVars}>
       <SceneImage name="ke" />
-      {/* Kệ của "Đài thiên văn": theme ẩn cảnh vẽ nên sách cần ván để đứng. Lofi không hiện. */}
       <span className={styles.board} data-ke="" aria-hidden="true" />
       <span className={styles.board} data-ke="" aria-hidden="true" />
 
@@ -132,7 +123,6 @@ export function BookshelfCabinet() {
           ))}
         </ul>
 
-        {/* Ba cuốn này nằm chồng trong cảnh nền, nên tên của chúng phải có ở đây bằng chữ thật. */}
         <div className={styles.soon}>
           <h2 className={styles.soonHead}>Sắp ra mắt</h2>
           <ul className={styles.soonList}>

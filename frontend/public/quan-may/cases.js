@@ -1,10 +1,8 @@
-/* Quán Mây: the case engine. A case is a chain of stages that mixes several subjects.
-   Nothing here is multiple choice: every stage asks the learner to build, order, search or decide. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { S, save, persist, $, h, btn, O, T, rich, enter, money, bubble, scene, updateHud } = QM.lib;
-const HINT_COST = 1; /* a hint counts like a wrong turn */
+const HINT_COST = 1;
 
 QM.addCase = (c) => { QM.cases[c.id] = c; QM.caseOrder.push(c.id); };
 
@@ -59,7 +57,6 @@ function view(c) {
       h('ol', { class: 'hints' }, hints.slice(0, used).map((t) => h('li', { html: rich(T(t)) }))));
   };
   try { stageDef.mount(api); } catch (e) {
-    /* a saved draft this version cannot draw: clear this stage only */
     if (!Object.keys(run.data[i]).length) throw e;
     run.data[i] = {}; persist(); return view(c);
   }
@@ -85,7 +82,6 @@ function outro(c, api) {
   const run = api.run;
   const cost = run.miss + run.hints.reduce((a, n) => a + (Number(n) || 0) * HINT_COST, 0);
   const stars = cost <= 1 ? 3 : cost <= 5 ? 2 : 1;
-  /* the file only closes when every stage was passed */
   const open = c.stages.findIndex((stage, k) => !run.passed[k]);
   if (open >= 0) { api.go(open); return; }
   const best = Math.max(stars, (S.cases[c.id] && S.cases[c.id].stars) || 0);
@@ -105,7 +101,6 @@ function outro(c, api) {
     btn(T(O('Phá lại vụ này', 'Run the case again')), () => { delete QM.runs[c.id]; persist(); view(c); }, 'ghost'));
 }
 
-/* Optional after the file is closed: the same kind of reasoning on data nobody has shown. */
 function bonus(c, api) {
   const run = api.run.bonus && typeof api.run.bonus === 'object' ? api.run.bonus : (api.run.bonus = {});
   const grid = api.stage.closest('.ep-grid');
@@ -117,12 +112,9 @@ function bonus(c, api) {
   });
 }
 
-/* ---------- shared pieces for stages ---------- */
-/* A seeded generator, so a stage draws the same data after a reload. */
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const head = (title, right) => h('div', { class: 'stage-top' }, h('b', {}, T(title)), right ? h('span', { class: 'count' }, right) : null);
 const select = (label, options, value, onchange) => { const s = h('select', { 'aria-label': label, onchange: (e) => onchange(e.target.value) }, options.map(([v, t]) => h('option', { value: v }, t))); s.value = value; return s; };
-/* A list whose order the learner changes with up and down buttons. */
 function sortable(ids, render, onchange) {
   const list = h('ol', { class: 'sortable' });
   const draw = (focus) => {

@@ -6,17 +6,11 @@ import './snow.css';
 import { useSnow, useSnowOffered } from './use-snow';
 
 type Props = {
-  /** Màu theo nền phía sau nút; 'trang': theo chế độ sáng/tối của trang. */
   tone?: 'toi' | 'giay' | 'trang';
-  /** Đứng cố định ở góc trên bên phải, cho trang không có thanh trên. */
   corner?: boolean;
   className?: string;
 };
 
-/**
- * Công tắc tuyết; chỉ có mặt trong mùa. `role="switch"` chứ không `aria-pressed`: trên màn bài học `aria-pressed` là dấu của
- * phương án trả lời, e2e `python-advanced` đếm theo dấu đó và từng bấm nhầm vào nút này.
- */
 export default function SnowButton({ tone = 'toi', corner, className }: Props) {
   const falling = useSnow() === 'roi';
   if (!useSnowOffered()) return null;

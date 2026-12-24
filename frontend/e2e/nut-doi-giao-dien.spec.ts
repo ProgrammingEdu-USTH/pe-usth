@@ -1,6 +1,3 @@
-// NÚT ĐỔI GIAO DIỆN — lựa chọn trong cài đặt quyết trang chủ: lofi là Góc học, "Đài thiên văn" là phòng quan trắc.
-// Đợt 2 còn khoá nên chuyện đó chỉ xảy ra với máy mang cookie xem trước; máy khác giữ đúng hành vi cũ. Không cần backend:
-// mọi request tới API bị chặn.
 import { expect, test, type Page } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
@@ -24,7 +21,6 @@ test('xem trước: chọn Đài thiên văn thì / là đài, đổi về lofi 
   await expect(page.locator('#demoBtn')).toBeVisible();
   expect(await cookie()).toBeNull();
 
-  // bật trong bảng "Tùy chỉnh" của Góc học → sang đài ngay, URL là /
   await bam(page);
   await expect(so(page)).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
@@ -32,18 +28,15 @@ test('xem trước: chọn Đài thiên văn thì / là đài, đổi về lofi 
   expect(await cookie()).toBe('thien-van');
   expect(await trangChuMayChu(page), 'lần ghé sau máy chủ phải trả đài ngay trong HTML').toContain('Sổ quan trắc');
 
-  // "Ôn tập" đi tới phòng lofi (đài chưa có màn riêng), không quay vòng
   await so(page).getByRole('link', { name: /Ôn tập/ }).click();
   await expect(page).toHaveURL(/\/goc-hoc#practice$/);
 
-  // neo cũ trỏ vào "/" (nay là đài) vẫn tới được phòng lofi, cả khi đang đứng ở đài
   await page.goto('/');
   await page.evaluate(() => {
     location.hash = '#achievements';
   });
   await expect(page).toHaveURL(/\/goc-hoc#achievements$/);
 
-  // đổi về lofi từ đài, và lần ghé sau máy chủ trả Góc học
   await page.goto('/');
   await page.getByRole('button', { name: 'Cài đặt' }).click();
   const bang = page.getByRole('dialog', { name: 'Giao diện' });
@@ -57,7 +50,6 @@ test('xem trước: chọn Đài thiên văn thì / là đài, đổi về lofi 
   expect(await trangChuMayChu(page)).not.toContain('Sổ quan trắc');
 });
 
-/** Các lượt tải trang của khung chính, dạng đường + tham số. */
 const ghiLuotTai = (page: Page) => {
   const ds: string[] = [];
   page.on('request', (r) => {
@@ -66,10 +58,9 @@ const ghiLuotTai = (page: Page) => {
   return ds;
 };
 
-// Máy chủ chọn phòng cho "/" theo cookie gửi kèm request, còn `?tv-thu` đổi cookie SAU đó.
 test('?tv-thu trên "/" đổi phòng ngay: =1 khi đã chọn đài thì ra đài, =0 khi đang ở đài thì ra Góc học', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pe-giao-dien', 'thien-van'));
-  await page.goto('/'); // đã chọn đài từ trước, cổng còn đóng
+  await page.goto('/');
   await expect(page.locator('#demoBtn')).toBeVisible();
   const ds = ghiLuotTai(page);
 
@@ -89,7 +80,6 @@ test('?tv-thu trên "/" đổi phòng ngay: =1 khi đã chọn đài thì ra đ�
 test('cookie bị chặn hoặc không giữ qua lượt tải: ?tv-thu không làm trang tải đi tải lại', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('pe-giao-dien', 'thien-van');
-    // Hũ cookie giả chỉ sống trong một trang: có `chan` thì lời ghi không ăn, không thì ghi được mà lượt tải sau mất.
     const chan = location.search.includes('chan');
     const hu = new Map<string, string>();
     Object.defineProperty(document, 'cookie', {
@@ -108,7 +98,6 @@ test('cookie bị chặn hoặc không giữ qua lượt tải: ?tv-thu không l
     ds.length = 0;
     await page.goto(duong, { waitUntil: 'commit' });
     await expect(page.locator('#demoBtn')).toBeVisible();
-    // Chờ đủ lâu để một vòng tải lại (nếu có) lộ ra.
     await page.waitForTimeout(1500);
     expect(ds, duong).toEqual(mong);
   }
@@ -122,15 +111,12 @@ test('chưa xem trước: chọn Đài thiên văn thì / vẫn là Góc học v
   });
   await bam(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'thien-van');
-  // Chờ đủ lâu để một cú chuyển trang (nếu có) kịp xảy ra.
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => (window as unknown as { chuaTaiLai?: boolean }).chuaTaiLai)).toBe(true);
   await expect(so(page)).toHaveCount(0);
   expect(await trangChuMayChu(page)).not.toContain('Sổ quan trắc');
 });
 
-// Quán Mây là trang tĩnh, theo lựa chọn qua móc giao-dien-tinh.js. Bản đêm sao chỉ thêm HAI lớp hoạt ảnh (sao, mây),
-// tắt hẳn khi người học xin giảm chuyển động, và không làm trang 390px tràn ngang.
 test('Quán Mây đêm sao: 390px không tràn; giảm chuyển động thì không hoạt ảnh nào', async ({ page, context }) => {
   await context.addCookies([{ name: 'pe-tv-thu', value: '1', domain: 'localhost', path: '/' }]);
   await page.addInitScript(() => localStorage.setItem('pe-giao-dien', 'thien-van'));

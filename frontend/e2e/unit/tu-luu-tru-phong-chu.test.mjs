@@ -32,7 +32,6 @@ const FAMILIES = [
   { family: "'Montserrat'", dir: 'montserrat', weights: ['400', '500', '600', '700', '800'] },
   { family: "'Baloo 2'", dir: 'baloo-2', weights: ['600', '700'] },
   { family: "'Patrick Hand'", dir: 'patrick-hand', weights: ['400'] },
-  // Chữ thân của Tủ sách, /ide và Đài thiên văn. Hai độ đậm: 400, và tệp 600 dùng cho mọi độ đậm từ 600 trở lên.
   { family: "'Be Vietnam Pro'", dir: 'be-vietnam-pro', weights: ['400', '600 900'] },
 ];
 
@@ -99,7 +98,6 @@ test('PageStyles.tsx tự nạp /static/css/edu-fonts.css ở hạng trước ed
 });
 
 test('phông tự lưu trữ được giữ lại trong máy, không hỏi lại ở mỗi trang', () => {
-  // Mặc định của `public/` là max-age=0: 5 tới 8 tệp phông hỏi lại ở MỖI trang, và chữ nhảy phông mỗi lần.
   const m = /source: "\/static\/fonts\/:path\*",\s*headers: \[\{ key: "Cache-Control", value: "([^"]+)" \}\]/.exec(doc('next.config.ts'));
   assert.ok(m, 'next.config.ts thiếu luật Cache-Control cho /static/fonts');
   const giay = Number(/max-age=(\d+)/.exec(m[1])?.[1]);

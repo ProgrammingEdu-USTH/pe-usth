@@ -1,12 +1,3 @@
-// MINI PROJECT 1 (báo cáo doanh thu): đề, ca thử và bộ nối phải CHẤM ĐÚNG bằng chính bộ chấm của trình duyệt.
-//
-// VÌ SAO CÓ CỔNG NÀY. Ca thử của project nhiều chặng không ai chạy bằng mắt: một con số `expected` gõ sai làm người
-// học trượt oan mà không cổng nào đỏ; một bộ nối chấm nhầm hàm làm chặng nào cũng "đạt". Nên ở đây:
-//  · lời giải mẫu (fixtures/du-an-bao-cao-mau.py, KHÔNG nằm trong bundle của trang) phải đạt MỌI ca của MỌI chặng;
-//  · mã khởi đầu phải trượt mọi chặng (không có chặng nào "đạt sẵn");
-//  · với mỗi chặng, một bản làm hỏng đúng hàm của chặng đó phải làm chặng đó trượt (ca thử thật sự bắt lỗi);
-//  · các con số được dựng lại ĐỘC LẬP bằng JavaScript thuần từ file CSV, không đi qua pandas.
-// Chạy Pyodide 314 tự host trong Node, đúng runtime và đúng studio-harness.py mà trình duyệt dùng; thiếu runtime thì bỏ qua.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -31,14 +22,11 @@ async function mo() {
   grade = py.globals.get('_studio_main');
 }
 const files = () => JSON.stringify([{ name: 'coffee-sales-cc0.csv', content: CSV }]);
-/** Chấm một chặng giống hệt trình duyệt: mã người học + bộ nối của chặng, từng ca dữ liệu. */
 const cham = async (code, c) => {
   await mo();
   return JSON.parse(grade(`${code}\n\n\n${c.noi}`, JSON.stringify(c.tests.map(({ name, input, expected }) => ({ name, input, expected }))), files(), '[]', 'null', 'null'));
 };
 const datHet = (r) => !r.error && r.tests.length > 0 && r.tests.every((t) => t.passed);
-
-// ───────────────────────── hình dạng ─────────────────────────
 
 test('project có 6 chặng, id không trùng, mỗi chặng có đề, ví dụ, gợi ý, bộ nối gọi đúng hàm và ≥ 2 ca', () => {
   assert.equal(DU.chang.length, 6);
@@ -57,8 +45,6 @@ test('project có 6 chặng, id không trùng, mỗi chặng có đề, ví dụ
   assert.ok(!DU.khoiDau.includes('round('), 'mã khởi đầu không được chứa lời giải');
 });
 
-// ───────────────────────── chấm thật ─────────────────────────
-
 test('lời giải mẫu đạt MỌI ca của MỌI chặng', { skip: !CO_RUNTIME, timeout: 120000 }, async () => {
   for (const c of DU.chang) {
     const r = await cham(MAU, c);
@@ -74,7 +60,6 @@ test('mã khởi đầu trượt mọi chặng (không chặng nào đạt sẵn
   }
 });
 
-// Mỗi bản làm hỏng sửa ĐÚNG MỘT chỗ trong lời giải mẫu; chặng tương ứng phải trượt.
 const HONG = [
   ['doc-bang', "ban['thang'] = gio.dt.strftime('%Y-%m')", "ban['thang'] = gio.dt.strftime('%Y')"],
   ['theo-mon', "ban.groupby('coffee_name')['money'].sum()", "ban.groupby('coffee_name')['money'].mean()"],
@@ -95,14 +80,11 @@ for (const [id, tu, den] of HONG) {
 
 test('"khop" của báo cáo là tính THẬT: dùng hàm theo tháng của người học, không ghi cứng', { skip: !CO_RUNTIME, timeout: 120000 }, async () => {
   const c = DU.chang.find((x) => x.id === 'bao-cao');
-  // Bản chép lại cách tính tổng tháng riêng trong bao_cao() (không gọi hàm của chặng 4): ca "lệch" phải bắt được.
   const chep = MAU.replace('theo_thang = doanh_thu_theo_thang(ban)', "theo_thang = {t: round(float(v), 2) for t, v in ban.groupby('thang')['money'].sum().items()}");
   const r = await cham(chep, c);
   const lech = r.tests.find((t) => t.name.includes('lệch'));
   assert.ok(lech && !lech.passed, 'bao_cao() chép lại cách tính mà vẫn qua ca "đối chiếu bắt được lệch"');
 });
-
-// ───────────────────────── số liệu dựng độc lập ─────────────────────────
 
 test('các con số expected khớp phép tính JavaScript thuần trên file CSV, không qua pandas', { skip: !CO_RUNTIME }, () => {
   const dong = CSV.trim().split('\n').slice(1).map((l) => l.split(','));

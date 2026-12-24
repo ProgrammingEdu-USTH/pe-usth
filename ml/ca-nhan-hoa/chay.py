@@ -1,10 +1,3 @@
-"""MỘT LỆNH: sinh người học giả, dựng mô hình, đo, và ghi mô hình ra tệp (web CHƯA dùng, xem README.md).
-
-    python3 ml/ca-nhan-hoa/chay.py           # khoảng một phút, ghi ket-qua/
-    python3 ml/ca-nhan-hoa/chay.py --kiem    # vài giây: chỉ dựng lại mô hình rồi so với tệp đã commit, lệch thì thoát 1
-
-Cùng hạt giống thì ra cùng con số. Không đọc mạng, không đọc dữ liệu người thật.
-"""
 from __future__ import annotations
 
 import base64
@@ -47,19 +40,16 @@ MO_HINH, MUC, KIEM, KHAI = KhoMau.ten, LuatChinhMuc.ten, LuatCoKiem.ten, LuatTay
 
 
 def tron(dt, hat, nhom, nguoi, **kw):
-    """Hỗn hợp mười quần thể đã thấy; Q1 và Q2 ở bản trải rộng và chiếm phần lớn."""
     ds = []
     for t in DA_THAY:
         ham, h = QUAN_THE[t]
         hai = ham in (q1_theo_do_thi, q2_nang_luc)
         ds.append(sinh(rong(ham) if hai else ham, hat + h, nhom * (2 if hai else 1), nguoi * (2 if hai else 1), dt, **kw))
-        # Kiểu trả lời riêng của Q9 không thuộc về người mẫu: mô hình có phần "nhờ trả lời hộ" riêng.
         ds[-1].doan = ds[-1].truot = None
     return ds
 
 
 def huan_luyen(dt):
-    """Trả mọi cách đoán, mô hình đứng cuối."""
     tap = ghep(tron(dt, 700, 25, 20))
     kho = tron(dt, 500, 50, 20, so_cau=0, co_hoc=0)
     return [*(c(dt).khop(tap) for c in (TiLeChung, LuatTay, LuatChinhMuc, LuatCoKiem, HoiQuy)),
@@ -70,7 +60,7 @@ def do_mot(ten, cach):
     dt = cach[0].dt
     ham, hat = QUAN_THE[ten]
     goc = sinh(ham, hat, NHOM, NGUOI, dt, so_cau=0, co_hoc=0)
-    if ham is q9_tra_loi_cau_tha:  # Q9 khai mức đoán trúng cho câu chọn đáp án; câu phải gõ thì đoán bừa gần như không trúng
+    if ham is q9_tra_loi_cau_tha:
         goc.doan = np.where(goc.doan <= 0.5, 0.15 * goc.doan, goc.doan)
     luat, mh, sb = cach[3], cach[-1], so_bai_duong(goc, dt)
     theo_luat = hoi(goc, dt, lambda q, dd, dh: chon_theo_luat(luat, q, dt, dd, dh), SO_CAU, hat)
@@ -96,7 +86,6 @@ def do_mot(ten, cach):
 
 
 def xet(bang, ece_chung):
-    """Bốn điều kiện của DAC-TA.md, mục Vòng 2."""
     lay = lambda t, c: bang[t]["cau"][CHINH][c]
     d1 = [t for t in CHI_DO if lay(t, MO_HINH)["hieu"]["brier"][2] < 0]
     d2 = [t for t in CHI_DO if lay(t, WEB)["hieu"]["chi_phi"][2] < 0]
@@ -113,7 +102,6 @@ def xet(bang, ece_chung):
 
 
 def ece_hon_hop(mh, dt):
-    """Phần để dành sinh giống hệt lúc học, khác hạt giống."""
     q = ghep(tron(dt, 900, 25, 20))
     m = chua_biet_truc_tiep(q) > 0
     return ece(mh.doan(q)[:, dt.cum][m], q.nam_bai[m])
@@ -136,7 +124,6 @@ def chuoi(o) -> str:
 
 
 def gon(o) -> str:
-    """Mỗi khoá một dòng: đọc được trong diff mà không thành hai nghìn dòng."""
     return "{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v, ensure_ascii=False, separators=(',', ':'))}" for k, v in o.items()) + "\n}\n"
 
 

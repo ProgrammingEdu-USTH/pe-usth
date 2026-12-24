@@ -12,8 +12,6 @@ import {
 } from './password-reset.service';
 import { REFRESH_COOKIE, SESSION_ONLY_COOKIE } from './refresh-cookie';
 
-// "Ghi nhớ phiên học", "Quên mật khẩu", nút Google/Facebook theo cấu hình, và khách đăng nhập mạng xã hội giữ tiến độ.
-
 const BASE = new ConfigService({
   app: { frontendUrl: 'https://web.test' },
   jwt: { accessSecret: 'k'.repeat(40) },
@@ -86,7 +84,6 @@ describe('quên mật khẩu', () => {
     await svc.confirm(t, 'mat-khau-moi-1', 2_000);
     expect(await checkPassword(rows[0].password, 'mat-khau-moi-1')).toBe(true);
     expect(refresh.revokeAllForUser).toHaveBeenCalledWith(5);
-    // Dùng lại đúng token đó: hash đã đổi nên chữ ký hỏng.
     await expect(svc.confirm(t, 'mat-khau-moi-2', 3_000)).rejects.toThrow(
       BadRequestException,
     );

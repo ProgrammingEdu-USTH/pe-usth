@@ -1,7 +1,5 @@
 'use client';
 
-// Bước cuối của đăng nhập Google/Facebook. Fragment chỉ được đọc để biết có LỖI hay không; phiên lấy bằng cookie
-// (nhanPhienMangXaHoi), không tin `access` trong địa chỉ.
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -26,7 +24,7 @@ export default function NhanPhien() {
   const daChay = useRef(false);
 
   useEffect(() => {
-    if (daChay.current) return; // gọi hai lần là xoay token hai lần: lần sau bị từ chối oan
+    if (daChay.current) return;
     daChay.current = true;
     const q = new URLSearchParams(window.location.hash.slice(1));
     window.history.replaceState(null, '', window.location.pathname);
@@ -37,7 +35,6 @@ export default function NhanPhien() {
       }
       const truoc = chuTuToken(accessDangLuu());
       const kq = await nhanPhienMangXaHoi();
-      /* Khách đăng nhập mạng xã hội thì máy chủ nâng chính tài khoản khách đó lên: cùng mã là cùng một người. */
       const cungNguoi = truoc !== null && !truoc.that && truoc.id === chuTuToken(accessDangLuu())?.id;
       if (kq.ok) router.replace(await noiDenSauDangNhap(cungNguoi));
       else setLoi(kq.loi);

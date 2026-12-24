@@ -1,32 +1,16 @@
-/**
- * KIỂU "PROJECT Ở GIỮA" của /lo-trinh: chọn một sản phẩm muốn làm, xung quanh là các mảnh kiến thức cần để làm ra nó.
- * Bấm một mảnh để học đúng các bài của mảnh đó. Mảnh nào chưa có bài trên Programming EDU thì vẽ nét đứt và nói thật,
- * kèm đường tới tài liệu tự học ở bản đồ nghề Backend (`nghe` là id của một mục trong backend.ts).
- *
- * Bài trỏ bằng MÃ BÀI (giáo trình xếp lại thì liên kết vẫn đúng); `du-an.test` đỏ nếu mã không còn.
- * Hình học (xếp mảnh quanh tâm) nằm ở `xepVong`, thuần tính toán để kiểm ô nào đè ô nào.
- */
 import type { BaiNut, GiaoTrinhTong, KhoaTong } from './tong.ts';
 
 export type Manh = {
   id: string;
   ten: string;
-  /** Từ khoá ngắn nói mảnh này dạy gì. */
   tu: string;
   bai?: ReadonlyArray<readonly [KhoaTong, string]>;
-  /** Mảnh chốt: bài dự án của khoá. */
   chot?: true;
-  /** Nút trên bản đồ toàn khoá chứa mảnh này. */
   nut?: string;
-  /** Chưa có bài: mục của bản đồ nghề Backend để tự học. */
   nghe?: string;
   thucHanh?: ReadonlyArray<{ ten: string; href: string }>;
 };
 
-/**
- * Mini project tự chấm gắn với một project của bản đồ (trang `/du-an/<id>`). Đủ để bản đồ hiện tiến độ mà KHÔNG phải
- * nạp cả đề và ca thử; `du-an-lam.test.mjs` canh cho số liệu này khớp `lib/du-an/*`.
- */
 export type LamDuAn = { id: string; phienBan: number; chang: ReadonlyArray<{ id: string }> };
 
 export type DuAn = { id: string; ten: string; sanPham: string; moTa: string; manh: readonly Manh[]; lam?: LamDuAn };
@@ -97,7 +81,6 @@ export const DU_AN: readonly DuAn[] = [
 
 export const DU_AN_THEO_ID: Record<string, DuAn> = Object.fromEntries(DU_AN.map((d) => [d.id, d]));
 
-/** Bài của một mảnh theo đúng mã; mã không còn trong giáo trình thì ném lỗi lúc dựng trang. */
 export function baiCuaManh(m: Manh, gt: GiaoTrinhTong): BaiNut[] {
   return (m.bai ?? []).map(([khoa, ma]) => {
     const b = gt[khoa].module.flat().find((x) => x.code === ma);
@@ -106,20 +89,17 @@ export function baiCuaManh(m: Manh, gt: GiaoTrinhTong): BaiNut[] {
   });
 }
 
-// ───────────────────────── hình học ─────────────────────────
-
-export const KHUNG = { rong: 1180, cao: 900 };
-export const TAM = { cx: 590, cy: 470, w: 330, h: 250 };
+export const KHUNG = { rong: 1180, cao: 740 };
+export const TAM = { cx: 590, cy: 372, w: 330, h: 236 };
 export const MANH = { w: 200, h: 78 };
 
 export type ViTriManh = { id: string; x: number; y: number; w: number; h: number; tuX: number; tuY: number; denX: number; denY: number };
 
-/** Xếp các mảnh trên một vòng elip quanh tâm, bắt đầu từ đỉnh, đi theo chiều kim đồng hồ. */
 export function xepVong(manh: readonly Manh[]): ViTriManh[] {
   const n = manh.length;
   return manh.map((m, i) => {
     const goc = -Math.PI / 2 + (2 * Math.PI * i) / n;
-    const px = TAM.cx + 410 * Math.cos(goc), py_ = TAM.cy + 320 * Math.sin(goc);
+    const px = TAM.cx + 450 * Math.cos(goc), py_ = TAM.cy + 296 * Math.sin(goc);
     const r = (v: number) => Math.round(v * 10) / 10;
     return {
       id: m.id, x: r(px - MANH.w / 2), y: r(py_ - MANH.h / 2), w: MANH.w, h: MANH.h,

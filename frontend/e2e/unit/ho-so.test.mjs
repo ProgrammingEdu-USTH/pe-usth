@@ -1,7 +1,3 @@
-// HỒ SƠ NGƯỜI HỌC: một hồ sơ cho cả web, ghép từ dữ liệu của từng phần.
-//
-// VÌ SAO CÓ CỔNG NÀY. Lộ trình, Quán Mây, Playground và Đấu trường đều đọc hồ sơ này để gợi ý. Đọc nhầm nháp của tài khoản
-// khác, tính một câu sai thành đúng, hay xếp một mục thiếu bài nền lên đầu thì cả bốn phần cùng nói sai với người học.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -128,11 +124,16 @@ test('gợi ý: tự khai chỉ là lời khai, thua bằng chứng làm sai', (
   assert.equal(uocLuongLuat(khai).nam(py('PY10')).vi, 'tu-khai');
   const hong = { ...khai, bai: { 'python_advanced:PY10': { xong: false, dung: 0, sai: 2, lanDau: 'sai' } } };
   assert.equal(uocLuongLuat(hong).nam(py('PY10')).vi, 'lam-sai');
-  assert.ok(uocLuongLuat({ ...hong, phanVung: ['py-nen'] }).nam(py('PY10')).p > 0.9);
+  const vung = { ...hong, phanVung: ['py-nen'] };
+  const ma = (muc, ketQua, luc) => ({ nguon: 'dau-truong', muc: `viet/PY10-${muc}`, bai: [py('PY10')], kieu: 'chay-ma', ketQua, luc });
+  const nam = (...bangChung) => uocLuongLuat({ ...vung, bangChung }).nam(py('PY10')).vi;
+  assert.equal(nam(), 'da-vung');
+  assert.equal(nam({ ...ma('a', 'chua-duoc', 1), kieu: 'tra-loi' }), 'da-vung');
+  assert.equal(nam(ma('a', 'chua-duoc', 1)), 'lam-sai');
+  assert.equal(nam(ma('a', 'chua-duoc', 1), ma('b', 'tu-lam', 2)), 'da-vung', 'viết được một đề khác thì hết vướng');
 });
 
 test('lý do nói thật: bỏ đúng lần làm được dẫn ra thì gợi ý hoặc câu lý do đổi, thêm lần làm không liên quan thì không', () => {
-  /* 200 người học giả, kết quả đi qua đúng các hàm đọc thật (nháp bài và sổ Đấu trường), chọn ngẫu nhiên có hạt giống. */
   let hat = 20261223;
   const rd = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return Math.floor((hat / 2147483648) * n); };
   const chu = { id: 7, that: true };
@@ -180,7 +181,6 @@ test('lý do nói thật: bỏ đúng lần làm được dẫn ra thì gợi ý
 });
 
 test('một bài viết mã chưa chạy đúng là đủ để mục ôn lại và bước tiếp theo đổi, dù trắc nghiệm của bài đó đúng hết; sai một câu trắc nghiệm thì không', () => {
-  /* 200 người học giả đi qua hàm đọc thật: học tuần tự, đúng hết, rồi vấp đúng một lần. */
   let hat = 77;
   const rd = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return Math.floor((hat / 2147483648) * n); };
   const chu = { id: 7, that: true };
@@ -227,7 +227,6 @@ test('một bài viết mã chưa chạy đúng là đủ để mục ôn lại 
   }
   assert.ok(can >= 8 && khongCan >= 15 && dangHoc >= 15, `${can} ${khongCan} ${dangHoc}`);
 
-  /* Học hết phần Python nền, vướng một đề của phần đó: đạt bài kiểm tra cuối phần thì hết vướng. */
   const mc = { chu: 7, xongPython: Array.from({ length: 18 }, (_, j) => j + 1), phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0 };
   const loai = (ma, phanVung) => {
     const k = kho({ 'pe-dau-truong-v1:u7': JSON.stringify({ v: 1, muc: { [`viet/${ma}-a`]: { k: 'chua-duoc', luc: 1 } } }) });
@@ -236,7 +235,14 @@ test('một bài viết mã chưa chạy đúng là đủ để mục ôn lại 
   };
   const nhac = mc.xongPython.map((n) => maBai('python_advanced', n)).filter((ma) => loai(ma, []) === 'on-lai');
   assert.ok(nhac.length > 0);
-  assert.deepEqual(nhac.map((ma) => loai(ma, ['py-nen'])), nhac.map(() => 'tiep'));
+  assert.deepEqual(nhac.map((ma) => loai(ma, ['py-nen'])), nhac.map(() => 'on-lai'));
+  const hong = (...ma) => {
+    const k = kho({ 'pe-dau-truong-v1:u7': JSON.stringify({ v: 1, muc: Object.fromEntries(ma.map((m) => [`viet/${m}-a`, { k: 'chua-duoc', luc: 1 }])) }) });
+    return buocTiep(ghepHoSo({ chu, kho: k, mayChu: { ...mc, xongPython: [], phanVung: ['py-nen'] } }));
+  };
+  assert.deepEqual([hong('PY15').loai, hong('PY15').bai.ma], ['on-lai', 'PY15']);
+  assert.deepEqual([hong('PY14', 'PY15').loai, hong('PY14', 'PY15').bai.ma], ['quay-lai', 'PY14']);
+  assert.match(hong('PY14', 'PY15').lyDo, /PY14, bài bạn chưa học xong\.$/);
 });
 
 test('bản chụp cho trang tĩnh mang đúng mã bài và các lần làm chưa đúng; tắt gợi ý thì không mang gì ngoài bài đã xong', () => {
@@ -276,7 +282,7 @@ test('chụp từ máy: không gọi mạng, giữ bài đã xong khi trang chư
     assert.deepEqual([doc().xong, goi], [['PY01', 'PY02', 'PY03'].map(py), 1], 'dùng lại số Góc học vừa đọc, không gọi thêm lượt nào');
 
     k.setItem('pe_access', token(8, 'binh@x.vn'));
-    k.removeItem(KHOA_CHUP); // như api.ts làm khi đổi phiên
+    k.removeItem(KHOA_CHUP);
     ghiBanChup([], k, 4);
     assert.equal(doc(), null, 'người vừa đăng nhập không thấy bài của người trước');
   } finally {

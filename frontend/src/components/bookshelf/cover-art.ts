@@ -1,16 +1,8 @@
-/**
- * Tranh bìa của bốn khoá, vẽ bằng hàm. Bìa thật là ẢNH vẽ sẵn (scripts/tu-sach gọi chính các hàm này),
- * còn ở đây hàm lo phần ảnh không làm được: khoanh đúng mảnh của chặng đã xong để dát vàng, và in tranh lên trang giấy.
- * Số mảnh bằng số chặng của khoá.
- */
 export const COVER_W = 651;
 export const COVER_H = 900;
-/** Khung in: mọi nét nằm trong đây. Gáy sách ở bên trái. */
 export const FRAME = { left: 74, top: 44, right: 611, bottom: 856 } as const;
-/** Nhãn tên ở phía trên; tranh nằm trong phần còn lại. */
 export const ART = { left: 100, right: 585, top: 232, bottom: 826 } as const;
 
-/** Một nét in: mảng đặc, hoặc đường có bề dày `w`. `cut` là chỗ khoét về màu nền. */
 export type Mark = { d: string; w?: number; cut?: boolean };
 export type CoverArt = { pieces: Mark[][] };
 type P = readonly [number, number];
@@ -29,20 +21,14 @@ const smoothClosed = (pts: readonly P[]) => {
   }
   return `${d}z`;
 };
-/** Lá: hai cung gặp nhau ở ngọn. */
 const leaf = (x: number, y: number, ang: number, len: number, fat = 0.34) => {
   const [c, s] = [Math.cos(ang), Math.sin(ang)];
   const p = (u: number, v: number) => `${r1(x + u * c - v * s)} ${r1(y + u * s + v * c)}`;
   return `M${p(0, 0)}C${p(len * 0.3, -len * fat)} ${p(len * 0.75, -len * fat * 0.8)} ${p(len, 0)}C${p(len * 0.75, len * fat * 0.8)} ${p(len * 0.3, len * fat)} ${p(0, 0)}z`;
 };
 
-// ── Python: một con rắn, một sợi, tự bện thành nút ─────────────────────────────
 const GX = 4;
 const GY = 5;
-/**
- * Đường bi-a trong khung GX×GY: hai số nguyên tố cùng nhau thì MỘT sợi đi hết khung rồi về chỗ cũ, tự cắt mình ở
- * 2·GX·GY − GX − GY điểm, và đi dọc sợi thì trên dưới luân phiên. Đó là cách bện nút Celtic.
- */
 export function snakeArt(n: number): CoverArt {
   const { left, right, top, bottom } = ART;
   const body = 31;
@@ -51,14 +37,13 @@ export function snakeArt(n: number): CoverArt {
   const [cw, ch] = [(right - left - 2 * pad) / GX, (bottom - top - 2 * pad) / GY];
   const L = 2 * GX * GY;
   const S = 48;
-  // Bo góc ở chỗ đập tường: |u| gần 0 thay bằng cung parabol.
   const R = 0.36;
   const soft = (v: number) => (Math.abs(v) < R ? (v * v) / (2 * R) + R / 2 : Math.abs(v));
   const fold = (t: number, m: number) => {
-    const u = ((t % (2 * m)) + 2 * m) % (2 * m); // 0..2m
-    const v = u <= m ? u : 2 * m - u; // khoảng cách tới tường 0
+    const u = ((t % (2 * m)) + 2 * m) % (2 * m);
+    const v = u <= m ? u : 2 * m - u;
     const w = v > m / 2 ? m - soft(m - v) : soft(v);
-    return ((w - R / 2) * m) / (m - R); // giãn lại cho chạm đúng hai tường
+    return ((w - R / 2) * m) / (m - R);
   };
   const at = (t: number): P => [x0 + fold(t, GX) * cw, y0 + fold(t + 4.5, GY) * ch];
   const T0 = 18.62;
@@ -66,7 +51,6 @@ export function snakeArt(n: number): CoverArt {
   const len: number[] = [0];
   for (let i = 1; i < pts.length; i += 1) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const total = len[len.length - 1];
-  // Giao cắt: cặp mẫu gần nhau nhất trong từng vùng lân cận.
   const hits: { a: number; b: number; d: number }[] = [];
   for (let i = 0; i < pts.length; i += 1) {
     for (let j = i + S; j < pts.length; j += 1) {
@@ -87,7 +71,6 @@ export function snakeArt(n: number): CoverArt {
     const h = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     return [(b[0] - a[0]) / h, (b[1] - a[1]) / h] as const;
   };
-  // Ranh giới hai chặng trượt về chỗ sợi chui xuống gần nhất: không khúc nào bị cắt giữa lưng.
   const edge = (k: number) => {
     if (k === 0 || k === n) return k ? headAt : tailAt;
     const s = tailAt + ((headAt - tailAt) * k) / n;
@@ -99,7 +82,6 @@ export function snakeArt(n: number): CoverArt {
     const to = edge(k + 1);
     const marks: Mark[] = [];
     let run: number[] = [];
-    // Thân vẽ thành MẢNG (hai mép), để đuôi thon được.
     const half = (s: number) => (body / 2) * Math.min(1, 0.16 + s / 190);
     const flush = () => {
       if (run.length > 3) {
@@ -135,7 +117,6 @@ export function snakeArt(n: number): CoverArt {
   return { pieces };
 }
 
-// ── Database: chìa khoá. Khoá chính, khoá ngoại; mỗi chặng một chìa ────────────
 export function keysArt(n: number): CoverArt {
   const rows: number[] = [];
   for (let left = n, k = 0; left > 0; k += 1) { const c = Math.min(left, k % 2 ? 2 : 3); rows.push(c); left -= c; }
@@ -149,7 +130,6 @@ export function keysArt(n: number): CoverArt {
       const x = ART.left + (W / 3) * (k + (3 - c) / 2 + 0.5);
       const y = ART.top + (rows.length > 1 ? row * pitch : (H - h) / 2);
       const marks = key(x, y, h, (row + k) % 3);
-      // Hoa thoi nhỏ lấp khoảng trống dưới mỗi chìa.
       if (y + h + 34 < ART.bottom) marks.push({ d: rhomb(x, y + h + 17, 5, 9) });
       if (y - 34 > ART.top) marks.push({ d: rhomb(x, y - 17, 5, 9) });
       pieces.push(marks);
@@ -178,14 +158,12 @@ function key(x: number, y: number, h: number, kind: number): Mark[] {
   m.push({ d: `M${r1(x - 9 * u)} ${r1(s + 15 * u)}h${r1(18 * u)}v${r1(5 * u)}h${r1(-18 * u)}z` });
   m.push({ d: line([[x, s], [x, e - 4 * u]]), w: r1(8.5 * u) });
   m.push({ d: dot(x, e - 5 * u, r1(6 * u)) });
-  // răng chìa, mỗi kiểu một nhịp
   const T = [[[0, 24, 9], [15, 16, 9], [30, 24, 9]], [[0, 24, 12], [18, 24, 12]], [[0, 18, 8], [12, 26, 8], [24, 18, 8]]][kind];
   const dir = kind === 1 ? -1 : 1;
   for (const [dy, w, th] of T) m.push({ d: `M${r1(x)} ${r1(e - (46 - dy) * u)}h${r1(dir * w * u)}v${r1(th * u)}h${r1(-dir * w * u)}z` });
   return m;
 }
 
-// ── Database Advanced: cây chỉ mục, mỗi chặng một cành ─────────────────────────
 export function treeArt(n: number): CoverArt {
   const cx = (ART.left + ART.right) / 2;
   const base = ART.bottom - 40;
@@ -201,7 +179,6 @@ export function treeArt(n: number): CoverArt {
     const y = base - 70 - (base - 70 - crown - 60) * t;
     const seg = (base - 70 - crown - 60) / Math.max(1, pairs - 1);
     const m: Mark[] = [];
-    // đoạn thân của tầng này
     const trunkW = 20 - 12 * t;
     if (side < 0) m.push({ d: line([[cx, y + (p ? seg : 70)], [cx, y + 3]]), w: r1(trunkW) });
     if (lone) {
@@ -212,7 +189,6 @@ export function treeArt(n: number): CoverArt {
     }
     const reach = half * (1 - 0.3 * t * t);
     const rise = Math.min(seg * 1.0, 92);
-    // cành: đi ngang rồi uốn lên, như cây uốn giàn
     const q = (u: number): P => {
       const [a, b, c, d]: P[] = [[cx, y + 16], [cx + side * reach * 0.42, y + 20], [cx + side * reach * 0.92, y + 6], [cx + side * reach * 0.94, y - rise * 0.72]];
       const v = 1 - u;
@@ -234,11 +210,9 @@ export function treeArt(n: number): CoverArt {
     m.push({ d: leaf(end[0], end[1] + 4, -Math.PI / 2 + side * 0.1, 40, 0.36) });
     pieces.push(m);
   }
-  // rễ thuộc chặng 1
   for (const [dx, bend] of [[-120, 22], [-66, 34], [66, 34], [120, 22]] as const) {
     pieces[0].push({ d: `M${cx} ${base - 14}C${cx + dx * 0.2} ${base + 4} ${cx + dx * 0.6} ${base - 4} ${cx + dx} ${base + bend}`, w: 6 });
   }
-  // Ngọn cây thuộc hai cành trên cùng.
   if (n % 2 === 0) {
     const y = crown + 76;
     pieces[n - 1].push({ d: line([[cx, y + 62], [cx, y - 8]]), w: 7 }, { d: leaf(cx, y + 2, -Math.PI / 2, 66, 0.34) });
@@ -248,7 +222,6 @@ export function treeArt(n: number): CoverArt {
   return { pieces };
 }
 
-// ── Machine Learning: bản đồ đồng mức, mỗi chặng một bậc xuống đáy ─────────────
 export function contourArt(n: number): CoverArt {
   const sub = 6;
   const N = n * sub;
@@ -258,7 +231,6 @@ export function contourArt(n: number): CoverArt {
     const t = k / N;
     const e = 1 - t * 0.955;
     const [ox, oy] = [cx + 70 * t, cy + 84 * t];
-    // Vòng ngoài gần vuông theo khung, càng xuống đáy càng méo như địa hình thật.
     const p = 5.5 - 3.5 * Math.min(1, t * 2.4);
     const amp = Math.min(1, t * 3.2);
     return smoothClosed(Array.from({ length: 72 }, (_, j) => {
@@ -272,7 +244,6 @@ export function contourArt(n: number): CoverArt {
   const pieces: Mark[][] = Array.from({ length: n }, (_, i) =>
     Array.from({ length: sub }, (__, k) => ({ d: ring(i * sub + k), w: k === 0 ? 5.5 : 2.4 })),
   );
-  // Đường xuống dốc: một chấm mỗi chặng, tới đáy là ngôi sao tám cánh.
   const step = (i: number): P => {
     const t = i / n;
     return [cx - 150 * (1 - t) ** 1.2 + 74 * t + Math.sin(i * 2.1) * 20 * (1 - t), cy - 196 * (1 - t) ** 1.2 + 84 * t];
@@ -286,10 +257,6 @@ export function contourArt(n: number): CoverArt {
   pieces[n - 1].push({ d: dot(sx, sy, 25), cut: true }, { d: `${line(star)}z` });
   return { pieces };
 }
-/**
- * Số chặng đã in chết trong ảnh bìa (public/tu-sach/sach-*.webp). Giáo trình thêm chặng thì phải dựng lại ảnh, nếu không
- * mảnh dát vàng lệch khỏi nét in; bia-sach.test.mjs đỏ khi hai số khác nhau, và bìa thôi dát vàng thay vì dát sai chỗ.
- */
 export const PRINTED_STAGES: Record<string, number> = {
   python: 11,
   sql: 13,
@@ -297,7 +264,6 @@ export const PRINTED_STAGES: Record<string, number> = {
   'machine-learning': 6,
 };
 
-// Nút rắn tự tìm giao cắt trong gần hai nghìn điểm: tính một lần cho mỗi khoá.
 const cache = new Map<string, CoverArt>();
 
 export function coverArt(slug: string, stageCount: number): CoverArt {

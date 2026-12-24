@@ -1,7 +1,3 @@
-/**
- * KHẢO SÁT (/khao-sat): màn nào đứng sau màn nào, con đường vẽ cạnh câu hỏi, chỗ bắt đầu viết ra ở Góc học, và câu trả lời đi
- * đâu khi khách tạo tài khoản. Luật chọn bài nằm ở hoi-nhanh.test.mjs, kho câu hỏi ở kho-cau-hoi.test.mjs.
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -30,14 +26,12 @@ const token = (sub, email) => `x.${Buffer.from(JSON.stringify({ sub, email })).t
 const KS = { career_target: 'du-lieu', areas: [], skill_detail: [], time: '2-4h', interest: 'music', year: '1' };
 const tl = (ma, dung) => ({ id: `${ma}-x`, ma, dung, luc: 1 });
 const maDuong = (ks) => duongHoc(ks).bai.map((b) => b.ma);
-/** Đi qua đúng hàm ghép của web: dựng hồ sơ bằng tay thì thiếu phần tổng kết theo bài, và ca kiểm xanh vì lý do sai. */
 const hoSo = (ks, tra = [], them = {}) => {
   const k = kho();
   ghiKhaoSat(ks, null, k, 5);
   ghiHoiNhanh({ tra, luot: 0, tuDau: false }, null, k);
   return { ...ghepHoSo({ chu: null, kho: k, mayChu: null }), ...them };
 };
-/** Hồ sơ của người vừa học trong bài thật: `sai` là các bài có một lần viết mã chưa chạy đúng. */
 const vuaHoc = (ks, sai) => {
   const k = kho();
   const chu = { id: 7, that: true };
@@ -71,7 +65,6 @@ test('màn nào đứng sau màn nào: chỉ hỏi mảng khi chọn nhiều m�
   assert.equal(buocSau('muc-tieu', { ...KS, career_target: 'nhieu-mang' }, [], true), 'mang');
   assert.equal(buocSau('da-lam', { ...KS, skill_detail: ['ham-vong-lap'] }, [], true), 'hoi');
   assert.ok(!luaChon('da-lam', { ...KS, career_target: 'database' }).some((c) => c.ma === 'pandas'), 'học SQL thì đừng hỏi pandas');
-  /* Câu nào không đổi được gì thì không hỏi: bài Database chưa có thời lượng nên số giờ mỗi tuần không dùng vào đâu. */
   for (const career_target of MUC_TIEU) assert.equal(cacCau({ ...KS, career_target }).includes('thoi-gian'), baiTuanNay(hoSo({ ...KS, career_target })) !== null, career_target);
 
   for (const buoc of [...cacCau(KS), 'hoi', 'ket-qua']) for (const sua of [true, false]) assert.deepEqual(docCho(chuCho({ buoc, sua }), KS), { buoc, sua });
@@ -82,7 +75,6 @@ test('con đường: đủ mọi bài, đúng một lá cờ; sai ở câu hỏi
   for (const career_target of MUC_TIEU) {
     const ks = { ...KS, career_target, skill_detail: ['ham-vong-lap'] };
     const d = veDuong(hoSo(ks, [tl('PY06', true), tl('PY12', false), tl('PY12', false)]));
-    /* Đường chung ghé NumPy hai lần: hai dòng cùng tên thì người học tưởng bị lặp. */
     assert.equal(new Set(d.phan.map((p) => p.ten)).size, d.phan.length);
     const bai = d.phan.flatMap((p) => p.bai);
     assert.deepEqual(bai.map((b) => b.ma), maDuong(ks));
@@ -103,14 +95,12 @@ test('tuần này: vừa số phút đã chọn, bắt đầu từ bài kế ti�
   }
   assert.equal(baiTuanNay(hoSo({ ...KS, time: null })), null);
   assert.equal(baiTuanNay(hoSo({ ...KS, career_target: 'database' })), null);
-  /* Học xong PY01 tới PY06 mà mã ở PY06 chưa chạy đúng: ôn PY06 trước rồi học PY07, không học lại từ PY06. */
   const h = vuaHoc(KS, [[6, 'PY06']]);
   const bai = Object.fromEntries(['PY01', 'PY02', 'PY03', 'PY04', 'PY05', 'PY06'].map((m) => [`python_advanced:${m}`, { dung: 0, sai: 0, lanDau: null, ...h.bai[`python_advanced:${m}`], xong: true }]));
   assert.deepEqual(baiTuanNay({ ...h, bai }).bai.slice(0, 3).map((b) => b.ma), ['PY06', 'PY07', 'PY08']);
-  /* Mở thử một bài xa mà vấp: làm bài nền của nó trước, rồi vẫn học tiếp từ chỗ đang dở là bài 1. */
   const xa = vuaHoc({ ...KS, time: 'tren-6h' }, [[24, 'NP06']]);
-  assert.deepEqual([veDuong(xa).tiep.loai, veDuong(xa).tiep.ke.ma], ['quay-lai', 'PY01']);
-  assert.deepEqual(baiTuanNay(xa).bai.slice(1, 3).map((b) => b.ma), ['PY01', 'PY02']);
+  assert.deepEqual([veDuong(xa).tiep.loai, veDuong(xa).tiep.bai.ma, veDuong(xa).tiep.ke.ma], ['quay-lai', 'PY01', 'NP06']);
+  assert.deepEqual(baiTuanNay(xa).bai.slice(0, 3).map((b) => b.ma), ['PY01', 'PY02', 'PY03']);
 });
 
 test('Góc học: chưa có mục tiêu và chưa vướng gì thì giữ thứ tự khoá học; có mục tiêu thì nói bài và lý do; đang vướng thì có lối đi tiếp', () => {
@@ -141,7 +131,6 @@ test('gợi ý ngoài bài học khớp concepts.js, liên quan tới đường 
   assert.deepEqual(them.map((g) => g.id), ['ep3'], 'người mới chưa đủ bài nền cho dự án nhỏ');
   assert.equal(them[0].muc.duong('music'), '/quan-may?goi=music#ep3');
   assert.ok(/^Bắt đầu được ngay, không cần học bài nào trước\./.test(them[0].lyDo) && !them[0].lyDo.includes('uyện'), `người mới bị rủ "luyện" bài chưa học: ${them[0].lyDo}`);
-  /* Sai hay bỏ qua một câu hỏi ngắn không phải là làm sai bài học: chưa mở bài đó lần nào. */
   for (const [tra, cau] of [[[tl('S07', null)], 'Bạn chưa trả lời được câu hỏi ngắn về đếm và gộp nhóm.'], [[tl('S07', false), tl('S07', true)], 'Bạn trả lời đúng câu hỏi ngắn về đếm và gộp nhóm ở lần thứ hai.']]) {
     const g = goiYThem(hoSo(KS, tra), duong, { tenBai })[0];
     assert.ok(g.id === 'ep3' && g.lyDo.startsWith(cau), g.lyDo);
@@ -163,11 +152,9 @@ test('khách tạo tài khoản thì câu trả lời đi theo; đăng nhập tr
   chuyenNganKhach(an, k);
   assert.deepEqual([docKhaoSatLuu(an, k).khaoSat, docKhaoSatLuu(an, k).luc, docHoiNhanh(an, k).tra.length], [KS, 5, 1]);
   assert.deepEqual([k.getItem(khoaCua(null)), k.getItem(khoaHoiNhanh(null))], [null, null]);
-  /* Tài khoản đã có câu trả lời thì giữ của nó. */
   ghiKhaoSat({ ...KS, interest: 'game' }, null, k, 9);
   chuyenNganKhach(an, k);
   assert.equal(docKhaoSatLuu(an, k).khaoSat.interest, 'music');
-  /* Khách đã tắt gợi ý thì tài khoản mới cũng tắt. */
   datTatGoiY(true, null, k);
   const binh = { id: 8, that: true };
   chuyenNganKhach(binh, k);
@@ -199,7 +186,6 @@ test('hai máy, đồng hồ lệch nhau: đã gửi thì theo máy chủ, chưa
   const an = { id: 7, that: true };
   const doi = { ...KS, interest: 'game' };
   const xem = (k) => { const m = docKhaoSatLuu(an, k); return [m.khaoSat?.interest ?? null, m.daGui]; };
-  /* Đồng hồ máy này chạy nhanh: bản đã gửi mang giờ 900, máy khác sửa sau mang giờ máy chủ 150. */
   let k = kho();
   ghiKhaoSat(KS, an, k, 900);
   nhanTuMayChu(doi, 150, an, k);
@@ -208,7 +194,6 @@ test('hai máy, đồng hồ lệch nhau: đã gửi thì theo máy chủ, chưa
   datTatGoiY(true, an, k);
   nhanTuMayChu(doi, 150, an, k);
   assert.deepEqual([...xem(k), docKhaoSatLuu(an, k).tatGoiY], ['game', true, true]);
-  /* Đồng hồ máy này chạy chậm 10 phút: bản sửa vẫn mới hơn bản nó sửa, kể cả "Xoá câu trả lời". */
   const mayChuLuc = Date.now() + 600_000;
   k = kho();
   nhanTuMayChu(KS, mayChuLuc, an, k);
@@ -218,7 +203,6 @@ test('hai máy, đồng hồ lệch nhau: đã gửi thì theo máy chủ, chưa
   assert.equal(canGui(an, { chu: 7, coKhaoSat: true, lucKhaoSat: mayChuLuc }, k), true);
   ghiKhaoSat(null, an, k);
   assert.equal(canGui(an, { chu: 7, coKhaoSat: true, lucKhaoSat: mayChuLuc }, k), true, 'xoá trên máy chạy chậm mà không tới máy chủ');
-  /* Hỏi máy chủ lúc bản trên máy còn là 5, trong lúc chờ thì người học sửa: câu trả lời đang cầm là câu cũ. */
   k = kho();
   ghiKhaoSat(KS, an, k, 5);
   ghiKhaoSat(doi, an, k, 6);
@@ -243,7 +227,6 @@ test('máy mới, máy chủ chưa trả lời: "Để sau" hay một cú chạm
   assert.equal(canGui(an, { chu: 7, coKhaoSat: true, lucKhaoSat: 50 }, k), true);
 });
 
-/** Trình duyệt giả tối thiểu quanh `fetch`; `tra(path, method, body)` trả thân, hoặc null là 404. */
 async function trongMay({ dau = {}, the = {} }, tra, viec) {
   const ten = ['localStorage', 'sessionStorage', 'document', 'fetch', 'window'];
   const cu = ten.map((t) => globalThis[t]);
@@ -272,7 +255,7 @@ test('sửa hai lần liền tay: gửi lần lượt, bản cuối ở máy ch�
   await trongMay({}, async (p, m, body) => {
     if (p !== '/api/survey') return { ok: true };
     if (m === 'GET') return { ok: true, survey: hang.at(-1) ?? null, created_at: hang.length ? new Date(1000 * hang.length).toISOString() : null };
-    if (!lanGui++) await cho; // lượt đầu đi chậm hơn lượt sau
+    if (!lanGui++) await cho;
     hang.push(body);
     return { ok: true };
   }, async (k) => {
@@ -288,7 +271,7 @@ test('sửa hai lần liền tay: gửi lần lượt, bản cuối ở máy ch�
     assert.deepEqual([docKhaoSatLuu(an, k).khaoSat.career_target, docKhaoSatLuu(an, k).daGui, docKhaoSatLuu(an, k).luc], ['ai', true, 2000]);
   });
   await trongMay({}, (p, m, b, k) => {
-    k.setItem('pe_access', token(8, 'binh@x.vn')); // thẻ khác vừa đăng nhập người khác
+    k.setItem('pe_access', token(8, 'binh@x.vn'));
     return { ok: true, survey: { career_target: 'ai' }, created_at: new Date(5000).toISOString() };
   }, async (k) => {
     assert.equal(await docKhaoSatMayChu(), null);

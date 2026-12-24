@@ -9,46 +9,8 @@ import {
   type StudioLesson,
 } from './studio-lesson.schema';
 
-/**
- * Nhập bài học từ `.md` / `.txt` / `.pdf` theo MỘT bộ quy ước duy nhất
- * (`LESSON-IMPORT-FORMAT.md`).
- *
- * VÌ SAO KHÔNG CÒN NHÁNH AI. Bản đầu có `parseWithGemini()`: file nào không
- * khớp mẫu thì đẩy nguyên văn sang Gemini và tin vào JSON nó trả về. Chủ dự án
- * đã chốt tắt hẳn nhánh đó, và bản thân đường ấy cũng sai về chất: nội dung
- * bài học là thứ phải ĐÚNG, mà một bộ suy đoán thì không nói được nó đã bịa
- * chỗ nào. Thay vào đó, file lệch mẫu bị TỪ CHỐI kèm câu nói rõ thiếu gì ở đâu
- * — người soạn sửa file, không ai phải đọc dò một bản nháp do máy đoán.
- *
- * VÌ SAO PARSE TRẢ VỀ DANH SÁCH LỖI chứ không trả `null`. Bản đầu trả `null`
- * khi không nhận ra cấu trúc, và `null` không nói được gì: người soạn nhận
- * đúng một câu "file không theo mẫu" cho cả chục nguyên nhân khác nhau. Nay
- * mỗi luật hỏng là một dòng chỉ thẳng phần nào, thiếu gì.
- *
- * HỢP ĐỒNG: `errors` rỗng ⇒ `lesson` đã qua `validateStudioLesson()` — cùng
- * cửa mà `planLessonInserts`/`selectLessons` đi qua. Bộ parse KHÔNG được phép
- * phát ra một bài mà cửa vào DB sẽ từ chối, càng không được phát ra một bài
- * lọt cửa rồi mở lên trắng trơn.
- */
-
-/** Tên tài liệu mẫu — mọi câu lỗi đều chỉ về đây, đừng ghi tay chuỗi này. */
 export const FORMAT_DOC = 'LESSON-IMPORT-FORMAT.md';
 
-/**
- * Loại khối màn đọc mà bộ parse này phát ra.
- *
- * Màn đọc có SÁU loại (`READ_BLOCK_TYPES` trong frontend/src/lib/studio-lesson.ts):
- * paragraph · code · terminal · figure · table · diagram. Ở đây chỉ phát BỐN —
- * `figure` cần file PNG cùng miền dưới /static/ (tài liệu nhập vào không mang
- * theo ảnh) và `diagram` là dữ liệu có cấu trúc không rút được từ văn xuôi.
- *
- * Danh sách này là HẰNG để bộ test đối chiếu được "loại khối parse phát ra"
- * với "loại khối renderer biết dựng". Nó quan trọng hơn vẻ ngoài:
- * `validateStudioLesson` KHÔNG kiểm loại khối của màn đọc (xem ca "KHIẾM
- * KHUYẾT ĐÃ BIẾT" trong lesson-insert.spec.ts), nên một loại lạ đi lọt vào DB
- * rồi BIẾN MẤT IM LẶNG ở nhánh `default` của ReadScreen. Hàng rào duy nhất
- * hôm nay là việc chính hàm `khoiDoc()` chỉ biết viết ra bốn chuỗi này.
- */
 export const READ_BLOCK_TYPES_EMITTED = [
   'paragraph',
   'code',
@@ -63,7 +25,6 @@ export type ImportedReadBlock =
   | { type: 'table'; headers: string[]; rows: string[][] };
 
 export type ParseOutcome = {
-  /** `null` khi tài liệu hỏng tới mức không dựng được gì. */
   lesson: StudioLesson | null;
   errors: string[];
   warnings: string[];
@@ -71,44 +32,18 @@ export type ParseOutcome = {
 
 export type ImportResult = {
   lesson: StudioLesson;
-  /** Chỉ còn MỘT bộ parse. Giữ trường này để bản xem trước nói ra được. */
   parser: 'template';
   warnings: string[];
 };
 
 type Block = { heading: string; body: string[] };
 
-/**
- * Nạp `pdf-parse` bằng `require` CHẬM (chỉ khi thật sự có file PDF), KHÔNG
- * bằng `await import()`.
- *
- * Vì sao: tsconfig đặt `module: nodenext`, nên TS GIỮ NGUYÊN `import()` động
- * thay vì hạ xuống `require`. Node thật chạy được, nhưng vm của Jest thì ném
- * `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG` — tức nhánh đọc PDF là nhánh
- * KHÔNG THỂ có test, trừ khi đổi lệnh chạy jest của cả repo. Đã gặp: ba ca
- * test PDF đầu tiên trượt đúng vì chuyện này.
- *
- * `pdf-parse` có bản CJS thật (`exports.require` → dist/pdf-parse/cjs), nên
- * `require` là đường được chính gói đó hỗ trợ, không phải lách.
- */
 const napCJS = createRequire(__filename);
 
-// ───────────────────── Bóc PDF GIỮ THỤT LỀ (theo toạ độ) ─────────────────────
-
-/**
- * Một mẩu chữ của pdfjs, rút gọn về đúng những thứ phép dựng lại cần.
- *
- * `getTextContent()` trả mỗi mẩu kèm ma trận `transform`; `transform[4]`,
- * `transform[5]` là x, y của gốc chữ, `transform[3]` là cỡ chữ theo chiều dọc.
- * Kiểu này là HỢP ĐỒNG giữa phần ĐỌC FILE (cần pdfjs, không chạy được dưới
- * Jest) và phần DỰNG LẠI (thuần, Jest chạy được) — xem `dungVanBanTuToaDo`.
- */
 export type MauChu = {
   x: number;
   y: number;
-  /** Cỡ chữ theo chiều dọc (pt) — làm thước cho ngưỡng gộp dòng. */
   cao: number;
-  /** Bề rộng cả mẩu chữ (pt). */
   rong: number;
   font: string;
   chu: string;
@@ -116,40 +51,14 @@ export type MauChu = {
 
 export type VanBanTheoToaDo = {
   text: string;
-  /**
-   * Có đo được MỘT LƯỚI CHỮ ĐỀU BỀ không. `false` ⇒ cột chữ không suy ra
-   * được ⇒ thụt lề trong `text` KHÔNG đáng tin, đừng dùng.
-   */
   deuBe: boolean;
-  /** Câu mô tả số đo thật, để log nói ra được vì sao nó quyết định như vậy. */
   doDuoc: string;
 };
 
-/**
- * Bao nhiêu phần của các phép đo bề rộng phải trùng nhau thì mới gọi một font
- * là ĐỀU BỀ (monospace). Đo trên `samples/lesson-fstring.pdf`: 100% của 1214
- * cặp mẩu chữ liền nhau VÀ 100% của 687 mẩu chữ không-trắng đều ra 4,9508 pt.
- * Ngưỡng 0,9 để chừa chỗ cho vài mẩu lạ (chữ ghép, ký tự rộng gấp đôi), nhưng
- * vẫn đủ xa 1/3 — tỉ lệ mà một font TỈ LỆ (Arial, Times) rơi vào.
- */
 export const NGUONG_DEU_BE = 0.9;
 
-/**
- * Hai bề rộng lệch nhau dưới 2% thì coi là MỘT.
- *
- * KHÔNG so bằng `===` trên số thực: toạ độ pdfjs là kết quả nhân ma trận, nên
- * cùng một bề rộng ra 4.9508 chỗ này và 4.95079999 chỗ kia. Repo đã có bài học
- * họ này (`config.get<number>()` chỉ ép kiểu lúc biên dịch).
- */
 export const SAI_SO_BE_RONG = 0.02;
 
-/**
- * Dưới ngần này phép đo thì KHÔNG kết luận gì về font.
- *
- * Một font chỉ xuất hiện ở 3 mẩu chữ mà cả 3 cùng bề rộng là chuyện tình cờ,
- * không phải bằng chứng monospace — mà kết luận sai ở đây đẻ ra thụt lề sai,
- * tức đúng thứ tệ hơn một lời từ chối.
- */
 export const TOI_THIEU_PHEP_DO = 20;
 
 function trungVi(xs: readonly number[]): number {
@@ -158,7 +67,6 @@ function trungVi(xs: readonly number[]): number {
   return s[(s.length - 1) >> 1];
 }
 
-/** Giá trị xuất hiện nhiều nhất (làm tròn về bội 0,5). Hoà thì lấy số nhỏ hơn. */
 function phoBienNhat(xs: readonly number[]): number {
   const dem = new Map<number, number>();
   for (const x of xs) {
@@ -178,35 +86,6 @@ function phoBienNhat(xs: readonly number[]): number {
 
 type DongChu = { trang: number; y: number; mau: MauChu[] };
 
-/**
- * Dựng lại văn bản TỪ TOẠ DỘ CHỮ, giữ được thụt lề.
- *
- * VÌ SAO HÀM NÀY TỒN TẠI. `pdf-parse.getText()` bóc văn bản PHẲNG: mọi khoảng
- * trắng đầu dòng biến mất, nên thân hàm Python về cột 0. Đo trên chính
- * `samples/lesson-fstring.pdf` của repo — `{{slot1}}` và cả thân
- * `format_scores` đều mất thụt lề, `validateStudioLesson` không đọc nội dung mã
- * nên không chặn được, và nếu lọt thì bài vào DB rồi ném `IndentationError` ở
- * tay học viên. Hàng rào `kiemThutLe()` vì vậy TỪ CHỐI mọi PDF — tức mọi bài có
- * code Python nhiều dòng không nhập được, với một khoá lập trình thì đó là nửa
- * tính năng chết.
- *
- * VÌ SAO LÀM ĐƯỢC. pdfjs trả x, y của từng mẩu chữ. Trong một tài liệu dựng
- * bằng font ĐỀU BỀ, cột của một mẩu chữ là `(x - lề trái) / bề rộng một ký tự`
- * — một phép chia, không phải phỏng đoán. Cả hai số đều ĐO ĐƯỢC từ chính file.
- *
- * VÌ SAO HÀM NÀY THUẦN. Nhánh đọc file PDF cần pdfjs, mà pdfjs `import()` động
- * để dựng "fake worker" nên vm của Jest ném
- * `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG`. Tách đôi: phần ĐỌC nằm ở
- * `docMauChuPdf()` (chạy thật bằng ts-node), phần DỰNG LẠI — tức toàn bộ phần
- * có thể sai — nằm ở đây và Jest chấm được bằng toạ độ THẬT chụp từ file PDF
- * thật (`__fixtures__/pdf-mau-chu.json`).
- *
- * VÌ SAO CÓ CỜ `deuBe` THAY VÌ LUÔN TRẢ VỀ THỤT LỀ. Với font TỈ LỆ, phép chia
- * trên không có nghĩa, và một bộ bóc "gần đúng" đưa code sai thụt lề vào bài
- * học TỆ HƠN một lời từ chối thẳng — `IndentationError` ở tay học viên là lỗi
- * không ai truy được về PDF. Đo không ra lưới đều bề thì nói ra, và người gọi
- * quay về đúng đường cũ (pdf-parse phẳng → `kiemThutLe` từ chối như trước).
- */
 export function dungVanBanTuToaDo(
   trangs: readonly (readonly MauChu[])[],
 ): VanBanTheoToaDo {
@@ -215,8 +94,6 @@ export function dungVanBanTuToaDo(
     return { text: '', deuBe: false, doDuoc: 'không có mẩu chữ nào' };
   }
 
-  // 1) Gộp mẩu chữ thành DÒNG theo y. Ngưỡng tính theo cỡ chữ, không phải một
-  //    hằng số pt: tài liệu 8pt và tài liệu 20pt có khoảng dòng khác hẳn nhau.
   const cao = trungVi(tatCa.map((m) => m.cao).filter((h) => h > 0)) || 10;
   const nguongDong = Math.max(0.5, 0.3 * cao);
   const dong: DongChu[] = [];
@@ -224,8 +101,6 @@ export function dungVanBanTuToaDo(
     const theoY = [...mau].sort((a, b) => b.y - a.y || a.x - b.x);
     let hienTai: DongChu | null = null;
     for (const m of theoY) {
-      // So với y của mẩu ĐẦU dòng, không với y của mẩu vừa thêm: so kiểu sau
-      // thì sai số dồn lại và hai dòng sát nhau dính làm một.
       if (!hienTai || Math.abs(hienTai.y - m.y) > nguongDong) {
         hienTai = { trang, y: m.y, mau: [m] };
         dong.push(hienTai);
@@ -236,13 +111,6 @@ export function dungVanBanTuToaDo(
   });
   for (const d of dong) d.mau.sort((a, b) => a.x - b.x);
 
-  // 2) Đo bề rộng một ký tự, THEO TỪNG FONT. Hai nguồn số đo, cố ý:
-  //    · bước nhảy giữa hai mẩu chữ liền nhau — đúng cả khi mẩu chữ là một ký
-  //      tự lẻ, nhưng cần ít nhất hai mẩu trên một dòng;
-  //    · bề rộng của chính mẩu chữ — đúng cả với PDF chỉ phát MỘT mẩu cho cả
-  //      dòng (nhiều bộ xuất PDF làm thế), và đó là lý do không bỏ nguồn này.
-  //    Mẩu chữ TRẮNG bị loại khỏi nguồn thứ hai: đo được trên file mẫu là
-  //    pdfjs báo bề rộng 6,60 cho một dấu cách mà bước nhảy thật là 4,95.
   const phepDo = new Map<string, number[]>();
   const them = (font: string, r: number) => {
     if (!(r > 0)) return;
@@ -280,11 +148,6 @@ export function dungVanBanTuToaDo(
     );
   }
 
-  // 3) Lề trái của mỗi font ĐỀU BỀ = x NHỎ NHẤT trong các dòng mở đầu bằng font
-  //    đó. Phải là NHỎ NHẤT chứ không phải phổ biến nhất: trong một khối mã,
-  //    phần lớn dòng là thân hàm (đã thụt vào), nên lấy giá trị phổ biến là lấy
-  //    nhầm mức thụt của thân hàm làm cột 0 — cả khối lệch, và lệch ĐỀU nên
-  //    `kiemThutLe()` không thấy gì.
   const le = new Map<string, number>();
   for (const d of dong) {
     const dau = d.mau[0];
@@ -293,8 +156,6 @@ export function dungVanBanTuToaDo(
     if (cu === undefined || dau.x < cu) le.set(dau.font, dau.x);
   }
 
-  // 4) Dòng trống: suy từ khoảng cách dòng phổ biến nhất. Markdown cần dòng
-  //    trống để tách đoạn, mà pdf-parse bỏ sạch chúng.
   const khoang: number[] = [];
   for (let i = 1; i < dong.length; i++) {
     if (dong[i].trang !== dong[i - 1].trang) continue;
@@ -307,14 +168,8 @@ export function dungVanBanTuToaDo(
   for (let i = 0; i < dong.length; i++) {
     const d = dong[i];
     const truoc = dong[i - 1];
-    // Ranh giới TRANG: không chèn dòng trống nào. Khoảng cách giữa dòng cuối
-    // trang này và dòng đầu trang sau không nói lên điều gì — và trên file mẫu
-    // trang 1 kết thúc GIỮA một khối ```python, nên chèn một dòng trống ở đó là
-    // cắt đôi khối mã.
     if (truoc && truoc.trang === d.trang && buocDong > 0) {
       const trong = Math.round((truoc.y - d.y) / buocDong) - 1;
-      // Trần 2: một khoảng trắng lớn (quanh hình vẽ, cuối mục) không được biến
-      // thành hàng chục dòng rỗng.
       for (let k = 0; k < Math.min(Math.max(trong, 0), 2); k++) ra.push('');
     }
     ra.push(dungMotDong(d.mau, beRong, le, cao));
@@ -329,7 +184,6 @@ export function dungVanBanTuToaDo(
   };
 }
 
-/** Dựng MỘT dòng: đặt từng mẩu chữ vào đúng cột của nó. */
 function dungMotDong(
   mau: readonly MauChu[],
   beRong: ReadonlyMap<string, number>,
@@ -341,10 +195,6 @@ function dungMotDong(
   const goc = le.get(font);
 
   if (w === undefined || goc === undefined) {
-    // Dòng thuộc font TỈ LỆ: không có cột nào để suy. Nối theo thứ tự x, chèn
-    // MỘT dấu cách khi có khoảng hở — đúng bằng thứ pdf-parse vẫn làm. KHÔNG
-    // đoán thụt lề đầu dòng ở đây: đoán sai thì code vào bài sai mà không ai
-    // thấy, mà văn xuôi thì thụt lề vốn không quan trọng.
     let s = '';
     for (let i = 0; i < mau.length; i++) {
       const m = mau[i];
@@ -367,19 +217,6 @@ function dungMotDong(
   return s.replace(/\s+$/, '');
 }
 
-/**
- * Rút lề chung của từng khối ```…``` về 0.
- *
- * VÌ SAO CẦN. Cột 0 của `dungVanBanTuToaDo` là lề trái của font — thường là lề
- * của văn xuôi. Một bộ xuất PDF thụt cả khối mã vào trong (khung, viền, lề
- * riêng) sẽ cho ra khối mã thụt ĐỀU k cột. Thụt đều thì `kiemThutLe()` KHÔNG
- * thấy gì sai (quan hệ giữa các dòng vẫn đúng), nhưng Python thì ném
- * `IndentationError` ngay dòng đầu — đúng thứ hỏng im lặng mà cả đường nhập này
- * ra đời để chặn.
- *
- * Phép rút lề tính TRÊN CẢ hai dòng ``` lẫn thân khối, đúng như CommonMark quy
- * định cho code fence thụt vào, nên khối mã vốn ở cột 0 không bị đụng tới.
- */
 export function rutLeKhoiMa(text: string): string {
   const dong = text.split('\n');
   const ra = [...dong];
@@ -405,7 +242,6 @@ export function rutLeKhoiMa(text: string): string {
   return ra.join('\n');
 }
 
-/** Fence ngôn ngữ nào là LỆNH TERMINAL, không phải Python. */
 const LANG_TERMINAL = new Set([
   'bash',
   'sh',
@@ -414,10 +250,8 @@ const LANG_TERMINAL = new Set([
   'terminal',
   'cmd',
 ]);
-/** Fence ngôn ngữ nào là ĐẦU RA của khối ngay trên nó. */
 const LANG_OUTPUT = new Set(['output', 'text', 'ketqua']);
 
-/** Tách một khối dòng thành các mục theo mức heading (## hoặc ###). */
 function splitByHeading(lines: string[], marker: string): Block[] {
   const prefix = `${marker} `;
   const blocks: Block[] = [];
@@ -434,8 +268,6 @@ function splitByHeading(lines: string[], marker: string): Block[] {
 
   for (const line of lines) {
     if (line.trimStart().startsWith('```')) fenced = !fenced;
-    // Heading chỉ tính khi ĐANG NGOÀI code fence — nếu không, một dòng
-    // `### comment` trong code Python sẽ cắt nhầm bài học làm đôi.
     if (!fenced && line.startsWith(prefix)) {
       flush();
       currentHead = line.slice(prefix.length).trim();
@@ -447,7 +279,6 @@ function splitByHeading(lines: string[], marker: string): Block[] {
   return blocks;
 }
 
-/** Nội dung của code fence đầu tiên (kèm ngôn ngữ nếu cần lọc). */
 function firstFence(lines: string[], lang?: string): string | null {
   let open = false;
   let matched = false;
@@ -472,7 +303,6 @@ function firstFence(lines: string[], lang?: string): string | null {
   return null;
 }
 
-/** Văn xuôi: bỏ code fence, heading con và các dòng danh sách. */
 function prose(lines: string[]): string {
   const out: string[] = [];
   let fenced = false;
@@ -497,7 +327,6 @@ function stripTicks(text: string): string {
     .trim();
 }
 
-/** `- [x] A. Tiêu đề — mô tả` */
 type ParsedOption = { title: string; detail?: string; correct: boolean };
 
 function parseOptions(lines: string[]): ParsedOption[] {
@@ -519,12 +348,6 @@ function parseOptions(lines: string[]): ParsedOption[] {
   return options;
 }
 
-/**
- * Văn xuôi đứng TRƯỚC danh sách đầu tiên — câu hỏi của phần đó.
- * Dừng ở mọi mục danh sách, không chỉ ô tick: phần "Phân loại" và "Tự giải
- * thích" dùng gạch đầu dòng thường, nếu không dừng thì cả bảng đáp án bị nuốt
- * vào câu hỏi.
- */
 function questionBefore(lines: string[]): string {
   const out: string[] = [];
   let fenced = false;
@@ -546,23 +369,6 @@ function indent(line: string): number {
   return line.length - line.trimStart().length;
 }
 
-/**
- * Bắt mã Python ĐÃ MẤT THỤT LỀ.
- *
- * VÌ SAO LÀ LỖI CHỨ KHÔNG PHẢI CẢNH BÁO: Python mất thụt lề không phải "xấu
- * mã", nó là mã KHÔNG CHẠY ĐƯỢC — học viên bấm Chạy và nhận IndentationError
- * cho một bài mà họ chưa gõ chữ nào.
- *
- * VÌ SAO PHÉP KIỂM NÀY CẦN: bóc văn bản từ PDF nuốt sạch khoảng trắng đầu
- * dòng. Đo trên chính `samples/lesson-fstring.pdf` của repo — `{{slot1}}` và
- * cả thân hàm `format_scores` đều về cột 0, mà KHÔNG có ký tự nào hỏng để ai
- * đó nhìn thấy: file parse xong trông bình thường, qua `validateStudioLesson`
- * (nó không hề đọc nội dung mã), vào DB, rồi hỏng ở tay học viên.
- *
- * Luật: một dòng kết thúc bằng `:` phải có dòng KHÔNG RỖNG kế tiếp thụt sâu
- * hơn. Bỏ qua dòng chú thích (`# Kết quả:` kết thúc bằng dấu hai chấm mà không
- * mở khối nào).
- */
 function kiemThutLe(code: string, at: string, loi: string[]): void {
   const lines = code.split('\n');
   for (let i = 0; i < lines.length - 1; i++) {
@@ -582,7 +388,6 @@ function kiemThutLe(code: string, at: string, loi: string[]): void {
   }
 }
 
-/** Các ô của một dòng bảng Markdown `| a | b |`. */
 function oBang(line: string): string[] {
   return line
     .trim()
@@ -596,12 +401,6 @@ function laDongKe(cells: string[]): boolean {
   return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c));
 }
 
-/**
- * Dựng các khối của MỘT màn đọc.
- *
- * Đây là chỗ duy nhất viết ra chuỗi `type` của khối đọc — xem chú thích của
- * `READ_BLOCK_TYPES_EMITTED` về việc vì sao điều đó quan trọng.
- */
 function khoiDoc(
   lines: string[],
   at: string,
@@ -700,25 +499,6 @@ function khoiDoc(
 export class LessonImportService {
   private readonly logger = new Logger(LessonImportService.name);
 
-  // ---------- Bóc text ----------
-
-  /**
-   * Đọc toạ độ từng mẩu chữ của một file PDF.
-   *
-   * NHÁNH NÀY KHÔNG CHẠY ĐƯỢC DƯỚI JEST, và đó là lý do nó chỉ làm đúng một
-   * việc: lấy số liệu ra. Mọi phép suy luận nằm ở `dungVanBanTuToaDo()` (thuần,
-   * Jest chấm được bằng toạ độ thật chụp sẵn). pdfjs `import()` động để dựng
-   * "fake worker" nên vm của Jest ném
-   * `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG` — đã thử cả `await import()`
-   * lẫn `require()`.
-   *
-   * Đường nạp đi QUA `pdf-parse`, không `import('pdfjs-dist')` thẳng: pdfjs-dist
-   * là phụ thuộc của pdf-parse chứ không phải của repo này, nên gọi thẳng tên
-   * gói là dựa vào việc npm tình cờ nâng nó lên thư mục gốc.
-   *
-   * Trả `null` (không ném) khi đọc hỏng: người gọi còn một đường cũ dùng được,
-   * và chính đường cũ mới là chỗ phát ra câu lỗi cho người soạn.
-   */
   async docMauChuPdf(buffer: Buffer): Promise<MauChu[][] | null> {
     type ItemPdfjs = {
       str?: unknown;
@@ -743,15 +523,10 @@ export class LessonImportService {
     };
 
     try {
-      // `resolve('pdf-parse')` chứ không `'pdf-parse/package.json'`: gói này
-      // khai `exports` nên subpath `./package.json` KHÔNG mở ra ngoài (đã thử,
-      // ném "is not defined by exports").
       const napTuPdfParse = createRequire(napCJS.resolve('pdf-parse'));
       const duongDan = napTuPdfParse.resolve('pdfjs-dist/legacy/build/pdf.mjs');
       const pdfjs = (await import(pathToFileURL(duongDan).href)) as ModulePdfjs;
 
-      // `verbosity: 0` — pdfjs in cảnh báo font ra stdout, và đường nhập này
-      // chạy trong một script mà mọi dòng in ra đều là thứ người soạn phải đọc.
       const doc = await pdfjs.getDocument({
         data: new Uint8Array(buffer),
         verbosity: 0,
@@ -806,10 +581,6 @@ export class LessonImportService {
       return file.buffer.toString('utf8');
     }
     if (name.endsWith('.pdf')) {
-      // ĐƯỜNG MỚI: dựng lại văn bản từ TOẠ ĐỘ chữ, giữ được thụt lề. Chỉ dùng
-      // khi đo được một lưới chữ ĐỀU BỀ — xem `dungVanBanTuToaDo`. Không đo
-      // được thì rơi về đúng đường cũ bên dưới, tức hành vi cũ nguyên vẹn (và
-      // `kiemThutLe()` vẫn từ chối file như trước), chứ không đoán bừa.
       const mauChu = await this.docMauChuPdf(file.buffer);
       if (mauChu) {
         const theoToaDo = dungVanBanTuToaDo(mauChu);
@@ -825,8 +596,6 @@ export class LessonImportService {
 
       let text = '';
       try {
-        // pdf-parse v2: class PDFParse, không phải hàm như v1. Buffer được tự
-        // chuyển sang Uint8Array. destroy() để giải phóng worker của pdf.js.
         const { PDFParse } = napCJS('pdf-parse') as typeof import('pdf-parse');
         const parser = new PDFParse({ data: file.buffer });
         try {
@@ -842,7 +611,6 @@ export class LessonImportService {
         );
       }
       if (!text.trim()) {
-        // PDF scan chỉ chứa ảnh: nói thẳng thay vì đoán bừa.
         throw new BadRequestException(
           'PDF này không có lớp văn bản (có thể là bản scan). Hãy dùng file Markdown, ' +
             'hoặc PDF xuất từ trình soạn thảo. Hệ thống không chạy OCR.',
@@ -853,17 +621,6 @@ export class LessonImportService {
     throw new BadRequestException('Chỉ nhận file .md, .txt hoặc .pdf');
   }
 
-  // ---------- Parser template ----------
-
-  /**
-   * Parse theo quy ước heading `## S1..S4` (+ `## Đọc` tuỳ chọn).
-   *
-   * `importedAt` nhận từ ngoài được là CÓ CHỦ ĐÍCH: `new Date()` làm dấu vân
-   * tay nội dung đổi sau mỗi lần chạy, nên bản XEM TRƯỚC và bản GHI THẬT của
-   * cùng một file lại khác sha256, và nhập lại một file KHÔNG ĐỔI vẫn hiện là
-   * "ĐỔI". `scripts/import-lesson.ts` truyền mtime của chính file nguồn vào
-   * đây để hai lần chạy trên một file cho ra đúng một dấu vân tay.
-   */
   parseTemplate(
     text: string,
     filename: string,
@@ -878,8 +635,6 @@ export class LessonImportService {
     const readSections = sections.filter((b) =>
       /^(đọc|doc|read)\b/i.test(b.heading),
     );
-    // `## S5`, `## S0`: người soạn tưởng đã khai một bước, thực tế phần đó bị
-    // bỏ im lặng. Nói ra.
     for (const b of sections) {
       if (/^S\d/i.test(b.heading) && !/^S[1-4]\b/i.test(b.heading)) {
         loi.push(
@@ -895,16 +650,6 @@ export class LessonImportService {
       return { lesson: null, errors: loi, warnings: canhBao };
     }
 
-    // PDF: cảnh báo CHUNG, luôn luôn, kể cả khi parse sạch.
-    //
-    // Thụt lề nay khôi phục được từ toạ độ chữ (`dungVanBanTuToaDo`), nhưng
-    // việc NGẮT DÒNG THEO BỀ RỘNG TRANG thì toạ độ KHÔNG chữa được: dòng tiếp
-    // theo của một dòng bị cắt nằm ở đúng cột 0 như một dòng mới thật, không
-    // dấu hiệu nào phân biệt. Đo trên samples/lesson-fstring.pdf — dòng phân
-    // loại `… :: `f"{x}"`, `f"{x:.2f}"`, `f"{x!r}"`` bị cắt làm hai ở giữa thẻ
-    // thứ ba, nên thẻ đó vào bài thành `f"` và phần còn lại rụng mất. Không lỗi
-    // nào được ném, bài vẫn qua mọi phép kiểm — chỉ là một thẻ kéo-thả vô
-    // nghĩa trên màn hình học viên.
     if (filename.toLowerCase().endsWith('.pdf')) {
       canhBao.push(
         'Nguồn là PDF: thụt lề đã được dựng lại từ toạ độ chữ, nhưng việc ngắt ' +
@@ -933,13 +678,10 @@ export class LessonImportService {
       },
     };
 
-    // ----- Màn đọc -----
     if (readSections.length) {
       const read: ImportedReadBlock[][] = [];
       for (const section of readSections) {
         const subs = splitByHeading(section.body, '###');
-        // Không có `###` nào ⇒ cả phần là MỘT màn. Có thì mỗi `###` một màn,
-        // đúng hợp đồng `step_1.read: ReadBlock[][]` (mảng các MÀN).
         for (const sub of subs) {
           const at = `## ${section.heading}${sub.heading ? ` / ### ${sub.heading}` : ''}`;
           const blocks = khoiDoc(sub.body, at, loi);
@@ -978,7 +720,6 @@ export class LessonImportService {
       const at = `## S${n}`;
 
       if (n === 1) {
-        // `## Đọc` và `## S1` cùng ghi vào step_1 — gộp, không đè.
         lesson.step_1 = {
           ...lesson.step_1,
           ...this.buildStep1(intro, sub, at, loi),
@@ -988,8 +729,6 @@ export class LessonImportService {
       if (n === 3) lesson.step_3 = this.buildStep3(intro, sub, at, loi);
       if (n === 4) lesson.step_4 = this.buildStep4(intro, sub, at, loi);
 
-      // Heading con lạ bị BỎ IM LẶNG là hình dạng lỗi chính của repo này: nội
-      // dung được soạn tử tế mà không có đường tới người học. Nói ra.
       for (const b of subs) {
         if (b.heading && !dung.has(b.heading)) {
           canhBao.push(
@@ -999,10 +738,6 @@ export class LessonImportService {
       }
     }
 
-    // Cửa cuối: hợp đồng của hàm này là "errors rỗng ⇒ lesson qua được
-    // validateStudioLesson". Không gộp phép kiểm đó vào đây là để bộ parse tự
-    // phát ra một bài mà đường nạp sẽ từ chối, và người soạn chỉ biết điều đó
-    // ở bước cuối cùng.
     loi.push(...validateStudioLesson(lesson));
 
     return { lesson, errors: loi, warnings: canhBao };
@@ -1059,8 +794,6 @@ export class LessonImportService {
 
     const missBody = sub(/ngộ nhận|ngo nhan|misconception/i);
     if (missBody) {
-      // Dòng **In đậm** đứng riêng là tiêu đề; bỏ nó khỏi phần thân để không
-      // hiện hai lần trên màn hình.
       const isTitle = (l: string) => /^\s*\*\*(.+?)\*\*\s*$/.test(l.trim());
       const title = missBody
         .map((l) => /^\s*\*\*(.+?)\*\*\s*$/.exec(l.trim())?.[1])
@@ -1074,7 +807,6 @@ export class LessonImportService {
         );
     }
 
-    // Sơ đồ Stack/Heap không suy ra được từ văn xuôi — nhận qua fence ```json.
     const memBody = sub(/bộ nhớ|bo nho|memory/i);
     if (memBody) {
       const raw = firstFence(memBody, 'json');
@@ -1084,8 +816,6 @@ export class LessonImportService {
         try {
           step.memory = JSON.parse(raw);
         } catch (err) {
-          // Bản đầu nuốt lỗi này — JSON hỏng thì màn Bộ nhớ biến mất mà không
-          // ai biết. Đó đúng là kiểu hỏng im lặng mà bộ parse này phải chặn.
           loi.push(
             `${at} / ### Bộ nhớ: JSON không đọc được (${(err as Error).message}).`,
           );
@@ -1213,9 +943,6 @@ export class LessonImportService {
           if (label) bank.push({ label, slot: Number(extra[1]), trap });
         }
       }
-      // Chỗ trống KHÔNG CÓ đáp án: `validateStudioLesson` chỉ kiểm chiều ngược
-      // lại (mỗi slot khai ra phải có chỗ trong template), nên chiều này lọt —
-      // và lọt thì học viên nhận một ô không bao giờ điền đúng được.
       const khaiBao = new Set(slots.map((s) => s.n));
       for (const m of template.matchAll(/\{\{\s*slot(\d+)\s*\}\}/g)) {
         const n = Number(m[1]);
@@ -1324,7 +1051,6 @@ export class LessonImportService {
         if (!t.startsWith('|')) continue;
         const cells = oBang(t);
         if (cells.length < 2) continue;
-        // Bỏ dòng tiêu đề và dòng kẻ ngang của bảng Markdown.
         if (laDongKe(cells)) continue;
         if (/^call$/i.test(cells[0])) continue;
         tests.push({
@@ -1353,8 +1079,6 @@ export class LessonImportService {
     return step;
   }
 
-  // ---------- Điều phối ----------
-
   async importFile(file: {
     originalname: string;
     buffer: Buffer;
@@ -1373,8 +1097,6 @@ export class LessonImportService {
       this.logger.log(
         `Nhập "${file.originalname}" KHÔNG đạt: ${errors.length} lỗi.`,
       );
-      // Trả cả bản nháp ra ngoài: người soạn thấy được phần nào ĐÃ nhận diện
-      // được, nên biết lỗi nằm ở chỗ nào của file. Không có nghĩa là lưu được.
       throw new BadRequestException({
         message: `File chưa đúng mẫu nhập bài học. Sửa theo ${FORMAT_DOC} rồi nhập lại.`,
         errors,
@@ -1388,7 +1110,6 @@ export class LessonImportService {
   }
 }
 
-/** Tiêu đề `# ...` đầu tiên NGOÀI code fence. */
 function tieuDe(lines: string[]): string | null {
   let fenced = false;
   for (const line of lines) {
@@ -1402,14 +1123,6 @@ function tieuDe(lines: string[]): string | null {
   return null;
 }
 
-/**
- * Mỗi phần trắc nghiệm phải có ≥2 lựa chọn và ĐÚNG MỘT dấu `[x]`.
- *
- * `validateStudioLesson` bắt được "không có đáp án nào", nhưng KHÔNG bắt được
- * "đánh dấu hai đáp án": `options.some(o => o.correct)` đúng với cả hai, còn
- * `mcq.correct` thì chỉ trỏ vào cái ĐẦU TIÊN — nên học viên chọn cái thứ hai
- * (cũng mang `correct: true` trong dữ liệu) vẫn bị chấm sai.
- */
 function kiemLuaChon(
   options: readonly ParsedOption[],
   at: string,
@@ -1429,13 +1142,6 @@ function kiemLuaChon(
     );
 }
 
-/**
- * Dọn rác trang của văn bản bóc từ PDF.
- *
- * Đo trên `samples/lesson-fstring.pdf`: chuỗi `-- 1 of 2 --` rơi vào GIỮA một
- * khối ```python, giữa thân hàm `format_scores`. Không dọn thì nó thành một
- * dòng mã, và bài học dạy người ta một dòng vô nghĩa.
- */
 export function bocRacPdf(text: string): string {
   return text
     .split('\n')

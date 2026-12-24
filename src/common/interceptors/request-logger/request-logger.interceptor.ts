@@ -19,18 +19,12 @@ export class RequestLoggerInterceptor implements NestInterceptor {
     const res = http.getResponse<Response>();
 
     const method = req.method;
-    // originalUrl không bị Express ghi đè theo mount path (khác req.path/req.url).
-    // PHẢI che query string: GET /auth/logout?refresh=<token> sẽ ghi nguyên
-    // refresh token vào log nếu log thẳng originalUrl.
     const path = redactQuery(req.originalUrl);
     const startedAt = Date.now();
 
     return next.handle().pipe(
       tap({
-        // Handler chạy xong bình thường -> status đã được set trên response
         next: () => this.write(method, path, res.statusCode, startedAt),
-        // Handler ném lỗi -> exception filter chưa chạy nên res.statusCode chưa đúng,
-        // phải lấy status từ chính exception.
         error: (err: unknown) =>
           this.write(method, path, this.resolveStatus(err), startedAt),
       }),

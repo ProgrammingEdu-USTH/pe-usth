@@ -1,14 +1,3 @@
-// BẢNG LỖI PYTHON → CÂU TIẾNG VIỆT (lib/loi-python.ts), nối vào ô kết quả của bài tập chấm.
-//
-// Ba tính chất, mỗi cái vì một cách hỏng CỤ THỂ:
-//  1. BẢNG CHỈ GỒM LỖI ĐÃ ĐO — tên trong bảng phải xuất hiện trong bản dựng 179 bài. Một lời
-//     dịch cho lỗi chưa ai gặp là loại phản hồi chung chung d ≈ 0,05 (Van der Kleij 2015).
-//  2. LỖI LẠ THÌ KHÔNG BỊA: trả null, traceback nguyên văn ở lại.
-//  3. CÂU PHẢI NÓI ĐƯỢC "nhìn vào đâu" và đủ ngắn để đọc một hơi; số dòng lấy từ khung CUỐI của
-//     traceback do `_format_exc` của studio-harness.py dựng.
-//
-// Ablate (ghi trong mô tả commit): bỏ một tên khỏi bảng · bịa một tên không có trong khoá học ·
-// trả câu cho lỗi lạ · lấy số dòng ĐẦU thay vì CUỐI · gỡ chỗ nối ở SandboxScreen.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,17 +30,13 @@ test('đọc traceback thật: tên lỗi, câu, và số dòng của khung CU�
   assert.equal(g?.ten, 'NameError');
   assert.equal(g?.dong, 7, 'phải lấy khung CUỐI của traceback, không phải khung đầu');
   assert.equal(g?.cau, BANG_LOI.NameError);
-  // Lỗi cú pháp không có dòng "Traceback" nhưng có `line N`.
   const sx = giaiThichLoi('  File "main.py", line 3\n    if x == 1\n             ^\nSyntaxError: expected \':\'\n');
   assert.equal(sx?.ten, 'SyntaxError');
   assert.equal(sx?.dong, 3);
-  // Thông điệp của IndentationError tự nhắc "line 1" ở dòng cuối: số dòng phải lấy từ KHUNG (File ..., line 2),
-  // không từ chữ "line N" bất kỳ — đúng khuôn traceback THẬT mà pha 5 của check-practice đã bắt được.
   const ind = giaiThichLoi(
     ['  File "main.py", line 2', '    pass', '    ^^^^', "IndentationError: expected an indented block after 'if' statement on line 1", ''].join('\n'),
   );
   assert.equal(ind?.dong, 2);
-  // Chỉ có dòng cuối (không khung nào): vẫn trả câu, không dòng.
   const ch = giaiThichLoi('ZeroDivisionError: division by zero');
   assert.equal(ch?.ten, 'ZeroDivisionError');
   assert.equal(ch?.dong, null);
@@ -81,15 +66,11 @@ test('lỗi LẠ hoặc không phải lỗi thì KHÔNG bịa câu (null)', () =
   assert.equal(giaiThichLoi('Chương trình chạy xong.'), null);
   assert.equal(giaiThichLoi(''), null);
   assert.equal(giaiThichLoi(undefined), null);
-  // `hasOwnProperty` ở loi-python.ts là phòng xa: mẫu tên lỗi đòi chữ HOA đầu và đuôi Error/Exception
-  // nên không khoá nào của Object.prototype khớp được — ablate bỏ nó cho 0 đỏ, và ca này KHÔNG nói
-  // nó canh chuyện đó, chỉ nói "không có tên lớp lỗi thì null".
   assert.equal(giaiThichLoi('constructor: Error'), null, 'không có tên lớp lỗi đầy đủ thì phải là null');
 });
 
 test('tiền tố module bị bỏ, và thông điệp có tên lỗi khác bên trong không đánh lừa', () => {
   assert.equal(giaiThichLoi('builtins.KeyError: \'a\'')?.ten, 'KeyError');
-  // Dòng cuối quyết định: thông điệp của lỗi nhắc tới "ValueError" không đổi tên lỗi.
   const g = giaiThichLoi('TypeError: ValueError is not callable\n');
   assert.equal(g?.ten, 'TypeError');
 });

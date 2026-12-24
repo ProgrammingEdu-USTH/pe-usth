@@ -38,9 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
 ANIM_DIR = ROOT / 'frontend' / 'public' / 'static' / 'anim'
-# Gói THẬT được nạp vào DB (build_advanced.py sinh). Đây là nguồn để đếm.
 BUNDLE_JSON = HERE.parent / 'out-advanced' / 'lessons.json'
-# Bản dựng trung gian của build.py; chỉ dùng để phát hiện gói ở trên đã cũ.
 BUILD_JSON = HERE.parent / 'out' / 'lessons.json'
 
 SVG_NS = 'http://www.w3.org/2000/svg'
@@ -49,24 +47,16 @@ XLINK_NS = 'http://www.w3.org/1999/xlink'
 WIDTH, HEIGHT = 1280, 640
 MAX_BYTES = 120 * 1024
 
-# Họ font chung: `font-family` phải kết thúc bằng một trong các tên này, vì máy học
-# viên không chắc có 'Segoe UI' hay 'Cascadia Mono'.
 GENERIC_FAMILIES = {'sans-serif', 'serif', 'monospace', 'cursive', 'fantasy',
                     'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'ui-rounded'}
 
-# Thuộc tính có thể trỏ ra ngoài (ảnh, font, tài liệu khác).
 EXTERNAL_RE = re.compile(r'''(?:xlink:)?href\s*=\s*["']([^"']+)["']''')
-# Hai dạng khai font: thuộc tính `font-family="…"` và khai báo CSS `font-family: …;`.
-# Tách riêng vì dấu nháy trong danh sách font ('Segoe UI') làm một regex gộp cắt sớm,
-# bỏ mất chính phần fallback cần kiểm.
 FONT_ATTR_RE = re.compile(r'''font-family\s*=\s*(["'])(.*?)\1''', re.S)
 FONT_CSS_RE = re.compile(r'font-family\s*:\s*([^;}<>]+)')
 URL_RE = re.compile(r'url\(\s*["\']?([^)"\']+)')
 REDUCED_MOTION_RE = re.compile(r'@media[^{]*prefers-reduced-motion\s*:\s*reduce')
 
 
-# Hình CỐ Ý chưa gắn vào bài nào, kèm lý do. Danh sách này phải NGẮN và mỗi dòng
-# phải nói rõ điều kiện gỡ ra — nếu không nó thành chỗ chôn hình hỏng.
 ALLOW_ORPHAN_LY_DO = {
     'P03-round-robin': 'hình vẽ P3 cần 2 đơn vị (P3 xong t=6, P2 t=9, P1 t=10) trong khi '
                        'bài P03 dùng ("P3", 1) → lịch thật P1 0–2, P2 2–4, P3 4–5 và đáp án '
@@ -76,7 +66,6 @@ ALLOW_ORPHAN = set(ALLOW_ORPHAN_LY_DO)
 
 
 def rel(path: Path) -> str:
-    """Đường dẫn để in: tương đối so với gốc repo nếu được, không thì để nguyên."""
     try:
         return path.relative_to(ROOT).as_posix()
     except ValueError:
@@ -84,12 +73,6 @@ def rel(path: Path) -> str:
 
 
 def figures_by_lesson(path: Path) -> dict[str, list[str]] | None:
-    """{mã bài: [tên hình, theo thứ tự xuất hiện]} đọc từ một gói lessons.json.
-
-    Lấy cả hình chính (`step_1.figure`) lẫn hình của từng khối theory. Trả None khi
-    chưa dựng (không có file) — người vẽ hình chạy checker trước khi bài được dựng lại
-    là chuyện thường, nên khi đó chỉ bỏ qua phần đếm.
-    """
     if not path.exists():
         return None
     data = json.loads(path.read_text(encoding='utf-8'))
@@ -99,14 +82,12 @@ def figures_by_lesson(path: Path) -> dict[str, list[str]] | None:
         one = (row.get('content_json') or {}).get('step_1') or {}
         srcs = [(one.get('figure') or {}).get('src')]
         srcs += [(block.get('figure') or {}).get('src') for block in one.get('theory') or []]
-        # Hình chính cũng nằm ở một khối theory nên sẽ gặp hai lần — bỏ trùng, giữ thứ tự.
         out[str(row.get('lesson_code'))] = list(dict.fromkeys(
             src.rsplit('/', 1)[-1][:-4] for src in srcs if isinstance(src, str) and src.endswith('.svg')))
     return out
 
 
 def bundle_drift(bundle: dict[str, list[str]], build: dict[str, list[str]]) -> list[str]:
-    """Các bài mà hình trong gói out-advanced khác hình trong out/ — tức gói đã cũ."""
     lines = []
     for code in sorted(set(bundle) | set(build)):
         a, b = bundle.get(code), build.get(code)
@@ -123,7 +104,6 @@ def local_name(tag: str) -> str:
 
 
 def check_size(root: ET.Element) -> list[str]:
-    """Khổ cố định 1280x640: sổ tay chụp PNG theo đúng tỉ lệ này, lệch là hình bị méo."""
     problems = []
     for attr, want in (('width', WIDTH), ('height', HEIGHT)):
         got = (root.get(attr) or '').strip()
@@ -145,8 +125,6 @@ def check_tree(root: ET.Element) -> list[str]:
             problems.append('có <script> — `<img>` không chạy script, hình sẽ đứng im hoặc hỏng')
         if name == 'foreignObject':
             problems.append('có <foreignObject> — không hiển thị đáng tin trong `<img>`')
-        # SMIL: Chromium còn hỗ trợ nhưng hợp đồng chốt CSS, vì CSS tắt được bằng
-        # prefers-reduced-motion còn SMIL thì không.
         if name in ('animate', 'animateTransform', 'animateMotion', 'set', 'mpath'):
             problems.append(f'có <{name}> (SMIL) — chỉ dùng animation bằng CSS')
     return problems
@@ -158,7 +136,7 @@ def check_text(text: str) -> list[str]:
     for raw in EXTERNAL_RE.findall(text):
         target = raw.strip()
         if target.startswith('#') or target.startswith('data:'):
-            continue  # trỏ nội bộ (<use href="#id">) hoặc data: URI nhúng sẵn
+            continue
         problems.append(f'href ra ngoài: {target[:80]!r} — `<img>` không tải tài nguyên ngoài')
     for raw in URL_RE.findall(text):
         target = raw.strip()
@@ -245,8 +223,6 @@ def main(argv=None) -> int:
             print(f'PASS {path.name}  ({path.stat().st_size / 1024:.0f} KB)')
     print(f'{len(paths) - failed}/{len(paths)} hình PASS' + (f', {failed} FAIL' if failed else ''))
 
-    # Hình đạt mọi quy ước vẫn có thể vô dụng nếu không bài nào trỏ tới nó. In số hình
-    # ĐƯỢC DÙNG ngay cạnh số hình PASS để không ai đọc "23/23 PASS" thành "23 hình lên bài".
     bundle = figures_by_lesson(BUNDLE_JSON)
     build = figures_by_lesson(BUILD_JSON)
     if bundle is not None and build is not None:

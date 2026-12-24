@@ -1,17 +1,10 @@
-/**
- * Bốn dự án nhỏ của Bàn thí nghiệm (23/12/2026). Đề và bản mẫu ở `src/lib/du-an/nho.ts`, được chấm bằng Pyodide THẬT và đúng
- * bộ thử `pe_thu.py` mà trang nạp.
- *
- * Canh ba điều người học tin vào: bản sai thì lần nào cũng bị chỉ ra, bản viết đúng theo cách khác không bị nói oan, và
- * đầu vào hay kết quả in trong đề là thật.
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { baiDuAn } from '../../src/lib/du-an/bai-du-an.ts';
-import { DU_AN_GOI_Y, dangODau, goiYDuAn } from '../../src/lib/du-an/goi-y-du-an.ts';
+import { DU_AN_GOI_Y, HOP_MUC_TIEU, dangODau, goiYDuAn } from '../../src/lib/du-an/goi-y-du-an.ts';
 import { SO_CA_IT_NHAT, docKetQua, docO, haiBen, maDeThu, yeuCau } from '../../src/lib/du-an/nho-cham.ts';
 import { TIEN_DO_MOI, bangChungDuAn, buocCua, docTienDoNho, ghiTienDoNho, khoaNho, maCuaBuoc } from '../../src/lib/du-an/nho-tien-do.ts';
 import { DU_AN_NHO, duAnNho } from '../../src/lib/du-an/nho.ts';
@@ -38,7 +31,6 @@ before(async () => {
 });
 const cham = (h, ma, { ghim = null, hat, tuy = {} } = {}) => docKetQua(h, thu(maDeThu(h, ma), { ...yeuCau(h, ghim), ...(hat === undefined ? {} : { hat }), ...tuy }), ghim);
 
-/** Hàm thứ hai có thể gọi lại hàm thứ nhất, nên bản đúng của hàm thứ nhất đứng sẵn ở trên. */
 const DUNG = {
   thoi_luong: [
     'def thoi_luong(giay):\n    phut = giay // 60\n    con_lai = giay % 60\n    return f"{phut}:{con_lai:02d}"',
@@ -76,7 +68,6 @@ const DUNG = {
     'def so_luot(so_giau, cac_lan):\n    for i in range(len(cac_lan)):\n        if cac_lan[i] == so_giau:\n            return i + 1\n    return 0',
   ],
 };
-/** Những bản sai mà người mới hay viết. */
 const SAI = {
   thoi_luong: [
     'def thoi_luong(giay):\n    return f"{giay // 60}:{giay % 60:02}" if giay % 60 != 0 else f"{giay // 60}:0"',
@@ -127,7 +118,6 @@ for (const [, h] of HAM) DUNG[h.ten].unshift(h.cachViet);
 const kem = (d, h, ma) => (h === d.ham[1] ? `${DUNG[d.ham[0].ten][0]}\n\n\n${ma}` : ma);
 
 test('bản có sẵn và chỗ trống: hạt nào cũng chỉ ra được một đầu vào', () => {
-  /* Hàm đầu là chỗ bộ thử tự đi tìm nên thử nhiều hạt; chỗ trống thì ca đầu tiên đã lệch. */
   for (const [d, h] of HAM) for (let hat = 0; hat < (h === d.ham[0] ? 20 : 3); hat++) assert.equal(cham(h, kem(d, h, h.coSan), { hat }).loai, 'lech', `${h.ten} hạt ${hat}`);
 });
 
@@ -154,7 +144,6 @@ test('ví dụ in trong đề là thật: ca neo khớp bản mẫu, và chỗ �
     const args = `[${d.o.map((o) => docO(o, o.san)).join(', ')}]`;
     assert.equal(chay(h.coSan, h.ten, args).gt, chay(h.mau, h.ten, args).gt, d.id);
   }
-  /* Kết quả viết trong luật và gợi ý mà trông như giá trị thì phải là thứ bản mẫu từng trả về ở một ca neo. */
   const nong = new Set(duAnNho('doan-so-nong-lanh').ham[0].neo.map((n) => n[1]));
   for (const x of ['trúng', 'nóng', 'lạnh']) assert.ok(nong.has(`'${x}'`));
 });
@@ -166,7 +155,6 @@ test('ca neo và đầu vào người học tìm ra có chạy thật: tắt ch�
   const kq = thu(maDeThu(h, h.cachViet), yeuCau(h, null));
   assert.equal(docKetQua(h, kq, null).loai, 'dat');
   assert.equal(docKetQua(h, { ...kq, soLuot: kq.tuChoi + SO_CA_IT_NHAT - 1 }, null).loai, 'chua', 'so được quá ít thì không được nói là đạt');
-  /* Bản sai đúng ở một đầu vào đã ghim, dù bộ thử không tự nghĩ ra nó. */
   const lua = 'def phan_moi_nguoi(tong, so_nguoi):\n    if tong == 7919 and so_nguoi == 23:\n        return 0\n    return (tong + so_nguoi - 1) // so_nguoi';
   const k = cham(h, lua, { ghim: ['[7919, 23]', '345'] });
   assert.deepEqual([k.loai, k.goi, k.can], ['lech', 'phan_moi_nguoi(7919, 23)', '345']);
@@ -242,7 +230,6 @@ test('kết quả vào hồ sơ chung: đúng bài, đúng mức, và một lầ
   const hs = ghepHoSo({ chu: null, kho, mayChu: null });
   assert.equal(hs.bai[khoaBai('python_advanced', 'PY08')].lanDau, 'sai');
   assert.ok(goiY()[0].id === D.id && goiY()[0].dangDo, 'dự án đang dở đứng đầu');
-  /* Dự án khác cần cùng bài đó thì nói ra lần sai, kèm mã của nó để lần theo được. */
   ghiTienDoNho(duAnNho('chia-tien-tra-sua'), tien({ hong: ['[1, 2]', '1'], ham: [{ ...moi, truot: 1, luc: 3 }, moi] }), null, kho);
   const nong = goiY().find((g) => g.id === 'doan-so-nong-lanh');
   assert.deepEqual(nong.vi.length, 1);
@@ -259,11 +246,9 @@ test('gợi ý: hồ sơ trống vẫn có, sở thích đổi thứ tự, tắt
     assert.match(xem(thich)[0].lyDo, /^Bạn thích /);
     assert.equal(xem({ ...thich, tatGoiY: true })[0].id, DU_AN_NHO[0].id);
   }
-  /* Dự án đang làm dở đứng đầu, kể cả khi sở thích hay thứ tự khai báo nghiêng về dự án khác. */
   const [, , do_] = DU_AN_NHO;
   const dau = xem({ khaoSat: { interest: DU_AN_NHO[0].soThich } }, { [do_.id]: 'ở bước "Sửa lại"' })[0];
   assert.deepEqual([dau.id, dau.dangDo], [do_.id, true]);
-  /* Mọi tập bài đã học trong số bài các dự án cần. */
   const ma = [...new Set(DU_AN_GOI_Y.flatMap((d) => d.can))];
   const soDu = new Set();
   for (let i = 0; i < 1 << ma.length; i++) {
@@ -275,6 +260,34 @@ test('gợi ý: hồ sơ trống vẫn có, sở thích đổi thứ tự, tắt
   assert.deepEqual([...soDu].sort(), [0, 1, 2, 3, 4, 5], 'có tập bài mở được một phần dự án, không thì phép so ở trên không canh gì');
   const het = Object.fromEntries(DU_AN_GOI_Y.map((d) => [d.id, 'xong']));
   assert.deepEqual(xem({}, het), []);
+});
+
+test('gợi ý: đổi mục tiêu thì đổi dự án và nói vì sao; bằng chứng làm sai vẫn đứng trên mục tiêu', () => {
+  const PY = Array.from({ length: 16 }, (_, i) => `PY${String(i + 1).padStart(2, '0')}`);
+  const PD = ['PD06', 'PD12', 'PD14', 'PD21'];
+  const hoc = (ds) => Object.fromEntries(ds.map((m) => [khoaBai('python_advanced', m), { xong: true, dung: 3, sai: 0, lanDau: 'dung' }]));
+  const xem = (career_target, bai, them = {}, areas = []) =>
+    goiYDuAn({ ...HO_SO_TRONG, bai, khaoSat: { career_target, areas, interest: 'cafe', time: '2-4h' }, ...them }, {}, (ma) => ma);
+  const dau = (...a) => xem(...a)[0].id;
+  for (const n of [0, 1, 3, 9, 15, 16]) {
+    const bai = hoc(PY.slice(0, n));
+    for (const [muc, h] of Object.entries(HOP_MUC_TIEU)) {
+      const [id, cau] = Object.entries(h.vi).filter(([k]) => k !== 'bao-cao-doanh-thu')[0];
+      const ds = xem(muc, bai);
+      assert.equal(ds[0].id, id, `${muc}, ${n} bài`);
+      assert.ok(ds[0].lyDo.startsWith(`Hợp với mục tiêu ${h.goi}: ${cau}. `), ds[0].lyDo);
+      assert.equal(ds[1].id, 'chia-tien-tra-sua', 'sở thích đứng ngay sau mục tiêu');
+      assert.equal(ds.at(-1).id, 'bao-cao-doanh-thu', 'chưa học pandas thì chưa mời làm báo cáo');
+    }
+    assert.equal(dau('mon-hoc', bai), 'chia-tien-tra-sua');
+    assert.ok(xem('mon-hoc', bai).every((g) => !g.lyDo.includes('Hợp với mục tiêu')));
+    assert.equal(dau('nhieu-mang', bai, {}, ['ai', 'du-lieu']), 'doan-so-nong-lanh', 'thử nhiều mảng: theo mảng chọn đầu tiên');
+    assert.equal(dau('ai', bai, { tatGoiY: true }), DU_AN_NHO[0].id);
+  }
+  assert.equal(dau('du-lieu', hoc([...PY, ...PD])), 'bao-cao-doanh-thu', 'đủ bài rồi thì báo cáo thật hợp mục tiêu dữ liệu hơn');
+  const sai = { ...hoc(PY), [khoaBai('python_advanced', 'PY08')]: { xong: true, dung: 0, sai: 2, lanDau: 'sai' } };
+  for (const muc of Object.keys(HOP_MUC_TIEU)) assert.equal(dau(muc, sai), 'dong-ho-bai-hat', muc);
+  for (const h of Object.values(HOP_MUC_TIEU)) for (const id of Object.keys(h.vi)) assert.ok(DU_AN_GOI_Y.some((d) => d.id === id), id);
 });
 
 test('bài học mà dự án nhắc tới có thật trong giáo trình, và lời gọi trong chương trình cuối khớp tên hàm', () => {

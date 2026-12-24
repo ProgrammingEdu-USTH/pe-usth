@@ -1,4 +1,3 @@
-"""Viết bảng kết quả bằng chữ, đặt quần thể khó nhất lên trước."""
 from __future__ import annotations
 
 so = lambda x, n=3: f"{x:.{n}f}".replace(".", ",")

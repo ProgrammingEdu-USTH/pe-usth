@@ -1,19 +1,9 @@
-# Phân tích mã Python của đề Đấu trường bằng cây cú pháp (chạy TRONG Pyodide, do dung.mjs nạp).
-#
-# Ba việc, đều chỉ dựa vào mã chứ không dựa vào lời khai của người soạn:
-#   khai_niem(code)  mã này dùng những cấu trúc Python nào  -> biết đề cần tới bài nào
-#   dot_bien(code)   các bản sai MỘT CHỖ của mã này          -> đề "Bắt lỗi", đáp án nhiễu, chẩn đoán
-#   hang_so(code)    các con số viết thẳng trong mã           -> chỗ đáng thử nhất khi tìm đầu vào làm sai
 import ast
 import io
 import json
 import sys
 
-# ---------------------------------------------------------------- khái niệm
-
-
 def _ten(node):
-    """Tên khái niệm của một nút cú pháp; None = nút chỉ là khung (Module, Expr, Load…)."""
     t = type(node).__name__
     if isinstance(node, ast.Call):
         f = node.func
@@ -42,10 +32,8 @@ def _ten(node):
 
 
 def khai_niem(code):
-    """Tập khái niệm mà mã dùng. Hàm do CHÍNH mã đó định nghĩa thì không tính là khái niệm phải học."""
     cay = ast.parse(code)
     tu_dat = {n.name for n in ast.walk(cay) if isinstance(n, ast.FunctionDef)}
-    # callback = add_one rồi callback(): tên biến giữ một hàm, không phải hàm có sẵn
     gan = {t.id for n in ast.walk(cay) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
     ngoai = {t.id for n in cay.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
     ra = {}
@@ -68,11 +56,9 @@ def khai_niem(code):
                 ra.setdefault('bien-rieng', dong)
             if any(isinstance(c, ast.FunctionDef) and c is not n for c in ast.walk(n)):
                 ra.setdefault('ham-long', dong)
-        # `+` và `*` với một chuỗi viết thẳng là nối và lặp chuỗi, không phải phép tính của PY01
         if isinstance(n, ast.BinOp) and type(n.op).__name__ in ('Add', 'Mult') and any(
                 isinstance(v, ast.Constant) and isinstance(v.value, str) for v in (n.left, n.right)):
             ra.setdefault('noi-chuoi' if isinstance(n.op, ast.Add) else 'lap-chuoi', dong)
-        # a + b * c: đọc từ trái sang phải thì ra số khác, nên phải biết phép nào tính trước
         if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub)) and isinstance(n.right, ast.BinOp) and isinstance(
                 n.right.op, (ast.Mult, ast.Div, ast.FloorDiv, ast.Mod)):
             ra.setdefault('thu-tu', dong)
@@ -84,7 +70,6 @@ def khai_niem(code):
 
 
 def hang_so(code):
-    """Mọi con số viết trong mã, kể cả độ dài các chuỗi (mốc hay sai nhất nằm quanh chúng)."""
     so = set()
     for n in ast.walk(ast.parse(code)):
         if isinstance(n, ast.Constant) and type(n.value) in (int, float):
@@ -92,12 +77,7 @@ def hang_so(code):
     return sorted(so)
 
 
-# ---------------------------------------------------------------- đột biến
-
-
 class _Nguon:
-    """Mã nguồn sửa được theo vị trí nút. ast đếm cột bằng BYTE UTF-8, nên sửa trên bytes chứ không trên str."""
-
     def __init__(self, code):
         self.b = code.encode('utf-8')
         self.dau = [0]
@@ -125,7 +105,6 @@ _DOI_TOAN = {'FloorDiv': ('//', '/'), 'Mod': ('%', '//'), 'Div': ('/', '//')}
 
 
 def dot_bien(code):
-    """Mọi bản sai một chỗ. Mỗi bản: {ma, dong, cu, moi, code}. Chưa lọc: bản hỏng cú pháp hay vô hại do dung.mjs loại."""
     cay = ast.parse(code)
     s = _Nguon(code)
     ra = []
@@ -135,7 +114,6 @@ def dot_bien(code):
         ra.append({'ma': ma, 'dong': dong, 'cu': s.chu(*sua[0][:2]), 'moi': sua[0][2], 'code': s.thay(*sua)})
 
     def giua(a, b, cu, moi):
-        """Đổi dấu `cu` nằm giữa hai nút a và b thành `moi`."""
         x, y = s.khoang(a)[1], s.khoang(b)[0]
         i = s.chu(x, y).find(cu)
         if i < 0:
@@ -168,7 +146,6 @@ def dot_bien(code):
                 e = giua(n.left, n.right, *doi)
                 if e:
                     them('phep-chia', d, e)
-            # a * (b + c) -> a * b + c : ngoặc nằm NGOÀI khoảng của nút con
             for con in (n.left, n.right):
                 if isinstance(con, ast.BinOp):
                     a, z = s.khoang(con)
@@ -179,13 +156,11 @@ def dot_bien(code):
             if e:
                 them('gan-de', d, e)
         elif isinstance(n, ast.If):
-            # elif -> if : khối sau ghi đè khối trước
             for con in n.orelse:
                 if isinstance(con, ast.If) and len(n.orelse) == 1:
                     a = s.khoang(con)[0]
                     if s.b[a:a + 4] == b'elif':
                         them('elif-thanh-if', con.lineno, (a, a + 4, 'if'))
-            # bỏ hẳn khối canh trường hợp đặc biệt đứng đầu hàm
             if not n.orelse and len(n.body) == 1 and isinstance(n.body[0], ast.Return):
                 a, z = s.dau[n.lineno - 1], s.dau[n.end_lineno]
                 them('quen-canh', d, (a, z, ''))
@@ -232,7 +207,6 @@ def dot_bien(code):
 
 
 def _so(n):
-    """Giá trị của một chỉ số viết thẳng (kể cả -1), None nếu không phải con số."""
     if isinstance(n, ast.Constant) and type(n.value) is int:
         return n.value
     if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub) and isinstance(n.operand, ast.Constant):
@@ -240,15 +214,11 @@ def _so(n):
     return None
 
 
-# ---------------------------------------------------------------- chạy lấy đầu ra (câu "Đoán kết quả")
-
-
 class _QuaBuoc(BaseException):
     pass
 
 
 def chay_in(code, tran=20000):
-    """Chạy cả chương trình, trả {ra} hoặc {loi}. Có trần số bước vì bản đột biến của while có thể không dừng."""
     dem = [0]
 
     def theo(frame, su_kien, arg):

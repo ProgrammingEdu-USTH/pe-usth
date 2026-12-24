@@ -1,7 +1,3 @@
-/**
- * Tên, số bài và đường dẫn của một bài học. Hai tệp giáo trình nặng khoảng 70 KB, nên màn nào cần thì nạp bằng
- * `import('@/lib/ho-so/ten-bai')` sau khi trang đã vẽ, đừng nạp thẳng.
- */
 import CURRICULA_JSON from '../curricula.json' with { type: 'json' };
 import DOC_COURSES from '../doc-courses.json' with { type: 'json' };
 import { baiPython } from '../lo-trinh/bai-hoc.ts';
@@ -21,5 +17,4 @@ for (const [khoa, c] of Object.entries(DOC_COURSES) as [KhoaTong, { modules: { l
 }
 
 export const thongTinBai = (b: BaiRef): ThongTinBai | null => THEO_BAI.get(khoaBai(b.khoa, b.ma)) ?? null;
-/** Tên để viết giữa câu, trong ngoặc kép kiểu Việt cho khỏi lẫn với chữ quanh nó. */
 export const tenBai = (b: BaiRef): string => `“${thongTinBai(b)?.ten ?? b.ma}”`;

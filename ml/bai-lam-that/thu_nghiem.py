@@ -1,4 +1,3 @@
-"""python3 -I ml/bai-lam-that/thu_nghiem.py : các ca kiểm của phép đo, không cần mạng."""
 import csv
 import random
 import sys
@@ -17,7 +16,6 @@ import thuoc as D  # noqa: E402
 
 
 def dong_gia(so_nguoi=80, so_cau=12, hat=1):
-    """Bài làm bịa, chỉ để thử mã: người thứ i giỏi dần, câu khó dần, mỗi lượt nộp hai câu."""
     r = random.Random(hat)
     ra = []
     for n in range(so_nguoi):

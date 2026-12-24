@@ -1,11 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   LOFI UI SYSTEM — Thư viện Component dùng chung (Phase 1)
-   Phong cách Lofi Room, Glassmorphism, bo góc mềm mại, token chuẩn
-   ══════════════════════════════════════════════════════════════════════ */
-
-/* ──────────────────────────────────
-   1. NÚT BẤM (BUTTON)
-   ────────────────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -31,7 +23,6 @@
   pointer-events: none;
 }
 
-/* Biến thể nút */
 .btnGlass {
   background: var(--glass, rgba(30, 21, 42, 0.58));
   backdrop-filter: blur(16px);
@@ -96,7 +87,6 @@
 }
 }
 
-/* Kích cỡ nút */
 .sizeSm {
   height: 32px;
   padding: 0 12px;
@@ -135,9 +125,6 @@
   to { transform: rotate(360deg); }
 }
 
-/* ──────────────────────────────────
-   3. THANH TIẾN ĐỘ (PROGRESS BAR)
-   ────────────────────────────────── */
 .progressWrap {
   display: flex;
   flex-direction: column;
@@ -187,7 +174,6 @@
   .spinner { animation: none; }
 }
 
-/* Sàn đích bấm 44px. */
 .btn {
   min-height: 44px;
 }

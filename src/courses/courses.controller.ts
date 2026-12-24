@@ -27,7 +27,6 @@ export class RateCourseDto {
 export class CoursesController {
   constructor(private readonly courses: CoursesService) {}
 
-  // ---------- Task 98 ----------
   @Get('courses')
   list(
     @CurrentUserId() userId: number,
@@ -38,46 +37,39 @@ export class CoursesController {
     return this.courses.listCourses(userId, q, level, language);
   }
 
-  // ---------- Task 99 ----------
   @Get('enrolled')
   enrolled(@CurrentUserId() userId: number) {
     return this.courses.getEnrolled(userId);
   }
 
-  // ---------- Task 100 ----------
   @Get('courses-enrolled')
   coursesEnrolled(@CurrentUserId() userId: number) {
     return this.courses.getCoursesEnrolled(userId);
   }
 
-  // ---------- Task 101 ----------
   @Post('courses/:id/enroll')
   @HttpCode(HttpStatus.OK)
   enroll(@CurrentUserId() userId: number, @Param('id') courseId: string) {
     return this.courses.enroll(userId, courseId);
   }
 
-  // ---------- Task 102 ----------
   @Delete('courses/:id/enroll')
   @HttpCode(HttpStatus.OK)
   unenroll(@CurrentUserId() userId: number, @Param('id') courseId: string) {
     return this.courses.unenroll(userId, courseId);
   }
 
-  // ---------- Task 103 ----------
   @Post('course/rating')
   @HttpCode(HttpStatus.OK)
   rate(@CurrentUserId() userId: number, @Body() dto: RateCourseDto) {
     return this.courses.rateCourse(userId, dto.course_id, dto.rating);
   }
 
-  // ---------- Task 104 ----------
   @Get('course/:id/rating')
   rating(@Param('id') courseId: string) {
     return this.courses.getCourseRating(courseId);
   }
 
-  // ---------- Task 105 ----------
   @Get('skills')
   skills(@CurrentUserId() userId: number) {
     return this.courses.getSkills(userId);

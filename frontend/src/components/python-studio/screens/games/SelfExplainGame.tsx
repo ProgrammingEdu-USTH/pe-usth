@@ -1,7 +1,5 @@
 'use client';
 
-// Game · Tự giải thích: cùng ô viết như màn S2 nhưng chấm theo
-// `play.selfExplainMinWords` của khoá có mini-game.
 import SelfExplain from '@/components/lesson-chrome/exercises/SelfExplain';
 import { SELF_EXPLAIN_MIN } from '@/lib/studio-lesson';
 

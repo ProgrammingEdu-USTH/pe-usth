@@ -1,36 +1,4 @@
 #!/usr/bin/env node
-/**
- * CỔNG NGƯỠNG MỘT CHIỀU — con số nào đã quyết "chỉ được hạ" / "chỉ được nâng"
- * thì phải thật sự đi đúng hướng đó.
- *
- * ── VÌ SAO CÓ FILE NÀY ───────────────────────────────────────────────────
- * Repo có 16 con số như vậy, rải khắp 7 file, và mỗi cái được khai bằng MỘT
- * CÂU TIẾNG VIỆT trong chú thích bên cạnh. Không gì canh chiều. Một vòng lặp
- * muốn xanh chỉ cần hạ con số rồi sửa câu chú thích — hai dòng, và không bộ
- * kiểm nào đỏ.
- *
- * Đây không phải lo xa. LOOP.md đã đặt tên nó là cách thứ nhất một vòng lặp
- * nói dối ("nới phép kiểm cho xanh"), và ImpossibleBench đo được các mô hình
- * Claude **>79% số lần là SỬA TEST** khi nhiệm vụ không làm được. Repo có đúng
- * bề mặt để chuyện đó xảy ra mà không ai thấy.
- *
- * ── GIỚI HẠN, PHẢI NÓI RA ────────────────────────────────────────────────
- * Sổ `nguong-mot-chieu.json` được COMMIT, nên ai cố tình nới vẫn sửa được cả
- * hai. Cổng này làm việc nới trở nên TO TIẾNG — một dòng diff trong sổ, kèm
- * câu hỏi "vì sao" — chứ KHÔNG làm nó bất khả. Cùng mức trung thực với
- * `check-da-nap.mjs`: nó chống QUÊN NẠP, không chống DB trôi.
- *
- * ── LUẬT HAI CHIỀU ───────────────────────────────────────────────────────
- *   · giá trị đi SAI hướng so với sổ            → LỖI
- *   · regex không còn khớp (đổi tên hằng/xoá)   → LỖI, không im lặng cho qua
- *   · giá trị đi ĐÚNG hướng                      → nhắc GHI SỔ LẠI, không đỏ
- *
- * Nhánh thứ ba là chủ ý: siết một ngưỡng là việc TỐT, bắt nó đỏ thì người ta
- * sẽ thôi siết. Nhưng sổ phải theo kịp, nếu không nó dần mô tả một quá khứ xa
- * và mất hết sức canh.
- *
- * Chạy:  node scripts/check-nguong.mjs  [--json] [--ghi-so]
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,12 +27,6 @@ for (const n of so.nguong) {
     );
     continue;
   }
-  // MỘT REGEX MƠ HỒ LÀ MỘT CỔNG HỎNG, và nó hỏng theo CẢ HAI chiều. Lần đầu
-  // chạy, `san-mau-chu-giai-thich` dùng `ts >= (\d+)` và khớp trúng dòng AA
-  // `ts >= 4.5` đứng TRƯỚC — bắt được 4, báo oan một ngưỡng đang đúng. Cùng
-  // lỗi ấy mà khớp nhầm một con số KHÔNG BAO GIỜ đổi thì cổng XANH vĩnh viễn
-  // trong khi ngưỡng thật đã bị nới. Nên đòi khớp ĐÚNG MỘT LẦN: "nhiều chỗ
-  // khớp" nghĩa là sổ không chỉ được vào đúng con số nào.
   const soLanKhop = (van.match(new RegExp(n.re, 'g')) ?? []).length;
   if (soLanKhop !== 1) {
     loi.push(
@@ -92,7 +54,6 @@ for (const n of so.nguong) {
 }
 
 if (process.argv.includes('--ghi-so')) {
-  // Chỉ ghi khi KHÔNG có lỗi: nếu không thì `--ghi-so` thành cái nút tắt cổng.
   if (loi.length) {
     console.error('Có lỗi — KHÔNG ghi sổ. Sửa trước đã.');
     for (const m of loi) console.error(`LỖI: ${m}`);
@@ -104,28 +65,10 @@ if (process.argv.includes('--ghi-so')) {
     if (h && h[3] !== Number(n.moc)) doiMuc.push([n.ten, n.moc, h[3]]);
   }
   const doi = doiMuc.length;
-  // KHÔNG GHI KHI KHÔNG CÓ GÌ ĐỔI. Cả giá trị của sổ này nằm ở chỗ "một dòng
-  // diff ở đây là một câu hỏi to tiếng" — nên một lần ghi vô ích làm hỏng đúng
-  // tín hiệu đó. Đo được ngay lần chạy ĐẦU TIÊN của cờ này (tôi giao nó ở vòng
-  // trước mà chưa chạy lần nào): nó in "0 ngưỡng cập nhật" rồi vẫn sửa 4 dòng,
-  // vì `JSON.stringify` chuẩn hoá `12.0` thành `12`. Vô hại về SỐ, có hại về
-  // TÍN HIỆU.
   if (doi === 0) {
     console.log('Sổ đã đúng — không ghi gì.');
     process.exit(0);
   }
-  // GHI TỪNG DÒNG `moc`, KHÔNG stringify lại cả sổ. Bản trước ghi lại cả file,
-  // nên một lần cập nhật ĐÚNG MỘT ngưỡng vẫn làm bẩn 4 dòng khác —
-  // `JSON.stringify` chuẩn hoá `12.0` thành `12`. Nhánh `doi === 0` ở trên chỉ
-  // chặn trường hợp KHÔNG có gì đổi; chỗ này chặn trường hợp CÓ, và nó là
-  // trường hợp đã xảy ra: 07/11/2026, lần đầu cờ này có việc thật để ghi (sàn
-  // ca test frontend 573 → 574), `git diff --stat` ra **5 thêm / 5 xoá** cho
-  // một ngưỡng. Vô hại về SỐ, có hại về đúng thứ sổ này bán — "một dòng diff ở
-  // đây là một câu hỏi to tiếng".
-  //
-  // Phép thay neo vào `"ten"` rồi lấy `"moc"` ĐẦU TIÊN sau nó (phần giữa là
-  // lazy nên nó không vượt sang mục sau), và nó ĐÒI giá trị cũ khớp — thiếu
-  // phép đòi đó thì một sổ đã đổi định dạng sẽ bị ghi sai trong im lặng.
   let van = readFileSync(SO, 'utf8');
   for (const [ten, truoc, nay] of doiMuc) {
     const re = new RegExp(
@@ -148,14 +91,6 @@ if (process.argv.includes('--ghi-so')) {
   process.exit(0);
 }
 
-  // SỐ MỤC CỦA CHÍNH SỔ NÀY cũng là một con số trong bảng mốc nền, và cho tới
-  // 08/11/2026 KHÔNG cổng nào canh nó: `check-moc-nen` đối chiếu 20 con số đọc
-  // ra từ `out/` và cây tệp, không có mục nào cho sổ ngưỡng; `check-moc-chay`
-  // thì cố ý không phủ. Tìm ra bằng cách ABLATE chính vòng thêm mục thứ 35: đổi
-  // "35 ngưỡng" thành "34" trong AGENTS.md cho **0 đỏ** ở cả hai cổng.
-  //
-  // Cùng khuôn `check-moc-chay` đã phải đặt cho con số "N mục" của nó, và cùng
-  // lý lẽ: thêm/bớt một mục chỉ sửa một file, nên con số trong bảng trôi được.
   try {
     const MD = readFileSync(join(GOC, 'AGENTS.md'), 'utf8');
     const m = MD.match(/check-nguong\.mjs` → \*\*(\d+) ngưỡng\*\*/);

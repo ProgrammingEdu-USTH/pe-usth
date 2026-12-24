@@ -1,19 +1,8 @@
-/**
- * TRẠNG THÁI "ĐÃ VỮNG" của từng phần Python, đọc từ `GET /api/courses/python_advanced/module-tests`.
- *
- * "Đã vững" CHỈ đến từ bài kiểm tra cuối phần đã nộp và chấm ở máy chủ (xem src/quizzes/module-test.ts): giao diện
- * không có nút tự đánh dấu. Hàm ở đây chỉ ĐỌC response; hình dạng lạ trả `null` thay vì dựng một bảng toàn "chưa vững"
- * — số liệu bịa ra sẽ nói với người đã vững 8 phần rằng họ chưa vững phần nào.
- */
 export type VungNut = {
-  /** Đã có lượt nộp đạt (đúng từ `diemDat` câu). */
   daVung: boolean;
   luot: number;
-  /** Lượt tốt nhất, hoặc null khi chưa nộp lần nào. */
   tot: { diem: number; tong: number } | null;
-  /** Số câu của đề (0 khi phần chưa có câu hỏi). */
   soCau: number;
-  /** Máy chủ nói phần này làm được bài kiểm tra chưa. */
   coDe: boolean;
   diemDat: number;
 };

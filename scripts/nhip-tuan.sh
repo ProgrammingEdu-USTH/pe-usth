@@ -1,19 +1,9 @@
 #!/usr/bin/env bash
-# Bang nhip tuan: ai dang cho ai. CHI DOC (gh), khong ghi gi len GitHub.
-#
-# Dung:   scripts/nhip-tuan.sh owner/repo [owner/repo ...]
-# Can:    gh (da dang nhap) va jq. Chay duoc tren Git Bash o Windows.
-# Khi nao: dau tuan hoac truoc buoi chia viec, de thay cai gi dang ket truoc khi giao them.
-#
-# Output co chu y la ASCII: console Windows thuong khong phai UTF-8. Tieu de PR in nguyen
-# van nen co the hien sai dau, khong anh huong so lieu.
-#
-# Cac moc ngay la DE XUAT, sua o day neu doi duoc thoa thuan khac.
 set -euo pipefail
 
-NGAY_CHO_DUYET=1    # PR mo, khong nhap, chua ai duyet qua ngay nay
-NGAY_CHO_SUA=2      # PR bi yeu cau sua, tac gia chua dap qua ngay nay
-NGAY_NHAP=7         # PR nhap qua ngay nay (nen dong hoac mo lai)
+NGAY_CHO_DUYET=1
+NGAY_CHO_SUA=2
+NGAY_NHAP=7
 
 if [ "$#" -lt 1 ]; then
   echo "Dung: $0 owner/repo [owner/repo ...]" >&2

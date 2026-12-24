@@ -1,13 +1,3 @@
-"""Màn mở đầu "một màn" của từng bài — đúng mẫu Figma
-"PE Python v3 — 20 bài cơ bản B01–B20" (file Jvo3QKBu6VvtWutLL8UUT8, frame 4:2…4:667).
-
-B01–B20: chép nguyên văn chữ trong Figma (mục tiêu, nhiệm vụ, câu dự đoán, khung code rút
-gọn, 2 ca công khai, câu giải thích). I01–N08 chưa có trong Figma: soạn theo cùng văn
-phong — mỗi dòng ngắn, khung code ≤ 7 dòng, đúng 2 ca công khai.
-
-Ký hiệu "↵" trong ca công khai là xuống dòng của stdout, như trong Figma.
-"""
-
 BRIEFS = {
     'B01': dict(
         goal='Gán giá trị vào biến và in theo thứ tự.',
@@ -153,7 +143,6 @@ BRIEFS = {
         tests=['a / ab / radar → file a, radar', 'File rỗng → file kết quả rỗng'],
         reflect='Giải thích đầu vào, đầu ra từng hàm và vì sao xét mọi dòng.'),
 
-    # ---- Trung cấp (soạn theo cùng mẫu, chưa có trong Figma)
     'I01': dict(
         goal='Tạo object từ class được cấp và đọc thuộc tính.',
         task='Tạo language từ ProgrammingLanguage rồi in ba thuộc tính.',
@@ -241,7 +230,6 @@ BRIEFS = {
         tests=['C17 → đủ bốn trường, chuỗi và thông báo', 'isinstance với cha → True'],
         reflect='Phần nào do cha khởi tạo, phần nào do con bổ sung?'),
 
-    # ---- Nâng cao
     'N01': dict(
         goal='Chạy một công việc trong thread và chờ nó xong.',
         task='Tạo Thread(target=obj.compile), start rồi join.',

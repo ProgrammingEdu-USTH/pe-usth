@@ -57,7 +57,7 @@ describe('khảo sát định hướng (#108)', () => {
   it('chỉ "Để sau" hoặc chưa có hàng (khách vừa nâng cấp) thì chưa khảo sát', async () => {
     await expect(hasSurveyed(rows(), 1)).resolves.toBe(false);
     await expect(hasSurveyed(rows({ skipped: true }), 1)).resolves.toBe(false);
-    // Hàng cũ không có khoá skipped vẫn được tính.
+
     await expect(hasSurveyed(rows({ job: 'x' }), 1)).resolves.toBe(true);
   });
 

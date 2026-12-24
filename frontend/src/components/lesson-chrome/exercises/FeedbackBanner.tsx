@@ -1,7 +1,6 @@
-// Dịch từ màn Stitch "4. FEEDBACK — Trạng thái Trả lời Đúng/Sai". Bản gốc
-// hiện thành dải banner đè lên bottom bar (rộng hết màn hình); ở đây đặt
-// làm 1 thẻ trong dòng nội dung để không phải sửa lại LessonChrome cho một
-// trường hợp riêng — cùng thông tin (icon, tiêu đề, giải thích), khác vị trí.
+'use client';
+import { useEffect, useRef } from 'react';
+import { keoVaoMan } from '@/lib/keo-vao-man';
 import styles from './exercises.module.css';
 
 export interface FeedbackBannerProps {
@@ -11,12 +10,12 @@ export interface FeedbackBannerProps {
 }
 
 export default function FeedbackBanner({ correct, title, explanation }: FeedbackBannerProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => keoVaoMan(ref.current, { canThay: Infinity }), []);
   return (
     <div
+      ref={ref}
       className={styles.feedbackBanner}
-      // Thẻ này là KẾT QUẢ CHẤM BÀI, chỉ xuất hiện sau khi bấm "Kiểm tra": phải
-      // là vùng sống, nếu không thì thông tin đúng/sai chỉ tới được người nhìn
-      // thấy màu của nó.
       role="status"
       style={{
         display: 'flex',
@@ -29,8 +28,6 @@ export default function FeedbackBanner({ correct, title, explanation }: Feedback
         marginTop: 16,
       }}
     >
-      {/* Dấu ✓/✕ chỉ nhắc lại điều `title` đã nói bằng chữ — ẩn khỏi trình đọc
-          màn hình để không bị đọc thành "check mark" trước mỗi lần chấm. */}
       <span
         aria-hidden="true"
         style={{

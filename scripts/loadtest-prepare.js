@@ -1,15 +1,3 @@
-/**
- * Tạo pool tài khoản dùng cho bài đo tải.
- *
- * TUYỆT ĐỐI KHÔNG XOÁ dữ liệu nào. Chỉ upsert thêm N tài khoản có tiền tố rõ
- * ràng (`loadtest-…@pe-loadtest.local`) để dễ nhận diện và tự xoá về sau nếu
- * muốn. Chạy lại nhiều lần cũng không tạo trùng.
- *
- * Dùng pool nhỏ (mặc định 20) rồi xoay vòng khi bắn hàng nghìn request: mục
- * tiêu là đo sức chịu tải của server, không phải nhồi hàng vạn user vào DB.
- *
- *   node scripts/loadtest-prepare.js [số_lượng]
- */
 const path = require('path');
 const fs = require('fs');
 const REPO = path.resolve(__dirname, '..');
@@ -22,15 +10,6 @@ const { promisify } = require('util');
 const scryptAsync = promisify(scrypt);
 
 const COUNT = Number(process.argv[2] || 20);
-// Mật khẩu đọc từ env, KHÔNG viết cứng.
-//
-// Vì sao: một hằng viết cứng từng nằm trong file được git theo dõi, mà repo này CÔNG KHAI. Cộng với quy luật
-// email ngay bên dưới, ai đọc repo cũng dựng lại được trọn bộ thông tin đăng nhập vào DB production. Vai trò chỉ
-// là 'Học viên' nên không leo thang được, nhưng vẫn là những lối vào không mời. Giá trị cũ coi như đã lộ: đừng
-// dùng lại nó ở đâu.
-//
-// Chạy: PE_LOADTEST_PASSWORD='<chuỗi>' node scripts/loadtest-prepare.js
-// Dọn sau khi đo xong: DELETE FROM users WHERE email LIKE '%@pe-loadtest.local';
 const PASSWORD = process.env.PE_LOADTEST_PASSWORD;
 if (!PASSWORD) {
   console.error(
@@ -44,8 +23,6 @@ if (!PASSWORD) {
 }
 const DOMAIN = 'pe-loadtest.local';
 
-// Phải khớp ĐÚNG định dạng WerkzeugScryptHasher.encode của backend, nếu không
-// login sẽ luôn sai mật khẩu và bài test đo nhầm nhánh lỗi.
 async function encode(password) {
   const salt = randomBytes(16).toString('hex');
   const key = await scryptAsync(password, salt, 64, {
@@ -58,14 +35,14 @@ async function encode(password) {
   const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL });
   const prisma = new PrismaClient({ adapter });
 
-  const hash = await encode(PASSWORD); // dùng chung 1 hash cho cả pool
+  const hash = await encode(PASSWORD);
   const accounts = [];
 
   for (let i = 1; i <= COUNT; i++) {
     const email = `loadtest-${String(i).padStart(3, '0')}@${DOMAIN}`;
     await prisma.user.upsert({
       where: { email },
-      update: {},                       // đã có thì GIỮ NGUYÊN, không đụng vào
+      update: {},
       create: {
         name: `Load Test ${i}`,
         email,

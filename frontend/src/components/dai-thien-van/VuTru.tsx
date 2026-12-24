@@ -1,17 +1,5 @@
 'use client';
 
-/**
- * VŨ TRỤ KHOÁ HỌC — bốn tầng Vũ trụ → Hệ (khoá) → Chòm (học phần) → Sao (bài), board 3 của concept "Đài thiên văn".
- * Bốn khoá là bốn hệ NGANG HÀNG. Màn rộng, máy vẽ nổi: bầu trời 3D (`lib/dai-thien-van/canh-3d`, nạp lười); không dựng
- * được thì bản đồ phẳng; màn hẹp chỉ còn mục lục.
- *
- * Đường chính là CHỮ: "Mục lục" đứng trước bầu trời trong DOM và liệt kê đúng những thứ đang thấy, nên đi hết mọi bài
- * bằng bàn phím được; bầu trời là bản đồ cho chuột (ẩn với trình đọc màn hình, không vào thứ tự Tab — một đích một nhãn).
- * Mọi tầng là một đường thật (`/dai-thien-van/vu-tru/python/3/PD14`): gửi link được, Back lùi một tầng, Esc cũng vậy.
- * Đổi tầng bằng `history.pushState` nên máy quay bay được mà không tải lại trang.
- *
- * Tiến độ là THẬT hoặc TRỐNG: dùng chung hook với Tủ sách (không tự tạo tài khoản khách).
- */
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -46,20 +34,14 @@ import css from './vu-tru.module.css';
 
 export type VuTruProps = {
   he: HeVT[];
-  /** Đường của phòng quan trắc. */
   duongDai: string;
 };
 
 const LS_TINH = 'pe-quan-trac-tinh';
 const SS_DA_BAY = 'pe-vu-tru-da-bay';
 const A = '/dai-thien-van';
-/** Dưới ngưỡng này (khớp CSS) trang là một danh sách cuộn dọc: không bản đồ, không tải three.js. */
 const MAN_HEP = '(max-width: 1099px), (max-height: 559px)';
 
-/**
- * Đặt nhãn theo vật trong cảnh: giữ trọn trong khung, đẩy xuống khi đè nhau (hành tinh đi trên quỹ đạo nên không thể
- * chừa chỗ sẵn), và ẩn nhãn nào rơi vào dưới cột mục lục — chữ lờ mờ sau cột đọc thành lỗi.
- */
 function datNhan(lop: HTMLElement, cot: HTMLElement | null, canh: Canh3D) {
   const ds = Array.from(lop.querySelectorAll<HTMLElement>('[data-khoa]')).map((e) => ({ e, p: canh.chieu(e.dataset.khoa!) }));
   ds.sort((a, b) => a.p.y - b.p.y);
@@ -102,11 +84,9 @@ function ghiKho(kho: 'local' | 'session', khoa: string, v: string): void {
   try {
     (kho === 'local' ? localStorage : sessionStorage).setItem(khoa, v);
   } catch {
-    /* lưu trữ bị chặn: chỉ mất sở thích */
   }
 }
 
-/** Tiến độ của bốn hệ. Số hệ cố định bốn (test canh) nên gọi hook đủ bốn lần, theo đúng thứ tự. */
 function useTienDo(he: HeVT[]): DaXong[] {
   const khai = useMemo(
     () => he.map((h) => ({ courseId: h.courseId, lessonCount: h.chom.reduce((s, c) => s + c.sao.length, 0) })),
@@ -120,7 +100,6 @@ function useTienDo(he: HeVT[]): DaXong[] {
 }
 
 const saoCuaHe = (h: HeVT) => h.chom.flatMap((c) => c.sao);
-/** Bài đầu tiên chưa xong của hệ — chỉ đánh dấu khi đã xong ít nhất một bài. */
 function saoKe(h: HeVT, daXong: DaXong): number | null {
   if (!daXong || daXong.size === 0) return null;
   return saoCuaHe(h).find((s) => !daXong.has(s.no))?.no ?? null;
@@ -136,7 +115,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
   const [tinh, setTinh] = useState(false);
   const [re, setRe] = useState<string | null>(null);
   const [ms, setMs] = useState(800);
-  /** 'cho' = chưa biết; 'co' = bầu trời 3D đang chạy; 'khong' = máy không dựng được (hoặc màn hẹp): bản đồ phẳng. */
   const [ba, setBa] = useState<'cho' | 'co' | 'khong'>('cho');
   const [dangBay, setDangBay] = useState(false);
   const khung3d = useRef<HTMLDivElement>(null);
@@ -144,7 +122,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
   const cotMuc = useRef<HTMLElement>(null);
   const canh3d = useRef<Canh3D | null>(null);
 
-  // Cú bay: khi lớp trời đổi, giữ lớp cũ thêm một nhịp để nó trôi đi.
   const [truoc, setTruoc] = useState<{ duong: string; vt: ViTri }>({ duong, vt });
   const [bay, setBay] = useState<{ tu: ViTri; vaoSau: boolean; tam: Diem; lan: number } | null>(null);
   if (truoc.duong !== duong) {
@@ -182,10 +159,8 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     queueMicrotask(() => setTinh(docKho('local', LS_TINH) === '1'));
   }, []);
 
-  /** Đang bay: bầu trời 3D tự báo khi tới nơi; bản đồ phẳng đi theo đồng hồ của hai lớp. */
   const dangO = ba === 'co' ? dangBay : bay !== null;
 
-  // Các hàm bầu trời gọi ngược luôn đọc bản mới nhất.
   const goiLai = useRef({ toi, vt });
   useEffect(() => {
     goiLai.current = { toi, vt };
@@ -193,7 +168,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
 
   useEffect(() => {
     let huy = false;
-    // Máy đã không theo nổi hoặc mất ngữ cảnh: đổi cỡ cửa sổ cũng không dựng lại.
     let boCuoc = false;
     const hep = window.matchMedia(MAN_HEP);
     const bo = () => {
@@ -240,7 +214,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
           }
           canh3d.current = canh;
           canh.tinh(docKho('local', LS_TINH) === '1');
-          // Lần đầu vào: máy quay lao từ ngoài sâu vào tới tầng được hỏi.
           setDangBay(!dungYen);
           canh.toi(goiLai.current.vt, 2600);
           setBa('co');
@@ -282,7 +255,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     canh3d.current?.re(!re ? null : vt.tang === 0 ? `h:${i}` : vt.tang === 1 ? `c:${iHeDang}:${re.slice(1)}` : `s:${re}`);
   }, [re, vt.tang, iHeDang, he, ba]);
 
-  // Esc giữa lúc bay: tới đích NGAY. Esc khi đã đứng: lùi một tầng.
   useEffect(() => {
     const phim = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
@@ -335,7 +307,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     onBlur: () => setRe(null),
   });
 
-  /* ── bầu trời của một tầng ── */
   const lopTroi = (v: ViTri) => {
     if (v.tang === 0) {
       return (
@@ -469,7 +440,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     );
   };
 
-  /** Ở tầng Sao máy quay tiến lại: ngôi đang chọn về giữa vùng trời bên trái phiếu. */
   const mayQuay = (v: ViTri): CSSProperties | undefined => {
     if (v.tang < 2) return undefined;
     if (v.tang !== 3) return { '--s': 1, '--dx': 0, '--dy': 0 } as CSSProperties;
@@ -478,7 +448,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     return { '--s': s, '--dx': 920 - p.x * s, '--dy': 372 - p.y * s } as CSSProperties;
   };
 
-  /* ── nhãn đi theo vật trong bầu trời 3D: vẫn là liên kết thật, cùng đích với mục lục ── */
   const nhan3d = (khoa: string, khoaRe: string, dich: ViTri, ten: string, phu?: string, lop?: string) => (
     <Link
       key={khoa}
@@ -532,7 +501,6 @@ export default function VuTru({ he, duongDai }: VuTruProps) {
     );
   };
 
-  /* ── mục lục: đường chính bằng chữ ── */
   const hang = (khoa: string, dich: ViTri, dau: string, ten: string, phu: string, trangThai?: string) => (
     <li key={khoa}>
       <Link className={css.hang} href={duongCua(dich, he)} onClick={di(dich)} data-tt={trangThai} {...sang(khoa)}>

@@ -6,7 +6,6 @@ import { feedbackFormHref } from '@/lib/feedback-link';
 
 import styles from './bookshelf-extras.module.css';
 
-/** Ba việc trang khoá học cũ từng làm: đánh thức máy chủ, góp ý, chọn giao diện. */
 export default function BookshelfExtras() {
   const feedback = feedbackFormHref();
   return (

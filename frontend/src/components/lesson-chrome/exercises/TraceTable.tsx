@@ -1,11 +1,9 @@
-// Dịch từ màn Stitch "6. TRACE-TABLE — Bảng theo dõi biến": khối code +
-// bảng nhập giá trị biến qua từng bước lặp.
 import CodeBlock, { CodeBlockLine } from './CodeBlock';
 import styles from './exercises.module.css';
 
 export interface TraceRow {
   step: string;
-  values: Record<string, string | null>; // null = ô còn trống, cần nhập
+  values: Record<string, string | null>;
 }
 
 export interface TraceTableProps {
@@ -13,7 +11,7 @@ export interface TraceTableProps {
   code: CodeBlockLine[];
   columns: string[];
   rows: TraceRow[];
-  answers: Record<string, string>; // key `${rowIndex}-${col}`
+  answers: Record<string, string>;
   onAnswerChange: (key: string, value: string) => void;
 }
 
@@ -42,12 +40,9 @@ export default function TraceTable({ filename, code, columns, rows, answers, onA
           <span>
             <span aria-hidden="true">📊</span> TRẠNG THÁI BỘ NHỚ
           </span>
-          {/* Số ô đã điền là phản hồi tiến độ duy nhất của màn này. */}
           <span role="status">{filledCount}/{totalCells} giá trị</span>
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-          {/* Tên bảng cho trình đọc màn hình: tiêu đề "TRẠNG THÁI BỘ NHỚ" ở trên
-              là một div rời, không gắn gì với <table>. */}
           <caption className={styles.srOnly}>
             Trạng thái bộ nhớ qua từng bước — điền giá trị của {columns.join(', ')}
           </caption>

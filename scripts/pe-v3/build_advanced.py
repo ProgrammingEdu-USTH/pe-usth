@@ -1,29 +1,3 @@
-"""Dựng khoá Python Advanced (`python_advanced`) từ 40 bài PE v3.
-
-Nguồn: out/lessons/*.json và out/qa.json (do build.py sinh). Không soạn tay nội
-dung mới — mọi mini-game được SINH từ dữ liệu đã kiểm chứng của bài gốc rồi chạy
-thử bằng CPython ngay lúc build:
-
-  traceTable  chạy ví dụ minh hoạ (step_1.code) qua sys.settrace, ghi giá trị biến
-              sau từng dòng; học viên điền các ô vừa đổi.
-  match       nhật ký biến đổi (step_3.trace) dạng "code → ý nghĩa": nối hai cột.
-  trueFalse   ngộ nhận (luôn SAI) trộn với các ý giải thích (luôn ĐÚNG).
-  fill        khung lắp ghép sẵn có (step_3.scaffold), giữ lời giải thích bẫy.
-  parsons     xếp lại các dòng của LỜI GIẢI thật; dòng nhiễu lấy từ biến thể sai
-              của qa.json. Chấm bằng chạy bộ test của bài trong Pyodide.
-  spotError   một biến thể sai (qa.json) — chỉ ra dòng gây lỗi.
-  debug       (Nâng cao) sửa biến thể sai trong editor cho tới khi qua hết test.
-
-Luồng màn (studio-lesson/v2, frontend/src/lib/studio-lesson.ts#buildScreens):
-  Cơ bản    brief → giải thích → dự đoán → khởi động → parsons ▶ → săn lỗi → sandbox → tổng kết
-  Trung cấp + fill trước parsons
-  Nâng cao  brief → giải thích → dự đoán → khởi động → fill → săn lỗi → debug ▶ → tự giải thích → sandbox → tổng kết
-  Boss      (5 cửa tự kiểm tra) brief → đúng/sai → săn lỗi → sandbox không gợi ý → tổng kết
-
-Chạy:  python scripts/pe-v3/build_advanced.py
-Ra:    out-advanced/lessons.json, out-advanced/lessons/*.json,
-       out-advanced/curriculum-python-advanced.json, out-advanced/report.md
-"""
 from __future__ import annotations
 
 import difflib
@@ -54,10 +28,7 @@ SELF_EXPLAIN_MIN_WORDS = 8
 SIMPLE = (int, float, str, bool)
 
 
-# ---------------------------------------------------------------- tiện ích
-
 def rng_for(code: str) -> random.Random:
-    """Trộn ổn định theo mã bài: build lại không đổi thứ tự đáp án."""
     return random.Random(f'python_advanced:{code}')
 
 
@@ -71,7 +42,6 @@ def shuffled(items: list, rng: random.Random, avoid_identity: bool = True) -> li
 
 
 def run_python(code: str, files: list[dict] | None = None, timeout: int = 5) -> tuple[int, str, str]:
-    """Chạy một chương trình độc lập bằng CPython (python -I) trong thư mục tạm."""
     with tempfile.TemporaryDirectory() as d:
         for f in files or []:
             Path(d, f['name']).write_text(f['content'], encoding='utf-8')
@@ -91,14 +61,11 @@ def is_movable(line: str) -> bool:
     return bool(s) and not s.startswith('#') and not s.startswith(('import ', 'from '))
 
 
-# ---------------------------------------------------------------- traceTable
-
 def fmt_value(v) -> str:
     return repr(v) if isinstance(v, str) else str(v)
 
 
 def build_trace_table(demo: str) -> dict | None:
-    """Ghi giá trị biến cấp module sau mỗi dòng của ví dụ minh hoạ."""
     if 'fork' in demo or 'open(' in demo or 'input(' in demo or 'import' in demo:
         return None
     lines = demo.split('\n')
@@ -170,8 +137,6 @@ def build_trace_table(demo: str) -> dict | None:
     return {'columns': columns, 'rows': out_rows, 'answers': answers}
 
 
-# ---------------------------------------------------------------- match / trueFalse
-
 def build_match(trace_steps: list[dict], rng: random.Random) -> dict | None:
     pairs = []
     for st in trace_steps:
@@ -196,7 +161,6 @@ HEADING_MYTH = re.compile(r'^(Hai|Ba|Bốn|Năm|Sáu) cái bẫy', re.I)
 
 
 def build_true_false_from_mcq(two: dict) -> dict | None:
-    """Đúng/sai cho TỪNG đáp án của câu trắc nghiệm đầu: "kết quả này đúng không?"."""
     mcq = (two.get('mcq') or [None])[0]
     if not mcq or len(mcq.get('options', [])) < 2:
         return None
@@ -214,7 +178,7 @@ def build_true_false_from_mcq(two: dict) -> dict | None:
 def build_true_false(one: dict, rng: random.Random) -> dict | None:
     myth = one.get('misconception') or {}
     if HEADING_MYTH.match(myth.get('title', '')):
-        return None  # tiêu đề kiểu "Năm cái bẫy của Ex1" không phải một nhận định để hỏi đúng/sai
+        return None
     facts = sorted((e['body'] for e in one.get('explain', []) if len(e.get('body', '')) <= 150), key=len)
     if not myth.get('title') or not facts:
         return None
@@ -224,10 +188,7 @@ def build_true_false(one: dict, rng: random.Random) -> dict | None:
     return {'items': shuffled(items, rng)}
 
 
-# ---------------------------------------------------------------- dùng biến thể sai
-
 def diff_block(solution: str, bad: str) -> tuple[int, int, int, int] | None:
-    """Khối khác biệt DUY NHẤT giữa lời giải và biến thể sai, theo chỉ số dòng."""
     a, b = solution.rstrip('\n').split('\n'), bad.rstrip('\n').split('\n')
     ops = [op for op in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes() if op[0] != 'equal']
     if len(ops) != 1:
@@ -241,7 +202,7 @@ def build_spot_error(solution: str, bad: dict) -> dict | None:
     if not blk:
         return None
     i1, i2, j1, j2 = blk
-    if j2 - j1 < 1 or j2 - j1 > 2:  # dòng lỗi phải nhìn thấy được trong code sai
+    if j2 - j1 < 1 or j2 - j1 > 2:
         return None
     lines = bad['code'].rstrip('\n').split('\n')
     line = j1 + 1
@@ -251,7 +212,6 @@ def build_spot_error(solution: str, bad: dict) -> dict | None:
         'code': '\n'.join(lines[lo - 1:hi]),
         'firstLine': lo,
         'line': line,
-        # Biến thể sai có thể đổi 2 dòng liền nhau: chọn dòng nào trong khối cũng đúng.
         'lines': list(range(j1 + 1, j2 + 1)),
         'label': bad['label'],
         'fix': '\n'.join(fix),
@@ -263,7 +223,6 @@ def build_parsons(solution: str, bads: list[dict], rng: random.Random) -> dict |
     movable = [i for i, l in enumerate(lines) if is_movable(l)]
     if len(movable) < 3:
         return None
-    # Cửa sổ xáo trộn: ưu tiên quanh dòng mà biến thể sai hay làm hỏng.
     core = None
     for bad in bads:
         blk = diff_block(solution, bad['code'])
@@ -277,7 +236,6 @@ def build_parsons(solution: str, bads: list[dict], rng: random.Random) -> dict |
         pos = min(range(len(movable)), key=lambda k: abs(movable[k] - center))
         start = max(0, min(pos - PARSONS_WINDOW // 2, len(movable) - PARSONS_WINDOW))
         window = movable[start:start + PARSONS_WINDOW]
-    # Cửa sổ phải liền khối để phần đầu/cuối cố định ghép lại đúng thứ tự.
     lo, hi = window[0], window[-1]
     block = list(range(lo, hi + 1))
     pieces = [{'id': f'L{k}', 'text': lines[k]} for k in block if lines[k].strip()]
@@ -305,8 +263,6 @@ def build_parsons(solution: str, bads: list[dict], rng: random.Random) -> dict |
         'order': order,
     }
 
-
-# ---------------------------------------------------------------- lắp bài
 
 LEVEL = {'B': 'Cơ bản', 'I': 'Trung cấp', 'N': 'Nâng cao'}
 
@@ -338,7 +294,6 @@ def build_play(row: dict, qa: dict, report: list[str]) -> dict:
         add('spotError', 'Săn lỗi: dòng nào làm chương trình sai?', spot, 'biến thể sai không khoanh được 1 dòng')
         return {'level': level, 'boss': True, 'games': games, 'selfExplainMinWords': SELF_EXPLAIN_MIN_WORDS}, notes
 
-    # 1. Khởi động: bảng theo dõi biến > nối cặp > đúng/sai.
     demo = (one.get('code') or {}).get('source', '')
     tt = build_trace_table(demo) if demo else None
     if tt:
@@ -350,12 +305,10 @@ def build_play(row: dict, qa: dict, report: list[str]) -> dict:
         else:
             add('trueFalse', 'Đúng hay sai?', tf, 'thiếu ngộ nhận/giải thích')
 
-    # 2. Điền khuyết (khung lắp ghép sẵn có) cho Trung cấp / Nâng cao.
     if level in 'IN' and three.get('scaffold'):
         games.append({'id': f'fill-{len(games)}', 'type': 'fill',
                       'title': three.get('task', {}).get('title') or 'Điền mảnh còn thiếu'})
 
-    # 3. Ghép code chạy được (Cơ bản/Trung cấp) hoặc sửa code (Nâng cao).
     spots = [s for s in (build_spot_error(solution, b) for b in bads) if s]
     if level in 'BI':
         p = build_parsons(solution, bads, rng)
@@ -377,7 +330,6 @@ def build_play(row: dict, qa: dict, report: list[str]) -> dict:
 
 
 def verify(row: dict, play: dict) -> list[str]:
-    """Kiểm chứng bằng CPython những gì chạy được độc lập (không cần harness)."""
     problems = []
     four = row['content_json'].get('step_4', {})
     files = four.get('files')

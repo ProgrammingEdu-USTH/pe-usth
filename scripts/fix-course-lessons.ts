@@ -1,15 +1,3 @@
-/**
- * Đồng bộ courses.lessons với số bài người học mở được. Vì lessonCount cũng là
- * giới hạn trên của /lessons/:n/complete, script DỪNG nếu dãy sort_order bị hở;
- * tự dồn số sẽ đổi khoá của lesson_progress và làm mất đường dẫn bài cũ.
- *
- * Mặc định chỉ xem trước. --apply bắt buộc có --backup=<file.json>; mọi UPDATE
- * nằm trong một transaction và kiểm tra giá trị cũ để phát hiện người khác sửa
- * giữa lúc lập kế hoạch và ghi. KHÔNG đụng lessons, lesson_progress, enrollments.
- *
- *   npx ts-node scripts/fix-course-lessons.ts
- *   npx ts-node scripts/fix-course-lessons.ts --apply --backup=course-lessons-bak.json
- */
 import 'dotenv/config';
 import { writeFileSync } from 'fs';
 import { PrismaNeon } from '@prisma/adapter-neon';

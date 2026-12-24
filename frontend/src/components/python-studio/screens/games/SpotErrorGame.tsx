@@ -1,7 +1,5 @@
 'use client';
 
-// Game · Săn lỗi: chương trình chạy được nhưng cho kết quả SAI — bấm vào dòng
-// gây ra lỗi. Bài có thể khai cả một khối dòng (`lines`) đều được tính đúng.
 import SpotError from '@/components/lesson-chrome/exercises/SpotError';
 import { toCodeLines } from '@/lib/py-highlight';
 

@@ -64,8 +64,6 @@ describe('UserService', () => {
       service.updateProfile(1, { email: 'taken@x.com' }),
     ).rejects.toThrow(BadRequestException);
 
-    // Điều kiện loại trừ chính mình phải có mặt, nếu không user tự submit lại
-    // email của chính mình cũng bị chặn nhầm.
     expect(prisma.user.findFirst.mock.calls[0][0].where.id).toEqual({ not: 1 });
   });
 

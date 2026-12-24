@@ -13,13 +13,11 @@ import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { ArenaQuizService } from './arena-quiz.service';
 import { QuizAnswerDto } from './dto/arena-quiz.dto';
 
-// Trận đoán output poll mỗi giây (~3600/giờ) → nới tier mặc định 1000/giờ.
 const POLL_THROTTLE = {
   ip_hour: { limit: 8000, ttl: hours(1) },
   ip_day: { limit: 60000, ttl: days(1) },
 };
 
-// Không @Public(): JwtAuthGuard toàn cục bắt buộc đăng nhập (frontend PE-3d tự vào bằng tài khoản khách).
 @Controller('arena/quiz')
 export class ArenaQuizController {
   constructor(private readonly quiz: ArenaQuizService) {}
@@ -40,7 +38,6 @@ export class ArenaQuizController {
     return this.quiz.queue(userId);
   }
 
-  // Khai báo TRƯỚC `matches/:id` để "current" không bị bắt làm :id.
   @Get('matches/current')
   @Throttle(POLL_THROTTLE)
   current(@CurrentUserId() userId: number) {

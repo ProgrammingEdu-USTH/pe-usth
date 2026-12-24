@@ -1,6 +1,4 @@
 .bar {
-  /* Trang tủ sách không nạp edu-theme.css: khai các biến mà bộ chọn giao diện
-     cần, nếu không bảng của nó mở ra trong suốt. */
   --edu-panel-bg-solid: var(--bs-extras-bg);
   --edu-card-line: var(--bs-extras-line);
   --edu-panel-shadow: 0 20px 50px rgb(0 0 0 / 0.55);
@@ -34,8 +32,6 @@
   color: inherit;
 }
 
-/* Chân trang: bảng mở LÊN và căn giữa CHÂN TRANG (không theo nút, vì nút có thể
-   lệch sát mép), để không rơi ra ngoài màn hình. */
 .bar > div {
   position: static;
 }

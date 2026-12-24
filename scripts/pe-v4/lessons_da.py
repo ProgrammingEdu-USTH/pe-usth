@@ -1,23 +1,6 @@
-"""Khoá Python Advanced (pe-v4) — chặng M8 "Dự án DA": DA01, DA02 (cả hai là Boss, gate=True).
-
-Nguồn: python-learning-data.json bài DA01 (sổ tay trang 143–144) và DA02 (trang 145–146),
-cùng da-sales-practice.csv kèm chính sách tham chiếu "11 dòng raw → 6 đơn hợp lệ, revenue = 155;
-north = 65, south = 90; January = 110, February = 45" (đã chạy lại bằng pandas 2.2.3: khớp).
-
-Vì sao bài viết theo kiểu "năm hàm nhỏ" chứ không phải một script:
-* Mỗi hàm là một bước của pipeline DA (đọc → làm sạch có lý do → báo cáo → KPI → biểu đồ),
-  nên bộ chấm gọi riêng từng bước và chỉ ra ĐÚNG bước hỏng, thay vì một con số cuối sai.
-* Mọi ca chấm quan trọng chạy lại trên một file THỨ HAI mà học viên chưa thấy (lỗi khác hẳn
-  sales.csv / grades.csv). Viết cứng 6/155 hay 18/13 sẽ trượt ngay.
-* Biểu đồ chấm qua thuộc tính Axes (số cột, chiều dài cột, dữ liệu đường, tiêu đề, nhãn) —
-  không so ảnh. Hàm vẽ TRẢ VỀ Figure nên không cần `_studio.figures`.
-
-Biến thể sai (`bad`) mỗi cái là một lỗi DA có thật và đổi đúng MỘT dòng của lời giải, để
-mini-game "săn lỗi" khoanh được dòng đó.
-"""
 try:
     from authoring import T, TX, out, run  # noqa: F401
-except ImportError:  # chạy lẻ file này khi chưa có scripts/pe-v4/authoring.py
+except ImportError:
     def T(name, call, value):
         return (name, call, repr(value))
 
@@ -39,9 +22,6 @@ except ImportError:
 
 PACKAGES = ['numpy', 'pandas', 'matplotlib']
 
-# ---------------------------------------------------------------- dữ liệu
-
-# Chép ĐÚNG TỪNG BYTE da-sales-practice.csv (xuống dòng CRLF như file gốc, không BOM).
 SALES_CSV = '\r\n'.join([
     'order_id,date,region,product,qty,unit_price',
     'O01,2026-01-01, North ,Book,2,10',
@@ -57,13 +37,6 @@ SALES_CSV = '\r\n'.join([
     'O10,2026-02-04,south,Pen,3,10',
 ]) + '\r\n'
 
-# File thứ hai của DA01 — học viên không thấy trước. Lỗi KHÁC sales.csv:
-#   mã đơn có số 0 đầu (đọc không khai dtype là thành 101), ngày 30/02 không tồn tại, ô ngày trống,
-#   qty viết bằng chữ, qty = 0, giá không phải số, cùng đơn 0102 nhập hai lần với cách viết khác
-#   (" west"/"West", "Book"/"book" — drop_duplicates() cả dòng KHÔNG bắt được), và hai đơn THẬT
-#   0107/0108 giống nhau mọi cột trừ order_id (bỏ trùng không theo khoá sẽ xoá nhầm).
-# Kết quả đúng: 13 dòng → 7 đơn, revenue 255; east 200 (qty 15), west 55 (qty 4);
-#   2026-03: 90, 2026-04: 165.
 SALES_Q2 = '\n'.join([
     'order_id,date,region,product,qty,unit_price',
     '0101,2026-03-01,East,Pen,2,20',
@@ -81,11 +54,6 @@ SALES_Q2 = '\n'.join([
     '0112,2026-04-20,west,Pen,1,20',
 ]) + '\n'
 
-# Bảng điểm cấp sẵn cho DA02 (thang 10). Lỗi cố ý:
-#   "s02 " (chữ thường + dấu cách) cùng người với "S02"; "abs" và ô trống là THIẾU điểm (không phải 0);
-#   85 là nhập nhầm thang 100; tín chỉ 0; "cs101 " / "4" là bản nhập lại của S03-CS101 "4.0".
-# Kết quả đúng: 18 dòng → 13 dòng hợp lệ; GPA S04 8.64 A · S01 8.11 B · S02 7.5 B · S06 7.0 B ·
-#   S07 6.29 C · S03 4.43 D · S05 3.5 F; GPA chung theo tín chỉ 287 / 43 = 6.67.
 GRADES_CSV = '\n'.join([
     'student_id,name,course,credits,score',
     'S01,An,MATH101,3,8.0',
@@ -108,10 +76,6 @@ GRADES_CSV = '\n'.join([
     'S07,Hà,CS101,4,6.5',
 ]) + '\n'
 
-# File thứ hai của DA02 — lỗi khác: "N/A" (pandas tự coi là thiếu), điểm -1 và 10.5, tín chỉ "abc"
-# và trống, " B03" có dấu cách đầu dòng. GPA rơi ĐÚNG các mốc hạng: 8.5, 5.5, 4.0 và 3.99.
-# Kết quả đúng: 15 dòng → 9; B02 10.0 A · B01 8.5 A · B06 7.5 B · B03 5.5 C · B04 4.0 D · B05 3.99 F;
-#   GPA chung 162.45 / 26 = 6.25 (trung bình các GPA lại là 6.58).
 GRADES_K2 = '\n'.join([
     'student_id,name,course,credits,score',
     'B01,Lan,MATH101,3,8.5',
@@ -135,8 +99,6 @@ SUPPORT = {
     'sales.csv': SALES_CSV,
     'grades.csv': GRADES_CSV,
 }
-
-# ---------------------------------------------------------------- DA01: lời giải
 
 DA01_SOLUTION = r'''import pandas as pd
 import matplotlib.pyplot as plt
@@ -257,8 +219,6 @@ def revenue_chart(clean):
 # print(quality_report(raw, clean, rejected))
 # print(kpi_table(clean, "region"))
 '''
-
-# ---------------------------------------------------------------- DA01: ca chấm
 
 SALES_RAW = "load_sales('sales.csv')"
 SALES = "clean_sales(load_sales('sales.csv'))"
@@ -496,8 +456,6 @@ DA01 = dict(
     ],
 )
 
-# ---------------------------------------------------------------- DA02: lời giải
-
 DA02_SOLUTION = r'''import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -624,8 +582,6 @@ def grade_chart(table):
 # print(report)
 # print(gpa_table(clean))
 '''
-
-# ---------------------------------------------------------------- DA02: ca chấm
 
 GRADES_RAW = "load_grades('grades.csv')"
 GRADES = "clean_grades(load_grades('grades.csv'))"

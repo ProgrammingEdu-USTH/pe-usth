@@ -1,7 +1,3 @@
-// `/dai-thien-van/vu-tru[/<khoá>[/<chặng>[/<mã bài>]]]` — bốn tầng của Vũ trụ khoá học. Máy chủ dựng sẵn đúng tầng
-// được hỏi (gửi link được, đọc được khi chưa chạy JS); đổi tầng trong trang do `VuTru` làm bằng history.pushState.
-// Danh mục lấy TỪ TỦ SÁCH nên hai nơi không thể kể hai danh sách bài khác nhau.
-// Khi đợt 2 còn khoá, đường này trả 404 cho máy không mang cookie xem trước (next.config.ts, beforeFiles).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -25,7 +21,6 @@ function dungHe(): HeVT[] {
     chom: k.stages.map((c) => ({
       ten: c.subtitle,
       sao: c.lessons.map((b) => {
-        // Số ca và số màn chỉ có thật cho khoá Python; khoá đọc có số phút (khi giáo trình khai).
         const dem = k.courseId === 'python_advanced' ? so[b.code] : undefined;
         return {
           no: b.no,
@@ -52,7 +47,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ten = BOOKSHELF_COURSES.find((k) => k.slug === duong[0])?.title;
   return {
     title: ten ? `${ten} · Vũ trụ khoá học` : 'Vũ trụ khoá học',
-    // Tầng chòm và sao chỉ là cách nhìn khác của danh mục; nhánh cờ tắt thì cả đài không được lập chỉ mục.
     ...(DAI_LA_TRANG_CHU && duong.length < 2 ? {} : { robots: { index: false } }),
   };
 }

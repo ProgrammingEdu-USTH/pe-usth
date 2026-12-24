@@ -8,8 +8,6 @@ import { AuthService } from './auth.service';
 import { LoginAttemptLimiter } from './login-attempt-limiter';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 
-// BE12: không trùng sđt, đăng ký trùng → 409, upgrade giữ user_id (tiến độ), khoá đoán mật khẩu.
-
 type Row = {
   id: number;
   email: string;
@@ -79,7 +77,6 @@ function setup(rows: Row[]) {
   };
   const refresh = {
     issue: jest.fn(() => Promise.resolve('rt')),
-    // main tách hạn phiên theo loại tài khoản (khách 30 ngày, thật 8 giờ) — issueTokens gọi hàm này.
     lifetimeMsFor: jest.fn(() => 8 * 3600 * 1000),
     revoke: jest.fn(() => Promise.resolve()),
   };
@@ -145,7 +142,7 @@ describe('register — 409', () => {
 
 describe('upgrade', () => {
   it('khách nâng cấp chưa có hàng surveys vẫn phải khảo sát (#108)', async () => {
-    const { svc } = setup([guest()]); // guest() mang questionnaireCompleted: true
+    const { svc } = setup([guest()]);
     const out = await svc.upgrade(7, dto({ email: 'a@mail.com' }));
     expect(out.needs_questionnaire).toBe(true);
   });
@@ -161,7 +158,7 @@ describe('upgrade', () => {
       name: 'Nhan',
     });
     expect(rows[0].password).toMatch(/^scrypt:/);
-    expect(prisma.user.create).not.toHaveBeenCalled(); // không tạo user mới
+    expect(prisma.user.create).not.toHaveBeenCalled();
     expect(refresh.revoke).toHaveBeenCalledWith('old-rt');
     expect(cache.invalidate).toHaveBeenCalledWith(7);
   });
@@ -187,7 +184,6 @@ describe('upgrade', () => {
   it('hai upgrade đồng thời: lần sau thấy hàng đã đổi → 403', async () => {
     const rows = [guest()];
     const { svc, prisma } = setup(rows);
-    // Cả hai đã đọc được "khách" trước khi ai đó ghi: ép updateMany của lần 2 trượt điều kiện.
     await svc.upgrade(7, dto({ email: 'one@x.com' }));
     prisma.user.findUnique.mockResolvedValueOnce(guest());
     await expect(
@@ -252,7 +248,6 @@ describe('login', () => {
     await expect(
       svc.login({ email: 'a@b.com', password: 'dung12345' }),
     ).resolves.toMatchObject({ ok: true });
-    // Hai lần sai SAU khi đăng nhập đúng: nếu bộ đếm không bị xoá thì 4 + 1 = 5 đã khoá, và lần thứ hai bị 429.
     for (let i = 0; i < 2; i++)
       await expect(
         svc.login({ email: 'a@b.com', password: 'sai' }),

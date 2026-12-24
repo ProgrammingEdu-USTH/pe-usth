@@ -1,21 +1,3 @@
-/**
- * add-streak.mjs — cộng (hoặc trừ) streak cho một tài khoản để test thủ công
- * (vd. lời chào "Kỷ luật thép đó nha..." trên dashboard chỉ hiện khi streak > 3).
- *
- * Hỏi tương tác qua dòng lệnh: tài khoản nào, cộng thêm bao nhiêu — không cần
- * nhớ cú pháp tham số. Cũng nhận tham số dòng lệnh để chạy nhanh, bỏ qua hỏi:
- *
- *   node scripts/add-streak.mjs                  # hỏi tương tác
- *   node scripts/add-streak.mjs a@gmail.com 5     # cộng thẳng 5, không hỏi lại
- *   node scripts/add-streak.mjs 142 -3            # trừ 3 (test streak thấp)
- *
- * Tài khoản có thể nhập bằng EMAIL hoặc ID số.
- *
- * Đồng thời set lastStudyDate = HÔM NAY (theo múi giờ nghiệp vụ Asia/Ho_Chi_Minh,
- * xem StreakService.toStudyDate) — nếu không set, lần hoàn thành bài học tiếp
- * theo của tài khoản test sẽ thấy gap > 1 ngày so với lastStudyDate cũ và RESET
- * streak về 1, làm streak vừa cộng tay biến mất ngay khi thử học thử.
- */
 import 'dotenv/config';
 import { createInterface } from 'node:readline/promises';
 import { PrismaClient } from '../src/generated/prisma/index.js';
@@ -25,8 +7,6 @@ const prisma = new PrismaClient({
   adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }),
 });
 
-// Khớp đúng StreakService.toStudyDate: "hôm nay" tính theo giờ Việt Nam, ghi
-// xuống cột @db.Date dưới dạng UTC midnight — lệch chỗ này thì gap tính sai.
 const BUSINESS_TIMEZONE = process.env.BUSINESS_TIMEZONE ?? 'Asia/Ho_Chi_Minh';
 const dayFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: BUSINESS_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -77,7 +57,7 @@ async function run() {
   console.log(`\nStreak: ${user.streak} → ${newStreak} (lastStudyDate → ${todayStudyDate().toISOString().slice(0, 10)})`);
 
   const confirm = argAmount
-    ? 'y' // đã truyền sẵn tham số dòng lệnh = tự tin, không hỏi lại
+    ? 'y'
     : (await ask('Ghi vào DB? (y/N): ')).trim().toLowerCase();
   if (confirm !== 'y' && confirm !== 'yes') {
     console.log('Đã huỷ, không ghi gì.');

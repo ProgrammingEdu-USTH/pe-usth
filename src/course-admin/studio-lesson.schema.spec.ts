@@ -78,8 +78,6 @@ describe('validateStudioLesson — khối play (studio-lesson/v2)', () => {
   });
 });
 
-// Hình dạng thật lấy từ scripts/pe-v4/out/lessons/014-G01.json (xem AGENTS.md:
-// fixture không giống dữ liệu thật thì test không chứng minh được gì).
 describe('validateStudioLesson — lý thuyết + hình (step_1.theory / step_1.figure)', () => {
   const figure = {
     src: '/static/anim/G01-window-anatomy.svg',
@@ -158,11 +156,6 @@ describe('validateStudioLesson — lý thuyết + hình (step_1.theory / step_1.
 });
 
 describe('validateStudioLesson — ô ví dụ đầu vào/đầu ra (step_4.task.io)', () => {
-  // Khối này rỗng ở cả 130 bài có ca chấm cho tới 1/11/2026 — renderer
-  // `<dl className={c.io}>` dựng sẵn từ lâu mà không bài nào phát ra `task.io`.
-  // Nay build.py sinh nó từ ca chấm ĐẦU TIÊN, và đây là cửa duy nhất vào DB,
-  // nên hình dạng phải được canh ở đây: renderer dùng `row.label` làm React
-  // key, nên nhãn thiếu hay nhãn trùng là một hàng mất lặng lẽ, không exception.
   const voiIo = (io_: unknown) => ({
     title: 'PD01 · Chọn theo nhãn',
     step_1: { read: [[{ type: 'paragraph', text: 'x' }]] },
@@ -209,8 +202,6 @@ describe('validateStudioLesson — ô ví dụ đầu vào/đầu ra (step_4.tas
   });
 
   it('TỪ CHỐI khoá `io` rỗng — có khoá mà không có hàng nào', () => {
-    // Build chỉ phát `io` khi dựng được, nên một mảng rỗng tới được đây nghĩa
-    // là ai đó dựng `task` bằng tay (đường nhập PDF/MD) và để lại khoá trống.
     expect(validateStudioLesson(voiIo([])).join(' ')).toContain(
       'không có hàng nào',
     );
@@ -224,14 +215,8 @@ describe('validateStudioLesson — ô ví dụ đầu vào/đầu ra (step_4.tas
 });
 
 describe('validateStudioLesson — hai hợp đồng ca chấm', () => {
-  // Bộ xác thực này là CỬA DUY NHẤT đưa nội dung vào DB
-  // (scripts/update-lesson-content.ts gọi nó). Bản đầu chỉ biết hợp đồng
-  // BIỂU THỨC của pe-v4, nên khi 124 bài pe-da có bài tập được chấm theo hợp
-  // đồng DỮ LIỆU thì `--offline` từ chối sạch với "thiếu biểu thức gọi hàm":
-  // một bộ chấm chạy đúng trong trình duyệt mà không có đường nào vào DB.
   const baiDoc = (tests: unknown[]) => ({
     title: 'PY04 · Đổi chuỗi thành số',
-    // `step_1.read` là dấu nhận biết BÀI ĐỌC — xem chú thích trong schema.
     step_1: { read: [[{ type: 'paragraph', text: 'x' }]] },
     step_4: { starterCode: 'def solve(data):\n    pass\n', tests },
   });
@@ -245,9 +230,6 @@ describe('validateStudioLesson — hai hợp đồng ca chấm', () => {
   });
 
   it('`expected: null` là đáp án HỢP LỆ, không phải thiếu dữ liệu', () => {
-    // 5 bài (PY16, NP17, VZ30, SY03, SY13) có ca "đầu vào rỗng -> null": đáp án
-    // đúng cho "chưa có số đo" thật là không có kết quả. Kiểm bằng giá trị
-    // thay vì bằng khoá-có-mặt là đánh trượt đúng những ca đó.
     expect(
       validateStudioLesson(
         baiDoc([{ name: 'rỗng', input: [], expected: null }]),
@@ -260,8 +242,6 @@ describe('validateStudioLesson — hai hợp đồng ca chấm', () => {
   });
 
   it('TỪ CHỐI ca trộn hai hợp đồng', () => {
-    // Trộn thì `step_4.contract` chỉ đúng cho một nửa số ca, mà nửa kia không
-    // báo gì — bộ chấm phân nhánh theo từng ca nên nó cứ chạy và cứ trả kết quả.
     const errors = validateStudioLesson(
       baiDoc([
         {
@@ -277,8 +257,6 @@ describe('validateStudioLesson — hai hợp đồng ca chấm', () => {
   });
 
   it('TỪ CHỐI ca dữ liệu thiếu tên', () => {
-    // Tên rỗng thì bảng kết quả dưới editor hiện một dòng trống: học viên thấy
-    // "TRƯỢT" mà không biết ca nào.
     const errors = validateStudioLesson(baiDoc([{ input: [1], expected: 1 }]));
     expect(errors.join(' | ')).toContain('ca chấm phải có tên');
   });
@@ -288,14 +266,6 @@ describe('validateStudioLesson — hai hợp đồng ca chấm', () => {
     expect(errors.join(' | ')).toContain('thiếu kết quả mong đợi');
   });
 
-  // ── Ký tự Postgres jsonb KHÔNG lưu được ──────────────────────────────────
-  //
-  // SỰ CỐ 30/10/2026: nạp 172 bài, 122 câu UPDATE chạy xong, câu thứ 123 ném
-  // 22P05 "unsupported Unicode escape sequence" và transaction rollback — tức
-  // KHÔNG bài nào được ghi, vì transaction là một khối. Thủ phạm là một KHOÁ
-  // JSON của SY20 chứa U+0000, và lỗi in ra là một đối tượng Prisma không nói
-  // tên bài. Phép kiểm nằm ở cửa này vì đây là CỬA DUY NHẤT vào DB: cả đường
-  // cập nhật lẫn đường tạo mới đều đi qua nó.
   const NUL = String.fromCharCode(0);
 
   it('TỪ CHỐI U+0000 trong GIÁ TRỊ', () => {
@@ -306,9 +276,6 @@ describe('validateStudioLesson — hai hợp đồng ca chấm', () => {
   });
 
   it('TỪ CHỐI U+0000 trong KHOÁ của object', () => {
-    // Bản quét đầu của tôi chỉ duyệt GIÁ TRỊ chuỗi và báo "0 chỗ" trên đúng
-    // cái file đang làm hỏng lần nạp — khoá của dict cũng là chuỗi trong JSON
-    // và Postgres cũng từ chối ở đó. Đây đúng là hình dạng của SY20.
     const errors = validateStudioLesson(
       baiDoc([
         { name: 'x', input: { [`students.csv${NUL}.exe`]: 1 }, expected: 1 },

@@ -1,15 +1,11 @@
-/* Interest pack "game": tournament night at the shop. Text only, keyed on the original Vietnamese
-   sentence; rules, numbers, code and graders stay as they are. */
 (() => {
 'use strict';
 window.QuanMay.addTheme('game', {
   text: [
-  /* bản đồ môn và câu kể ở buổi phỏng vấn */
   ['Quán bạn em nghẽn giờ trưa. Em đổi thứ tự pha, chờ trung bình từ 9,8 còn {} phút.', 'Hàng ghép trận bị nghẽn. Em đổi thứ tự đấu, chờ trung bình từ 9,8 còn {0} phút.', 'The match queue jammed. I reordered it: average wait 9.8 to {0} min.', 'A friend’s shop jammed at lunch. I reordered the queue: average wait 9.8 to {} min.'],
   ['Năm đơn dồn một lúc: pha ly nào trước?', 'Năm đội dồn một lúc: cho đội nào vào máy trước?', 'Five teams at once: who plays first?'],
   ['Két hụt tiền: hỏi bảng đơn hàng cho ra lẽ.', 'Tiền vật phẩm hụt: hỏi bảng đơn hàng cho ra lẽ.', 'Item money is missing: question the orders table.'],
   ['Tìm một đơn trong 100.000 đơn trước khi khách bỏ đi.', 'Tìm một người chơi trong 100.000 người trước giờ vào trận.', 'Find one player among 100,000 before the match starts.'],
-    /* Tập 2 · hàng chờ ghép trận, một dàn máy */
     ['Cà phê muối ×4', 'Rồng Lửa ×4', 'Fire Dragon ×4'],
     ['Trà đào', 'Cáo Đỏ', 'Red Fox'],
     ['Sinh tố ×2', 'Gấu Tuyết ×2', 'Snow Bear ×2'],
@@ -91,7 +87,6 @@ window.QuanMay.addTheme('game', {
     ['Máy in phòng lab chia lượt: `jobs` là danh sách `(tên, số phút cần)` đang chờ sẵn theo thứ tự. Mỗi lượt in việc đứng đầu **tối đa `q` phút**; chưa xong thì về **cuối hàng**. Viết `round_robin(jobs, q)` trả về dict `{tên: phút in xong}`. Ví dụ `[("A", 3), ("B", 1), ("C", 2)]` với `q = 1` cho `{"B": 2, "C": 5, "A": 6}`.', 'Máy in bảng đấu chia lượt: `jobs` là danh sách `(tên, số phút cần)` đang chờ sẵn theo thứ tự. Mỗi lượt in việc đứng đầu **tối đa `q` phút**; chưa xong thì về **cuối hàng**. Viết `round_robin(jobs, q)` trả về dict `{tên: phút in xong}`. Ví dụ `[("A", 3), ("B", 1), ("C", 2)]` với `q = 1` cho `{"B": 2, "C": 5, "A": 6}`.', 'The bracket printer takes turns: `jobs` lists `(name, minutes needed)` already waiting in order. Each turn prints the first job for **at most `q` minutes**; if unfinished it goes to the **back**. Write `round_robin(jobs, q)` returning a dict `{name: finishing minute}`. For example `[("A", 3), ("B", 1), ("C", 2)]` with `q = 1` gives `{"B": 2, "C": 5, "A": 6}`.'],
     ['Cùng ý chia lượt, nhưng lần này **bạn** giữ hàng đợi và đồng hồ. Không có hình.', 'Vẫn là chia lượt, nhưng lần này **bạn** giữ hàng in và đồng hồ. Không có hình.', 'Taking turns again, but now **you** keep the print queue and the clock. No picture.'],
     ['Qua hết. Bạn vừa viết đúng **round robin**, thứ hệ điều hành làm hàng nghìn lần mỗi giây. Cảnh bên cạnh là lịch in của ví dụ.', 'Qua hết. Bạn vừa viết đúng **round robin**, thứ hệ điều hành làm hàng nghìn lần mỗi giây. Cảnh bên cạnh là lịch in bảng đấu của ví dụ.', 'All pass. You just wrote **round robin**, which an operating system does thousands of times a second. The scene shows the sample print schedule.'],
-    /* Tập 3 · vật phẩm bán 0₫ vì mã thử */
     ['Bảng don_hang: đơn trong một ngày', 'Bảng don_hang: đơn vật phẩm một ngày', 'Table don_hang: one day of item sales'],
     ['Lọc ra đúng các đơn khách trả **0₫**', 'Lọc ra đúng các đơn người mua trả **0₫**', 'Filter exactly the sales that paid **0₫**'],
     ['Gom theo mã giảm giá để thấy chỗ bất thường', 'Gom đơn vật phẩm theo mã giảm giá để thấy chỗ lạ', 'Group item sales by discount code to spot what is odd'],
@@ -132,7 +127,6 @@ window.QuanMay.addTheme('game', {
     ['Mỗi dòng của `nhap_kho` là một lần nhập hàng. Với các lần nhập **từ ngày `2026-11-01`**, trả về mỗi mặt hàng một dòng gồm **ba cột**: tên mặt hàng, tổng số lượng, tổng tiền (`so_luong` × `don_gia`); xếp tổng tiền **giảm dần**.', 'Mỗi dòng của `nhap_kho` là một lần nhập hàng cho đêm giải. Với các lần nhập **từ ngày `2026-11-01`**, trả về mỗi mặt hàng một dòng gồm **ba cột**: tên mặt hàng, tổng số lượng, tổng tiền (`so_luong` × `don_gia`); xếp tổng tiền **giảm dần**.', 'Each row of `nhap_kho` is one delivery for tournament night. For deliveries **from `2026-11-01` on**, return one row per item with **three columns**: item name, total quantity, total money (`so_luong` × `don_gia`), **largest money first**.'],
     ['Bảng mới, câu hỏi mới, **không có hình**. Đọc kỹ đề rồi tự viết.', 'Bảng mới, câu hỏi mới của giải, **không có hình**. Đọc kỹ đề rồi tự viết.', 'A new table, a new question for the tournament, **no picture**. Read carefully and write it.'],
     ['Đúng cả trên dữ liệu bạn không được xem. Lọc, gom, tính, xếp: đủ một câu báo cáo thật.', 'Đúng cả trên dữ liệu bạn không được xem. Lọc, gom, tính, xếp: đủ một báo cáo nhập hàng thật.', 'Right even on data you never saw. Filter, group, compute, sort: a real stock report.'],
-    /* Tập 7 · tìm người chơi theo mã hạng */
     ['Tìm đơn #{} trong 31 đơn', 'Tìm mã hạng #{0} trong 31 người', 'Find rank #{0} among 31', 'Find order #{} among 31'],
     ['Đơn xếp theo mã tăng dần, từ trái sang phải, từ trên xuống. Mỗi lá lật tốn một bước.', 'Người chơi xếp theo mã hạng tăng dần, từ trái sang phải, từ trên xuống. Mỗi lá lật tốn một bước.', 'Players are sorted by rank code, left to right, top to bottom. Each flip costs one step.'],
     ['Dạy máy tìm trong 100.000 đơn tối đa **{} bước**', 'Dạy máy tìm trong 100.000 người tối đa **{0} bước**', 'Teach the machine to search 100,000 players in **{0} steps** at most', 'Teach the machine to search 100,000 orders in **{} steps** at most'],
@@ -195,7 +189,6 @@ window.QuanMay.addTheme('game', {
     ['Qua hết, không cần ai chỉ. Đây mới là lúc ý **chia đôi** thành của bạn. Cảnh bên cạnh là mã của bạn đang chạy.', 'Qua hết, không cần ai chỉ. Đây mới là lúc ý **chia đôi** thành của bạn. Cảnh bên cạnh là mã của bạn đang dò giá đồ.', 'All pass, unaided. This is when **halving** becomes yours. The scene is your code searching the prices.'],
     ['Gặp một món bằng ngân sách chưa chắc đã là món đầu tiên: bên trái có thể còn món cùng giá.', 'Gặp một món đồ bằng ngân sách chưa chắc đã là món đầu tiên: bên trái có thể còn món cùng giá.', 'Finding an item at the budget is not enough: an equal price may sit further left.'],
     ['Đang tìm đơn #{}', 'Đang tìm mã hạng #{0}', 'Looking for rank #{0}', 'Looking for order #{}'],
-    /* Vụ A · giải đấu hụt tiền thưởng */
     ['Camera quầy', 'Camera quầy thu phí', 'Fee counter camera'],
     ['Sao lưu chạy đúng 23:00 như mọi ngày, trạng thái “thành công”.', 'Máy thu phí sao lưu đúng 23:00 như mọi ngày, trạng thái “thành công”.', 'The fee till backed up at 23:00 as usual, status “success”.'],
     ['Giấy nhớ trên quầy', 'Giấy nhớ ở bàn giải', 'Note at the event desk'],
@@ -264,7 +257,6 @@ window.QuanMay.addTheme('game', {
     ['`mo_ket` ghi mỗi lần két mở, `ban_hang` ghi mỗi đơn. Một lần mở két **đáng ngờ** khi **cùng người đó** không có đơn nào **trong cùng phút**. Trả về `nhan_vien` và **số lần** đáng ngờ, chỉ những người có **từ 2 lần** trở lên.', '`mo_ket` ghi mỗi lần két thu phí mở, `ban_hang` ghi mỗi đơn đăng ký. Một lần mở két **đáng ngờ** khi **cùng người đó** không có đơn nào **trong cùng phút**. Trả về `nhan_vien` và **số lần** đáng ngờ, chỉ những người có **từ 2 lần** trở lên.', '`mo_ket` logs each fee drawer opening, `ban_hang` each sign-up order. An opening is **suspicious** when **that same person** has no order **in that minute**. Return `nhan_vien` and the **number** of suspicious openings, only for people with **2 or more**.'],
     ['Vụ đã khép. Đây là câu hỏi **chưa chặng nào dạy**: tìm thứ **không có** dòng đối chiếu.', 'Giải đã yên, vụ đã khép. Đây là câu hỏi **chưa chặng nào dạy**: tìm thứ **không có** dòng đối chiếu.', 'The prizes are safe and the case closed. This question was **in no stage**: find what has **no** matching row.'],
     ['Bạn vừa tìm ra thứ **không tồn tại** trong bảng kia. Kiểm toán thật làm đúng như vậy.', 'Bạn vừa tìm ra lần mở két **không có đơn nào** khớp. Kiểm toán thật làm đúng như vậy.', 'You found drawer openings with **no matching order**. Real audits do exactly this.'],
-    /* Bảy tập còn lại, màn chung và vụ B: đổi nhẹ */
     ['Bàn giữa quán', 'Bàn đấu giữa quán', 'Match tables in the middle'],
     ['Ba cái bàn tụm lại **chính giữa** quán cho ấm cúng.', 'Ba bàn đấu tụm lại **chính giữa** quán cho dễ xem.', 'The three match tables huddle **right in the middle** of the room.'],
     ['Ghế đẩu khai trương', 'Ghế khán giả', 'Spectator stools'],

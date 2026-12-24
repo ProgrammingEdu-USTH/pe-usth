@@ -12,18 +12,6 @@ import { StatsService } from 'src/stats/stats.service';
 import { UserService } from 'src/user/user.service';
 import { MeService } from './me.service';
 
-/**
- * `GET /me/overview` (#112). Dựng bằng SÁU SERVICE THẬT mà năm route cũ dùng, chỉ thay Prisma bằng một bản giả CHỈ
- * ĐỌC: phép đọc trả dữ liệu cài sẵn, phép ghi nào cũng bị ghi lại và ném lỗi. Mock từng service thì ca "không ghi DB"
- * chỉ chứng minh lớp gộp không ghi, còn đây nó đi qua đúng code mà route sẽ chạy.
- *
- * ABLATION (`node scripts/ablate.mjs`, lệnh `npx jest --ci src/me`, 4 ca):
- *  · đổi ngày học sang `completedAt.toISOString().slice(0, 10)` (bỏ `toStudyDate`) → 1 đỏ;
- *  · bỏ `status: 'completed'` ở `studyDays` → 1 đỏ;
- *  · thêm một phép ghi vào `getOverview` → 4 đỏ (Prisma giả ném ở phép ghi);
- *  · bỏ lọc `u.mastered` → 2 đỏ.
- */
-
 const DOC = new Set([
   'findUnique',
   'findUniqueOrThrow',
@@ -43,7 +31,6 @@ type Du = {
   quizzes?: Record<string, unknown>[];
 };
 
-/** Prisma giả: đọc thì trả `du`, ghi thì ném và ghi vào `ghi`. */
 function prismaChiDoc(du: Du) {
   const ghi: string[] = [];
   const goi: { model: string; op: string; args: unknown }[] = [];
@@ -84,7 +71,6 @@ function prismaChiDoc(du: Du) {
         if (key === '$queryRaw') {
           return (sql: { strings?: string[] }) => {
             const text = (sql?.strings ?? []).join('?');
-            // Ghi danh (`docGhiDanh` của CoursesService); bảng xếp hạng và bài studio đã xong thì rỗng.
             if (text.includes('completed_lessons'))
               return Promise.resolve(du.enrollments ?? []);
             return Promise.resolve([]);
@@ -138,6 +124,8 @@ async function dung(du: Du) {
   return { me: mod.get(MeService), ...fake };
 }
 
+const LUC = new Date('2026-12-01T08:00:00+07:00');
+
 const NGUOI = {
   id: 7,
   name: 'Lan',
@@ -155,27 +143,22 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
     const { me } = await dung({
       user: NGUOI,
       lessonProgress: [
-        // 00:30 ngày 19/12 giờ Việt Nam = 17:30 UTC ngày 18/12.
         {
           completedAt: new Date('2026-12-19T00:30:00+07:00'),
           status: 'completed',
         },
-        // 23:30 ngày 18/12 giờ Việt Nam = 16:30 UTC ngày 18/12.
         {
           completedAt: new Date('2026-12-18T23:30:00+07:00'),
           status: 'completed',
         },
-        // Cùng ngày 18/12 với dòng trên: không được ra hai lần.
         {
           completedAt: new Date('2026-12-18T09:00:00+07:00'),
           status: 'completed',
         },
-        // 06:00 ngày 01/12 giờ Việt Nam = 23:00 UTC ngày 30/11.
         {
           completedAt: new Date('2026-12-01T06:00:00+07:00'),
           status: 'completed',
         },
-        // Dòng chưa hoàn thành không phải một ngày đã học.
         {
           completedAt: new Date('2026-12-05T10:00:00+07:00'),
           status: 'in_progress',
@@ -219,14 +202,15 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
         },
       ],
       quizzes: [
-        // Đạt 8/10 (ngưỡng 4/5) ở py-nen; trượt 3/10 ở py-numpy.
         {
           kind: 'module_test:py-nen',
-          reviewQuizResults: [{ score: 8, total: 10 }],
+          createdAt: LUC,
+          reviewQuizResults: [{ score: 8, total: 10, submittedAt: LUC }],
         },
         {
           kind: 'module_test:py-numpy',
-          reviewQuizResults: [{ score: 3, total: 10 }],
+          createdAt: LUC,
+          reviewQuizResults: [{ score: 3, total: 10, submittedAt: LUC }],
         },
       ],
     });
@@ -240,7 +224,14 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
     ]);
     expect(r.leaderboard).toEqual({ entries: [], me: null });
     expect(r.mastered_units).toEqual({ python_advanced: ['py-nen'] });
-    // Hash mật khẩu của `getProfile` không được lọt ra: API này chỉ trả tên.
+    const cup = (u: string) => r.cups.find((c) => c.unit === u);
+    expect(cup('py-nen')).toMatchObject({
+      course_id: 'python_advanced',
+      state: 'open',
+      first: { score: 8, total: 10, on: '2026-12-01' },
+    });
+    expect(cup('py-numpy')).toMatchObject({ state: 'none', first: null });
+    expect(cup('py-thuc-hanh')).toBeUndefined();
     expect(JSON.stringify(r)).not.toContain('scrypt');
   });
 
@@ -249,8 +240,10 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
       user: { ...NGUOI, name: null, xp: 0, streak: 0 },
     });
 
-    const r = await me.getOverview(7);
+    const { cups, ...r } = await me.getOverview(7);
 
+    expect(cups.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(cups.map((c) => c.state))).toEqual(new Set(['none']));
     expect(r).toEqual({
       ok: true,
       name: null,
@@ -278,7 +271,6 @@ describe('MeService.getOverview — GET /me/overview (#112)', () => {
     await me.getOverview(7);
 
     expect(ghi).toEqual([]);
-    // Đối chứng: bản giả có bắt được lời gọi thật, nên "0 phép ghi" ở trên có nghĩa.
     expect(goi.length).toBeGreaterThan(5);
   });
 });

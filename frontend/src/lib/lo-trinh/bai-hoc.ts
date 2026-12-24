@@ -1,13 +1,8 @@
-/**
- * Đổi mã bài trong lộ trình thành bài thật (số thứ tự, tên, đường dẫn). Chạy ở máy chủ khi
- * dựng trang, nên trình duyệt không phải tải cả hai tệp giáo trình.
- */
 import type { KhoaCoBai, Muc } from './backend.ts';
 
 export type BaiHoc = { khoa: KhoaCoBai; tenKhoa: string; no: number; ten: string; href: string };
 export type GiaoTrinh = Record<KhoaCoBai, { ten: string; bai: Array<{ code: string; no: number; ten: string }> }>;
 
-/** Khoá Python ghi mỗi bài dạng "PY01 · Tên bài", số bài là thứ tự trong cả khoá. */
 export function baiPython(modules: Array<{ lessons: string[] }>) {
   return modules
     .flatMap((m) => m.lessons)
@@ -17,7 +12,6 @@ export function baiPython(modules: Array<{ lessons: string[] }>) {
     });
 }
 
-/** Mã không còn trong giáo trình thì ném lỗi: thà hỏng lúc dựng còn hơn đưa người học tới bài sai. */
 export function baiTheoMuc(muc: Record<string, Muc>, giaoTrinh: GiaoTrinh): Record<string, BaiHoc[]> {
   return Object.fromEntries(
     Object.entries(muc).map(([id, m]) => [

@@ -584,3 +584,27 @@ test('màn cảm ứng: ô gõ 16px, đích bấm 44px, hover chỉ cho con tr�
   const bare = CSS.replace(/@media \(hover: hover\) and \(pointer: fine\) \{[\s\S]*?\n\}/g, '');
   assert.doesNotMatch(bare, /:hover/);
 });
+
+test('một tệp của trang tải hỏng thì hiện lời báo và nút tải lại, trừ log.js', () => {
+  const guard = HTML.match(/<script>\s*(\(function[\s\S]*?)<\/script>/);
+  assert.ok(guard && guard.index < HTML.indexOf('/quan-may/quan-may.css'), 'phải đứng trước mọi tệp của trang');
+  const fail = (url) => {
+    let onError, reloaded = 0, click;
+    const app = { hidden: false };
+    const shown = [];
+    const box = { style: {}, setAttribute() {}, querySelector: () => ({ addEventListener: (_, fn) => (click = fn) }) };
+    vm.runInNewContext(guard[1], {
+      addEventListener: (_, fn, capture) => { assert.equal(capture, true, 'lỗi tải tệp không nổi bọt'); onError = fn; },
+      document: { createElement: () => box, getElementById: () => app, body: { firstChild: null, insertBefore: (el) => shown.push(el) } },
+      location: { reload: () => reloaded++ },
+    });
+    onError({ target: { src: url } });
+    onError({ target: { src: url } });
+    click?.();
+    return { hidden: app.hidden, shown: shown.length, reloaded };
+  };
+  for (const f of [...FILES.filter((name) => name !== 'log.js'), 'quan-may.css'])
+    assert.deepEqual(fail(`https://x.vn/quan-may/${f}`), { hidden: true, shown: 1, reloaded: 1 }, f);
+  for (const url of ['https://x.vn/quan-may/log.js', 'https://fonts.googleapis.com/css2', undefined])
+    assert.deepEqual(fail(url), { hidden: false, shown: 0, reloaded: 0 }, String(url));
+});

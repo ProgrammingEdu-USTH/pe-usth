@@ -33,6 +33,7 @@ export interface LessonChromeProps {
   mocPhan?: number[];
   wide?: boolean;
   notice?: React.ReactNode;
+  gopY?: string | null;
   message?: React.ReactNode;
   pageFoot?: React.ReactNode;
   children: React.ReactNode;
@@ -61,6 +62,7 @@ export default function LessonChrome({
   doneSteps,
   wide,
   notice,
+  gopY,
   message,
   pageFoot,
   children,
@@ -182,6 +184,14 @@ export default function LessonChrome({
           </span>
         </div>
       </main>
+
+      {gopY && (
+        <aside className={styles.gopY} data-gh-bar="">
+          <a className={styles.gopYLink} href={gopY} target="_blank" rel="noreferrer">
+            Bài này có chỗ khó hiểu hay bị lỗi? Góp ý ↗
+          </a>
+        </aside>
+      )}
 
       <footer className={styles.bottomBar} data-thanh-duoi="" data-gh-bar="">
         {notice}

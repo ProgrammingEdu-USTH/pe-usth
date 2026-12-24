@@ -18,3 +18,11 @@ export const FEEDBACK_FORM_URL =
 export function feedbackFormHref(): string | null {
   return feedbackHref(process.env.NEXT_PUBLIC_FEEDBACK_URL ?? FEEDBACK_FORM_URL);
 }
+
+export function lessonFeedbackHref(
+  bai: string,
+  mau: string | undefined = process.env.NEXT_PUBLIC_LESSON_FEEDBACK_URL,
+): string | null {
+  if (mau === undefined) return feedbackFormHref();
+  return feedbackHref(mau.replaceAll('{bai}', encodeURIComponent(bai)));
+}

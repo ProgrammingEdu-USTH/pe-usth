@@ -1,5 +1,3 @@
-// Bàn thí nghiệm chạy mã trên MÁY CHỦ (src/lib/ide-may-chu.ts) — chỉ tài khoản thật; máy chủ không dùng được
-// hay thiếu thư viện thì chạy lại trong trình duyệt và NÓI vì sao (chủ dự án quyết 02/12/2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -67,4 +65,30 @@ test('chayTrenMayChu: gửi đúng route/thân; bấm Dừng → "dung"; lỗi m
   const hong = await M.chayTrenMayChu('x', { fetcher: async () => { throw new TypeError('fetch failed'); }, signal: new AbortController().signal });
   assert.equal(hong.kind, 'trinh-duyet');
   M._quenNghi();
+});
+
+test('chayTrenMayChu: máy không có AbortSignal.any (iPhone iOS 17.3 trở xuống) vẫn gửi máy chủ, vẫn dừng và vẫn có hạn giờ', async (t) => {
+  M._quenNghi();
+  const goc = AbortSignal.any;
+  AbortSignal.any = undefined;
+  t.after(() => { AbortSignal.any = goc; M._quenNghi(); });
+  let tinHieu;
+  const fetcher = async (_p, opts) => {
+    tinHieu = opts.signal;
+    return new Response(JSON.stringify({ stdout: 'x\n', stderr: '', exitCode: 0, durationMs: 5 }), { status: 200 });
+  };
+  const r = await M.chayTrenMayChu('x', { fetcher, signal: new AbortController().signal });
+  assert.equal(r.kind, 'ok');
+  assert.equal(tinHieu.aborted, false);
+
+  const treo = (_p, opts) => new Promise((_ok, loi) => opts.signal.addEventListener('abort', () => loi(new Error('abort'))));
+  const ctrl = new AbortController();
+  const p = M.chayTrenMayChu('x', { fetcher: treo, signal: ctrl.signal });
+  ctrl.abort();
+  assert.deepEqual(await p, { kind: 'dung' });
+
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const cham = M.chayTrenMayChu('x', { fetcher: treo, signal: new AbortController().signal });
+  t.mock.timers.tick(M.IDE_MAY_CHU_TIMEOUT_MS + 1);
+  assert.equal((await cham).kind, 'trinh-duyet');
 });

@@ -1,7 +1,3 @@
-/**
- * Chỗ đứng của sách trong cảnh nền, dạng biến CSS. Mọi số là đơn vị của cảnh (scene-layout.json), toạ độ ngang tính từ
- * GIỮA cảnh vì cảnh luôn căn giữa màn; CSS nhân với `--u`. `m*` cho cảnh ngang, `d*` cho cảnh dọc của điện thoại.
- */
 import type { CSSProperties } from 'react';
 
 import type { BookshelfSlug } from './bookshelf-catalog';
@@ -9,7 +5,6 @@ import LAYOUT from './scene-layout.json' with { type: 'json' };
 
 const { ke, bia } = LAYOUT;
 const midWide = ke.mt.rong / 2;
-/** Cảnh dọc rộng hơn điện thoại: toạ độ tính từ mép trái của MÀN 390, `le` là phần lề ngoài màn. */
 const midTall = ke.dt.rong / 2 - ke.dt.le;
 
 const vars = (v: Record<string, number>) => v as CSSProperties;

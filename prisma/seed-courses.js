@@ -1,15 +1,3 @@
-/**
- * Seed dữ liệu khoá học/bài học vào Neon — bảng courses/lessons đang trống
- * hoàn toàn nên mọi luồng đăng ký/học đều 404 "Không tìm thấy khoá học".
- *
- * Nguồn dữ liệu: frontend/src/lib/curricula.json (nội dung khoá học đã dùng để
- * hiển thị FE từ trước) + metadata card của 3 khoá db_design lấy nguyên văn từ
- * fallback trong frontend/public/static/js/main.js (_DB_DESIGN_CARDS — comment
- * gốc ghi rõ "khớp seed DB", tức bộ dữ liệu này vốn được thiết kế để làm seed).
- *
- * An toàn chạy lại nhiều lần: dùng upsert theo id cố định, không tạo trùng.
- * Chạy: node prisma/seed-courses.js
- */
 const path = require('path');
 const fs = require('fs');
 const REPO = __dirname.replace(/\\prisma$/, '');
@@ -23,8 +11,6 @@ const curricula = JSON.parse(
   fs.readFileSync(path.join(REPO, 'frontend/src/lib/curricula.json'), 'utf8'),
 ).CURRICULA;
 
-// Mật khẩu ngẫu nhiên không dùng để đăng nhập — tài khoản giảng viên chỉ tồn
-// tại để làm chủ sở hữu khoá học (courses.instructor_id NOT NULL, có FK).
 function placeholderHash() {
   const salt = randomBytes(16).toString('hex');
   const key = scryptSync(randomBytes(24).toString('hex'), salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
@@ -39,8 +25,6 @@ const INSTRUCTORS = {
   db_design: { email: 'leminhtuan@programmingedu.local', name: 'Lê Minh Tuấn' },
 };
 
-// Metadata card — 4 khoá lập trình suy ra từ curricula.json; 3 khoá DB Design
-// lấy nguyên văn từ _DB_DESIGN_CARDS trong main.js (đã ghi chú "khớp seed DB").
 const COURSES = [
   {
     id: 'python', instructorKey: 'python', language: 'python', level: 'beginner',
@@ -101,7 +85,6 @@ async function main() {
   const prisma = new PrismaClient({ adapter });
   const report = { instructors: 0, courses: 0, lessons: 0 };
 
-  // Bước 1: đảm bảo mỗi giảng viên có 1 user (upsert theo email cố định).
   const instructorIds = {};
   for (const [key, info] of Object.entries(INSTRUCTORS)) {
     const user = await prisma.user.upsert({
@@ -120,16 +103,10 @@ async function main() {
     report.instructors++;
   }
 
-  // Bước 2: upsert từng khoá học + bài học tương ứng.
   for (const def of COURSES) {
     const curriculum = curricula[def.id === 'db_design_tc' || def.id === 'db_design_nc' ? 'db_design' : def.id];
     const modules = curriculum?.modules ?? [];
 
-    // db_design/db_design_tc/db_design_nc chỉ có 1 bộ curriculum dùng chung
-    // (module ER/FD/Application Design) — dùng đúng số bài thật cho db_design
-    // gốc; 2 khoá còn lại (tc/nc) chưa có nội dung chi tiết theo từng bài nên
-    // sinh placeholder đúng SỐ LƯỢNG đã công bố (21/25), admin sửa nội dung sau
-    // qua /api/admin/lessons.
     const lessonRows = [];
     if (def.fixedLessonCount && def.id !== 'db_design') {
       for (let i = 1; i <= def.fixedLessonCount; i++) {

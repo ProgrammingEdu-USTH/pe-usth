@@ -1,11 +1,8 @@
-/* Quán Mây for someone one or two years from an internship: who the shop is for, how far the
-   internship is, the learner's route in three drawn legs, and what they can already write alone. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { S, h, O, T, UI } = QM.lib;
 
-/* what each episode gives you to talk about at an internship interview */
 const SKILL = {
   ep1: O('CSS Flexbox', 'CSS Flexbox'), ep2: O('Lập lịch', 'Scheduling'), ep3: O('Truy vấn SQL', 'SQL queries'), ep4: O('Hàng chờ và xác suất', 'Queues and probability'),
   ep5: O('Chốt phạm vi', 'Scoping work'), ep6: O('Mạng và địa chỉ IP', 'Networking and IP'), ep7: O('Tìm kiếm và chỉ mục', 'Search and indexes'),
@@ -17,8 +14,6 @@ const LEGS = [
   { title: O('Chặng 3 · Đi phỏng vấn', 'Leg 3 · Get interviewed'), draw: (p, k) => p.desk(0, 0.2) + k.pawn(0.5, 1.9, 0, 'blue', 0, { hair: true }) + p.shield(2.4, 0.2, 1.0) },
 ];
 
-/* The learner's suggested order (themes.js), never putting an episode before one it builds on,
-   cut into three legs; the interview closes the last one. */
 function legs() {
   const left = QM.rank(QM.order.filter((id) => id !== 'ep10')), work = [];
   while (left.length) {
@@ -28,8 +23,6 @@ function legs() {
   return [work.slice(0, 3), work.slice(3, 6), [...work.slice(6), 'ep10']];
 }
 
-/* Assumes the usual internship in the summer after year 3, with a school year from September.
-   Returns whole months until that June, or 0 when the time has come. */
 function monthsToInternship(year, now = new Date()) {
   const y = Number(year);
   if (!(y >= 1 && y <= 4)) return null;
@@ -39,7 +32,7 @@ function monthsToInternship(year, now = new Date()) {
 }
 
 function audience() {
-  const months = monthsToInternship(S.profile && S.profile.year);
+  const months = monthsToInternship(QM.who().year);
   return h('div', { class: 'for-whom' },
     h('p', {}, T(O('Dành cho sinh viên CNTT năm 2–3: thấy mã của mình chạy thành hình, rồi tự viết khi không còn hình.', 'For ICT students in years 2–3: watch your code move the shop, then write it with the picture gone.'))),
     months == null ? null : h('p', { class: 'countdown' },
@@ -67,7 +60,6 @@ function strip() {
     })));
 }
 
-/* Only code written alone counts here: it is the one thing the shop can say you did unaided. */
 const writable = () => Object.keys(QM.solo).map((id) => ({ id, done: !!(S.solo[id] && S.solo[id].done), clean: !!(S.solo[id] && S.solo[id].clean) }));
 function readiness() {
   const items = writable(), passed = items.filter((x) => x.done).length;
@@ -81,7 +73,6 @@ function readiness() {
     h('p', {}, T(O('Web, mạng và bảo mật chưa có bài tự viết. Tiếp theo: ', 'Web, networking and security have no write-it-alone task yet. Next: ')), h('a', { href: '#ep10' }, T(O('tập phỏng vấn', 'the interview episode'))), '.'));
 }
 
-/* The mark on an episode that asks for code. */
 const tag = (id) => (QM.solo[id] ? h('span', { class: 'code-tag' }, T(O('có phần tự viết mã', 'you write code'))) : null);
 
 QM.journey = { audience, strip, readiness, tag, legs, monthsToInternship, writable, SKILL };

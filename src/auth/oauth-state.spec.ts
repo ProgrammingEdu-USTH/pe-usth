@@ -8,17 +8,6 @@ import {
   verifyOAuthState,
 } from './oauth-state';
 
-/**
- * `state` của OAuth — chặn LOGIN CSRF.
- *
- * Không có `state`, /auth/google/callback nhận bất kỳ `?code=` nào: kẻ tấn công
- * lấy code của CHÍNH NÓ rồi dụ trình duyệt nạn nhân gọi vào callback, server
- * phát token cho danh tính kẻ tấn công vào phiên của nạn nhân. Các test dưới
- * đây mô phỏng đúng kịch bản đó (trình duyệt nạn nhân KHÔNG có cookie state)
- * và sẽ fail nếu bỏ tham số `state`/`store` khỏi strategy hoặc nới lỏng
- * verifyOAuthState.
- */
-
 const SECRET = 'secret-du-32-ky-tu-cho-hmac-oauth-state-test';
 
 type FakeRes = Response & {
@@ -41,7 +30,6 @@ function fakeRes(): FakeRes {
   } as unknown as FakeRes;
 }
 
-/** Request mang theo đúng những cookie trình duyệt sẽ gửi kèm. */
 function fakeReq(cookies: Record<string, string> = {}): Request {
   const entries = Object.entries(cookies);
   return {
@@ -55,12 +43,16 @@ function fakeReq(cookies: Record<string, string> = {}): Request {
   } as unknown as Request;
 }
 
-/** Mô phỏng trọn một vòng: phát state ở /auth/<provider>, rồi quay lại callback. */
 function roundTrip(provider = 'google') {
   const res = fakeRes();
   const state = issueOAuthState(res, provider, SECRET);
   const nonce = res._cookies[oauthStateCookieName(provider)].value;
-  return { res, state, nonce, req: fakeReq({ [oauthStateCookieName(provider)]: nonce }) };
+  return {
+    res,
+    state,
+    nonce,
+    req: fakeReq({ [oauthStateCookieName(provider)]: nonce }),
+  };
 }
 
 describe('issueOAuthState', () => {
@@ -69,7 +61,6 @@ describe('issueOAuthState', () => {
     const b = roundTrip();
     expect(a.state).not.toBe(b.state);
     expect(a.nonce).not.toBe(b.nonce);
-    // 32 byte -> 43 ký tự base64url.
     expect(a.nonce).toHaveLength(43);
   });
 
@@ -78,8 +69,6 @@ describe('issueOAuthState', () => {
     const { options } = res._cookies['pe_oauth_state_google'];
 
     expect(options.httpOnly).toBe(true);
-    // 'lax' là BẮT BUỘC: callback là điều hướng top-level cross-site từ
-    // provider về đây; 'strict' sẽ không gửi cookie -> hỏng mọi lần đăng nhập.
     expect(options.sameSite).toBe('lax');
     expect(options.path).toBe('/auth');
     expect(options.maxAge).toBe(OAUTH_STATE_TTL_MS);
@@ -112,10 +101,8 @@ describe('verifyOAuthState', () => {
   });
 
   it('KỊCH BẢN LOGIN CSRF: có code+state nhưng trình duyệt nạn nhân không có cookie -> TỪ CHỐI', () => {
-    // Kẻ tấn công tự chạy /auth/google nên state nó biết, nhưng cookie
-    // httpOnly chỉ nằm trong trình duyệt CỦA NÓ, không nằm ở nạn nhân.
     const { state } = roundTrip();
-    const victim = fakeReq(); // không có cookie nào
+    const victim = fakeReq();
 
     expect(verifyOAuthState(victim, fakeRes(), 'google', SECRET, state)).toBe(
       false,
@@ -163,7 +150,6 @@ describe('verifyOAuthState', () => {
     const res = fakeRes();
     const state = issueOAuthState(res, 'google', SECRET);
     const nonce = res._cookies['pe_oauth_state_google'].value;
-    // Cùng nonce, nhưng đem sang cookie/luồng facebook.
     const req = fakeReq({ pe_oauth_state_facebook: nonce });
 
     expect(verifyOAuthState(req, fakeRes(), 'facebook', SECRET, state)).toBe(
@@ -174,14 +160,19 @@ describe('verifyOAuthState', () => {
   it('ký bằng secret khác -> TỪ CHỐI', () => {
     const { req, state } = roundTrip();
     expect(
-      verifyOAuthState(req, fakeRes(), 'google', 'secret-khac-hoan-toan', state),
+      verifyOAuthState(
+        req,
+        fakeRes(),
+        'google',
+        'secret-khac-hoan-toan',
+        state,
+      ),
     ).toBe(false);
   });
 
   it('nonce lấy từ luồng khác (cookie không khớp state) -> TỪ CHỐI', () => {
     const a = roundTrip();
     const b = roundTrip();
-    // Cookie của vòng B, state của vòng A: chữ ký của A vẫn đúng nhưng nonce lệch.
     expect(verifyOAuthState(b.req, fakeRes(), 'google', SECRET, a.state)).toBe(
       false,
     );
@@ -204,8 +195,6 @@ describe('verifyOAuthState', () => {
 
 describe('createOAuthStateStore (cắm vào passport-oauth2)', () => {
   it('store/verify phải đúng 3 và 4 tham số', () => {
-    // passport-oauth2 (lib/strategy.js) chọn overload theo Function.length:
-    // lệch arity là nó gọi sai nhánh và state KHÔNG được kiểm nữa.
     const store = createOAuthStateStore('google', SECRET);
     expect(store.store.length).toBe(3);
     expect(store.verify.length).toBe(4);
@@ -249,7 +238,6 @@ describe('createOAuthStateStore (cắm vào passport-oauth2)', () => {
     const calls: unknown[][] = [];
     store.verify(req, 'state-khong-khop', META, (...args) => calls.push(args));
 
-    // (err=null, ok=false, info) -> passport gọi fail(info, 403), KHÔNG error().
     expect(calls).toEqual([[null, false, { message: OAUTH_STATE_ERROR }]]);
   });
 

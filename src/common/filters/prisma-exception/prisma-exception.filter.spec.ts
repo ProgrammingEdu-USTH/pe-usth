@@ -3,19 +3,6 @@ import { Request, Response } from 'express';
 
 import { PrismaExceptionFilter } from './prisma-exception.filter';
 
-/**
- * Trước bộ này, spec của filter có ĐÚNG MỘT ca `should be defined`.
- *
- * Mà filter này là `@Catch(Prisma.PrismaClientKnownRequestError)` đăng ký
- * `APP_FILTER` TOÀN CỤC (`api-gateway.module.ts`), nên MỌI lỗi Prisma đi qua nó
- * và nó dựng 9 thông điệp tiếng Việt mà người dùng đọc trực tiếp. Không ca nào
- * chứng minh một thông điệp nào trong chín thông điệp ấy được phát ra.
- *
- * `json` khai kiểu tham số (`jest.fn<void, [ThanPhanHoi]>`) chứ không
- * `jest.fn()` trần: với `jest.fn()` thì `json.mock.calls[0][0]` là `any` và mọi
- * phép so trên thân response KHÔNG được TS kiểm — đúng bài học đã ghi cho
- * `all-exceptions.filter.spec.ts`.
- */
 type ThanPhanHoi = {
   error: { status: number; message: string; detail: string[] | null };
   request_id: string | null;
@@ -48,10 +35,6 @@ function dungHost(requestId?: string) {
 
 function chay(loi: LoiPrismaGia, requestId?: string) {
   const { host, status, json } = dungHost(requestId);
-  // Filter chỉ đọc `code`/`meta`/`message`/`stack`, không gọi method nào của
-  // lớp lỗi Prisma, nên một object thuần là fixture ĐỦ THẬT ở đây. Dựng một
-  // `PrismaClientKnownRequestError` xịn đòi `clientVersion` và đổi chữ ký giữa
-  // các bản Prisma — một fixture phải sửa mỗi lần nâng là một fixture sẽ trôi.
   new PrismaExceptionFilter().catch(
     loi as unknown as Parameters<PrismaExceptionFilter['catch']>[0],
     host,
@@ -60,7 +43,6 @@ function chay(loi: LoiPrismaGia, requestId?: string) {
   return { than: json.mock.calls[0][0], status };
 }
 
-/** `meta` theo hình dạng THẬT của `@prisma/adapter-neon`. */
 function metaNeon(fields: unknown) {
   return { driverAdapterError: { cause: { constraint: { fields } } } };
 }
@@ -71,9 +53,6 @@ describe('PrismaExceptionFilter', () => {
   });
 
   describe('P2002 — trùng khoá unique', () => {
-    // Cả 9 khoá của UNIQUE_FIELD_MESSAGES. Trước bộ này không khoá nào được
-    // chứng minh là tới được người dùng; một khoá gõ sai (ví dụ `courseId` thay
-    // cho `course_id`) sẽ im lặng trả câu chung.
     const CA: [string[], string][] = [
       [['email'], 'Email này đã được sử dụng'],
       [['code'], 'Mã này đã tồn tại'],
@@ -104,11 +83,6 @@ describe('PrismaExceptionFilter', () => {
     });
 
     it('THỨ TỰ CỘT có nghĩa — đảo lại là mất câu riêng', () => {
-      // Chú thích ở `UNIQUE_FIELD_MESSAGES` nói khoá nối "theo đúng thứ tự
-      // Postgres trả về". Ca này ghim rằng đó là một RÀNG BUỘC THẬT, không phải
-      // một lời dặn: đảo thứ tự thì `join(',')` ra khoá khác và người dùng nhận
-      // câu chung. Ngày ai đó muốn nhận cả hai thứ tự, họ phải sửa ca này —
-      // chứ không phát hiện ra bằng một báo lỗi của người học.
       const { than } = chay({
         code: 'P2002',
         meta: metaNeon(['course_id', 'lesson_code']),
@@ -152,10 +126,6 @@ describe('PrismaExceptionFilter', () => {
     });
 
     it('`constraint.fields` RỖNG thì KHÔNG rơi xuống `target`', () => {
-      // Luồng của bản gốc: `Array.isArray(fields)` đúng với mảng rỗng nên nó
-      // trả `[]` NGAY. Bản đầu của tôi viết `if (fields.length)` và nó lặng lẽ
-      // rơi xuống `target` — một thay đổi hành vi không ai yêu cầu, ở một filter
-      // toàn cục. Ca này giữ luồng cũ.
       const { than } = chay({
         code: 'P2002',
         meta: { ...metaNeon([]), target: ['email'] },
@@ -168,10 +138,6 @@ describe('PrismaExceptionFilter', () => {
     });
 
     it('phần tử KHÔNG phải chuỗi bị lọc, không lọt ra `detail`', () => {
-      // Đây là thứ `as any` cho phép: `extractFields` khai trả `string[]` mà
-      // trả thẳng `any[]`. `['user_id', 7].join(',')` ra `"user_id,7"` — không
-      // khớp khoá nào — nên người dùng mất câu đúng VÀ một con số lọt ra
-      // `detail`. Sau khi lọc, `['user_id']` khớp lại đúng câu của nó.
       const { than } = chay({
         code: 'P2002',
         meta: metaNeon(['user_id', 7, null, { a: 1 }]),
@@ -211,13 +177,6 @@ describe('PrismaExceptionFilter', () => {
     });
 
     it('dạng MẢNG không được đổi nghĩa phép `includes`', () => {
-      // CHỖ CÓ HẬU QUẢ THẬT của `as any`, và nó im lặng hoàn toàn. Bản cũ khai
-      // `constraint: string | undefined` rồi nhận một mảng từ `any`:
-      //   'enrollments_user_id_fkey'.includes('user_id')   -> true   (ĐÚNG)
-      //   ['enrollments_user_id_fkey'].includes('user_id') -> FALSE  (SAI)
-      //   ['user_id'].includes('user_id')                  -> true   (TÌNH CỜ)
-      // Tức một phép tung đồng xu theo nội dung mảng. Ca đầu dưới đây là ca
-      // phân biệt được hai bản; hai ca sau khoá luôn hai hình dạng còn lại.
       const tenRangBuoc = chay({
         code: 'P2003',
         meta: { field_name: ['enrollments_user_id_fkey'] },

@@ -1,6 +1,3 @@
-/* Dùng chung cho Mcq/TrueFalse/FillBlank — khối code tối tái dùng token
-   --st-code- và --st-syn- đã tạo ở studio-tokens.css (không riêng Python). */
-
 .codeCard {
   background: var(--st-code-bg);
   border-radius: 12px;
@@ -45,9 +42,6 @@
   align-items: center;
   gap: 6px;
 }
-/* NÚT SAO CHÉP ở thanh tiêu đề khối code (màn đọc). Đích bấm 44×44 (luật của repo) mà
-   thanh KHÔNG cao thêm: margin âm ăn vào padding 10px của `.codeHeader`. Trên nền code NÂU nên
-   dùng `--st-syn-plain` (cùng chữ với thanh) và vành focus `--ds-mark-ochre` (8,62:1). */
 .copyBtn {
   display: inline-flex;
   align-items: center;
@@ -77,7 +71,6 @@
 .copyBtnDone {
   color: var(--ds-mark-ochre);
 }
-/* Vùng trạng thái cho trình đọc màn hình: có trong cây trợ năng, không chiếm chỗ. */
 .copySr {
   position: absolute;
   width: 1px;
@@ -91,16 +84,11 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  /* Chấm trang trí trên nền code NÂU: --ds-mark-ochre là màu nhấn bảng v2
-     dành cho nền tối (8,62:1 trên --ds-code-bg) — chấm xanh cũ là thứ lạnh
-     duy nhất còn lại trong khung code. Không đụng --st-code-* / --st-syn-*. */
   background: var(--ds-mark-ochre);
 }
 
 .codeBody {
   padding: 14px 16px;
-  /* Dòng dài (nhất là khối mã trong ô lắp ghép, vốn không xuống dòng được)
-     thì cuộn ngang thay vì tràn ra ngoài thẻ. */
   overflow-x: auto;
   font-family: 'JetBrains Mono', monospace;
   font-size: 13px;
@@ -114,17 +102,17 @@
   width: 18px;
   flex-shrink: 0;
   text-align: right;
-  /* `--st-syn-comment` (= --ds-code-num, "số dòng, chú thích": 6,04:1 trên nền code), KHÔNG
-     `--st-code-gutter`: token đó là ĐƯỜNG KẺ của khối code (--ds-code-line) và chỉ 1,36:1 khi dùng
-     làm màu chữ — backtest 16/11 đo đúng con số đó ở 48/48 ô giao diện × khổ × chế độ. Số dòng là
-     chữ người học cần đọc (bảng từng bước và câu báo lỗi đều nói "dòng N"), không phải trang trí.
-     Lỗi họ "token sai vai": một màu đường kẻ đem tô chữ. */
   color: var(--st-syn-comment);
   user-select: none;
 }
 .codeText {
   color: var(--st-syn-plain);
   white-space: pre-wrap;
+}
+.codeThut {
+  composes: codeText;
+  padding-left: calc((var(--thut, 0) + 2) * 1ch);
+  text-indent: calc((var(--thut, 0) + 2) * -1ch);
 }
 .codeText :global(.kw) {
   color: var(--st-syn-keyword);
@@ -149,20 +137,12 @@
   margin-bottom: 16px;
 }
 
-/* ── MCQ ─────────────────────────────────────────────────────── */
 .optionsList {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 .optionCard {
-  /* SÀN ĐÍCH BẤM 44px. Đo trên production 08/11/2026 ở 390×844 (bài SY05,
-   * `offsetHeight` trên màn ĐÃ LẮNG — `getBoundingClientRect` bị hoạt ảnh vào
-   * màn của `.stepEnter` làm co): thẻ phương án trắc nghiệm cao **53px**.
-   * ĐÃ ĐO 53px nên khai sàn là no-op về hình — nhưng nó biến một số đo thành
-   * một BẢO ĐẢM: bề cao thẻ này do nội dung phương án quyết, và một phương án
-   * ngắn một dòng sẽ tụt xuống dưới sàn mà không ai thấy.
-   * `dich-bam-vo-bai-hoc.test.mjs` canh nó. */
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -178,9 +158,6 @@
   color: var(--edu-t1);
   transition: border-color 0.15s, background 0.15s, transform 0.12s ease, box-shadow 0.15s ease;
 }
-/* Guard con trỏ thật: trên màn cảm ứng `:hover` DÍNH LẠI sau cú chạm nên
-   phần tử kẹt ở trạng thái "đang trỏ vào" — đo 10/11/2026. Lý lẽ và số đo
-   đầy đủ ở `.start` trong `components/code-visualizer/CodeVisualizer.module.css`. */
 @media (hover: hover) and (pointer: fine) {
   .optionCard:hover:not(:disabled) {
     border-color: var(--st-slot-border);
@@ -194,24 +171,19 @@
 .optionCard:disabled {
   cursor: default;
 }
-/* LỰA CHỌN ⇒ họ violet. Nền tint ĐỤC thay cho 10% alpha: chữ --edu-t1 trên
-   nó 13,90:1 ngày / 12,29:1 đêm; viền violet 6,66:1 trên thẻ (cũ 5,14:1). */
 .optionSelected {
   composes: optionCard;
   border-color: var(--ds-violet);
   background: var(--ds-violet-tint);
+}
+.optionMain {
+  overflow-wrap: anywhere;
 }
 .optionMain code {
   font-family: 'JetBrains Mono', monospace;
   font-weight: 700;
   font-size: 13px;
 }
-/* GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): chữ A/B/C thành ĐĨA ĐỒNG, như số thứ
-   tự khắc trên mặt thước. Dấu chấm sau chữ là một <span> riêng để lofi giữ
-   nguyên cả chữ trong DOM; theme ẩn nó.
-   TRẠNG THÁI chọn / đúng / sai phải nhắc lại từng cái: `composes` chỉ gắn thêm
-   lớp lên nút, không đưa luật xuống đĩa bên trong. Màu trạng thái là token của
-   lofi nên đã có bản đêm; chữ trên đĩa đặc là --edu-panel-bg-solid như dấu ✓✕. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionLetter {
   display: inline-flex;
   align-items: center;
@@ -244,11 +216,6 @@
   background: var(--st-err-text);
   color: var(--edu-panel-bg-solid);
 }
-/* VÀO SO LE: phương án sau đặt xuống chậm hơn phương án trước 45 ms, tối đa 6
-   bậc (Mcq.tsx kẹp --tv-i ≤ 5). `backwards`, không `both`: giữ trạng thái cuối là
-   đè lên opacity nội tuyến của phương án bị làm mờ sau khi chấm. Luật đặt trên
-   `.optionCard`, lớp mà mọi trạng thái đều mang, nên bấm chọn không đổi
-   animation-name và hoạt ảnh không chạy lại. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .optionCard {
   animation: tvOpt 0.28s var(--tv-ease) backwards;
   animation-delay: calc(var(--tv-i, 0) * 45ms);
@@ -298,7 +265,6 @@
   color: var(--edu-panel-bg-solid);
 }
 
-/* ── True / False ────────────────────────────────────────────── */
 .toggleRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -341,7 +307,6 @@
   background: var(--ds-violet);
 }
 
-/* ── Fill blank ──────────────────────────────────────────────── */
 .blank {
   display: inline-block;
   min-width: 48px;
@@ -357,7 +322,6 @@
 .blank:focus {
   outline: none;
   border-style: solid;
-  /* Ô trống nằm TRONG khung code nâu ⇒ màu nhấn cho nền tối, 8,62:1. */
   border-color: var(--ds-mark-ochre);
 }
 .suggestions {
@@ -370,20 +334,14 @@
   color: var(--edu-t2);
 }
 .chip {
-  /* SÀN ĐÍCH BẤM 44px. Đo trên production 08/11/2026 (390×844, màn ĐÃ
-   * LẮNG, bằng `offsetHeight` vì `getBoundingClientRect` bị hoạt ảnh vào
-   * màn của `.stepEnter` làm co): nút "Xem lời giải mẫu" — đích bấm THẤP NHẤT đo được của màn bài học cao **24px**.
-   * Bề rộng đã ≥ 44 nên chỉ thiếu trục dọc — `min-height` chữa đúng chỗ đó
-   * mà không chạm bố cục ngang. Luật 44px là luật của chính repo
-   * (`not-found.module.css`: "Repo đã phải sửa một đích 13×6px một lần"), và
-   * trước 08/11 KHÔNG rule nào trong hai module này khai `min-*` — mọi kích
-   * thước đến từ `padding` + nội dung, tức không gì bảo đảm sàn.
-   * `dich-bam-vo-bai-hoc.test.mjs` canh nó. */
   min-height: 44px;
   border: 1px solid var(--edu-sidebar-border);
   background: var(--edu-panel-bg-solid);
   border-radius: 8px;
   padding: 4px 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   cursor: pointer;
@@ -396,7 +354,83 @@
   }
 }
 
-/* ── Trạng thái sau khi bấm "Kiểm tra" ───────────────────────── */
+.failSummary {
+  margin: 0 0 10px;
+  border-radius: 12px;
+  background: var(--st-err-bg);
+  color: var(--st-err-text);
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hintSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+.hintCard {
+  background: var(--edu-panel-bg-solid);
+  border: 1px solid var(--edu-sidebar-border);
+  border-radius: 12px;
+  padding: 4px 16px;
+}
+.hintToggle {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--edu-t1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.hintToggle:disabled {
+  cursor: default;
+}
+.hintUnlock {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--edu-accent-soft);
+  color: var(--edu-accent-text);
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.hintBody {
+  padding-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--edu-t2);
+}
+.hintBack {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--edu-sidebar-border);
+  background: var(--edu-card-bg);
+  color: var(--edu-t1);
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.testStatus {
+  flex-shrink: 0;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .optionCorrect {
   composes: optionCard;
   border-color: var(--st-ok-line);
@@ -407,9 +441,6 @@
   border-color: var(--st-err-line);
   background: var(--st-err-bg);
 }
-/* Lưu ý: `composes` KHÔNG bắc cầu — một class compose sang class vốn đã
-   compose class khác thì mắt xích cuối bị rớt khỏi className. Vì vậy cả hai
-   dấu dưới đây đều compose thẳng `optionRadio`, không compose lẫn nhau. */
 .markCorrect {
   composes: optionRadio;
   border-color: var(--st-ok-text);
@@ -433,7 +464,6 @@
   font-weight: 700;
 }
 
-/* ── Bảng console cho Sandbox/Debug/Fill-blank ───────────────── */
 .runRow {
   display: flex;
   align-items: center;
@@ -442,15 +472,6 @@
   flex-wrap: wrap;
 }
 .runBtn {
-  /* SÀN ĐÍCH BẤM 44px. Đo trên production 08/11/2026 (390×844, màn ĐÃ
-   * LẮNG, bằng `offsetHeight` vì `getBoundingClientRect` bị hoạt ảnh vào
-   * màn của `.stepEnter` làm co): nút "▶ Chạy thử" của ô bài tập được chấm cao **37px**.
-   * Bề rộng đã ≥ 44 nên chỉ thiếu trục dọc — `min-height` chữa đúng chỗ đó
-   * mà không chạm bố cục ngang. Luật 44px là luật của chính repo
-   * (`not-found.module.css`: "Repo đã phải sửa một đích 13×6px một lần"), và
-   * trước 08/11 KHÔNG rule nào trong hai module này khai `min-*` — mọi kích
-   * thước đến từ `padding` + nội dung, tức không gì bảo đảm sàn.
-   * `dich-bam-vo-bai-hoc.test.mjs` canh nó. */
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -458,9 +479,6 @@
   border: 0;
   border-radius: 999px;
   padding: 10px 20px;
-  /* Hành động chính của ô soạn mã ⇒ cặp nút chính của bảng lofi. Gradient
-     brand cũ có đầu cuối chỉ 3,19:1 với chữ trắng; cặp này 5,57:1 ngày /
-     7,98:1 đêm và không còn dốc màu. */
   background: var(--ds-action);
   color: var(--ds-on-action);
   font: inherit;
@@ -472,7 +490,6 @@
 @media (hover: hover) and (pointer: fine) {
   .runBtn:hover:not(:disabled) {
     transform: translateY(-1px);
-    /* Bóng ấm duy nhất của bảng v2 thay cho quầng xanh. */
     box-shadow: var(--ds-shadow-open);
   }
 }
@@ -522,11 +539,11 @@
 }
 .consoleRowOk {
   composes: consoleRow;
-  color: var(--st-ok-line);
+  color: var(--ds-code-str);
 }
 .consoleRowErr {
   composes: consoleRow;
-  color: var(--st-err-text);
+  color: var(--ds-mark-sanguine);
 }
 .consoleRowMuted {
   composes: consoleRow;
@@ -573,11 +590,6 @@
   .caret {
     animation: none;
   }
-  /* Băng phản hồi sau khi chấm: `feedbackIn` trượt lên 12px trong 0,3 s. Đó là
-     CHUYỂN ĐỘNG do tương tác (WCAG 2.3.3), và nó hiện ở MỌI lần nộp bài được
-     chấm — 143 bài. Bằng chứng mạnh nhất nằm ngay trên: `consoleIn` chỉ trượt
-     **4px** mà khối này ĐÃ tắt nó, nên một cú trượt 12px không tắt là lệch với
-     chính quyết định của file. Cổng: `giam-chuyen-dong.test.mjs`. */
   .feedbackBanner {
     animation: none;
   }
@@ -586,8 +598,6 @@
   }
 }
 
-/* Chữ chỉ dành cho trình đọc màn hình (gợi ý bàn phím, nhãn kết quả chấm).
-   Không dùng display:none — như thế thì trình đọc màn hình cũng bỏ qua. */
 .srOnly {
   position: absolute;
   width: 1px;
@@ -600,52 +610,29 @@
   border: 0;
 }
 
-/* ── Mẹo thoát khỏi ô soạn mã (SandboxEditor) ─────────────────────────────
-   Tab trong ô soạn mã thụt lề chứ không nhảy focus, nên phải CHỈ cho người
-   dùng cách ra (WCAG 2.1.2). Chỉ để srOnly là chưa đủ: người dùng bàn phím
-   KHÔNG dùng trình đọc màn hình (chuột hỏng, khuyết tật vận động…) không nghe
-   được gì cả, với họ ô vẫn là bẫy.
-
-   Nên: ẩn như srOnly lúc bình thường — vẫn đọc được qua aria-describedby và
-   không thêm nhiễu vào màn — rồi hiện thành dòng chữ thật đúng lúc ô đang
-   được focus. */
 .editorHint {
   composes: srOnly;
 }
-/* `~` chứ không `+`: mẹo đứng SAU hàng nút để lúc nó biến mất không nút nào xê dịch. */
-.codeCard:focus-within ~ .editorHint {
-  position: static;
-  width: auto;
-  height: auto;
-  margin: 0 0 12px;
-  overflow: visible;
-  clip: auto;
-  white-space: normal;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--edu-t3);
+@media (any-pointer: fine) {
+  .codeCard:focus-within ~ .editorHint {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 12px;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--edu-t3);
+  }
 }
 
-/* Vòng focus của ô soạn mã. Bản trước đặt outline:none NỘI TUYẾN trong
-   SandboxEditor.tsx: focus vào ô là con trỏ biến mất hoàn toàn khỏi màn
-   (WCAG 2.4.7). Dùng cùng kiểu vòng với LessonChrome.module.css; offset ÂM vì
-   .codeCard có overflow:hidden — vòng vẽ ra ngoài sẽ bị cắt mất. */
-/* Vòng vẽ TRONG khung code nâu (offset âm) nên KHÔNG dùng violet như mọi
-   vòng focus khác — violet ngày trên nền code tối chỉ 2,56:1. Màu nhấn
-   cho nền tối --ds-mark-ochre đạt 8,62:1 (bản cũ 5,38:1). */
 textarea.codeBody:focus-visible {
   outline: 3px solid var(--ds-mark-ochre);
   outline-offset: -3px;
 }
 
-/* ── "Kết quả này của bản code trước" (SandboxEditor, prop `stale`) ────────
-   Vì sao có: bài PY01 hỏi thẳng "nếu không bấm chạy lại, output đang nhìn
-   thuộc bản code nào?" và trước bản này không chỗ nào trên màn hình trả lời
-   được. Người học sửa một dòng, không chạy lại, rồi đọc tiếp console bên dưới
-   như thể nó là kết quả của bản vừa sửa. Luật so mã: lib/run-freshness.ts.
-
-   Băng chữ dùng BỘ MÀU CẢNH BÁO có sẵn (st-warn-*) chứ không phải màu lỗi:
-   kết quả cũ không phải một lỗi, nó chỉ hết hạn. */
 .staleNotice {
   display: flex;
   align-items: baseline;
@@ -660,14 +647,6 @@ textarea.codeBody:focus-visible {
   line-height: 1.5;
 }
 
-/* Làm mờ vùng kết quả. CỐ Ý không xuống thấp hơn 0,62: đây là lớp nhắc lại
-   bằng thị giác, không phải chỗ chở thông tin (băng chữ ở trên mới là), nên
-   không được mờ tới mức console thành không đọc nổi — người học vẫn phải đối
-   chiếu được output cũ với bản code mới, đó chính là việc họ đang làm.
-
-   `filter: saturate()` đi kèm vì thứ nói dối to nhất ở đây là MÀU: chip "✓ Đạt"
-   xanh của lượt trước nằm ngay dưới một bản code chưa ai chạy. Giảm độ bão hoà
-   lấy đi đúng tín hiệu đó mà vẫn giữ nguyên chữ. */
 .staleResult {
   opacity: 0.62;
   filter: saturate(0.45);
@@ -680,76 +659,28 @@ textarea.codeBody:focus-visible {
   }
 }
 
-/* SÀN 16px CHO Ô GÕ TRÊN ĐIỆN THOẠI — và đây là một bản sửa lỗi, không phải
- * chuyện cỡ chữ.
- *
- * Safari trên iOS TỰ PHÓNG viewport khi một form control có `font-size < 16px`
- * nhận focus, và nó KHÔNG tự phóng lại ra. Đo trên production 08/11/2026
- * (Chrome, 390×844): ô này ở **13px**, và viewport là
- * `width=device-width, initial-scale=1.0` — KHÔNG có `maximum-scale`, KHÔNG có
- * `user-scalable=no`, nên không gì chặn phép phóng ấy. Hệ quả: học viên gõ code
- * trong một trang đã phóng, phải kéo ngang, và hai thanh vỏ bài học vừa được
- * ghim lại ra ngoài màn.
- *
- * KHÔNG chữa bằng `maximum-scale=1` / `user-scalable=no`: đó là vi phạm WCAG
- * 1.4.4 (người học phải phóng được chữ). 16px là cách duy nhất còn lại.
- *
- * GIÁ ĐÃ ĐO, không đoán: ô rộng 317px ở khổ 390; ở 16px mono vừa ~36 ký tự mỗi
- * dòng, ở 13px ~44. Trên 688 dòng khung bài tập của khoá: 22,7% vượt 36 ký tự
- * so với 14,8% vượt 44 — tức thêm ~54 dòng bị NGẮT DÒNG MỀM (textarea đang
- * soft-wrap: `scrollWidth == clientWidth`), không phải bị cắt mất. Đổi lấy việc
- * trang không bị phóng là đáng.
- *
- * CHỈ ở khổ điện thoại: trên desktop không có lỗi này, nên 13px ở đó giữ nguyên
- * để cột mã còn rộng. Mốc 1023.98px lấy theo `edu-responsive.css` §6, cùng ranh
- * giới "điện thoại/máy tính" mà repo đã chốt.
- *
- * GIỚI HẠN: tôi không có iOS để xem phép phóng xảy ra. Đây là bản sửa theo ĐIỀU
- * KIỆN (hành vi đã tài liệu hoá + hai số đo trên), không phải theo quan sát.
- * `o-go-16px.test.mjs` canh sàn này cho MỌI ô gõ đã khai. */
 @media (max-width: 1023.98px) {
   textarea.codeBody { font-size: 16px; }
 }
 
-/* CHIỀU CAO Ô SOẠN MÃ — trước nằm NỘI TUYẾN (`minHeight: 248`), nên không @media nào thu được.
-   Đo 16/11/2026 trên PY01, 390×844, màn bài tập chấm: ô cao 248px khiến nút "▶ Chạy thử" nằm ở
-   762–806 trong khi thanh dưới bắt đầu ở 776 — tức nút chính của việc "thử code" bị thanh dưới
-   che mất 14px ngay ở màn đầu, người học phải cuộn mới thấy nó. Ở khổ điện thoại ô co theo
-   chiều cao màn (22svh: 186px ở 844, sàn 150px ≈ 4 dòng 13–16px) để nút vào được màn đầu; ô vẫn
-   `resize: vertical` nên ai cần dài hơn kéo ra. Desktop giữ 248. */
 textarea.codeBody { min-height: 248px; }
 @media (max-width: 1023.98px) {
   textarea.codeBody { min-height: clamp(150px, 22svh, 248px); }
 }
-/* Máy cảm ứng có thêm hàng phím ký hiệu cao 57px ngay dưới ô (CodeKeys). Lấy lại đúng chỗ đó từ thanh tên tệp, vốn
-   chỉ để trang trí, và từ chính ô mã: nút "Chạy thử" vẫn nằm ở y = 725 trên màn 390×844 như trước khi có hàng phím. */
 @media (pointer: coarse) {
   .codeCard:has(textarea) .codeHeader { display: none; }
   textarea.codeBody { min-height: clamp(130px, calc(22svh - 20px), 248px); }
 }
 
-/* GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): khối code và console cần CẠNH. Ban đêm
-   thẻ nâu và nền code chỉ cách nhau 1,11:1; đường --tv-rule tách hai mặt. Vẽ bằng
-   box-shadow nên không đổi kích thước. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .codeCard,
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .consoleBlock,
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .consolePanel {
   box-shadow: 0 0 0 1px var(--tv-rule);
 }
-/* Đang gõ thì cả khung sáng viền đồng 2px; vòng ochre trong textarea vẫn còn.
-   `:has(textarea:focus)` chứ không `:focus-within`: khối code CHỈ ĐỌC cũng có
-   nút Sao chép, và bấm nút đó không phải là "đang gõ". */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .codeCard:has(textarea:focus) {
   box-shadow: 0 0 0 2px var(--tv-brass);
 }
 
-/* ===== MÀN TỔNG KẾT (Recap.tsx) =====
-   Trước đây toàn bộ là style nội tuyến — thứ không rule CSS nào đè được, nên theme
-   thứ hai không có chỗ bám và ba cổng canh (44px, hover, giảm chuyển động) mù với nó.
-   Giá trị GIỮ NGUYÊN từng con số của bản nội tuyến; chỉ có hai thay đổi, cả hai có
-   chủ đích: nút "Xem tóm tắt" nay có min-height 44px (trước ~37px, lần đầu vào cổng
-   44px) và `:disabled` thay cho cờ cursor/opacity tính trong JS. Cột của lưới thống
-   kê phụ thuộc số thẻ nên vẫn ở nội tuyến (grid-template-columns). */
 .recapRoot {
   text-align: center;
 }
@@ -828,9 +759,6 @@ textarea.codeBody { min-height: 248px; }
   line-height: 1.6;
 }
 
-/* 16px, KHÔNG 14: ô này nằm ở màn tổng kết của MỌI bài, và Safari iOS tự phóng trang
-   khi một form control < 16px nhận focus rồi không phóng lại ra (o-go-16px). Nay là
-   CSS thường nên một @media đè được nó — cổng o-go-16px đọc đúng lớp này. */
 .recapInput {
   width: 100%;
   resize: vertical;
@@ -871,8 +799,6 @@ textarea.codeBody { min-height: 248px; }
   padding: 0;
 }
 
-/* 14px, không 13: ô này là "KIẾN THỨC CỐT LÕI ĐÃ HỌC", tức thứ người học đọc lại khi
-   ôn. Xem lý do đầy đủ ở .read p. */
 .recapFact {
   display: flex;
   gap: 10px;
@@ -892,7 +818,8 @@ textarea.codeBody { min-height: 248px; }
 
 .recapFinish {
   width: 100%;
-  height: 52px;
+  min-height: 52px;
+  padding: 8px 20px;
   border-radius: 999px;
   border: 0;
   background: var(--ds-action);
@@ -903,14 +830,6 @@ textarea.codeBody { min-height: 248px; }
   margin-top: 20px;
 }
 
-/* ── CHÒM SAO Ở MÀN TỔNG KẾT (giao diện "Đài thiên văn", đợt 2, #60) ─────────
-   Một ngôi sao cho mỗi màn đã đi qua, nối bằng một nét. Mặc định `display: none`:
-   lofi không chiếm chỗ, không thêm gì vào cây truy cập.
-   · Nét nối vẽ MỘT lần bằng `scaleX`; sao hiện lần lượt cách nhau 50 ms, tối đa
-     24 sao (Recap.tsx kẹp). Không `infinite`: màn này chỉ có chuyển động theo
-     sự kiện.
-   · Lệch lên/xuống bằng `translate`/`rotate` riêng để keyframe dùng `transform`
-     không phải nội suy giữa hai danh sách hàm khác nhau. */
 .recapChom {
   display: none;
 }

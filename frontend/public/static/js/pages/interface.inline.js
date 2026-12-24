@@ -29,10 +29,8 @@
                 const val = currentDrag.innerText;
                 const codeVal = currentDrag.getAttribute('data-val');
                 
-                // Hiển thị khối lệnh vào ô thả
                 zone.innerHTML = `<div class="logic-card ${currentDrag.classList.contains('block-blue') ? 'block-blue' : 'block-orange'} !m-0 !shadow-none !border-none !py-1 !px-4 text-sm">${val}</div>`;
                 
-                // Update Compiler UI
                 if(zone.id === 'zone-cond') {
                     const target = document.getElementById('code-cond');
                     target.innerText = codeVal;
@@ -54,13 +52,11 @@
             const output = document.getElementById('output-text');
             const hint   = document.getElementById('hint-box');
 
-            // Kiểm tra ô trống ngay tại client để phản hồi nhanh
             if (cond === '________' || act === '________') {
                 output.innerHTML = "<span class='text-yellow-400'>> [Hệ thống] Bạn chưa lấp đầy các ô trống kìa!</span>";
                 return;
             }
 
-            // Gửi đáp án lên server để xác thực và lưu tiến độ
             try {
                 const res  = await fetch('/api/mission/complete', {
                     method:  'POST',
@@ -69,15 +65,8 @@
                 });
                 const data = await res.json();
 
-                // Backend trả { ok, xp_earned, gems_earned, streak, new_achievements }
-                // (stats.service.ts completeMission) — KHÔNG có `success`, `gems`,
-                // `message`. Đọc sai nên nộp bài ĐÚNG vẫn rơi vào nhánh lỗi và in
-                // "> [LỖI] undefined"; còn nhánh đúng thì data.gems.toLocaleString
-                // sẽ ném vì gems là undefined.
                 if (data.ok || data.success) {
                     output.innerHTML = "<span class='text-green-400 font-bold'>> [OK] Pin đang ở mức 15%. Robot đang di chuyển về trạm sạc... VROOM VROOM!</span>";
-                    // Cập nhật số gems trên navbar ngay lập tức
-                    // gems_earned là PHẦN CỘNG THÊM (10), không phải tổng — cộng vào số đang hiện
                     var _g = document.getElementById("gems-count");
                     if (_g) {
                         var _cur = parseInt(String(_g.innerText).replace(/[^0-9]/g, ""), 10) || 0;
@@ -94,8 +83,6 @@
                         document.getElementById('success-modal').classList.remove('hidden');
                     }, 1000);
                 } else {
-                    // data.error có thể là object {status,message,...} (NestJS)
-                    // → rút message qua __PE_errMsg kẻo hiện "[object Object]".
                     var msg = data.message || (window.__PE_errMsg ? window.__PE_errMsg(data.error) : data.error);
                     output.innerHTML = `<span class='text-red-400'>> [LỖI] ${msg || 'Chưa đúng, thử lại nhé!'}</span>`;
                     hint.innerText = "Gợi ý: Hãy chọn 'Pin < 20' và 'Về trạm sạc'!";

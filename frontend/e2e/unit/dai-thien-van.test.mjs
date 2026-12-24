@@ -1,10 +1,3 @@
-/**
- * ĐÀI THIÊN VĂN (#60). Hai nhóm ca:
- *  · lựa chọn giao diện tới được máy chủ: máy chủ không đọc được localStorage, nên lựa chọn được chép sang cookie
- *    `pe-giao-dien`; người dùng lofi không có cookie nào, chuỗi lạ không bao giờ thành cookie;
- *  · số liệu của phòng quan trắc: số ca chấm và số màn là số THẬT của bản dựng, chưa biết tiến độ thì không bịa;
- *  · bản thân phòng: đứng sau cổng ở máy chủ, không gọi API khi chưa có phiên, đích ≥ 44px, CSS không rò ra ngoài.
- */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
@@ -28,7 +21,6 @@ const KHAC = KHI === 'lofi' ? 'thien-van' : 'lofi';
 const DAT = `pe-giao-dien=${KHAC};path=/;samesite=lax;max-age=31536000`;
 const XOA = 'pe-giao-dien=;path=/;samesite=lax;max-age=0';
 
-/** Chạy `goi` với document + localStorage giả; trả mọi lần ghi cookie. */
 function voiTrinhDuyet(kho, cookie, goi) {
   const ghiCookie = [];
   const document = {
@@ -66,7 +58,6 @@ test('chọn giao diện thì máy chủ cũng biết: chọn khác lúc chưa c
   });
   assert.deepEqual(ghi, [DAT, XOA]);
 
-  // Nút chọn chỉ làm mới trang khi cổng đợt 2 mở (trước HOẶC sau khi đổi): đợt 1 và lofi không đổi hành vi.
   const nut = readFileSync(new URL('../../src/components/ThemePicker.tsx', import.meta.url), 'utf8');
   assert.match(
     nut,
@@ -80,17 +71,12 @@ test('script trước-paint giữ cookie khớp lựa chọn đã nhớ, và kh�
     voiTrinhDuyet(kho, cookie, (document, localStorage) =>
       vm.runInNewContext(SCRIPT_TRUOC_PAINT, { document, localStorage, location: { search: '' } }),
     );
-  // chọn từ trước khi có cookie
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: KHAC }, ''), [DAT]);
-  // đã bỏ lựa chọn mà cookie còn
   assert.deepEqual(chay({}, `a=1; pe-giao-dien=${KHAC}`), [XOA]);
-  // người chưa chọn gì: không một cookie nào
   assert.deepEqual(chay({}, 'xpe-giao-dien=1'), []);
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: KHI }, ''), []);
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: 'x;domain=evil' }, ''), []);
 });
-
-/* ── số liệu của phòng quan trắc ── */
 
 test('số ca chấm và số màn là số thật: so-bai.json khớp buildScreens() trên bản dựng 179 bài', () => {
   const moi = demBai(docNguon());
@@ -133,13 +119,10 @@ test('đường tới phòng cũ: neo kiểu cũ trên đài chỉ chuyển khi 
   assert.equal(thoiGianDay(true), 600);
 });
 
-/* ── phòng quan trắc: chữ, cổng, đích bấm ── */
-
 const nguon = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const TSX = nguon('src/components/dai-thien-van/PhongQuanTrac.tsx');
 const CSS = boChuThich(nguon('src/components/dai-thien-van/phong-quan-trac.module.css'));
 
-/** Mọi selector của tệp (trừ bước khung hình), tách ở dấu phẩy NGOÀI ngoặc. */
 function moiSelector(css) {
   const ra = [];
   const khung = [];
@@ -171,14 +154,11 @@ function moiSelector(css) {
   return ra;
 }
 
-/* ── trang chủ đi theo giao diện đã chọn ── */
-
 test('đường đi của nút: `/` theo cookie và đứng sau cổng, công tắc ở Góc học chỉ chuyển trang khi cổng mở, đài không quay vòng', () => {
   const cfg = nguon('next.config.ts');
   assert.match(cfg, /const chonDai = \{ type: "cookie" as const, key: KHOA_GIAO_DIEN, value: "thien-van" \};/);
   assert.match(cfg, /const xemTruoc = \{ type: "cookie" as const, key: COOKIE_XEM_TRUOC, value: "1" \};/);
   assert.match(cfg, /: \{ source: "\/", has: \[chonDai, \.\.\.\(THIEN_VAN_DOT_2 \? \[\] : \[xemTruoc\]\)\], destination: "\/dai-thien-van" \},/);
-  // Đài là trang chủ của người CHƯA chọn thì chỉ khi đợt 2 đã mở.
   assert.match(cfg, /THIEN_VAN_DOT_2 && DAI_LA_TRANG_CHU\s*\? \{ source: "\/", missing: \[\{ \.\.\.chonDai, value: "lofi" \}\]/);
   assert.match(nguon('src/components/goc-hoc/engine.js'), /datGiaoDien\(v\?'thien-van':'lofi'\); if \(v && docDotTv\(\)\) location\.assign\('\/'\);/);
   assert.match(TSX, /<ThemePicker\s+cheDo=\{false\}\s+nhan="Cài đặt"\s+lopNut=\{css\.nutDau\}\s+lopBang=\{css\.bangGiaoDien\}\s+onDoi=\{\(\) => window\.location\.assign\('\/'\)\}\s+\/>/);
@@ -192,7 +172,6 @@ test('đường đi của nút: `/` theo cookie và đứng sau cổng, công t�
 test('CSS của phòng chỉ chạm được chính phòng: mọi selector mở đầu bằng một lớp cục bộ', () => {
   const ds = moiSelector(CSS);
   assert.ok(ds.length > 40, `chỉ bóc được ${ds.length} selector: bộ bóc hỏng thì ca này xanh vì rỗng`);
-  // Phòng không đứng sau cổng bằng selector (máy chủ giữ cổng), nên đây là thứ giữ nó khỏi rò sang màn khác.
   assert.deepEqual(ds.filter((s) => !/^\.[A-Za-z_]/.test(s)), []);
 });
 
@@ -220,12 +199,9 @@ test('đích bấm của chữ và nút ≥ 44px, bảng Cài đặt có nền �
     assert.ok(r, `${sel} không khai min-height`);
     assert.match(r.than, /min-height\s*:\s*(?:44px|max\(44px|4[4-9]px|5\dpx)/, `${sel}: sàn 44px`);
   }
-  // Đài không nạp bộ token của trang khoá: thiếu dòng này thì bảng "Cài đặt" trong suốt.
   const bang = rules.find((r) => r.sels.includes('.dau .bangGiaoDien'));
   assert.match(bang?.than ?? '', /--edu-panel-bg-solid: #[0-9A-F]{6}/);
 });
-
-/* ── phòng quan trắc: cảnh và chuyển động ── */
 
 test('sổ quan trắc (chữ) đứng trước cảnh trong DOM, mọi vật bấm được là liên kết có tên', () => {
   const so = TSX.indexOf('aria-label="Sổ quan trắc"');
@@ -250,7 +226,6 @@ test('ngân sách chuyển động: 6 hoạt ảnh vô hạn trên máy tính, �
     return (TSX.slice(i, j).match(/<b style/g) ?? []).length;
   };
   assert.equal(dem('lap') + dem('bui') + 1, 6, '3 lớp sao + 2 lớp bụi + 1 đèn');
-  // bố cục danh sách: chỉ giữ tranh, lối ra, lớp sao (2 lớp)
   assert.match(CSS, /\.canh > :not\(\.tranh\):not\(\.lo\):not\(\.lap\):not\(\.troi\) \{ display: none; \}/);
   assert.match(CSS, /\.lap b:nth-child\(3\) \{ display: none; \}/);
   const rm = CSS.slice(CSS.indexOf('@media (prefers-reduced-motion: reduce)'));
@@ -264,8 +239,6 @@ test('tài sản: mọi ảnh và phông trang trỏ tới đều có; mỗi ả
   const anhTsx = [...TSX.matchAll(/\$\{A\}\/([\w-]+\.webp)/g)].map((m) => `/dai-thien-van/${m[1]}`);
   const tat = [...new Set([...duong, ...anhTsx])];
   assert.equal(tat.filter((d) => d.endsWith('.webp')).length, 8, 'phòng dùng đúng 8 ảnh');
-  // 8 ảnh + 8 phông (4 tệp Be Vietnam Pro nằm ở /static/fonts, dùng chung với Tủ sách và /ide). Từng là 18: hai tệp 'QT Viet' 700 đã gỡ (hinting dán chấm "i" vào thân). Đây là sàn
-  // chống bộ đọc hỏng, không phải ngưỡng chất lượng.
   assert.ok(tat.length >= 16, `chỉ bóc được ${tat.length} đường: bộ đọc hỏng`);
   let anh = 0;
   let phong = 0;
@@ -287,7 +260,6 @@ test('đài đánh thức máy chủ như Góc học; liên kết về trang ch�
   const ten = nguon('src/components/dai-thien-van/TenNoiVe.tsx');
   assert.match(ten, /<span className=\{css\.chiLofi\}>Góc học<\/span>/);
   assert.match(ten, /<span className=\{css\.chiDai\}>Đài thiên văn<\/span>/);
-  // Mặc định (lofi, hoặc theme khi cổng đợt 2 đóng) chỉ thấy "Góc học"; mọi luật đổi đứng sau cổng.
   const rules = moiRule(boChuThich(nguon('src/components/dai-thien-van/ten-noi-ve.module.css')));
   const CONG = ':global(html[data-theme="thien-van"][data-tv-dot="2"])';
   assert.deepEqual(
@@ -306,7 +278,6 @@ test('404 của đài không bị giữ một ngày: header cache của ảnh v�
   const khoi = /\.\.\.\["\/dai-thien-van\/[^\]]*\]\.map\(\(source\) => \(\{[\s\S]*?\}\)\),/.exec(cfg)?.[0] ?? '';
   assert.match(khoi, /max-age=86400/);
   assert.match(khoi, /\.\.\.\(THIEN_VAN_DOT_2 \? \{\} : \{ has: \[xemTruoc\] \}\),/);
-  // Cùng một điều kiện với rewrite trả 404: hai bản chép là hai thứ trôi lệch được.
   assert.equal(cfg.match(/const xemTruoc = /g)?.length, 1);
   assert.match(cfg, /source: "\/dai-thien-van\/:duong\*",\s*missing: \[xemTruoc\],/);
 });

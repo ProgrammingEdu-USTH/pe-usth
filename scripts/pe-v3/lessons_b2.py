@@ -1,7 +1,5 @@
-"""PE Python v3 — Cơ bản, chặng M3–M4 (B11–B20). Nguồn: PDF trang 18–27, 58–67, 93–94."""
 from authoring import T, TX, out, run
 
-# Ba hàm đã học, cấp sẵn ở B16–B19 (đúng mã mẫu B09/B14/B15 của PDF).
 READ_LINES = r'''def read_lines(path):
     lines = []
     with open(path, "r", encoding="utf-8") as file:
@@ -64,7 +62,6 @@ write_lines("palindromes.txt", palindromes)
 
 
 def ex1_tests(prefix=''):
-    """Ca chấm hành vi của cả chương trình Ex1 (B19, B20) — chỉ nhìn file vào/ra."""
     pal = "file('palindromes.txt')"
     return [
         T(prefix + 'Fixture công khai', run(files={'data.txt': 'a\nab\nradar'}) + '.' + pal, 'a\nradar\n'),
@@ -86,7 +83,6 @@ def ex1_tests(prefix=''):
 
 
 LESSONS = [
-    # ------------------------------------------------------------------ B11
     dict(
         code='B11', title='Đọc file đầu tiên', minutes=20,
         goal='Đọc toàn bộ file UTF-8 bằng with/open.',
@@ -173,7 +169,6 @@ print(text)
         bad=[('chỉ đọc một dòng', 'with open("data.txt", "r", encoding="utf-8") as file:\n    text = file.readline()\nprint(text)\n')],
     ),
 
-    # ------------------------------------------------------------------ B12
     dict(
         code='B12', title='Đọc từng dòng', minutes=20,
         goal='Đọc từng dòng và chỉ bỏ ký tự CR/LF ở cuối dòng.',
@@ -269,7 +264,6 @@ print(lines)
              ('cắt ký tự cuối', 'lines = []\nwith open("data.txt", "r", encoding="utf-8") as file:\n    for line in file:\n        lines.append(line[:-1])\nprint(lines)\n')],
     ),
 
-    # ------------------------------------------------------------------ B13
     dict(
         code='B13', title='Ghi một kết quả', minutes=20,
         goal='Ghi list chuỗi ra file, mỗi phần tử một dòng.',
@@ -355,7 +349,6 @@ with open("palindromes.txt", "w", encoding="utf-8") as file:
              ('thiếu xuống dòng', 'words = ["level", "radar"]\nwith open("palindromes.txt", "w", encoding="utf-8") as file:\n    for word in words:\n        file.write(word)\n')],
     ),
 
-    # ------------------------------------------------------------------ B14
     dict(
         code='B14', title='Đưa phần đọc vào hàm', minutes=20,
         goal='Đưa việc đọc từng dòng vào một hàm có giá trị trả về.',
@@ -450,7 +443,6 @@ print(lines)
              ('giấu lỗi thiếu file', 'def read_lines(path):\n    lines = []\n    try:\n        with open(path, "r", encoding="utf-8") as file:\n            for line in file:\n                lines.append(line.rstrip("\\r\\n"))\n    except FileNotFoundError:\n        return []\n    return lines\n')],
     ),
 
-    # ------------------------------------------------------------------ B15
     dict(
         code='B15', title='Đưa phần ghi vào hàm', minutes=20,
         goal='Đưa việc ghi từng dòng vào hàm có tác dụng phụ.',
@@ -535,7 +527,6 @@ write_lines("palindromes.txt", ["level", "radar"])
              ('trả list', 'def write_lines(path, lines):\n    with open(path, "w", encoding="utf-8") as file:\n        for text in lines:\n            file.write(text + "\\n")\n    return lines\n')],
     ),
 
-    # ------------------------------------------------------------------ B16
     dict(
         code='B16', title='Sửa lỗi print và return', minutes=20,
         goal='Sửa hàm để trả kết quả sau khi đã xét đủ list.',
@@ -627,10 +618,9 @@ print(result)
             T('["ab", "radar"] → ["radar"]', 'filter_palindromes(["ab", "radar"])', ['radar']),
             T('Lời gọi hàm không in gì (stdout rỗng)', '_studio.stdout(filter_palindromes, ["level", "ab"])', ''),
         ],
-        bad=[('bản lỗi gốc', None)],  # None = dùng chính starter
+        bad=[('bản lỗi gốc', None)],
     ),
 
-    # ------------------------------------------------------------------ B17
     dict(
         code='B17', title='Nối đọc với lọc', minutes=20,
         goal='Nối kết quả đọc file với bước lọc bằng vòng lặp.',
@@ -736,7 +726,6 @@ print(palindromes)
         bad=[('kiểm cả list', READ_LINES + '\n' + IS_PALINDROME + '\nlines = read_lines("data.txt")\npalindromes = []\nif is_palindrome(lines):\n    palindromes = lines\nprint(palindromes)\n')],
     ),
 
-    # ------------------------------------------------------------------ B18
     dict(
         code='B18', title='Nối lọc với ghi', minutes=20,
         goal='Nối kết quả lọc list với hàm ghi file.',
@@ -823,7 +812,6 @@ write_lines("palindromes.txt", palindromes)
         bad=[('ghi words', IS_PALINDROME + '\n' + FILTER_PALINDROMES + '\n' + WRITE_LINES + '\nwords = ["level", "python", "radar", ""]\nwrite_lines("palindromes.txt", words)\n')],
     ),
 
-    # ------------------------------------------------------------------ B19
     dict(
         code='B19', title='Ex1 có hỗ trợ', minutes=35,
         goal='Ghép ba hàm đã học thành chương trình Ex1 có hỗ trợ.',
@@ -924,7 +912,6 @@ def write_lines(path, lines):
         bad=[('strip dữ liệu', EX1_SOLUTION.replace('line.rstrip("\\r\\n")', 'line.strip()'))],
     ),
 
-    # ------------------------------------------------------------------ B20
     dict(
         code='B20', title='Ex1 tự làm', minutes=40, gate=True,
         goal='Tự giải Ex1 trên dữ liệu mới, không xem lời giải trước.',

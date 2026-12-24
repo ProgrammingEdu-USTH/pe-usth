@@ -1,10 +1,3 @@
-/**
- * Giao diện "Đài thiên văn" của đăng nhập / đăng ký / đặt lại mật khẩu / nhận phiên.
- *
- * Canh ba việc: (1) ĐƯỜNG TỚI — ba màn khai `data-tv-surface` và nối tệp theme, thiếu một trong hai là
- * chọn theme mà màn không đổi; (2) CỔNG — mọi luật mở bằng cổng theme, thiếu là người dùng lofi bị đổi
- * theo; (3) SÀN — tương phản của những cặp màu tệp này dùng, ở cả ngày lẫn đêm.
- */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -16,7 +9,6 @@ const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8').replace(/\r\n/g, '\n');
 
 const THU_MUC = 'src/components/auth/';
 const TEP = doc(`${THU_MUC}auth-thien-van.module.css`);
-// Cổng đợt 2 (docs/giao-dien-thien-van.md, luật 1): theme đã chọn VÀ cổng mở.
 const CONG = ':global(html[data-theme="thien-van"][data-tv-dot="2"]) ';
 const RULE = moiRule(TEP);
 
@@ -34,7 +26,6 @@ test('đường tới: mỗi màn đăng nhập khai data-tv-surface="2", gắn 
     const mains = [...s.matchAll(/<main\b[^>]*>/g)].map((m) => m[0]);
     assert.equal(mains.length, 1, `${tep}: số thẻ main khác 1`);
     assert.match(mains[0], /\$\{tv\.cua\}/, `${tep}: gốc thiếu lớp cảnh`);
-    // "2" chứ không rỗng: token của theme chỉ tới màn mới qua vế đợt 2 trong theme-thien-van.css
     assert.match(mains[0], /data-tv-surface="2"/, `${tep}: gốc thiếu data-tv-surface="2"`);
     assert.match(s, /\$\{styles\.the\} \$\{tv\.the\}/, `${tep}: tờ giấy thiếu lớp theme`);
   }
@@ -57,7 +48,6 @@ test('không luật nào hạ sàn ô nhập 16px hay đích bấm 44px của au
   }
 });
 
-// ── tương phản ──────────────────────────────────────────────────────────────
 const tuyen = (c) => {
   c /= 255;
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -68,7 +58,6 @@ const sang = (hex) => {
 };
 const tuongPhan = (a, b) => (Math.max(sang(a), sang(b)) + 0.05) / (Math.min(sang(a), sang(b)) + 0.05);
 
-/** Khai báo `--x: #rrggbb` của đúng một selector (ngoài @media). */
 function token(css, sel) {
   const ra = {};
   for (const r of moiRule(css)) {
@@ -81,14 +70,12 @@ function token(css, sel) {
 test('chữ và viền của màn đăng nhập đạt tương phản ở cả ngày lẫn đêm', () => {
   const theme = doc('public/static/css/theme-thien-van.css');
   const nen = doc('public/static/css/studio-tokens.css');
-  // đúng hai khối một màn mới nhận: bộ token chung (vế `data-tv-surface="2"`) và token riêng của đợt 2
   const CHUNG = 'html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"])';
   const DOT_2 = 'html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface])';
   const ngay = { ...token(nen, ':root'), ...token(theme, CHUNG), ...token(theme, DOT_2) };
   const dem = {
     ...ngay, ...token(nen, 'body.dark'), ...token(theme, `${CHUNG} body.dark`), ...token(theme, `${DOT_2} body.dark`),
   };
-  // [chữ, nền, sàn] — đúng những cặp auth-thien-van.module.css ghép
   const CAP = [
     ['--edu-t1', '--ds-card', 4.5], ['--edu-t2', '--ds-card', 4.5], ['--edu-t3', '--ds-card', 4.5],
     ['--edu-t2', '--ds-tint', 4.5], ['--edu-t1', '--ds-paper', 4.5], ['--edu-t5', '--ds-paper', 4.5],

@@ -16,16 +16,13 @@ import NenBanDo from './NenBanDo';
 import NganChiTiet, { NHAN_TRANG_THAI } from './NganChiTiet';
 import SnowCap from '@/components/snow/SnowCap';
 import styles from './lo-trinh.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
 
 const IDS = BAN_DO.o.map((o) => o.id);
 const NHAN_DAU = { nen: 'nên học', khac: 'lựa chọn khác', tuy: 'học lúc nào cũng được' } as const;
-/** Nghề chưa có bản đồ: ghi rõ "Sắp có", không dựng nút dẫn tới chỗ trống. */
 const NGHE_SAP_CO = ['Data Analyst', 'AI Engineer', 'DevOps'];
 const LE_NET = 76;
 
-/** Chỉ cần `courseId` và số bài để đọc tiến độ khoá Python (xem useBookshelfProgress). */
 const PYTHON = { courseId: 'python_advanced', lessonCount: 179 } as BookshelfCourse;
 
 function Sach() {
@@ -75,7 +72,6 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
   const python = useBookshelfProgress(PYTHON);
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
     const id = window.requestAnimationFrame(() => {
       setTienDo(docTienDo(IDS));
       setDaHocTinh(
@@ -109,7 +105,6 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
 
   const dem = tongKet(IDS, tienDo);
 
-  /* Đoạn đường tô đỏ: đi qua mọi trạm đã đánh dấu xong hoặc bỏ qua, kể từ đầu, không nhảy cóc. */
   let soKhuc = 0;
   for (const khuc of BAN_DO.doan) {
     if (khuc.tram && tienDo[khuc.tram] !== 'xong' && tienDo[khuc.tram] !== 'bo') break;
@@ -154,7 +149,6 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
   const tram = BAN_DO.o.filter((o) => o.loai === 'tram');
 
   return (
-    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <LofiRoomTopBar
         activeTab="roadmap"
@@ -166,7 +160,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
         <div className={styles.giay}>
           <header className={styles.dauGiay}>
             <Link className={styles.veToanKhoa} href="/lo-trinh">
-              ← Bản đồ toàn khoá
+              ← Lộ trình của bạn
             </Link>
             <h1>Lộ trình Backend Developer</h1>
             <p>Từng bước để làm được phần máy chủ của một sản phẩm: dữ liệu, API, an toàn và đưa lên chạy thật.</p>
@@ -183,7 +177,6 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
             <p className={styles.ghiChu}>Đánh dấu của bạn lưu trên máy này.</p>
           </header>
 
-          {/* Bản đồ cho màn rộng */}
           <div className={styles.banDo} style={{ aspectRatio: `${RONG} / ${BAN_DO.cao}` }}>
             <svg viewBox={`0 0 ${RONG} ${BAN_DO.cao}`} aria-hidden="true">
               <NenBanDo le={LE_NET} />
@@ -197,7 +190,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
               <text className={styles.tenNghe} x={BAN_DO.goc.x} y="98">Backend</text>
               {BAN_DO.khung.map((k) => (
                 <g key={k.ten}>
-                  <rect className={styles.khung} x={k.x} y={k.y} width={k.w} height={k.h} rx="16" />
+                  <rect className={styles.khungNhom} x={k.x} y={k.y} width={k.w} height={k.h} rx="16" />
                   <text className={styles.tenKhung} x={k.x + k.w / 2} y={k.y + 27}>{k.ten}</text>
                 </g>
               ))}
@@ -224,7 +217,6 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
             {BAN_DO.o.map((o) => nut(o, true))}
           </div>
 
-          {/* Điện thoại và máy tính bảng: cùng nội dung, một đường dọc */}
           <div className={styles.danhSach}>
             <ChuThich className={styles.chuThichDoc} />
             <ol>

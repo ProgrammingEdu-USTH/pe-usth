@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 
-const COALESCE_WINDOW_MIN = 10; // Sheet 3: gộp trong vòng 10 phút
+const COALESCE_WINDOW_MIN = 10;
 const FEED_LIMIT = 30;
 
 type Db = PrismaService | Prisma.TransactionClient;
@@ -20,7 +20,6 @@ export interface NotifyInput {
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ---------- Task 198 ----------
   async getSettings(userId: number) {
     const s = await this.prisma.notificationSetting.upsert({
       where: { userId },
@@ -59,11 +58,9 @@ export class NotificationsService {
     return { ok: true, settings: s };
   }
 
-  // ---------- Task 199-201 ----------
   async notify(input: NotifyInput, db: Db = this.prisma) {
     const since = new Date(Date.now() - COALESCE_WINDOW_MIN * 60_000);
 
-    // Bước 1: tìm thông báo CHƯA ĐỌC cùng (type, ref_type, ref_id) trong cửa sổ gộp.
     const existing = await db.notification.findFirst({
       where: {
         userId: input.userId,
@@ -77,7 +74,6 @@ export class NotificationsService {
     });
 
     if (existing) {
-      // Bước 2: gộp — tăng đếm, đổi title dạng số nhiều, đẩy lên đầu feed.
       const nextCount = existing.coalesceCount + 1;
       return db.notification.update({
         where: { id: existing.id },
@@ -85,13 +81,11 @@ export class NotificationsService {
           coalesceCount: nextCount,
           title: this.pluralTitle(input.title, nextCount),
           body: input.body ?? existing.body,
-          // bump created_at để nổi lên đầu feed sắp xếp theo thời gian.
           createdAt: new Date(),
         },
       });
     }
 
-    // Bước 3: chưa có -> tạo mới.
     return db.notification.create({
       data: {
         userId: input.userId,
@@ -104,7 +98,6 @@ export class NotificationsService {
     });
   }
 
-  // ---------- Task 202 ----------
   async getFeed(userId: number) {
     const [items, unread] = await Promise.all([
       this.prisma.notification.findMany({
@@ -118,7 +111,6 @@ export class NotificationsService {
     return { ok: true, unread, items };
   }
 
-  // ---------- Task 203 ----------
   async getBadge(userId: number) {
     const [unread, latest] = await Promise.all([
       this.prisma.notification.count({ where: { userId, isRead: false } }),
@@ -131,7 +123,6 @@ export class NotificationsService {
     return { ok: true, unread, latest };
   }
 
-  // ---------- Task 204 ----------
   async markRead(userId: number, id: number) {
     await this.prisma.notification.updateMany({
       where: { id, userId },
@@ -148,7 +139,6 @@ export class NotificationsService {
     return { ok: true };
   }
 
-  /** '1 bình luận mới' -> '{n} bình luận mới' khi gộp. */
   private pluralTitle(base: string, count: number): string {
     const stripped = base.replace(/^\d+\s*/, '');
     return `${count} ${stripped}`;

@@ -1,9 +1,3 @@
-/**
- * Giao diện "Đài thiên văn" của bản đồ lộ trình: chỉ đổi giá trị biến --lt-* mà CSS module vốn đã đọc.
- *
- * Canh: (1) CỔNG và ĐƯỜNG TỚI; (2) giao diện lofi không đổi: biến mới luôn mang giá trị cũ làm dự phòng;
- * (3) không biến nào của giấy ngày còn sót lại trên nền đêm; (4) chữ đạt 4,5:1 trên mọi nền mang chữ.
- */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -16,7 +10,12 @@ const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8').replace(/\r\n/g, '\n');
 
 const TEP = doc('public/static/css/lo-trinh-thien-van.css');
 const GOC_TOKEN = doc('public/static/css/lo-trinh-tokens.css');
-const MODULE = ['src/components/lo-trinh/lo-trinh.module.css', 'src/components/du-an/du-an.module.css'].map(doc);
+const MODULE = [
+  'src/components/lo-trinh/lo-trinh.module.css',
+  'src/components/du-an/du-an.module.css',
+  'src/components/du-an/du-an-nho.module.css',
+  'src/components/lo-trinh/cua-ban.module.css',
+].map(doc);
 const CONG = 'html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh])';
 
 const khaiBao = (css) =>
@@ -24,16 +23,15 @@ const khaiBao = (css) =>
 const MAU = khaiBao(TEP);
 const NGAY = khaiBao(GOC_TOKEN);
 
-/** Biến chỉ theme mới khai; module đọc chúng kèm giá trị cũ làm dự phòng. */
 const DU_PHONG = {
   '--lt-giay': "url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat",
   '--lt-chu-tay': "'Patrick Hand', var(--f-hand, cursive)",
   '--lt-khung': 'rgba(255, 248, 228, 0.72)',
   '--lt-khung-nhe': 'rgba(255, 248, 228, 0.62)',
   '--lt-khung-mo': 'rgba(255, 248, 228, 0.3)',
+  '--lt-co-ten-vat': '18px',
 };
 
-/** Các tệp .tsx mang dấu `data-lo-trinh` (đánh dấu màn đã thiết kế). */
 const mangDau = () =>
   readdirSync(`${GOC}src`, { recursive: true })
     .map((p) => String(p).replace(/\\/g, '/'))
@@ -45,7 +43,7 @@ test('cổng và đường tới: mọi luật sau cổng, trang nạp tệp, m�
   assert.ok(sels.length >= 1);
   const lot = sels.filter((s) => s !== CONG && !s.startsWith(`${CONG} `));
   assert.deepEqual(lot, [], 'luật lọt khỏi cổng: người dùng lofi hoặc trang khác sẽ đổi');
-  const MAN = ['components/du-an/DuAnLamView.tsx', 'components/lo-trinh/LoTrinhView.tsx', 'components/lo-trinh/TongView.tsx'];
+  const MAN = ['components/du-an/DuAnLamView.tsx', 'components/du-an/DuAnNhoView.tsx', 'components/lo-trinh/LoTrinhView.tsx', 'components/lo-trinh/TongView.tsx'];
   assert.deepEqual(mangDau(), MAN);
   for (const trang of ['src/app/lo-trinh/page.tsx', 'src/app/lo-trinh/backend/page.tsx', 'src/app/du-an/[id]/page.tsx']) {
     assert.match(doc(trang), /<PageStyles hrefs=\{\[[^\]]*'\/static\/css\/lo-trinh-thien-van\.css'[^\]]*\]\}/, trang);
@@ -56,8 +54,6 @@ test('cổng và đường tới: mọi luật sau cổng, trang nạp tệp, m�
     assert.match(view, /import '@\/components\/dai-thien-van\/phong-chu\.css';/, tep);
   }
   assert.match(doc('src/components/PageStyles.tsx'), /'lo-trinh-thien-van\.css': 57,/);
-  // Lộ trình là NƠI HỌC: một lối duy nhất, ô đầu của sổ, hiện ở mọi cỡ màn. Góp ý là tiện ích: đầu trang khi rộng,
-  // cuối sổ khi hẹp. Sổ máy tính đúng sáu ô (ô thứ bảy từng tràn ở 1100 × 600).
   const dai = doc('src/components/dai-thien-van/PhongQuanTrac.tsx');
   const dauTrang = /<header className=\{css\.dau\}>([\s\S]*?)<\/header>/.exec(dai)?.[1] ?? '';
   const soBan = /<ul className=\{css\.soBan\}>([\s\S]*?)<\/ul>/.exec(dai)?.[1] ?? '';
@@ -81,15 +77,12 @@ test('lofi không đổi: biến mới không có ở bảng gốc, và mọi ch
     }
     assert.ok(so > 0, `không module nào đọc ${bien}`);
   }
-  // Riêng tờ giấy của mini project: lofi giữ khai báo cũ nguyên văn (var() trong đó làm lệch ảnh đối chứng), theme đè
-  // bằng một luật đứng sau cổng.
   const giayCu = "background: url('/lo-trinh/giay.webp') top center / 100% 100% no-repeat;";
   assert.equal(MODULE[1].split(giayCu).length - 1, 1);
   assert.match(
     MODULE[1],
     /\n:global\(html\[data-theme="thien-van"\]\[data-tv-dot="2"\]\) \.giay \{\n {2}background: var\(--lt-giay, url\('\/lo-trinh\/giay\.webp'\) top center \/ 100% 100% no-repeat\);\n\}/,
   );
-  // Chỗ còn ghi cứng thì nền đêm không phủ tới.
   for (const css of MODULE) {
     const con = boChuThich(css.split(giayCu).join(''))
       .split('\n')
@@ -104,8 +97,6 @@ test('bảng màu đêm phủ HẾT bảng gốc, không khai biến thừa', ()
   assert.deepEqual(goc.filter((b) => !(b in MAU)), [], 'biến của giấy ngày còn sót trên nền đêm');
   assert.deepEqual(Object.keys(MAU).filter((b) => !(b in NGAY) && !(b in DU_PHONG)), [], 'biến không ai đọc');
 });
-
-// ───────────────────────── tương phản ─────────────────────────
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const sang = (c) =>
@@ -139,10 +130,8 @@ test('chữ đạt 4,5:1 trên mọi nền mang chữ', () => {
     dat('ink-soft', nen);
   }
   for (const nen of NEN_CHUNG) for (const chu of ['accent-ink', 'skip-ink', 'done-ink', 'doc']) dat(chu, nen);
-  // chữ sẫm trên nền sáng: nhãn nút bản đồ, mốc, nút đang chọn
   for (const nen of ['nhan-vao', 'nhan-du-an', 'nhan-sap', 'doc']) dat('mark-tick', nen);
   dat('on-dark', 'ink-line');
-  // dấu tròn và nét: không phải chữ, ngưỡng 3:1
   for (const nen of ['mark-do', 'mark-alt', 'mark-any']) dat('mark-tick', nen, 3);
   for (const net of ['ink-line', 'walked', 'branch', 'open']) dat(net, 'giay', 3);
 });
@@ -161,24 +150,19 @@ test('mọi luật tự đặt cả chữ lẫn nền bằng biến --lt-* đề
   assert.ok(so >= 15, `chỉ bóc được ${so} cặp: bộ bóc hỏng thì ca này xanh vì rỗng`);
 });
 
-// ───────────────────────── bài kiểm cuối chặng ─────────────────────────
-
 test('bài kiểm: đáp án đúng và lựa chọn sai nói bằng CHỮ, không chỉ bằng màu; dấu "đã vững" có chữ', () => {
-  const kt = doc('src/components/lo-trinh/KiemTraPhan.tsx');
+  const kt = doc('src/components/lo-trinh/KiemTraPhan.tsx') + doc('src/components/lo-trinh/CacCauHoi.tsx');
   assert.match(kt, /data-kt=\{ketQua \? \(dung === j \? 'dung' : daChon \? 'sai' : undefined\) : undefined\}/);
   const rule = moiRule(TEP);
   const noiDung = (loai) =>
     /content:\s*'([^']+)'/.exec(rule.find((r) => r.sels.includes(`${CONG} [data-kt="${loai}"]::after`))?.than ?? '')?.[1] ?? '';
   assert.match(noiDung('dung'), /^✓ \p{L}/u);
   assert.match(noiDung('sai'), /^✗ \p{L}/u);
-  // "đang chọn" đã có nút radio được tích; "đã vững" có chữ ngay trên nút bản đồ và trong ngăn.
   assert.match(kt, /type="radio"[\s\S]{0,200}checked=\{daChon\}/);
   assert.match(kt, /✓ Bạn đã vững phần này/);
   assert.match(doc('src/components/lo-trinh/TongView.tsx'), /<i className=\{styles\.dauVung\} aria-hidden="true">Vững<\/i>/);
   for (const [chu, nen] of [['done-ink', 'done'], ['accent-ink', 'skip'], ['ink', 'learn'], ['ink', 'done'], ['ink', 'skip']]) dat(chu, nen);
 });
-
-// ───────────────────────── mini project ─────────────────────────
 
 test('mini project: kết quả chấm nói bằng dấu và số, chữ đạt 4,5:1; ô soạn mã 16px ở màn hẹp', () => {
   const css = MODULE[1];

@@ -1,12 +1,4 @@
-/**
- * TỐI ƯU ẢNH TRANG CHỦ TRÊN ĐIỆN THOẠI (Issue #22).
- *
- * Trước khi sửa, khung 375×812 tải ~60–62 ảnh (~884 KB), gồm room.webp 2752px
- * (gấp ~2,7× cỡ hiển thị ~1004px), toàn bộ 34 đồ vật ngoài màn (gồm corkboard
- * và mặt nạ CSS .shine của 5 cúp) và 2 lớp làm mờ room-blur.webp ẩn ban đầu.
- *
- * Chạy: cd frontend && npm run test:unit
- */
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';

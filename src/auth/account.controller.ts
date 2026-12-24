@@ -13,10 +13,6 @@ import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { MailService } from './mail.service';
 import { PasswordResetService } from './password-reset.service';
 
-/**
- * Route tài khoản MỚI — nằm dưới `/api/auth/*` (gateway chỉ để ở gốc các path auth kế thừa từ Django).
- * `providers` nói cho trang đăng nhập biết nút nào bật được, để không bao giờ có nút chết.
- */
 @Controller('auth')
 @Public()
 export class AccountController {
@@ -57,7 +53,6 @@ export class AccountController {
     return { ok: true };
   }
 
-  /** Đủ khoá VÀ (ở production) địa chỉ callback không còn là localhost mặc định. */
   private oauthReady(provider: 'google' | 'facebook'): boolean {
     const c = (k: string) => this.config.get<string>(`oauth.${provider}.${k}`);
     if (!c('clientId') || !c('clientSecret')) return false;

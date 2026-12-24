@@ -1,11 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   BẢN ĐỒ LỘ TRÌNH NGHỀ (/lo-trinh)
-   Màn rộng: bản đồ xếp tay co theo bề rộng (đơn vị cqw của .banDo).
-   Màn hẹp và cảm ứng: cùng nội dung thành một đường dọc.
-   Chỉ dùng var(--lt-*) và rgba.
-   ══════════════════════════════════════════════════════════════════════ */
-
-/* Trang không nạp CSS toàn cục: phông của cả thanh trên và giấy khai ở đây. */
 .khung {
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
@@ -21,8 +13,6 @@
   color: var(--lt-ink);
 }
 
-/* Chỗ đặt tuyết đọng: một vạch cao 0 đúng mép trên tấm da. Đứng NGOÀI `.giay` vì `.giay` có `filter`, mà tuyết dày lên
-   bên trong nó là bắt trình duyệt tô lại bóng đổ của cả tấm da mỗi khung. */
 .mepGiay {
   position: relative;
   z-index: 1;
@@ -113,7 +103,6 @@
   font-size: 12px;
 }
 
-/* ── bản đồ ── */
 .banDo {
   position: relative;
   width: 100%;
@@ -215,7 +204,7 @@
   font-size: 20px;
 }
 
-.khung {
+.khungNhom {
   fill: var(--lt-khung, rgba(255, 248, 228, 0.72));
   stroke: var(--lt-ink-line);
   stroke-width: 2.5;
@@ -263,7 +252,6 @@
   fill: var(--lt-flag);
 }
 
-/* ── ô trên bản đồ và trong danh sách ── */
 .o {
   position: relative;
   display: flex;
@@ -381,7 +369,6 @@
   background: var(--lt-mark-any);
 }
 
-/* Trên bản đồ dấu tròn gắn ở mép NGOÀI của ô. */
 .banDo .dau.trai,
 .banDo .dau.phai {
   position: absolute;
@@ -414,7 +401,6 @@
   height: 1.5cqw;
 }
 
-/* ── bảng chú thích và nghề khác ── */
 .bang {
   margin: 0;
   padding: 12px 16px;
@@ -477,7 +463,6 @@
   height: 1.5cqw;
 }
 
-/* ── danh sách dọc (điện thoại, máy tính bảng) ── */
 .danhSach {
   display: none;
 }
@@ -504,7 +489,6 @@
     padding: 0 0 22px 22px;
   }
 
-  /* Đường mòn chạy dọc bên trái. */
   .danhSach ol > li::before {
     content: '';
     position: absolute;
@@ -570,14 +554,12 @@
   }
 }
 
-/* Màn rất hẹp: hai cột thì chữ dài bị cắt, xếp một cột. */
 @media (max-width: 360px) {
   .cacMuc {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* ── ngăn chi tiết ── */
 .man {
   position: fixed;
   inset: 0;
@@ -620,6 +602,18 @@
 
 .ngan > * {
   flex: none;
+}
+
+.ngan.nganTaiCho {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  width: auto;
+  padding: 12px 18px 18px;
+  border: 0;
+  background: var(--lt-giay-trang);
+  box-shadow: 3px 6px 8px rgba(30, 14, 6, 0.4);
+  scroll-margin: 84px 0 12px;
 }
 
 .nganDau {
@@ -842,10 +836,6 @@
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   BẢN ĐỒ TOÀN KHOÁ (/lo-trinh): đồ thị các học phần của bốn khoá.
-   Màn rộng: nút đặt tuyệt đối theo cqw của .banDoTong. Màn hẹp và cảm ứng: danh sách dọc theo khoá.
-   ══════════════════════════════════════════════════════════════════════ */
 .mepRong,
 .giayRong {
   max-width: 1400px;
@@ -966,7 +956,68 @@
   color: var(--lt-ink-soft);
 }
 
-/* ── bản đồ ── */
+.hangTen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+
+.hangTen h1 {
+  min-width: 310px;
+  font-size: clamp(32px, 4.4vw, 40px);
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  .hangTenHep {
+    margin-right: calc(max(380px, 38%) + 26px);
+  }
+}
+
+.hangDuAn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 10px;
+}
+
+.hangDuAn .moTaDuAn {
+  flex: 1 1 380px;
+  margin: 0;
+}
+
+.hangDuAn .lamDuAn {
+  flex: 0 1 470px;
+  margin: 0;
+}
+
+.gonTien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 10px;
+}
+
+.gonTien .tienDo {
+  flex: 1 1 420px;
+  margin: 0;
+}
+
+.gonTien .goiYHang {
+  margin: 0;
+}
+
+.chanTrang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 22px;
+}
+
 .banDoTong {
   position: relative;
   width: 100%;
@@ -1018,8 +1069,6 @@
 
 .canhCan {
   stroke-width: 3.4;
-  /* stroke-dasharray kế thừa: `.khung` (khung trang) đặt nét đứt cho ô khung của bản đồ Backend. */
-  stroke-dasharray: none;
 }
 
 .canhNen {
@@ -1200,6 +1249,10 @@
   padding: 0 1cqw;
 }
 
+.banDoTong .nutTong:has(.nhanNut) {
+  padding-top: 0.3cqw;
+}
+
 .banDoTong .nutTong .phuNut {
   font-size: calc(100cqw * 11.5 / 1374);
 }
@@ -1212,7 +1265,7 @@
 }
 
 .banDoTong .nhanNut {
-  top: -1cqw;
+  top: -1.35cqw;
   left: 0.9cqw;
   padding: 0 0.8cqw;
   font-size: calc(100cqw * 11.5 / 1374);
@@ -1228,9 +1281,10 @@
 
 .chuThichTong {
   position: absolute;
-  bottom: 1.2cqw;
-  left: 1.7cqw;
-  width: 28cqw;
+  top: 1.6cqw;
+  left: 29.6cqw;
+  box-sizing: border-box;
+  width: 27.1cqw;
   padding: 1cqw 1.3cqw;
   font-size: calc(100cqw * 13 / 1374);
 }
@@ -1257,7 +1311,6 @@
   color: var(--lt-ink-soft);
 }
 
-/* ── danh sách dọc ── */
 .danhSachTong {
   display: none;
 }
@@ -1324,7 +1377,6 @@
   }
 }
 
-/* ── ngăn chi tiết của nút ── */
 .nhanKhoa {
   flex: 1;
   font-size: 13px;
@@ -1346,7 +1398,9 @@
 .hocTiep {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
+  line-height: 1.35;
   min-height: 52px;
   padding: 10px 16px;
   border: 2.5px solid var(--lt-ink-line);
@@ -1475,7 +1529,6 @@
   text-underline-offset: 3px;
 }
 
-/* ── công tắc kiểu xem, phản hồi ── */
 .banDoTong[hidden],
 .danhSachTong[hidden] {
   display: none !important;
@@ -1544,7 +1597,6 @@
   transform: rotate(1.4deg);
 }
 
-/* ── kiểu project ở giữa ── */
 .chonDuAn {
   display: flex;
   flex-wrap: wrap;
@@ -1778,7 +1830,6 @@
   }
 }
 
-/* ── "đã vững" và bài kiểm tra cuối phần ── */
 .dauVung {
   position: absolute;
   right: -10px;
@@ -1891,6 +1942,23 @@
   color: var(--lt-ink-soft);
 }
 
+.ktMa {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 2px solid var(--lt-ink-line);
+  border-radius: 10px;
+  background: var(--lt-paper);
+  font-family: var(--f-mono, ui-monospace, Menlo, Consolas, monospace);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ktMa:focus-visible {
+  outline: 3px solid var(--lt-open);
+  outline-offset: 2px;
+}
+
 .ktPhuongAn {
   display: flex;
   flex-direction: column;
@@ -1901,6 +1969,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  box-sizing: border-box;
   min-height: 44px;
   padding: 8px 12px;
   border: 2px solid var(--lt-ink-line);
@@ -1943,6 +2012,28 @@
   color: var(--lt-ink-soft);
 }
 
+.ktDiem {
+  scroll-margin: 90px 0 24px;
+}
+
+.ktMoLai {
+  font-size: 14px;
+}
+
+.ktMoLai ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ktMoLai a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lt-accent-ink);
+  text-underline-offset: 3px;
+}
+
 .ktLoi {
   margin: 0;
   font-size: 13px;
@@ -1964,6 +2055,10 @@
   box-shadow: 3px 4px 0 rgba(58, 34, 22, 0.25);
   color: var(--lt-ink);
   text-decoration: none;
+}
+
+.lamPhu {
+  background: var(--lt-paper-hi);
 }
 
 .lamDuAn b {

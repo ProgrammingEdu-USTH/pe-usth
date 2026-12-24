@@ -26,7 +26,6 @@ import {
 } from './dto/course-admin.dto';
 import { CourseAdminService } from './course-admin.service';
 
-// ---------- Task 225: AdminGuard áp cho TOÀN BỘ route trong module ----------
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class CourseAdminController {
@@ -35,24 +34,10 @@ export class CourseAdminController {
     private readonly importer: LessonImportService,
   ) {}
 
-  /**
-   * Đọc một file .md/.pdf và trả BẢN NHÁP studio-lesson/v1 — KHÔNG ghi DB.
-   * Admin xem lại rồi mới lưu qua POST admin/lessons như bình thường.
-   *
-   * CHỈ parse theo MẪU (`LESSON-IMPORT-FORMAT.md`). Nhánh AI dự phòng đã gỡ
-   * hẳn: file lệch mẫu bị TỪ CHỐI kèm danh sách lỗi chỉ rõ thiếu gì ở phần
-   * nào, chứ không đoán — nội dung bài học là thứ phải đúng, mà một bộ suy
-   * đoán thì không nói được nó đã bịa ở chỗ nào.
-   *
-   * Đường dùng được HÔM NAY là `scripts/import-lesson.ts` (xem-trước → lưu):
-   * chưa có trang /admin nào gọi route này.
-   */
   @Post('lessons/import')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('file', {
-      // Giáo trình một bài hiếm khi quá 8 MB; chặn ở đây để không nuốt nguyên
-      // file lớn vào RAM rồi mới từ chối.
       limits: { fileSize: 8 * 1024 * 1024, files: 1 },
     }),
   )
@@ -68,40 +53,40 @@ export class CourseAdminController {
     return this.importer.importFile(file);
   }
 
-  @Get('courses') // Task 234
+  @Get('courses')
   listCourses() {
     return this.admin.listCourses();
   }
 
-  @Post('courses') // Task 235
+  @Post('courses')
   @HttpCode(HttpStatus.OK)
   createCourse(@Body() dto: CreateCourseDto, @CurrentUserId() userId: number) {
     return this.admin.createCourse(dto, userId);
   }
 
-  @Put('courses/:id') // Task 236
+  @Put('courses/:id')
   updateCourse(@Param('id') id: string, @Body() dto: UpdateCourseDto) {
     return this.admin.updateCourse(id, dto);
   }
 
-  @Delete('courses/:id') // Task 237
+  @Delete('courses/:id')
   @HttpCode(HttpStatus.OK)
   deleteCourse(@Param('id') id: string) {
     return this.admin.deleteCourse(id);
   }
 
-  @Get('courses/:id/lessons') // Task 238
+  @Get('courses/:id/lessons')
   listLessons(@Param('id') id: string) {
     return this.admin.listLessonsByCourse(id);
   }
 
-  @Post('lessons') // Task 239
+  @Post('lessons')
   @HttpCode(HttpStatus.OK)
   createLesson(@Body() dto: CreateLessonDto) {
     return this.admin.createLesson(dto);
   }
 
-  @Put('lessons/:id') // Task 240
+  @Put('lessons/:id')
   updateLesson(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateLessonDto,
@@ -109,7 +94,7 @@ export class CourseAdminController {
     return this.admin.updateLesson(id, dto);
   }
 
-  @Delete('lessons/:id') // Task 241
+  @Delete('lessons/:id')
   @HttpCode(HttpStatus.OK)
   deleteLesson(@Param('id', ParseIntPipe) id: number) {
     return this.admin.deleteLesson(id);

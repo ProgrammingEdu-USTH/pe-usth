@@ -1,10 +1,5 @@
 'use client';
 
-// Những thứ nổi lên TRÊN bài học: "+10 điểm · Combo x3", pháo giấy khi code
-// chạy đúng, hộp huy hiệu mới, và thanh thông báo dưới đáy.
-//
-// Dùng createPortal ra `document.body` vì LessonChrome có vùng cuộn riêng —
-// để trong cây thẻ thì hiệu ứng bị cắt theo khung cuộn đó.
 import { createPortal } from 'react-dom';
 
 import c from './studio-chrome.module.css';
@@ -17,18 +12,13 @@ export default function LessonOverlays({
   onCelebrateEnd,
   awards,
   onDismissAwards,
-  message,
-  onDismissMessage,
 }: {
   pop: { id: number; text: string } | null;
   onPopEnd: () => void;
-  /** Đổi số để chạy lại animation; 0 = không có gì. */
   celebrate: number;
   onCelebrateEnd: () => void;
   awards: Award[];
   onDismissAwards: () => void;
-  message: string;
-  onDismissMessage: () => void;
 }) {
   return (
     <>
@@ -79,14 +69,18 @@ export default function LessonOverlays({
           </div>,
           document.body,
         )}
-      {message && (
-        <div className={c.toast} role="status">
-          <p>{message}</p>
-          <button type="button" aria-label="Đóng thông báo" onClick={onDismissMessage}>
-            ×
-          </button>
-        </div>
-      )}
     </>
+  );
+}
+
+export function LessonMessage({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  if (!text) return null;
+  return (
+    <div className={c.toast} role="status">
+      <p>{text}</p>
+      <button type="button" aria-label="Đóng thông báo" onClick={onDismiss}>
+        ×
+      </button>
+    </div>
   );
 }

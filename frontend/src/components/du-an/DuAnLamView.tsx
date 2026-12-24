@@ -7,14 +7,13 @@ import { PyodideRunner } from '@/components/python-studio/runner/pyodide-runner'
 import type { RunResult } from '@/components/python-studio/runner/types';
 import { PHAN_HOI_CHAM, type Chang, type DuAnLam } from '@/lib/du-an/bao-cao-doanh-thu';
 import { changTiep, docTienDoLam, ghiTienDoLam } from '@/lib/du-an/tien-do';
+import { keoVaoMan } from '@/lib/keo-vao-man';
 import type { LessonTest } from '@/lib/studio-lesson';
 
 import SnowCap from '@/components/snow/SnowCap';
 import styles from './du-an.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
 
-/** Văn bản đề dùng dấu huyền để đánh dấu mã: tách ra thành thẻ <code>. */
 function ChuCoMa({ text }: { text: string }) {
   return (
     <>
@@ -23,7 +22,6 @@ function ChuCoMa({ text }: { text: string }) {
   );
 }
 
-/** Mini project tự chấm: một file Python, mỗi chặng thêm một hàm, chấm ngay trong trình duyệt bằng bộ chạy của bài học. */
 export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const [code, setCode] = useState(du.khoiDau);
   const [xong, setXong] = useState<string[]>([]);
@@ -35,9 +33,10 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const [khongLuu, setKhongLuu] = useState(false);
   const runner = useRef<PyodideRunner | null>(null);
   const hop = useRef<HTMLTextAreaElement>(null);
+  const deRef = useRef<HTMLElement>(null);
+  const kqRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
     const id = window.requestAnimationFrame(() => {
       const t = docTienDoLam(du);
       if (t.code) setCode(t.code);
@@ -49,7 +48,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   }, [du]);
 
   useEffect(() => {
-    /* Nạp sẵn Python lúc mở trang: người học còn đọc đề trong lúc chờ. */
     const r = new PyodideRunner();
     runner.current = r;
     r.prewarm(du.packages);
@@ -59,8 +57,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
     };
   }, [du]);
 
-  /* Ghi code sau 400 ms không gõ; nhưng chặng vừa xong và lúc rời trang thì ghi NGAY — nếu không, tải lại trong 400 ms
-     đầu sẽ mất chặng vừa làm xong (spec du-an.spec.ts đã bắt được đúng lỗi này). */
   const moiNhat = useRef({ code, xong });
   useEffect(() => {
     moiNhat.current = { code, xong };
@@ -83,9 +79,21 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const chang: Chang = du.chang[mo];
   const kq = ketQua[chang.id];
 
+  const chuyenChang = (i: number) => {
+    setMo(i);
+    window.requestAnimationFrame(() => {
+      deRef.current?.querySelector('h2')?.focus({ preventScroll: true });
+      keoVaoMan(deRef.current, { tuDau: true, canThay: 320 });
+    });
+  };
+  useEffect(() => {
+    keoVaoMan(kqRef.current, { tuDau: true, canThay: 200 });
+  }, [ketQua]);
+
   const chay = useCallback(async () => {
     const r = runner.current;
     if (!r || dangChay) return;
+    if (window.matchMedia('(pointer: coarse)').matches) hop.current?.blur();
     setDangChay(true);
     setTrangThai('Đang chạy và kiểm tra…');
     const res = await r.run(
@@ -114,7 +122,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
       e.preventDefault();
       void chay();
     } else if (e.key === 'Tab' && !e.shiftKey) {
-      /* Tab thụt lề thay vì nhảy focus; Esc rồi Tab vẫn đi tiếp được. */
       e.preventDefault();
       const el = e.currentTarget;
       const a = el.selectionStart, b = el.selectionEnd;
@@ -127,7 +134,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const datCa = kq ? kq.tests.filter((t) => t.passed).length : 0;
 
   return (
-    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <main className={styles.trang}>
         <div className={styles.mepGiay}><SnowCap inset={26} /></div>
@@ -161,7 +167,7 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
                       className={`${styles.nutChang} ${i === mo ? styles.dangMo : ''} ${xong.includes(c.id) ? styles.daXong : ''}`}
                       aria-current={i === mo ? 'step' : undefined}
                       aria-label={`Chặng ${i + 1}: ${c.ten}${xong.includes(c.id) ? ', đã xong' : ''}`}
-                      onClick={() => setMo(i)}
+                      onClick={() => chuyenChang(i)}
                     >
                       <span className={styles.so}>{xong.includes(c.id) ? '✓' : i + 1}</span>
                       <span>{c.ten}</span>
@@ -171,8 +177,8 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
               </ol>
             </nav>
 
-            <section className={styles.chang} aria-label={`Chặng ${mo + 1}`}>
-              <h2>
+            <section ref={deRef} className={styles.chang} aria-label={`Chặng ${mo + 1}`}>
+              <h2 tabIndex={-1}>
                 <small>Chặng {mo + 1}/{du.chang.length}</small>
                 {chang.ten}
               </h2>
@@ -241,7 +247,7 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
               </div>
 
               {kq && (
-                <div className={styles.ketQua} role="region" aria-label="Kết quả chấm" aria-live="polite">
+                <div ref={kqRef} className={styles.ketQua} role="region" aria-label="Kết quả chấm" aria-live="polite">
                   {kq.error ? (
                     <>
                       <p className={styles.sai}>
@@ -275,10 +281,10 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
               )}
 
               <div className={styles.dieuHuong}>
-                <button type="button" className={styles.nutPhu} disabled={mo === 0} onClick={() => setMo(mo - 1)}>
+                <button type="button" className={styles.nutPhu} disabled={mo === 0} onClick={() => chuyenChang(mo - 1)}>
                   ← Chặng trước
                 </button>
-                <button type="button" className={styles.nutPhu} disabled={mo === du.chang.length - 1} onClick={() => setMo(mo + 1)}>
+                <button type="button" className={styles.nutPhu} disabled={mo === du.chang.length - 1} onClick={() => chuyenChang(mo + 1)}>
                   Chặng sau →
                 </button>
               </div>

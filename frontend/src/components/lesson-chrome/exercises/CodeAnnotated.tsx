@@ -1,7 +1,3 @@
-// Dịch từ màn Stitch "4. CODE-ANNOTATED — Chú giải mã lệnh". Bản gốc vẽ
-// đường nối cong từ dòng code sang khung chú giải; ở đây đơn giản hoá thành
-// danh sách chú giải xếp cạnh khối code, đánh số cùng màu chấm để vẫn đối
-// chiếu được — bỏ animation vẽ đường nối SVG cho gọn.
 import CodeBlock, { CodeBlockLine } from './CodeBlock';
 
 export interface Annotation {

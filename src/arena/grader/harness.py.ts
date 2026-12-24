@@ -1,14 +1,3 @@
-/**
- * Mã Python của harness chấm bài (chạy trong Pyodide, trong worker_threads).
- * Để dạng chuỗi hằng trong .ts: `nest build` không copy file .py và chạy được dưới jest.
- * KHÔNG dùng dấu backtick hoặc "${" trong chuỗi này.
- *
- * Lớp phòng thủ (contracts/features.md §7):
- *  1. kiểm tra AST (import trắng, cấm thuộc tính/tên nguy hiểm);
- *  2. __builtins__ trắng, import riêng chỉ trả về đối tượng bọc;
- *  3. xoá js/pyodide khỏi sys.modules và meta_path trước khi chạy mã người dùng.
- * Đây KHÔNG phải ranh giới bảo mật tuyệt đối (xem DECISIONS D1).
- */
 export const HARNESS_PY = String.raw`
 import sys, json, ast, types, importlib
 import builtins as _real_builtins
@@ -20,9 +9,6 @@ _ALLOWED_MODULES = frozenset((
     're', 'typing', 'statistics', 'decimal', 'fractions',
 ))
 
-# Danh sách trắng tên thuộc tính cho TỪNG module bọc (H-1): chỉ những gì bài tập
-# cần. Tên không có trong danh sách thì không tồn tại trên đối tượng bọc (nên
-# không có get_type_hints, singledispatch, ForwardRef, NamedTuple, Template...).
 _MODULE_ALLOW = {
     'math': frozenset(
         'acos acosh asin asinh atan atan2 atanh cbrt ceil comb copysign cos cosh '
@@ -68,7 +54,6 @@ _MODULE_ALLOW = {
     ),
     'fractions': frozenset(('Fraction',)),
 }
-# typing: không có get_type_hints, ForwardRef, NamedTuple...
 _TYPING_ALLOW = frozenset((
     'Any', 'AnyStr', 'Callable', 'ClassVar', 'Collection', 'Container', 'Counter',
     'DefaultDict', 'Deque', 'Dict', 'Final', 'FrozenSet', 'Generic', 'Hashable',
@@ -90,7 +75,6 @@ _BAD_NAMES = frozenset((
     'hasattr', 'vars', 'globals', 'locals', 'dir', 'type', 'breakpoint', 'help',
     'exit', 'quit', 'memoryview',
 ))
-# Tên đặc biệt không được GÁN/ĐỊNH NGHĨA lại (import ... as, def, class, except ... as, global...).
 _BAD_BIND = frozenset((
     '__builtins__', '__import__', '__build_class__', '__loader__', '__spec__',
 ))
@@ -143,7 +127,6 @@ def _arena_import(name, globals=None, locals=None, fromlist=(), level=0):
 
 
 def _arena_print(*args, **kwargs):
-    # Bỏ đầu ra, chỉ đếm tới 4 KB để tránh tốn bộ nhớ.
     if _printed[0] < _OUT_LIMIT:
         _printed[0] += sum(len(str(a)) + 1 for a in args)
 
@@ -160,7 +143,6 @@ def _make_builtins():
 
 
 def _check(tree):
-    """Trả về None nếu hợp lệ, ngược lại là thông điệp tiếng Việt."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
@@ -218,7 +200,6 @@ def _err(e):
 
 
 def _arena_define(code):
-    """Trả JSON: {t: rejected|error|defined, message?}."""
     try:
         tree = ast.parse(code, '<arena>', 'exec')
     except BaseException as e:
@@ -242,7 +223,6 @@ def _arena_define(code):
 
 
 def _arena_call(args_json):
-    """Trả JSON: {ok, json?, repr?, error?}. args_json được parse mới cho mỗi lần gọi."""
     try:
         fn = _user_globals.get('solve')
         if fn is None or not callable(fn):

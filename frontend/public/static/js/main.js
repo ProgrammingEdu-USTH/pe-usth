@@ -25,7 +25,6 @@ var searchSuggestions = ["C", "Python", "Java", "HTML", "AI", "Web Development",
 var levelSuggestions = ["Phù hợp người mới", "Trung cấp", "Nâng cao"];
 
 
-// Bảng liên kết khóa học → trang bài học
 var COURSE_URLS = {
   cpp: "/interface",
   python: "/lesson/python",
@@ -33,22 +32,14 @@ var COURSE_URLS = {
   java: "/lesson/java",
   htmlcss: "/lesson/htmlcss",
   db_design: "/lesson/db_design",
-  // Hai khoá này ĐÃ có trang học (route động /lesson/[courseId] xử lý cả ba khoá
-  // db_design*), nhưng trước đây thiếu ở bảng này nên nút "Tiếp tục học" không
-  // gắn được sự kiện bấm — đăng ký xong vẫn không vào học được.
   db_design_tc: "/lesson/db_design_tc",
   db_design_nc: "/lesson/db_design_nc",
 };
 
-/* Khoá học không có trong bảng trên vẫn phải vào được trang chi tiết, thay vì
- * nút bấm không phản ứng gì. */
 function courseStudyUrl(courseId) {
   return COURSE_URLS[courseId] || (courseId ? "/courses/" + courseId : "#");
 }
 
-/* Điều hướng trong app — bản đầy đủ kèm chú thích nằm ở edu-chrome.js (file đó
- * dùng chung cho cả trang không nạp main.js). Ở đây chỉ khai báo nếu chưa có,
- * để các trang chỉ nạp main.js (bài học, /interface) vẫn có hàm này. */
 if (typeof window.peGo !== "function") {
   window.peGo = function (url) {
     if (typeof window.__peRouterPush === "function") {
@@ -72,17 +63,12 @@ window.closeSidebar = function() {
     var bd = document.getElementById('sidebar-backdrop');
     if (!sd) return;
 
-    /* Ẩn backdrop + body class ngay lập tức */
     if (bd) bd.classList.remove('open');
     document.body.classList.remove('rm-sidebar-open');
 
-    /* Nếu đang trong quá trình đóng rồi → bỏ qua, không add thêm listener/setTimeout */
     if (sd.classList.contains('closing')) return;
-    /* Nếu chưa mở thì thôi */
     if (!sd.classList.contains('open')) return;
 
-    /* Gỡ 'open' trước để CSS transition chạy ngược (right 0 → -400).
-       Thêm 'closing' làm flag nội bộ để chặn click đúp. */
     sd.classList.remove('open');
     sd.classList.add('closing');
 
@@ -91,12 +77,10 @@ window.closeSidebar = function() {
         sd.removeEventListener('transitionend', onEnd);
     };
     var onEnd = function(ev) {
-        /* chỉ cleanup khi transition của `right` (slide) kết thúc */
         if (ev && ev.propertyName && ev.propertyName !== 'right') return;
         cleanup();
     };
     sd.addEventListener('transitionend', onEnd);
-    /* Fallback 400ms nếu transitionend không fire (vd: bị che bởi element khác) */
     setTimeout(cleanup, 400);
 };
 
@@ -173,7 +157,6 @@ document.addEventListener('DOMContentLoaded', function() {
     document.addEventListener('click', function(e) {
         var sidebar = document.getElementById('sidebar-detail');
         if (!sidebar || !sidebar.classList.contains('open')) return;
-        /* Click trên backdrop thì backdrop tự xử lý onclick → bỏ qua để tránh double-call */
         var bd = document.getElementById('sidebar-backdrop');
         if (bd && bd.contains(e.target)) return;
         if (!sidebar.contains(e.target)) closeSidebar();
@@ -188,17 +171,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-/* ════════════════════════════════════════════════════════════
-   ★ CÁ NHÂN HÓA LỘ TRÌNH — Visual drag-and-drop builder
-   ════════════════════════════════════════════════════════════ */
 var _rmPersonalLoaded = false;
 
-/* ── State ── */
 var _rmV = {
-    nodes:      [],       // [{id, x, y, label, color}]
-    edges:      [],       // [{from, to}]
+    nodes:      [],
+    edges:      [],
     nextId:     1,
-    mode:       'normal', // 'normal' | 'connect'
+    mode:       'normal',
     connectSrc: null,
     selected:   null,
     drag:       null,
@@ -207,12 +186,10 @@ var _rmV = {
 };
 var _RMV_COLORS = 6;
 
-/* ── Helpers ── */
 function _rmVEsc(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-/* ── Default starter diagram ── */
 function _rmVInitDefault() {
     _rmV.nodes = [
         { id:'vn_1', x:220, y:80,  label:'🎯 Bắt đầu',      color:0 },
@@ -224,7 +201,6 @@ function _rmVInitDefault() {
     _rmV.nextId = 5;
 }
 
-/* ── Serialize / Deserialize ── */
 function _rmVToMermaid() {
     if (!_rmV.nodes.length) return 'flowchart TD\n    A["🎯 Bắt đầu"] --> B["✅ Hoàn thành"]';
     var lines = ['flowchart TD'];
@@ -247,19 +223,16 @@ function _rmVFromMermaid(mdef) {
             _rmV.edges  = d.edges  || [];
             _rmV.nextId = d.nextId || (_rmV.nodes.length + 1);
             return true;
-        } catch(e) { /* rơi xuống parser mermaid thường */ }
+        } catch(e) { }
     }
-    // Không có VDATA (vd: lộ trình sinh từ template) -> parse mermaid flowchart thường
     return _rmVFromPlainMermaid(mdef);
 }
 
-/* Parse mermaid flowchart cơ bản (node defs + cạnh) và tự sắp xếp toạ độ.
-   Dùng cho lộ trình 'generated' được sao chép từ template (không kèm VDATA). */
 function _rmVFromPlainMermaid(mdef) {
     if (!mdef) return false;
     var lines = String(mdef).split('\n');
-    var nodes = {};         // id -> { id, label }
-    var order = [];         // giữ thứ tự khai báo
+    var nodes = {};
+    var order = [];
     var edges = [];
     var nodeDefRe = /^\s*([A-Za-z0-9_]+)\s*\[\s*"?([^"\]]*)"?\s*\]\s*$/;
     var edgeRe    = /^\s*([A-Za-z0-9_]+)\s*-->\s*([A-Za-z0-9_]+)\s*$/;
@@ -280,11 +253,9 @@ function _rmVFromPlainMermaid(mdef) {
 
     if (!order.length) return false;
 
-    // Tính độ sâu (longest-path) để xếp tầng theo chiều dọc
     var depth = {}, adj = {};
     order.forEach(function(id){ depth[id] = 0; adj[id] = []; });
     edges.forEach(function(e){ if (adj[e.from]) adj[e.from].push(e.to); });
-    // lặp đến hội tụ (đồ thị nhỏ, DAG)
     for (var pass = 0; pass < order.length; pass++) {
         var changed = false;
         edges.forEach(function(e){
@@ -316,14 +287,12 @@ function _rmVFromPlainMermaid(mdef) {
     return true;
 }
 
-/* ── Render ── */
 function _rmVRenderArrows() {
     var content = document.getElementById('rm-vcontent');
     var svg     = document.getElementById('rm-arrows-svg');
     if (!svg || !content) return;
-    var canvas  = content; // alias for querySelector calls below
+    var canvas  = content;
 
-    /* Batch read: đọc tất cả sizes trước, tránh reflow trong vòng lặp */
     var sizeCache = {};
     _rmV.nodes.forEach(function(n) {
         var el = canvas.querySelector('.rm-vnode[data-id="'+n.id+'"]');
@@ -350,7 +319,6 @@ function _rmVRenderArrows() {
         var x1 = fn.x,    y1 = fn.y + fS.h / 2;
         var x2 = tn.x,    y2 = tn.y - tS.h / 2;
 
-        /* If target above source, use side exits */
         if (tn.y < fn.y + fS.h) {
             var dir = tn.x >= fn.x ? 1 : -1;
             x1 = fn.x + dir * fS.w / 2;  y1 = fn.y;
@@ -361,7 +329,6 @@ function _rmVRenderArrows() {
         var cy = Math.max(40, (dy + dx) * 0.35);
         var d  = 'M'+x1+','+y1+' C'+x1+','+(y1+cy)+' '+x2+','+(y2-cy)+' '+x2+','+y2;
 
-        /* Invisible wide hit path */
         var hit = document.createElementNS('http://www.w3.org/2000/svg','path');
         hit.setAttribute('d', d);
         hit.setAttribute('stroke','transparent');
@@ -371,7 +338,6 @@ function _rmVRenderArrows() {
         hit.title = 'Click để xóa mũi tên';
         (function(idx){ hit.addEventListener('click', function(ev){ ev.stopPropagation(); rmVDeleteEdge(idx); }); })(ei);
 
-        /* Visible path */
         var path = document.createElementNS('http://www.w3.org/2000/svg','path');
         path.setAttribute('d', d);
         path.setAttribute('stroke','#38BDF8');
@@ -429,7 +395,6 @@ function _rmVRender() {
     _rmVSetHint('');
 }
 
-/* ── Toolbar sync ── */
 function _rmVSyncToolbar() {
     var btn = document.getElementById('rm-vbtn-connect');
     if (btn) btn.classList.toggle('rmv-active', _rmV.mode === 'connect');
@@ -447,7 +412,6 @@ function _rmVSetHint(msg) {
     }
 }
 
-/* ── Actions ── */
 function rmVAddNode() {
     var canvas  = document.getElementById('rm-visual-canvas');
     var content = document.getElementById('rm-vcontent');
@@ -460,7 +424,6 @@ function rmVAddNode() {
     _rmV.nodes.push(n);
     _rmV.selected = n.id;
     _rmVRender();
-    /* Auto-open rename after a tick */
     setTimeout(function(){
         var el = content ? content.querySelector('.rm-vnode[data-id="'+n.id+'"]') : null;
         if (el) _rmVRenameInline(n, el);
@@ -509,7 +472,6 @@ function _rmVNodeClick(id) {
     }
 }
 
-/* ── Drag ── */
 function _rmVStartDrag(e, node) {
     e.preventDefault();
     var canvas  = document.getElementById('rm-visual-canvas');
@@ -543,7 +505,6 @@ function _rmVStartDrag(e, node) {
     document.addEventListener('mouseup',   onUp);
 }
 
-/* ── Inline rename ── */
 function _rmVRenameInline(node, divEl) {
     var lbl = divEl.querySelector('.rmv-label');
     if (!lbl) return;
@@ -567,14 +528,12 @@ function _rmVRenameInline(node, divEl) {
         node.label = inp.value.trim() || node.label;
         _rmVRender();
     }
-    /* Trì hoãn blur để compositionend kịp chạy trước (tiếng Việt, CJK...) */
     inp.addEventListener('blur', function() {
         setTimeout(function() {
             if (!isComposing) commit();
         }, 80);
     });
     inp.addEventListener('keydown', function(e) {
-        /* Chặn sự kiện lan lên canvas — tránh Backspace xóa node khi đang gõ */
         e.stopPropagation();
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter')  { e.preventDefault(); commit(); }
@@ -582,7 +541,6 @@ function _rmVRenameInline(node, divEl) {
     });
 }
 
-/* ── Zoom ── */
 function _rmVApplyZoom() {
     var content = document.getElementById('rm-vcontent');
     if (content) content.style.transform = 'scale(' + _rmV.zoom + ')';
@@ -593,7 +551,6 @@ function rmVZoomIn()    { _rmV.zoom = Math.min(2.5, +(_rmV.zoom + 0.15).toFixed(
 function rmVZoomOut()   { _rmV.zoom = Math.max(0.3, +(_rmV.zoom - 0.15).toFixed(2)); _rmVApplyZoom(); }
 function rmVZoomReset() { _rmV.zoom = 1.0; _rmVApplyZoom(); }
 
-/* ── Canvas init (once) ── */
 function _rmVInitCanvas() {
     var canvas = document.getElementById('rm-visual-canvas');
     if (!canvas || canvas._rmVInited) return;
@@ -617,7 +574,6 @@ function _rmVInitCanvas() {
     }, { passive: false });
 }
 
-/* ── Load / Save ── */
 function loadPersonalRoadmap() {
     if (_rmPersonalLoaded) return;
     _rmPersonalLoaded = true;
@@ -669,7 +625,6 @@ function _rmShowToast(msg) {
     }, 3000);
 }
 
-/* ── Handle HTTP errors ── */
 function handleFetch(r) {
   if (r.status === 401) {
     const p = window.location.pathname;
@@ -679,8 +634,6 @@ function handleFetch(r) {
     return null;
   }
   if (!r.ok) {
-    // Body lỗi backend có 2 dạng: {message} (cũ) và {error:{status,message}}
-    // (NestJS bọc) — đọc cả hai; body không parse được thì fallback 'HTTP n'.
     return r.json().catch(function() { return null; }).then(function(body) {
       throw new Error((body && (body.message || (window.__PE_errMsg ? window.__PE_errMsg(body.error) : (body.error && body.error.message)))) || ('HTTP ' + r.status));
     });
@@ -688,7 +641,6 @@ function handleFetch(r) {
   return r.json();
 }
 
-/* ── Navigation ── */
 function _updateNavUnderline(activeBtn) {
   var line = document.getElementById("nav-underline");
   var nav = document.getElementById("topbar-nav");
@@ -704,7 +656,6 @@ window.addEventListener("resize", function () {
 });
 
 function navigate(page) {
-  /* Đóng panel chi tiết roadmap (nếu đang mở) để tránh kẹt body scroll + UI lỗi */
   try { closeSidebar(); } catch (_) {}
 
   document.querySelectorAll(".page").forEach(function (p) {
@@ -734,12 +685,10 @@ function navigate(page) {
 
   _updateNavUnderline(active);
 
-  // Hiện search bar topbar ở Dashboard và Khóa học
   var sw = document.getElementById("search-wrap");
   if (sw) sw.style.visibility =
     page === "courses" || page === "dashboard" ? "visible" : "hidden";
 
-  // Đồng bộ ô tìm kiếm trong trang Khóa học với searchQuery hiện tại
   if (page === 'courses') {
     var csi = document.getElementById('course-search-input');
     if (csi) csi.value = searchQuery || '';
@@ -748,7 +697,6 @@ function navigate(page) {
   }
 }
 
-/* ── Sort & Filter Courses ── */
 function sortCourses(courseList) {
   if (!courseList || !courseList.length) return [];
   var sorted = courseList.slice();
@@ -770,14 +718,6 @@ function sortCourses(courseList) {
   return sorted;
 }
 
-/* ── Course rendering ── */
-/* Đường dẫn ảnh dùng cho THẺ khóa học.
-   Khối ảnh trên thẻ rất ngang (365×150) còn ảnh bìa là 3:2, nên có sẵn bản cắt
-   riêng `<id>-card.webp` (xem docs/tinh-nang — sinh bằng sharp, chọn vùng nổi
-   bật) để không cắt mất dòng tiêu đề in trong ảnh. Ảnh hero trang chi tiết
-   khung gần vuông hơn nên vẫn dùng bản gốc.
-   Chỉ đổi tên khi đường dẫn ĐÚNG quy ước của hệ thống; ảnh quản trị tự đặt
-   (tên khác) thì dùng nguyên, vì không có bản -card đi kèm. */
 function _courseCardArt(image) {
   var url = '/' + String(image).replace(/^\/+/, '');
   return /^\/static\/images\/[A-Za-z0-9_]+\.webp$/.test(url)
@@ -788,8 +728,6 @@ function _courseCardArt(image) {
 function renderCourses() {
   var grid = document.getElementById("courses-grid");
   var empty = document.getElementById("empty-state");
-  // main.js được nhúng cả ở /interface, /lesson/* — các trang đó không có
-  // grid khóa học; thiếu guard sẽ ném TypeError khi _applyCoursesData chạy.
   if (!grid || !empty) return;
   var q = searchQuery.toLowerCase();
 
@@ -817,7 +755,6 @@ function renderCourses() {
       (activeEnrollmentFilter === "not-enrolled" && !c.enrolled);
     var matchLevel =
       levelFilter === "all" ||
-      // Map: Cơ bản == Phù hợp người mới (khóa DB Design Cơ bản dùng level 'Cơ bản' trực tiếp)
       (levelFilter === "Cơ bản" && /(cơ bản|phù hợp người mới)/i.test(c.level)) ||
       (levelFilter === "Trung cấp" && /trung cấp/i.test(c.level)) ||
       (levelFilter === "Nâng cao" && /nâng cao/i.test(c.level)) ||
@@ -857,23 +794,6 @@ function renderCourses() {
   }
   empty.classList.add("hidden");
 
-  // Thẻ khóa học dựng theo màn "Khóa học" của Programming EDU.dc.html:
-  // ảnh vân chéo tối 150px → danh mục → tên → mô tả → meta → thanh tiến độ.
-  // Chỉ đổi phần HTML; toàn bộ lọc/sắp xếp/tìm kiếm ở trên giữ nguyên.
-  //
-  // KHÓA ĐÃ ĐĂNG KÝ (2026-08-12): design bản tối bọc thanh tiến độ trong
-  // `sc-if c.enrolled` — khóa chưa đăng ký KHÔNG có thanh. Trước đây ta vẽ
-  // thanh cho mọi thẻ nên khóa chưa đăng ký hiện một vạch xám rỗng, trông như
-  // phần tử hỏng/đang tải. Giờ chỉ khóa đã đăng ký mới có, kèm dòng nhãn
-  // "Tiến độ / N%" cho biết con số (design chỉ có thanh trần, nhưng ở đây một
-  // thẻ vừa là lối vào trang chi tiết nên con số là thông tin thật sự hữu ích).
-  // Nhãn góc ảnh cũng đổi từ xanh lá (lạc tông) sang gradient tím của design.
-  //
-  // BẤM THẺ (2026-08-12): kể cả khóa đã đăng ký cũng vào trang CHI TIẾT
-  // (/courses/<id>), không nhảy thẳng vào bài học nữa — trước đây bấm thẻ
-  // đã đăng ký là vào bài học ngay, không kịp xem tiến độ/nội dung khóa. Vào
-  // bài học giờ chỉ còn qua nút "Tiếp tục học" trong trang chi tiết đó
-  // (courseStudyUrl vẫn dùng cho nút đó, xem goLesson() ở course_detail.js).
   grid.innerHTML = filtered
     .map(function (c, i) {
       var pct = Math.max(0, Math.min(100, Math.round(c.progress || 0)));
@@ -882,10 +802,6 @@ function renderCourses() {
         '<div class="edu-c-card fx-fade-up' + (c.enrolled ? " is-enrolled" : "") + '"',
         ' style="animation-delay:' + Math.min(i * 0.05, 0.4) + 's"',
         ' onclick="peGo(\'' + goUrl + "')\">",
-        // Ảnh bìa thật (13/08/2026). Trước đây khối này chỉ là vân chéo CSS —
-        // c.image backend vẫn trả nhưng không ai dùng. Đặt qua style nội tuyến
-        // vì mỗi khóa một ảnh; nền vân chéo trong CSS giữ nguyên làm lớp lót
-        // lúc ảnh chưa tải xong hoặc khóa chưa có ảnh.
         '<div class="edu-c-art' + (c.image ? ' has-img' : '') + '"',
         c.image ? ' style="background-image:url(\'' + _courseCardArt(c.image) + '\')"' : '',
         '>',
@@ -912,11 +828,8 @@ function renderCourses() {
     .join("");
 }
 
-/* ── My Courses rendering ── */
 function renderMyCourses() {
   var container = document.getElementById("enrolled-list");
-  // FIX 2e-D1: guard null — khi user mở lesson page, #enrolled-list không tồn tại → container null
-  // Trước fix: null.innerHTML = ... → pageerror mỗi lần vào bài
   if (!container) return;
   if (!enrolledCourses.length) {
     container.innerHTML =
@@ -1012,10 +925,6 @@ function renderMyCourses() {
     .join("");
 }
 
-/* ── Widget "Tiến độ học tập" trên Dashboard (card cột phải) ──
- * Đọc enrolledCourses (API /api/enrolled ← bảng enrollments: progress %,
- * completed_lessons, time_spent, next_lesson). Trước đây card này là
- * empty-state tĩnh bỏ dở — không JS nào đổ dữ liệu vào. */
 function renderDashProgress() {
   var list = document.getElementById("dash-progress-list");
   var empty = document.getElementById("dash-progress-empty");
@@ -1029,7 +938,6 @@ function renderDashProgress() {
   empty.hidden = true;
   list.hidden = false;
 
-  // Khóa đang học dở lên trước, khóa xong 100% xuống cuối; tối đa 3 khóa
   var sorted = enrolledCourses.slice().sort(function (a, b) {
     var pa = a.progress || 0, pb = b.progress || 0;
     var da = pa >= 100 ? 1 : 0, db = pb >= 100 ? 1 : 0;
@@ -1044,7 +952,6 @@ function renderDashProgress() {
       var done = c.completedLessons || 0;
       var total = c.totalLessons || c.lessons || 0;
       var lessonUrl = COURSE_URLS[c.id] || "/lesson/" + c.id;
-      // R4-A: ?lesson=N là 1-based → bài tiếp theo = số bài đã xong + 1
       if (lessonUrl.indexOf("/lesson/") === 0 && pct < 100) {
         lessonUrl += "?lesson=" + (done + 1);
       }
@@ -1085,7 +992,6 @@ function renderDashProgress() {
   }
 }
 
-/* ── Progress section on Dashboard ── */
 function renderProgress() {
   var grid = document.getElementById("progress-grid");
   if (!grid) return;
@@ -1126,7 +1032,6 @@ function renderProgress() {
     .join("");
 }
 
-/* ── Enroll / Unenroll ── */
 function _applyEnrollState(courseId, enrolled) {
   try { sessionStorage.removeItem(_COURSES_CACHE_KEY); } catch (e) {}
   courses.forEach(function(c) {
@@ -1135,11 +1040,6 @@ function _applyEnrollState(courseId, enrolled) {
   if (enrolled) {
     var c = courses.find(function(c) { return c.id === courseId; });
     if (c && !enrolledCourses.some(function(e) { return e.id === courseId; })) {
-      // Đẩy vào một bản ghi ĐÚNG DẠNG thẻ "khoá học của tôi".
-      // Trước đây đẩy nguyên object khoá học vào, làm danh sách trộn hai kiểu dữ
-      // liệu khác nhau: thiếu progress/completedLessons/timeSpent nên thẻ hiện
-      // "undefined". Các trường tiến độ để 0 vì vừa đăng ký xong; lần tải lại
-      // trang sau sẽ lấy số thật từ API.
       enrolledCourses.push({
         id: c.id,
         courseId: c.id,
@@ -1215,7 +1115,6 @@ function confirmUnenroll() {
     });
 }
 
-/* ── Filters & search ── */
 function filterCourses() {
   searchQuery = document.getElementById("search-input").value;
   if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
@@ -1285,10 +1184,6 @@ function toggleSearchLevel(level) {
   renderCourses();
 }
 
-/* ════════════════════════════════════
-   COURSE SEARCH — 5 hàm đơn giản
-   ════════════════════════════════════ */
-
 function cshOpen() {
   var h = document.getElementById('course-search-hints');
   if (h) h.style.display = 'block';
@@ -1334,8 +1229,6 @@ function cshPick(val) {
   if (h)     h.style.display = 'none';
   if (cb)    cb.style.display = 'flex';
 
-  // Khi người dùng chọn level từ hints, map nhãn sang levelFilter tương ứng
-  // để đồng bộ với bộ lọc cấp độ trên grid.
   if (val === 'Phù hợp người mới') {
     levelFilter = 'Phù hợp người mới';
     renderSearchSuggestions();
@@ -1365,7 +1258,6 @@ function cshPick(val) {
     return;
   }
 
-  // Chỉ set searchQuery khi chọn gợi ý tìm kiếm thông thường
   searchQuery = val;
   renderCourses();
 }
@@ -1386,7 +1278,6 @@ function cshClear() {
   renderCourses();
 }
 
-/* Đóng dropdown khi click ra ngoài */
 document.addEventListener('click', function (e) {
   var wrap = document.getElementById('courses-search-bar-wrap');
   var h    = document.getElementById('course-search-hints');
@@ -1500,12 +1391,10 @@ function removeCourseFilter(type, value) {
   renderCourses();
 }
 
-/* ── Toggle switches ── */
 function toggleSwitch(btn) {
   btn.classList.toggle("on");
 }
 
-/* ── Hover helpers ── */
 function hoverStat(el, color) {
   el.style.boxShadow = "0 8px 24px " + color + "25";
   el.style.borderColor = color + "40";
@@ -1531,7 +1420,6 @@ function ctaLeave(btn) {
   btn.style.boxShadow = "none";
 }
 
-/* ── DOM helpers ── */
 function setText(id, val) {
   var el = document.getElementById(id);
   if (el) el.textContent = val;
@@ -1547,7 +1435,6 @@ function setToggle(id, on) {
   else el.classList.remove("on");
 }
 
-/* ── Save settings ── */
 function saveSettings() {
   var userData = {
     name: document.getElementById("field-name").value,
@@ -1588,7 +1475,6 @@ function saveSettings() {
     });
 }
 
-/* ── Change password ── */
 function changePassword() {
   var current = prompt("Nhập mật khẩu hiện tại:");
   if (!current) return;
@@ -1615,13 +1501,11 @@ function changePassword() {
     });
 }
 
-/* ── API loaders ── */
 function loadUser() {
   return fetch(API + "/user")
     .then(handleFetch)
     .then(function (u) {
       if (!u) return;
-      // Nguồn xác định user hiện tại (dùng chung: forum gate mock posts theo role)
       window.__currentUser = u;
       var isNewUser = Boolean(u.is_new_user || u.first_login || u.questionnaire_completed === 0);
       setText("banner-greeting", isNewUser ? "Chào mừng bạn đến với Programming EDU! 🎉" : "Chào mừng trở lại! 👋");
@@ -1691,10 +1575,6 @@ function loadStats() {
           '<div class="stat-card" onmouseenter="hoverStat(this,\'#F59E0B\')" onmouseleave="unhoverStat(this)"><div class="stat-icon icon-orange">🔥</div><div class="stat-body"><div class="stat-val" id="stat-streak">—</div><div class="stat-lbl">Chuỗi ngày học</div></div></div>' +
           '<div class="stat-card" onmouseenter="hoverStat(this,\'#10B981\')" onmouseleave="unhoverStat(this)"><div class="stat-icon icon-green">🏆</div><div class="stat-body"><div class="stat-val" id="stat-certificates">—</div><div class="stat-lbl">Chứng chỉ</div></div></div>';
       }
-      // GET /stats trả `streak` và `coursesEnrolled` (xem stats.service.ts).
-      // Trước đây đọc `streakDays`/`enrolledCount` — hai trường KHÔNG tồn tại,
-      // nên chuỗi ngày học hiện "undefined ngày", số khóa đang học luôn trống
-      // và lịch học tuần không tô ngày nào. Nhận cả tên cũ phòng backend đổi lại.
       var streakVal = s.streak != null ? s.streak : s.streakDays;
       var enrolledVal = s.coursesEnrolled != null ? s.coursesEnrolled : s.enrolledCount;
       setText("stat-enrolled", enrolledVal);
@@ -1708,7 +1588,6 @@ function loadStats() {
     });
 }
 
-/* ── Lịch học tuần ── */
 (function () {
   var DAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   var DAY_NAMES  = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
@@ -1741,7 +1620,6 @@ function loadStats() {
     today.setHours(0, 0, 0, 0);
     var monday = getMonday(today);
 
-    /* tính các ngày đã học: tính ngược từ hôm nay theo streak */
     var studiedDates = {};
     if (streakDays > 0) {
       var cursor = new Date(today);
@@ -1841,10 +1719,6 @@ function loadNotifications() {
     .then(handleFetch)
     .then(function (n) {
       if (!n) return;
-      // Backend trả { ok, settings: {...} } — bọc trong `settings`, không phẳng
-      // (notifications.service.ts getSettings). Đọc thẳng n.emailNotif nên cả 4
-      // công tắc trong Cài đặt luôn hiện TẮT dù đã bật, và bấm Lưu sẽ ghi đè
-      // đúng giá trị sai đó xuống DB.
       var s = n.settings || n;
       setToggle("toggle-email", s.emailNotif);
       setToggle("toggle-push", s.pushNotif);
@@ -1855,7 +1729,6 @@ function loadNotifications() {
 
 var _COURSES_CACHE_KEY = 'edu_courses_cache_v1';
 
-/* 2026-07-04: DB Design tách 3 KHÓA (saga GameHub 3 phần) — fallback khớp seed DB */
 var _DB_DESIGN_CARDS = [
   {
     id: 'db_design', title: 'Thiết kế CSDL: Từ ý tưởng đến hệ dữ liệu hoàn chỉnh', subtitle: 'Phần 1 — Xây nền tảng GameHub',
@@ -1882,7 +1755,6 @@ var _DB_DESIGN_CARDS = [
 
 function _applyCoursesData(data) {
   courses = data.courses;
-  // Thêm card DB Design nếu backend chưa trả về (fallback khi cache/API cũ)
   _DB_DESIGN_CARDS.forEach(function (card) {
     if (!courses.some(function(c) { return c.id === card.id; })) {
       courses.push(card);
@@ -1890,11 +1762,6 @@ function _applyCoursesData(data) {
   });
   enrolledCourses = data.enrolled;
 
-  // Danh sách khóa học KHÔNG kèm tiến độ: mapCourse() ở backend chỉ trả
-  // id/title/level/lessons/… chứ không có `progress` (courses.service.ts).
-  // Thẻ khóa học lại đọc c.progress nên khóa đang học luôn hiện "Tiến độ 0%"
-  // với thanh rỗng — dù mục "Bài học gần đây" ngay bên cạnh hiện đúng 44%.
-  // Tiến độ thật nằm ở /enrolled; ghép sang theo id.
   var progressById = {};
   (enrolledCourses || []).forEach(function (e) {
     var key = e.id != null ? e.id : e.courseId;
@@ -1915,7 +1782,6 @@ function _applyCoursesData(data) {
 }
 
 function loadCoursesAndEnrolled() {
-  /* Render từ cache ngay lập tức nếu có → UI hiện lên trước khi fetch xong */
   try {
     var cached = sessionStorage.getItem(_COURSES_CACHE_KEY);
     if (cached) _applyCoursesData(JSON.parse(cached));
@@ -1929,8 +1795,6 @@ function loadCoursesAndEnrolled() {
       _applyCoursesData(data);
     })
     .catch(function (e) {
-      // Fetch hỏng mà không bắt lỗi → skeleton quay vô hạn. Hiện khối lỗi
-      // theo pattern .empty sẵn có + nút thử lại.
       console.warn('loadCoursesAndEnrolled lỗi:', e);
       var grid = document.getElementById('courses-grid');
       if (grid) {
@@ -1954,7 +1818,6 @@ function loadAll() {
 }
 
 
-/* ── Dynamic date ── */
 function updateDate() {
   var days = [
     "Chủ Nhật",
@@ -1992,11 +1855,8 @@ function updateDate() {
       now.getFullYear();
 }
 
-/* ── Dark / Light mode ── */
 function applyTheme(isDark) {
   document.body.classList.toggle("dark", isDark);
-  // Nút cũ chỉ chứa emoji nên ghi đè textContent được. Sidebar mới dựng nút
-  // bằng <svg> + <span> nhãn — ghi đè sẽ xoá sạch, nên bỏ qua nút có phần tử con.
   var btn = document.getElementById("theme-toggle");
   if (btn && !btn.firstElementChild) btn.textContent = isDark ? "☀️" : "🌙";
 }
@@ -2064,7 +1924,6 @@ function initDragDrop() {
   });
 }
 
-/* ── Init ── */
 function _peInitMain() {
   applyTheme(localStorage.getItem("theme") === "dark");
   updateDate();
@@ -2074,10 +1933,6 @@ function _peInitMain() {
   }
   initDragDrop();
 
-  // Mở đúng tab khi vừa tới dashboard. Ưu tiên __pePendingTab (peGoTab() ở
-  // edu-chrome.js ghi biến này rồi điều hướng client-side, KHÔNG qua hash —
-  // xem chú thích ở peGoTab để biết vì sao); location.hash chỉ còn dùng cho
-  // điều hướng thật sự nạp lại trang (gõ thẳng /dashboard#roadmap, bookmark…).
   var pendingTab = window.__pePendingTab;
   if (pendingTab) delete window.__pePendingTab;
   var hash = pendingTab || window.location.hash.replace('#', '');
@@ -2092,16 +1947,7 @@ function _peInitMain() {
 
 document.addEventListener("DOMContentLoaded", _peInitMain);
 
-/* Quay lại dashboard bằng client-side routing: React dựng lại toàn bộ markup
- * nhưng file này KHÔNG được nạp lại (LegacyScripts lọc trùng theo src) nên
- * DOMContentLoaded không bao giờ bắn lần hai — dashboard sẽ trống trơn: lưới
- * khóa học rỗng, tên người dùng "—", mọi ô thống kê trắng. Trang React bắn
- * sự kiện này khi mount LẠI để chạy đúng phần khởi tạo đó.
- * loadAll() chỉ fetch rồi render nên gọi lại nhiều lần vẫn an toàn. */
 document.addEventListener("pe:page-remount", _peInitMain);
-
-/* -- giaodien -- */
-
 
   function closeModal() {
     document.getElementById('success-modal').classList.add('hidden');

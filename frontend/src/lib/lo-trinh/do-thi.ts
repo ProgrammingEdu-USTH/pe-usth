@@ -1,14 +1,3 @@
-/**
- * Hình học của bản đồ toàn khoá: đổi `(lan, hang)` của từng nút thành toạ độ, dựng khung theo khoá và
- * đường nối giữa các nút. Chỉ tính toán, không đụng DOM, để `node --test` kiểm được ô nào đè ô nào và
- * đường nào xuyên qua ô.
- *
- * Đường nối:
- *  · hai hàng liền nhau → một đường cong chữ S nằm gọn trong khe giữa hai hàng;
- *  · xa hơn mà đi thẳng xuống không vướng ô nào → một đường thẳng;
- *  · còn lại → đi theo "rãnh" giữa hai làn (rãnh luôn trống vì chỉ có khe 16px giữa các ô), rẽ ngang trong
- *    khe dưới nút cha và khe trên nút con. Nhờ vậy xếp ô ở đâu cũng không có đường xuyên qua ô khác.
- */
 import type { KhoaTong, NutTong, SapCo } from './tong.ts';
 
 export const NW = 164;
@@ -18,7 +7,6 @@ export const BUOC_LAN = 180;
 const Y0 = 84;
 const LE = 28;
 const KHE_NHOM = 30;
-/** Khe dọc giữa hai hàng liền nhau. */
 export const KHE = HANG - NH;
 const RANH = (BUOC_LAN - NW) / 2;
 
@@ -32,10 +20,8 @@ export type CanhDoThi = {
   tu: string;
   den: string;
   loai: 'can' | 'nen';
-  /** Nối sang khoá khác. */
   sangKhoa: boolean;
   d: string;
-  /** Các điểm lấy mẫu dọc đường, để kiểm xem có xuyên ô nào không. */
   diem: Array<[number, number]>;
   mui: [number, number];
 };
@@ -62,7 +48,6 @@ function lay(a: [number, number], b: [number, number], buoc = 4): Array<[number,
   return Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n] as [number, number]);
 }
 
-/** Lấy mẫu một đường gấp khúc (không bo góc: bo góc chỉ cắt vào trong rãnh và khe, không ra ngoài). */
 function dayDiem(p: Array<[number, number]>) {
   return p.slice(1).flatMap((q, i) => lay(p[i], q));
 }
@@ -119,7 +104,6 @@ export function taoDoThi(nut: readonly NutTong[], sapCo: readonly SapCo[]): DoTh
   return { rong: RONG, cao, o, sapCo: sc, canh, khung, khungSapCo };
 }
 
-/** Một điểm có nằm trong ô nào (trừ hai đầu của cạnh) không: dùng để kiểm đường không xuyên ô. */
 export function oBiXuyen(canh: CanhDoThi, moi: readonly OVuong[]): string | null {
   for (const [x, y] of canh.diem) {
     for (const q of moi) {

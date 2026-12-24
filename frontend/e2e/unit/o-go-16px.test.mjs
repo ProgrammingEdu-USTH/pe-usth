@@ -1,24 +1,3 @@
-// MỌI Ô GÕ PHẢI ≥ 16px TRÊN ĐIỆN THOẠI — và đây là một luật về LỖI, không về
-// cỡ chữ.
-//
-// Safari trên iOS TỰ PHÓNG viewport khi một form control có `font-size < 16px`
-// nhận focus, và nó KHÔNG tự phóng lại ra. Đo trên production 08/11/2026
-// (Chrome, 390×844, màn ô soạn mã của `/lesson/python_advanced`), đủ CẢ HAI
-// điều kiện: `textarea.codeBody` ở **13px**, và viewport là
-// `width=device-width, initial-scale=1.0` — không `maximum-scale`, không
-// `user-scalable=no`. Hệ quả: học viên gõ code trong một trang đã phóng, phải
-// kéo ngang, và hai thanh vỏ bài học vừa ghim ở vòng trước lại ra ngoài màn.
-//
-// KHÔNG chữa bằng `maximum-scale=1`/`user-scalable=no` — đó là vi phạm WCAG
-// 1.4.4. Nên 16px là cách duy nhất, và vì vậy nó là một SÀN chứ không phải một
-// lựa chọn thẩm mỹ.
-//
-// DANH SÁCH KHAI, HAI CHIỀU: mỗi ô `<textarea>` của dự án phải có tên ở đây
-// kèm tệp CSS; một mục trỏ vào lớp không còn tồn tại là LỖI (ngoại lệ lỗi
-// thời), và một lớp có mặt mà thiếu sàn cũng là LỖI. Danh sách là cần thiết vì
-// CSS một mình KHÔNG biết `.codeBody` được gắn lên `<textarea>` hay `<div>` —
-// nó được gắn lên CẢ HAI (6 chỗ `<div>`, 1 chỗ `<pre>`, 1 chỗ `<textarea>`),
-// nên sàn phải viết là `textarea.codeBody` chứ không `.codeBody`.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,8 +5,28 @@ import test from 'node:test';
 
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
-/** Ô gõ nào, ở tệp nào, chọn bằng selector nào. */
 const O_GO = [
+  {
+    lop: 'oGo',
+    sel: '.oGo',
+    css: 'src/components/ho-so/ho-so.module.css',
+    tsx: 'src/components/ho-so/HoiNhanhView.tsx',
+    vi: 'ô gõ câu trả lời ngắn của khảo sát (/khao-sat)',
+  },
+  {
+    lop: 'oGo',
+    sel: '.oGo',
+    css: 'src/components/bat-loi-ai/bat-loi-ai.module.css',
+    tsx: 'src/components/bat-loi-ai/OVao.tsx',
+    vi: 'ô gõ đầu vào của Bắt lỗi AI',
+  },
+  {
+    lop: 'oDan',
+    sel: '.oDan',
+    css: 'src/components/bat-loi-ai/bat-loi-ai.module.css',
+    tsx: 'src/components/bat-loi-ai/TongHopView.tsx',
+    vi: 'ô dán mã phiếu của người tổ chức buổi thử',
+  },
   {
     lop: 'codeBody',
     sel: 'textarea.codeBody',
@@ -43,11 +42,32 @@ const O_GO = [
     vi: 'ô soạn file Python của mini project (/du-an/<id>)',
   },
   {
+    lop: 'oSo',
+    sel: '.oSo',
+    css: 'src/components/du-an/du-an-nho.module.css',
+    tsx: 'src/components/du-an/DuAnNhoView.tsx',
+    vi: 'ô gõ đầu vào ở bước "Tìm chỗ hỏng" của dự án nhỏ',
+  },
+  {
     lop: 'codeArea',
     sel: '.codeArea',
     css: 'src/components/code-input/code-input.module.css',
     tsx: 'src/components/code-input/CodeField.tsx',
     vi: 'ô soạn mã của /ide trên màn cảm ứng, thay cho Monaco',
+  },
+  {
+    lop: 'goInput',
+    sel: '.goInput',
+    css: 'src/app/ide/ide.module.css',
+    tsx: 'src/app/ide/IdeClient.tsx',
+    vi: 'ô gõ cho input() ở /ide',
+  },
+  {
+    lop: 'oTraLoi',
+    sel: '.oTraLoi',
+    css: 'src/components/thu-hong/thu-hong.module.css',
+    tsx: 'src/components/thu-hong/BaoCao.tsx',
+    vi: 'ô trả lời câu hỏi của "Thử cho hỏng" ở /ide',
   },
   {
     lop: 'practiceInput',
@@ -68,8 +88,6 @@ const O_GO = [
     sel: '.tracePredictInput',
     css: 'src/components/python-studio/studio-chrome.module.css',
     tsx: 'src/components/python-studio/screens/ReadScreen.tsx',
-    // Ô này ĐÃ 16px từ trước — nên nó không cần một sàn riêng ở media query,
-    // và ca dưới chấp nhận cả hai cách đạt: sàn ở mobile HOẶC ≥ 16px sẵn.
     vi: 'ô gõ dự đoán ở màn đọc — đã 16px từ trước, giữ nó trong danh sách để '
       + 'ngày ai hạ nó xuống thì có chỗ bắt',
   },
@@ -78,8 +96,6 @@ const O_GO = [
     sel: '.recapInput',
     css: 'src/components/lesson-chrome/exercises/exercises.module.css',
     tsx: 'src/components/lesson-chrome/exercises/Recap.tsx',
-    // Từng là `fontSize: 14` NỘI TUYẾN (đính chính 16/11). Tách ra lớp CSS (B8a) để theme thứ
-    // hai và các cổng có chỗ bám — và để ca "thẻ KHÔNG ghi fontSize nội tuyến" canh được nó.
     vi: 'ô hồi tưởng ở màn tổng kết của MỌI bài — đã 16px, nay là lớp CSS thay vì nội tuyến',
   },
   {
@@ -98,18 +114,14 @@ const O_GO = [
   },
 ];
 
-/** Hai ô còn lại dưới 16px, CỐ Ý không sửa — xem lý do ở ghi chú của ca cuối. */
 const NGOAI_TAM = ['explanationInput', 'codeInput'];
 
 const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
 const doc = (p) => readFileSync(join(GOC, p), 'utf8');
 
-/** Cỡ chữ mà một selector nhận, trong `@media` khổ điện thoại nếu có. */
 function coChu(van, sel) {
   const ma = boChuThich(van);
   const ra = { thuong: null, mobile: null };
-  // Cắt theo khối `@media`: một rule nằm trong `@media (max-width: …)` là sàn
-  // điện thoại, ngoài thì là giá trị thường.
   for (const m of ma.matchAll(/@media([^{]*)\{([\s\S]*?)\n\}/g)) {
     const dk = m[1];
     if (!/max-width/.test(dk)) continue;
@@ -132,7 +144,6 @@ function timFontSize(van, sel) {
 }
 
 test('ô gõ: phép đọc tìm được mọi tệp đã khai (tự kiểm)', () => {
-  // Đọc trượt thì mọi luật dưới đạt RỖNG mà không chứng minh gì.
   assert.ok(O_GO.length >= 4, `danh sách chỉ có ${O_GO.length} mục`);
   for (const o of O_GO) {
     assert.ok(doc(o.css).length > 500, `${o.css} quá ngắn — đọc trượt?`);
@@ -141,23 +152,13 @@ test('ô gõ: phép đọc tìm được mọi tệp đã khai (tự kiểm)', (
 });
 
 test('ô gõ: mỗi lớp đã khai THẬT SỰ được gắn lên một <textarea>', () => {
-  // Chiều thứ nhất của danh sách hai chiều. Nếu một lớp không còn trên
-  // `<textarea>` nào thì sàn của nó là ngoại lệ lỗi thời — và quan trọng hơn:
-  // CSS một mình không biết điều này, nên không có ca nào khác bắt được.
   for (const o of O_GO) {
     const tsx = doc(o.tsx);
     const i = tsx.indexOf(o.lop);
     assert.ok(i > 0, `${o.tsx} không còn nhắc \`${o.lop}\` — mục này đã lỗi thời`);
-    // Lùi tìm thẻ mở gần nhất trước chỗ gắn class.
     const truoc = tsx.slice(Math.max(0, i - 600), i);
     const the = [...truoc.matchAll(/<(textarea|input|select|pre|div|span)\b/g)].pop();
     assert.ok(the, `không tìm được thẻ mở cho \`${o.lop}\` trong ${o.tsx}`);
-    // FORM CONTROL, không riêng `<textarea>`: iOS phóng khi focus `input` và
-    // `select` nữa — bản đầu của ca này đòi đúng `textarea` và báo oan
-    // `.tracePredictInput`, vốn là một `<input>` và vốn ĐÃ 16px. Thứ phải chặn
-    // là một lớp đã khai mà nay nằm trên `<div>`/`<pre>`/`<span>`: ở đó sàn
-    // 16px vô nghĩa (iOS không phóng vì một div), nên mục khai thành ngoại lệ
-    // lỗi thời mà không gì khác bắt được.
     assert.ok(
       ['textarea', 'input', 'select'].includes(the[1]),
       `\`${o.lop}\` nay gắn lên <${the[1]}> chứ không một form control — sàn 16px chỉ `
@@ -167,8 +168,6 @@ test('ô gõ: mỗi lớp đã khai THẬT SỰ được gắn lên một <texta
 });
 
 test('ô gõ: mỗi ô có SÀN ≥ 16px ở khổ điện thoại', () => {
-  // Chiều thứ hai. Đạt bằng MỘT trong hai cách: sàn riêng trong `@media
-  // max-width`, hoặc giá trị thường đã ≥ 16px (như `.tracePredictInput`).
   for (const o of O_GO) {
     const c = coChu(doc(o.css), o.sel);
     const dat = (c.mobile !== null && c.mobile >= 16)
@@ -184,9 +183,6 @@ test('ô gõ: mỗi ô có SÀN ≥ 16px ở khổ điện thoại', () => {
 });
 
 test('ô gõ: viewport KHÔNG được chặn phóng — đó là lý do sàn 16px tồn tại', () => {
-  // Nếu một ngày ai thêm `maximum-scale=1`/`user-scalable=no` thì phép phóng
-  // của iOS hết xảy ra, nhưng người học cũng hết phóng được chữ (WCAG 1.4.4).
-  // Cấm nó ở đây cùng chỗ với sàn, để hai thứ không bị gỡ cho nhau.
   const layout = doc('src/app/layout.tsx');
   assert.ok(
     !/maximum-scale|user-scalable/.test(layout),
@@ -196,12 +192,6 @@ test('ô gõ: viewport KHÔNG được chặn phóng — đó là lý do sàn 16
 });
 
 test('ô gõ: hai ô dưới 16px còn lại được KHAI, kèm lý do', () => {
-  // `.explanationInput` (13px !important) và `.codeInput` (11px !important) ở
-  // `studio.module.css` — chúng thuộc `PythonStudio`, component đã được khai là
-  // CHẾT-MÀ-GIỮ ở vòng trước (`/lesson/python?demo=list` nay 404). Sửa CSS của
-  // một component không ai tới là việc không có người dùng; nhưng để nó im lặng
-  // thì ngày hồi sinh nó sẽ sai y nguyên. Nên nó là một DÒNG trong lời khai
-  // `GIU_DU_CHET`, cạnh ba việc phải sửa đã liệt kê ở đó.
   const cong = doc('../scripts/check-tai-nguyen-chet.mjs');
   const i = cong.indexOf("'component/PythonStudio.tsx'");
   assert.ok(i > 0, 'không còn lời khai cho PythonStudio trong GIU_DU_CHET');
@@ -210,7 +200,6 @@ test('ô gõ: hai ô dưới 16px còn lại được KHAI, kèm lý do', () => 
   for (const lop of NGOAI_TAM) {
     assert.ok(khai.includes(lop), `lời khai thiếu \`${lop}\``);
   }
-  // Và chúng phải CÒN dưới 16px — ngày ai sửa chúng thì dòng khai này lỗi thời.
   const css = doc('src/components/python-studio/studio.module.css');
   for (const lop of NGOAI_TAM) {
     const c = coChu(css, `.${lop}`);
@@ -222,21 +211,7 @@ test('ô gõ: hai ô dưới 16px còn lại được KHAI, kèm lý do', () => 
   }
 });
 
-// ---------------------------------------------------------------------------
-// STYLE NỘI TUYẾN THẮNG CSS — sàn 16px chỉ có nghĩa khi thẻ KHÔNG tự ghi fontSize
-// ---------------------------------------------------------------------------
-//
-// Đo 16/11/2026 (bản dựng, 390×844, bài PD14, màn bài tập chấm): `textarea.codeBody`
-// tính ra **13px** dù `exercises.module.css` có `textarea.codeBody { font-size: 16px }`
-// trong @media điện thoại — vì `SandboxEditor.tsx` ghi `fontSize: 13` trong `style={{…}}`
-// của chính thẻ, và style nội tuyến thắng mọi quy tắc CSS không `!important`. Sàn 16px
-// của #155 đã vô hiệu từ đó, và cả bốn ca ở trên vẫn XANH vì chúng chỉ đọc CSS tĩnh.
-
-/** Thân thẻ mở chứa `className={styles.<lop>}` — quét có đếm ngoặc nhọn để `=>` trong onChange không cắt sớm. */
 function theMoCua(tsx, lop) {
-  // Mô-đun CSS được import dưới nhiều tên (`styles`, `c`…) — khớp `<tên>.<lớp>`.
-  // MỌI lần xuất hiện, không chỉ lần đầu: `tracePredictInput` nằm ở HAI thẻ của
-  // ReadScreen.tsx, và chỉ quét lần đầu thì thẻ thứ hai ghi fontSize cũng lọt.
   const ra = [];
   for (const kh of tsx.matchAll(new RegExp(String.raw`\b[A-Za-z_$][\w$]*\.${lop}\b`, 'g'))) {
     const i = kh.index;
@@ -253,17 +228,6 @@ function theMoCua(tsx, lop) {
   return ra;
 }
 
-// ---------------------------------------------------------------------------
-// ĐỘ PHỦ: MỌI ô gõ trong `src` phải được khai — danh sách tay thì gõ thiếu im lặng
-// ---------------------------------------------------------------------------
-//
-// `O_GO` ở trên là danh sách viết tay và nó đã bỏ sót HAI ô có người dùng thật: ô
-// hồi tưởng ở màn tổng kết của MỌI bài (`Recap.tsx`, `fontSize: 14` nội tuyến) và
-// `<select>` "Ví dụ test…" của `/ide` (14px). Cả hai làm iOS phóng trang khi focus.
-// Nên cổng đếm LẠI từ cây mã: mỗi tệp `.tsx` có `<textarea>`/`<select>`/`<input>` gõ
-// được phải nằm trong DA_PHU (đã canh) hoặc NGOAI_TAM (kèm lý do), và SỐ ô mỗi tệp
-// phải khớp — thêm một ô vào tệp đã khai cũng đỏ, để người thêm phải nhìn tới sàn 16px.
-
 const KIEU_KHONG_GO = new Set(['radio', 'checkbox', 'range', 'file', 'hidden', 'submit', 'button', 'reset', 'image', 'color']);
 
 function lietTsx(d, ra = []) {
@@ -275,7 +239,6 @@ function lietTsx(d, ra = []) {
   return ra;
 }
 
-/** Mọi ô gõ được trong một tệp TSX (đã bỏ chú thích): { loai, kieu, the }. */
 function cacDieuKhien(tsx) {
   const ra = [];
   for (const kh of tsx.matchAll(/<(textarea|select|input)\b/g)) {
@@ -297,21 +260,25 @@ function cacDieuKhien(tsx) {
 
 const boCtDong = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ');
 
-/** Tệp -> số ô gõ, và sàn 16px được canh ở đâu. */
 const DA_PHU = {
-  'src/app/ide/IdeClient.tsx': 2, // `.select` + `.fallbackInput`, cả hai ở ide.module.css
-  'src/components/auth/truong-nhap.tsx': 1, // một component `O` dựng mọi ô: `.oNhap` ở auth.module.css (O_GO)
-  'src/components/du-an/DuAnLamView.tsx': 1, // `textarea.codeSoan` ở du-an.module.css (O_GO)
-  'src/components/code-input/CodeField.tsx': 1, // `.codeArea` ở code-input.module.css (O_GO)
-  'src/components/lesson-chrome/exercises/Recap.tsx': 1, // `.recapInput` ở exercises.module.css (O_GO)
+  'src/components/ho-so/HoiNhanhView.tsx': 1,
+  'src/components/bat-loi-ai/OVao.tsx': 1,
+  'src/components/bat-loi-ai/TongHopView.tsx': 2,
+  'src/app/ide/IdeClient.tsx': 3,
+  'src/components/thu-hong/BaoCao.tsx': 1,
+  'src/components/auth/truong-nhap.tsx': 1,
+  'src/components/du-an/DuAnLamView.tsx': 1,
+  'src/components/du-an/DuAnNhoView.tsx': 1,
+  'src/components/code-input/CodeField.tsx': 1,
+  'src/components/lo-trinh/CuaBanView.tsx': 4,
+  'src/components/lesson-chrome/exercises/Recap.tsx': 1,
   'src/components/lesson-chrome/exercises/SandboxEditor.tsx': 1,
-  'src/components/man-chao/ManChao.tsx': 1, // `.oTen` ở man-chao.module.css (O_GO)
+  'src/components/man-chao/ManChao.tsx': 1,
   'src/components/python-studio/screens/PracticeScreen.tsx': 1,
   'src/components/python-studio/screens/ReadScreen.tsx': 2,
-  'src/components/python-studio/screens/StepTrace.tsx': 1, // dùng chung `.tracePredictInput`
+  'src/components/python-studio/screens/StepTrace.tsx': 1,
 };
 
-/** Ô gõ KHÔNG có đường tới khoá đang xuất bản — mỗi mục kèm VÌ SAO. */
 const NGOAI_TAM_GO = {
   'src/components/Chatbot.tsx': [1, 'chỉ được dựng ở `lesson/java` và `lesson/htmlcss` — hai trang minigame di sản ngoài phạm vi (quyết định 13/10), khoá python_advanced không có chatbot.'],
   'src/components/lesson-chrome/exercises/SelfExplain.tsx': [1, 'màn `selfExplain` do mini-game của pe-v4 dựng — 0/179 bài pe-da có màn đó; đã có `fontSize` nội tuyến 13 nên ngày bật lại phải sửa cùng lúc.'],
@@ -325,7 +292,6 @@ test('ô gõ: MỌI tệp TSX có ô gõ được đều đã khai (DA_PHU hoặ
     const ds = cacDieuKhien(boCtDong(readFileSync(join(GOC, p), 'utf8')));
     if (ds.length) thay[p] = ds.length;
   }
-  // Tự kiểm: phép quét trượt thì mọi so sánh dưới đạt RỖNG.
   assert.ok(Object.keys(thay).length >= 8, `phép quét chỉ thấy ${Object.keys(thay).length} tệp có ô gõ — đọc trượt?`);
   const khai = { ...DA_PHU, ...Object.fromEntries(Object.entries(NGOAI_TAM_GO).map(([k, v]) => [k, v[0]])) };
   for (const [p, n] of Object.entries(thay)) {
@@ -339,7 +305,6 @@ test('ô gõ: MỌI tệp TSX có ô gõ được đều đã khai (DA_PHU hoặ
   for (const [p, [, vi]] of Object.entries(NGOAI_TAM_GO)) {
     assert.ok(vi.length >= 60, `${p}: lý do quá ngắn — danh sách ngoại lệ không kèm lý do là danh sách không ai dám dọn.`);
   }
-  // Hai danh sách không được chồng nhau (tệp vừa canh vừa miễn là tệp bị hấp thụ).
   for (const p of Object.keys(DA_PHU)) assert.ok(!(p in NGOAI_TAM_GO), `${p} nằm trong CẢ HAI danh sách`);
 });
 
@@ -350,8 +315,6 @@ test('ô gõ đã canh: fontSize NỘI TUYẾN (nếu có) phải ≥ 16 — Rec
       if (m) assert.ok(parseFloat(m[1]) >= 16, `${p}: <${d.loai}> ghi fontSize ${m[1]} nội tuyến — dưới 16 thì iOS phóng trang.`);
     }
   }
-  // Recap là ca CÓ fontSize nội tuyến thật; nếu nó thôi ghi (chuyển sang CSS) thì ca này vẫn đạt, nhưng
-  // ô phải còn đó — kiểm bằng ca đếm ở trên.
 });
 
 test('/ide: `.select` có sàn 16px ở khổ điện thoại (select cũng làm iOS phóng trang)', () => {

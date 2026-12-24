@@ -16,14 +16,8 @@ export interface CourseBookViewProps {
   courseSlug: BookshelfSlug;
 }
 
-/** Chỗ đang đứng: bìa, hoặc sách mở ở một chặng (null = trang mục lục). `key` đổi thì sách dựng lại ở chỗ mới. */
 type Place = { open: boolean; stageIdx: number | null; lessonNo: number | null; byUser: boolean; key: number };
 
-/**
- * Địa chỉ là nơi giữ chỗ: `?step=syllabus` mục lục · `?step=lessons&stage=n` chặng n (từ 1) · `?lesson=k` trang có bài k
- * (từ 0, đường ra của màn bài học). Vào một bài rồi bấm Quay lại thì trở về đúng trang sách, và nút Quay lại của Android
- * gập sách về bìa thay vì thoát khỏi khoá.
- */
 function readPlace(course: BookshelfCourse): Omit<Place, 'key' | 'byUser'> {
   const params = new URLSearchParams(window.location.search);
   const step = params.get('step');
@@ -49,13 +43,11 @@ function readPlace(course: BookshelfCourse): Omit<Place, 'key' | 'byUser'> {
   };
 }
 
-/** Điều phối trang của một khoá: bìa sách, rồi sách mở (mục lục và các chặng). */
 export function CourseBookView({ courseSlug }: CourseBookViewProps) {
   const router = useRouter();
   const course = findBookshelfCourse(courseSlug);
 
   const [place, setPlace] = useState<Place>({ open: false, stageIdx: null, lessonNo: null, byUser: false, key: 0 });
-  /** Bìa đang lật ra hay đang gập vào. Trong lúc đó màn bìa và sách mở cùng có mặt, tấm bìa nối hai màn. */
   const [turning, setTurning] = useState<'open' | 'close' | null>(null);
   const progress = useBookshelfProgress(course);
   const { putBack, puff, setReading } = useBookStage();
@@ -63,14 +55,11 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
   const openRef = useRef<HTMLDivElement>(null);
   const coverBoxRef = useRef<Box | null>(null);
   const turnedRef = useRef(false);
-  /** Chỗ đang đứng, cho các hàm nghe sự kiện: chúng đăng ký một lần nên không thấy state mới. */
   const nowRef = useRef({ open: false, turning: null as 'open' | 'close' | null });
-  /** Mở sách bằng cú bấm thì có một mục lịch sử để lùi về bìa; mở bằng địa chỉ thì không. */
   const pushedRef = useRef(false);
 
   useEffect(() => {
     router.prefetch('/bookshelf');
-    // Ảnh của sách mở và mặt bàn, tải lúc người học còn đọc lời mời: bìa lật ra mà ảnh chưa có thì lộ khoảng trống.
     const t = window.setTimeout(() => {
       const wide = window.matchMedia('(min-width: 701px)').matches;
       for (const src of [`/tu-sach/mo-${courseSlug}.webp`, wide ? '/tu-sach/ban.webp' : '/tu-sach/ban-900.webp']) {
@@ -88,7 +77,6 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
   }, [place.open, turning, setReading]);
   useEffect(() => () => setReading(false), [setReading]);
 
-  // Bìa lật. Chạy ngay khi cả hai màn đã có trong DOM, trước lượt vẽ đầu tiên của tấm bìa.
   useLayoutEffect(() => {
     if (!turning) return;
     const cover = coverRef.current;
@@ -105,12 +93,10 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
     let gone = false;
     let list: Animation[] = [];
     const box = (!closing && coverBoxRef.current) || boxOf(cover);
-    // Ảnh trên tấm bìa phải giải mã xong rồi mới thế chỗ cuốn sách thật, nếu không có vài khung hình trống.
     if (!closing) {
       cover.style.visibility = 'visible';
       parts.book.style.visibility = 'hidden';
     }
-    // Mặt bàn cũng vậy: cảnh kệ tan đi mà bàn chưa có thì cả màn tối lại giữa lúc lật.
     const desk = closing ? null : document.querySelector('[data-canh="ban"]');
     void Promise.all([whenPainted(parts.lid, closing ? 60 : 260), whenPainted(desk, 260)]).then(async () => {
       if (gone) return;
@@ -131,7 +117,6 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
     };
   }, [turning, puff]);
 
-  // Nút vừa bấm đã biến mất theo màn cũ: đưa tiêu điểm tới tiêu đề của sách, hoặc về cuốn sách khi gập lại.
   useEffect(() => {
     if (turning || !turnedRef.current) return;
     turnedRef.current = false;
@@ -140,7 +125,6 @@ export function CourseBookView({ courseSlug }: CourseBookViewProps) {
     target?.focus({ preventScroll: true });
   }, [turning, place.open]);
 
-  // Đọc địa chỉ sau khi hydrate (trang này dựng tĩnh, máy chủ luôn vẽ bìa), và đọc lại khi bấm Quay lại / Tiến tới.
   useEffect(() => {
     if (!course) return;
     const read = (byUser: boolean) => setPlace((p) => ({ ...readPlace(course), byUser, key: p.key + 1 }));

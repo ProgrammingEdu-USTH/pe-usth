@@ -1,13 +1,3 @@
-/* ══════════════════════════════════════════════════════════════
-   EDU-CARD — /card/:cardId (the standalone "concept card" page).
-
-   concept_card.inline.css is fully self-contained and hard-codes the old
-   dark lesson-player palette, so this layer restates the same selectors
-   on the design's light ground. The amber --cc-accent becomes the
-   design accent. Paint-only: the client-side quiz in the page keeps its
-   .cc-quiz-opt / .is-correct / .is-wrong hooks.
-   ══════════════════════════════════════════════════════════════ */
-
 :root { --cc-accent: #3f7df0; }
 
 body {

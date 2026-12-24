@@ -1,14 +1,17 @@
 'use client';
 
-// S4 · Thử thách độc lập: đề bài, mô tả hàm, file cấp sẵn, ô soạn mã + console
-// và các ca kiểm thử. Màn duy nhất có nút "Nộp & Chấm điểm".
+import { useRef } from 'react';
+
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import { ConsoleLine } from '@/components/lesson-chrome/exercises/Console';
 import HintSheet from '@/components/lesson-chrome/exercises/HintSheet';
 import SandboxEditor from '@/components/lesson-chrome/exercises/SandboxEditor';
 import ShellB from '@/components/lesson-chrome/ShellB';
+import { keoVaoMan } from '@/lib/keo-vao-man';
 import { ghiSuKien, ghiSuaMa } from '@/lib/learning-events';
 import { giaiThichLoi } from '@/lib/loi-python';
+import { catMa, layMaCu } from '@/lib/ma-cu';
+import { isStaticCourse } from '@/lib/static-courses';
 import { toCodeLines } from '@/lib/py-highlight';
 
 import c from '../studio-chrome.module.css';
@@ -18,6 +21,7 @@ import type { LessonScreenProps } from './props';
 
 type Props = Pick<
   LessonScreenProps,
+  | 'courseId'
   | 'lesson'
   | 'scr'
   | 'metaLabel'
@@ -35,11 +39,6 @@ type Props = Pick<
   | 'procedure'
 >;
 
-/**
- * Console của màn sandbox. Khác bản gọn của game ở hai chỗ: hiện thêm `notes`
- * (tóm tắt thread/process mô phỏng của bộ chấm), và khi không in ra gì thì nói
- * rõ là ô soạn mã trống hay chương trình thật sự không in gì.
- */
 function consoleLines(result: RunResult | null, code: string): ConsoleLine[] | null {
   if (!result) return null;
   const lines: ConsoleLine[] = [];
@@ -47,20 +46,17 @@ function consoleLines(result: RunResult | null, code: string): ConsoleLine[] | n
     for (const line of result.output.replace(/\n$/, '').split('\n')) lines.push({ text: line });
   if (result.error) {
     lines.push({ text: result.error, tone: 'err' });
-    // Traceback nguyên văn GIỮ NGUYÊN (người học sẽ gặp nó ngoài đời), câu tiếng Việt đứng NGAY
-    // DƯỚI, màu chữ thường: một lời giải thích nhạt hơn thông báo lỗi là đúng lỗi thứ bậc đã
-    // sửa ở bảng ca chấm (feedback-rank). Lỗi ngoài bảng thì KHÔNG bịa câu nào.
     const g = giaiThichLoi(result.error);
     if (g) lines.push({ text: `→ ${g.ten}${g.dong ? ` (dòng ${g.dong})` : ''}: ${g.cau}` });
   }
   for (const note of result.notes ?? []) lines.push({ text: note, tone: 'muted' });
   if (!lines.length) {
-    // Ô soạn mã trống hoặc chỉ có chú thích thì "không in ra gì" là vô nghĩa
-    // với người học — nói thẳng là chưa có lệnh nào chạy.
     const runnable = code.split('\n').some((line) => line.trim() && !line.trim().startsWith('#'));
     lines.push({
       text: runnable
-        ? 'Chương trình chạy xong, không in ra gì (thêm print() để xem kết quả).'
+        ? result.tests.length
+          ? 'Chương trình chạy xong. Không in ra gì cũng được: bài này chấm bằng các ca kiểm thử bên dưới.'
+          : 'Chương trình chạy xong, không in ra gì (thêm print() để xem kết quả).'
         : 'Chưa có lệnh nào để chạy — ô soạn mã đang trống hoặc chỉ có dòng chú thích.',
       tone: 'muted',
     });
@@ -69,6 +65,7 @@ function consoleLines(result: RunResult | null, code: string): ConsoleLine[] | n
 }
 
 export default function SandboxScreen({
+  courseId,
   lesson,
   scr,
   metaLabel,
@@ -86,8 +83,7 @@ export default function SandboxScreen({
   procedure: procedureUi,
 }: Props) {
   const four = lesson.step_4;
-  // Truyền chế độ: 49/179 bài không có ca chấm nào, nên nhãn phần phải nói
-  // "Thực hành trên máy" / "Chạy thử" thay vì hứa một bài tập được chấm.
+  const khungMaRef = useRef<HTMLDivElement>(null);
   const mode = sandboxMode(lesson);
   const eyebrow = eyebrowOf(scr, mode);
   const io = four?.task?.io ?? [];
@@ -97,6 +93,10 @@ export default function SandboxScreen({
   const contracts = four?.contracts ?? [];
   const gate = Boolean(four?.gate);
   const boss = Boolean(lesson.play?.boss);
+  const maDangViet = [four?.starterCode, four?.solutionCode].some((m) => m?.trim() === draft.code.trim())
+    ? ''
+    : draft.code.trim();
+  const maCuaToi = Array.isArray(draft.maCuaToi) ? draft.maCuaToi : [];
 
   return (
     <ShellB
@@ -175,10 +175,6 @@ export default function SandboxScreen({
           ))}
         </details>
       )}
-      {/* Bài quy trình: các bước phải làm trên máy thật. Không có mã Python
-          nào để chạy nên KHÔNG hiện ô soạn mã — trước đây bài loại này đổ
-          đáp án đã chú-thích-hoá vào editor, bấm "Chạy thử" ra console
-          rỗng và người học tưởng hỏng. */}
       {procedure.length > 0 && (
         <div className={c.procedure}>
           <div className={c.procedureHead}>
@@ -201,18 +197,12 @@ export default function SandboxScreen({
         </div>
       )}
       {showEditorOf(lesson) && (
+        <div ref={khungMaRef}>
         <SandboxEditor
           filename="main.py"
           langTag={runtimeStatus || 'CPython'}
           code={draft.code}
           onCodeChange={(code) => {
-            // `ghiSuaMa` KHÔNG phát sự kiện nào — nó chỉ tăng một bộ đếm mà
-            // lượt chạy sau mang theo (`editsSinceLastRun`). Tín hiệu cần là
-            // TỈ SỐ sửa/chạy: nhiều sửa + ít chạy = tắc ở ngữ nghĩa, nhiều sửa
-            // + nhiều chạy = tắc ở cú pháp. Một sự kiện mỗi lần gõ là
-            // click-stream — nhân số hàng lên hàng trăm lần mà cho ra đúng con
-            // số một bộ đếm cho ra. Các lần gõ liên tiếp trong 1,5 giây được
-            // gộp thành MỘT lần sửa ngay trong hàm đó.
             ghiSuaMa();
             update({ code });
           }}
@@ -222,30 +212,33 @@ export default function SandboxScreen({
           onShowSolution={
             four?.solutionCode && (!gate || draft.submitted)
               ? () => {
-                  // XEM LỜI GIẢI MẪU — tầng cuối của "Resource.View". Khác hẳn
-                  // mở gợi ý: gợi ý còn bắt họ tự viết, chèn lời giải thì
-                  // không. Ghi TRƯỚC `update` để nó không phụ thuộc việc ô soạn
-                  // mã nhận được chữ hay không.
                   ghiSuKien('Resource.View', {
                     screenKey: scr.key,
                     payload: {
                       resource: 'solution',
                       gate,
                       submitted: Boolean(draft.submitted),
-                      // Đã từng xem lời giải ở lượt trước chưa — xem lại lần
-                      // thứ ba nói khác lần đầu.
                       again: Boolean(draft.solutionUsed),
                     },
                   });
-                  update({ code: four.solutionCode!, solutionUsed: true, assisted: true });
-                  setMessage('Đã chèn lời giải mẫu. Hãy đọc hiểu trước khi nộp.');
+                  const giu = maDangViet ? catMa(maCuaToi, draft.code) : maCuaToi;
+                  update({ code: four.solutionCode!, solutionUsed: true, assisted: true, maCuaToi: giu });
+                  setMessage(
+                    `Đã chèn lời giải mẫu${isStaticCourse(courseId) ? '' : `, điểm lượt này tối đa ${boss ? 60 : 80}%`}.` +
+                      (giu.length ? ' Mã của bạn vẫn còn: bấm "Lấy lại mã của tôi".' : ' Hãy đọc hiểu trước khi nộp.'),
+                  );
                 }
               : undefined
           }
-          // Ô trống thì nói đúng lý do VÌ SAO không có ca chấm. Câu cũ ghi
-          // cứng "thực hành trên máy lab" cho MỌI bài thiếu `tests`, nên bài
-          // của khoá đọc — chạy được ngay trong trình duyệt, chỉ là không có
-          // ca chấm nào — cũng bị dán nhãn máy lab và người học bỏ qua nút Chạy.
+          onRestoreMine={
+            maCuaToi.length
+              ? () => {
+                  const cu = layMaCu(maCuaToi, maDangViet ? draft.code : null)!;
+                  update({ code: cu.ma, maCuaToi: cu.conLai });
+                  setMessage(`Đã lấy lại mã của bạn.${cu.conLai.length ? ' Bấm lần nữa để xem bản khác.' : ''}`);
+                }
+              : undefined
+          }
           placeholder={
             mode === 'graded'
               ? undefined
@@ -255,10 +248,6 @@ export default function SandboxScreen({
           }
           consoleLines={consoleLines(result, draft.code)}
           consoleMeta={result ? `${result.duration} ms` : runtimeStatus}
-          // Người học sửa code mà chưa bấm Chạy: ô kết quả bên dưới vẫn là của
-          // bản TRƯỚC. Xem lib/run-freshness.ts — bài PY01 hỏi thẳng câu này
-          // ("output đang nhìn thuộc bản code nào?") và trước bản này màn hình
-          // không trả lời được.
           stale={resultStale}
           figures={result?.figures}
           tests={testRows(lesson, result)}
@@ -269,16 +258,12 @@ export default function SandboxScreen({
           }
           disabled={busy}
         />
+        </div>
       )}
       {hint.open && hints.length > 0 && (
         <HintSheet
           levels={hints.map((h, i) => ({
             title: h.title,
-            // Tầng "lời giải từng phần" là code nhiều dòng: giữ nguyên thụt lề.
-            // Tầng MỘT DÒNG thì đi qua `paragraphs` — 8 gợi ý của bản dựng có
-            // backtick và trước đây hiện ra nguyên dấu. Nhánh <pre> KHÔNG bóc,
-            // có chủ đích: ở đó cả khối đã là code, backtick trong đó là ký tự
-            // thật của code chứ không phải dấu đánh dấu.
             body: h.body.includes('\n') ? (
               <pre className={c.hintCode}>{h.body}</pre>
             ) : (
@@ -288,8 +273,10 @@ export default function SandboxScreen({
           }))}
           openIndex={hint.index}
           onUnlock={hint.onUnlock}
-          onBackToCode={() => hint.onClose()}
-          onContinueWriting={() => hint.onClose()}
+          onBackToCode={() => {
+            hint.onClose();
+            keoVaoMan(khungMaRef.current, { tuDau: true });
+          }}
         />
       )}
     </ShellB>

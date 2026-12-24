@@ -21,8 +21,6 @@ export class ChatbotController {
 
   @Post('message')
   @HttpCode(HttpStatus.OK)
-  // Mỗi lượt chat là một lần gọi API tính phí — siết chặt hơn tier chung.
-  // Key throttle gồm controller.route nên quota này riêng, không đụng route khác.
   @Throttle({
     ip_hour: {
       limit: Number(process.env.GEMINI_HOUR_LIMIT ?? 60),

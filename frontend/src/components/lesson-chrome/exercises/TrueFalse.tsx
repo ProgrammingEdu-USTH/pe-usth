@@ -1,11 +1,9 @@
-// Dịch từ màn Stitch "3. true_false — đúng hay sai".
 import styles from './exercises.module.css';
 
 export interface TrueFalseProps {
   snippet?: React.ReactNode;
   selected: 'true' | 'false' | null;
   onSelect: (value: 'true' | 'false') => void;
-  /** Đáp án đúng — chỉ dùng để tô màu SAU khi bấm "Kiểm tra". */
   correctValue?: 'true' | 'false';
   checked?: boolean;
 }
@@ -34,8 +32,6 @@ export default function TrueFalse({ snippet, selected, onSelect, correctValue, c
         aria-pressed={isSelected}
         style={tone}
       >
-        {/* Ký hiệu chỉ là hình (và sau khi chấm thì mang nghĩa đúng/sai) — ẩn
-            khỏi trình đọc màn hình, kết quả nói bằng chữ ở dưới. */}
         <span aria-hidden="true" className={isSelected || isRight ? styles.toggleIconSelected : styles.toggleIcon}>
           {isRight ? '✓' : isWrong ? '✕' : icon}
         </span>

@@ -1,14 +1,7 @@
-/* Khung màn bài học — số đo theo Figma "PE Python v3 — 20 bài cơ bản B01–B20"
-   (frame 1440 × 900): top bar 56px trắng, nền phẳng --st-page-bg, cột nội dung
-   680px (--st-col), bottom bar 88px trắng với nút CTA 480px ở giữa. */
-
-/* Trang bài học không nạp CSS reset: bỏ lề 8px mặc định của body để khung
-   tràn viền như Figma. */
 :global(body):has(.chrome) {
   margin: 0;
 }
 
-/* Hai thanh trên/dưới dùng border-box để số đo khớp đúng frame Figma. */
 .topBar,
 .topBar *,
 .bottomBar,
@@ -25,29 +18,14 @@
   background: var(--st-page-bg);
 }
 
-/* Ô NHẬP NHIỀU DÒNG của mọi màn bài học tính bề rộng GỒM CẢ padding/viền.
-   Trang bài học không nạp `style.css` (chỗ duy nhất có `* { box-sizing:
-   border-box }`), nên <textarea> giữ mặc định content-box — mà cả bốn ô ở đây
-   đều viết `width: 100%` kèm padding. Đo trên production 390×844 (PY06):
-   · ô soạn mã bài tập (SandboxEditor) rộng 349px trong thẻ 317px: 32px phải bị
-     `overflow:hidden` của thẻ code CẮT — mất padding phải và ~2 ký tự cuối của
-     mỗi dòng gãy, con trỏ gõ ở cuối dòng chui vào chỗ bị cắt;
-   · ô trả lời màn luyện tập (.practiceInput) thò 30px ra ngoài thẻ trắng.
-   Đặt Ở ĐÂY một lần thay vì vá bốn chỗ: ô thứ năm sẽ lại viết `width: 100%`. */
+:where(.chrome) button {
+  font-family: inherit;
+}
+
 .chrome textarea {
   box-sizing: border-box;
 }
 
-/* GIỮ CHỖ CHO THANH CUỘN — chỉ ở trang có khung bài học.
-   Khung "Đang tải bài học…" ngắn hơn màn hình nên KHÔNG có thanh cuộn; nội dung
-   thật cao hơn nên thanh cuộn hiện ra và mọi thứ dời sang trái: đo trên
-   production (1440×900, Windows) cột nội dung 360 → 352px, nút chính 480 → 472,
-   pill chuỗi ngày 1230 → 1215 — đúng bề rộng 15px của thanh cuộn. Mỗi lần mở
-   bài là một cú giật ngang.
-   KHÔNG đặt trên `html` cho cả site: trang chủ Góc học là cảnh tràn màn hình
-   `overflow:hidden`, mà `scrollbar-gutter:stable` vẫn chừa rãnh khi overflow là
-   hidden — tức một dải trống 15px dọc mép phải cảnh. Nên chỉ bật khi trong
-   trang CÓ khung bài học. Điện thoại dùng thanh cuộn nổi, rãnh bằng 0. */
 :global(html):has(.chrome) {
   scrollbar-gutter: stable;
 }
@@ -59,17 +37,8 @@
   z-index: 50;
   background: var(--edu-panel-bg-solid);
   flex-shrink: 0;
-  /* ĐƯỜNG KẺ, không phải trang trí: thanh này STICKY và nội dung cuộn LỌT
-     xuống dưới nó. Nền thanh là --edu-panel-bg-solid #ffffff, mà thẻ nội
-     dung cũng #ffffff — đo được tương phản **1,000:1**, tức cùng một màu.
-     Không cạnh, không bóng ⇒ chữ trôi vào thanh rồi biến mất, không có gì
-     nói ranh giới ở đâu.
-     ĐÃ ĐO VÀ BỎ một cách sửa khác: chuyển thanh sang tầng "paper" #F7FAFD
-     của bảng lofi chỉ cho 1,048:1 so với thẻ — vẫn không ai thấy. Màu nền
-     không tách được hai mặt phẳng ở khoảng này; chỉ một đường kẻ mới tách. */
   border-bottom: 1px solid var(--edu-card-line);
 }
-/* Frame 1440: nút × ở x=56, pill streak kết thúc ở x=1350. */
 .topBarInner {
   position: relative;
   max-width: 1440px;
@@ -81,15 +50,6 @@
   gap: 14px;
 }
 
-/* NÚT CHỌN GIAO DIỆN — nằm trong LỀ PHẢI 90px mà `.topBarInner` đã chừa (pill
-   streak kết thúc ở x=1350 trên frame 1440), nên KHÔNG đổi một pixel bố cục.
-   Đặt `right: 23px` cho nút 44px: 23 + 44 = 67 < 90, còn 23px đệm bên trái.
-
-   CHỈ TỪ 861px. Dưới đó padding phải về 16px và không còn chỗ trống: đo ở 390px
-   thanh tiến độ rộng 179px (11,1px mỗi đoạn của bài 15 màn), thêm một nút 44px
-   trong dòng chảy ép nó còn 7,7px, và mẹo chồng lên nhãn "n/N" còn 9,3px. Lofi
-   cũng nằm trong thanh này, nên không đánh đổi thanh tiến độ của lofi lấy nút
-   của theme khác. Người dùng điện thoại đổi giao diện ở trang khoá học. */
 .themeSlot {
   display: none;
 }
@@ -103,24 +63,12 @@
     top: 50%;
     transform: translateY(-50%);
   }
-  /* Mùa tuyết có thêm nút tắt tuyết: lề phải rộng thêm đúng một nút, để pill streak không chui xuống dưới nó. */
   .topBarInner:has(:global(.tuyet-nut)) {
     padding-right: 142px;
   }
 }
 
 .closeBtn {
-  /* 44px, KHÔNG 40: luật đích bấm tối thiểu của repo (ghi ở
-   * `not-found.module.css` / `error.module.css`: "Repo đã phải sửa một đích
-   * 13×6px một lần"). Đo trên production 08/11/2026 ở 390×844, vùng chạm bằng
-   * `elementFromPoint`: nút này ra **39×39** — dưới sàn ở CẢ HAI trục, và ở MỌI
-   * khổ, vì nó không có override mobile nào. `@media (max-width: 560px)` của
-   * file này ĐÃ nâng `.backBtn` lên 44 và cho `.primaryBtn` một `min-width`,
-   * nên quy ước có — nút này bị bỏ sót.
-   *
-   * 44 vừa trong thanh trên (đo được cao 56px), nên không có rủi ro bố cục.
-   * `dich-bam-vo-bai-hoc.test.mjs` canh sàn này cho MỌI rule `cursor: pointer`
-   * của file. */
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -134,12 +82,7 @@
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
 }
-/* Guard con trỏ thật: trên màn cảm ứng `:hover` DÍNH LẠI sau cú chạm nên
-   phần tử kẹt ở trạng thái "đang trỏ vào" — đo 10/11/2026. Lý lẽ và số đo
-   đầy đủ ở `.start` trong `components/code-visualizer/CodeVisualizer.module.css`. */
 @media (hover: hover) and (pointer: fine) {
-  /* Bảng lofi (studio-tokens.css): tint ĐỤC thay cho --edu-accent-soft — một
-     lớp 10% alpha của chính màu nhấn, khuôn đã làm hai chip trang chủ trượt AA. */
   .closeBtn:hover {
     background: var(--ds-violet-tint);
   }
@@ -148,7 +91,6 @@
   transform: scale(0.95);
 }
 
-/* Tên khoá · tên bài ("Python · Biến và kết quả"). */
 .lessonContext {
   flex: 0 1 285px;
   min-width: 0;
@@ -160,8 +102,6 @@
   white-space: nowrap;
 }
 
-/* Thanh tiến độ: các đoạn ghép sát nhau thành MỘT rãnh mảnh 6px như Figma;
-   vẫn là từng nút riêng để bấm xem lại màn đã qua. */
 .track {
   flex: 1 1 690px;
   max-width: 690px;
@@ -176,21 +116,10 @@
   height: 6px;
   border-radius: 0;
   background: var(--st-track);
-  /* KHÔNG overflow: hidden. Nó từng ở đây để cắt góc của thẻ fill theo bo góc
-     hai đầu thanh — và nó cắt luôn cả ::after nới vùng chạm bên dưới: trình
-     duyệt không hit-test phần con nằm ngoài hộp overflow:hidden. Đo bằng
-     elementFromPoint trên production (390×844): vùng bấm thật 13×7px trong khi
-     chú thích cũ hứa 20px. Góc của fill nay theo `border-radius: inherit`. */
-  /* Đoạn có thể bấm được render thành <button> — bỏ style mặc định của nút. */
   padding: 0;
   border: 0;
   display: block;
 }
-/* Ranh giới giữa ba phần của bài (lý thuyết / thực hành / bài tập).
-   6px là khe hở nhỏ nhất còn đọc được thành "hai khối" trên dải cao 6px; lớn
-   hơn thì ở bài 19 màn (CT03 — dài nhất) hai khe hở ăn mất chiều ngang của
-   chính các đoạn. Bo góc hai bên khe để mỗi khối trông liền mạch, cùng cách
-   `:first-child`/`:last-child` bo hai đầu thanh. */
 .segmentDauPhan {
   margin-left: 6px;
   border-radius: 3px 0 0 3px;
@@ -215,25 +144,14 @@ button.segment {
   cursor: pointer;
   position: relative;
 }
-/* Nới vùng chạm DỌC lên 6 + 2×9 = 24px (WCAG 2.5.8) mà rãnh vẫn mảnh 6px.
-   Chỉ nới theo chiều dọc: các đoạn ghép sát nhau, nới ngang là chồng lên đoạn
-   bên cạnh. Bề ngang ở bài nhiều màn vẫn ~13px — đường quay lại tương đương là
-   nút "← Quay lại" ở thanh dưới (ngoại lệ "Equivalent" của 2.5.8). */
 button.segment::after {
   content: '';
   position: absolute;
   inset: -9px 0;
 }
-/* Luôn render thẻ fill (kể cả rộng 0) để width có thể transition — nếu chỉ
-   gắn/gỡ thẻ theo bước thì trình duyệt không có giá trị cũ để nội suy. */
-/* Thanh tiến độ là VỊ TRÍ ("bạn ở đây") ⇒ họ violet của bảng lofi.
-   Đo trên rãnh --st-track (--ds-desk): violet 5,28:1 ngày / 5,63:1 đêm —
-   bản cũ --edu-accent chỉ 4,07:1. */
 .segmentFill {
   width: 0;
   height: 100%;
-  /* Thay cho overflow:hidden của .segment: fill tự bo theo đúng góc của đoạn
-     chứa nó (đầu thanh, hai bên khe giữa các phần). */
   border-radius: inherit;
   background: var(--ds-violet);
   transition: width 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -241,27 +159,10 @@ button.segment::after {
 .segmentCurrent .segmentFill {
   background: var(--ds-violet);
 }
-/* Đã xong nhưng nằm sau màn đang xem lại. Bảng v2 không có bậc "violet
-   nhạt" nên pha bằng color-mix trên chính token, không viết mã màu.
-   75% là SỐ ĐO, không phải ước lượng: trên rãnh 3,13:1 ngày / 3,62:1 đêm
-   (WCAG 1.4.11; bản cũ --edu-accent-3 chỉ 2,51:1), cách đoạn violet đậm 1,69:1 —
-   ngang mức tách cũ (1,62:1) nên hai loại đoạn vẫn phân biệt được. Thấp
-   hơn 75% thì tụt dưới 3:1 trên rãnh ban ngày. */
 .segmentAhead .segmentFill {
   background: color-mix(in srgb, var(--ds-violet) 75%, var(--ds-card));
 }
 
-/* ── GIAO DIỆN "ĐÀI THIÊN VĂN" (đợt 2, #60): THƯỚC ĐỒNG ────────────────────
-   Thanh tiến độ thành một cây thước: mỗi màn một khoảng, mỗi ranh giới một
-   vạch chia, con trượt hình thoi đứng ở màn đang mở.
-   · Vạch ở ::before của đoạn (::after là vùng chạm 44px dọc, không đụng).
-   · Đoạn BẰNG nhau: ranh giới ba phần của bài là vạch DÀI HƠN thay cho khe 6px,
-     vì khe làm con trượt (đi theo phần trăm đều) lệch khỏi giữa khoảng của nó.
-   · Con trượt là hai ::before/::after của rãnh (viền màu thẻ, lõi đồng), KHÔNG
-     thêm phần tử: một phần tử đứng trong rãnh làm đoạn đầu mất `:first-child`
-     của lofi. Bề rộng hình thoi co theo đoạn khi đoạn hẹp hơn nó (điện thoại).
-   · Chỉ chuyển `transform`; `pointer-events: none` nên không ăn mất cú chạm.
-   · --tv-brass ngày đạt 3:1 trên rãnh; đồng sáng của bản vẽ thì không. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .track {
   position: relative;
 }
@@ -313,9 +214,6 @@ button.segment::after {
   clip-path: polygon(50% 0, calc(50% + min(5.5px, 50%)) 50%, 50% 100%, calc(50% - min(5.5px, 50%)) 50%);
 }
 
-/* SẮC KHOÁ (TV-39): cuốn sách đang mở có gáy da của khoá đó (mép trên thanh đầu, bóng trong nên bố cục
-   không xê một điểm ảnh) và ngôi sao bốn cánh trước tên khoá, cùng hình sao ở góc khung đồng trên bìa.
-   --tv-khoa* khai theo `data-khoa` ở theme-thien-van.css. Vỏ bài học KHÔNG nhuộm theo khoá. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .topBar {
   box-shadow: inset 0 3px 0 var(--tv-khoa-gay, var(--tv-brass));
 }
@@ -346,8 +244,6 @@ button.segment::after {
   min-width: 120px;
   height: 34px;
   background: var(--st-streak-bg);
-  /* --st-streak-bg là --ds-violet-tint; chữ violet-deep trên nó 10,26:1
-     ngày / 9,21:1 đêm (cặp SiteHeader đang dùng). */
   color: var(--ds-violet-deep);
   border-radius: 17px;
   padding: 0 18px;
@@ -360,24 +256,6 @@ button.segment::after {
   flex-shrink: 0;
 }
 
-/* ── VÌ SAO KHÔNG CĂN GIỮA Ở ĐÂY NỮA ─────────────────────────────────────
-   Trước đây `.main` căn giữa theo chiều dọc (`align-items: center`). Trang bài
-   học vẽ KHUNG TRƯỚC, NỘI DUNG SAU: StudioLesson dựng ngay LessonChrome với
-   một thẻ "Đang tải bài học…" cao chừng 150px, rồi khi content_json về mới
-   thay bằng nội dung bài thật cao hàng trăm px. Với align-items:center, thẻ
-   lúc đầu nằm giữa màn hình; khi nội dung thật tới, `.contentContainer` và
-   `.stepEnter` (hai thẻ KHÔNG bị thay, React giữ nguyên node) nhảy từ giữa
-   lên sát đỉnh. Đó là một cú dịch bố cục bằng gần nửa màn hình — đo trên bản
-   triển khai (Lighthouse, điện thoại) được CLS 0,47, trong khi ngưỡng "tốt"
-   là dưới 0,1.
-
-   Cách sửa: dời việc căn giữa xuống một tầng. `.main` kéo căng
-   `.contentContainer`, `.contentContainer` kéo căng `.stepEnter` — đỉnh của
-   cả hai nay cố định, không phụ thuộc nội dung cao bao nhiêu. Việc căn giữa
-   chuyển vào `.stepEnter` (`justify-content: center`), tác động lên CON của
-   nó — mà con là thẻ MỚI mỗi lần đổi nội dung, nên không tính là dịch bố cục.
-   Bề ngoài không đổi: toán ra đúng cùng một toạ độ (xem chú thích ở
-   .stepEnter). */
 .main {
   flex: 1;
   display: flex;
@@ -385,41 +263,16 @@ button.segment::after {
   justify-content: center;
   width: 100%;
 }
-/* Cột 680px là CHIỀU RỘNG NỘI DUNG (Figma); trang dùng content-box nên phần
-   đệm hai bên nằm ngoài 680px. */
 .contentContainer {
   max-width: var(--st-col);
   width: 100%;
-  /* Mục flex: không có dòng này thì một dòng code dài (min-content) đẩy cả cột
-     rộng hơn màn hình điện thoại thay vì tự cuộn trong khung code. */
   min-width: 0;
   margin: 0 auto;
   padding: 45px 20px 32px;
-  /* Cột dọc để `.stepEnter` kéo căng hết chiều cao còn lại — xem chú thích
-     chống dịch bố cục ở `.main`. */
   display: flex;
   flex-direction: column;
 }
 
-/* Chuyển cảnh giữa các bước: thẻ mới trôi lên + hiện dần. Khoá bằng
-   `key={step}` ở LessonChrome.tsx nên mỗi bước là một lần chạy animation.
-   `transform` trong animation KHÔNG tính vào CLS nên nó không phải thủ phạm.
-
-   flex:1 + justify-content:center là chỗ căn giữa theo chiều dọc đã dời từ
-   `.main` xuống. Toạ độ ra đúng như cũ: trước là
-   (H − 77 − card)/2 + 45, nay là 45 + (H − 77 − card)/2 với H là chiều cao
-   `.main` (45/32 là phần đệm trên/dưới của .contentContainer).
-
-   min-height mặc định của mục flex trong cột là `auto`, nên nội dung cao hơn
-   khung thì khung tự nở — không có chuyện nội dung tràn lên trên và không
-   cuộn tới được (bệnh kinh điển của justify-content:center).
-
-   Dùng `align-content` chứ KHÔNG đổi sang `display:flex`: thẻ này vẫn phải là
-   block container. StudioLesson truyền vào một fragment nhiều thẻ con (ghi
-   chú quản trị, banner đã hoàn thành, rồi thẻ bài) — biến chúng thành mục
-   flex là tắt gộp lề giữa các thẻ, khoảng cách sẽ khác đi. `align-content`
-   trên block container căn giữa đúng phần nội dung mà không đổi cách con
-   được xếp. */
 .stepEnter {
   flex: 1;
   align-content: center;
@@ -436,23 +289,6 @@ button.segment::after {
   }
 }
 
-/* ── GIAO DIỆN "ĐÀI THIÊN VĂN": CHUYỂN ĐỘNG ─────────────────────────────────
-   Yêu cầu của chủ dự án: theme chiêm tinh phải "sống" như lofi trên production.
-   Đo trang chủ lofi (12/11/2026, 504×732): 133 animation vô hạn — breathe 39,
-   twk ~55, tw 25, city 5, steam 4, blink 1. Màn BÀI HỌC lofi thì chuyển động
-   theo SỰ KIỆN (stepIn, feedbackIn, consoleIn, pop/burst/awards).
-
-   Không sao chép con số 133: nó tốn ~11% luồng chính ở GPU rời nhưng 62–98% ở
-   điện thoại + CPU 4× (AGENTS.md, mục độ giật của trang chủ). Theme này có:
-     · SỰ KIỆN — `tvSlip`: vào màn như một phiếu giấy được đặt xuống;
-     · NỀN SỐNG, NGÂN SÁCH ≤ 12 vô hạn (≤ 4 dưới 561px), hôm nay 3:
-       quầng đèn thở (`tvLamp`) + hai lớp sao nhấp nháy ngược pha
-       (`tvStarsA`/`tvStarsB`, chỉ ban đêm).
-   `giao-dien-chuyen-dong.test.mjs` canh ngân sách, "chỉ opacity/transform",
-   "mọi hoạt ảnh tắt dưới prefers-reduced-motion" và "không fill both/forwards".
-   Tên keyframe viết camelCase: cổng `giam-chuyen-dong` khớp bằng `` nên tên
-   có dấu gạch nối bị gộp nhầm với tên khác. Mọi hoạt ảnh khai bằng shorthand
-   `animation:` vì cổng không đọc longhand. */
 :global(html[data-theme="thien-van"]) .stepEnter {
   animation: tvSlip 0.52s var(--tv-ease) backwards;
 }
@@ -462,11 +298,6 @@ button.segment::after {
     transform: translateY(20px) rotate(-0.5deg);
   }
 }
-/* Đợt 2 (#60): đặt phiếu nhanh và nông hơn (0,52 s / 20px bắt người học đợi nửa
-   giây mỗi lần bấm "Tiếp theo"). Đi LÙI chỉ mờ vào: đặt giấy xuống là hành động
-   TIẾN, lùi mà vẫn trượt từ dưới lên thì trông như đi tiếp. Hướng do
-   `data-huong` của LessonChrome.tsx quyết. Keyframe riêng, không sửa `tvSlip`:
-   lúc cổng tắt người đã chọn theme giữ nguyên chuyển động hôm nay. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .stepEnter {
   animation: tvDat 0.3s var(--tv-ease) backwards;
 }
@@ -485,12 +316,9 @@ button.segment::after {
   }
 }
 
-/* `isolation` để lớp nền (z-index âm) nằm TRÊN nền của chính `.chrome` mà vẫn
-   DƯỚI nội dung. Không có nó, lớp z-index âm rơi xuống dưới nền `.chrome`. */
 :global(html[data-theme="thien-van"]) .chrome {
   isolation: isolate;
 }
-/* Quầng đèn: một lớp phủ viewport, chỉ đổi opacity (compositor). */
 :global(html[data-theme="thien-van"]) .chrome::before {
   content: '';
   position: fixed;
@@ -509,10 +337,6 @@ button.segment::after {
     opacity: 1;
   }
 }
-/* Hai lớp sao: mỗi lớp là MỘT phần tử 2×2px mang 14 chấm bằng box-shadow, nên
-   14 ngôi sao chỉ là một animation. Hai lớp chạy ngược pha để không nhấp nháy
-   cùng nhịp. `display` đi theo token: ban ngày `none` ⇒ phần tử không dựng và
-   animation không tồn tại (đo bằng `document.getAnimations()`). */
 :global(html[data-theme="thien-van"]) .chrome::after {
   content: '';
   display: var(--tv-star-display, none);
@@ -590,20 +414,30 @@ button.segment::after {
   }
 }
 
+.gopY {
+  display: flex;
+  justify-content: center;
+  background: var(--edu-panel-bg-solid);
+}
+.gopYLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--edu-t3);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .bottomBar {
-  /* min-height chứ không height: hộp xin đồng ý (prop `notice`) đứng trong thanh, ngay trên hàng nút. */
   min-height: var(--st-action-h);
   position: sticky;
   bottom: 0;
   z-index: 50;
   background: var(--edu-panel-bg-solid);
   flex-shrink: 0;
-  /* Cùng lý do như .topBar ở trên, chỉ ngược chiều: nội dung cuộn lên khỏi
-     thanh dưới. Phần ghi đè ở @media (max-width: 560px) chỉ đổi chiều cao
-     nên không cần nhắc lại cạnh ở đó. */
   border-top: 1px solid var(--edu-card-line);
 }
-/* Ba cột: trạng thái lưu | nút chính 480px đúng giữa (x=480–960 ở frame 1440) | nút phụ. */
 .bottomBarInner {
   max-width: 1440px;
   height: var(--st-action-h);
@@ -615,14 +449,9 @@ button.segment::after {
   gap: 16px;
 }
 
-/* Ô trái của lưới 3 cột: nút quay lại + nhãn lưu. Phần đệm 129px của bản
-   Figma chuyển lên đây — nó canh ô trái, không canh riêng nhãn lưu. */
 .leftSlot {
   justify-self: start;
   min-width: 0;
-  /* Giữ đúng chiều cao nút "Quay lại" (40px) kể cả khi nút CHƯA có — nút chỉ
-     dựng khi nội dung đã về và step > 1, nên trước đó ô cao 17px và nhãn "Tiến
-     độ tự lưu" nhảy lên 12px đúng lúc bài hiện ra (đo: 56,848 → 56,836). */
   min-height: 40px;
   padding-left: 129px;
   display: flex;
@@ -639,14 +468,8 @@ button.segment::after {
   white-space: nowrap;
 }
 
-/* Nút "Quay lại". Dáng viền mảnh, KHÔNG tô nền đặc: nó không được tranh mắt
-   với nút chính — người học vẫn phải đi tới, quay lại chỉ là lối thoát. */
 .backBtn {
   flex-shrink: 0;
-  /* `min-width`, không chỉ `height`: bề rộng của nút này do NỘI DUNG quyết
-   * (`padding` + chữ "Quay lại"), nên nó đo được **41,6px** ở 390×844 trong khi
-   * `@media (max-width: 560px)` dưới đây đã nâng chiều CAO lên 44. Một nút đạt
-   * một trục là chưa đạt — và `height` không bảo đảm được trục kia. */
   min-width: 44px;
   height: 40px;
   padding: 0 16px 0 12px;
@@ -688,16 +511,6 @@ button.segment::after {
   height: 52px;
   border-radius: 26px;
   border: 0;
-  /* --ds-action + --ds-on-action là cặp DUY NHẤT bảng v2 cho phép đặt chữ
-     lên nền nhấn đậm (cùng cặp với nút chính của CourseShell/trang chủ).
-     Chữ KHÔNG còn trắng cứng: ở Ban đêm --ds-action đổi sang bản sáng, chữ
-     trắng trên đó chỉ ~2,3:1; --ds-on-action đổi theo (7,98:1). Ngày: chữ
-     trắng trên --ds-action đo được 5,57:1 (chú thích trong studio-tokens.css
-     ghi 7,33 — số đó không khớp giá trị thật của token).
-     Hai biến thể Ok/Err bên dưới compose lớp này nên cũng thừa hưởng chữ
-     --ds-on-action: trước đây Ban đêm là chữ trắng trên --ds-ochre bản đêm,
-     tức 1,93:1. (Không viết mã màu trong chú thích: lint:tokens grep cả
-     chú thích.) */
   background: var(--ds-action);
   color: var(--ds-on-action);
   font-size: 16px;
@@ -719,7 +532,6 @@ button.segment::after {
   opacity: 0.5;
   cursor: not-allowed;
 }
-/* Nút chính đổi màu theo kết quả chấm — xanh khi đúng, đỏ khi sai. */
 .primaryBtnOk {
   composes: primaryBtn;
   background: var(--st-ok-text);
@@ -731,9 +543,6 @@ button.segment::after {
 
 .secondaryBtn {
   flex-shrink: 0;
-  /* Cùng lý do như `.backBtn`: chiều cao đã đủ (52/48), bề rộng thì do nội dung
-   * — và nhãn của nút này đổi theo màn (`cta.ts` sinh ra nó), nên một màn có
-   * nhãn ngắn là một đích dưới sàn mà không ai thấy. `min-width` bảo đảm nó. */
   min-width: 44px;
   height: 52px;
   padding: 0 20px;
@@ -765,7 +574,6 @@ button.segment::after {
 button.segment:focus-visible,
 .primaryBtn:focus-visible,
 .secondaryBtn:focus-visible {
-  /* violet trên thanh trắng 6,70:1 (bản cũ --edu-accent-3: 3,19:1 — sát ngưỡng 3:1). */
   outline: 3px solid var(--ds-violet);
   outline-offset: 3px;
 }
@@ -780,7 +588,6 @@ button.segment:focus-visible,
   :global(html[data-theme="thien-van"]) .stepEnter {
     animation: none;
   }
-  /* Phải nhắc lại selector đợt 2: chúng đặc hiệu hơn dòng trên nên thắng nó. */
   :global(html[data-theme="thien-van"][data-tv-dot="2"]) .stepEnter,
   :global(html[data-theme="thien-van"][data-tv-dot="2"]) .stepEnter[data-huong="lui"] {
     animation: none;
@@ -800,7 +607,6 @@ button.segment:focus-visible,
   }
 }
 
-/* Màn vừa: bỏ khoảng đệm lớn bên trái nhãn lưu. */
 @media (max-width: 1180px) {
   .leftSlot {
     padding-left: 0;
@@ -853,15 +659,6 @@ button.segment:focus-visible,
     line-height: 1.3;
     white-space: normal;
   }
-  /* NGÂN SÁCH BỀ RỘNG thanh dưới ở 390px (đo trên bản dựng): 358px khả dụng =
-     nút Quay lại 44 + nhãn lưu 85 + nút phụ 74 + hai khe 16 + nút chính. Có nút
-     phụ thì nút chính chỉ còn ~132px (đúng `min-width`) và nhãn "Đã xem đáp án →" /
-     "Nộp & Chấm điểm" XUỐNG HAI DÒNG (chữ cao 34–36px so với 17px), mũi tên rơi lẻ,
-     còn nhãn lưu gãy hai dòng. Xảy ra ở MỌI màn luyện tập có "💡 Gợi ý" và mỗi lần
-     trả lời trắc nghiệm sai. Nhãn lưu là thứ nhường: nó nói một điều đúng ở mọi màn
-     (tiến độ tự lưu), còn nút chính là việc người học đang làm. Ẩn bằng CLIP chứ
-     KHÔNG display:none — cùng lý do `.backText`: nó là role="status", bỏ khỏi cây hỗ
-     trợ tiếp cận là bỏ luôn lời báo. Nút chính được ~224px. */
   .bottomBarInner[data-co-nut-phu] .saveLabel {
     position: absolute;
     width: 1px;
@@ -871,9 +668,6 @@ button.segment:focus-visible,
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* Điện thoại: nút co về đúng mũi tên. Chữ "Quay lại" ẩn bằng clip chứ KHÔNG
-     display:none — display:none là bỏ khỏi cây hỗ trợ tiếp cận, nút sẽ không
-     còn tên để đọc. */
   .backText {
     position: absolute;
     width: 1px;
@@ -888,7 +682,6 @@ button.segment:focus-visible,
   }
   .leftSlot {
     gap: 8px;
-    /* Nút cao 44px ở khổ này — giữ chỗ đúng bằng nó (xem .leftSlot gốc). */
     min-height: 44px;
   }
   .primaryBtn {
@@ -907,7 +700,6 @@ button.segment:focus-visible,
   }
 }
 
-/* Ô điểm của khoá có mini-game: cùng dáng pill streak, đứng ngay trước nó. */
 .scorePill {
   margin-left: auto;
   height: 34px;
@@ -929,28 +721,12 @@ button.segment:focus-visible,
   }
 }
 
-/* ── CỘT RỘNG CHO MÀN LÝ THUYẾT ──────────────────────────────────────────
-   Hình minh hoạ của khoá Python Advanced vẽ ở khổ 1280×640, nhưng trong cột
-   680px (--st-col) nó chỉ còn ~580px bề ngang, tức hiển thị chưa tới một nửa:
-   nhãn trong sơ đồ rơi xuống 6–7px, người học báo là không đọc được.
-
-   Nên NỚI RIÊNG màn lý thuyết (StudioLesson truyền `wide` khi scr.kind ===
-   'theory'), không nới cả bài: mọi màn khác vẫn là cột 680px đúng Figma, và
-   đổi bề rộng cột đọc của câu hỏi/trắc nghiệm là đổi một thứ không ai yêu cầu.
-   1328px + 2×56 lề = đúng frame 1440 của thanh trên/dưới, nên thẻ lý thuyết
-   thẳng mép với hai thanh đó.
-
-   Khai SAU mọi @media ở trên để phần đệm ngang ở đây thắng `padding` viết gộp
-   của .contentContainer trong truy vấn 560px (CSS module không đổi thứ tự khai). */
 .contentWide {
   max-width: var(--st-col-wide);
   padding-right: 56px;
   padding-left: 56px;
 }
 
-/* Dưới 860px thì cột đã hẹp hơn 1328px nên max-width không còn tác dụng; chỉ
-   cần trả lề về đúng mức của hai thanh (16px) để không thừa ra 40px mỗi bên
-   trên điện thoại. */
 @media (max-width: 860px) {
   .contentWide {
     padding-right: 16px;
@@ -958,7 +734,27 @@ button.segment:focus-visible,
   }
 }
 
-/* Điện thoại nằm ngang: hai thanh 56px + 88px chiếm gần 40% màn cao 375px, phần đọc còn vài dòng. */
+@media (min-width: 560.02px) and (max-width: 860px) {
+  .bottomBarInner {
+    grid-template-columns: auto minmax(0, 480px) auto;
+    justify-content: space-between;
+  }
+}
+@media (min-width: 560.02px) and (max-width: 1100px) {
+  .leftSlot .saveLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .leftSlot {
+    min-height: 44px;
+  }
+  .backBtn {
+    height: 44px;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   .chrome {
     --st-chrome-h: 48px;
@@ -967,5 +763,11 @@ button.segment:focus-visible,
   .contentContainer {
     padding-top: 12px;
     padding-bottom: 12px;
+  }
+}
+
+@media (max-height: 420px) {
+  .chrome:has(textarea:focus) .bottomBar {
+    position: static;
   }
 }

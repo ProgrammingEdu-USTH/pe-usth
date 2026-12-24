@@ -1,4 +1,3 @@
-/* Máy tính Góc học — macOS giả lập. Port từ artifact; nằm trong iframe nên CSS này không đụng scene.css. */
 :root{
   color-scheme:dark;
   --ground:#0d0b13; --glass:rgba(31,22,56,.9); --edge:#3d3060;
@@ -15,7 +14,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 a{color:inherit}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-/* ── macOS (1280×800, thu bằng transform) ── */
 .os{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;overflow:hidden;font:13px/1.45 var(--f);color:var(--text)}
 .wall{position:absolute;inset:0;background:radial-gradient(60% 50% at 78% 18%,rgba(201,179,255,.2),transparent 70%),linear-gradient(180deg,#120c24 0%,#241a46 46%,#4a2f63 74%,#7a4560 100%)}
 .wall canvas{position:absolute;left:0;bottom:0;width:100%;height:46%;image-rendering:pixelated}
@@ -28,11 +26,10 @@ a{color:inherit}
 .menubar .apple:hover,.menubar .apple.open{background:rgba(255,255,255,.18)}
 .menubar b{font-weight:700}
 .menubar svg{width:16px;height:16px;display:block}
-/* thanh menu luôn MỘT dòng: đồng hồ không xuống dòng, cụm phải không co; thiếu chỗ thì bỏ phần ngày rồi bỏ menu phụ */
 #clock{white-space:nowrap}#clock .cl-d{margin-right:4px}
 .menubar .r{flex:none}.menubar .l{min-width:0}
 @media (max-width:519px){#clock .cl-d{display:none}}
-@media (max-width:379px){.menubar .r svg{display:none}}
+@media (max-width:379px){.menubar .r>svg{display:none}}
 .appmenu{position:absolute;left:8px;top:28px;min-width:220px;padding:5px;border-radius:9px;background:rgba(40,30,66,.82);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.5);z-index:960;display:grid}
 .appmenu button{text-align:left;padding:4px 10px;border-radius:5px;color:#fff}
 .appmenu button:hover{background:#7b5cd6}
@@ -73,7 +70,6 @@ a{color:inherit}
 .note small{color:rgba(255,255,255,.55);font-size:11px}
 @keyframes slide{from{transform:translateX(380px)}}
 
-/* Sổ Học */
 .shot{position:absolute;inset:0;display:grid;place-items:center;background:#000}
 .shot .frame{position:relative;width:100%;aspect-ratio:1366/820;max-height:100%}
 .shot img{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -82,7 +78,6 @@ a{color:inherit}
 .showhs .hs{box-shadow:inset 0 0 0 2px rgba(154,216,255,.75);background:rgba(154,216,255,.08)}
 .wtoast{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);background:var(--glass);border:1px solid var(--edge);color:var(--cream);padding:8px 14px;border-radius:10px;font-size:12.5px;white-space:nowrap}
 
-/* Băng Ôn */
 .tapes{display:grid;grid-template-columns:270px minmax(0,1fr);height:100%}
 .tl{overflow:auto;padding:10px 8px;display:grid;gap:4px;align-content:start;background:rgba(20,14,36,.55);border-right:1px solid rgba(255,255,255,.08)}
 .tl h4{margin:4px 8px 6px;font:600 11px var(--f);color:rgba(255,255,255,.45)}
@@ -115,7 +110,7 @@ a{color:inherit}
 .scrub .tk.q{background:var(--sakura)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:8px;font-weight:600;font-size:13px;white-space:nowrap}
 .btn.amber{background:var(--amber);color:var(--on)} .btn.mint{background:var(--ok);color:var(--on)} .btn.blue{background:#7b5cd6;color:#fff}
-.btn.ghost{background:rgba(255,255,255,.1);color:#fff} .btn.sq{width:32px;padding:0}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff} .btn.sq{width:32px;padding:0} .btn:disabled{opacity:.5} a.btn{text-decoration:none}
 .seg{display:inline-flex;background:rgba(255,255,255,.08);border-radius:8px;padding:2px}
 .seg button{padding:0 9px;height:28px;border-radius:6px;font:11.5px var(--mono);color:rgba(255,255,255,.6)}
 .seg button[aria-pressed="true"]{background:rgba(255,255,255,.18);color:#fff}
@@ -126,7 +121,6 @@ a{color:inherit}
 .endc{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(13,11,19,.88)}
 .endc>div{display:grid;gap:8px;justify-items:center}
 
-/* Pixel Quán */
 .arc{display:grid;grid-template-columns:230px minmax(0,1fr);height:100%}
 .gl{padding:12px 10px;display:grid;gap:8px;align-content:start;background:rgba(20,14,36,.55);border-right:1px solid rgba(255,255,255,.08)}
 .gcard{text-align:left;padding:10px;border-radius:9px;display:grid;gap:2px;width:100%;background:rgba(255,255,255,.04)}
@@ -140,7 +134,6 @@ a{color:inherit}
 .pad{display:flex;gap:10px}
 .pad button{min-width:54px;height:36px;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.1);font:700 14px var(--mono);color:#fff}
 
-/* Mini Project */
 .prj{display:grid;grid-template-columns:220px minmax(0,1fr);height:100%}
 .plist{overflow:auto;padding:10px 8px;display:grid;gap:4px;align-content:start;background:rgba(20,14,36,.55);border-right:1px solid rgba(255,255,255,.08)}
 .plist h4{margin:4px 8px 6px;font:600 11px var(--f);color:rgba(255,255,255,.45)}
@@ -174,9 +167,7 @@ a{color:inherit}
 .pcon{margin:0;padding:0 12px 10px;overflow:auto;font:12.5px/1.55 var(--mono);color:#c4f3d3;white-space:pre-wrap}
 .pcon .er{color:#ff8a84}.pcon .t-ok{color:var(--ok)}.pcon .t-bad{color:#ff8a84}.pcon .dim{color:rgba(255,255,255,.45)}
 .pdone{margin-top:12px;padding:12px;border-radius:10px;background:rgba(139,227,168,.12);border:1px solid rgba(139,227,168,.4);color:#d6f7e1}
-/* Đấu trường (Arena): kiểu nằm ở arena/arena-base.css + arena/arena.css, nạp khi mở cửa sổ */
 .toastS{position:absolute;z-index:40;left:50%;top:13%;transform:translateX(-50%);background:var(--glass);border:1px solid var(--edge);color:var(--cream);padding:8px 14px;border-radius:10px;font-size:13px;z-index:20}
-/* Sổ Học = từ điển, bố cục như ứng dụng Dictionary của macOS */
 .dict{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
 .dtool{display:flex;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)}
 .dsearch{position:relative;flex:1;max-width:380px}
@@ -210,11 +201,9 @@ a{color:inherit}
 .dfoot .btn{height:30px}
 .dempty{display:grid;place-items:center;height:100%;text-align:center;color:rgba(255,255,255,.55);padding:20px}
 .dempty b{display:block;color:#fff;font-size:16px;margin-bottom:4px}
-/* ── khung màn hình: 16:10 vừa khít iframe, #os 1280×800 co theo nó ── */
 .screen{position:absolute;left:50%;top:50%;width:min(100vw,160vh);aspect-ratio:16/10;transform:translate(-50%,-50%);overflow:hidden;background:#120c24}
 .mac-boot{animation:macOn .55s var(--ease) both}
 @keyframes macOn{from{opacity:0;filter:brightness(.4)}to{opacity:1;filter:none}}
-/* tối ưu hiệu ứng: mỗi cửa sổ một lớp riêng nên kéo/mở không làm vẽ lại cả desktop */
 .win{contain:layout paint;backface-visibility:hidden}
 .win.dragging{transition:none;box-shadow:0 0 0 .5px rgba(0,0,0,.6),0 10px 26px rgba(0,0,0,.45)}
 .dock button{will-change:transform}
@@ -223,7 +212,6 @@ a{color:inherit}
 .ic{transition:background .15s,transform .2s var(--ease)}.ic:hover{transform:translateY(-2px)}
 @media (prefers-reduced-motion:reduce){.hint,.note,.appmenu,.mac-boot{animation:none}.dock button,.ic{transition:none}}
 
-/* nút nguồn + màn hình tắt máy */
 .pwr{position:absolute;right:14px;top:0;height:26px;width:26px;display:grid;place-items:center;z-index:901;opacity:.85}
 .pwr svg{width:14px;height:14px}.pwr:hover{opacity:1}
 .menubar .r{margin-right:30px}
@@ -234,10 +222,6 @@ a{color:inherit}
 @keyframes crtOff{0%{transform:scale(var(--k,1))}55%{transform:scale(var(--k,1)) scaleY(.012);filter:brightness(2.2)}85%{transform:scale(var(--k,1)) scale(.012,.012);filter:brightness(3)}100%{transform:scale(var(--k,1)) scale(0);opacity:0}}
 @media (prefers-reduced-motion:reduce){.os.shutting{animation:none;opacity:0}}
 
-/* ══ Chế độ gọn: html.cmp (mac.js bật khi màn cảm ứng, hoặc khung < 760×470) ══
-   Không thu desktop 1280×800 bằng transform nữa (chữ còn ~8 px trên điện thoại) mà trải theo khung thật;
-   cửa sổ mở toàn màn dưới thanh menu, không kéo. html.touch (pointer: coarse) thêm đích bấm ≥ 44 px và
-   chữ ô nhập ≥ 16 px (iOS tự phóng to trang khi chạm ô nhập nhỏ hơn 16 px). */
 .cmp .screen{left:0;top:0;width:100%;height:100%;aspect-ratio:auto;transform:none}
 .cmp .os{width:100%;height:100%;transform:none!important}
 .cmp .menubar{height:44px;padding:0 8px;gap:8px}
@@ -249,10 +233,11 @@ a{color:inherit}
 .cmp .pwr{width:44px;height:44px}
 .fsb{display:grid;place-items:center;width:26px;height:26px;opacity:.85}.fsb svg{width:14px;height:14px}
 .cmp .fsb{width:44px;height:44px}
-.menubar .r .tuyet-may svg{display:block}.tuyet-may svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.tuyet-may svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
 .tuyet-may .gach{opacity:0}.tuyet-may[aria-checked="false"] .gach{opacity:1}.tuyet-may[aria-checked="false"] .bong{opacity:.45}
 .cmp .appmenu{top:46px;min-width:240px}
 .cmp .appmenu button{min-height:44px;padding:0 14px}
+.cmp .moon{top:44%;width:64px;height:64px}
 .cmp .icons{left:0;right:0;top:56px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:10px;padding:0 12px}
 .cmp .ic{width:92px;min-height:44px}
 .cmp .dock{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
@@ -261,7 +246,6 @@ a{color:inherit}
 .cmp .win{pointer-events:auto;left:0!important;top:44px!important;width:100%!important;height:calc(100% - 44px)!important;border-radius:0;border-left:0;border-right:0;border-bottom:0}
 .cmp .os.has-win .menubar,.cmp .os.has-win .pwr,.cmp .os.has-win .appmenu{display:none}
 .cmp .os.has-win .win{top:0!important;height:100%!important;border-top:0}
-/* cửa sổ toàn màn: nền ĐẶC — 2 % trong suốt của bản máy tính để lộ biểu tượng desktop sau chữ */
 .cmp .win{background:#22193a}
 .cmp .tb{height:44px;padding:0 6px}
 .cmp .lights{gap:0}
@@ -276,7 +260,6 @@ a{color:inherit}
 .rothint span{flex:1}
 .rothint button{min-height:44px;padding:0 14px;border-radius:10px;background:var(--amber);color:var(--on);font-weight:700}
 
-/* Sổ Học */
 .cmp .dtool{flex-wrap:wrap;gap:8px}
 .cmp .dsearch{flex:1 1 200px;max-width:none}
 .cmp .dcount{display:none}
@@ -287,17 +270,13 @@ a{color:inherit}
   .cmp .dlist{border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}
 }
 @media (min-width:640px){.cmp .dbody{grid-template-columns:minmax(180px,30%) minmax(0,1fr)}}
-/* Bàn thí nghiệm: danh sách thành dải cuộn ngang; dưới 900 px đề + ô soạn mã xếp dọc, cuộn cả khối */
 .cmp .prj{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
 .cmp .plist{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 8px;border-right:0;border-bottom:1px solid rgba(255,255,255,.08);scrollbar-width:thin}
 .cmp .plist h4{display:none}
 .cmp .pitem{flex:none;width:auto;max-width:240px}
 .cmp .pitem span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:520px){.cmp .pitem span{display:none}.cmp .phd small{display:none}}
-/* Điện thoại NGANG (cao ≤ 520 px): xếp dọc đề + ô soạn mã như màn dọc thì thanh tiêu đề + dải dự án + đầu đề +
-   đề bài + thanh công cụ ăn ~280/375 px, ô soạn mã còn ~90 px và KẾT QUẢ rơi khỏi màn (kiểm 30/11/2026). Ngang
-   thì có bề rộng: giữ hai cột (đề trái, mã + kết quả phải) như máy tính, và thu gọn phần khung. */
-@media (max-height:520px){
+@media (max-height:520px) and (min-width:600px){
   .cmp .plist{padding:4px 8px}
   .cmp .pitem{padding:0 12px;min-height:40px}
   .cmp .phd{padding:2px 12px;gap:8px;min-height:0}
@@ -307,47 +286,48 @@ a{color:inherit}
   .cmp .ptool{padding:4px 8px;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .cmp .ptool .btn{flex:none;padding:0 12px}
   .cmp .pwork{grid-template-rows:auto minmax(0,1fr) auto minmax(64px,.45fr)}
+  .cmp .pwork.xem{grid-template-rows:auto minmax(0,.7fr) auto minmax(64px,1fr)}
   .cmp .pconlab{padding:2px 12px}
   .cmp .pconlab span+span{display:none}
+  .cmp .win[data-win=project] .tb{position:absolute;left:0;top:0;width:96px;z-index:3;border-bottom:0}
+  .cmp .win[data-win=project] .tb .t,.cmp .phd{display:none}
+  .cmp .pmain{grid-template-rows:minmax(0,1fr)}
+  .cmp .plist{margin-left:96px;padding:0 8px;min-height:44px}
 }
-/* dải dự án cuộn ngang: mờ dần ở mép còn nội dung (mac.js plistEdge) — thay cho thanh cuộn bị ẩn */
 .cmp .plist.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
 .cmp .plist.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
 .cmp .plist.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 .cmp .phd{padding:8px 12px;flex-wrap:wrap}
-@media (max-width:899px) and (min-height:521px){
+@media (max-width:599px),(max-width:899px) and (min-height:521px){
   .cmp .pmain{display:block;overflow:auto}
+  .cmp .phd>div{flex:1 1 100%!important}
   .cmp .pgrid{display:block}
   .cmp .pbrief{border-right:0;border-bottom:1px solid rgba(255,255,255,.07)}
   .cmp .pwork{display:flex;flex-direction:column}
-  .cmp .ped{min-height:180px;overflow:visible}
+  .cmp .ped{min-height:180px;max-height:max(180px,45dvh)}
   .cmp .pcon{min-height:110px}
 }
-/* Pixel Quán: bỏ cột danh sách (chỉ một trò chơi được), màn chơi vừa chiều cao khung */
 @media (max-width:759px),(max-height:520px){.cmp .arc{grid-template-columns:1fr}.cmp .gl{display:none}}
 .cmp .gv{padding:8px;gap:8px;align-content:start}
 .cmp .gv canvas{width:min(100%,calc((100dvh - 44px - 140px) * 16 / 9))}
 .cmp .gbar{max-width:min(100%,calc((100dvh - 44px - 140px) * 16 / 9))}
 
-/* cảm ứng: không có hover — chữ chú thích của đèn, tooltip Dock thôi dựa vào rê chuột; đích bấm ≥ 44 px */
 .touch .lights svg{opacity:.8}
-/* Dock chỉ có biểu tượng, tên app nằm trong .tip hiện khi rê chuột — trên cảm ứng không bao giờ hiện.
-   Nên trên cảm ứng tên nằm hẳn dưới biểu tượng, chữ 12 px. */
 .touch .dock{height:auto;align-items:flex-start;padding:6px 6px 4px;gap:2px}
 .touch .dock button{display:flex;flex-direction:column;align-items:center;gap:3px;width:66px;height:auto;min-height:44px;transition:none}
 .touch .dock .badge,.touch .dock button>svg{display:block;flex:none;width:44px;height:44px}
-.touch .dock .tip,.touch.cmp .dock .tip{display:block;position:static;transform:none;opacity:1;background:none;border:0;padding:0;font-size:12px;line-height:1.4;color:rgba(255,255,255,.88);max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.touch .dock .tip,.touch.cmp .dock .tip{display:block;position:static;transform:none;opacity:1;background:none;border:0;padding:0;font-size:12px;line-height:1.2;color:rgba(255,255,255,.88);max-width:64px;white-space:normal}
 .touch .dock button.run::after{bottom:-3px}
 .touch .dock .sep{height:44px;align-self:flex-start;margin-top:0}
-/* nhãn nhỏ (10,5–11,5 px) lên 12 px trên cảm ứng */
 .touch .dlab,.touch .pconlab,.touch .dlist h5,.touch .plist h4,.touch .phd small,.touch .pill2,.touch .pitem span{font-size:12px}
 .touch .dlab .btn{font-size:13px!important}
 .touch .dsearch input{height:44px;font-size:16px}
 .touch .dsub button{min-height:44px;padding:0 14px}
 .touch .dlist button{min-height:44px;align-items:center}
 .touch .dview .btn,.touch .dfoot .btn{min-height:44px;height:auto!important}
-.touch .btn{min-height:44px}
-.touch .pitem{min-height:44px;justify-content:center}
+.touch .dfoot .btn{max-width:100%;padding:8px 14px;white-space:normal;text-align:left}
+.touch .btn{min-height:44px;min-width:44px}
+.touch .pitem{min-height:44px;align-content:center}
 .touch .ped textarea,.touch .ped .gut{font-size:16px}
 .touch .pad button{min-width:72px;min-height:48px;touch-action:none}
 .touch .gcard{min-height:44px}

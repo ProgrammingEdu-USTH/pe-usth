@@ -7,7 +7,6 @@ import { INDENT } from '@/lib/code-typing';
 import styles from './code-input.module.css';
 import { insertText } from './use-code-typing';
 
-/** Những phím mà bàn phím điện thoại giấu sau một, hai lần đổi trang, còn mã của người mới thì dòng nào cũng cần. */
 const KEYS: { label: string; name: string; text: string }[] = [
   { label: '⇥', name: 'Thụt vào 4 dấu cách', text: INDENT },
   { label: '(', name: 'Mở ngoặc tròn', text: '(' },
@@ -20,7 +19,6 @@ const KEYS: { label: string; name: string; text: string }[] = [
   { label: '_', name: 'Dấu gạch dưới', text: '_' },
 ];
 
-/** Hàng phím ký hiệu dưới ô soạn mã. CSS chỉ hiện nó trên máy cảm ứng. */
 export default function CodeKeys({ target, disabled }: {
   target: RefObject<HTMLTextAreaElement | null>;
   disabled?: boolean;
@@ -34,7 +32,6 @@ export default function CodeKeys({ target, disabled }: {
           className={styles.key}
           aria-label={key.name}
           disabled={disabled}
-          // Nút không được cướp tiêu điểm của ô mã: mất tiêu điểm là bàn phím ảo sập xuống sau mỗi lần bấm.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => target.current && insertText(target.current, key.text)}
         >

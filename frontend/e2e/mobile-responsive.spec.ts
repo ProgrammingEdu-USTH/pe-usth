@@ -25,6 +25,7 @@ async function auditMobile(page: Page): Promise<Audit> {
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
       if (r.right <= vw + 2 && r.left >= -2) return;
+      if (el.closest('.monaco-aria-container')) return;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') return;
       if (isClippedOrScrollable(el)) return;
@@ -53,7 +54,7 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
     .toHaveLength(0);
 }
 
-for (const path of ['/', '/courses/python_advanced', '/bookshelf', '/lo-trinh', '/lo-trinh/backend']) {
+for (const path of ['/', '/courses/python_advanced', '/bookshelf', '/lo-trinh', '/lo-trinh/backend', '/ide', '/login', '/register', '/reset-password']) {
   test(`không tràn ngang: ${path}`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1500);

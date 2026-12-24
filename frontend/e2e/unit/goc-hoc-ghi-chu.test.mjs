@@ -1,13 +1,3 @@
-/**
- * GIẤY NHỚ (`lib/goc-hoc-ghi-chu.ts`): luật sinh tách khỏi engine để phiếu quan sát của Đài dùng chung.
- *
- * Điều phải giữ: mọi con số trên giấy là số thật. Chưa đọc được thì giấy nói thế, và nói đúng LÝ DO — máy chưa có phiên
- * khác máy có phiên mà máy chủ chưa trả.
- *
- * ABLATION (số ca đỏ) ghi trong commit.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -58,7 +48,6 @@ test('tới ngày làm lần hai của một cúp: tờ đó đứng đầu, vì
 
 test('engine dựng giấy bằng hàm dùng chung, không giữ bản thứ hai', () => {
   const engine = readFileSync(new URL('../../src/components/goc-hoc/engine.js', import.meta.url), 'utf8');
-  // Chỉ ghim việc engine GỌI hàm dùng chung; đổi tên đối số hay xuống dòng thì hành vi vẫn thế, không đáng đỏ.
   assert.match(engine, /const GHI_CHU = taoGhiChu\(/);
   assert.doesNotMatch(engine, /'Xem xếp hạng'|'Chưa đọc được tiến độ'/, 'chữ của tờ giấy còn nằm trong engine: hai bản sẽ lệch nhau');
 });

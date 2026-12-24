@@ -1,27 +1,8 @@
-"""Python Advanced (pe-v4) — Matplotlib: X04, X05 (tra cứu bổ sung, mở đầu phần biểu đồ) và M01–M06.
-
-Nguồn: python-learning-data.json (X04, X05, M01–M06: points, examples, exercise) và
-python-knowledge-handbook.pdf trang 96–99, 131–142.
-
-Chấm biểu đồ KHÔNG so ảnh. Mỗi bài cho học viên viết HÀM dựng và trả về Figure (hoặc
-xuất bytes); ca chấm gọi hàm với dữ liệu KHÁC ví dụ rồi đọc thuộc tính Matplotlib:
-ax.get_title()/get_xlabel(), ax.lines[i].get_ydata(), ax.patches (chiều cao cột),
-ax.images[0].get_clim(), ax.texts, ax.get_ylim(), formatter của trục, header PNG
-(rộng/cao nằm ở byte 16–24), số figure đang mở (plt.get_fignums()). Không ca nào cần
-`_studio.figures`; M05 dùng `_studio.call` (đã có từ pe-v3) để bắt ValueError.
-
-Lệch so với nguồn (có chủ đích):
-* Ví dụ M02 dùng `ax.boxplot(..., tick_labels=...)` — tham số này chỉ có từ Matplotlib 3.9;
-  Pyodide 0.27.7 có 3.8.4 (gọi là `labels=`). Bài dùng `ax.set_xticks(vị trí, tên)` chạy được
-  ở mọi phiên bản và giải thích sự đổi tên trong explain.
-* Bài tập nguồn là script vẽ một hình cố định; ở đây chuyển thành hàm trả Figure để chấm được
-  trên dữ liệu mới. Dữ liệu ví dụ của nguồn giữ ở `example`/`io`/demo.
-"""
 from authoring import T, TX, out, run  # noqa: F401
 
 try:
     from authoring import DA_ENV
-except ImportError:  # authoring.py của hạ tầng chưa có hằng này
+except ImportError:
     DA_ENV = ('Bài này dùng numpy / pandas / matplotlib chạy ngay trong trình duyệt (Pyodide). Biểu đồ vẽ bằng '
               'backend Agg: plt.show() không mở cửa sổ, bộ chấm đọc thẳng tiêu đề, nhãn trục và dữ liệu của '
               'Figure. Chạy trên máy để xem hình.')
@@ -33,19 +14,16 @@ PNG_SIG = b'\x89PNG\r\n\x1a\n'
 
 
 def floats(expr):
-    """Biểu thức đổi một dãy số (array/list) thành list float thuần để so sánh và in đẹp."""
     return f'[float(v) for v in {expr}]'
 
 
 def png_size(expr):
-    """(rộng, cao) đọc từ header IHDR của bytes PNG — không cần thư viện ảnh."""
     return f'(lambda b: (int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")))({expr})'
 
 
 TO_HEX = '__import__("matplotlib.colors", fromlist=["to_hex"]).to_hex'
 
 
-# ====================================================================== X04
 X04_SOLUTION = r'''import matplotlib.pyplot as plt
 
 
@@ -91,7 +69,6 @@ if __name__ == "__main__":
 X04_W = 'plot_weekly([1, 2, 3, 4], [5, 9, 4, 6])'
 X04_H = 'plot_histogram([0, 10, 10, 3, 7], [0, 5, 10])'
 
-# ====================================================================== X05
 X05_SOLUTION = r'''import matplotlib.pyplot as plt
 from io import BytesIO
 
@@ -139,7 +116,6 @@ if __name__ == "__main__":
 
 X05_M = 'plot_marks(["An", "Binh", "Chi"], [9, 3, 6], 4)'
 
-# ====================================================================== M01
 M01_SOLUTION = r'''import matplotlib.pyplot as plt
 
 
@@ -177,7 +153,6 @@ if __name__ == "__main__":
 
 M01_D = 'revenue_dashboard([1, 2, 3, 4], [40, 25, 35, 50], ["Pen", "Book", "Bag", "Ink"], [12, 40, 7, 25])'
 
-# ====================================================================== M02
 M02_SOLUTION = r'''import matplotlib.pyplot as plt
 
 
@@ -230,7 +205,6 @@ M02_G = ('plot_distribution({"North": [50, 55, 60, 62, 58], "South": [52, 57, 61
 M02_R = 'plot_relation([1, 2, 2, 5], [3, 4, 4, 9])'
 FLIERS = '[[float(v) for v in l.get_ydata()] for l in {ax}.lines if l.get_linestyle() == "None"]'
 
-# ====================================================================== M03
 M03_SOLUTION = r'''import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -277,7 +251,6 @@ M03_TABLES = ('{"Jan": pd.DataFrame([[10, 20], [30, 40], [5, 0]], index=["N", "S
               '"Feb": pd.DataFrame([[15, 70], [25, 35], [8, 2]], index=["N", "S", "E"], columns=["Pen", "Ink"])}')
 M03_H = f'plot_heatmaps({M03_TABLES}, "Orders")'
 
-# ====================================================================== M04
 M04_SOLUTION = r'''import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -325,7 +298,6 @@ if __name__ == "__main__":
 
 M04_R = 'plot_highlight(pd.Series([18, 9, 31, 22], index=["Pen", "Ink", "Bag", "Book"]))'
 
-# ====================================================================== M05
 M05_SOLUTION = r'''import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import pandas as pd
@@ -391,7 +363,6 @@ M05_F = f'plot_rate({M05_DF})'
 M05_L = 'plot_log_sizes(["A", "B", "C"], [120, 4000, 300000])'
 DATE2NUM = '__import__("matplotlib.dates", fromlist=["date2num"]).date2num'
 
-# ====================================================================== M06
 M06_SOLUTION = r'''import matplotlib.pyplot as plt
 from io import BytesIO
 
@@ -443,7 +414,6 @@ OPEN_DELTA = '(lambda n: ({call}, len(plt.get_fignums()) - n){pick})(len(plt.get
 
 
 LESSONS = [
-    # ------------------------------------------------------------------ X04
     dict(
         code='X04', title='Matplotlib: dữ liệu và loại biểu đồ', minutes=30,
         goal='Tạo Figure/Axes bằng plt.subplots() và chọn đúng loại biểu đồ: line cho diễn tiến, histogram cho phân bố.',
@@ -579,7 +549,6 @@ def plot_histogram(scores, edges):
              ('Scatter thay cho line', X04_SOLUTION.replace('ax.plot(weeks, scores, marker="o")', 'ax.scatter(weeks, scores)'))],
     ),
 
-    # ------------------------------------------------------------------ X05
     dict(
         code='X05', title='Matplotlib: tùy chỉnh và xuất', minutes=30,
         goal='Làm biểu đồ đọc được (nhãn, đường mốc, giới hạn trục, legend) và xuất đúng figure ra PNG rồi đóng nó.',
@@ -729,7 +698,6 @@ def export_png(fig, dpi):
                                                                        '    plt.savefig(buf, format="png", dpi=dpi)\n'))],
     ),
 
-    # ------------------------------------------------------------------ M01
     dict(
         code='M01', title='Figure, Axes và chọn biểu đồ', minutes=35,
         goal='Dựng một Figure hai Axes, mỗi Axes trả lời một câu hỏi bằng đúng loại biểu đồ, và luôn vẽ qua biến Axes.',
@@ -866,7 +834,6 @@ def revenue_dashboard(days, revenue, categories, orders):
                                                                        'sorted(zip(orders, categories), reverse=True)'))],
     ),
 
-    # ------------------------------------------------------------------ M02
     dict(
         code='M02', title='Phân bố, scatter và outlier', minutes=35,
         goal='Vẽ phân bố bằng histogram có biên bin cố định, so nhóm bằng boxplot GIỮ outlier, và vẽ quan hệ bằng scatter có alpha.',
@@ -1018,7 +985,6 @@ def plot_relation(hours, scores):
              ('Bin tự động', M02_SOLUTION.replace('ax_hist.hist(all_scores, bins=edges)', 'ax_hist.hist(all_scores)'))],
     ),
 
-    # ------------------------------------------------------------------ M03
     dict(
         code='M03', title='Subplot và heatmap đọc được', minutes=40,
         goal='Vẽ nhiều heatmap cạnh nhau từ DataFrame: nhãn hàng/cột, colormap sequential, CÙNG thang vmin/vmax và một colorbar có đơn vị.',
@@ -1166,7 +1132,6 @@ def plot_heatmaps(tables, unit):
                                                                                'fig.colorbar(im, ax=ax)'))],
     ),
 
-    # ------------------------------------------------------------------ M04
     dict(
         code='M04', title='Màu, annotation và kể chuyện dữ liệu', minutes=35,
         goal='Vẽ bar chart từ một Series tổng hợp, nhấn đúng category lớn nhất bằng màu và annotation, giữ baseline 0 và đủ mọi category.',
@@ -1317,7 +1282,6 @@ def plot_highlight(revenue):
              ('Đảo x và y của annotation', M04_SOLUTION.replace('xy=(pos, value)', 'xy=(value, pos)'))],
     ),
 
-    # ------------------------------------------------------------------ M05
     dict(
         code='M05', title='Ticks, scale và ngày trên trục', minutes=40,
         goal='Sắp thời gian trước khi vẽ line, định dạng trục ngày và trục phần trăm đúng thang, dùng trục log có kiểm tra giá trị dương.',
@@ -1483,7 +1447,6 @@ def plot_log_sizes(names, sizes):
              ('Trục log không nói ra', M05_SOLUTION.replace('ax.set_ylabel("Users (log scale)")', 'ax.set_ylabel("Users")'))],
     ),
 
-    # ------------------------------------------------------------------ M06
     dict(
         code='M06', title='Layout, xuất hình và kiểm tra chất lượng', minutes=40,
         goal='Dựng figure đúng kích thước inch với layout constrained, xuất hàng loạt PNG đúng số pixel và đóng mọi figure sau khi lưu.',
@@ -1626,13 +1589,9 @@ def export_all(charts, dpi):
               '(lambda ax: (' + floats('ax.lines[0].get_xdata()') + ', ' + floats('ax.lines[0].get_ydata()') +
               ', ax.get_title(), ax.get_xlabel(), ax.get_ylabel()))(make_chart("Week 2", [8, 3, 5, 9]).axes[0])',
               ([1.0, 2.0, 3.0, 4.0], [8.0, 3.0, 5.0, 9.0], 'Week 2', 'Day', 'Revenue')),
-            # Mỗi lần savefig có layout constrained tốn ~0.25 s trên CPython (Pyodide chậm hơn vài lần, giới hạn 5 s),
-            # nên cả bài chỉ xuất 3 ảnh: gộp kiểm khoá + chữ ký + kích thước vào một ca.
             T('export_all: đủ khoá, mỗi giá trị là PNG 6·dpi × 3·dpi (dpi 20)',
               '{k: (v[:8], ' + png_size('v') + ') for k, v in export_all({"A": [1, 2], "B": [3, 1, 2]}, 20).items()}',
               {'A': (PNG_SIG, (120, 60)), 'B': (PNG_SIG, (120, 60))}),
-            # plt.close("all") trước: pyplot trống như một script mới chạy. Không có bước này, bản "close rồi
-            # plt.savefig" lưu nhầm một figure 6×3 còn mở từ ca trước nên vẫn ra đúng kích thước.
             T('Pyplot trống: dpi 50 → PNG 300×150 và không figure nào còn mở',
               '(plt.close("all"), ' + png_size('export_all({"Q": [5, 1, 4]}, 50)["Q"]') + ', len(plt.get_fignums()))[1:]',
               ((300, 150), 0)),
@@ -1721,5 +1680,4 @@ BRIEFS = {
         reflect='Vì sao không dùng bbox_inches="tight" khi đề cần đúng kích thước pixel?'),
 }
 
-# Bài Matplotlib không cần file cấp sẵn.
 SUPPORT = {}

@@ -1,7 +1,3 @@
-/**
- * "Thử 90 giây" trên trình duyệt thật (24/12/2026): mở trang, chờ Python, NGẮT MẠNG, rồi làm lại mười lần liền như mười người
- * lạ thay nhau ngồi vào. Lần nào cũng phải ra kết quả, và mỗi lần chỉ được tốn một phần nhỏ của 90 giây vì phần còn lại là để đọc.
- */
 import { expect, test, type Page } from '@playwright/test';
 
 async function moRoiNgatMang(page: Page) {
@@ -51,7 +47,6 @@ test('tự sửa bằng tay khi ngắt mạng: gõ thiếu dấu, vòng lặp v�
   await chay('tre = len(den)', /Chưa đúng/);
   await chay('tre = sum(1 for p in den if p > 15)', /Đúng rồi/);
   await expect(doi(page)).toHaveCount(0);
-  // Gõ thiếu dấu sau khi đã làm đúng: mã chưa chạy thì chưa nói gì về việc hiểu bài, ba gợi ý phải đứng yên.
   await chay('tre = sum(1 for p in den if p > 15', /chưa tính là làm sai/);
   await expect(doi(page)).toHaveCount(0);
 });

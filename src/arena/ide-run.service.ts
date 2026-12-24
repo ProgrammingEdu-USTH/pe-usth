@@ -5,19 +5,6 @@ import { ArenaGraderService } from './arena-grader.service';
 import { ArenaHttpError } from './arena.errors';
 import type { SandboxExit, SandboxHandle } from './grader/docker-sandbox';
 
-/**
- * Bàn thí nghiệm (/ide) chạy mã trên MÁY CHẤM (arena-runner trên Azure, cùng sandbox Docker với Arena).
- *
- * Vì sao có lại một đường chạy ở máy chủ sau khi đã xoá `src/python-runner/` (25/10/2026): chủ dự án muốn
- * người đã đăng nhập chạy nhanh hơn — không phải tải ~6 MB Python vào trình duyệt ở lần chạy đầu, và mã
- * nặng chạy CPython native. Pyodide trong trình duyệt VẪN là đường mặc định của khách và là đường dự
- * phòng: máy chấm tắt/bận, hoặc mã import module image không có (numpy, pandas, matplotlib…) thì trang
- * chạy lại trong trình duyệt. "Xem từng bước" vẫn chỉ chạy trong trình duyệt.
- *
- * Chỉ tài khoản THẬT (chủ dự án quyết 02/12/2026): khách ẩn danh mở tab mới là thành người mới, nên giới
- * hạn theo người không giữ được, và máy chấm dùng chung với Arena (VM 1 GB RAM).
- * Không dựng runner riêng: dùng transport của ArenaGraderService (ARENA_GRADER_SANDBOX=remote|docker).
- */
 export type IdeRunResult = {
   stdout: string;
   stderr: string;
@@ -25,23 +12,18 @@ export type IdeRunResult = {
   timedOut: boolean;
   outputTruncated: boolean;
   durationMs: number;
-  /** Có: mã import module mà máy chấm không có — trang chạy lại bằng Pyodide. */
   missingModule?: string;
 };
 
-/** Trần chờ cả lượt (gồm xếp hàng ở runner ≤ 10 s + chạy ≤ 10 s trong container). */
 const RUN_DEADLINE_MS = 25_000;
 
 const str = (v: unknown, max = 200_000) =>
   typeof v === 'string' ? v.slice(0, max) : '';
 
-/** Đọc trường `json` của thông điệp `result` từ script-harness; null nếu hình dạng lạ. */
 export function docKetQua(m: Record<string, unknown>): IdeRunResult | null {
   const j = m.json;
   if (!j || typeof j !== 'object') return null;
   const r = j as Record<string, unknown>;
-  // Runner CŨ (build từ PE-3d, chưa biết job "script") bỏ qua `kind` và chấm như bài Arena: `json` là giá trị
-  // trả về của solve(), không có `stdout`. Coi đó là "máy chấm chưa chạy được" để trang chạy trong trình duyệt.
   if (typeof r.stdout !== 'string') return null;
   const code = r.exitCode;
   return {
@@ -67,7 +49,6 @@ export class IdeRunService {
     private readonly grader: ArenaGraderService,
   ) {}
 
-  /** Có chạy trên máy chấm được không — trang /ide hỏi trước để khỏi gửi vô ích. */
   status(): { server: boolean } {
     return { server: this.serverReady() };
   }
@@ -92,7 +73,6 @@ export class IdeRunService {
         'Đăng nhập để chạy mã trên máy chủ — tài khoản khách chạy trong trình duyệt',
       );
     }
-    // pyodide trong backend không có Python thật cho chương trình tự do: chỉ docker/remote mới chạy.
     if (!this.serverReady()) {
       throw new ArenaHttpError(
         HttpStatus.SERVICE_UNAVAILABLE,
@@ -104,7 +84,7 @@ export class IdeRunService {
       let xong = false;
       let ketQua: IdeRunResult | null = null;
       let loi = '';
-      // eslint-disable-next-line prefer-const -- `let` CỐ Ý: transport có thể gọi onExit ngay trong start() (lỗi kết nối tức thì).
+      // eslint-disable-next-line prefer-const
       let handle: SandboxHandle | undefined;
       const ket = (fn: () => void) => {
         if (xong) return;

@@ -1,13 +1,3 @@
-/* GIAO DIỆN "ĐÀI THIÊN VĂN" của đăng nhập, đăng ký, quên/đặt lại mật khẩu và bước nhận phiên mạng xã hội.
- *
- * Cảnh: phòng quan trắc (ảnh làm mờ SẴN, 15 KB) và một tờ giấy dưới đèn. Màu đi theo token của
- * theme-thien-van.css nên ngày/đêm tự đổi. `auth.module.css` không sửa gì: giao diện lofi giữ nguyên.
- *
- * Mọi selector mở bằng cổng theme + đợt 2 (docs/giao-dien-thien-van.md), trừ đúng `.chiDai` (chữ riêng
- * của theme, mặc định ẩn). Gốc mỗi màn khai `data-tv-surface="2"` để nhận token của theme-thien-van.css.
- * `auth-thien-van.test.mjs` canh luật đó. Sàn của auth.module.css (ô nhập 16px, đích bấm 44px) vẫn giữ.
- */
-
 .chiDai {
   display: none;
 }
@@ -20,19 +10,16 @@
   display: inline;
 }
 
-/* ── cảnh ── */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .cua {
   background-color: #070C17;
   background-image:
     radial-gradient(90% 80% at 50% 48%, rgba(7, 12, 23, 0.18) 0%, rgba(7, 12, 23, 0.74) 100%),
     url(/dai-thien-van/phong-mo.webp);
   background-position: center, 62% center;
-  /* cùng phông với phòng quan trắc; auth.module.css đọc hai biến này */
   --f-sans: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-display: 'QT Viet', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-/* ── tờ giấy ── */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the {
   position: relative;
   background: radial-gradient(420px 260px at 0% 0%, var(--tv-lamp), transparent 70%), var(--ds-card);
@@ -44,7 +31,6 @@
   box-shadow: var(--ds-shadow-open), 0 36px 70px -24px rgba(0, 0, 0, 0.7);
 }
 
-/* khung kẻ đồng bên trong mép giấy */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the::before {
   content: '';
   position: absolute;
@@ -79,7 +65,6 @@
   color: var(--edu-t1);
 }
 
-/* ── thanh gạt ── */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the [role='group'] {
   background: var(--ds-tint);
   border: 1px solid var(--ds-line);
@@ -95,7 +80,6 @@
   box-shadow: inset 0 0 0 1px var(--tv-brass);
 }
 
-/* ── ô nhập: nét mực trên giấy, bỏ emoji đầu ô ── */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the label {
   color: var(--edu-t2);
 }
@@ -123,7 +107,6 @@
   outline-offset: 1px;
 }
 
-/* nút hiện/ẩn mật khẩu: chữ "Hiện"/"Ẩn" thay cho emoji */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the label + div > button {
   color: var(--edu-t2);
   font-family: var(--f-sans);
@@ -135,7 +118,6 @@
   accent-color: var(--tv-brass);
 }
 
-/* ── nút chính: giữ xanh của theme, bo viên như phòng quan trắc ── */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the .nutChinh {
   background: var(--ds-action);
   color: var(--ds-on-action);
@@ -145,7 +127,6 @@
   font-family: var(--f-sans, system-ui, sans-serif);
 }
 
-/* hình 🔑 / ✨ trên nút là của lofi; ẩn cả khung để chữ nằm giữa */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the .nutChinh > span:has(> .chiLofi) {
   display: none;
 }
@@ -154,7 +135,6 @@
   color: var(--edu-t2);
 }
 
-/* ── câu báo ── */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the [role='alert'] p {
   background: var(--ds-sanguine-tint);
   color: var(--edu-t1);
@@ -169,7 +149,6 @@
   border-radius: 4px;
 }
 
-/* ── ngăn "hoặc", mạng xã hội, lối khách ── */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .ngan {
   color: var(--edu-t3);
 }
@@ -201,9 +180,6 @@
   outline-offset: 2px;
 }
 
-/* Điện thoại nằm ngang: auth.module.css thu tiêu đề và khoảng cách để nút gửi gần mép màn. Luật h1 ở trên
- * mạnh hơn `.tieuDe` nên phải thu lại ở đây (dòng 24px như bản lofi), bỏ ngôi sao dưới tiêu đề, và bớt 1px
- * đệm của thanh gạt vì theme thêm viền 1px. Không bớt thì nút gửi tụt thấp hơn bản lofi. */
 @media (orientation: landscape) and (max-height: 500px) {
   :global(html[data-theme="thien-van"][data-tv-dot="2"]) .the h1 {
     font-size: 22px;

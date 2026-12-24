@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-# Khôi phục một bản sao lưu .tar.age vào một DB TRỐNG rồi đối chiếu số hàng (issue #141).
-#
-# Dùng cho hai việc: diễn tập khôi phục (vào Postgres trên máy hay một Neon branch MỚI TẠO), và ngày
-# thật cần lấy dữ liệu về. Script KHÔNG BAO GIỜ khôi phục đè: DB đích có bảng nào là dừng. Muốn thay DB
-# production thì khôi phục vào một branch mới, kiểm, rồi trỏ ứng dụng sang (docs/PHAT-HANH.md §5).
-#
-# Cách dùng:
-#   SAO_LUU_AGE_IDENTITY=~/.config/pe/sao-luu.key \
-#   SAO_LUU_DB_DICH='postgres://...' \
-#   SAO_LUU_XAC_NHAN_DICH=<host của DB đích, gõ lại bằng tay> \
-#   bash scripts/sao-luu/khoi-phuc-thu.sh duong/dan/pe-20261222T190000Z.tar.age
-#
-# SAO_LUU_XAC_NHAN_DICH bắt người chạy gõ lại host đích: chép nhầm chuỗi kết nối production vào
-# SAO_LUU_DB_DICH là lỗi dễ mắc nhất của việc này, và một DB trống thì không tự bảo vệ được nó.
-# Kết quả chỉ in tên bảng lệch và số đếm tổng, không in dữ liệu.
 set -euo pipefail
 umask 077
 
@@ -62,7 +47,6 @@ pg_restore --dbname="$SAO_LUU_DB_DICH" --no-owner --no-privileges --exit-on-erro
   --single-transaction "$tam/db.dump"
 
 dem_hang "$SAO_LUU_DB_DICH" > "$tam/dem-dich.tsv"
-# Cùng một bản dump nên ở đây phải khớp TUYỆT ĐỐI, khác với lúc sao lưu (nguồn vẫn đang được ghi).
 if cmp -s "$tam/dem-hang.tsv" "$tam/dem-dich.tsv"; then
   bao "khớp tuyệt đối: $(wc -l < "$tam/dem-dich.tsv") bảng, $(awk -F '\t' '{s += $2} END {print s}' "$tam/dem-dich.tsv") hàng"
 else

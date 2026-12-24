@@ -1,5 +1,3 @@
-// Dịch từ màn Stitch "6. MISCONCEPTION — Sửa hiểu lầm sai sót": câu hiểu lầm
-// bị gạch ngang, kèm khối "thực tế chính xác" và ví dụ minh hoạ.
 import shellStyles from '../ShellB.module.css';
 import CodeBlock, { CodeBlockLine } from './CodeBlock';
 

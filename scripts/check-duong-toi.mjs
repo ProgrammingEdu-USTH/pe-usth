@@ -1,27 +1,3 @@
-// Kiểm BẢN ĐỒ TÍNH NĂNG: mỗi tính năng có đường tới người học không?
-//
-//   node scripts/check-duong-toi.mjs            # bảng cho người đọc
-//   node scripts/check-duong-toi.mjs --json     # máy đọc
-//
-// Bộ này KHÔNG kiểm code chạy đúng — bảy bộ kiểm khác đã làm việc đó. Nó kiểm
-// đúng một thứ mà không bộ nào khác kiểm: **có ai đi qua không.** Repo này đã
-// mười lần dựng xong một tính năng rồi để nó tối, và mỗi lần bộ kiểm vẫn xanh.
-//
-// BỐN LUẬT, mỗi luật chặn một kiểu hỏng khác nhau:
-//
-//  1. `thucHien` phải TRỎ TRÚNG: file có thật, và nếu khai `file:kýHiệu` thì ký
-//     hiệu đó phải có trong file. Đổi tên hàm mà quên sửa bản đồ ⇒ bản đồ nói
-//     về một thứ không còn tồn tại, đúng họ "sơ đồ đã trôi khỏi bài".
-//  2. `mount` phải có thật VÀ phải nhắc tới `thucHien` (hoặc tới một ký hiệu
-//     của nó). Đây là luật quan trọng nhất: nó là phép kiểm "ai bấm vào nó".
-//  3. `dem()` chạy trên BẢN DỰNG THẬT phải ≥ `toiThieu`. Con số tụt xuống nghĩa
-//     là một đợt build vừa cắt mất đường tới mà không ai thấy.
-//  4. `toiThieu: 0` BẮT BUỘC kèm `chuaCoDuongToi`. "Chưa ai đi qua" được phép
-//     tồn tại — im lặng thì không.
-//
-// Và luật thứ năm, ngược chiều: `chuaCoDuongToi` mà `dem()` > 0 cũng là LỖI —
-// lời khai đã lỗi thời, tính năng nay CÓ người đi qua rồi. Không có luật này
-// thì bản đồ chỉ trôi theo một chiều và dần thành một danh sách than thở.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,10 +11,7 @@ const canhBao = [];
 
 const doc = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-/** Tách "file.ts:kýHiệu" thành [file, kýHiệu|null]. */
 function tach(ref) {
-  // Cẩn thận ổ đĩa Windows (C:\...) — chỉ tách dấu hai chấm CUỐI, và chỉ khi
-  // phần sau không chứa dấu phân cách đường dẫn.
   const i = ref.lastIndexOf(':');
   if (i <= 0) return [ref, null];
   const sau = ref.slice(i + 1);
@@ -48,10 +21,6 @@ function tach(ref) {
 
 const bai = JSON.parse(doc('scripts/pe-da/out/lessons.json')).lessons;
 
-// `doanDuocOutput` là luật của frontend (TypeScript) — bộ này chạy bằng Node
-// thuần nên không import .ts được. Chép phép lọc ở đây thì nó sẽ TRÔI, nên thay
-// vì chép, đọc hai hằng trần từ chính cây mã và dựng lại phép lọc từ chúng:
-// lệch trần là bộ này đếm khác ngay.
 const SRC_SL = doc('frontend/src/lib/studio-lesson.ts');
 const soTu = (ten) => {
   const m = SRC_SL.match(new RegExp(`${ten}\\s*=\\s*(\\d+)`));
@@ -78,34 +47,19 @@ const ra = [];
 
 for (const tn of BAN_DO) {
   const [fThuc, kyHieu] = tach(tn.thucHien);
-  // 1. thực hiện trỏ trúng
   if (!existsSync(join(ROOT, fThuc))) {
     loi.push(`${tn.id}: thucHien trỏ vào file không có — ${fThuc}`);
   } else if (kyHieu && !doc(fThuc).includes(kyHieu)) {
     loi.push(`${tn.id}: ${fThuc} không còn ký hiệu '${kyHieu}' — bản đồ đã trôi`);
   }
 
-  // 2. mount có thật và NHẮC TỚI phần thực hiện
   if (tn.mount) {
     if (!existsSync(join(ROOT, tn.mount))) {
       loi.push(`${tn.id}: mount trỏ vào file không có — ${tn.mount}`);
     } else if (tn.mount !== fThuc) {
       const src = doc(tn.mount);
-      // Hai nửa viết bằng HAI ngôn ngữ (build Python → renderer TSX) thì không
-      // bao giờ nhắc tên hàm của nhau — cảnh báo theo ký hiệu ở đó đúng 0% số
-      // lần, và một cổng kêu oan là một cổng sẽ bị tắt. Với cặp đó, thứ NỐI hai
-      // nửa là KHOÁ DỮ LIỆU, nên `duLieu` mới là cái phải khớp.
       const moc = tn.duLieu ?? kyHieu;
       const ten = fThuc.split(/[\\/]/).pop().replace(/\.\w+$/, '');
-      // So bằng phép CHUẨN HOÁ, không bằng regex: bỏ `?` và mọi khoảng
-      // trắng ở CẢ hai vế rồi `includes`. `four?.task?.io` thành
-      // `four.task.io`, chứa `task.io`; một file không liên quan thì không.
-      //
-      // Bản đầu rơi về MẢNH CUỐI khi cả đường không khớp — và ablate bắt
-      // được ngay: mảnh cuối của `task?.io` là `io`, HAI ký tự, có mặt
-      // trong `version`/`option`/`programmingedu.io.vn`, nên một mount trỏ
-      // vào `api.ts` vẫn qua cửa. Bậc "ai bấm vào nó" là bậc quan trọng
-      // nhất của bộ này; nới nó là bỏ luôn lý do bộ này tồn tại.
       const chuan = (x) => x.replace(/[?]/g, "").replace(/\s+/g, "");
       if (moc && !chuan(src).includes(chuan(moc)) && !src.includes(ten))
         loi.push(
@@ -117,7 +71,6 @@ for (const tn of BAN_DO) {
     loi.push(`${tn.id}: không có mount và cũng không khai chuaCoDuongToi`);
   }
 
-  // 3 + 4 + 5. phép đếm trên dữ liệu thật
   let n = 0;
   try {
     n = tn.dem(ctx);

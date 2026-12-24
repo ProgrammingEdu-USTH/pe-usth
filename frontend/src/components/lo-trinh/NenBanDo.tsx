@@ -1,9 +1,7 @@
-/** Nét vẽ nền của bản đồ lộ trình: núi, cây, mây, sóng và la bàn. Chỉ để trang trí. */
 import styles from './lo-trinh.module.css';
 
 export type HinhNen = 'nui' | 'cay' | 'may' | 'song' | 'laBan';
 
-/** [hình, x, y, cỡ] — theo bản vẽ, trước khi đẩy xuống `LE`. */
 const DAT: Array<[HinhNen, number, number, number]> = [
   ['may', 420, 200, 1], ['may', 760, 150, 0.8], ['nui', 160, 270, 1], ['cay', 100, 300, 0.9], ['cay', 225, 300, 0.75], ['nui', 330, 262, 0.7],
   ['cay', 445, 596, 0.8], ['cay', 475, 610, 0.6], ['nui', 210, 644, 0.8], ['song', 745, 640, 0.9], ['cay', 60, 700, 0.9],

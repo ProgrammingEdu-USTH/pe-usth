@@ -38,7 +38,6 @@ function BangNhom({ ten, g }: { ten: string; g: MotNhom }) {
   );
 }
 
-/** Bảng của người tổ chức: dán mã phiếu, đọc số. Mọi phép tính chạy trên máy này; trang không lưu và không gửi mã nào. */
 export default function TongHopView() {
   const [vanBan, setVanBan] = useState('');
   const [lop, setLop] = useState('');
@@ -49,7 +48,6 @@ export default function TongHopView() {
   const doan = doanVanHoSo(t);
 
   const taiCsv = () => {
-    /* BOM: không có thì Excel trên Windows đọc tiếng Việt thành ký tự lạ. */
     const url = URL.createObjectURL(new Blob(['\uFEFF', csv(vanBan)], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;

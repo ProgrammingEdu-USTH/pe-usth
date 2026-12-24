@@ -1,29 +1,4 @@
 #!/usr/bin/env node
-/**
- * CỔNG TÀI NGUYÊN CHẾT — tệp tĩnh / component nào KHÔNG ai tới được.
- *
- * ── VÌ SAO CÓ FILE NÀY ───────────────────────────────────────────────────
- * `check-duong-toi.mjs` hỏi "tính năng này có ai đi qua không". Đây là câu hỏi
- * NGƯỢC LẠI, và nó cũng là một lỗi im lặng: một tệp trong `public/` không trang
- * nào nạp vẫn được PHỤC VỤ ra Internet, vẫn nằm trong repo, và vẫn làm người
- * đọc tưởng cụm chức năng đó còn sống.
- *
- * Đo lần đầu (03/11/2026): 13 tệp JS (234 KB) + 13 tệp CSS (164 KB) + 9
- * component React không có đường nào tới. Trong đó có `login.inline.js` và
- * `register.inline.js` của một luồng đăng nhập ĐÃ BỎ — mà AGENTS.md thì vẫn
- * đang mô tả `login.inline.js` như một cơ chế đang chạy.
- *
- * Xoá là việc MỘT LẦN. File này là thứ giữ cho nó đúng: thêm một tệp vào
- * `public/static` mà quên nối, hoặc gỡ chỗ nạp cuối cùng của một tệp, là ĐỎ.
- *
- * ── LUẬT HAI CHIỀU ───────────────────────────────────────────────────────
- * Thiếu chiều thứ hai thì danh sách ngoại lệ chỉ dài ra rồi thành chỗ giấu rác
- * — đúng bài học của `DAP_AN_MAU_KHONG_CHAY`. Nên:
- *   · không ai tới được mà KHÔNG khai  → LỖI
- *   · khai "giữ dù chết" mà thật ra ĐÃ CÓ đường tới → cũng LỖI
- *
- * Chạy:  node scripts/check-tai-nguyen-chet.mjs  [--json]
- */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,10 +6,6 @@ import { fileURLToPath } from 'node:url';
 const GOC = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const FE = join(GOC, 'frontend');
 
-/**
- * Tệp không ai tới được nhưng CỐ Ý giữ. Mỗi mục phải nói VÌ SAO — một danh
- * sách tên trần thì sáu tháng sau không ai dám xoá mục nào.
- */
 const GIU_DU_CHET = {
   'js/lesson_content.js':
     'Trang bài SQL cũ đã xoá ngày 25/11/2026 nên không trang nào nạp tệp này, nhưng ' +
@@ -95,22 +66,7 @@ function liet(thuMuc, duoi) {
 const doc = (p) => readFileSync(p, 'utf8');
 const duongUrl = (p, goc) => relative(goc, p).split(sep).join('/');
 
-/**
- * Khả đạt = được `src/` (ứng dụng Next) gọi tên, HOẶC được một tệp đã khả đạt
- * gọi tên. Lan truyền là BẮT BUỘC: `main.js` nạp `pe-bridge.js`, nên chỉ nhìn
- * `src/` thôi sẽ báo oan cho tầng thứ hai.
- *
- * Và phải BỎ CHÚ THÍCH ở cả hai phía. Đây là chỗ bản quét đầu của tôi sai, sai
- * theo chiều nguy hiểm (báo "còn sống" cho thứ đã chết): `edu-dashboard.js`
- * chỉ được NHẮC TÊN trong một chú thích ở `assetVersion.ts`, còn `main.js` thì
- * nhắc `edu-chrome.js`/`course_detail.js` cũng chỉ trong chú thích.
- */
 function khaDat(tepTinh, tenCuaTep, vanNguon, tienTo) {
-  // HẠT GIỐNG LÀ ĐƯỜNG DẪN ĐẦY ĐỦ (`/static/css/theme.css`), KHÔNG phải tên
-  // trần. Bản đầu của tôi so bằng tên trần và nó chỉ tìm ra 5/13 tệp CSS chết —
-  // vì bảng `RANK` trong `PageStyles.tsx` liệt kê `'theme.css': 10` làm khoá
-  // sắp thứ tự, và một hàng trong bảng thứ tự KHÔNG phải một lời nạp. Âm tính
-  // giả, tức đúng chiều nguy hiểm: cổng im lặng cho qua thứ đã chết.
   const dat = new Set(
     tepTinh.filter((p) => vanNguon.includes(`${tienTo}${tenCuaTep.get(p)}`)),
   );
@@ -130,21 +86,17 @@ function khaDat(tepTinh, tenCuaTep, vanNguon, tienTo) {
 const loi = [];
 const chet = [];
 
-// ---------- nguồn: chỉ code THẬT của ứng dụng, không test, không chú thích ----
 const nguon = liet(join(FE, 'src'), ['.ts', '.tsx']).filter(
   (p) => !p.includes('.test.'),
 );
 const vanNguon = boChuThich(nguon.map(doc).join('\n'));
 
-// Trang HTML tĩnh trong public/ (Máy tính, Quán Mây) cũng là cửa vào: chúng nạp thẳng /static/…, không qua src/.
-// Chỉ lấy giá trị `src`/`href` (đã bỏ chú thích HTML), để một cái tên nhắc suông không cứu được tệp chết.
 const loiNapCuaTrangTinh = liet(join(FE, 'public'), ['.html'])
   .filter((p) => !/[\\/](monaco|pyodide|static)[\\/]/.test(p))
   .flatMap((p) => [...doc(p).replace(/<!--[\s\S]*?-->/g, '').matchAll(/\b(?:src|href)="(\/static\/[^"?#]+)/g)])
   .map((m) => m[1])
   .join('\n');
 
-// ---------- 1. JS và CSS tĩnh ---------------------------------------------
 for (const [thuMuc, nhan] of [
   ['js', 'js'],
   ['css', 'css'],
@@ -158,34 +110,17 @@ for (const [thuMuc, nhan] of [
   }
 }
 
-// ---------- 2. component React không ai import ----------------------------
-// Chỉ xét `components/`: `app/` đi theo quy ước định tuyến của Next (page,
-// layout, route…), ở đó "không ai import" là chuyện BÌNH THƯỜNG chứ không phải
-// lỗi — kiểm nhầm chỗ là một cổng kêu oan, mà cổng kêu oan thì sẽ bị tắt.
 const comp = liet(join(FE, 'src', 'components'), ['.tsx']).filter(
   (p) => !p.includes('.test.'),
 );
 for (const p of comp) {
   const ten = p.split(sep).pop().replace(/\.tsx$/, '');
-  const khac = nguon.filter((q) => q !== p).map(doc).join('\n');
-  // So trên bản ĐÃ BỎ CHÚ THÍCH: chín component dưới đây từng trông như còn
-  // sống đúng vì tên chúng xuất hiện trong chú thích của component bên cạnh.
-  if (!new RegExp(`\\b${ten}\\b`).test(boChuThich(khac))) {
+  const khac = nguon.filter((q) => q !== p).map((q) => boChuThich(doc(q))).join('\n');
+  if (!new RegExp(`\\b${ten}\\b`).test(khac)) {
     chet.push([`component/${ten}.tsx`, statSync(p).size]);
   }
 }
 
-// ---------- 2b. CSS module trong src/ không ai import ----------------------
-// ĐIỂM MÙ ĐÃ ĐỂ LỌT MỘT LẦN, và lọt đúng sai sót của chính cổng này.
-// Mục 1 chỉ quét `public/static/{js,css}`; mục 2 chỉ quét `.tsx`.
-// Nên khi đợt dọn 03/11 xoá `ShellA.tsx`, file `ShellA.module.css` (74
-// dòng) ở lại — không ai import, không cổng nào thấy, và chính commit
-// "xoá tài nguyên chết" để nó lại. Một CSS module mồ côi còn tệ hơn một
-// file tĩnh mồ côi: nó ĐI VÀO BUNDLE nếu có ai lỡ import lại, và nó làm
-// người đọc tưởng component tương ứng vẫn còn.
-//
-// So bằng TÊN FILE (`X.module.css`), không bằng tên lớp: import CSS
-// module luôn viết nguyên tên file, nên phép so này không cần đoán.
 const cssMod = liet(join(FE, "src"), [".module.css"]);
 for (const p of cssMod) {
   const ten = p.split(sep).pop();
@@ -193,7 +128,6 @@ for (const p of cssMod) {
   if (!ai) chet.push([`css-module/${ten}`, statSync(p).size]);
 }
 
-// ---------- 3. đối chiếu hai chiều với danh sách ngoại lệ ------------------
 const tenChet = new Set(chet.map(([t]) => t));
 const chuaKhai = chet.filter(([t]) => !(t in GIU_DU_CHET));
 for (const [t, kb] of chuaKhai) {

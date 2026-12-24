@@ -1,27 +1,19 @@
-/**
- * Hình từng phần của hệ thống trên bản vẽ ở bảng ghim: khối hộp nhìn xiên, vẽ bằng tính toán chứ không bằng ảnh, nên phóng to
- * không vỡ và cả bộ chỉ vài KB. Chỉ có toạ độ và màu tô; nét mực, độ đậm nhạt do CSS quyết theo số bài đã đi qua.
- */
 import type { MaVat } from './cua-ban.ts';
 
 export type Khoi = {
-  /** Mặt có tô màu: [đường, màu]. */
   mat: ReadonlyArray<readonly [string, string]>;
-  /** Nét mực vẽ thêm lên trên các mặt. */
   net: readonly string[];
 };
 type Ba = readonly [string, string, string];
 type Mat = (u: number, v: number) => string;
 
 const lam = (v: number) => Math.round(v * 10) / 10;
-/** Từ (ngang, sâu, cao) ra toạ độ trên giấy. */
 const O = (x: number, y: number, z = 0) => `${lam((x - y) * 0.87)} ${lam((x + y) * 0.42 - z)}`;
 const net = (...p: string[]) => `M${p.join('L')}`;
 const kin = (...p: string[]) => `${net(...p)}z`;
 const tron = (x: number, y: number, rx: number, ry = rx) => `M${lam(x - rx)} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
 const so = (p: string) => p.split(' ').map(Number) as [number, number];
 
-/** Khối hộp: đường viền ba mặt nhìn thấy, và hàm đổi (u, v) trong 0..1 của từng mặt ra toạ độ để vẽ lên mặt đó. */
 function hop(w: number, d: number, h: number, x = 0, y = 0, z = 0) {
   return {
     tren: kin(O(x, y, z + h), O(x + w, y, z + h), O(x + w, y + d, z + h), O(x, y + d, z + h)),
@@ -36,11 +28,9 @@ const o = (F: Mat, u: number, v: number, a: number, b: number) => kin(F(u, v), F
 const ke = (F: Mat, ...p: ReadonlyArray<readonly [number, number]>) => net(...p.map(([u, v]) => F(u, v)));
 const baMat = (k: ReturnType<typeof hop>, c: Ba): Array<[string, string]> => [[k.trai, c[1]], [k.phai, c[2]], [k.tren, c[0]]];
 
-/* Mỗi bảng ba màu: mặt trên sáng, mặt trước, mặt bên tối. */
 const NAU: Ba = ['#e9b27a', '#c98552', '#a5653f'], NGOC: Ba = ['#a9cfd0', '#6fa3ab', '#4f7f8c'], TIM: Ba = ['#cbbbe8', '#9a86c4', '#7a67a6'];
 const KEM: Ba = ['#fbf0d8', '#ecd6b0', '#d2b48c'], DO: Ba = ['#eba08a', '#cf6b5a', '#a94d48'], LUC: Ba = ['#bcd4a0', '#86a86f', '#688a57'], VANG: Ba = ['#ffe3a0', '#f0b95c', '#cf9240'];
 
-/** Hình trụ của kho dữ liệu. */
 const tru = (x: number, y: number, r: number, h: number, c: Ba): Khoi => {
   const e = lam(r * 0.42), vong = (t: number) => `M${x - r} ${lam(y - h * t)}a${r} ${e} 0 0 0 ${2 * r} 0`;
   return { mat: [[`M${x - r} ${y - h}V${y}a${r} ${e} 0 0 0 ${2 * r} 0V${y - h}z`, c[1]], [tron(x, y - h, r, e), c[0]]], net: [vong(0.66), vong(0.33)] };
@@ -115,7 +105,6 @@ function dung(): Record<MaVat, Khoi> {
 
 export const KHOI: Readonly<Record<MaVat, Khoi>> = dung();
 
-/** Ô bao [x, y, rộng, cao] của từng hình, đo bằng `getBBox` trên trình duyệt; sửa hình nào thì đo lại hình đó. */
 export const O_BAO: Readonly<Record<MaVat, readonly [number, number, number, number]>> = {
   vitri: [-8, -86, 48, 109], usecase: [-52, -6, 125, 67], ma: [-8, -62, 84, 103], dulieu: [-40, -61, 80, 108], hoi: [-54, -5, 124, 70],
   api: [-43, -92, 92, 137], sodo: [-56, -5, 136, 71], quyen: [-12, -82, 77, 119], dunglan: [-52, -5, 125, 66], donggoi: [-49, -56, 103, 106],

@@ -1,32 +1,19 @@
-/**
- * Chia một khoá thành các cặp trang của quyển sách mở (màn rộng). Hàm thuần để `bia-sach.test.mjs` đo được.
- *
- * Mỗi chặng mở bằng một cặp trang: trang trái giới thiệu chặng, trang phải là bài. Chặng dài thì có thêm cặp trang. Số
- * dòng một trang tính theo chiều cao màn, vì laptop 1366×768 và màn 1080 chênh nhau gần gấp đôi chỗ trống.
- */
 import type { BookshelfLessonItem, BookshelfStage } from './bookshelf-catalog';
 
 export type IntroSpread = { kind: 'intro' };
 export type StageSpread = {
   kind: 'stage';
   stageIdx: number;
-  /** 0 = cặp trang mở chặng (trang trái là lời giới thiệu). */
   part: number;
   left: BookshelfLessonItem[];
   right: BookshelfLessonItem[];
 };
 export type Spread = IntroSpread | StageSpread;
 
-/** Bài có tên xuống dòng thứ hai cao hơn dòng thường chừng này. */
 const LONG_ROW = 1.27;
 
 export type PageSize = { rows: number; chars: number };
 
-/**
- * Một trang chứa được bao nhiêu dòng, và mỗi dòng bao nhiêu ký tự. Các số trừ đi là kích thước trong book.module.css
- * (lề trang, chân trang, tên chặng ở đầu trang): đổi ở đó thì đổi ở đây. Lệch một chút cũng không mất bài nào, vì trang
- * tự cuộn khi tràn.
- */
 export function pageSize(viewportWidth: number, viewportHeight: number): PageSize {
   const compact = viewportHeight <= 760;
   const book = compact ? viewportHeight - 92 : Math.min(780, viewportHeight - 112);
@@ -64,7 +51,6 @@ export function buildSpreads(stages: Pick<BookshelfStage, 'lessons'>[], size: Pa
   return spreads;
 }
 
-/** Cặp trang mở đầu một chặng, hoặc đúng cặp trang có bài `lessonNo` của chặng đó. */
 export function findSpread(spreads: Spread[], stageIdx: number, lessonNo?: number | null): number {
   let first = 0;
   for (let i = 0; i < spreads.length; i += 1) {

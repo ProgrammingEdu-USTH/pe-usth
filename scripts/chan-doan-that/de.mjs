@@ -1,8 +1,3 @@
-// ĐỀ của ProgFeed viết lại theo đúng khuôn đề Đấu trường, để mã chẩn đoán của trang chạy nguyên bản trên đó.
-//
-// `giai` là lời giải mẫu do nhóm viết từ đề bài công khai của họ, không chép bài của sinh viên nào. `boc` nối hàm trong đề với
-// hàm `solve` mà bộ chấm gọi, và lo những ràng buộc mà khuôn đầu vào không nói được (ba cạnh đã xếp tăng dần, hai danh sách
-// cùng độ dài). Chữ hoa chữ thường và số lẻ làm tròn cũng được bỏ qua đúng như máy chấm gốc. `biet` là các bài thử có sẵn của máy chấm gốc.
 const n = (tu, den) => ({ kieu: 'nguyen', tu, den });
 const ds = (cua, a, b) => ({ kieu: 'ds', cua, dai: [a, b] });
 const chu = (...tap) => ({ kieu: 'chu', tap });
@@ -16,7 +11,6 @@ const LZ = `def _lz(l):
 `;
 const NHUAN = 'def is_leap_year(y):\n    return y % 400 == 0 or (y % 4 == 0 and y % 100 != 0)\n';
 const XEP = (ham) => `def solve(a, b, c):\n    a, b, c = sorted((a, b, c))\n    ra = ${ham}(a, b, c)\n    return ra.lower() if isinstance(ra, str) else ra\n`;
-// Đề không nói hai số kề nhau BẰNG nhau thì tính thế nào, nên không đem chỗ đó ra bắt lỗi
 const KHAC = (ham) => `def solve(l):\n    return ${ham}([x for i, x in enumerate(l) if not i or x != l[i-1]])\n`;
 
 export const DE_THAT = {
@@ -45,7 +39,6 @@ export const DE_THAT = {
   average_prices: { vao: [ds(bo(chu('milk', 'eggs', 'bread'), n(1, 9)), 0, 7)], boc: 'def solve(c):\n    d = average_prices(tuple(c))\n    return {k: round(v, 1) for k, v in d.items()} if isinstance(d, dict) else d\n',
     giai: 'def average_prices(c):\n    d = {}\n    for n, p in c: d.setdefault(n, []).append(p)\n    return {n: sum(v) / len(v) for n, v in d.items()}\n',
     biet: [[[]], [[['milk', 4]]], [[['milk', 4], ['milk', 6]]], [[['milk', 4], ['eggs', 2]]], [[['milk', 4], ['milk', 6], ['eggs', 2], ['eggs', 4], ['bread', 3]]]] },
-  // Khoá là bộ hai từ nên không viết ra JSON được: trải thành [từ, từ, số lần]
   count_bigrams: { vao: [ds(chu('a', 'b', 'hi', 'cat'), 0, 7)],
     boc: 'def solve(w):\n    d = count_bigrams(tuple(w))\n    return sorted([*k, v] for k, v in d.items()) if isinstance(d, dict) else d\n',
     giai: 'def count_bigrams(w):\n    d = {}\n    for i in range(len(w) - 1):\n        k = (w[i], w[i+1]); d[k] = d.get(k, 0) + 1\n    return d\n',
@@ -67,15 +60,12 @@ export const DE_THAT = {
   pyramid: { vao: [n(1, 9)], giai: "def pyramid(n):\n    return ''.join(' '.join(str(i) for i in range(s, 0, -1)) + '\\n' for s in range(n, 0, -1))\n", biet: [[1], [4], [5], [3]] },
 };
 
-/** Mã của một người (hay lời giải mẫu) kèm phần nối: phần nối đứng SAU, nên số dòng của mã gốc không đổi. */
 export const ghep = (ten, code) => {
   const d = DE_THAT[ten];
-  // Dữ liệu chỉ giữ thân hàm: dòng import và hàm phụ ở đầu tệp của họ bị cắt mất, nên trả lại ở đây
   const kem = (/\bmath\./.test(code) && !/\bimport\b.*math|from math/.test(code) ? 'import math\n' : '')
     + (d.kem && !new RegExp(`def ${d.kem[0]}\\b`).test(code) ? d.kem[1] : '');
   return `${code.trimEnd()}\n${kem}${d.boc ?? `solve = ${ten}\n`}`;
 };
-/** Đề đúng khuôn mà cham.js đọc. `thu` điền lúc chạy, từ chính lời giải mẫu. */
 export const deCua = (ten) => {
   const d = DE_THAT[ten];
   return { ma: ten, kieu: 'ham', vao: d.vao.map((k, i) => ({ ten: `v${i}`, ...k })), ra: null, giai: ghep(ten, d.giai), moc: d.moc ?? [], loi: [], thu: [], soViDu: 2 };

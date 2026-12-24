@@ -1,11 +1,3 @@
-// Một lệnh, một bảng: chẩn đoán của Đấu trường đúng tới đâu trên bài sai THẬT của sinh viên. Định nghĩa: DAC-TA.md.
-//
-//   node scripts/chan-doan-that/do.mjs            đo hết và ghi ket-qua/bang.md + bang.json (khoảng 2 phút; lần đầu tải 6 MB)
-//   node scripts/chan-doan-that/do.mjs --kiem     đo lại rồi so với bảng đã commit; lệch thì thoát 1
-//   node scripts/chan-doan-that/do.mjs --in       chỉ in bảng đã commit, không cần mạng
-//   node scripts/chan-doan-that/do.mjs --de is_prime,get_names    đo vài đề, không ghi
-//
-// Không in, không ghi mã của sinh viên nào ra khỏi .du-lieu/.
 import { execFileSync, fork } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -18,10 +10,8 @@ const DAY = dirname(fileURLToPath(import.meta.url));
 const TEP = join(DAY, '.du-lieu', 'bai.json');
 const co = (t) => { const i = process.argv.indexOf(t); return i < 0 ? null : process.argv[i + 1] ?? ''; };
 
-/** Đo mọi bài sai của một đề. Mỗi bài ra một dòng số, không kèm mã. */
 export async function doDe(ten, bai, { G, C, S }) {
   const de = deCua(ten), khuon = { kieu: de.kieu, vao: de.vao, ra: null }, r = S.rng(2412);
-  // Bài thử của đề: các ca của máy chấm gốc rồi thêm cho đủ 12, cùng số bài thử với đề của trang
   const thu = [...DE_THAT[ten].biet];
   for (let i = 0; thu.length < 12 && i < 200; i++) { const v = S.sinh(de, r); if (!thu.some((x) => JSON.stringify(x) === JSON.stringify(v))) thu.push(v); }
   const [mau] = await G.soi([de.giai], khuon, thu);
@@ -39,18 +29,18 @@ export async function doDe(ten, bai, { G, C, S }) {
     const [[a], [m]] = (await G.soi([code, de.giai], khuon, [kq.ca.vao])).map((k) => k.kq);
     x.ca = !S.nhuNhau(a, m);
     x.lonPE = S.coLon(kq.ca.vao);
-    x.loiCoDong = !!(kq.ca.cua.loi && kq.ca.cua.dong && kq.ca.cua.dong <= b.code.split('\n').length); // trang in lỗi Python kèm dòng ngay ở ví dụ
+    x.loiCoDong = !!(kq.ca.cua.loi && kq.ca.cua.dong && kq.ca.cua.dong <= b.code.split('\n').length);
     const [cua] = await G.soi([code], khuon, thu);
     const sai = thu.findIndex((_, i) => !S.nhuNhau(cua.kq[i], mau.kq[i]));
     x.lonThu = sai < 0 ? null : S.coLon(thu[sai]);
     const loi = cua.kq.find((k) => k.loi && k.loi !== 'KhongDung' && k.dong > 0);
     x.dongPython = loi ? (loi.dong <= b.code.split('\n').length ? [loi.dong] : []) : null;
     x.kieu = kq.vi ? 'noi-kieu' : null;
-    if (kq.vi) continue; // trang nói luôn kiểu sai, người học không cần bấm "Vì sao?" thêm
+    if (kq.vi) continue;
     const t1 = performance.now();
     try {
       const s = await C.timChoSua(de, code, G.soi, G.suaMotCho, 11);
-      const dong = s.dong.filter((d) => b.cacDong.includes(d)); // phần nối đứng sau mã gốc, chỉ vào đó là vô nghĩa
+      const dong = s.dong.filter((d) => b.cacDong.includes(d));
       if (dong.length) { x.kieu = 'chi-dong'; x.dong = dong; x.loi = s.loi; }
     } catch (e) { x.suaLoi = e.code ?? 'loi'; }
     x.msSua = performance.now() - t1;

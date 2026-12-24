@@ -1,7 +1,3 @@
-// VÒNG KHÉP KÍN: trả lời sai một câu ở trang bài học → lộ trình kể đúng câu đó → bấm vào thì bài mở lại đúng câu đó.
-// Đi qua bản dựng thật của cả hai trang; unit (`lo-trinh-vuong.test.mjs`) chỉ chứng minh từng nửa.
-// API giả bằng `page.route`, dữ liệu bài lấy từ bản dựng thật: 0 lượt gọi tới production.
-//   cd frontend && npx playwright test -c e2e/playwright.config.ts "lo-trinh-vuong\.spec\.ts"
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -36,9 +32,7 @@ async function giaApi(page: Page, daXong: () => number[], phanVung: string[] = [
   });
   await page.addInitScript((the) => {
     localStorage.setItem('pe_access', the);
-    // Khoá Database chưa có câu nào chấm được, nên chỉ thử được ở bài Python: coi như phần Database đã học xong.
     localStorage.setItem('pe-doc-done:database', JSON.stringify(Array.from({ length: 80 }, (_, i) => i + 1)));
-    // Chạy ở MỌI lần tải trang, nên chỉ ghi khi chưa có: không thì xoá mất điều người học vừa bấm trước khi tải lại.
     if (!localStorage.getItem('pe-lo-trinh:cua-ban')) localStorage.setItem('pe-lo-trinh:cua-ban', JSON.stringify({ muc: 'quan', xong: ['usecase'] }));
   }, THE);
 }
@@ -66,7 +60,6 @@ for (const [ten, kho] of Object.entries(KHO)) {
       const bai = rows[Number(new URL(href, ORIGIN).searchParams.get('lesson'))], q = bai.content_json.step_2!.mcq!;
       expect(q.length).toBeGreaterThan(1);
 
-      // Tới thẳng màn câu 2 bằng nháp: ca này đo vòng khép kín, không đo nút "Tiếp tục" của các màn đọc.
       const step = buildScreens(bai.content_json).findIndex((m) => m.key === 's2-mcq-1') + 1, sai = correctIndex(q[1]) === 0 ? 1 : 0;
       const khoa = `pe-studio-lesson-v1:1:python_advanced:${bai.sort_order}`, dung = { 's2-mcq-0': true };
       await page.evaluate(([k, v]) => localStorage.setItem(k, v), [khoa, JSON.stringify({ revision: bai.content_json.revision, step, code: '', done: dung, score: { points: 0, combo: 0, bestCombo: 0, attempts: {}, firstTry: dung } })]);
@@ -93,7 +86,6 @@ for (const [ten, kho] of Object.entries(KHO)) {
       await page.goto('/lo-trinh');
       await expect(the(page)).toBeVisible();
       await page.evaluate(() => {
-        // Người học tự đưa bước Database lên đầu, nên bài kế tiếp là Database, không cần gì tới bài vừa thua.
         localStorage.removeItem('pe-doc-done:database');
         localStorage.setItem('pe-lo-trinh:cua-ban', JSON.stringify({ muc: 'quan', xong: ['usecase'], thu: ['vitri', 'usecase', 'ma'] }));
         localStorage.setItem('pe-dau-truong-v1', JSON.stringify({ v: 1, muc: { 'viet/PY05-tron-gio': { k: 'chua-duoc', luc: Date.now(), lan: 1 } }, luot: {} }));
@@ -103,7 +95,7 @@ for (const [ten, kho] of Object.entries(KHO)) {
       const cau = page.locator('[data-vi="dau-truong:viet/PY05-tron-gio"]');
       await expect(cau.getByRole('link', { name: 'một đề viết mã ở Đấu trường' })).toHaveAttribute('href', '/goc-hoc/may-tinh/arena.html#muc=viet/PY05-tron-gio');
       await expect(page.locator('#lt-goi-y')).toHaveText(rows[4].title.replace(/^\S+ · /, ''));
-      await expect(the(page)).toContainText('Nên quay lại bài này'); // đã học xong bài 5 rồi, nói "đang làm dở" là sai
+      await expect(the(page)).toContainText('Nên quay lại bài này');
       await expect(the(page)).not.toContainText('làm dở');
       await expect(page.getByRole('button', { name: /, học tiếp$/ })).toHaveAccessibleName(/Viết một chương trình nhỏ/);
       await expect(the(page).getByRole('link', { name: 'Ôn lại' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=4&man=dau');
@@ -116,8 +108,6 @@ for (const [ten, kho] of Object.entries(KHO)) {
     });
 
     test('đã đạt bài kiểm tra cuối phần nhưng còn một đề mã chưa đúng → thẻ vẫn nói về đúng đề đó', async ({ page }) => {
-      // Bài kiểm tra cuối phần là trắc nghiệm, nên cả phần thành "đã vững" và mọi bài của nó ra khỏi phần còn phải học. Bài đang
-      // vướng vì thế không còn là "bài kế tiếp": bản trước của trang im lặng, trong khi Góc học mời quay lại.
       let de = 'viet/PY16-thu';
       await giaApi(page, () => Array.from({ length: 16 }, (_, i) => i + 1), ['py-nen']);
       const vuong = () => page.evaluate((m) => localStorage.setItem('pe-dau-truong-v1', JSON.stringify({ v: 1, muc: { [m]: { k: 'chua-duoc', luc: 1, lan: 1 } }, luot: {} })), de);
@@ -127,7 +117,6 @@ for (const [ten, kho] of Object.entries(KHO)) {
       await expect(page.locator('#lt-goi-y')).toHaveText(rows[15].title.replace(/^\S+ · /, ''));
       await expect(page.locator(`[data-vi="dau-truong:${de}"]`)).toHaveCount(1);
       await expect(the(page).getByRole('link', { name: 'Ôn lại' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=15&man=dau');
-      // Bài vướng ở xa hơn thì gợi ý chung không kéo người học quay lại, nên trang chỉ nhắc thêm một dòng.
       de = 'viet/PY05-tron-gio';
       await vuong();
       await page.reload();

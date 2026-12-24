@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- Prisma giả trong test */
+/* eslint-disable @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return */
 import 'reflect-metadata';
 import { IS_PUBLIC_KEY } from 'src/common/decorators/public.decorators';
 import { ArenaController } from './arena.controller';
@@ -31,7 +31,6 @@ describe('ArenaController', () => {
 
   it('đủ route theo openapi', () => {
     const have = routes.map((r) => `${r.method}:${r.path}`).sort();
-    // method: GET=0, POST=1
     expect(have).toEqual(
       [
         '0:problems',

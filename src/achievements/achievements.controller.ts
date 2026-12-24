@@ -6,7 +6,6 @@ import { AchievementsService } from './achievements.service';
 export class AchievementsController {
   constructor(private readonly achievements: AchievementsService) {}
 
-  // ---------- Task 152 ----------
   @Get('achievements')
   list(@CurrentUserId() userId: number) {
     return this.achievements.listForUser(userId);

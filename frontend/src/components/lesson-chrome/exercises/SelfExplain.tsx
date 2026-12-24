@@ -1,8 +1,5 @@
 'use client';
 
-// Ô "tự giải thích" — phần S2 của studio-lesson không có trong bộ 27 màn Stitch
-// (bộ đó chỉ có các dạng chọn/điền). Dựng theo cùng ngôn ngữ thị giác: thẻ nền
-// sáng như các khối ngoài code, rubric hiện thành chip như kho token.
 import { useId } from 'react';
 
 import styles from './exercises.module.css';
@@ -11,9 +8,7 @@ export interface SelfExplainProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  /** Nhãn các ý mà người chấm sẽ tìm; để trống nếu bài không khai rubric. */
   rubricLabels?: string[];
-  /** Yêu cầu tối thiểu, hiện ngay dưới ô nhập để khỏi bấm Kiểm tra mới biết. */
   requirement?: string;
   disabled?: boolean;
 }
@@ -26,8 +21,6 @@ export default function SelfExplain({
   requirement,
   disabled,
 }: SelfExplainProps) {
-  // Yêu cầu/rubric nằm NGAY DƯỚI ô nhập nên người nhìn thấy; người dùng trình
-  // đọc màn hình chỉ nghe thấy nếu nó được nối vào ô bằng aria-describedby.
   const noteId = useId();
   const hasNote = Boolean(requirement) || rubricLabels.length > 0;
 
@@ -42,7 +35,6 @@ export default function SelfExplain({
         onChange={(e) => onChange(e.target.value)}
         style={{
           width: '100%',
-          // 158 = 132 cũ + padding 2×12 + viền 2×1 (border-box, xem LessonChrome.module.css).
           minHeight: 158,
           resize: 'vertical',
           padding: '12px 14px',

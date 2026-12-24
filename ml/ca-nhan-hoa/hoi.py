@@ -1,4 +1,3 @@
-"""Hỏi nhanh: cách chọn câu của luật, và vòng hỏi chung cho mọi cách chọn. Cách của mô hình ở `kho_mau.py`."""
 from __future__ import annotations
 
 import numpy as np
@@ -7,13 +6,10 @@ from dac_trung import chua_biet_truc_tiep
 from do_thi import DoThi
 from nguoi_hoc_gia import MUC_TIEU, QuanThe, tra_loi
 
-# Khoảng đoán trúng và trượt tay của người giả lập. "ma" là câu phải tự gõ kết quả của một đoạn mã (gần như không đoán trúng
-# được), "tl" là câu chọn đáp án có sẵn. Đây là giả định, chưa đo trên người thật.
 KHOANG = {"ma": ((0.0, 0.08), (0.05, 0.30)), "tl": ((0.10, 0.35), (0.03, 0.20))}
 
 
 def bai_dai_dien(dt: DoThi, duong: np.ndarray) -> np.ndarray:
-    """Mỗi cụm trên lộ trình hỏi ở bài CUỐI của cụm: làm được bài cuối thì thường làm được các bài trước nó. -1: ngoài lộ trình."""
     ra = np.full(dt.U, -1)
     for l in np.where(duong)[0]:
         ra[dt.cum[l]] = l
@@ -21,7 +17,6 @@ def bai_dai_dien(dt: DoThi, duong: np.ndarray) -> np.ndarray:
 
 
 def chon_theo_luat(luat, q: QuanThe, dt, dd, da_hoi) -> np.ndarray:
-    """Kiểm việc đã khai ở chỗ sâu nhất trước, hết việc khai thì hỏi vào giữa phần chưa rõ (tìm nhị phân)."""
     th = luat.truong_hop(q)
     ra = np.full(q.n, -1)
     for i in range(q.n):
@@ -43,10 +38,6 @@ def cat(q: QuanThe, i) -> QuanThe:
 
 
 def hoi(q: QuanThe, dt: DoThi, chon, so_cau, hat: int, kieu="ma"):
-    """Hỏi `so_cau` câu rồi trả hồ sơ đã có câu trả lời; đưa một dãy mốc thì trả dict {mốc: hồ sơ}.
-
-    Cùng `hat` thì cùng người, cùng bài ra cùng câu trả lời với mọi cách chọn câu.
-    """
     moc = (so_cau,) if isinstance(so_cau, int) else tuple(so_cau)
     q = cat(q, np.arange(q.n))
     rng = np.random.default_rng(hat)
@@ -71,5 +62,4 @@ def hoi(q: QuanThe, dt: DoThi, chon, so_cau, hat: int, kieu="ma"):
 
 
 def bai_tren_duong(q: QuanThe, dt: DoThi) -> np.ndarray:
-    """n×L: bài trên lộ trình của từng người mà chưa có kết quả trực tiếp. Chỉ các bài này mới cần đoán."""
     return np.stack([dt.duong(m) for m in MUC_TIEU])[q.khai.muc_tieu] & (chua_biet_truc_tiep(q) > 0)

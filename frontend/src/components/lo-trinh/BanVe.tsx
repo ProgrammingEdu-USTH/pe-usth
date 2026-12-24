@@ -7,10 +7,6 @@ import { KHOI, O_BAO } from '@/lib/lo-trinh/khoi';
 
 import styles from './cua-ban.module.css';
 
-/**
- * Chỗ đứng của mười tám phần. Hàng giữa là đường một yêu cầu đi qua, từ điện thoại tới kho dữ liệu; mỗi phần còn lại đứng cạnh
- * đúng phần nó phục vụ, nên không đường nối nào phải cắt ngang phần khác. Điện thoại xoay bảng này thành ba cột.
- */
 const LUOI: ReadonlyArray<readonly MaVat[]> = [
   ['usecase', 'sodo', 'ma', 'cache', 'hangdoi', 'dichvu'],
   ['vitri', 'quyen', 'nhieumay', 'api', 'hoi', 'dulieu'],
@@ -18,7 +14,6 @@ const LUOI: ReadonlyArray<readonly MaVat[]> = [
 ];
 export const DUONG_CHINH = LUOI[1] as readonly MaBuoc[];
 
-/** `cum`: vùng phần đó chiếm (hình kèm chữ), để đường nối dừng ở mép; `hinh`: ô đặt hình, `tren` = hình treo từ mép trên của ô. */
 type Cho = { x: number; y: number; cum: readonly [number, number, number, number]; hinh: readonly [number, number, number, number]; tren?: true; chu: number; phu: number; ghim: readonly [number, number] };
 type Kho = { rong: number; cao: number; cho: Record<MaVat, Cho> };
 
@@ -39,7 +34,6 @@ const DOC: Kho = {
   cho: cacCho((h, c) => ({ x: 68 + h * 132, y: 66 + c * 133, cum: [-50, -52, 100, 116], hinh: [96, 72, 0, 20], chu: 41, phu: 58, ghim: [-44, -34] })),
 };
 
-/** Đường nối và động từ trên mũi tên; chữ chỉ hiện khi đã học vẽ sơ đồ kiến trúc hoặc khi đang lần theo một việc. */
 const NOI: ReadonlyArray<{ a: MaVat; b: MaVat; chu?: string }> = [
   { a: 'vitri', b: 'quyen', chu: 'gửi' }, { a: 'quyen', b: 'nhieumay' }, { a: 'quyen', b: 'api', chu: 'cho vào' }, { a: 'nhieumay', b: 'api', chu: 'chia' },
   { a: 'api', b: 'hoi', chu: 'hỏi' }, { a: 'api', b: 'dulieu', chu: 'ghi' }, { a: 'hoi', b: 'dulieu' }, { a: 'usecase', b: 'vitri' }, { a: 'ma', b: 'api', chu: 'chạy' },
@@ -47,7 +41,6 @@ const NOI: ReadonlyArray<{ a: MaVat; b: MaVat; chu?: string }> = [
   { a: 'api', b: 'dunglan', chu: 'soát' }, { a: 'do', b: 'api', chu: 'đo' }, { a: 'donggoi', b: 'chonha' }, { a: 'dulieu', b: 'chimuc' }, { a: 'dulieu', b: 'bansao', chu: 'chép' },
 ];
 
-/** Hình một phần đứng riêng, cho thẻ ở hàng "Thứ tự học". */
 export function HinhKhoi({ ma, phan }: { ma: MaBuoc; phan: number }) {
   const [x, y, w, h] = O_BAO[ma];
   return (
@@ -57,7 +50,6 @@ export function HinhKhoi({ ma, phan }: { ma: MaBuoc; phan: number }) {
   );
 }
 
-/** `phan` 0..1: chưa học là nét chì đứt, học tới đâu nét mực và màu đậm lên tới đó. */
 function Khoi({ ma, phan }: { ma: MaVat; phan: number }) {
   const { mat, net } = KHOI[ma], cacNet = [...mat.map((x) => x[0]), ...net];
   return (
@@ -79,39 +71,29 @@ function noi(p: Cho, q: Cho, cong: number) {
   const t1 = ra(p), t2 = 1 - ra(q), x1 = ax + dx * t1, y1 = ay + dy * t1, x2 = ax + dx * t2, y2 = ay + dy * t2;
   const l = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / l, uy = (y2 - y1) / l, k = l * cong;
   const mx = (x1 + x2) / 2 - uy * k, my = (y1 + y2) / 2 + ux * k;
-  /* Mũi tên theo hướng cuối của đường cong. */
   const e = Math.hypot(x2 - mx, y2 - my) || 1, vx = (x2 - mx) / e, vy = (y2 - my) / e;
   const canh = (g: number) => `${r1(x2 - 9 * (vx * Math.cos(g) - vy * Math.sin(g)))} ${r1(y2 - 9 * (vy * Math.cos(g) + vx * Math.sin(g)))}`;
   return { d: `M${r1(x1)} ${r1(y1)}Q${r1(mx)} ${r1(my)} ${r1(x2)} ${r1(y2)}`, mui: `M${canh(0.5)}L${r1(x2)} ${r1(y2)}L${canh(-0.5)}`, x: r1((mx + (x1 + x2) / 2) / 2), y: r1((my + (y1 + y2) / 2) / 2), dung: Math.abs(ux) < 0.35 };
 }
 
-/** Một phần đã đi qua bao nhiêu bài; `tong` bằng 0 là phần chưa có bài, người học tự làm rồi đánh dấu. */
 export type SoBai = { xong: number; tong: number };
 
 export default function BanVe({
   doc, l, qua, toi, so, bai, moi, tam, sang, yeu, cuu, phong, don, ghim, onMo, onRe,
 }: {
-  /** Bản xếp dọc cho điện thoại. */
   doc?: boolean;
   l: LoTrinh;
-  /** Đã đi qua hết bài, đã biết, hoặc tự đánh dấu xong. */
   qua: ReadonlySet<MaBuoc>;
   toi: MaBuoc | undefined;
   so: (m: MaBuoc) => number;
   bai: (m: MaBuoc) => SoBai;
-  /** Vừa được đề xuất thêm. */
   moi: ReadonlySet<MaBuoc>;
-  /** Bước người học đang rê chuột tới ở hàng thẻ bên dưới. */
   tam: MaBuoc | null;
-  /** Đường đi đang soi; null là không soi gì. */
   sang: readonly MaVat[] | null;
   yeu: MaBuoc | null;
   cuu: MaBuoc | null;
-  /** Phần đang được nhìn gần. */
   phong: MaBuoc | null;
-  /** Chỗ tờ đơn gửi thử đang đứng. */
   don: MaBuoc | null;
-  /** Đinh ghim trên tờ "Bài nên học tiếp": có thì một sợi chỉ đỏ nối nó tới phần đang học. */
   ghim?: RefObject<HTMLElement | null>;
   onMo: (m: MaBuoc) => void;
   onRe: (m: MaBuoc | null) => void;
@@ -119,7 +101,6 @@ export default function BanVe({
   const kho = doc ? DOC : NGANG, { rong, cao, cho } = kho;
   const svg = useRef<SVGSVGElement>(null);
 
-  /* Nhìn gần một phần: đưa khung nhìn tới đó. Đổi viewBox chứ không đổi `transform`, để nét và chữ luôn được vẽ lại sắc. */
   useEffect(() => {
     const s = svg.current;
     if (!s) return;
@@ -139,7 +120,6 @@ export default function BanVe({
     return () => cancelAnimationFrame(khung);
   }, [phong, rong, cao, cho]);
 
-  /* Đầu chỉ nằm ở một tờ giấy khác nên phải đo. Tính từ khung của cả bản vẽ, không từ viewBox: viewBox có thể đang chạy. */
   const [day, setDay] = useState<readonly [number, number] | null>(null);
   useEffect(() => {
     const s = svg.current, g = ghim?.current;
@@ -157,13 +137,11 @@ export default function BanVe({
   const coChu = qua.has('sodo');
   const duong = NOI.filter(({ a, b }) => {
     if (!co(a) || !co(b)) return false;
-    /* Có người đứng giữa thì đường đi thẳng không còn. */
     if (a === 'quyen' && b === 'api') return !co('nhieumay');
     if (a === 'api' && b === 'dulieu') return !co('hoi');
     if (a === 'api' && b === 'dichvu') return !co('hangdoi') || (sang?.includes('dichvu') && !sang.includes('hangdoi'));
     return true;
   });
-  /** Trên đường đang soi: hai đầu đều nằm trong đường, tính cả ngã rẽ và câu hỏi đứng giữa nếu lộ trình có. */
   const trongSang = (m: MaVat) => !sang || sang.includes(m) || (m === 'nhieumay' && sang.includes('quyen') && sang.includes('api')) || (m === 'hoi' && sang.includes('api') && sang.includes('dulieu'));
   const chinh = (m: MaVat) => (DUONG_CHINH as readonly MaVat[]).includes(m);
   const daXong = (m: MaVat) => m === 'dichvu' || qua.has(m);
@@ -187,7 +165,6 @@ export default function BanVe({
       {LUOI.flat().map((m) => {
         const c = cho[m], ngoai = m === 'dichvu', trong = co(m);
         if (!trong) {
-          /* Phần chưa chọn: một mẩu giấy nhỏ ghi tên, để thấy hệ thống còn lớn thêm được và thêm ngay tại chỗ. */
           return (
             <g key={m} className={`${styles.vat} ${sang ? styles.vatMo : ''} ${cuu === m ? styles.vatCuu : ''}`} transform={`translate(${c.x} ${c.y})`} role="button" tabIndex={0} aria-label={`${BUOC[m as MaBuoc].ten}: chưa có trong lộ trình`} data-vat={m} onClick={() => onMo(m as MaBuoc)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onMo(m as MaBuoc); } }}>
               <rect className={styles.vungBam} x={-c.cum[2] / 2} y="-27" width={c.cum[2]} height="54" rx="8" />
@@ -256,11 +233,9 @@ export default function BanVe({
   );
 }
 
-/** Tờ use case cao hơn tờ kiến trúc: năm việc xếp dọc, mỗi hàng phải còn đủ 44px khi tờ co lại trên điện thoại. */
 const RONG_VIEC = 520, CAO_VIEC = 452, VUNG_VIEC = 380;
 const Y_VIEC = (i: number, n: number) => 60 + ((i + 0.5) * VUNG_VIEC) / n;
 
-/** Sơ đồ use case của thứ đang dựng: ai dùng, để làm gì. Bấm một việc để soi đường đi của nó trên bản vẽ. */
 export function BanUseCase({ l, onViec }: { l: LoTrinh; onViec: (i: number) => void }) {
   const m = MUC_TIEU[l.muc], trai = m.nguoi.filter((x) => !x.ngoai), n = m.viec.length;
   const cho = m.nguoi.map((x) => {

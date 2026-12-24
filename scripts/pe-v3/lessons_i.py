@@ -1,4 +1,3 @@
-"""PE Python v3 — Trung cấp, chặng M5–M7 (I01–I12). Nguồn: PDF trang 28–39, 68–79, 95–97, 100."""
 from authoring import T, TX, out, run
 
 PL_INIT = r'''class ProgrammingLanguage:
@@ -78,7 +77,6 @@ S_PY = "Language[Python], Year created[1991], Paradigms['procedural']"
 
 
 def ex2_tests():
-    """Ca chấm class ProgrammingLanguage đầy đủ (I07)."""
     return [
         T('Ba thuộc tính', f"(lambda o: (o.name, o.year_created, o.paradigms))({pl('C', 1972, ['procedural'])})",
           ('C', 1972, ['procedural'])),
@@ -98,7 +96,6 @@ def ex2_tests():
 
 
 def ex3_tests():
-    """Ca chấm class C kế thừa (I12)."""
     return [
         T('Bốn thuộc tính', f"(lambda o: (o.name, o.year_created, o.paradigms, o.std_version))({cobj()})",
           ('C', 1972, ['procedural'], 'C17')),
@@ -121,7 +118,6 @@ def ex3_tests():
 
 
 LESSONS = [
-    # ------------------------------------------------------------------ I01
     dict(
         code='I01', title='Đọc thuộc tính object', minutes=25,
         goal='Tạo object từ class được cấp và đọc thuộc tính.',
@@ -212,7 +208,6 @@ print(language.paradigms)
         bad=[('in chữ cố định', IMPORT_BASE + 'print("Python")\nprint(1991)\nprint(["procedural"])\n')],
     ),
 
-    # ------------------------------------------------------------------ I02
     dict(
         code='I02', title='Viết constructor', minutes=25,
         goal='Tự viết constructor và tạo list riêng cho object.',
@@ -306,7 +301,6 @@ print(language.paradigms)
         bad=[('không copy list', 'class ProgrammingLanguage:\n    def __init__(self, name, year_created, paradigms):\n        self.name = name\n        self.year_created = year_created\n        self.paradigms = paradigms\n')],
     ),
 
-    # ------------------------------------------------------------------ I03
     dict(
         code='I03', title='Thêm một paradigm', minutes=20,
         goal='Tự viết method thêm dữ liệu vào object.',
@@ -401,7 +395,6 @@ print(result)
              ('trả list', PL_INIT + '\n    def add_paradigms(self, paradigm):\n        self.paradigms.append(paradigm)\n        return self.paradigms\n')],
     ),
 
-    # ------------------------------------------------------------------ I04
     dict(
         code='I04', title='Viết __str__', minutes=25,
         goal='Trả chuỗi biểu diễn object bằng __str__.',
@@ -496,7 +489,6 @@ print(text)
              ('thừa ngoặc', PL_INIT + PL_ADD + PL_STR.replace('Paradigms{self.paradigms}', 'Paradigms[{self.paradigms}]'))],
     ),
 
-    # ------------------------------------------------------------------ I05
     dict(
         code='I05', title='Hai object độc lập', minutes=25,
         goal='Sửa list dùng chung để hai object độc lập.',
@@ -608,7 +600,6 @@ print(source)
         bad=[('bản lỗi gốc', None)],
     ),
 
-    # ------------------------------------------------------------------ I06
     dict(
         code='I06', title='Phân biệt print và str', minutes=20,
         goal='Phân biệt lấy chuỗi bằng str và in bằng print.',
@@ -709,7 +700,6 @@ print(language)
               '\nlanguage = ProgrammingLanguage("Python", 1991, ["procedural"])\nprint(language)\n')],
     ),
 
-    # ------------------------------------------------------------------ I07
     dict(
         code='I07', title='Ex2 tự làm', minutes=40, gate=True,
         goal='Tự viết ProgrammingLanguage hoàn chỉnh cho Ex2.',
@@ -779,7 +769,6 @@ print(text)
              ('__str__ print', PL_FULL.replace('return description', 'print(description)'))],
     ),
 
-    # ------------------------------------------------------------------ I08
     dict(
         code='I08', title='Lớp con đầu tiên', minutes=25,
         goal='Tạo lớp con và dùng hành vi của lớp cha.',
@@ -874,7 +863,6 @@ print(isinstance(language, ProgrammingLanguage))
         bad=[('dùng lớp cha', IMPORT_BASE + 'class C(ProgrammingLanguage):\n    pass\n\nlanguage = ProgrammingLanguage("C", 1972, ["procedural"])\nlanguage.add_paradigms("imperative")\nprint(language.name)\nprint(language.paradigms)\nprint(isinstance(language, ProgrammingLanguage))\n')],
     ),
 
-    # ------------------------------------------------------------------ I09
     dict(
         code='I09', title='super và thuộc tính mới', minutes=25,
         goal='Khởi tạo phần cha và thêm std_version trong lớp con.',
@@ -965,7 +953,6 @@ print(language.std_version)
              ('tự gán, quên copy', IMPORT_BASE + 'class C(ProgrammingLanguage):\n    def __init__(self, name, year_created, paradigms, std_version):\n        self.name = name\n        self.year_created = year_created\n        self.paradigms = paradigms\n        self.std_version = std_version\n')],
     ),
 
-    # ------------------------------------------------------------------ I10
     dict(
         code='I10', title='Override __str__', minutes=25,
         goal='Override __str__ mà giữ đầy đủ chuỗi của lớp cha.',
@@ -1056,7 +1043,6 @@ print(text)
              ('mất phần cha', IMPORT_BASE + C_INIT + '\n    def __str__(self):\n        return f"Standard version[{self.std_version}]"\n')],
     ),
 
-    # ------------------------------------------------------------------ I11
     dict(
         code='I11', title='Viết compile', minutes=20,
         goal='Viết method compile dùng trạng thái hiện tại của object.',
@@ -1139,7 +1125,6 @@ language.compile()
              ('return thay print', IMPORT_BASE + C_INIT + C_STR + '\n    def compile(self):\n        return f"Compiling C code using standard version {self.std_version}"\n')],
     ),
 
-    # ------------------------------------------------------------------ I12
     dict(
         code='I12', title='Ex3 tự làm', minutes=40, gate=True,
         goal='Tự giải Ex3 với class cha cấp sẵn.',

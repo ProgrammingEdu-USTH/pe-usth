@@ -1,12 +1,3 @@
-/**
- * Phễu tiến độ — chấm phần THUẦN, không cần `DATABASE_URL`.
- *
- * Bốn thứ đáng canh, và mỗi thứ là một cách bảng này NÓI DỐI mà không ai thấy:
- *   1. lấy `lesson_progress` làm mẫu số ⇒ ô 1 = 100% theo cấu tạo;
- *   2. đếm HÀNG thay vì đếm TÀI KHOẢN ⇒ thổi phồng khi khoá chính đổi;
- *   3. in % cho một ô đã che ⇒ trả lại đúng con số vừa giấu;
- *   4. tên chỉ số nói "người dùng" ⇒ cả đội tin vào một tỉ lệ cao hơn sự thật.
- */
 import {
   CHI_SO_KHAI_TRUOC,
   dungPheu,
@@ -28,9 +19,6 @@ const xong = (userIds: number[], sortOrder: number): HangHoanThanh[] =>
 
 describe('dungPheu', () => {
   it('MẪU SỐ là số đã GHI DANH, nên ô 1 KHÔNG mặc nhiên bằng 100%', () => {
-    // 20 ghi danh, chỉ 6 hoàn thành bài 1. Nếu mẫu số lấy từ lesson_progress
-    // thì ô 1 sẽ ra 100% và 14 tài khoản rơi ngay cửa biến mất khỏi bảng —
-    // đúng ô rơi lớn nhất mà đặc tả ban đầu bỏ sót.
     const ra = dungPheu(khach(20), xong([1, 2, 3, 4, 5, 6], 1), 3);
     expect(ra.daGhiDanh).toBe(20);
     expect(ra.o[0].soTaiKhoan).toBe(6);
@@ -39,9 +27,6 @@ describe('dungPheu', () => {
   });
 
   it('ô "ghi danh, hoàn thành 0 bài" CŨNG bị che khi nhỏ — nó cũng là một ô', () => {
-    // Bản đầu của fixture trên dùng 10 ghi danh / 6 xong ⇒ ô này bằng 4 và bị
-    // che, làm ca kia đỏ. Code đúng, fixture sai — và đúng ra thì ô này phải
-    // theo cùng một luật: nó cũng là một đếm tài khoản.
     const ra = dungPheu(khach(10), xong([1, 2, 3, 4, 5, 6], 1), 2);
     expect(ra.ghiDanhKhongHoanThanh).toBeNull();
   });
@@ -56,7 +41,7 @@ describe('dungPheu', () => {
     const ra = dungPheu(khach(10), xong([1, 2, 3, 4, 5, 6], 1), 4);
     expect(ra.o.map((o) => o.sortOrder)).toEqual([1, 2, 3, 4]);
     expect(ra.o[1].soTaiKhoan).toBe(0);
-    expect(ra.o[1].cheVìÍt).toBe(false); // 0 là 0, không phải "ít quá nên che"
+    expect(ra.o[1].cheVìÍt).toBe(false);
   });
 
   it(`ô dưới ${O_TOI_THIEU} tài khoản bị CHE, và % cũng bị che theo`, () => {
@@ -64,7 +49,6 @@ describe('dungPheu', () => {
     const o2 = ra.o[1];
     expect(o2.cheVìÍt).toBe(true);
     expect(o2.soTaiKhoan).toBeNull();
-    // Nếu % vẫn in thì "3,0%" trên 100 tài khoản nói lại đúng con số 3 vừa giấu.
     expect(o2.phanTram).toBeNull();
   });
 
@@ -81,7 +65,6 @@ describe('dungPheu', () => {
   });
 
   it('hoàn thành của tài khoản KHÔNG ghi danh không lọt vào ô nào', () => {
-    // Hàng mồ côi (ghi danh đã bị xoá) không được làm ô lớn hơn mẫu số.
     const ra = dungPheu(khach(5), xong([1, 2, 3, 4, 5, 777], 1), 1);
     expect(ra.o[0].soTaiKhoan).toBe(5);
   });
@@ -106,11 +89,6 @@ describe('kiemTenChiSo', () => {
     for (const c of CHI_SO_KHAI_TRUOC) expect(kiemTenChiSo(c)).toBeNull();
   });
 
-  // KHÔNG assert `toContain(<từ cấm>)`: thông điệp "không nói ra đơn vị" NHẮC
-  // LẠI chính tên bị kiểm, nên phép so đó đạt vì LẶP LẠI ĐẦU VÀO chứ không vì
-  // luật. Ablate đã đo: làm rỗng `CAM` → **0 đỏ**. Nay so với câu nói ra LÝ DO
-  // của luật, và tên mẫu đều CÓ chữ "tài khoản" để nhánh "thiếu đơn vị" không
-  // che mất nhánh "từ cấm".
   const LY_DO_TU_CAM = 'đơn vị thật là TÀI KHOẢN';
 
   it.each([
@@ -122,11 +100,9 @@ describe('kiemTenChiSo', () => {
   });
 
   it('hai nhánh từ chối là HAI, không che nhau', () => {
-    // thiếu đơn vị, không có từ cấm
     expect(kiemTenChiSo('tỉ lệ còn lại ở bài thứ N')).toContain(
       'không nói ra đơn vị',
     );
-    // có đơn vị, nhưng mang từ cấm
     expect(kiemTenChiSo('số tài khoản người dùng')).toContain(LY_DO_TU_CAM);
   });
 
@@ -137,8 +113,6 @@ describe('kiemTenChiSo', () => {
   });
 
   it('dungPheu NÉM nếu một chỉ số khai trước bị đổi thành tên cấm', () => {
-    // Canh chính danh sách: thêm "số người dùng …" vào CHI_SO_KHAI_TRUOC phải
-    // làm cả bảng không in được, chứ không phải in ra kèm một nhãn sai.
     const loi = kiemTenChiSo('số người dùng hoàn thành bài thứ N');
     expect(loi).not.toBeNull();
   });

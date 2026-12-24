@@ -11,14 +11,6 @@ import {
   type OAuthErrorRequest,
 } from './oauth-callback.guard';
 
-/**
- * Hai nửa của việc chống login CSRF ở tầng khai báo:
- *   1. Strategy PHẢI cắm state store — không có thì passport-oauth2 dùng
- *      NullStore, tức callback nhận mọi `?code=` y như hiện trạng cũ.
- *   2. Guard callback phải chuyển được lý do từ chối (`fail(info, 403)`) thành
- *      req.oauthError để controller redirect kèm thông báo.
- */
-
 const CONFIG = {
   getOrThrow: (key: string) => {
     const values: Record<string, string> = {
@@ -46,9 +38,6 @@ describe('Strategy OAuth phải bật tham số state', () => {
   ])('%s: có state store, không phải NullStore', (_name, build) => {
     const store = (build() as unknown as { _stateStore: any })._stateStore;
 
-    // NullStore.store có 2 tham số và luôn trả state rỗng -> state không bao
-    // giờ được sinh/kiểm. Store của app có 3/4 tham số (arity passport dùng
-    // để chọn overload có `meta`).
     expect(store).toBeDefined();
     expect(store.constructor?.name).not.toBe('NullStore');
     expect(store.store.length).toBe(3);
@@ -70,7 +59,6 @@ describe('Strategy OAuth phải bật tham số state', () => {
     });
     const nonce = res.cookie.mock.calls[0][1];
 
-    // Đem state của google sang luồng facebook (cùng nonce) -> phải bị từ chối.
     const req = {
       headers: { cookie: `pe_oauth_state_facebook=${nonce}` },
       res: { cookie: jest.fn(), clearCookie: jest.fn() },
@@ -98,7 +86,6 @@ describe('OAuthCallbackGuard — chuyển lý do từ chối về frontend', () 
     (_name, build) => {
       const req = { headers: {} } as OAuthErrorRequest;
 
-      // Đúng những gì passport-oauth2 truyền khi state store trả ok=false.
       const user = build().handleRequest(
         null,
         false,

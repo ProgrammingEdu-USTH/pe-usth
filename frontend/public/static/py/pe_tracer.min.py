@@ -1,7 +1,7 @@
 # TỆP SINH TỰ ĐỘNG — ĐỪNG SỬA TAY.
 # Nguồn: scripts/tracer/pe_tracer.py (bản rút gọn, bỏ chú thích)
 # Sinh lại: node scripts/build-tracer-source.mjs
-# sha256 của nguồn: 887a81826a81ffd2084521e62456935761ec503b8096ba848dc3a7cad72a6193
+# sha256 của nguồn: 3f7bc8da198d517355b23b88871b415dd3a5e4e9541fb5ac0ce1eba62457bf27
 PE_FILENAME = 'main.py'
 PE_BEGIN = '__PE_TRACE_V1_BEGIN__'
 PE_END = '__PE_TRACE_V1_END__'

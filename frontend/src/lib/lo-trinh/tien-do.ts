@@ -1,7 +1,3 @@
-/**
- * Trạng thái người học tự đánh dấu trên lộ trình. Lưu TRÊN MÁY họ: chưa có đường nào ở
- * máy chủ nhận ba trạng thái này, và đánh dấu tay không cộng XP, không tính là bài đã xong.
- */
 export type TrangThai = 'dang' | 'xong' | 'bo';
 export type TienDo = Record<string, TrangThai>;
 
@@ -18,7 +14,6 @@ function khoMay(): Kho | null {
   }
 }
 
-/** Dữ liệu hỏng, mục đã bị gỡ khỏi lộ trình hay trạng thái lạ đều bị bỏ qua. */
 export function docTienDo(ids: readonly string[], kho: Kho | null = khoMay()): TienDo {
   try {
     const tho: unknown = JSON.parse(kho?.getItem(KHOA_LUU) ?? '{}');
@@ -34,7 +29,6 @@ export function docTienDo(ids: readonly string[], kho: Kho | null = khoMay()): T
   }
 }
 
-/** Trả `false` khi trình duyệt không cho ghi, để giao diện đừng báo đã lưu. */
 export function ghiTienDo(tienDo: TienDo, kho: Kho | null = khoMay()): boolean {
   if (!kho) return false;
   try {
@@ -45,7 +39,6 @@ export function ghiTienDo(tienDo: TienDo, kho: Kho | null = khoMay()): boolean {
   }
 }
 
-/** Bấm lại đúng nút đang bật thì bỏ đánh dấu. */
 export function danhDau(tienDo: TienDo, id: string, trangThai: TrangThai): TienDo {
   const moi = { ...tienDo };
   if (moi[id] === trangThai) delete moi[id];

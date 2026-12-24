@@ -1,8 +1,6 @@
-/* Màn "Thử cho hỏng" trong khung kết quả của /ide. Màu lấy cùng nguồn với ide.module.css: bề mặt --edu-*, nhấn --ds-*.
-   Đúng/hỏng không chỉ khác màu: mỗi hàng đối chiếu có dấu ✓ ✕ do ::before viết ra. */
 .khung { font-size: 15px; line-height: 1.6; color: var(--edu-t1); }
 .khung p { margin: 0 0 12px; }
-.khung code { white-space: pre-wrap; overflow-wrap: anywhere; } /* hai dấu cách liền nhau phải thấy được */
+.khung code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .nhat { font-size: 14px; color: var(--edu-t2); }
 .khung .de { padding: 10px 12px; font-size: 14px; border: 1px dashed var(--edu-card-line); border-radius: 12px; }
 .khung .de a { font-weight: 700; color: inherit; white-space: nowrap; text-underline-offset: 3px; }
@@ -75,7 +73,6 @@
   .lua:hover { background: var(--edu-track-bg); }
 }
 
-/* Sàn 16px cho ô gõ và 44px cho đích bấm trên máy cảm ứng, cùng mốc với ide.module.css. */
 @media (max-width: 1023.98px), (pointer: coarse) {
   .chinh,
   .phu,

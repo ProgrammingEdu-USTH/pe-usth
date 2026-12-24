@@ -1,29 +1,12 @@
-/**
- * MINI PROJECT 1: BÁO CÁO DOANH THU CỦA QUÁN — đề, bộ nối chấm và ca thử.
- *
- * Người học viết MỘT file Python, mỗi chặng thêm một hàm; chặng sau dùng hàm của chặng trước. Chấm bằng chính bộ chạy
- * của bài học (Pyodide trong trình duyệt, `runner/pyodide-runner.ts`): với mỗi chặng, đoạn `noi` (một hàm `solve(data)`
- * gọi hàm của chặng đó) được NỐI vào cuối file của người học rồi chạy từng ca `{name, input, expected}`.
- *
- * GIỚI HẠN PHẢI NÓI RA: đề và ca thử nằm trong trang, nên đây là bài TỰ KIỂM — không phải phép đo mà máy chủ chấm lại
- * được (xem `PHAN_HOI_CHAM`). Kết quả chỉ lưu trên máy người học.
- *
- * Giá trị `expected` KHÔNG viết tay: `e2e/unit/du-an-cham.test.mjs` chạy lời giải mẫu trong Pyodide thật và so từng ca,
- * và dựng các phiên bản làm hỏng lời giải để chứng minh mỗi chặng thật sự bắt được lỗi của nó. Đổi dữ liệu hay đề thì
- * chạy lại bài test đó.
- */
 export type CaCham = { name: string; input: Record<string, unknown>; expected: unknown };
 
 export type Chang = {
   id: string;
   ten: string;
-  /** Hàm người học viết ở chặng này, kèm chữ ký. */
   ham: string;
   cauChuyen: string;
-  /** Có thể dùng `mã` bằng dấu huyền để in đậm mã. */
   deBai: string;
   vidu: string;
-  /** Hàm `solve(data)` được nối vào cuối file khi chấm chặng này. */
   noi: string;
   tests: CaCham[];
   goiY: string[];
@@ -33,7 +16,6 @@ export type DuAnLam = {
   id: string;
   ten: string;
   moTa: string;
-  /** Đổi số này khi đổi đề hay ca thử: bản nháp cũ trên máy người học bị bỏ thay vì chạy với đề mới. */
   phienBan: number;
   dataFiles: string[];
   packages: Array<'pandas'>;

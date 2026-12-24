@@ -8,7 +8,6 @@ import CacCauHoi, { NenMoLai } from '../lo-trinh/CacCauHoi';
 import kt from '../lo-trinh/lo-trinh.module.css';
 import { useDe } from '../lo-trinh/useDe';
 
-/** Đề lần hai của một cúp. Máy chủ quyết đã tới ngày hay chưa; nút ở đây chỉ hiện khi máy chủ nói làm được. */
 export default function LanHai({ cup, bai, onNop }: { cup: Cup; bai: readonly BaiNut[]; onNop: () => void }) {
   const { de, diemDat, chon, chonDapAn, ketQua, khoiDiem, dat, dangGoi, loi, phat, nop } = useDe(
     `/api/courses/python_advanced/cups/${encodeURIComponent(cup.phan)}/generate`,

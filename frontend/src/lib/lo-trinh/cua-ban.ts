@@ -1,13 +1,3 @@
-/**
- * "LỘ TRÌNH CỦA BẠN": học cách dựng một hệ thống, không phải học một ngôn ngữ.
- *
- * Người học chọn thứ muốn dựng và chỗ chạy; luật dưới đây ghép ra các bước. Họ đổi thứ tự, bỏ, thêm, tự khai phần đã
- * biết, và không bước nào bị khoá: sai thứ tự thì chỉ nhắc. Mọi luật là hàm thuần để kiểm bằng `node --test`.
- *
- * Mỗi bước tách "điều giữ lâu" (nguyên lý) khỏi "công cụ hôm nay", vì công cụ hạ tầng cũng đổi như ngôn ngữ.
- * Bài trỏ bằng MÃ BÀI như du-an.ts; mã không còn trong giáo trình thì dựng trang sẽ ném lỗi. Bài nào học trước bài nào thì
- * ke-hoach.ts tính từ nội dung bài, không khai tay ở đây.
- */
 import { chuTuToken, type Chu } from '../ho-so/kho.ts';
 import { phienTrongMay } from '../so-nguoi-hoc.ts';
 
@@ -16,24 +6,18 @@ export const MA_BUOC = [
   'donggoi', 'do', 'chimuc', 'cache', 'hangdoi', 'nhieumay', 'bansao', 'chonha',
 ] as const;
 export type MaBuoc = (typeof MA_BUOC)[number];
-/** Bên ngoài hệ thống (thanh toán, email, AI): có trên bản vẽ nhưng không phải thứ người học dựng. */
 export type MaVat = MaBuoc | 'dichvu';
 
 export type Buoc = {
-  /** Nhãn ngắn trên bản vẽ. */
   nhan: string;
   ten: string;
   chuyen: string;
   nguyenLy: string;
   congCu: string;
-  /** Thứ người học vẽ hoặc làm ra: tên ngắn trên bản đồ, và mô tả trong ngăn. */
   ve: string;
   veMoTa: string;
-  /** Bài đích của bước. Các bài nền mà chúng cần thì ke-hoach.ts tự kéo vào theo can-hoc-truoc.json. */
   bai: readonly string[];
-  /** Bài học sâu: không tính vào lộ trình, không tự gợi ý, vì cần thêm nhiều bài nền. */
   sau?: readonly string[];
-  /** Giáo trình phủ bước này tới đâu: đủ, một phần, hay chưa có bài vừa sức. */
   phu: 'du' | 'mot-phan' | 'chua';
   choi?: ReadonlyArray<{ ten: string; href: string }>;
   doc?: ReadonlyArray<{ ten: string; href: string }>;
@@ -197,7 +181,6 @@ export const BUOC: Record<MaBuoc, Buoc> = {
   },
 };
 
-/** Phần lõi: hệ thống nào cũng cần, dù dựng thứ gì và chạy ở đâu. */
 export const LOI: readonly MaBuoc[] = ['vitri', 'usecase', 'ma', 'dulieu', 'hoi', 'api', 'sodo', 'quyen', 'donggoi'];
 
 type ViecLam = { ten: string; ai: readonly number[]; di: readonly MaVat[] };
@@ -206,7 +189,6 @@ export type Muc = {
   ten: string;
   ngoai: string;
   them: readonly MaBuoc[];
-  /** Người và bên ngoài trong sơ đồ use case; `ngoai` đứng bên phải. */
   nguoi: ReadonlyArray<{ ten: string; ngoai?: true }>;
   viec: readonly ViecLam[];
 };
@@ -264,8 +246,6 @@ export const CHO_CHAY: Record<MaCho, { ten: string; doiLay: string; them: readon
 };
 
 export type MaBiet = 'ma' | 'erd' | 'sql' | 'web' | 'mang';
-/** `nen: true` = biết việc này thì biết luôn mọi bài nền của nó. "Làm web có máy chủ" thì không: nhiều người làm web bằng
- *  thư viện có sẵn mà chưa từng viết SQL, nên chỉ tính các bài của đúng bước đó. */
 export const DA_BIET: Record<MaBiet, { ten: string; buoc: readonly MaBuoc[]; nen: boolean }> = {
   ma: { ten: 'viết hàm và vòng lặp', buoc: ['ma'], nen: true },
   erd: { ten: 'vẽ ERD', buoc: ['dulieu'], nen: true },
@@ -274,7 +254,6 @@ export const DA_BIET: Record<MaBiet, { ten: string; buoc: readonly MaBuoc[]; nen
   mang: { ten: 'đưa web lên mạng', buoc: ['donggoi'], nen: true },
 };
 
-/** Một câu thử cho mỗi bước có thể tự khai là đã biết. `dung` là thứ tự của đáp án đúng. */
 export const CAU_THU: Partial<Record<MaBuoc, { hoi: string; chon: readonly string[]; dung: number; vi: string }>> = {
   ma: { hoi: 'Hàm cộng dồn từng số trong [2, 3, 4] rồi trả về tổng sau vòng lặp. Kết quả là mấy?', chon: ['4', '9', '234'], dung: 1, vi: '2 + 3 + 4 = 9.' },
   dulieu: { hoi: 'Một đơn có nhiều món, một món có trong nhiều đơn. Cần ít nhất mấy bảng?', chon: ['1', '2', '3'], dung: 2, vi: 'Đơn, món, và một bảng nối ghi món nào nằm trong đơn nào.' },
@@ -284,12 +263,9 @@ export const CAU_THU: Partial<Record<MaBuoc, { hoi: string; chon: readonly strin
   donggoi: { hoi: 'Máy bạn chạy, máy khác báo thiếu thư viện. Nên sửa ở đâu?', chon: ['Cài tay trên từng máy', 'Ghi thư viện vào gói đưa lên', 'Đổi ngôn ngữ'], dung: 1, vi: 'Gói tự mang đủ thứ nó cần thì máy nào cũng chạy giống nhau.' },
 };
 
-// ─────────────────────────── thử cho hỏng ───────────────────────────
-
 export type MaHong = 'dong' | 'chet' | 'hai' | 'do' | 'dia';
 export type Hong = {
   ten: string;
-  /** Phần gãy khi thiếu `cuu`; `vo` = phần đó hỏng hẳn dù có cứu được hệ thống. */
   yeu: MaBuoc;
   vo?: true;
   cuu: MaBuoc;
@@ -306,7 +282,6 @@ const HONG: Record<MaHong, Hong> = {
   dia: { ten: 'Ổ đĩa hỏng', yeu: 'dulieu', vo: true, cuu: 'bansao', di: ['api', 'dulieu', 'bansao'], gay: 'Mất hết đơn cũ. Không còn bản nào để lấy lại.', chiu: 'Chuyển sang bản sao. Vài đơn vừa ghi có thể chưa kịp chép sang.' },
 };
 
-/** Mỗi mục tiêu kể chuyện hỏng theo cách của nó; `null` = mục tiêu này không có chuyện đó. */
 const HONG_RIENG: Record<MaMuc, Partial<Record<MaHong, Partial<Hong> | null>>> = {
   quan: {},
   tracuu: {
@@ -335,23 +310,16 @@ export function cacHong(muc: MaMuc): Array<Hong & { id: MaHong }> {
     .map((k) => ({ ...HONG[k], ...HONG_RIENG[muc][k], id: k }));
 }
 
-// ─────────────────────────── luật xếp lộ trình ───────────────────────────
-
 export type LoTrinh = {
   muc: MaMuc;
   cho: MaCho;
   biet: readonly MaBiet[];
-  /** Bước người học tự thêm, tự bỏ so với gợi ý. */
   them: readonly MaBuoc[];
   bo: readonly MaBuoc[];
-  /** Thứ tự đang xếp: chỉ gồm các bước có trong lộ trình. */
   thu: readonly MaBuoc[];
   xong: readonly MaBuoc[];
-  /** Bài người học bấm "mình biết rồi" ở thẻ gợi ý. */
   bietBai: readonly string[];
-  /** Dấu của những lần vướng (`CauVuong.dau`) mà người học bấm "mình ôn rồi": không nhắc lại đúng lần đó. */
   daOn: readonly string[];
-  /** Số bài định học mỗi tuần, chỉ dùng để ước tính bao lâu thì xong. */
   moiTuan: number;
 };
 
@@ -364,13 +332,8 @@ const canCo = (l: LoTrinh): MaBuoc[] =>
     (m) => !l.bo.includes(m) && (LOI.includes(m) || MUC_TIEU[l.muc].them.includes(m) || CHO_CHAY[l.cho].them.includes(m) || l.them.includes(m)),
   );
 
-/**
- * Thứ tự gợi ý. Góc học đưa người mới vào Python trước, trừ mục tiêu cơ sở dữ liệu (`tracuu`), nên lộ trình cũng vậy: hai màn
- * mà mở đầu bằng hai khoá khác nhau thì người mới không biết nghe bên nào.
- */
 const THU_GOC = (muc: MaMuc): readonly MaBuoc[] => (muc === 'tracuu' ? MA_BUOC : ['ma', ...MA_BUOC.filter((m) => m !== 'ma')]);
 
-/** Giữ thứ tự người học đã xếp; bước mới chen vào sau các bước nó cần. */
 export function chuan(l: LoTrinh): LoTrinh {
   const goc = THU_GOC(l.muc);
   const can = canCo(l).sort((a, b) => goc.indexOf(a) - goc.indexOf(b));
@@ -388,12 +351,10 @@ export function chuan(l: LoTrinh): LoTrinh {
 export const loTrinhMau = (muc: MaMuc = 'quan', cho: MaCho = 'mot'): LoTrinh =>
   chuan({ muc, cho, biet: [], them: [], bo: [], thu: [], xong: [], bietBai: [], daOn: [], moiTuan: 3 });
 
-/** Về đúng gợi ý ban đầu của mục tiêu và chỗ chạy đang chọn; phần đã biết và đã xong giữ nguyên. */
 export const veGoiY = (l: LoTrinh): LoTrinh => chuan({ ...l, them: [], bo: [], thu: [] });
 
 export const daSua = (l: LoTrinh): boolean => veGoiY(l).thu.join() !== l.thu.join();
 
-/** Người học tự đổi thứ tự các bước (thêm hay bỏ bước thì chưa tính). */
 export const tuXep = (l: LoTrinh): boolean => chuan({ ...l, thu: [] }).thu.join() !== l.thu.join();
 
 function theoDieuKien(thu: readonly MaBuoc[], bat: readonly MaBuoc[]): MaBuoc[] {
@@ -407,7 +368,6 @@ function theoDieuKien(thu: readonly MaBuoc[], bat: readonly MaBuoc[]): MaBuoc[] 
   return ra;
 }
 
-/** Bước nào cũng đứng sau thứ nó cần, còn lại giữ nguyên ý người học. */
 export const xepLai = (l: LoTrinh): LoTrinh => ({ ...l, thu: theoDieuKien(l.thu, l.thu) });
 
 export const boBuoc = (l: LoTrinh, m: MaBuoc): LoTrinh => ({
@@ -420,11 +380,9 @@ export const boBuoc = (l: LoTrinh, m: MaBuoc): LoTrinh => ({
 export const themBuoc = (l: LoTrinh, m: MaBuoc): LoTrinh =>
   chuan({ ...l, bo: l.bo.filter((x) => x !== m), them: l.them.includes(m) ? l.them : [...l.them, m] });
 
-/** Đưa một bước lên sớm nhất có thể: chỉ các bước nó cần mới đứng trước. */
 export function lenDau(l: LoTrinh, m: MaBuoc): LoTrinh {
   const co = themBuoc(l, m);
   const can = theoDieuKien(co.thu, [m]);
-  /* Giữ thứ tự người học đang có; chỉ đảo khi thứ tự đó làm hỏng điều kiện. */
   const dau = theoDieuKien(co.thu, co.thu.filter((x) => can.includes(x)));
   return { ...co, thu: [...dau, ...co.thu.filter((x) => !dau.includes(x))] };
 }
@@ -437,7 +395,6 @@ export function chuyen(l: LoTrinh, m: MaBuoc, toi: number): LoTrinh {
 
 export type LoiNhac = { sua: boolean; chu: string };
 
-/** Lời nhắc khi một bước đứng trước thứ nó cần, hoặc thứ nó cần đã bị bỏ. Không bao giờ khoá. */
 export function loiNhac(l: LoTrinh): Partial<Record<MaBuoc, LoiNhac>> {
   const ok = new Set<MaBuoc>([...buocDaBiet(l), ...l.xong]);
   const ra: Partial<Record<MaBuoc, LoiNhac>> = {};
@@ -452,7 +409,6 @@ export function loiNhac(l: LoTrinh): Partial<Record<MaBuoc, LoiNhac>> {
   return ra;
 }
 
-/** Mốc trên đường: đứng sau bước cuối cùng của nhóm nó chờ, tính theo thứ tự người học đang xếp. */
 export const MOC: ReadonlyArray<{ ten: string; cho: readonly MaBuoc[] }> = [
   { ten: 'Mốc 1 · Vẽ được hệ thống trên giấy', cho: ['vitri', 'usecase', 'dulieu'] },
   { ten: 'Mốc 2 · Có người dùng được', cho: ['api', 'quyen', 'donggoi'] },
@@ -462,7 +418,6 @@ export function mocTheoThuTu(l: LoTrinh): Array<{ ten: string; sau: number }> {
   const ra: Array<{ ten: string; sau: number }> = [];
   for (const m of MOC) {
     const vi = m.cho.map((x) => l.thu.indexOf(x));
-    /* Bỏ một bước của mốc thì mốc đó không còn đúng nữa; hai mốc dồn vào một chỗ hoặc dính vào đích thì chỉ giữ mốc sau. */
     if (vi.some((i) => i < 0)) continue;
     const sau = Math.max(...vi);
     if (sau >= l.thu.length - 1) continue;
@@ -473,10 +428,7 @@ export function mocTheoThuTu(l: LoTrinh): Array<{ ten: string; sau: number }> {
   return ra;
 }
 
-// ─────────────────────────── lưu trên máy ───────────────────────────
-
 const KHOA_LUU = 'pe-lo-trinh:cua-ban';
-/** Tài khoản thật có ngăn riêng, cùng cách với câu trả lời khảo sát (ho-so/kho.ts): hai người dùng chung máy không đè nhau. */
 const chuMay = (): Chu => chuTuToken(phienTrongMay().access);
 const khoaCua = (chu: Chu) => (chu?.that ? `${KHOA_LUU}:u${chu.id}` : KHOA_LUU);
 type Kho = Pick<Storage, 'getItem' | 'setItem'>;
@@ -488,10 +440,8 @@ function khoMay(): Kho | null {
   }
 }
 
-/** Dữ liệu hỏng hoặc của bản cũ thì bỏ phần lạ, phần còn đúng vẫn giữ. */
 export function docLoTrinh(kho: Kho | null = khoMay(), chu: Chu = chuMay()): LoTrinh | null {
   try {
-    /* Tài khoản mới tạo thì nhận lộ trình đã xếp lúc còn là khách trên máy này. */
     const t = JSON.parse(kho?.getItem(khoaCua(chu)) ?? kho?.getItem(KHOA_LUU) ?? 'null') as Record<string, unknown> | null;
     if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
     const ds = <T extends string>(v: unknown, hop: readonly T[]): T[] =>

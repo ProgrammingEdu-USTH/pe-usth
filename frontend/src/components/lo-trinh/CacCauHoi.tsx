@@ -4,7 +4,6 @@ import { tachDeVaCode } from '@/lib/studio-lesson';
 
 import styles from './lo-trinh.module.css';
 
-/** Các câu của một đề, và đáp án kèm lời giải thích sau khi máy chủ chấm. */
 export default function CacCauHoi({
   de,
   chon,
@@ -63,7 +62,6 @@ export default function CacCauHoi({
   });
 }
 
-/** Những bài mà câu sai hỏi tới. Rỗng khi máy chủ bản cũ chưa gửi mã bài, khi đó không hiện gì. */
 export function NenMoLai({ ketQua, bai }: { ketQua: KetQuaCham; bai: readonly BaiNut[] }) {
   const sai = new Set(ketQua.chiTiet.filter((c) => !c.dung).map((c) => c.maBai));
   const moLai = bai.filter((b) => sai.has(b.code));

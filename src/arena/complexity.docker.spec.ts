@@ -1,16 +1,9 @@
-/**
- * Máy đo Big O trên sandbox Docker THẬT (bỏ qua khi không có Docker / image, hoặc thiếu ARENA_DOCKER_TESTS=1):
- * cùng một đề, lời giải tốt và kém phải ra đúng lớp độ phức tạp.
- */
 import { execFileSync } from 'child_process';
 import { ArenaGraderService } from './arena-grader.service';
 import { DEFAULT_SANDBOX_IMAGE } from './grader/docker-sandbox';
 import { DockerTransport } from './grader/transports';
 import { getProblem } from './problems';
 
-// pe-usth: CHỈ chạy khi ARENA_DOCKER_TESTS=1. Mặc định của PE-3d là chạy-nếu-có-Docker, và một lượt
-// `npx jest` trên máy dev có Docker đã tự dựng container ấm pe-3d-arena-sandbox (30/11/2026) — repo này
-// chấm ở arena-runner trên Azure (ARENA_GRADER_SANDBOX=remote), không dùng Docker cục bộ.
 let dockerOk = process.env.ARENA_DOCKER_TESTS === '1';
 if (dockerOk) {
   try {
@@ -110,9 +103,6 @@ maybe('máy đo Big O (Docker thật)', () => {
       ),
     ],
   ])('%s · %s → %s', async (id, _name, expected, code) => {
-    // 'a|b': chấp nhận a hoặc b — O(n) và O(n log n) chồng nhau ở n ≤ 32 000 (xem complexity.ts).
-    // Đo thời gian thật: khi cả bộ test chạy song song (Jest nhiều worker) CPU bị tranh làm lệch số đo,
-    // nên đo lại tối đa 3 lần — một lần bị chen ngang không phải lỗi của bộ đo.
     const ok = expected.split('|');
     let label: string | undefined;
     for (let attempt = 0; attempt < 3 && !ok.includes(label ?? ''); attempt++) {

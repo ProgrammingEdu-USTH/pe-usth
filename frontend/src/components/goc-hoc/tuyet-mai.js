@@ -1,5 +1,3 @@
-/* SINH bởi scripts/tuyet/mai-nha.py. Tuyết phủ mái nhà ngoài cửa sổ và đọng trên bệ ngoài, vẽ theo toạ độ của room.webp.
-   Đứng TRƯỚC các lớp ánh sáng theo giờ nên tuyết tự xanh đi về đêm và ấm lên lúc hoàng hôn. */
 export const TUYET_MAI = `<svg id="tuyetMai" viewBox="0 0 2752 1536" aria-hidden="true"><defs>
 <linearGradient id="tmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfdff"/><stop offset="1" stop-color="#cdd6f3"/></linearGradient>
 <filter id="tmX" x="-2%" y="-10%" width="104%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter>

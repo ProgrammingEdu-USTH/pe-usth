@@ -1,5 +1,3 @@
-// Bấm một nút mà thứ vừa đổi nằm ngoài màn thì trên điện thoại cú bấm trông như không ăn (soát 22/12/2026, mười chỗ).
-// Ca ở đây giữ luật cuộn dùng chung; việc từng màn có gọi nó hay không do e2e/dien-thoai.spec.ts canh trên trang thật.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
@@ -8,7 +6,6 @@ import { doKeoVaoMan } from '../../src/lib/keo-vao-man.ts';
 import { khoangDauDong } from '../../src/lib/khoang-dau-dong.ts';
 import { mepKhuat } from '../../src/lib/mep-khuat.ts';
 
-// 390×664: thanh trên 56px, thanh nút bắt đầu ở 575px.
 const MAN = { tren: 56, duoi: 575 };
 const sauCuon = (k, d) => ({ top: k.top - d, bottom: k.bottom - d });
 
@@ -30,7 +27,6 @@ test('khối nằm phía TRÊN màn (đề chặng mới, điểm đề ôn) th�
   const the = { top: -900, bottom: -300 };
   const sau = sauCuon(the, doKeoVaoMan(the, MAN, { tuDau: true }));
   assert.ok(sau.top >= MAN.tren && sau.top < MAN.tren + 40, `đầu khối ở ${sau.top}, thanh trên hết ở ${MAN.tren}`);
-  // Đầu khối bị che nhưng thân vẫn còn trong màn: chỉ `tuDau` mới kéo.
   assert.equal(doKeoVaoMan({ top: -100, bottom: 500 }, MAN), 0);
   assert.notEqual(doKeoVaoMan({ top: -100, bottom: 500 }, MAN, { tuDau: true }), 0);
 });

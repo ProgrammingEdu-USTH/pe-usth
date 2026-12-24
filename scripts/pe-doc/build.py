@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-"""Build the static lesson bundles for the Database and Machine Learning courses.
-
-Sources under ``source/`` are copied unchanged from Giao_Trinh_PE at the commits in
-``source/SOURCE.json``. Content is authored there, not here. The output uses the same
-``studio-lesson/v2`` shape as the Python course, so the one lesson screen renders it.
-
-    python3 scripts/pe-doc/build.py            # rebuild
-    python3 scripts/pe-doc/build.py --check    # fail when the committed output is stale
-    python3 scripts/pe-doc/build.py --dump-ml  # print the merged ML lessons (for check-ml-lessons.mjs)
-
-``overrides/machine_learning/MLxx.json`` replaces parts of a copied ML lesson without touching the
-copy: each ``step_N`` key in it is laid over the source step (``null`` removes a field). Its
-``check`` object feeds ``scripts/check-ml-lessons.mjs`` and is never published.
-"""
 
 from __future__ import annotations
 
@@ -32,16 +18,13 @@ CATALOG = REPO / "frontend" / "src" / "lib" / "doc-courses.json"
 OVERRIDES = HERE / "overrides"
 
 SCHEMA = "studio-lesson/v2"
-# Roughly one two-page spread of prose and code.
 SPREAD_CHARS = 1900
 
-# Sections written for the developer who wires up a runner, not for the learner.
 DEV_ONLY = {"Học trên web", "Biến thể và cách kiểm"}
 QUESTIONS = {"Luyện tập", "Luyện tập bổ sung"}
 ANSWERS = {"Đáp án và lập luận", "Đáp án và tiêu chí tự kiểm", "Đáp án phần bổ sung"}
 HINTS = {"Gợi ý"}
 
-# The manifest lists lessons in teaching order; the id letter names the topic.
 TOPICS = {
     "F": "Bắt đầu",
     "M": "Toán nền cho dữ liệu",
@@ -60,7 +43,6 @@ TOPICS = {
 
 
 def sections(text: str) -> tuple[str, list[tuple[str, list[str]]]]:
-    """Split a lesson into its title, an intro and ``## `` sections (fence aware)."""
     title = ""
     out: list[tuple[str, list[str]]] = [("", [])]
     fence = False
@@ -82,7 +64,6 @@ def cells(row: str) -> list[str]:
 
 
 def blocks(lines: list[str], link) -> list[dict]:
-    """Markdown subset used by the lessons: paragraphs, headings, lists, tables, code."""
     out: list[dict] = []
     para: list[str] = []
 
@@ -156,11 +137,6 @@ def total(items: list[dict]) -> int:
 
 
 def spreads(sections_: list[tuple[str, list[dict]]]) -> list[list[dict]]:
-    """Fill each spread with whole sections; cut a section only when it cannot fit one.
-
-    A heading is never left as the last block of a spread, and a continued section
-    repeats its heading so the new spread says where the reader is.
-    """
     out: list[list[dict]] = []
     current: list[dict] = []
     for heading, body in sections_:
@@ -168,8 +144,6 @@ def spreads(sections_: list[tuple[str, list[dict]]]) -> list[list[dict]]:
         if total(current) + total(section) <= SPREAD_CHARS * 1.1:
             current += section
             continue
-        # Start the section on the open spread only if that spread is still mostly empty.
-        # A few lines (the lesson's opening note) never stay alone on a spread.
         mostly_full = total(current) > SPREAD_CHARS * 0.45
         if total(current) > SPREAD_CHARS * 0.25 and (total(section) <= SPREAD_CHARS * 1.25 or mostly_full):
             out.append(current)
@@ -185,7 +159,6 @@ def spreads(sections_: list[tuple[str, list[dict]]]) -> list[list[dict]]:
 
 
 def numbered(lines: list[str]) -> list[tuple[int, list[str]]]:
-    """Group the lines of a numbered list, keeping nested code with its item."""
     items: list[tuple[int, list[str]]] = []
     fence = False
     for line in lines:
@@ -226,7 +199,6 @@ def practice(questions: list[str], answers: list[str], hint: str, link) -> list[
     if [n for n, _ in qs] == [n for n, _ in ans]:
         pairs = [(q, a) for (_, q), (_, a) in zip(qs, ans)]
     else:
-        # The numbering does not line up: show every question with the whole answer text.
         whole = "\n".join(f"{n}. " + "\n".join(q) for n, q in qs)
         pairs = [(whole.split("\n"), answers)]
     out = []
@@ -307,8 +279,6 @@ def lesson(course: str, code: str, path: Path, numbers: dict[str, int], figure: 
     return title, content
 
 
-# Mọi tệp văn bản ghi ra đều kèm newline="\n": mặc định của write_text trên Windows đổi "\n" thành
-# "\r\n", nên bản dựng trên Windows khác bản đã commit ở 212/245 tệp và --check luôn thoát 1.
 def write(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
@@ -362,8 +332,6 @@ def database_advanced(out: Path) -> dict:
     grouped.append(("Bổ sung theo bài giảng USTH", [s["id"] for s in manifest["supplementalLessons"]]))
     result = markdown_course(out, "database_advanced", grouped, 0, SRC / "database_advanced" / "assets" / "state-boards")
     notices = SRC / "database_advanced" / "licenses"
-    # Sắp theo TÊN (chuỗi), không theo Path: WindowsPath so sánh không phân biệt hoa thường nên
-    # THIRD-PARTY-NOTICES.md rơi xuống cuối, còn trên Linux (nơi bản dựng được commit) nó đứng đầu.
     files = sorted((p for p in notices.iterdir() if p.is_file()), key=lambda p: p.name)
     text = "\n\n".join(p.read_text(encoding="utf-8") for p in files)
     (out / "database_advanced" / "THIRD-PARTY-NOTICES.txt").write_text(text, encoding="utf-8", newline="\n")
@@ -371,7 +339,6 @@ def database_advanced(out: Path) -> dict:
 
 
 def ml_content(row: dict) -> tuple[dict, dict]:
-    """The published content of one ML lesson and the private data used to test it."""
     content = dict(row["content_json"])
     path = OVERRIDES / "machine_learning" / f"{row['lesson_code']}.json"
     if not path.exists():
@@ -388,7 +355,6 @@ def ml_content(row: dict) -> tuple[dict, dict]:
             else:
                 merged[key] = value
         content[step] = merged
-    # Changes whenever the override does, so the lesson screen drops drafts saved against the old exercise.
     stamp = json.dumps(override, ensure_ascii=False, sort_keys=True).encode("utf-8")
     content["revision"] = hashlib.sha256(stamp).hexdigest()[:12]
     return content, {**check, "overridden": sorted(override)}
@@ -406,7 +372,6 @@ def ml_rows() -> list[dict]:
 def machine_learning(out: Path) -> dict:
     modules: list[dict] = []
     bodies = []
-    # Module names come from the overview table of the course map: | M3 | name | ids |
     course_map = (SRC / "machine_learning" / "MAP_ML.md").read_text(encoding="utf-8")
     names = dict(re.findall(r"^\| (M\d) \| ([^|]+?) \| ML\d+–ML\d+ \|$", course_map, re.M))
     for row in ml_rows():
@@ -426,7 +391,6 @@ def machine_learning(out: Path) -> dict:
         solution = f"{f.stem}.loi-giai.txt"
         shutil.copyfile(source / f"{f.stem}.loi-giai.md", target / solution)
         page = f.read_text(encoding="utf-8").replace('href="loi-giai.md"', f'href="{solution}"')
-        # The source folder's README is not published.
         page = re.sub(r'<a href="README\.md">[^<]*</a>', "", page)
         (target / f.name).write_text(page, encoding="utf-8", newline="\n")
     return emit(out, "machine_learning", modules, bodies)

@@ -1,6 +1,5 @@
 'use client';
 
-// S1 · Ngữ cảnh: đề bài nói gì, học trước những gì, file nào có sẵn.
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import { toCodeLines } from '@/lib/py-highlight';
 

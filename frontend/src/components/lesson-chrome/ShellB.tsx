@@ -1,9 +1,5 @@
 'use client';
 
-// Vỏ B — thẻ "câu hỏi/bài tập": dịch từ các màn Stitch MCQ / Đúng-sai /
-// Fill-blank... Phần lớn trong 27 màn dùng chung khung này (nhãn loại câu
-// hỏi + tiêu đề + vùng nội dung tuỳ biến + gợi ý), chỉ khác nội dung bên
-// trong `children` (xem thư mục `exercises/`).
 import { useState } from 'react';
 
 import styles from './ShellB.module.css';
@@ -15,18 +11,10 @@ export interface ShellBProps {
   title: React.ReactNode;
   description?: React.ReactNode;
   centered?: boolean;
-  /**
-   * Cách thẻ trải trên hai trang sách ở màn rộng (goc-hoc-lesson.css):
-   * `split` — đề ở trang trái, chỗ làm ở trang phải; `flow` — chữ chảy từ trái
-   * sang phải. Vắng thì thẻ giữ một cột.
-   */
   layout?: 'split' | 'flow';
   children?: React.ReactNode;
   hint?: { icon: React.ReactNode; label: string; text: React.ReactNode };
-  /** true = hiện sẵn gợi ý; mặc định phải bấm nút "Gợi ý" mới mở. */
   hintOpenByDefault?: boolean;
-  /** Truyền vào để nút "Gợi ý" nằm ở thanh dưới của LessonChrome điều khiển
-   *  thay cho nút trong thẻ (tránh hai nút cùng làm một việc trên màn hình). */
   hintOpen?: boolean;
 }
 

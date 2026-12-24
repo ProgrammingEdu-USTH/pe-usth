@@ -1,23 +1,3 @@
-/**
- * seed-leaderboard-demo.mjs — bơm dữ liệu demo cho bảng xếp hạng.
- *
- * VÌ SAO CẦN: bảng xếp hạng mặc định là type=weekly, và LeaderboardService
- * tính SUM(xp_earned) từ bảng `user_daily_xp_logs` kể từ date_trunc('week').
- * Sửa mỗi `users.xp` KHÔNG làm đổi bảng tuần — cột đó chỉ dùng cho tab
- * "Streak"/"Bạn bè" (fetchTopBy). Nên script ghi cả hai chỗ.
- *
- * CHẠY:
- *   node scripts/seed-leaderboard-demo.mjs            # xem trước, không ghi
- *   node scripts/seed-leaderboard-demo.mjs --apply    # thực hiện
- *
- * PHẠM VI GHI (chỉ đúng 8 tài khoản liệt kê trong PLAN):
- *   - XOÁ các dòng user_daily_xp_logs của 8 tài khoản đó TRONG TUẦN NÀY
- *     (để không cộng dồn với dữ liệu test cũ), rồi ghi lại chuỗi ngày mới.
- *   - CẬP NHẬT users.xp / users.streak / users.last_study_date.
- *   - ĐỔI TÊN 5 tài khoản loadtest-00x (email giữ nguyên nên script load test
- *     vẫn chạy bình thường) để bảng xếp hạng không hiện "Load Test 1".
- * Không tạo, không xoá tài khoản nào. Toàn bộ nằm trong một transaction.
- */
 import 'dotenv/config';
 import { PrismaClient } from '../src/generated/prisma/index.js';
 import { PrismaNeon } from '@prisma/adapter-neon';
@@ -30,7 +10,6 @@ const prisma = new PrismaClient({
   }),
 });
 
-// Đầu tuần ISO (thứ 2) — khớp date_trunc('week') của Postgres.
 const now = new Date();
 const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
@@ -38,25 +17,18 @@ monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
 const days = [];
 for (const d = new Date(monday); d <= now; d.setUTCDate(d.getUTCDate() + 1)) days.push(new Date(d));
 
-/**
- * `week` = tổng XP tuần này (quyết định thứ hạng).
- * `rename` chỉ đặt cho tài khoản loadtest — tài khoản thật giữ nguyên tên.
- * Thứ tự này cho 'a' hạng 2, kém hạng nhất đúng 240 XP → thẻ phụ hiện
- * "Còn 240 XP nữa để vượt Minh Anh."
- */
 const PLAN = [
   { id: 162, week: 1480, streak: 12, rename: 'Minh Anh' },
-  { id: 142, week: 1240, streak: 7 },                       // a@gmail.com
+  { id: 142, week: 1240, streak: 7 },
   { id: 163, week: 1190, streak: 9, rename: 'Đức Huy' },
   { id: 164, week: 980, streak: 5, rename: 'Ngọc Lan' },
-  { id: 186, week: 870, streak: 4 },                        // b@gmail.com
+  { id: 186, week: 870, streak: 4 },
   { id: 165, week: 760, streak: 6, rename: 'Quang Vinh' },
   { id: 166, week: 640, streak: 3, rename: 'Bảo Trâm' },
-  { id: 187, week: 520, streak: 2 },                        // c@gmail.com
+  { id: 187, week: 520, streak: 2 },
 ];
 const ids = PLAN.map((x) => x.id);
 
-/** Chia tổng XP tuần thành từng ngày cho giống hoạt động thật. */
 function splitByDay(total, n) {
   const base = Math.floor(total / n / 5) * 5;
   const out = Array(n).fill(base);

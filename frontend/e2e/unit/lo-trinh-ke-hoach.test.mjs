@@ -1,8 +1,3 @@
-// "LỘ TRÌNH CỦA BẠN" → bài kế tiếp. Luật phải đứng vững: không bao giờ mời người học vào bài họ chưa học nổi.
-//
-// VÌ SAO CÓ CỔNG NÀY. Bản đầu gắn tay bài vào từng bước: bước 2 của người mới tinh trỏ thẳng vào D09, bài cần 29 bài họ
-// chưa học. Không ai thấy vì trang vẫn chạy bình thường. Các ca dưới đi hết lộ trình bằng chính hàm mà trang dùng, và thử
-// cả bộ xếp hạng cố tình phá (đóng vai mô hình học máy đoán sai).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -18,7 +13,6 @@ import { CAY } from './_cay-bai.mjs';
 
 const MUC = Object.keys(MUC_TIEU), CHO = Object.keys(CHO_CHAY);
 
-/** Hồ sơ giả: `xong` là mã bài đã học, `sai` là {mã: số câu vướng lần đầu}. */
 const hoSo = ({ xong = [], sai = {}, phanVung = [] } = {}) => {
   const bai = {};
   const lay = (ma) => (bai[`${CAY.bai[ma].khoa}:${ma}`] ??= { xong: false, dung: 0, sai: 0, lanDau: null });
@@ -26,7 +20,6 @@ const hoSo = ({ xong = [], sai = {}, phanVung = [] } = {}) => {
   for (const [ma, n] of Object.entries(sai)) Object.assign(lay(ma), { sai: n, lanDau: 'sai' });
   return { ...HO_SO_TRONG, bai, phanVung };
 };
-/** Số ngẫu nhiên có hạt giống, để ca đỏ lặp lại được. */
 const ngauNhien = (hat) => () => ((hat = (hat * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 const pha = (ds) => [...ds].reverse().concat('KHONG_CO_BAI_NAY');
 
@@ -152,14 +145,12 @@ test('lộ trình đầu tiên theo khảo sát: mỗi thay đổi có một câ
   assert.deepEqual(tuKhaoSat(mau, { ...trong, skill_detail: ['sql-group-by'] }, true).vi, [], 'đã trả lời câu hỏi rồi mà vẫn nhắc lời khai');
 });
 
-/** Câu hỏi nhanh đã trả lời: {mã mốc: đúng?}. */
 const hoiNhanh = (tra, xong = [], tuDau = false) => ({
   ...hoSo({ xong }), tuDau,
   bangChung: Object.entries(tra).map(([ma, dung]) => ({ nguon: 'hoi-nhanh', muc: ma, bai: [{ khoa: CAY.bai[ma]?.khoa ?? 'python_advanced', ma }], kieu: 'tra-loi', ketQua: dung ? 'tu-lam' : 'chua-duoc', luc: 5 })),
 });
 
 test('câu hỏi nhanh trả lời đúng chỉ dời chỗ bắt đầu: không bài nào mất, có nói vì câu nào, và cuối cùng vẫn mời lại phần đầu', () => {
-  /* Bước Database do người học tự xếp lên đầu, để thử câu hỏi về Python không đổi được bài Database. */
   const l = { ...chuyen(loTrinhMau(), 'vitri', 0), xong: ['usecase'] }, dau = lapKeHoach(l, CAY), goc = goiYTiep(l, CAY).chinh.ma;
   const co = Object.keys(CAY.bai).includes('PY12') ? { PY06: true, PY12: true } : assert.fail('lộ trình mẫu không còn dùng PY12');
   const python = chuyen(l, 'ma', 0), hs = hoiNhanh(co), g = goiYTiep(python, CAY, hs).chinh;
@@ -174,7 +165,6 @@ test('câu hỏi nhanh trả lời đúng chỉ dời chỗ bắt đầu: không
   assert.equal(goiYTiep(l, CAY, hs).chinh.ma, goc, 'câu hỏi về Python đổi được bài Database');
   const sql = goiYTiep(chuyen(loTrinhMau(), 'vitri', 0), CAY, hoiNhanh({ S06: true, S07: true })).chinh;
   assert.deepEqual([sql.vi, CAY.bai[sql.ma].khoa], [['hoi-nhanh:S07'], 'python_advanced'], 'nhảy qua cả bước đầu mà không nói vì câu nào');
-  /* Đi hết phần sau rồi thì mời lại phần đầu, không báo là đã xong lộ trình. */
   let x = python;
   const xong = [];
   for (let i = 0; i < 200; i++) {
@@ -189,7 +179,6 @@ test('câu hỏi nhanh trả lời đúng chỉ dời chỗ bắt đầu: không
 });
 
 test('thẻ chính mời đúng bài Góc học đang mời; tự xếp lại thứ tự thì theo người học; hết phần khoá đang học thì nói rõ', () => {
-  /* Đo 23/12/2026 trên người giả lập: lệch 16/20, người đã học 15 bài Python bị mời sang bài đầu của khoá Database. */
   const trong = { career_target: null, areas: [], skill_detail: [], time: null, interest: null, year: null };
   const khoa = (k) => Object.values({ ...CAY.bai, ...CAY.ngoai }).filter((b) => b.khoa === k).sort((a, b) => a.no - b.no).map((b) => b.code);
   const PY = khoa('python_advanced').filter((m) => m.startsWith('PY')), DB = khoa('database');

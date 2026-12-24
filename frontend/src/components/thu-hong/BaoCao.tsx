@@ -1,11 +1,5 @@
 'use client';
 
-/**
- * Màn "Thử cho hỏng" trong khung kết quả của /ide.
- *
- * Hai bước, luôn theo thứ tự này: (1) điều CHẮC CHẮN xảy ra với mã, mỗi lúc một điều; (2) hết điều chắc chắn thì hỏi người học
- * vài đầu vào, giấu kết quả của mã cho tới khi họ trả lời. Thấy trước kết quả thì ai cũng gật đầu.
- */
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
@@ -22,12 +16,9 @@ import s from './thu-hong.module.css';
 
 type Props = {
   thu: ThuHong;
-  /** Mã đang ở ô soạn, để biết người học đã sửa gì từ lần thử trước chưa. */
   code: string;
   onSuaDong: (dong: number | null) => void;
-  /** Mở "Xem từng bước" với đúng đầu vào này. */
   onXemBuoc: (ma: string, dauVao: string) => void;
-  /** Mã đem từ một bài học sang: phải thấy đề thì mới nói được kết quả phải là gì. */
   deBai?: Pick<MaVuong, 'no' | 'de' | 'href'> | null;
 };
 
@@ -36,7 +27,7 @@ export default function BaoCao({ thu, code, onSuaDong, onXemBuoc, deBai }: Props
   const khungRef = useRef<HTMLDivElement>(null);
   const cho = trang.status === 'xong' ? `${trang.luot}|${hoi.i}|${hoi.ket?.loai ?? ''}` : trang.status;
   useEffect(() => {
-    if (cho !== 'dong' && cho !== 'dang') keoVaoMan(khungRef.current, { tuDau: true, canThay: 900 }); // cả khối: điều máy thấy lẫn nút trả lời
+    if (cho !== 'dong' && cho !== 'dang') keoVaoMan(khungRef.current, { tuDau: true, canThay: 900 });
   }, [cho]);
 
   if (trang.status === 'dong') return null;
@@ -83,7 +74,6 @@ function KiemLai({ kq, phien }: { kq: ThuHongKq; phien: ThuHong['phien'] }) {
   const con = new Set(kq.loai === 'xong' ? kq.thay.map((p) => p.khoa) : []);
   const dong = (kq.kiemLai ?? [])
     .map((k) => ({ ...k, ca: phien.ca.find((c) => c.khoa === k.khoa) }))
-    // Điều người học nói mà mã vẫn chưa khớp thì chính nó là phát hiện đầu tiên ngay bên dưới, không kể hai lần.
     .filter((k) => k.ca && (k.on || (k.ca.loai !== 'vi-du' && !con.has(k.khoa))))
     .slice(0, 4);
   if (!dong.length) return null;
@@ -143,7 +133,6 @@ const XemBuoc = ({ p, onXemBuoc }: { p: Pick<PhatHien, 'maXem' | 'goi' | 'vao'>;
   </p>
 );
 
-/** Hai đầu vào gần nhau, một ổn một hỏng: chỗ khác nhau giữa chúng chính là nguyên nhân. */
 function DoiChieu({ p }: { p: PhatHien }) {
   return (
     <dl className={s.doiChieu}>
@@ -172,7 +161,7 @@ function HoiDap({ thu, kq, daSua, onSuaDong, onXemBuoc }: Omit<Props, 'code'> & 
         onBo={() => thu.sangCau(cau)} onSuaDong={onSuaDong} onXemBuoc={onXemBuoc}
       />
     );
-  if (daSua) return null; // câu hỏi là về bản mã cũ
+  if (daSua) return null;
   if (hoi.ket?.loai === 'khong-chac') {
     const noi = noiKhongChac(cau);
     return (
@@ -197,7 +186,6 @@ function HoiDap({ thu, kq, daSua, onSuaDong, onXemBuoc }: Omit<Props, 'code'> & 
   );
 }
 
-/** Người học nói kết quả PHẢI là gì. Đó là lần đầu họ viết một phép kiểm mà không cần biết tên nó. */
 function TraLoi({ cau, thu, thuTu }: { cau: CauHoi; thu: ThuHong; thuTu: string }) {
   const { hoi } = thu;
   const noi = noiCauHoi(cau);

@@ -1,22 +1,4 @@
 #!/usr/bin/env node
-/**
- * MÓN NÀO CHƯA GẮN VÀO BÀI HỌC. Đề ở Đấu trường, câu đoán, dự án, tập Quán Mây, cúp: món nào cũng phải trỏ được tới bài dạy nó.
- *
- * VÌ SAO. Gợi ý chung của cả web nối các phần bằng MÃ BÀI (docs/ho-so-nguoi-hoc.md). Món không có mã thì không phần nào biết khi nào
- * nên mời nó, và người học làm sai ở đó thì không phần nào khác đổi theo. Nó hỏng im lặng: món vẫn mở được, chỉ là đứng ngoài.
- * Mỗi phần đã có test riêng cho dữ liệu của mình; cổng này đếm trên CẢ web, theo một cách, và in ra con số thật.
- *
- * Bốn điều làm nó đỏ (thoát 1):
- *   1. một mã bài không có trong giáo trình của khoá đó;
- *   2. một món không có mã bài mà không khai ở `CHUA_CO_BAI`;
- *   3. một mục khai ở `CHUA_CO_BAI` nay đã có bài, hoặc không còn tồn tại: danh sách ngoại lệ chỉ được ngắn lại;
- *   4. một nhóm đọc ra 0 món, hoặc bảng bài cần học của đề đấu nhắc một đề mà cổng không đọc thấy: đọc sót mà vẫn xanh là
- *      cổng không canh gì.
- *
- * "Chưa có bài" KHÔNG được tính là đã gắn. Tỉ lệ in ra là tỉ lệ thật, kể cả khi cổng xanh.
- *
- *   node scripts/check-gan-bai.mjs
- */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -27,10 +9,6 @@ const doc = (t) => readFileSync(path.join(GOC, t), 'utf8');
 const json = (t) => JSON.parse(doc(t));
 const nap = (t) => import(pathToFileURL(path.join(GOC, t)).href);
 
-/**
- * Món dạy một thứ mà giáo trình CHƯA có bài nào. Màn hình đã nói thật "Chưa có bài trên Programming EDU". Muốn bỏ một dòng khỏi
- * đây thì soạn bài (ở Giao_Trinh_PE) rồi khai bài ở `quan-may/concepts.js`; đừng trỏ sang một bài na ná để số đẹp lên.
- */
 export const CHUA_CO_BAI = {
   'quan-may/ep1': 'CSS Flexbox',
   'quan-may/ep4': 'hàng đợi M/M/1',
@@ -46,7 +24,6 @@ export const CHUA_CO_BAI = {
   'quan-may/case-c#2': 'thứ tự luật tường lửa',
 };
 
-/** Mã bài của từng khoá, đọc từ đúng hai tệp mà trang web dùng. */
 export function giaoTrinh() {
   const ra = {
     python_advanced: new Set(json('frontend/src/lib/curricula.json').CURRICULA.python_advanced.modules.flatMap((m) => m.lessons).map((d) => d.split(' · ')[0].trim())),
@@ -55,17 +32,14 @@ export function giaoTrinh() {
   return ra;
 }
 
-/** Phần chưa đủ từng này bài có câu thì chưa có cúp (`SO_CAU_CUP_TOI_THIEU` ở src/quizzes/cup.ts). */
 const CAU_CUP = 8;
 
 const py = (ma) => ({ khoa: 'python_advanced', ma });
 
-/** Mọi món của web, theo nhóm: { nhom, mon: [{ id, bai: [{khoa, ma}] }] }. */
 export async function moiMon() {
   const de = await nap('frontend/public/goc-hoc/may-tinh/arena/de-theo-bai.js');
   const { DU_AN_GOI_Y } = await nap('frontend/src/lib/du-an/goi-y-du-an.ts');
 
-  // Đề đấu với người thật là TypeScript của backend: lấy id bằng chữ. Bài cần học của chúng nằm ở can-bai.json (PR #179).
   const thuMuc = 'src/arena/problems';
   const idDau = readdirSync(path.join(GOC, thuMuc))
     .filter((t) => t.endsWith('.ts') && !/^(index|types|probes)\.ts$|\.spec\.ts$/.test(t))
@@ -96,7 +70,6 @@ export async function moiMon() {
   ];
 }
 
-/** Hàm thuần, để test gieo lỗi được mà không phải sửa tệp thật. */
 export function xet(nhomMon, giao, khai) {
   const loi = [];
   const daThay = new Set();

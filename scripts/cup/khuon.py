@@ -1,20 +1,3 @@
-"""KHUÔN CÂU HỎI cho đề lần hai của cúp: một khuôn sinh ra nhiều bản khác số, đáp án do CHẠY mã mà có.
-
-Chạy bằng `node scripts/cup/dung.mjs` (Pyodide đúng bản trang dùng), đừng chạy thẳng.
-
-VÌ SAO: trước đây mỗi bài có đúng một câu cho lần hai, và lượt nộp nào cũng hiện đáp án. Người chọn bừa rồi chép lại đáp án
-lên được cúp vàng ở cả tám phần sau 2 tới 3 tuần (đo bằng người học giả, 23/12/2026).
-
-Mỗi khuôn khai năm thứ:
-  · mã bài;
-  · lời dẫn;
-  · đoạn mã, chỗ `$ten` được thay bằng giá trị của bản đó;
-  · `ten` lấy giá trị ở đâu: (thấp, cao) là số nguyên, danh sách là chọn một, hàm nhận (r, p) thì tự tính;
-  · các CÁCH ĐỌC SAI: mỗi cách là một chỗ sửa (cũ, mới) trên đoạn mã. Chạy đoạn đã sửa thì ra phương án sai. Nhờ vậy phương án
-    sai nào cũng là kết quả của một lần hiểu nhầm có thật, không phải số bịa;
-  · lời giải thích, hiện sau khi chấm.
-"""
-
 KHUON = []
 
 
@@ -23,7 +6,6 @@ def K(ma, dan, nguon, tham_so, sai, giai):
 
 
 def day(n, thap, cao, buoc=1):
-    """n số khác nhau, không xếp thứ tự."""
     return lambda r, p: r.sample(range(thap, cao + 1, buoc), n)
 
 
@@ -45,8 +27,6 @@ QUAY = ['A', 'B', 'C', 'D', 'E', 'F']
 NP = 'import numpy as np\n'
 PD = 'import pandas as pd\n'
 PLT = 'import matplotlib.pyplot as plt\nfig, ax = plt.subplots()\n'
-
-# ───────────────────────────── Python nền tảng ─────────────────────────────
 
 K('PY01', 'Số cốc buổi chiều được sửa trước khi tính tổng.', '''
 morning = $a
@@ -218,8 +198,6 @@ print(total, errors)
   [('errors += 1', 'break'), ('errors += 1', 'errors += 1\n        break'), ('print(total, errors)', 'print(errors, total)')],
   'Dòng hỏng được đếm vào errors rồi vòng lặp chạy tiếp, nên các số đứng sau vẫn được cộng.')
 
-# ───────────────────────────────── NumPy ─────────────────────────────────
-
 K('NP02', 'Xem hai ô của dãy giá.', NP + '''
 prices = np.array($v)
 print(prices[$i], prices[-$j])
@@ -369,8 +347,6 @@ print(np.nanmean(marks, axis=0))
   [('axis=0', 'axis=1'), ('np.nanmean(marks, axis=0)', 'np.nansum(marks, axis=0) / 2'), ('np.nanmean(marks, axis=0)', 'marks.mean(axis=0)')],
   'axis=0 cho mỗi cột một trung bình; cột có ô thiếu thì chỉ chia cho số điểm đã có.')
 
-# ───────────────────────────────── pandas ─────────────────────────────────
-
 K('PD01', 'Một cột số cốc, mỗi hàng có một nhãn.', PD + '''
 cups = pd.Series($v, index=["a", "b", "c", "d"])
 print(cups["c"], cups.iloc[1], cups.index[-1])
@@ -519,8 +495,6 @@ print(m.isna().sum(), m.dropna().tolist())
   [('rolling(2)', 'rolling(3)'), ('s.rolling(2).mean()', 's.rolling(2).sum()'), ('rolling(2)', 'rolling(2, min_periods=1)')],
   'Ngày đầu chưa đủ hai số nên bị trống; từ ngày thứ hai, mỗi số là trung bình của ngày đó và ngày trước.')
 
-# ────────────────────────────── Trực quan hoá ──────────────────────────────
-
 K('VZ02', 'Vẽ hai lần trên cùng một trục.', PLT + '''
 ax.plot([1, 2, 3], $a, label="A")
 ax.plot([1, 2, 3], $b, label="B")
@@ -668,8 +642,6 @@ print(top.get_y(), top.get_height(), top.get_y() + top.get_height())
   [('print(top.get_y(),', 'print(0,'), (' + top.get_height())', ')'), (' top.get_height(),', ' top.get_y() + top.get_height(),')],
   'bottom là chỗ phần sau bắt đầu, còn chiều cao của nó vẫn là số của riêng nó.')
 
-# ──────────────────────────── Python ứng dụng ────────────────────────────
-
 K('SY01', 'Cộng ngày qua tháng khác.', '''
 from datetime import datetime, timedelta
 start = datetime.strptime("2024-$t-$d", "%Y-%m-%d")
@@ -800,8 +772,6 @@ print(milk, sum(milk.values()))
 ''', {'a': (100, 180), 'b': (10, 20), 'c': (181, 240), 'q': ['sữa', 'cà phê']},
   [('sum(milk.values())', 'sum(recipe.values())'), ('sum(milk.values())', 'len(milk)'), ('item: amount for (item, what)', 'what: amount for (item, what)')],
   'Mỗi khoá được tách thành (món, nguyên liệu); chỉ giữ những dòng đúng nguyên liệu đang hỏi.')
-
-# ─────────────────────────────── Hệ điều hành ───────────────────────────────
 
 VIEC = {'a': (5, 9), 'b': (1, 4), 'c': (2, 6)}
 
@@ -948,9 +918,6 @@ print(files["log.txt"])
   [('append=$p', 'append=not $p'), ('append=True', 'append=False')],
   'Ghi đè (>) bỏ hết nội dung cũ, nối thêm (>>) giữ nội dung cũ rồi viết vào sau.')
 
-# ────────────────────────────────── Tkinter ──────────────────────────────────
-# Pyodide không có Tk nên các khuôn này chạy bằng `tk_gia.py` lúc dựng; `kiem-tk-that.py` chạy lại tất cả bằng Tkinter thật.
-
 TK = 'import tkinter as tk\nroot = tk.Tk()\nroot.withdraw()\n'
 
 K('GU01', 'Hai ô nhập đang có sẵn chữ.', TK + '''
@@ -1074,7 +1041,6 @@ print(root.grid_size())
   [('range($n)', 'range($n + 1)'), ('row=i // $c, column=i % $c', 'row=i % $c, column=i // $c'), ('row=rows', 'row=rows - 1'), ('range($n)', 'range($n - 1)')],
   'Hàng và cột đếm từ 0. grid_size() trả về số cột trước, số hàng sau, và nút mới thêm một hàng.')
 
-# Các mốc cách nhau nửa giây: cách 50 mili giây thì máy bận một chút là Tk thật chạy cả việc tới giờ SAU lúc dừng (CI, 23/12/2026).
 K('GU11', 'Bốn việc được hẹn giờ, đơn vị mili giây. Tới giờ dừng thì vòng sự kiện kết thúc.', TK + '''
 log = []
 for name, ms in zip($m, $t):
@@ -1101,8 +1067,6 @@ print(loaded["$x"], orders["$x"], sum(loaded.values()))
 ''', {'x': ['Latte', 'Mocha', 'Cacao'], 'y': ['Matcha', 'Americano'], 'a': (2, 9), 'b': (3, 9), 'c': (2, 5)},
   [('loaded = json.loads(saved)', 'loaded = orders'), ('command=add)\nbutton.invoke()\n', 'command=add)\n'), ('sum(loaded.values())', 'sum(orders.values())')],
   'Chuỗi đã lưu giữ đơn đúng tại lúc lưu. Lần bấm sau chỉ đổi dữ liệu đang chạy, không đổi bản đã lưu.')
-
-# ───────────────────────────── Ôn tập và mở rộng ─────────────────────────────
 
 K('EX01', 'Đọc một cột số từ văn bản CSV.', NP + '''from io import StringIO
 text = "id,luong\\n1,$a\\n2,$b\\n3,$c\\n"
@@ -1212,10 +1176,8 @@ print(sorted(sample.tolist()), len(set(sample.tolist())))
   'Không hoàn lại thì mỗi đơn được lấy nhiều nhất một lần; lấy đủ số lượng tức là lấy hết, chỉ đổi thứ tự.')
 
 
-# ──────────────────────────── Sinh bản từ khuôn ────────────────────────────
-
 class _Tran(str):
-    """Chuỗi chèn TRẦN vào mã, không kèm dấu nháy."""
+    pass
 
 
 def _bo(r, tham_so):
@@ -1227,13 +1189,11 @@ def _bo(r, tham_so):
             v = r.randint(*nguon)
         else:
             v = r.choice(nguon)
-        # `chon(1, …)` cho một phần tử: dùng thẳng phần tử đó.
         p[ten] = v[0] if isinstance(v, list) and len(v) == 1 and nguon.__qualname__.startswith('chon') else v
     return p
 
 
 def _the(chu, p, ma):
-    """Thay `$ten`. Trong mã, chuỗi được viết kèm dấu nháy, trừ khi `$ten` nằm sẵn trong một chuỗi nháy kép."""
     import re
 
     def thay(m):
@@ -1254,26 +1214,17 @@ def _chay(nguon):
 
 
 def _de_doan(dung, sai):
-    """Xác suất chọn trúng của người KHÔNG đọc mã, chỉ so các phương án với nhau rồi chọn cái giống những cái khác nhất.
-
-    Phương án sai sinh từ một chỗ sửa thường chỉ khác đáp án ở một chỗ, nên để tự nhiên thì mẹo này trúng 64% (đo 23/12/2026).
-    """
     ds = [x.split() for x in [dung, *sai]]
     diem = [sum(k < len(b) and a == b[k] for j, b in enumerate(ds) if j != i for k, a in enumerate(d)) for i, d in enumerate(ds)]
     return (diem[0] == max(diem)) / diem.count(max(diem))
 
 
 def _nho_mau(dung, sai, da_ra):
-    """Xác suất chọn trúng của người KHÔNG đọc mã nhưng nhớ đáp án của các bản trước: chọn phương án giống chúng nhất.
-
-    Đáp án có phần chữ không đổi qua các bản ("... 1 2") mà phương án sai không mang phần đó thì mẹo này trúng tới 100%.
-    """
     diem = [sum(a == b for cu in da_ra for a, b in zip(x.split(), cu.split())) for x in [dung, *sai]]
     return (diem[0] == max(diem)) / diem.count(max(diem))
 
 
 def _phuong_an_sai(khuon, p, dung):
-    """Kết quả của từng lần hiểu nhầm, và của hai lần hiểu nhầm cùng lúc."""
     from itertools import combinations
     ra = []
     for cu, moi in khuon['sai']:
@@ -1288,13 +1239,12 @@ def _phuong_an_sai(khuon, p, dung):
         if nguon.count(c2) == 1:
             try:
                 ra.append(_chay(_the(nguon.replace(c2, m2), p, True)))
-            except Exception:   # hai chỗ sửa đụng nhau thì bỏ, đã còn các cách đọc sai đơn
+            except Exception:
                 pass
     return [x for x in dict.fromkeys(ra) if x and x != dung]
 
 
 def sinh(khuon, so_ban):
-    """`so_ban` bản khác nhau của một khuôn. Ném lỗi khi khuôn không sinh đủ, để khuôn hỏng không lọt ra trong im lặng."""
     import random
     from itertools import combinations
     r = random.Random(khuon['ma'])
@@ -1309,7 +1259,6 @@ def sinh(khuon, so_ban):
             continue
         da_de.add(ma)
         dung = _chay(ma)
-        # Bản nào cũng phải có đáp án KHÁC các bản trước: nhớ chữ của đáp án cũ thì không trả lời được bản mới.
         if not dung or dung in da_ra:
             ly_do['trùng đáp án'] = ly_do.get('trùng đáp án', 0) + 1
             continue

@@ -1,8 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   LỘ TRÌNH (/lo-trinh): tấm bảng ghim cạnh cửa sổ ở Góc học, nhìn gần. Khung gỗ, nền bần, tờ bản vẽ xé mép ở giữa,
-   giấy ghim quanh đó, chỉ đỏ nối bài nên học tiếp với phần của hệ thống mà nó dựng nên.
-   Chỉ dùng var(--lt-*) và rgba.
-   ══════════════════════════════════════════════════════════════════════ */
 .mepBang.mepBang,
 .bang {
   box-sizing: border-box;
@@ -27,7 +22,6 @@
     0 26px 44px rgba(0, 0, 0, 0.5);
 }
 
-/* Điện thoại và máy tính bảng: một cột, tờ "học tiếp" đứng trước bản vẽ. */
 .bang {
   display: flex;
   flex-wrap: wrap;
@@ -84,7 +78,6 @@
   margin-top: 4px;
 }
 
-/* ── đinh ghim ── */
 .ghim {
   position: absolute;
   top: -9px;
@@ -100,7 +93,6 @@
   box-shadow: 2px 5px 3px rgba(30, 14, 6, 0.4);
 }
 
-/* Đinh giữ sợi chỉ: ở góc phải để chỉ không vắt qua chữ trên tờ giấy. */
 .toTiep > .ghim {
   right: 14px;
   left: auto;
@@ -111,7 +103,6 @@
   background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85) 0 13%, transparent 32%), var(--lt-ghim-xanh);
 }
 
-/* ── câu điền vào chỗ trống ── */
 .cau {
   margin: 0;
   font-family: var(--lt-chu-tay, 'Patrick Hand', var(--f-hand, cursive));
@@ -197,7 +188,6 @@
   margin-top: 10px;
 }
 
-/* ── cột giấy ghim ── */
 .cot {
   display: flex;
   flex-direction: column;
@@ -283,7 +273,6 @@
   cursor: pointer;
 }
 
-/* Hai màu vì đã học và tự khai đã biết là hai chuyện khác nhau: khai thêm không làm phần đã học dài ra. */
 .haiMau {
   display: flex;
   overflow: hidden;
@@ -327,7 +316,6 @@
   color: var(--lt-ink);
 }
 
-/* ── bài nên học tiếp ── */
 .goiYChu small {
   display: block;
   font-size: 13px;
@@ -367,7 +355,6 @@
   line-height: 1.5;
 }
 
-/* Link nằm giữa câu: để chữ chảy tự nhiên, vùng chạm nới bằng lề trong (lề dọc của phần tử inline không đẩy dòng). */
 .goiYKhac a,
 .goiYChu p a {
   padding: 14px 0;
@@ -473,12 +460,10 @@ a.nutChinh {
   text-underline-offset: 4px;
 }
 
-/* Câu và tên ngắn chỉ dùng trên màn cảm ứng, nơi không kéo bằng chuột được. */
 .chiCham {
   display: none;
 }
 
-/* ── tờ bản vẽ: giấy nâu xé mép ghim giữa bảng ── */
 .to {
   position: relative;
   display: flex;
@@ -486,7 +471,6 @@ a.nutChinh {
   box-sizing: border-box;
   min-width: 0;
   padding: 26px 26px 24px;
-  /* Mép xé và nền giấy cùng nằm trong một ảnh, kéo theo cỡ tờ giấy mà mép không méo. */
   border: solid transparent;
   border-width: 0;
   border-image: var(--lt-to-anh) 60 fill / 40px / 7px stretch;
@@ -510,7 +494,6 @@ a.nutChinh {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
-  /* Sợi chỉ đỏ đi từ tờ giấy bên trái sang nên phải ra được khỏi khung hình. */
   overflow: visible;
 }
 
@@ -541,7 +524,6 @@ a.nutChinh {
   text-anchor: middle;
 }
 
-/* ── đường nối ── */
 .noi,
 .muiNoi {
   fill: none;
@@ -557,7 +539,6 @@ a.nutChinh {
   opacity: 1;
 }
 
-/* Đường một yêu cầu đi qua: nét to như con đường trên tấm bản đồ ở bảng ghim. */
 .duongLon .noi {
   stroke-width: 6;
   stroke-dasharray: 13 12;
@@ -618,7 +599,6 @@ a.nutChinh {
   pointer-events: none;
 }
 
-/* ── một phần của hệ thống ── */
 .vat {
   cursor: pointer;
   transition: opacity 0.25s ease;
@@ -650,7 +630,6 @@ a.nutChinh {
   fill: var(--lt-to-ve);
 }
 
-/* Chưa học thì màu chỉ thoáng qua dưới nét chì; học tới đâu màu đậm lên tới đó. */
 .mau {
   opacity: calc(0.2 + 0.8 * var(--phan));
   transition: opacity 0.6s ease;
@@ -785,7 +764,6 @@ a.nutChinh {
   stroke: var(--lt-doc);
 }
 
-/* Tờ yêu cầu gửi thử, đi từ phần này sang phần kế. */
 .don {
   pointer-events: none;
   transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);
@@ -804,7 +782,6 @@ a.nutChinh {
   stroke: var(--lt-day);
 }
 
-/* Hình thu nhỏ trong ngăn chi tiết. */
 .mang {
   opacity: 0.95;
 }
@@ -831,7 +808,6 @@ a.nutChinh {
 .ngoc { fill: var(--lt-ve-ngoc, #7db8ae); }
 .giay { fill: var(--lt-paper-hi); }
 
-/* ── sơ đồ use case ── */
 .heThong {
   fill: var(--lt-paper-hi);
   stroke: var(--lt-ink-line);
@@ -890,7 +866,6 @@ a.nutChinh {
   stroke-width: 4;
 }
 
-/* ── chân tờ bản vẽ: gửi thử, thử cho hỏng, đổi loại sơ đồ ── */
 .chanTo {
   flex: none;
   display: flex;
@@ -999,7 +974,6 @@ a.nutChinh {
   font-size: 17px;
 }
 
-/* ── tờ "Nói để chỉnh" ── */
 .dauNoi {
   display: flex;
   align-items: center;
@@ -1113,7 +1087,6 @@ a.nutChinh {
   color: var(--lt-ink-soft);
 }
 
-/* ── thứ tự học: thẻ ghim nối nhau bằng chỉ đỏ ── */
 .thuTu {
   position: relative;
   min-width: 0;
@@ -1140,7 +1113,6 @@ a.nutChinh {
   transform: rotate(-0.6deg);
 }
 
-/* `isolation`: ở điện thoại sợi chỉ nằm dưới các thẻ mà vẫn trên nền bần. */
 .cacThe {
   --khe: 18px;
   isolation: isolate;
@@ -1148,7 +1120,6 @@ a.nutChinh {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr));
   gap: 26px var(--khe);
   margin: 0;
-  /* Sợi chỉ của thẻ cuối hàng chạy tới mép bảng rồi thôi. */
   overflow-x: clip;
   overflow-clip-margin: 6px;
   padding: 12px 0 4px;
@@ -1224,7 +1195,6 @@ a.nutChinh {
   cursor: pointer;
 }
 
-/* Cả thẻ bấm được, trừ những nút và link nằm trên nó. */
 .the:not(.theXep) .tenThe::after {
   content: '';
   position: absolute;
@@ -1367,7 +1337,6 @@ a.nutChinh {
   line-height: 1.35;
 }
 
-/* ── mốc: tấm bìa có cờ ── */
 .moc {
   display: flex;
   align-items: center;
@@ -1401,7 +1370,6 @@ a.nutChinh {
   color: var(--lt-mark-tick);
 }
 
-/* ── thanh hoàn tác, nổi ở mép dưới ── */
 .hoanTac {
   position: fixed;
   bottom: 18px;
@@ -1436,7 +1404,6 @@ a.nutChinh {
   cursor: pointer;
 }
 
-/* ── trong ngăn chi tiết ── */
 .chuyen {
   font-size: 16px !important;
   color: var(--lt-ink) !important;
@@ -1517,7 +1484,6 @@ a.nutChinh {
   background: var(--lt-project);
 }
 
-/* Bài chưa vào được vẫn hiện, để người học thấy đường phía trước, nhưng không mời bấm. */
 .baiBuoc .chuaToi {
   background: transparent;
   color: var(--lt-ink-soft);
@@ -1646,7 +1612,6 @@ a.nutChinh {
   }
 }
 
-/* ── tờ giấy đủ rộng thì bản vẽ nằm ngang ── */
 @media (min-width: 820px) {
   .banNgang {
     display: block;
@@ -1669,7 +1634,6 @@ a.nutChinh {
   }
 }
 
-/* ── màn rộng: cột giấy ghim bên trái, bản vẽ bên phải; cả hai nằm trọn trong màn đầu ── */
 @media (min-width: 1180px) and (pointer: fine) {
   .bangCuaBan {
     display: grid;
@@ -1740,7 +1704,6 @@ a.nutChinh {
     white-space: nowrap;
   }
 
-  /* Thẻ thấp lại cho đỡ phải cuộn: hàng số bài chỉ cao 44px khi trong đó có link. */
   .the:not(.theXep) > .chanThe:not(:has(a)) {
     min-height: 0;
     padding-bottom: 6px;
@@ -1766,7 +1729,6 @@ a.nutChinh {
     transform: none;
   }
 
-  /* Tên bài dài xuống hai dòng: lề âm của bản máy tính làm chữ "hoặc" đè lên dòng thứ hai. */
   .goiYKhac a,
   .goiYKhac button {
     margin: 0;
@@ -1777,7 +1739,6 @@ a.nutChinh {
     font-size: 20px;
   }
 
-  /* Một cột: chỉ nối dọc từ thẻ này xuống thẻ kế. */
   .the::before,
   .moc:not(:last-child)::before {
     top: 0;

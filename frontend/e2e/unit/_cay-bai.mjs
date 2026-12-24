@@ -1,4 +1,3 @@
-// Cây bài của lộ trình, dựng từ chính giáo trình đang phát hành: hai tệp test lộ trình dùng chung, không chép lại lần hai.
 import { readFileSync } from 'node:fs';
 
 import { dungCayBai } from '../../src/lib/lo-trinh/ke-hoach.ts';

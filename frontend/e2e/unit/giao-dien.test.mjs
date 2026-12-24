@@ -1,29 +1,3 @@
-/**
- * GIAO DIỆN THỨ HAI — "Đài thiên văn" (`data-theme="thien-van"`).
- *
- * Thêm một giao diện là thêm MỘT TRỤC chọn, và nó hỏng theo năm cách im lặng.
- * Mỗi mục dưới đây canh một cách, kèm phép ablate đã chứng minh nó có răng:
- *
- *  1. SCRIPT TRƯỚC-PAINT chạy trên giá trị localStorage BẤT KỲ. Nó phải chỉ nhận
- *     id trong whitelist — không thì một chuỗi lạ thành thuộc tính trên <html>.
- *     Chạy trong `node:vm`, không so chuỗi regex: so chuỗi không chứng minh được
- *     hành vi (ablate "nhận chuỗi bất kỳ" chỉ lộ ra khi CHẠY).
- *  2. BA NƠI PHẢI KHỚP id: `lib/giao-dien.ts` ⇔ script ⇔ selector trong CSS. Gõ
- *     sai một chữ trong CSS thì theme không bao giờ bật mà không gì báo.
- *  3. CẤU TRÚC TỆP TOKEN: mọi selector bắt đầu `html[data-theme="thien-van"]`
- *     (nếu không, nó đè lên người dùng lofi và trang di sản); khối ngày/đêm chỉ
- *     khai biến; ngày KHÔNG chứa `var()` hay `--st-*` (bí danh trên `body` che
- *     mất nó: code chết); đêm KHÔNG chứa `--edu-scrollbar-thumb` (tính trên
- *     <html>, đặt ở `body.dark` thì không bao giờ tới).
- *  4. ĐÊM KHÔNG RÒ: token nào khối ngày đặt mà `body.dark` của lofi cũng khai
- *     (đặc hiệu cao hơn `html[…]`) thì khối đêm phải khai lại — quên là ban đêm
- *     lofi tràn vào đúng token đó.
- *  5. TƯƠNG PHẢN, cả hai chế độ, TÍNH từ chính tệp CSS (không giữ bảng giá trị
- *     thứ hai). Các sàn nằm trong `scripts/nguong-mot-chieu.json`: chỉ được NÂNG.
- *
- * Giới hạn: đọc CSS TĨNH. Nó chứng minh "token đã khai đúng", không chứng minh
- * "bề mặt nào đó đổi màu" — phần đó là ảnh chụp trình duyệt của từng vòng.
- */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
@@ -55,10 +29,8 @@ const TV = 'thien-van';
 const NGAY = `html[data-theme="${TV}"]:has([data-tv-surface=""])`;
 const DEM = `${NGAY} body.dark`;
 const SCHEME = `${NGAY}:has(> body.dark)`;
-// Vế thứ hai của mỗi khối: màn mới, chỉ khi cổng đợt 2 mở.
 const NGAY_2 = `html[data-theme="${TV}"][data-tv-dot="2"]:has([data-tv-surface="2"])`;
 
-// ── SÀN TƯƠNG PHẢN (chỉ được NÂNG — mỗi hằng có một mục trong nguong-mot-chieu.json) ──
 const SAN_CHU_NGAY = 5.3;
 const SAN_CHU_DEM = 6.2;
 const SAN_CHIP_NGAY = 1.35;
@@ -66,7 +38,6 @@ const SAN_CHIP_DEM = 1.4;
 const SAN_TINT_DEM = 1.12;
 const SAN_THANH_CUON = 3.6;
 
-// ── đọc CSS ────────────────────────────────────────────────────────────────
 const THEME = boChuThich(doc('public/static/css/theme-thien-van.css'));
 
 function docKhoi(css) {
@@ -86,7 +57,6 @@ function docKhoi(css) {
 const KHOI = docKhoi(THEME);
 const khoi = (sel) => KHOI.find((k) => k.sels.includes(sel));
 
-/** Khối đầu tiên của `selector {` trong CSS của lofi (đã bỏ chú thích). */
 function khoiLofi(tep, sel) {
   const css = boChuThich(doc(tep));
   const i = css.search(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{`));
@@ -103,7 +73,6 @@ function khoiLofi(tep, sel) {
 const LOFI_NGAY = { ...khoiLofi('public/static/css/studio-tokens.css', ':root'), ...khoiLofi('public/static/css/edu-theme.css', ':root') };
 const LOFI_DEM = { ...khoiLofi('public/static/css/studio-tokens.css', 'body.dark'), ...khoiLofi('public/static/css/edu-theme.css', 'body.dark') };
 
-// ── tương phản WCAG ─────────────────────────────────────────────────────────
 const tuyen = (c) => {
   c /= 255;
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -118,11 +87,6 @@ const tuongPhan = (a, b) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
-/**
- * Giá trị của một token trong MỘT chế độ, theo đúng thứ tự trình duyệt áp:
- * đêm = khối đêm của theme → `body.dark` lofi → khối ngày của theme (kế thừa từ
- * <html>) → `:root` lofi. Ngày = khối ngày → `:root` lofi.
- */
 function giaTri(ten, che) {
   const ngay = khoi(NGAY).dec;
   const dem = khoi(DEM).dec;
@@ -142,7 +106,6 @@ const mau = (ten, che) => {
   return v;
 };
 
-// ═════════════════════════════════════════════════════════════════════════
 test('script trước-paint: chỉ nhận id trong whitelist, kể cả khi localStorage bị bơm chuỗi lạ', () => {
   const chay = (luu, { ne = false } = {}) => {
     const thuocTinh = [];
@@ -163,20 +126,16 @@ test('script trước-paint: chỉ nhận id trong whitelist, kể cả khi loca
     return { thuocTinh, lop };
   };
 
-  // đúng: giao diện hợp lệ khác mặc định → đặt thuộc tính
   assert.deepEqual(chay({ [KHOA_GIAO_DIEN]: TV }).thuocTinh, [[THUOC_TINH, TV]]);
 
-  // sai: mọi giá trị khác KHÔNG được thành thuộc tính
   const LA = [GIAO_DIEN_MAC_DINH, '', 'THIEN-VAN', 'thien-van ', '"><script>alert(1)</script>', '__proto__', 'constructor', 'thien-van,lofi', undefined, null];
   for (const v of LA) {
     assert.deepEqual(chay(v === undefined ? {} : { [KHOA_GIAO_DIEN]: v }).thuocTinh, [], `giá trị ${JSON.stringify(v)} lọt qua whitelist`);
   }
 
-  // hành vi cũ của script không được mất: sáng/tối
   assert.deepEqual(chay({ [KHOA_CHE_DO]: 'dark' }).lop, { dark: true, light: false });
   assert.deepEqual(chay({}).lop, { dark: false, light: true });
 
-  // localStorage ném (chế độ riêng tư) → không ném ra ngoài
   assert.doesNotThrow(() => chay({}, { ne: true }));
 });
 
@@ -186,22 +145,18 @@ test('ba nơi khớp id: lib/giao-dien.ts ⇔ script ⇔ selector CSS ⇔ nút c
   assert.ok(laGiaoDien(TV) && !laGiaoDien('x') && !laGiaoDien(undefined));
   for (const g of GIAO_DIEN) assert.ok(NHAN_GIAO_DIEN[g], `giao diện ${g} thiếu nhãn`);
 
-  // mọi giá trị `data-theme="…"` trong CSS là một id có thật
   const trongCss = [...THEME.matchAll(/data-theme="([^"]*)"/g)].map((m) => m[1]);
   assert.ok(trongCss.length >= 3, 'CSS phải nhắc data-theme ở ít nhất ba selector');
   for (const v of trongCss) assert.ok(laGiaoDien(v) && v !== GIAO_DIEN_MAC_DINH, `CSS nhắc data-theme="${v}" mà danh sách không có`);
 
-  // mọi giao diện KHÁC mặc định có selector riêng trong CSS (không thì chọn mà không đổi gì)
   for (const g of GIAO_DIEN.filter((x) => x !== GIAO_DIEN_MAC_DINH)) {
     assert.ok(THEME.includes(`html[data-theme="${g}"]`), `giao diện ${g} không có selector nào trong theme-thien-van.css`);
   }
 
-  // layout dùng chuỗi script từ nguồn chung, không còn bản chép riêng
   const layout = boChuThich(doc('src/app/layout.tsx'));
   assert.match(layout, /SCRIPT_TRUOC_PAINT/, 'layout.tsx phải nhúng SCRIPT_TRUOC_PAINT');
   assert.ok(!layout.includes("getItem('theme')"), 'layout.tsx vẫn giữ bản chép script sáng/tối');
 
-  // nút chọn liệt kê giao diện từ nguồn chung
   const nut = boChuThich(doc('src/components/ThemePicker.tsx'));
   assert.match(nut, /GIAO_DIEN\.map/, 'ThemePicker phải dựng nhóm radio từ GIAO_DIEN');
   assert.match(nut, /NHAN_GIAO_DIEN\[/, 'ThemePicker phải lấy nhãn từ NHAN_GIAO_DIEN');
@@ -212,12 +167,8 @@ test('đường tới: nút chọn mount ở khung bài học, bề mặt khai d
   assert.match(chrome, /<ThemePicker\s*\/>/, 'LessonChrome không dựng <ThemePicker />');
   assert.match(chrome, /data-tv-surface/, 'khung bài học thiếu data-tv-surface: theme không áp lên đâu cả');
 
-  // VĂN BẢN THÔ, không bóc chú thích: một dòng `// … pages/*.inline.css …` trong
-  // PageStyles mở một khối `/*` giả và bộ bóc nuốt mất cả bảng RANK (đã đo).
   const ps = doc('src/components/PageStyles.tsx');
   assert.match(ps, /const THEME_CSS = '\/static\/css\/theme-thien-van\.css';/, 'PageStyles không khai THEME_CSS với đường dẫn đầy đủ của tệp theme');
-  // KHÔNG dựng regex từ template literal: `\s` trong template là chữ `s`, regex
-  // thành "…:s*(d+)" và không khớp gì (bẫy đã ghi ở AGENTS.md, ca trang 404).
   const hang = (f) => {
     const i = ps.indexOf(`'${f}':`);
     return i < 0 ? NaN : Number(/\d+/.exec(ps.slice(i + f.length + 3))?.[0]);
@@ -227,14 +178,12 @@ test('đường tới: nút chọn mount ở khung bài học, bề mặt khai d
   assert.ok(hang('theme-thien-van.css') < hang('edu-responsive.css'), 'lớp co giãn phải vẫn cuối cùng');
   assert.match(ps, /co\(THEME_CSS,/, 'PageStyles không tự thêm tệp theme vào mọi trang');
 
-  // đường tới thứ hai: Tủ sách (có nút) và panel cài đặt của trang chủ
   const tuSach = boChuThich(doc('src/components/bookshelf/BookshelfExtras.tsx'));
   assert.match(tuSach, /<ThemePicker\s*\/>/, 'Tủ sách không dựng <ThemePicker />');
   const shell = doc('src/components/goc-hoc/shell.js');
   const engine = doc('src/components/goc-hoc/engine.js');
   assert.match(shell, /id="tTv"/, 'panel cài đặt của trang chủ thiếu công tắc giao diện (#tTv)');
   assert.match(engine, /import \{[^}]*datGiaoDien[^}]*\} from '@\/lib\/giao-dien'/, 'engine.js không lấy datGiaoDien từ lib/giao-dien');
-  // id viết tay trong engine.js phải là id THẬT — gõ sai thì công tắc im lặng ghi một giá trị bị whitelist loại
   const idEngine = [...engine.matchAll(/datGiaoDien\([^)]*?'([a-z-]+)'[^)]*?'([a-z-]+)'/g)].flatMap((m) => [m[1], m[2]]);
   assert.ok(idEngine.length >= 2, 'không đọc được hai id trong lời gọi datGiaoDien của engine.js');
   for (const id of idEngine) assert.ok(laGiaoDien(id), `engine.js dùng id giao diện "${id}" không có trong danh sách`);
@@ -245,7 +194,6 @@ test('cấu trúc tệp token: mọi selector mở bằng html[data-theme], ngà
   assert.ok(!/@import/.test(THEME), 'theme-thien-van.css không được @import: nó nạp trên MỌI trang, kể cả của người dùng lofi');
 
   for (const sel of KHOI.flatMap((k) => k.sels)) {
-    // ngoại lệ duy nhất: @font-face của phông tự lưu trữ (ca "EB Garamond" ở dưới canh nội dung)
     if (sel === '@font-face') continue;
     assert.ok(sel.startsWith(`html[data-theme="${TV}"]`), `selector "${sel}" không bắt đầu bằng html[data-theme="${TV}"] — nó sẽ đè lên người dùng lofi`);
   }
@@ -253,7 +201,6 @@ test('cấu trúc tệp token: mọi selector mở bằng html[data-theme], ngà
   const dem = khoi(DEM);
   const scheme = khoi(SCHEME);
   assert.ok(ngay && dem && scheme, 'thiếu khối ngày / đêm / color-scheme');
-  // màn mới (đợt 2) nhận ĐÚNG bộ token đó: cùng khối khai báo, thêm một selector sau cổng
   for (const [ten, k, sel2] of [['ngày', ngay, NGAY_2], ['đêm', dem, `${NGAY_2} body.dark`], ['color-scheme', scheme, `${NGAY_2}:has(> body.dark)`]]) {
     assert.ok(k.sels.includes(sel2), `khối ${ten} thiếu vế đợt 2 "${sel2}": màn mới sẽ không có token`);
   }
@@ -286,7 +233,6 @@ test('tương phản NGÀY: thang chữ, tint, chip code, thanh cuộn', () => {
       assert.ok(r >= SAN_CHU_NGAY, `ngày: --edu-${b} trên ${tn} chỉ ${r.toFixed(2)}:1 (sàn ${SAN_CHU_NGAY})`);
     }
   }
-  // mực và nền phụ mà TRANG KHOÁ HỌC / SiteHeader dùng (--ds-*, không phải --edu-t*)
   for (const m of ['--ds-ink', '--ds-soft']) {
     for (const n of ['--ds-card', '--ds-paper', '--ds-page', '--ds-tint']) {
       const r = tuongPhan(mau(m, 'ngay'), mau(n, 'ngay'));
@@ -303,7 +249,6 @@ test('tương phản NGÀY: thang chữ, tint, chip code, thanh cuộn', () => {
   assert.ok(tuongPhan(mau('--edu-t1', 'ngay'), chip) >= 4.5, 'ngày: chữ t1 trên chip code dưới AA');
   const thumb = tuongPhan(mau('--edu-scrollbar-thumb', 'ngay'), mau('--edu-bg-solid', 'ngay'));
   assert.ok(thumb >= SAN_THANH_CUON, `ngày: thanh cuộn trên nền trang chỉ ${thumb.toFixed(2)}:1 (WCAG 1.4.11 đòi 3:1; sàn ${SAN_THANH_CUON})`);
-  // một mặt phẳng "đang chọn" mà trùng thẻ thì viền là thứ duy nhất báo — không được mất cả hai
   assert.ok(tuongPhan(mau('--ds-violet-tint', 'ngay'), trang) >= 1.1, 'ngày: tint đang-chọn gần như trùng thẻ');
 });
 
@@ -315,7 +260,6 @@ test('tương phản ĐÊM: thang chữ, tint (lofi-đêm vô hình trên thẻ 
       assert.ok(r >= SAN_CHU_DEM, `đêm: --edu-${b} trên ${tn} chỉ ${r.toFixed(2)}:1 (sàn ${SAN_CHU_DEM})`);
     }
   }
-  // mực và nền phụ mà TRANG KHOÁ HỌC / SiteHeader dùng (--ds-*, không phải --edu-t*)
   for (const m of ['--ds-ink', '--ds-soft']) {
     for (const n of ['--ds-card', '--ds-paper', '--ds-page', '--ds-tint']) {
       const r = tuongPhan(mau(m, 'dem'), mau(n, 'dem'));
@@ -327,7 +271,6 @@ test('tương phản ĐÊM: thang chữ, tint (lofi-đêm vô hình trên thẻ 
     const r = tuongPhan(mau(fg, 'dem'), mau(bg, 'dem'));
     assert.ok(r >= 4.5, `đêm: ${fg} trên ${bg} chỉ ${r.toFixed(2)}:1 (AA 4,5)`);
   }
-  // tint của lofi-đêm trên thẻ #2A2416 là 1,00–1,01:1 (vô hình) — theme phải tách được
   for (const t of ['--ds-ochre-tint', '--ds-sanguine-tint', '--ds-violet-tint']) {
     const r = tuongPhan(mau(t, 'dem'), the);
     assert.ok(r >= SAN_TINT_DEM, `đêm: ${t} tách khỏi thẻ chỉ ${r.toFixed(2)}:1 (sàn ${SAN_TINT_DEM})`);
@@ -339,11 +282,6 @@ test('tương phản ĐÊM: thang chữ, tint (lofi-đêm vô hình trên thẻ 
   assert.ok(thumb >= SAN_THANH_CUON, `đêm: thanh cuộn trên nền đêm chỉ ${thumb.toFixed(2)}:1 (sàn ${SAN_THANH_CUON})`);
 });
 
-// ═══ CỔNG ĐỢT 2 (#60) ═══════════════════════════════════════════════════════
-// Thứ giữ cho người học không thấy một giao diện nửa vời trong lúc nó lên `main`
-// từng lát. Năm luật viết: docs/giao-dien-thien-van.md.
-
-/** Chạy script trước-paint trong một trang giả có hũ cookie ghi/xoá được thật. */
 function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false, pathname = '/', hash = '', chanCookie = false } = {}) {
   const hu = new Map(cookie.split('; ').filter(Boolean).map((c) => c.split('=')));
   const daGhi = [];
@@ -357,7 +295,7 @@ function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false, 
     },
     set cookie(s) {
       daGhi.push(s);
-      if (chanCookie) return; // trình duyệt chặn cookie: lời ghi không có tác dụng
+      if (chanCookie) return;
       const [cap, ...co] = s.split(';');
       const [k, v] = cap.split('=');
       if (co.includes('max-age=0')) hu.delete(k);
@@ -372,7 +310,6 @@ function chayCong(script, { giaoDien, cookie = '', search = '', luuNem = false, 
   };
   const location = { search, pathname, hash, replace: (url) => diToi.push(url) };
   vm.runInNewContext(script, { document, localStorage, location, URLSearchParams });
-  // Chỉ nói về cookie XEM TRƯỚC. Cookie lựa chọn `pe-giao-dien` có ca riêng ở dai-thien-van.test.mjs.
   const khac = (c) => !c.startsWith(`${KHOA_GIAO_DIEN}=`);
   return { thuocTinh, diToi, daGhi: daGhi.filter(khac), cookie: document.cookie.split('; ').filter(khac).join('; ') };
 }
@@ -381,7 +318,6 @@ const XEM_TRUOC = `${COOKIE_XEM_TRUOC}=1`;
 test('cổng đợt 2: data-tv-dot chỉ có khi đã chọn thien-van VÀ (hằng số bật HOẶC có cookie xem trước)', () => {
   assert.equal(THIEN_VAN_DOT_2, false, 'cổng đợt 2 phải TẮT trên main cho tới PR bật (TV-91)');
   const BAT = taoScriptTruocPaint(true);
-  // [giao diện, hằng số, cookie, data-tv-dot mong đợi]. Hằng số "tắt" chạy đúng script ĐANG SHIP.
   for (const [giaoDien, hang, coCookie, mong] of [
     [undefined, false, false, undefined],
     [undefined, false, true, undefined],
@@ -409,12 +345,10 @@ test('cổng đợt 2: ?tv-thu=1/0 ghi và xoá cookie xem trước; chuỗi l�
   assert.equal(dong.cookie, 'a=1', '?tv-thu=0 phải xoá đúng cookie xem trước');
   assert.equal(dong.thuocTinh[THUOC_TINH_DOT], undefined);
 
-  // người dùng lofi mở đường xem trước: có cookie, chưa đổi gì trên trang
   const lofi = chayCong(SCRIPT_TRUOC_PAINT, { search: '?tv-thu=1' });
   assert.equal(lofi.cookie, XEM_TRUOC);
   assert.deepEqual(lofi.thuocTinh, {});
 
-  // localStorage bị chặn vẫn gỡ được cookie (máy kẹt ở bản xem trước)
   assert.equal(chayCong(SCRIPT_TRUOC_PAINT, { luuNem: true, cookie: XEM_TRUOC, search: '?tv-thu=0' }).cookie, '');
 
   for (const search of ['?tv-thu', '?tv-thu=', '?tv-thu=2', '?tv-thu=10', '?tv-thu=1x', '?xtv-thu=1', '?TV-THU=1']) {
@@ -435,7 +369,6 @@ test('cổng đợt 2: tham số vừa đổi cookie xem trước ở "/" thì c
   const dong = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, cookie: XEM_TRUOC, search: '?x=2&tv-thu=0', hash: '#y' });
   assert.deepEqual(dong.diToi, ['/?x=2#y'], 'đóng cổng khi đang ở đài; tham số khác và neo được giữ');
 
-  // Không lặp được kể cả khi cookie ghi được trong trang mà không giữ sang lượt tải sau: đích không còn tham số.
   const luotSau = chayCong(SCRIPT_TRUOC_PAINT, { giaoDien: TV, search: new URL(mo.diToi[0], 'http://x').search });
   assert.deepEqual(luotSau.diToi, []);
 
@@ -451,7 +384,6 @@ test('cổng đợt 2: tham số vừa đổi cookie xem trước ở "/" thì c
   ]) {
     assert.deepEqual(chayCong(SCRIPT_TRUOC_PAINT, tuyChon).diToi, [], ten);
   }
-  // Hằng số bật: máy chủ không còn xét cookie xem trước, tải lại là thừa.
   assert.deepEqual(chayCong(taoScriptTruocPaint(true), { giaoDien: TV, search: '?tv-thu=1' }).diToi, []);
 });
 
@@ -484,14 +416,10 @@ test('cổng đợt 2: đổi giao diện đặt/gỡ data-tv-dot cùng lúc v�
   }
 });
 
-// ── SỔ ĐỢT 1 ────────────────────────────────────────────────────────────────
-// 29 selector và 5 màn người học đang thấy. Mọi thứ NGOÀI sổ phải đứng sau cổng.
 const moiTep = (thuMuc, duoi) =>
   readdirSync(`${GOC}${thuMuc}`, { recursive: true })
     .map((p) => `${thuMuc}/${p.replaceAll('\\', '/')}`)
-    // `app/pe-config.js/` là một THƯ MỤC mang đuôi tệp
     .filter((p) => duoi.test(p) && !/^public\/(monaco|pyodide)\//.test(p) && statSync(`${GOC}${p}`).isFile());
-/** Đếm số lần `re` (cờ g) khớp trong từng tệp. */
 function demTheoTep(tep, bien, re) {
   const ra = {};
   for (const t of tep) {
@@ -500,11 +428,9 @@ function demTheoTep(tep, bien, re) {
   }
   return ra;
 }
-// Bỏ chú thích `//` TRƯỚC `/* */`: một dòng `// … pages/*.inline.css` mở một khối giả (đã đo ở PageStyles).
 const boGhiChuMa = (s) => s.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('sổ đợt 1: đúng 29 selector của theme đứng ngoài cổng, không cái nào khớp theo sự có mặt', (t) => {
-  // `html:not([data-theme="thien-van"])` là luật của LOFI, không phải của theme.
   const boNot = (s) => s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '');
   const so = {};
   const coMat = [];
@@ -533,7 +459,6 @@ test('sổ đợt 1: đúng 29 selector của theme đứng ngoài cổng, khôn
 
 test('sổ đợt 1: năm màn giữ data-tv-surface="", màn khác khai "2"; JS và máy chủ không lách cổng', () => {
   const ma = moiTep('src', /\.(tsx?|jsx?)$/);
-  // thuộc tính JSX, không phải bộ chọn `[data-tv-surface…]` trong chuỗi
   const THUOC = /(?<![[\w-])data-tv-surface(?![\w-])/;
   const dot1 = demTheoTep(ma, boGhiChuMa, new RegExp(`${THUOC.source}=""`, 'g'));
   assert.deepEqual(dot1, {
@@ -543,17 +468,14 @@ test('sổ đợt 1: năm màn giữ data-tv-surface="", màn khác khai "2"; JS
     'src/components/goc-hoc/StudyRoom.tsx': 1,
     'src/components/lesson-chrome/LessonChrome.tsx': 1,
   });
-  // viết trần `data-tv-surface` thì React dựng ra "true": theme tắt im lặng trên màn đó
   const la = demTheoTep(ma, boGhiChuMa, new RegExp(`${THUOC.source}(?!="(2)?")`, 'g'));
   assert.deepEqual(la, {}, 'chỉ được viết data-tv-surface="" (đợt 1) hoặc data-tv-surface="2" (màn mới)');
 
-  // hành vi MỚI hỏi docDotTv(); hai chỗ so thẳng này là của đợt 1 (theme Monaco, công tắc Góc học)
   assert.deepEqual(demTheoTep(ma, boGhiChuMa, /docGiaoDien\(\)\s*[!=]==?\s*['"]thien-van['"]/g), {
     'src/app/ide/IdeClient.tsx': 1,
     'src/components/goc-hoc/engine.js': 1,
   });
 
-  // đường của đài và rewrite `/` chỉ được tồn tại cùng cổng ở máy chủ
   const thieuCong = ({ coDuong, cauHinh }) =>
     coDuong || cauHinh.includes('/dai-thien-van')
       ? [/THIEN_VAN_DOT_2/, /pe-tv-thu|COOKIE_XEM_TRUOC/].filter((re) => !re.test(cauHinh)).map(String)
@@ -565,7 +487,6 @@ test('sổ đợt 1: năm màn giữ data-tv-surface="", màn khác khai "2"; JS
   assert.deepEqual(thieuCong({ coDuong: existsSync(`${GOC}src/app/dai-thien-van`), cauHinh }), [], 'đường /dai-thien-van chưa đứng sau cổng ở máy chủ');
 });
 
-// ── PHÔNG TỰ LƯU TRỮ và token đợt 2 (TV-04, #60) ────────────────────────────
 const FACES = KHOI.filter((k) => k.sels.includes('@font-face'));
 const TRAN_BYTE_FONT = 32 * 1000;
 
@@ -625,11 +546,9 @@ test('phông của đài: mỗi tệp woff2 có đúng một @font-face trỏ t�
 });
 
 test("'QT Viet' chỉ có hai bậc 400 và 600–900: tệp 700 dán chấm \"i\" vào thân ở cỡ nhãn", () => {
-  // Quét MỌI tệp CSS: khai lại mặt 700 ở đâu thì nhãn 14px đậm cũng dính, không riêng phong-chu.css.
   const mat = [...moiTep('src', /\.css$/), ...moiTep('public', /\.css$/)].flatMap((tep) =>
     docKhoi(boChuThich(doc(tep))).filter((k) => k.sels.some((s) => s.endsWith('@font-face')) && /QT Viet/.test(k.dec['font-family'] ?? '')),
   );
-  // đúng hai bộ mã (latin + tiếng Việt) cho mỗi bậc; dải 600 900 để xin 700/800 không bị tô đậm giả
   assert.deepEqual(mat.map((m) => m.dec['font-weight']).sort(), ['400', '400', '600 900', '600 900']);
   const tep700 = readdirSync(`${GOC}public/dai-thien-van/phong-chu`).filter((f) => /^be-vietnam-pro-.*-700-/.test(f));
   assert.deepEqual(tep700, [], 'tệp 700 còn trong public/');
@@ -661,14 +580,11 @@ test('token đợt 2: chỉ sau cổng, đêm khai lại đủ, --ds-sketch ấm
   }
 });
 
-// ── SẮC KHOÁ của vỏ bài học và viền thứ bấm được (TV-39, #60) ───────────────
 const KHUNG_BAI = 'src/components/lesson-chrome/LessonChrome.module.css';
 const ON_GIAN_CACH = 'src/components/python-studio/studio-chrome.module.css';
 const DE_ON = 'src/components/python-studio/review-quiz.module.css';
 const DONG_Y = 'src/components/python-studio/consent-banner.module.css';
-/** Slug đọc từ kiểu của Tủ sách: thêm khoá thứ năm mà quên khai màu thì ca dưới đỏ. */
 const KHOA = [...doc('src/components/bookshelf/bookshelf-catalog.ts').match(/export type BookshelfSlug = ([^;]+);/)[1].matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
-/** Khoảng cách màu trong OKLab (×100). */
 const oklab = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => tuyen(parseInt(hex.slice(i, i + 2), 16)));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -690,7 +606,6 @@ test('sắc khoá: đủ mọi khoá × ngày/đêm, mỗi khối đúng hai bi�
       const d = sacKhoa(khoa, che);
       assert.ok(d, `${che}: thiếu khối màu của khoá ${khoa}`);
       assert.deepEqual(Object.keys(d).sort(), ['--tv-khoa', '--tv-khoa-gay'], `${che} ${khoa}: khối chỉ được khai hai biến`);
-      // --tv-khoa ban ngày >= 4,5 trên cả bốn nền (dùng được làm chữ); dải gáy là hình khối nên >= 3 trên thanh đầu.
       const nen = che === 'ngay' ? ['--edu-panel-bg-solid', '--ds-card', '--edu-card-bg', '--ds-page'] : ['--edu-panel-bg-solid', '--edu-card-bg'];
       for (const n of nen) {
         const r = tuongPhan(d['--tv-khoa'], mau(n, che));
@@ -725,7 +640,6 @@ test('sắc khoá có đường tới: vỏ bài học mang data-khoa của đú
 });
 
 test('viền thứ bấm được dùng --ds-sketch ≥ 3:1, và không đè viền đúng / sai / đang chọn', () => {
-  // [tệp, lớp, lớp trạng thái cùng đứng trên phần tử đó]
   const DICH = [
     [ON_GIAN_CACH, 'onGianCachNut', ['onGianCachDung', 'onGianCachSai']],
     [DE_ON, 'phuongAn', ['daChon', 'laDung', 'laSai']],
@@ -740,7 +654,6 @@ test('viền thứ bấm được dùng --ds-sketch ≥ 3:1, và không đè vi�
     const nghi = luat.filter((x) => x.media === null);
     assert.equal(nghi.length, 1, `.${lop}: phải có đúng một luật viền lúc nghỉ sau cổng`);
     assert.match(nghi[0].than, /border-color:\s*var\(--ds-sketch\)/, `.${lop}: viền lúc nghỉ không phải --ds-sketch`);
-    // luật theme đặc hiệu hơn hover của lofi nên phải khai lại hover, trong guard con trỏ thật
     assert.ok(luat.some((x) => /hover: hover/.test(x.media ?? '') && x.s.includes(':hover') && /var\(--edu-t1\)/.test(x.than)), `.${lop}: mất phản hồi khi trỏ vào`);
     for (const x of luat) {
       for (const t of trangThai) assert.ok(x.s.includes(`:not(.${t})`), `${x.s}: thiếu :not(.${t}) — xoá viền trạng thái của lofi`);
@@ -748,7 +661,6 @@ test('viền thứ bấm được dùng --ds-sketch ≥ 3:1, và không đè vi�
   }
   const tsx = `${doc('src/components/python-studio/OnGianCach.tsx')}\n${doc('src/components/python-studio/ReviewQuiz.tsx')}`;
   for (const t of DICH.flatMap((d) => d[2])) assert.ok(tsx.includes(`.${t}`), `lớp trạng thái ${t} không còn được gắn: danh sách trong ca này đã cũ`);
-  // --ds-sketch chỉ khai trong khối đợt 2, không phải trong bộ token chung nên đọc thẳng từ khối đó
   for (const che of ['ngay', 'dem']) {
     const vien = khoi(`${DOT_2}${che === 'dem' ? ' body.dark' : ''}`).dec['--ds-sketch'];
     for (const n of ['--edu-panel-bg-solid', '--edu-card-bg']) {
@@ -758,14 +670,11 @@ test('viền thứ bấm được dùng --ds-sketch ≥ 3:1, và không đè vi�
   }
 });
 
-// ── VỎ BÀI HỌC của đợt 2 (TV-09, #60): thẻ vellum, eyebrow, tiêu đề, thước đồng ──
 const CUA_2 = `html[data-theme="${TV}"][data-tv-dot="2"]`;
 const SHELL = 'src/components/lesson-chrome/ShellB.module.css';
 const KHUNG = 'src/components/lesson-chrome/LessonChrome.module.css';
-/** Rule ngoài @media, đứng sau cổng đợt 2, selector kết thúc bằng `cuoi`. */
 const ruleDot2 = (tep, cuoi) => moiRule(doc(tep)).filter((r) => r.media === null && r.sels.some((s) => s.includes(CUA_2) && s.endsWith(cuoi)));
 const than = (tep, cuoi) => ruleDot2(tep, cuoi).map((r) => r.than).join(';');
-// Cạnh thẻ vellum so với chính thẻ (đo: ngày 1,43, đêm 1,56). Chỉ được NÂNG.
 const SAN_KHOI_CODE_VELLUM = 1.4;
 
 test('vỏ bài học: thẻ vellum nền --ds-card đục, cạnh --tv-rule ≥ 1,4:1, bỏ backdrop-filter; chip code cùng cạnh đó', () => {
@@ -773,7 +682,6 @@ test('vỏ bài học: thẻ vellum nền --ds-card đục, cạnh --tv-rule ≥
   assert.match(the, /background:\s*var\(--ds-card\)/, 'thẻ rơi về --edu-panel-bg (rgba .97, ngả sang màu thanh)');
   assert.match(the, /border-color:\s*var\(--tv-rule\)/);
   assert.match(the, /[^-]backdrop-filter:\s*none/);
-  // chip `code nội tuyến` viền bằng --edu-sidebar-border: dưới theme token đó PHẢI là --tv-rule
   assert.match(doc('src/lib/inline-code.module.css'), /border:\s*1px solid var\(--edu-sidebar-border\)/);
   for (const che of ['ngay', 'dem']) {
     const r = tuongPhan(mau('--tv-rule', che), mau('--ds-card', che));
@@ -799,7 +707,6 @@ test('thước đồng: vạch và con trượt bằng --tv-brass ≥ 3:1 (ngày
   const truot = ruleDot2(KHUNG, ' .track::after').filter((r) => /background:\s*var\(--tv-brass\)/.test(r.than));
   assert.equal(truot.length, 1, 'con trượt phải là .track::after tô --tv-brass');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(vach + truot[0].than), 'thước không được ghi mã màu');
-  // đoạn BẰNG nhau thì con trượt (đi theo phần trăm đều) mới đứng giữa đúng khoảng
   assert.match(than(KHUNG, ' .segment'), /margin-left:\s*0;/, 'còn khe giữa các phần: con trượt lệch khỏi giữa khoảng');
   assert.match(doc(KHUNG), /button\.segment::after\s*\{[^}]*inset:\s*-9px 0/, 'vùng chạm dọc của đoạn bị đổi');
   for (const che of ['ngay', 'dem']) {
@@ -810,9 +717,8 @@ test('thước đồng: vạch và con trượt bằng --tv-brass ≥ 3:1 (ngày
   }
 });
 
-// ── BÀI TẬP của đợt 2 (TV-10, #60): đĩa A/B/C, cạnh khối code, ô đang gõ ──
 const BAI_TAP = 'src/components/lesson-chrome/exercises/exercises.module.css';
-const SAN_VANH_DONG = 3; // vành báo "đang gõ": thành phần giao diện (WCAG 1.4.11)
+const SAN_VANH_DONG = 3;
 
 test('đĩa phương án: đủ bốn trạng thái (composes không đưa luật xuống đĩa), chữ ≥ 4,5:1, viền ≥ 3:1, lofi không đổi', () => {
   const dia = than(BAI_TAP, ' .optionLetter');
@@ -824,7 +730,6 @@ test('đĩa phương án: đủ bốn trạng thái (composes không đưa luậ
     assert.ok(t.includes(`background: var(${nen})`), `.${lop}: đĩa không đổi sang nền ${nen}`);
     assert.match(t, /[^-]color:\s*var\(--edu-panel-bg-solid\)/, `.${lop}: chữ trên đĩa đặc`);
   }
-  // --st-ok-text / --st-err-text là bí danh trên body: phép đo dưới đo token gốc
   const st = doc('public/static/css/studio-tokens.css');
   assert.match(st, /--st-ok-text:\s*var\(--ds-ochre\)/);
   assert.match(st, /--st-err-text:\s*var\(--ds-sanguine\)/);
@@ -836,7 +741,6 @@ test('đĩa phương án: đủ bốn trạng thái (composes không đưa luậ
       assert.ok(r >= 4.5, `${che}: chữ trong đĩa trên ${nen} ${r.toFixed(2)}:1 < 4,5`);
     }
   }
-  // lofi: dấu chấm còn nguyên trong DOM, và không luật nào NGOÀI cổng chạm hai lớp này
   assert.match(than(BAI_TAP, ' .optionDot'), /display:\s*none/);
   const tsx = doc('src/components/lesson-chrome/exercises/Mcq.tsx');
   assert.match(tsx, /<code className=\{styles\.optionLetter\}>\s*\{opt\.key\}\s*<span className=\{styles\.optionDot\}>\.<\/span>/);
@@ -855,7 +759,6 @@ test('khối code/console của bài tập có cạnh --tv-rule; khung đang gõ
   let canCanh = 0;
   for (const che of ['ngay', 'dem']) {
     assert.ok(tuongPhan(mau('--tv-brass', che), mau('--ds-card', che)) >= SAN_VANH_DONG, `${che}: vành đồng chìm vào thẻ`);
-    // đêm nâu trên nâu (1,11:1): đây là chế độ mà cạnh làm việc
     if (tuongPhan(mau('--ds-code-bg', che), mau('--ds-card', che)) >= SAN_KHOI_CODE_VELLUM) continue;
     canCanh += 1;
     for (const mat of ['--ds-card', '--ds-code-bg']) {
@@ -866,9 +769,8 @@ test('khối code/console của bài tập có cạnh --tv-rule; khung đang gõ
   assert.ok(canCanh >= 1, 'không chế độ nào cần cạnh: số đo đã đổi, kiểm lại thay vì để ca đạt rỗng');
 });
 
-// ── MÀN ĐỌC của đợt 2 (TV-11, #60): bảng, hình, phiếu đoán, sơ đồ, pháo giấy ──
 const STUDIO = 'src/components/python-studio/studio-chrome.module.css';
-const SAN_DONG_TREN_TINT = 3; // vạch đồng dưới hàng tiêu đề: thành phần giao diện (WCAG 1.4.11)
+const SAN_DONG_TREN_TINT = 3;
 
 test('bảng đọc và bảng từng bước: kẻ --tv-rule, tiêu đề --ds-tint + vạch đồng, hàng chẵn --ds-paper, giữ cột "Sau đó"', () => {
   for (const s of ['.readTable th', '.readTable td', '.traceTable th', '.traceTable td']) {
@@ -923,7 +825,6 @@ test('sơ đồ và pháo giấy: nhấn bằng đồng, không mã màu, không
   assert.match(than(STUDIO, ' .burst span'), /font-size:\s*0\b/);
   const sao = than(STUDIO, ' .burst span::before');
   assert.match(sao, /background:\s*var\(--tv-brass\)/);
-  // `rotate` riêng, KHÔNG `transform`: pe-fly đang giữ transform của chính span đó
   assert.ok(!/(?:^|[;\s])transform\s*:/.test(sao), 'sao đặt transform là đè quỹ đạo pe-fly');
   const cuaTheme = moiRule(doc(STUDIO)).filter((r) => r.sels.some((x) => x.includes(CUA_2) && /\.(burst|readDiagram\w*)\b/.test(x)));
   assert.ok(cuaTheme.length >= 4, `chỉ đọc được ${cuaTheme.length} rule: bộ đọc hỏng`);

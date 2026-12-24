@@ -1,25 +1,3 @@
-/**
- * GÓC HỌC: số về MUỘN hơn trần chờ thì phải được DỰNG LẠI, không bị vứt.
- *
- * VÌ SAO FILE NÀY TỒN TẠI: StudyRoom dựng cảnh bằng
- * `Promise.race([laySo(...), chờ 3 s])`. Đo trên production 04/11/2026 (be7b382,
- * 390×844): tài khoản khách đã xong PY01 + PY02, năm lượt API đều 200, nhưng
- * `/api/enrolled` mất 3 087 ms — thua trần 87 ms. Cảnh dựng bằng người dùng
- * TRỐNG, và số thật về sau đó không ai dùng: cả phiên ô tiến độ "—", màn Khoá
- * học "Chưa có phiên học trên máy này", màn Ôn tập "Chưa đọc được tiến độ".
- * Mở lại màn con cũng không đổi. Cùng máy, vòng trước API nhanh hơn ⇒ hiện đủ.
- *
- * Đồng hồ THẬT vài chục ms, không giả: hàm chỉ dùng setTimeout + promise.
- *
- * ABLATION — gỡ từng mảnh rồi đếm:
- *   số về muộn thì bỏ (hành vi Promise.race cũ)         → 2 đỏ
- *   dựng lại mà không báo `muon`                         → 2 đỏ
- *   hàm huỷ không chặn lần dựng muộn                     → 1 đỏ
- *   StudyRoom quay lại Promise.race                      → 1 đỏ
- *   engine bỏ nhánh boQuaMoDau (đèn bật lần hai)         → 1 đỏ
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

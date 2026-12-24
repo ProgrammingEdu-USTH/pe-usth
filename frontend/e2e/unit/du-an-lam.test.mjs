@@ -1,8 +1,3 @@
-// MINI PROJECT: lưu tiến độ trên máy, nối vào bản đồ và vào trang, không gọi mạng.
-//
-// VÌ SAO CÓ CỔNG NÀY. Hai điều im lặng dễ hỏng: (1) bản lưu cũ của người học bị chạy với đề mới rồi báo "đã xong" sai
-// khi đề đổi; (2) số chặng/phiên bản mà bản đồ biết lệch với đề thật nên thẻ "x/6 chặng" nói sai. Và một lời hứa phải giữ:
-// kết quả KHÔNG rời máy người học (ca thử nằm trong trang nên máy chủ không chấm lại được, ta không giả vờ có).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -35,12 +30,10 @@ test('dữ liệu hỏng, chặng đã gỡ, trùng lặp và code quá dài đ�
   assert.deepEqual(r, { code: 'a', xong: ['doc-bang'] });
   assert.equal(docTienDoLam(DU, dat(JSON.stringify({ v: DU.phienBan, code: 'x'.repeat(TRAN_CODE + 1), xong: [] }))).code, null);
   assert.equal(docTienDoLam(DU, dat(JSON.stringify({ v: DU.phienBan, code: 5, xong: 'rác' }))).code, null);
-  // trình duyệt chặn lưu: ném lỗi ở getItem/setItem không làm sập, và `ghi` báo false để giao diện nói thật
   const chan = { getItem() { throw new Error('chặn'); }, setItem() { throw new Error('chặn'); } };
   assert.deepEqual(docTienDoLam(DU, chan), { code: null, xong: [] });
   assert.equal(ghiTienDoLam(DU, { code: 'a', xong: [] }, chan), false);
   assert.equal(ghiTienDoLam(DU, { code: 'a', xong: [] }, null), false);
-  // ghi cắt code ở trần, không để một file khổng lồ phình localStorage
   const k = kho();
   ghiTienDoLam(DU, { code: 'y'.repeat(TRAN_CODE + 500), xong: [] }, k);
   assert.equal(JSON.parse(k.m.get(khoaLuu(DU.id))).code.length, TRAN_CODE);

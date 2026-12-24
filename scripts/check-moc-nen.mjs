@@ -1,35 +1,4 @@
 #!/usr/bin/env node
-/**
- * CỔNG MỐC NỀN — bảng trong AGENTS.md phải nói đúng cây mã.
- *
- * ── VÌ SAO CÓ FILE NÀY ───────────────────────────────────────────────────
- * Bảng "Mốc nền" là thứ LOOP.md dùng làm TÍN HIỆU DỪNG máy-đọc-được: một vòng
- * lặp tự kiểm chỉ đáng tin bằng con số nó tự so với. Mà chính AGENTS.md đã ghi
- * lại hai lần bảng đó NÓI SAI:
- *   · nó từng ghi **204** ca test frontend trong khi cây mã chỉ có 134 — 70 ca
- *     "tưởng có mà không có", sống sót vì phép đếm bằng `grep -E "^. pass"`
- *     trả RỖNG mà không báo lỗi;
- *   · và ngày 04/11/2026 nó ghi **16** CSS module trong `src/` trong khi có
- *     **15** — con số được đo TRƯỚC khi xoá một file mồ côi, rồi cả hai cùng
- *     vào một commit. Hai vòng lặp trôi qua, không bộ kiểm nào thấy.
- *
- * Đó không phải chú thích lỗi thời vô hại. Nó là một phép kiểm tưởng có mà
- * không có — đúng lớp lỗi thống trị của repo này, lần này nằm ở tài liệu.
- *
- * ── CỔNG NÀY KIỂM ĐƯỢC GÌ, VÀ KHÔNG KIỂM ĐƯỢC GÌ ─────────────────────────
- * Chỉ các con số DẪN XUẤT ĐƯỢC rẻ: từ `scripts/pe-da/out/lessons.json` và từ
- * cây tệp. Những con số cần CHẠY một bộ (518 ca frontend, 485 ca backend, 104
- * lỗi lint, 65 phép kiểm tracer) thì nó KHÔNG kiểm — và phải KHAI RA, vì một
- * danh sách im lặng về chỗ nó không với tới được sẽ bị đọc thành "đã phủ hết".
- * Đó đúng là cách con số 204 sống sót.
- *
- * ── LUẬT HAI CHIỀU ───────────────────────────────────────────────────────
- *   · bảng ghi khác số đo  → LỖI
- *   · bảng KHÔNG còn dòng mà cổng đang tìm → cũng LỖI (đổi chữ trong bảng mà
- *     cổng im lặng cho qua thì nó rỗng, đúng bệnh đã gặp ở `check-duong-toi`)
- *
- * Chạy:  node scripts/check-moc-nen.mjs  [--json]
- */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, sep } from 'node:path';
@@ -43,7 +12,6 @@ const GOI = JSON.parse(doc(join(GOC, 'scripts', 'pe-da', 'out', 'lessons.json'))
 const BAI = GOI.lessons ?? GOI;
 const noiDung = (x) => x.content_json ?? x;
 
-/** Liệt tệp theo đuôi, bỏ qua thư mục không tồn tại. */
 function liet(thuMuc, duoi) {
   const ra = [];
   const di = (d) => {
@@ -63,7 +31,6 @@ function liet(thuMuc, duoi) {
   return ra;
 }
 
-// ---------- số ĐO được, tính từ nguồn sự thật ------------------------------
 const dem = { manDoc: 0, tracNghiem: 0, luyenTap: 0, baiTap: 0, ca: 0, phut: 0 };
 const mode = {};
 const module_ = new Set();
@@ -99,12 +66,6 @@ const doDuoc = {
   cssModule: liet(join(FE, 'src'), ['.module.css']).length,
 };
 
-/**
- * Hai con số của hàng "Lời đòi ở màn đọc" KHONG tinh lai o day — goi thang
- * `check-doi-hoi.mjs --json`. Tinh lai la ban CHEP THU BA cua mot luat da co
- * hai ban (ham that trong studio-lesson.ts, va ban chep trong check-doi-hoi),
- * va ban thu ba se troi khoi ca hai ma khong ai so.
- */
 try {
   const ra = JSON.parse(
     execFileSync(process.execPath, [join(GOC, 'scripts', 'check-doi-hoi.mjs'), '--json'], {
@@ -118,17 +79,6 @@ try {
   doDuoc.tongKhoi = NaN;
 }
 
-/**
- * Hàng "Đã nạp DB chưa" — gọi `check-da-nap.mjs --json`, không tính lại.
- *
- * VÌ SAO: từ 80dee65 (04/11/2026 05:28) hàng đó ghi "179/179 bài khớp bản dựng,
- * 0 lỗi" trong khi chính `check-da-nap` thoát 1 với 5 bài lệch — và cổng này
- * báo "0 lỗi" suốt, vì nó không đọc hàng ấy. Bảng mốc nền là TÍN HIỆU DỪNG; một
- * hàng nói "đã nạp hết" khi chưa là đúng loại câu khiến vòng lặp bàn giao sai.
- *
- * `check-da-nap` THOÁT 1 khi có bài lệch — tức đúng lúc ta cần số nhất thì
- * `execFileSync` ném. Đọc `stdout` từ chính lỗi đó, đừng nuốt nó thành NaN.
- */
 const chayJson = (tep) => {
   try {
     return JSON.parse(execFileSync(process.execPath, [join(GOC, 'scripts', tep), '--json'], {
@@ -149,24 +99,12 @@ try {
   doDuoc.khopDaNap = NaN;
 }
 
-/**
- * `check-perf` và `check-figures` in `N ca · M hỏng` ở dòng cuối. Bóc con số ra
- * thay vì chạy lại chúng: cả hai nạp Pyodide (~10 s mỗi bộ), mà cổng này phải
- * rẻ để chạy được ở mọi lần commit.
- *
- * `check-figures` TỪNG KHÔNG IN con số nào — chỉ một câu văn xuôi — nên "16 ca"
- * trong bảng không gì sinh ra được, và hàng đó nằm ngoài tầm cổng này. Sửa ở
- * chính file đó (đếm lời gọi `dat()`), không phải ở đây.
- */
 const demCa = (tep) => {
   const v = readFileSync(join(GOC, 'scripts', tep), 'utf8');
 
-  // check-figures: mỗi ca là một lời gọi `dat(...)` ở đầu dòng.
   const soDat = (v.match(/^\s*dat\(/gm) ?? []).length;
   if (soDat) return soDat;
 
-  // check-perf: nó in `CA.length + CA_IM_LANG.length + <hằng>`, nên đếm số
-  // phần tử của hai mảng đó rồi cộng đúng cái hằng nó dùng.
   const cong = v.match(/CA\.length \+ CA_IM_LANG\.length \+ (\d+)/);
   if (!cong) return NaN;
   const demMang = (ten) => {
@@ -195,16 +133,6 @@ const demCa = (tep) => {
 doDuoc.caPerf = demCa('check-perf.mjs');
 doDuoc.caFigures = demCa('check-figures.mjs');
 
-/**
- * Mỗi mục: một BIỂU THỨC CHÍNH QUY bắt đúng con số trong bảng, và khoá của số
- * đo tương ứng. Regex phải neo vào ĐỦ chữ xung quanh để không bắt nhầm một số
- * khác trong cùng dòng — `bai` mà chỉ tìm `179` thì cũng khớp "179/179 bài" ở
- * dòng khác, và khi đó cổng xanh vì lý do sai.
- *
- * Số trong bảng viết theo kiểu Việt: dấu CÁCH ngăn nhóm nghìn ("2 441"), và đó
- * là U+00A0 hay dấu cách thường tuỳ chỗ — nên bóc xong phải bỏ mọi khoảng
- * trắng trước khi so.
- */
 const DOI_CHIEU = [
   ['bai', /\*\*(\d+) bài, \d+ module\*\*/, 'số bài pe-da'],
   ['module', /\*\*\d+ bài, (\d+) module\*\*/, 'số module'],
@@ -213,9 +141,6 @@ const DOI_CHIEU = [
   ['luyenTap', /([\d\s ]+?) câu luyện tập/, 'số câu luyện tập'],
   ['baiTap', /\*\*(\d+) bài tập được chấm \/ \d+ ca\*\*/, 'số bài tập được chấm'],
   ['ca', /\*\*\d+ bài tập được chấm \/ (\d+) ca\*\*/, 'số ca chấm'],
-  // BẢN SAO THỨ HAI của cùng con số ca chấm, ở hàng "pe-da chấm BÀI TẬP". Canh
-  // một bản là đủ để cổng xanh trong khi bản kia trôi — đúng chuyện đã xảy ra
-  // với số ca test frontend (574 ở một hàng, 573 ở hàng khác, hai vòng liền).
   ['caDat', /\*\*(\d+) ca đạt\*\*/, 'số ca chấm (bản sao ở hàng "pe-da chấm BÀI TẬP")'],
   ['phut', /ca\*\*, ([\d\s ]+?) phút;/, 'tổng thời lượng (phút)'],
   ['pyodide', /; (\d+) bài chạy trong trình duyệt/, 'số bài chạy trong trình duyệt'],
@@ -227,15 +152,10 @@ const DOI_CHIEU = [
   ['tongKhoi', /\*\*\d+\/(\d+) khối \(\d+,\d+%\) có một lời đòi\*\*/, 'tổng khối code màn đọc'],
   ['caPerf', /check-perf\.mjs` → (\d+) ca/, 'số ca của bộ đo độ hiệu quả'],
   ['caFigures', /check-figures\.mjs` → (\d+) ca/, 'số ca của bộ xuất hình'],
-  // Neo vào CHÍNH hàng "Đã nạp DB chưa": "N/179 khớp" xuất hiện cả ở chỗ khác.
   ['khopDaNap', /\| Đã nạp DB chưa \|[^|\n]*?(\d+)\/\d+ (?:bài )?khớp/, 'số bài khớp biên nhận nạp DB'],
   ['mucDoiChieu', /check-moc-nen\.mjs` → \*\*(\d+) mục đối chiếu được\*\*/, 'số mục cổng này đối chiếu'],
 ];
-// `tenMayBoQua` dùng khoá khác để regex không đụng nhau; ánh xạ lại ở đây.
 const ANH_XA = { tenMayBoQua: 'tenMay', caDat: 'ca' };
-// Con số "N mục đối chiếu được" trong bảng là một con số của chính cổng này, và
-// cho tới 07/11/2026 KHÔNG GÌ canh nó — nên nó trôi được đúng như mọi con số
-// khác trong bảng. Tự đối chiếu với độ dài danh sách (gồm cả mục này).
 doDuoc.mucDoiChieu = DOI_CHIEU.length;
 doDuoc.tenMay = doDuoc.trenMay ?? doDuoc.tenMay ?? mode.local ?? 0;
 
@@ -262,14 +182,7 @@ for (const [khoa, re, ten] of DOI_CHIEU) {
   }
 }
 
-/**
- * KHAI RÕ chỗ cổng này KHÔNG với tới. Im lặng ở đây thì danh sách trên bị đọc
- * thành "bảng đã được kiểm hết", mà đó đúng là cách con số 204 sống sót.
- */
 const KHONG_KIEM_DUOC = [
-  // KHÔNG ghi con số ở đây: chính câu này từng mang "485 ca · 139 cảnh báo ·
-  // 518 ca" sau khi cả ba đã đổi — một con số không cổng nào đối chiếu được thì
-  // đừng chép nó vào một chỗ thứ hai.
   'Backend test · Backend lint · Frontend lint · Frontend unit · tracer — đều ' +
     'phải CHẠY một bộ mới biết, nên chúng nằm ngoài cổng này. Đổi chúng thì vẫn ' +
     'phải tự đo.',

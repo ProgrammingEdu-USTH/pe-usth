@@ -1,7 +1,3 @@
-// BẮT LỖI AI: mọi câu trong đề phải ĐÚNG như lời nó nói, chạy bằng Pyodide thật; mã phiếu và phép tính không được bịa số.
-//
-// VÌ SAO CÓ CỔNG NÀY. Số của buổi thử đi thẳng vào hồ sơ. Một câu "mã đúng" mà thật ra có lỗi thì người giỏi nhất bị tính là
-// nghi oan; một câu "mã sai" mà ca mẫu không làm nó sai thì không ai chứng minh được. Không ai nhìn ra hai lỗi đó bằng mắt.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -30,7 +26,6 @@ async function chay(code, tests = []) {
   }
   return JSON.parse(grade(code, JSON.stringify(tests), '[]', '[]', 'null', 'null'));
 }
-/** Chạy nhiều ca bằng đúng chương trình mà trang gửi cho Python. */
 async function thu(cac) {
   const r = await chay(chuongTrinhThu(cac));
   assert.equal(r.error ?? null, null, r.error);
@@ -40,15 +35,12 @@ async function thu(cac) {
 }
 const co = { skip: !CO_RUNTIME, timeout: 120000 };
 
-/** Lưới đầu vào dày cho mỗi kiểu tham số: mọi mốc, danh sách một phần tử, số âm khi được phép. */
 function luoi({ kieu, tu = -50, den = 50 }) {
   const sat = (n) => n >= tu && n <= den;
   if (kieu === 'so') return Array.from({ length: 260 }, (_, i) => i - 5).filter(sat);
   const g = [-20, -1, 0, 1, 2, 9, 10, 99, 100, 101, 150].filter(sat);
   return [...g.map((x) => [x]), ...g.flatMap((x) => g.map((y) => [x, y])), ...g.flatMap((x) => [[x, 5, x], [5, x, 7], [x, x + 1, x + 2].filter(sat)])];
 }
-
-// ───────────────────────── đề ─────────────────────────
 
 test('hai đề song song: cùng khuôn, mỗi đề hai câu sai hai câu đúng, thứ tự hỏi khác nhau, không trùng tên', () => {
   for (const de of ['A', 'B']) {
@@ -109,8 +101,6 @@ test('mã AI và mã tham chiếu chạy tách nhau; mã báo lỗi cũng là m�
   assert.deepEqual(kq, { ai: 'báo lỗi NameError', dung: "'Đồng'", khac: true });
 });
 
-// ───────────────────────── ô nhập ─────────────────────────
-
 test('ô nhập nhận cách gõ của người thật và từ chối thứ ngoài yêu cầu trước khi gọi Python', () => {
   const [gio] = cauCuaDe('A'), tu = cauTheoKhuon('A')[1], tra = LUYEN[0];
   assert.deepEqual(docDauVao(' 7 ', gio.thamSo), { ok: true, giaTri: 7 });
@@ -128,10 +118,7 @@ test('ô nhập nhận cách gõ của người thật và từ chối thứ ngo
   }
 });
 
-// ───────────────────────── phiếu ─────────────────────────
-
 const byte = (...b) => new Uint8Array(b);
-/** Bài đã làm xong; `truoc`, `sau` là kết quả bốn câu theo thứ tự của `KHUON`. */
 function bai({ so = 0, thuTu = 'A', nhom = 'giua', truoc, sau, lan = 1, lop = 'K1' }) {
   const b = { ...baiMoi({ byte: byte(0, so % 31, (so / 31) | 0, 1, 2, 3), lop, de: thuTu }), nhom, lan, buoc: 'phieu', giay: [185, 300, 170], hoi: { hoc: 1, ai: 2, lai: 0 } };
   for (const [de, kq] of [[deTruoc(b), truoc], [deSau(b), sau]]) {
@@ -198,11 +185,9 @@ test('bản lưu trên máy: hỏng, phiên bản cũ hay bước lạ thì bỏ
   assert.deepEqual(cauCho(cho), [], 'chờ mà không có đầu vào thì không có gì để chạy');
 });
 
-// ───────────────────────── tổng hợp ─────────────────────────
-
 test('ba phép tính khớp giá trị tra được: Wilson, phép thử dấu, Fisher', () => {
   const gan = (a, b, e = 5e-4) => assert.ok(Math.abs(a - b) < e, `${a} khác ${b}`);
-  gan(wilson(15, 30).thap, 0.3315); gan(wilson(15, 30).cao, 0.6685); // từ điển chỉ số pilot: 33,2%–66,8%
+  gan(wilson(15, 30).thap, 0.3315); gan(wilson(15, 30).cao, 0.6685);
   gan(wilson(0, 10).thap, 0); gan(wilson(0, 10).cao, 0.2775);
   gan(phepThuDau(9, 1), 0.0215); gan(phepThuDau(5, 5), 1); assert.equal(phepThuDau(0, 0), 1); gan(phepThuDau(1, 9), phepThuDau(9, 1));
   gan(fisher(3, 1, 1, 3), 0.4857); gan(fisher(8, 2, 1, 5), 0.035); gan(fisher(10, 0, 0, 10), 1.0825e-5, 1e-7); assert.equal(fisher(0, 5, 0, 5), 1);
@@ -240,8 +225,6 @@ test('ít người thì không in tỉ lệ và không viết thành câu; khôn
   assert.match(doanVanHoSo(tongHop(m(6))), /không có nhóm so sánh/);
   assert.equal(docNhieuPhieu('không có mã nào').phieu.length, 0);
 });
-
-// ───────────────────────── trang ─────────────────────────
 
 test('trang không gọi máy chủ, không ghi nhật ký; bảng tổng hợp không lưu mã; câu hỏi nền không bắt buộc', () => {
   const thuMuc = ['src/components/bat-loi-ai/', 'src/lib/bat-loi-ai/', 'src/app/bat-loi-ai/', 'src/app/bat-loi-ai/tong-hop/'];

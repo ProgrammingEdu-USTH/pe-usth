@@ -3,12 +3,6 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
-/**
- * Không vẽ gì, không gọi mạng: giữ bản chụp hồ sơ (`lib/ho-so/chup.ts`) luôn mới cho Quán Mây, phòng SQL và Đấu trường.
- *
- * Chụp lúc trình duyệt rảnh, rồi chụp lại khi rời trang: câu vừa làm sai trong bài phải có mặt ở trang mở ngay sau đó. Mã được
- * tải sau lần vẽ đầu nên không trang nào chờ nó.
- */
 export default function GhiBanChup() {
   const duong = usePathname();
   useEffect(() => {
@@ -20,7 +14,6 @@ export default function GhiBanChup() {
         ghi = () => m.ghiBanChup();
         ghi();
       }, () => {});
-    /* Safari chưa có requestIdleCallback. */
     const hen = setTimeout(() => ('requestIdleCallback' in window ? window.requestIdleCallback(nap) : nap()), 1500);
     const roi = () => {
       if (document.visibilityState === 'hidden') ghi?.();

@@ -1,27 +1,3 @@
-# "Thử cho hỏng": tự tìm một đầu vào NHỎ NHẤT làm đoạn mã trước mặt hỏng, rồi đưa đúng đầu vào đó cho người học.
-#
-# Chạy trong worker của /ide (Pyodide), không máy chủ, không AI. Chỉ dùng thư viện chuẩn.
-#
-# VÌ SAO KHÔNG PHẢI "MÁY BIẾT MÃ ĐÚNG HAY SAI". Không ai suy ra được ý định từ mã. Bộ này chỉ báo những chuyện nó đo được:
-#   loi        mã ném lỗi với đầu vào này, trong khi chạy được với đầu vào khác cùng loại
-#   lau        mã chạy mãi không xong
-#   quen-tra   hàm trả giá trị ở nhánh này mà không trả gì ở nhánh kia
-#   nho        gọi hai lần cùng một đầu vào ra hai kết quả (list mặc định dùng chung, biến toàn cục)
-#   khac       lệch với bản mẫu (chỉ trong dự án nhỏ, nơi có bản mẫu)
-#   vi-du      kết quả khác điều người học đã nói
-#
-# Không thấy chuyện nào thì máy HỎI (trường `hoi`): "theo bạn, qua_mon(5) phải ra gì?". Người học nói thế nào là đúng, máy chọn
-# CHỖ ĐÁNG HỎI: nó sửa thử từng chi tiết nhỏ trong chính đoạn mã (> thành >=, 5 thành 6, bỏ một dòng) rồi lấy đầu vào nào tách
-# được nhiều bản sửa thử nhất. Xem phần "chọn câu hỏi".
-# Câu chữ cho người học nằm ở src/lib/thu-hong/loi-noi.ts; ở đây chỉ trả dữ liệu.
-#
-# Ba kiểu chương trình người mới hay viết đều thử được: có hàm · hỏi bằng input() · chỉ có vài biến gán sẵn ở đầu.
-#
-# VÌ SAO ĐẾM BƯỚC BẰNG CÁCH CHÈN VÀO CÂY CÚ PHÁP: Pyodide không có signal.setitimer, và worker đang chạy thì không nghe được
-# thông điệp nào, nên một `while True` trong lượt thử thứ 40 sẽ giết cả 39 lượt trước. Lời gọi đếm nằm ở DÒNG ĐẦU thân vòng
-# lặp, ngoài mọi `try` của người học, nên `except:` trần không nuốt được nó; chỗ nào nuốt được (try bọc cả vòng lặp) thì cờ
-# `qua` vẫn còn sau khi hàm trả về. Hai thứ bộ đếm bó tay: một lời gọi C không bao giờ xong (`sum(itertools.count())`) và một
-# phép nhân số khổng lồ. Vì thế trước MỖI lượt, `_pe_bao_` báo ra ngoài đang thử gì; trang tự cắt worker và vẫn nói được đầu vào.
 import ast
 import builtins
 import contextlib
@@ -55,7 +31,7 @@ HET_BO_NHO = 0
 
 
 def _pe_bao_(_):
-    """ide.worker.js thay bằng hàm gửi đầu vào sắp thử ra trang."""
+    pass
 
 
 def ngoai_ten(cay):
@@ -71,14 +47,12 @@ def ngoai_ten(cay):
 
 
 class _QuaBuoc(BaseException):
-    """Kế thừa BaseException để `except Exception` của người học không bắt nhầm."""
+    pass
 
 
 class _HetNhap(BaseException):
     pass
 
-
-# ---------------------------------------------------------------- chèn bộ đếm
 
 class _ChenDem(ast.NodeTransformer):
     def _goi(self, nut):
@@ -121,8 +95,6 @@ class _ChenDem(ast.NodeTransformer):
         return nut
 
 
-# ---------------------------------------------------------------- suy kiểu đầu vào
-
 _CHUOI_M = set('upper lower strip split startswith endswith isdigit isalpha replace join title capitalize find isupper '
                'islower isspace isalnum swapcase lstrip rstrip casefold zfill splitlines isnumeric encode ljust rjust center '
                'partition rfind'.split())
@@ -137,7 +109,6 @@ _CHU_DON = set('c ch char ky_tu chu kt'.split())
 
 
 def _gop(a, b):
-    """Gộp hai kiểu thấy ở hai chỗ. 'gi' = chưa biết."""
     if a == b or b == 'gi':
         return a
     if a == 'gi':
@@ -145,7 +116,6 @@ def _gop(a, b):
     if a in _SO and b in _SO:
         return 'so'
     if isinstance(a, list) and isinstance(b, list) and {a[0], b[0]} == {'dict', 'ban_ghi'}:
-        # Lời gọi mẫu cho thấy một dict, còn thân hàm đọc đúng vài khoá viết sẵn: đó là bản ghi, thiếu khoá là đưa sai chứ không phải mã hỏng.
         d, r = (a, b) if a[0] == 'dict' else (b, a)
         return ['ban_ghi', {k: _gop(x, d[2]) for k, x in r[1].items()}]
     if isinstance(a, list) and isinstance(b, list) and a[0] == b[0]:
@@ -161,7 +131,6 @@ def _gop(a, b):
 
 
 def _kieu_gt(v):
-    """Kiểu của một giá trị có thật (lời gọi mẫu, biến gán sẵn, giá trị mặc định)."""
     if isinstance(v, bool):
         return 'bool'
     if isinstance(v, int):
@@ -188,7 +157,6 @@ def _kieu_gt(v):
 
 
 def _hang(nut, cha=None):
-    """Giá trị nếu nút là một hằng viết sẵn, không thì None (bọc trong tuple để phân biệt với hằng None)."""
     try:
         return (ast.literal_eval(nut),)
     except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
@@ -208,7 +176,6 @@ class _Suy:
                     self.gan_dau.setdefault(n.targets[0].id, h[0])
 
     def tham_so(self, ham):
-        """[(tên, kiểu, giá trị mẫu)] cho các tham số bắt buộc và các tham số có mặc định đơn giản."""
         a = ham.args
         ten = [x for x in a.posonlyargs + a.args]
         md = [None] * (len(ten) - len(a.defaults)) + list(a.defaults)
@@ -274,7 +241,6 @@ class _Suy:
         return 'gi'
 
     def tu_dung(self, vung, ten, da):
-        """Kiểu của tham số `ten`, đọc từ CÁCH nó được dùng trong `vung`."""
         if (id(vung), ten) in da or len(da) > 12:
             return 'gi'
         da = da | {(id(vung), ten)}
@@ -286,13 +252,13 @@ class _Suy:
         cha, phieu, khoa = self.cha, Counter(), {}
         ptu_ten, ptu_nut, cap, dkhoa = set(), [], [], []
         lam_tron = False
-        cung = set()  # biến khác giữ cùng một vật: b = sorted(ds), b = ds[1:]
+        cung = set()
         nut_vung = [n for n in ast.walk(vung)]
 
         def la(n):
             return khop(n) or (isinstance(n, ast.Name) and n.id in cung)
 
-        def boc(n):  # sorted(X), list(X), X[1:], X.copy() vẫn là "X" về mặt phần tử
+        def boc(n):
             if la(n):
                 return True
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ('sorted', 'list', 'reversed', 'set') and n.args:
@@ -379,7 +345,7 @@ class _Suy:
                 kia = p.right if p.left is n else p.left
                 h = _hang(kia)
                 chuoi = (h and isinstance(h[0], str)) or isinstance(kia, ast.JoinedStr)
-                if isinstance(p.op, ast.Add) and not chuoi:  # kq + t + ", ": dấu phẩy nằm ở phép cộng bên ngoài
+                if isinstance(p.op, ast.Add) and not chuoi:
                     dinh = p
                     while isinstance(cha.get(dinh), ast.BinOp) and isinstance(cha[dinh].op, ast.Add):
                         dinh = cha[dinh]
@@ -477,7 +443,6 @@ class _Suy:
         return 'bool' if phieu['bool'] else 'gi'
 
     def _dich_cong(self, vung, dich):
-        """`tong += x`: x cùng loại với giá trị đầu của `tong`."""
         if not isinstance(dich, ast.Name):
             return 'int'
         for n in ast.walk(vung):
@@ -499,7 +464,6 @@ def _doan_ten(ten):
 
 
 def _lap_day(k, ten='', sau=0):
-    """Chỗ còn chưa biết thì lấy số nguyên: đó là thứ người mới dùng nhiều nhất, và sai thì vòng dò kiểu bên dưới sửa lại."""
     if k == 'gi':
         return 'gi' if sau == 0 else 'int'
     if isinstance(k, str):
@@ -513,11 +477,7 @@ def _lap_day(k, ten='', sau=0):
     return ['ban_ghi', {a: _lap_day(b, '', sau + 1) for a, b in k[1].items()}]
 
 
-# ---------------------------------------------------------------- sinh đầu vào
-
 class _Kho:
-    """Hằng số nhặt từ chính đoạn mã. `if diem >= 8` thì 7, 8, 9 là ba chỗ đáng thử nhất."""
-
     def __init__(self, cay):
         so, chu, goc = [], [], []
         for n in ast.walk(cay):
@@ -525,29 +485,28 @@ class _Kho:
                 v = n.value
                 if isinstance(v, bool):
                     continue
-                if isinstance(v, (int, float)) and abs(v) <= 10 ** 9:  # 300.000 đồng là một mốc rất thường gặp
+                if isinstance(v, (int, float)) and abs(v) <= 10 ** 9:
                     so += [v, v - 1, v + 1]
                     goc.append(v)
                 elif isinstance(v, str) and 0 < len(v) <= 12 and '\n' not in v:
                     if not isinstance(getattr(n, '_cha', None), ast.JoinedStr):
                         chu.append(v)
         self.so = list(dict.fromkeys(so))[:24]
-        self.ss = list(dict.fromkeys(x.value for n in ast.walk(cay) if isinstance(n, ast.Compare) for x in ast.walk(n)  # mốc nằm trong phép so sánh
+        self.ss = list(dict.fromkeys(x.value for n in ast.walk(cay) if isinstance(n, ast.Compare) for x in ast.walk(n)
                                      if isinstance(x, ast.Constant) and _so(x.value)))
-        self.goc = list(dict.fromkeys(goc))[:12]  # đúng những số đứng trong mã, không kèm hai số cạnh nó
-        self.lon = [x for x in self.goc if x >= 2 and float(x).is_integer()][:5]  # 60 và 12 đứng cùng một hàm thì 720 phút là một mốc
+        self.goc = list(dict.fromkeys(goc))[:12]
+        self.lon = [x for x in self.goc if x >= 2 and float(x).is_integer()][:5]
         self.nguyen = [int(x) for x in self.so if float(x).is_integer()][:24]
         self.chu = list(dict.fromkeys(chu))[:12]
         self.ky_tu = list(dict.fromkeys(''.join(self.chu)))[:12]
-        # NHÃN: chữ đứng trong phép so sánh hoặc làm khoá từ điển ("T7", "keo", "K"). Chúng là một tập đóng, đổi thì đổi sang nhãn khác chứ không bẻ chữ.
         nhan = [x.value for n in ast.walk(cay) if isinstance(n, (ast.Compare, ast.BoolOp)) for x in ast.walk(n) if isinstance(x, ast.Constant)]
         nhan += [k.value for n in ast.walk(cay) if isinstance(n, ast.Dict) for k in n.keys if isinstance(k, ast.Constant)]
         self.nhan = [x for x in dict.fromkeys(nhan) if isinstance(x, str) and 0 < len(x) <= 12 and x.strip() == x and any(c.isalnum() for c in x)][:10]
         chia = [n.right.value for n in ast.walk(cay) if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Mod) and isinstance(n.right, ast.Constant) and type(n.right.value) is int]
         self.boi = [math.lcm(a, b) for a, b in zip(chia, chia[1:]) if a != b and 1 < a < 1000 and 1 < b < 1000 and math.lcm(a, b) not in (a, b)][:2]
         self.xoay_chu = any(isinstance(n, ast.Name) and n.id in ('ord', 'chr') for n in ast.walk(cay))
-        self.tu = []  # các chữ có trong ví dụ người học viết; _Tim điền
-        self.ghi = set()  # tham số đọc theo VỊ TRÍ (nay[1], hoặc a, b = x): thêm bớt ô là phá hình dạng của nó
+        self.tu = []
+        self.ghi = set()
         for n in ast.walk(cay):
             if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and isinstance(n.slice, ast.Constant) and type(n.slice.value) is int and n.slice.value > 0:
                 self.ghi.add(n.value.id)
@@ -556,7 +515,6 @@ class _Kho:
 
 
 def _bien(k, kho, sau=0):
-    """Các giá trị ở rìa, từ nhỏ tới lớn. Người mới quên đúng những chỗ này."""
     if k == 'int':
         return list(dict.fromkeys([0, 1, -1, 2, 3, 5, 10, -5, 4, 7, 100] + (kho.nguyen if sau < 2 else [])))
     if k == 'so':
@@ -596,7 +554,6 @@ _LIST_THUONG = [[3, 1, 2], [5, 5, 8], [2, 9, 9], [4, 4], [10, 2, 8, 2], [1, 2, 3
 
 
 def _tu_mau(m):
-    """Đổi nhẹ chính đầu vào người học đã viết: hình dạng quen, họ khỏi phải đọc lại từ đầu."""
     if isinstance(m, str) and 1 < len(m) <= 12:
         return [m[len(m) // 2:] + m[:len(m) // 2], m[1:], m.upper(), m + m[-1]]
     if isinstance(m, list) and m and len(m) <= 4:
@@ -609,7 +566,6 @@ def _tu_mau(m):
 
 
 def _thuong(k, kho, mau=()):
-    """Đầu vào mà một người bình thường sẽ gõ. Rìa bắt lỗi giỏi, nhưng câu hỏi cuối nên là một ca đời thường người học hình dung ngay."""
     if k in ('int', 'so'):
         moc = [m for m in list(mau) + kho.goc if _so(m) and abs(m) >= 10]
         gan = [x for m in moc[:6] for x in (m * 2, m // 2, m // 10 * 10 + 5 if m < 100 else m + 10 ** (len(str(int(abs(m)))) - 1))]
@@ -635,7 +591,6 @@ _KHUC = re.compile(r'\d+|[^\W\d_]+|\s+|[^\w\s]|_')
 
 
 def _co_khuon(v):
-    """'9:30', '7h30', 'Mưa - Hà', 'bai.mp3': chữ có khuôn. Bẻ từng ký tự là ra một thứ không ai gõ, chỉ được thay từng khúc."""
     k = _KHUC.findall(v)
     return len(k) > 1 and (any(not c.isalnum() and not c.isspace() for c in k) or len({c.isdigit() for c in k if not c.isspace()}) > 1)
 
@@ -660,7 +615,6 @@ def _sua_khuon(v, kho):
 
 
 def _sua_o(v, kho, sau=0, ghi=False):
-    """Đổi nhẹ MỘT giá trị người học đã viết: (tên cách đổi, giá trị mới). Mỗi cách là một cái bẫy quen của người mới."""
     if isinstance(v, bool):
         return [('ngược', not v)]
     if isinstance(v, (int, float)):
@@ -669,20 +623,20 @@ def _sua_o(v, kho, sau=0, ghi=False):
                for t, x in (('mốc', m), ('mốc+', m + 1), ('mốc-', m - 1))]
         if isinstance(v, float):
             return moc[::3] + [('nửa', int(v) + .5), ('nửa', round(v + .5, 1)), ('tròn', int(v)), ('0', 0)] + moc
-        buoc = 1  # 150000 nhích 10000, 12400 nhích 100
+        buoc = 1
         while a >= 1000 and a % (buoc * 10) == 0:
             buoc *= 10
         return [('cả hai', x) for x in kho.boi] + moc[::3] + [('+1', v + buoc), ('-1', v - buoc), ('0', 0), ('x2', v * 2), ('/2', v // 2),
                                                              ('+nửa', v + a // 2 // buoc * buoc if a >= 1000 else v + 5)] + moc
     if isinstance(v, str):
         tu = v.split(' ')
-        if v in kho.nhan:  # đổi sang nhãn khác, rồi một nhãn mã không nhắc tới
+        if v in kho.nhan:
             la = re.sub(r'\d+', lambda m: str(int(m[0]) - 1), v)
             la = [la] if la not in kho.nhan and la != v else [t for t in kho.tu if t not in kho.nhan][:1]
             return [('nhãn', x) for x in kho.nhan if x != v and x.isupper() == v.isupper()][:6] + [('nhãn lạ', x) for x in la] + [('HOA', v.upper() if v != v.upper() else v.lower())]
         if _co_khuon(v):
             return _sua_khuon(v, kho)
-        if sau and len(v) > 1:  # một từ nằm trong danh sách: thay bằng từ khác, không bẻ chữ
+        if sau and len(v) > 1:
             khac = [t for t in kho.tu if t != v and not _co_khuon(t)]
             return [('trùng', t) for t in khac[:2]] + [('HOA', v.upper()) if v != v.upper() else ('thường', v.lower()), ('rỗng', '')]
         ra = [('xoay', v[len(v) // 2:] + v[:len(v) // 2]), ('đảo', v[::-1]), ('lặp cuối', v + v[-1:]), ('bỏ đầu', v[1:]), ('bỏ cuối', v[:-1]),
@@ -702,7 +656,7 @@ def _sua_o(v, kho, sau=0, ghi=False):
         if not n:
             return []
         v = list(v)
-        if ghi:  # đọc theo vị trí: chỉ đổi từng ô
+        if ghi:
             return [('ô ' + t, T(v[:i] + [y] + v[i + 1:])) for i in range(min(n, 4)) for t, y in _sua_o(v[i], kho, sau + 1)[:5]]
         hang = n and all(isinstance(x, (list, tuple)) and len(x) == len(v[0]) for x in v)
         ra = [('một', v[:1]), ('đảo', v[::-1]), ('lặp cuối', v + v[-1:]), ('lặp đầu', v[:1] + v), ('đầu về cuối', v + v[:1])]
@@ -713,7 +667,7 @@ def _sua_o(v, kho, sau=0, ghi=False):
                        ('hai đáy', [nho if i == (v.index(nho) + 1) % n else x for i, x in enumerate(v)]), ('đỉnh cuối', [x for x in v if x != lon] + [lon])]
         except TypeError:
             pass
-        if n > 1 and hang:  # bản ghi: cho hai bản ghi bằng nhau ở từng cột, rồi đổi chéo từng cột
+        if n > 1 and hang:
             for c in range(len(v[0])):
                 x, y = list(v[0]), list(v[1])
                 x[c], y[c] = y[c], x[c]
@@ -724,7 +678,7 @@ def _sua_o(v, kho, sau=0, ghi=False):
         ra += [g[i] for i in range(max(map(len, o), default=0)) for g in o if i < len(g)]
         if n > 1 and isinstance(v[0], str) and isinstance(v[1], str) and v[0] and len(v[1]) > 1 and v[0].isalpha() and v[0] not in kho.nhan:
             ra.insert(4, ('cùng chữ đầu', v[:1] + [v[0][0] + v[1][1:]] + v[2:]))
-        if n > 1 and all(x in kho.nhan or isinstance(x, str) and len(x) < 3 for x in v):  # nhãn lặp lại nhiều lần: A, A, 7
+        if n > 1 and all(x in kho.nhan or isinstance(x, str) and len(x) < 3 for x in v):
             ra += [('nhãn lặp', [x] * min(n, 2) + v[-1:]) for x in kho.nhan[:3]]
         if all(map(_so, v)):
             ra += [('âm', [-abs(x) for x in v]), ('toàn 0', [0] * min(n, 3))]
@@ -748,9 +702,6 @@ def _dang_chu(v):
 
 
 class _Hinh:
-    """Hình dạng một tham số, đọc từ ví dụ người học viết: bản ghi mấy ô, chữ theo khuôn nào, ô nào là số ô nào là chữ. Đưa sai
-    hình thì mã báo lỗi là phải, và câu hỏi về nó là câu hỏi vô nghĩa. Không có gì đặc biệt thì `chat` là False và mọi thứ đều qua."""
-
     def __init__(self, mau, kieu, ghi):
         self.mau = mau
         self.dai = len(mau[0]) if mau and ghi and all(isinstance(m, (list, tuple)) for m in mau) and len({len(m) for m in mau}) == 1 else None
@@ -772,7 +723,6 @@ class _Hinh:
 
 
 def _that_kieu(v, k):
-    """Giá trị thật có đúng kiểu đã đoán không. ['Hà Nội', 2, 'Huế', 1] không phải list chữ."""
     if isinstance(k, str):
         return {'int': type(v) is int, 'so': _so(v), 'str': isinstance(v, str), 'bool': isinstance(v, bool)}.get(k, True)
     if k[0] in ('list', 'set'):
@@ -783,7 +733,6 @@ def _that_kieu(v, k):
 
 
 def _sua_cap(a):
-    """Đổi nhẹ QUAN HỆ giữa các ô: hai số bằng nhau, chia hết, đổi chỗ, món có hay không có trong danh sách."""
     ra = []
     for i, x in enumerate(a):
         for j, y in enumerate(a):
@@ -808,12 +757,12 @@ def _sua_cap(a):
                 if isinstance(x, dict) and isinstance(y, dict):
                     dat('gộp', (j, {**x, **y}))
                     chung = [k for k in x if k in y]
-                    if len(chung) > 1 and all(_so(z[k]) for z in (x, y) for k in chung):  # món đầu đủ, món sau thiếu, và ngược lại
+                    if len(chung) > 1 and all(_so(z[k]) for z in (x, y) for k in chung):
                         dat('đủ đầu thiếu sau', (j, {**y, chung[0]: max(x[chung[0]], y[chung[0]]), chung[-1]: 0}))
                         dat('thiếu đầu đủ sau', (j, {**y, chung[0]: 0, chung[-1]: max(x[chung[-1]], y[chung[-1]])}))
                     if chung:
                         dat('thiếu khoá', (j, {k: v for k, v in y.items() if k != chung[-1]}))
-                elif isinstance(x, (list, tuple)) and len(x) == len(y) > 1 and all(map(_so, list(x) + list(y))):  # hai ngày, hai giờ: khác nhau đúng ở ô cuối
+                elif isinstance(x, (list, tuple)) and len(x) == len(y) > 1 and all(map(_so, list(x) + list(y))):
                     T = type(y)
                     for lech in (-1, 0, 1):
                         dat('hoà tới ô cuối', (j, T(list(y[:1]) + list(x[1:-1]) + [x[-1] + lech])))
@@ -848,7 +797,6 @@ def _sua_cap(a):
 
 
 def _la_bang(k):
-    """List các list số là một BẢNG: hàng dài ngắn khác nhau gần như luôn là đưa sai, báo ra chỉ gây nhiễu."""
     return k[0] == 'list' and isinstance(k[1], list) and k[1][0] == 'list' and k[1][1] in _SO
 
 
@@ -891,10 +839,7 @@ def _ngau(k, kho, rng, co, sau=0):
     return {a: _ngau(b, kho, rng, co, sau + 1) for a, b in k[1].items()}
 
 
-# ---------------------------------------------------------------- thu gọn
-
 def _do(v):
-    """Độ lớn để so hai đầu vào: nhỏ hơn thì dễ đọc hơn. Có thứ tự toàn phần nên thu gọn luôn dừng."""
     if isinstance(v, bool):
         return int(v)
     if isinstance(v, int):
@@ -953,7 +898,6 @@ def _nho_hon(v):
 
 
 def _hop_kieu(v, k):
-    """Thu gọn không được làm mất hình dạng: bản ghi thiếu khoá là một lỗi KHÁC, không phải đầu vào nhỏ hơn."""
     if isinstance(k, str):
         return True
     if k[0] in ('list', 'set'):
@@ -964,8 +908,6 @@ def _hop_kieu(v, k):
         return len(v) == len(k[1]) and all(_hop_kieu(x, y) for x, y in zip(v, k[1]))
     return set(v) == set(k[1]) and all(_hop_kieu(v[a], b) for a, b in k[1].items())
 
-
-# ---------------------------------------------------------------- so sánh và viết ra chữ
 
 def _bang(a, b, sau=0):
     if isinstance(a, bool) != isinstance(b, bool) or (a is None) != (b is None):
@@ -997,8 +939,6 @@ def _viet(v, dai=160):
     return s if len(s) <= dai else s[:dai - 1] + '…'
 
 
-# ---------------------------------------------------------------- một đoạn mã đem ra thử
-
 class _KetQua:
     __slots__ = ('loai', 'gt', 'in_ra', 'ten_loi', 'nhan', 'dong', 'sau', 'nhap')
 
@@ -1008,7 +948,6 @@ class _KetQua:
 
     @property
     def ra(self):
-        """Thứ người học coi là "kết quả": giá trị trả về; hàm chỉ in thì là phần in ra; hàm sửa tại chỗ thì là đầu vào sau khi gọi."""
         return self.gt if self.gt is not None else ('in', self.in_ra) if self.in_ra else self.gt
 
 
@@ -1020,14 +959,12 @@ class _BoNho(io.StringIO):
 
 
 class _Ma:
-    """Một chương trình đã dịch, chạy được nhiều lần, mỗi lần một không gian tên MỚI."""
-
     def __init__(self, nguon, chi_khai_bao):
         self.cay = ast.parse(nguon, TEP)
         self.suy = _Suy(self.cay)
         self.nguon = nguon
         self.dong_raise = {n.lineno for n in ast.walk(self.cay) if isinstance(n, ast.Raise)}
-        self.dong_chan = set()  # assert đứng ngay đầu hàm: người viết đang nói rõ đầu vào nào không nhận
+        self.dong_chan = set()
         for h in ast.walk(self.cay):
             if isinstance(h, ast.FunctionDef):
                 for s in h.body:
@@ -1059,9 +996,8 @@ class _Ma:
         ast.fix_missing_locations(m)
         return compile(m, TEP, 'exec')
 
-    def _dem(self, gio=time.perf_counter):  # `gio` giữ hàm gốc: mã người học đổi time.perf_counter thì bộ đếm vẫn chạy
+    def _dem(self, gio=time.perf_counter):
         self.buoc += 1
-        # Xem giờ ở MỌI bước: `x = x * x` chỉ cần ba chục vòng là một phép nhân đã mất hàng giây.
         if self.buoc > self.toi_da or gio() > self.han:
             self.qua = True
             raise _QuaBuoc('buoc')
@@ -1069,14 +1005,11 @@ class _Ma:
 
     @staticmethod
     def _cat():
-        """Đầu mỗi `except`/`finally`: cắt chuỗi "trong lúc xử lý lỗi này lại có lỗi khác". Đệ quy trong `except:` nối được chuỗi dài
-        hàng nghìn mắt, và lúc Python dọn chuỗi đó thì tràn ngăn xếp của trình duyệt, sập cả bộ chạy."""
         e = sys.exc_info()[1]
         if e is not None:
             e.__context__ = None
 
     def _cho_nhap(self):
-        """Mỗi input() mong gì: đọc từ thứ bọc quanh nó."""
         ra, cha = {}, self.suy.cha
         for n in ast.walk(self.cay):
             if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'input'):
@@ -1095,7 +1028,7 @@ class _Ma:
             if isinstance(p, ast.Assign) and isinstance(p.targets[0], ast.Tuple):
                 so = len(p.targets[0].elts)
             elif k == 'chu' and isinstance(p, ast.Assign) and isinstance(p.targets[0], ast.Name):
-                for g in ast.walk(self.cay):  # x = input(); n = int(x)
+                for g in ast.walk(self.cay):
                     if isinstance(g, ast.Call) and isinstance(g.func, ast.Name) and g.func.id in ('int', 'float') and g.args \
                             and isinstance(g.args[0], ast.Name) and g.args[0].id == p.targets[0].id:
                         k = 'int' if g.func.id == 'int' else 'so'
@@ -1112,7 +1045,6 @@ class _Ma:
         raise _HetNhap()
 
     def _bao(self, viec, gian=None):
-        """Chạy `viec`, đổi mọi kết cục thành _KetQua. Không để thứ gì của người học lọt ra ngoài."""
         t0 = time.perf_counter()
         self.buoc, self.han, self.qua = 0, t0 + self.giay, False
         ra = _BoNho()
@@ -1122,7 +1054,7 @@ class _Ma:
             try:
                 return viec()
             finally:
-                if _HAM_GOC != _GOC:  # `builtins.len = ...` trong mã người học mà để nguyên là hỏng luôn cả bộ thử
+                if _HAM_GOC != _GOC:
                     _HAM_GOC.update(_GOC)
                     for t in [t for t in _HAM_GOC if t not in _GOC]:
                         del _HAM_GOC[t]
@@ -1137,11 +1069,11 @@ class _Ma:
             return _KetQua('lau', in_ra=ra.getvalue()[:200], ten_loi='in' if e.args == ('in',) else 'buoc', dong=self._dong(e))
         except _HetNhap:
             return _KetQua('het-nhap')
-        except SystemExit:  # người viết tự dừng chương trình: không phải lỗi, mà cũng không phải một kết quả
+        except SystemExit:
             return _KetQua('tu-choi', in_ra=ra.getvalue()[:200], ten_loi='SystemExit')
         except KeyboardInterrupt:
             raise
-        except (MemoryError, SystemError) as e:  # Pyodide báo hết bộ nhớ lúc nối chuỗi bằng SystemError
+        except (MemoryError, SystemError) as e:
             global HET_BO_NHO
             HET_BO_NHO += 1
             return _KetQua('lau', in_ra=ra.getvalue()[:200], ten_loi='bo-nho', dong=self._dong(e))
@@ -1163,8 +1095,6 @@ class _Ma:
 
 
 class _HamThu:
-    """Đích là một hàm. Mỗi đầu vào là một list đối số."""
-
     kieu_dich = 'ham'
 
     def __init__(self, ma, ten):
@@ -1180,7 +1110,7 @@ class _HamThu:
         t = time.perf_counter()
         g = self.ma.moi()
         exec(self.ma.khai_bao, g)
-        if time.perf_counter() - t > .004:  # nạp lại 320 lần thì hết giờ; dùng chung rồi xác nhận lại bằng bản mới
+        if time.perf_counter() - t > .004:
             self._nang, self._gian = True, g
         return g
 
@@ -1197,7 +1127,6 @@ class _HamThu:
         return r
 
     def chay_hai_lan(self, args):
-        """Hai lượt trong CÙNG một không gian tên."""
         def viec():
             g = self.ma.moi()
             exec(self.ma.khai_bao, g)
@@ -1214,7 +1143,6 @@ class _HamThu:
         return [a for a in self.ma.suy.loi_goi_du(self.ten)]
 
     def ma_xem(self, args):
-        """Giữ nguyên số dòng: phần chạy thử ở ngoài hàm thành dòng trống, rồi gọi hàm với đầu vào vừa tìm được ở dòng cuối."""
         dong = self.ma.nguon.split('\n')
         for n in self.ma.cay.body:
             if not self.ma._la_khai_bao(n):
@@ -1224,8 +1152,6 @@ class _HamThu:
 
 
 class _KichBan:
-    """Đích là cả chương trình: đầu vào là các biến gán sẵn ở đầu, hoặc các dòng gõ cho input()."""
-
     ten = None
 
     def __init__(self, ma, bien):
@@ -1246,7 +1172,6 @@ class _KichBan:
         return r
 
     def dich(self):
-        """Cả bài, với mỗi dòng gán đầu vào đọc từ `_pe_dv_` thay cho giá trị viết sẵn."""
         if self._dich is None:
             ten, than = {t['ten'] for t in self.ts}, []
             for n in self.ma.cay.body:
@@ -1260,7 +1185,7 @@ class _KichBan:
     def _chay_nhap(self, args):
         dung, ds = [], list(args)
 
-        def nhap(_=''):  # lời nhắc không phải kết quả: ghi nó ra thì "Nhập số 1:" làm câu trả lời "1" thành khớp
+        def nhap(_=''):
             if len(dung) >= 40:
                 raise _HetNhap()
             if len(dung) < len(ds):
@@ -1295,8 +1220,6 @@ class _KichBan:
         return '\n'.join(dong)
 
 
-# ---------------------------------------------------------------- điều gần như luôn đúng
-
 def _day(v):
     return isinstance(v, list) and v and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)
 
@@ -1312,7 +1235,6 @@ def _dem(ds):
         return Counter(map(repr, ds))
 
 
-# (đầu vào x, kết quả y, f chạy lại chính hàm đó) -> đúng / gãy / None = không áp dụng được.
 _DIEU = [
     lambda x, y, f: any(_bang(y, e) for e in x) if _day(x) and _so(y) else None,
     lambda x, y, f: min(x) - 1e-9 <= y <= max(x) + 1e-9 if _day(x) and _so(y) else None,
@@ -1332,8 +1254,6 @@ def _qua(f, x, y):
     return None if r is None else _bang(r[0], y)
 
 
-# ---------------------------------------------------------------- cuộc tìm
-
 _GIA_DINH = [
     ('khong-rong', lambda v: hasattr(v, '__len__') and len(v) > 0),
     ('khong-am', lambda v: _so(v) and v >= 0),
@@ -1350,16 +1270,15 @@ _GD = dict(_GIA_DINH)
 class _Tim:
     def __init__(self, dich, tuy, dich2=None):
         self.d, self.d2, self.tuy = dich, dich2, tuy
-        self.kho = _Kho(ast.Module(dich.ma.cay.body + (dich2.ma.cay.body if dich2 else []), []))  # mốc của đề nằm trong bản mẫu
+        self.kho = _Kho(ast.Module(dich.ma.cay.body + (dich2.ma.cay.body if dich2 else []), []))
         self.rng = random.Random(tuy.get('hat', 7))
         self.t0 = time.perf_counter()
-        self.xong = []       # [(args, _KetQua)] của các lượt chạy được
-        self.hong = {}       # khoá -> [args nhỏ nhất, _KetQua, số lần, các args cùng hỏng]
+        self.xong = []
+        self.hong = {}
         self.dem = Counter()
-        self.gan = {}        # hàng xóm của ví dụ người học viết -> thứ tự
+        self.gan = {}
         self.gd = {(g['ten'], g['dieu']) for g in tuy.get('giaDinh', [])}
 
-    # -- đầu vào ------------------------------------------------
     def nhan(self, args):
         for t, v in zip(self.d.ts, args):
             for ten, dieu in self.gd:
@@ -1385,14 +1304,13 @@ class _Tim:
                 cot.append([v for v in list(t['mau']) + _bien(t['kieu'], kho) if not self.hinh[i].chat or self.hinh[i].hop(v) and not self.hinh[i].tron] or list(t['mau']))
                 thuong.append([] if self.hinh[i].chat else _thuong(t['kieu'], kho, t['mau']))
         self.thuong = [{_viet(v, 2000) for v in list(t['mau']) + list(th)} for t, th in zip(ts, thuong)]
-        # Trước hết là hàng xóm của chính ví dụ người học viết: đúng hình dạng, đúng cỡ số, họ đọc là hình dung ra ngay.
         self.gan = {}
         nhom = []
         for so, a in enumerate(mau):
             cung = [quanh(i, v) for i, v in enumerate(a)]
             nhom.append((so, [('gốc', a)] + [(c[n][0], a[:i] + [c[n][1]] + a[i + 1:]) for n in range(max(map(len, cung), default=0)) for i, c in enumerate(cung) if n < len(c)]))
             nhom.append((so, _sua_cap(a)))
-        if len(o_nhan) == 2 and mau:  # hai ô đều là nhãn (kéo, búa, bao): có mấy cặp đâu, thử hết
+        if len(o_nhan) == 2 and mau:
             i, j = o_nhan
             nhom.append((9, [('cặp nhãn', [x if n == i else y if n == j else v for n, v in enumerate(mau[0])]) for x in kho.nhan[:5] for y in kho.nhan[:5] if x != y]))
         for n in range(max((len(g) for _, g in nhom), default=0)):
@@ -1410,7 +1328,7 @@ class _Tim:
                 for i, c in enumerate(cot):
                     if do < len(c):
                         yield goc[:i] + [c[do]] + goc[i + 1:]
-            for i, t in enumerate(ts):  # ô đúng/sai chỉ có hai giá trị: ghép cả hai với từng mốc ở ô khác
+            for i, t in enumerate(ts):
                 if t['kieu'] == 'bool':
                     for j, c in enumerate(cot):
                         for v in [x for x in c if j != i and _so(x) and x in kho.so][:12]:
@@ -1418,7 +1336,7 @@ class _Tim:
                                 yield [d if n == i else v if n == j else g for n, g in enumerate(goc)]
             for i in range(60):
                 yield [rng.choice(th if i % 2 and th else c[:8]) for c, th in zip(cot, thuong)]
-            for i, th in enumerate(thuong):  # chương trình có biến sẵn: câu hỏi chỉ được đổi một biến
+            for i, th in enumerate(thuong):
                 for v in list(th)[:12]:
                     yield goc[:i] + [v] + goc[i + 1:]
         for i in range(10000):
@@ -1427,14 +1345,14 @@ class _Tim:
             for j, t in enumerate(ts):
                 if j in o_nhan:
                     a.append(rng.choice(cot[j]))
-                elif self.hinh[j].chat:  # đi vài bước từ ví dụ, mỗi bước đổi một chỗ: lạ mà vẫn đúng hình
+                elif self.hinh[j].chat:
                     v = rng.choice(t['mau'])
                     for _ in range(rng.randint(1, 3)):
                         v = rng.choice(quanh(j, v) or [('', v)])[1]
                     a.append(v if self.hinh[j].hop(v) else rng.choice(t['mau']))
                 else:
                     a.append(_ngau(t['kieu'], kho, rng, co))
-            if ts and rng.random() < .2:  # biến đổi nhẹ một lời gọi có sẵn của người học
+            if ts and rng.random() < .2:
                 j = rng.randrange(len(ts))
                 if ts[j]['mau'] and not self.hinh[j].chat and j not in o_nhan:
                     n = [x for x in _nho_hon(rng.choice(ts[j]['mau'])) if _hop_kieu(x, ts[j]['kieu'])]
@@ -1447,10 +1365,8 @@ class _Tim:
         return args
 
     def tu_nhien(self, args):
-        """Phần giống đầu vào đời thường: 1 là mọi ô đều là thứ một người bình thường sẽ gõ."""
         return 1 if _viet(args, 2000) in self.gan else sum(_viet(v, 2000) in th for v, th in zip(args, self.thuong)) / max(1, len(args))
 
-    # -- chạy ---------------------------------------------------
     def ghi(self, args, r):
         self.dem['luot'] += 1
         if r.loai == 'ra':
@@ -1486,18 +1402,16 @@ class _Tim:
                 continue
             da.add(k)
             if self.d2 and self.d2.chay(args).loai != 'ra':
-                continue  # ngoài đề bài: bản mẫu từ chối. Không đếm, không thì "320 lần thử" là một con số bịa
+                continue
             r = self.d.chay(args)
             self.ghi(args, r)
-            cham += r.loai == 'lau'  # mỗi lượt chạy mãi tốn cả một hạn giờ: bốn lượt là đủ kết luận
+            cham += r.loai == 'lau'
 
     def gon(self, args, dung):
-        """Thu gọn tham lam: còn giữ được `dung` thì lấy bản nhỏ hơn."""
         han = time.perf_counter() + GIAY_THU_GON
         kieu = [t['kieu'] for t in self.d.ts]
         giu = set()
         if self.d.kieu_dich == 'bien':
-            # Cả chương trình thì "nhỏ" nghĩa là ít khác bản người học viết: chỉ đổi đúng biến gây ra chuyện.
             for i, t in enumerate(self.d.ts):
                 b = args[:i] + [t['mau'][0]] + args[i + 1:]
                 if dung(b):
@@ -1520,7 +1434,6 @@ class _Tim:
                         break
         return args
 
-    # -- kết luận ----------------------------------------------
     def tim_vi_du(self):
         for v in self.tuy.get('viDu', []):
             args = _doc_args(v['vao'])
@@ -1549,7 +1462,7 @@ class _Tim:
             self.dem['so'] += 1
             if lech(a):
                 hong.append(a)
-                han = min(han, time.perf_counter() + 0.4)  # đã có câu trả lời; chạy thêm chút chỉ để biết giả định nào giải thích được nó
+                han = min(han, time.perf_counter() + 0.4)
         if hong:
             a = self.gon(hong[0], lech)
             r, s = self.d.chay(a), self.d2.chay(a)
@@ -1557,14 +1470,13 @@ class _Tim:
 
     def tim_loi(self):
         tot = len(self.xong)
-        def xa(kv):  # lỗi lộ ra ngay sát ví dụ của người học thì nói trước
+        def xa(kv):
             return min((self.gan[v][0] for v in (_viet(b, 2000) for b in kv[1][3]) if v in self.gan), default=999), self._do(kv[1][0])
         for khoa, (a, r, lan, hong) in sorted(self.hong.items(), key=xa):
             def cung(b, khoa=khoa):
                 s = self.d.chay(b)
                 return (s.loai, s.ten_loi, s.dong) == khoa
             t = time.perf_counter()
-            # Có đầu vào hỏng nằm sát ví dụ của người học thì đưa chính nó: [{'trà': 15}, ['kem']] dễ tin hơn [{}, ['']] dù dài hơn.
             sat = [b for b in hong if _viet(b, 2000) in self.gan and len(_viet(b, 2000)) <= 76]
             if sat:
                 a = min(sat, key=lambda b: self.gan[_viet(b, 2000)][0])
@@ -1581,7 +1493,6 @@ class _Tim:
         ve = [n for n in ast.walk(self.d.nut) if isinstance(n, ast.Return)]
         if not any(n.value is not None and _hang(n.value) != (None,) for n in ve) or any(n.value is None or _hang(n.value) == (None,) for n in ve):
             return
-        # `kho.get(ma, None)`: người viết nói thẳng None là một kết quả, không phải quên.
         if any(isinstance(n, ast.Call) and any(_hang(x) == (None,) for x in n.args) for n in ast.walk(self.d.nut)):
             return
         trong = [(a, r) for a, r in self.xong if r.gt is None]
@@ -1598,7 +1509,7 @@ class _Tim:
     def tim_nho(self):
         if self.d.kieu_dich != 'ham':
             return
-        if self.d.ma.ngau - {'random'}:  # giờ giấc, số bí mật: hai lượt khác nhau là đúng việc của nó
+        if self.d.ma.ngau - {'random'}:
             return
 
         def lech(b):
@@ -1606,7 +1517,6 @@ class _Tim:
             return s.loai == 'ra' and s.gt is not None and not _bang(s.gt[0], s.gt[1])
         can = sum(not t['mac_dinh'] for t in self.d.ts)
         for a, _ in sorted(self.xong, key=lambda c: self._do(c[0]))[:25]:
-            # `def them(mon, gio=[])` chỉ lộ ra khi người gọi BỎ TRỐNG gio: đưa đủ đối số thì list mặc định không được đụng tới.
             for b in ([a[:can]] if can < len(a) else []) + [a]:
                 if lech(b):
                     b = self.gon(b, lech)
@@ -1615,7 +1525,6 @@ class _Tim:
                     return
 
     def gan_nhu_luon(self):
-        """Đầu vào làm gãy một điều đúng ở gần như mọi lượt khác ("kết quả là một số trong danh sách"). Không đem ra phán, chỉ là chỗ đáng hỏi."""
         if self.d.kieu_dich != 'ham' or len(self.d.ts) != 1 or len(self.xong) < 30:
             return []
         han, mau = time.perf_counter() + 0.5, self.xong[:160]
@@ -1624,7 +1533,6 @@ class _Tim:
             r = self.d.chay([x])
             return (r.ra,) if r.loai == 'ra' else None
 
-        # Hàm gần như lúc nào cũng trả cùng một giá trị thì phép nào cũng "gần đúng": chỉ xét các lượt có giá trị hiếm.
         nhat, bao = Counter(_viet(r.ra) for _, r in mau).most_common(1)[0]
         lech = bao / len(mau) > .6
         ung = []
@@ -1646,12 +1554,10 @@ class _Tim:
                 ung.append((len(gay) / (dung + len(gay)), len(ung), gay))
         return min(ung)[2] if ung else []
 
-    # -- viết ra -----------------------------------------------
     def muc(self, loai, a, r, dat=None, hong=(), **them):
-        """`dat(b, s)`: đầu vào b có thuộc phía "ổn" không. Người học hiểu nhanh nhất khi thấy hai đầu vào gần nhau, một ổn một hỏng."""
         chay_duoc, goc = None, self._do(a)
         dau = []
-        if self.d.kieu_dich == 'bien':  # bản người học viết là đầu vào "ổn" quen mắt nhất
+        if self.d.kieu_dich == 'bien':
             b = [t['mau'][0] for t in self.d.ts]
             dau = [(b, self.d.chay(b))]
             dau = [c for c in dau if c[1].loai == 'ra']
@@ -1659,7 +1565,6 @@ class _Tim:
             if (s.gt is not None or s.in_ra or self.d.kieu_dich != 'ham') and b != a and (dat is None or dat(b, s)):
                 chay_duoc = {'vao': self.vao(b), 'goi': self.d.goi(b), 'ra': _ra(s)}
                 break
-        # Giả định chỉ đáng mời khi nó GIẢI THÍCH được lỗi: gần như mọi đầu vào hỏng đều vi phạm nó, và còn đủ đầu vào khác để thử tiếp.
         gd = []
         for i, (t, v) in enumerate(zip(self.d.ts, a)) if len(hong) else ():
             for dieu, ok in _GIA_DINH:
@@ -1672,12 +1577,10 @@ class _Tim:
                 'chayDuoc': chay_duoc, 'giaDinh': gd, 'args': _viet(a, 2000), 'maXem': self.d.ma_xem(a), **them}
 
     def cau(self, a, r):
-        """Một câu hỏi. `ra` là kết quả của mã: trang giữ kín cho tới khi người học trả lời."""
         return {'ten': self.d.ten, 'vao': self.vao(a), 'goi': self.d.goi(a), 'args': _viet(a, 2000), 'ra': _ra(r), 'maXem': self.d.ma_xem(a),
                 'chon': self.lua_chon(), 'in': r.gt is None}
 
     def lua_chon(self):
-        """Kết quả chỉ có vài nhãn cố định thì cho bấm chọn. Kể cả nhãn chưa lần nào ra: đó có khi chính là chỗ hỏng."""
         ds = [r.ra for _, r in self.xong]
         if all(isinstance(x, bool) for x in ds):
             return ['True', 'False']
@@ -1689,7 +1592,6 @@ class _Tim:
         return None
 
     def khoa(self, loai, r):
-        """Tên của một phát hiện, sống qua lần sửa ở chỗ khác: lấy CHỮ của dòng hỏng chứ không lấy số dòng."""
         dong = self.d.ma.nguon.split('\n')[r.dong - 1].strip() if r.dong else ''
         return '|'.join([self.d.ten or '', loai, r.ten_loi, dong if loai in ('loi', 'lau') else ''])
 
@@ -1710,7 +1612,6 @@ def _doc_args(chu):
 
 
 def _do_kieu(dich):
-    """Tham số chưa đoán được kiểu: thử vài kiểu, giữ kiểu chạy được nhiều nhất."""
     mo = [t for t in dich.ts if t['kieu'] in ('gi', ['list', 'gi'])]
     if not mo:
         return
@@ -1731,7 +1632,6 @@ def _do_kieu(dich):
 
 
 def _chon(ma, ten):
-    """Hàm nào đem thử, theo thứ tự. Hàm bị hàm khác gọi thì để ngoài: người viết đã chặn đầu vào ở hàm gọi nó, thử thẳng vào là hỏi oan."""
     ung = [h for h in ma.suy.ham.values() if (h.args.args or h.args.posonlyargs) and not h.name.startswith('_')
            and not any(isinstance(x, (ast.Yield, ast.YieldFrom)) or isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == 'input'
                        for x in ast.walk(h)) and not h.args.kwonlyargs]
@@ -1744,7 +1644,6 @@ def _chon(ma, ten):
 
 
 def _bien_dau(ma):
-    """Biến gán sẵn ở đầu chương trình mà cả bài coi là dữ liệu: không ai gán lại, không phải biến đếm, không phải hằng VIẾT HOA."""
     doi, dung = Counter(), set()
     for n in ast.walk(ma.cay):
         if isinstance(n, ast.Name):
@@ -1766,8 +1665,6 @@ def _bien_dau(ma):
 
 
 class _TimNhap(_Tim):
-    """Chương trình hỏi bằng input(): đầu vào là các dòng gõ, và chương trình tự quyết nó hỏi mấy dòng."""
-
     def quet(self):
         d, kho, rng = self.d, self.kho, self.rng
         han = self.t0 + GIAY_TIM
@@ -1854,15 +1751,12 @@ class _TimNhap(_Tim):
     tim_nho = tim_quen_tra
 
 
-# ---------------------------------------------------------------- đọc câu trả lời của người học
-
 _DUNG = {'true', 'đúng', 'dung', 'có', 'co', 'yes'}
 _SAI = {'false', 'sai', 'không', 'khong', 'no'}
 _TRONG = {'none', 'không có gì', 'khong co gi', 'không trả về gì', 'không in gì', ''}
 
 
 def _cac_so(chu):
-    """Các cách đọc một con số người Việt gõ: "1,33" là 1.33 · "82.000" là 82000 (hoặc 82.0) · "40 000 đồng" là 40000."""
     c = re.sub(r'\s*(đồng|vnđ|vnd|đ|k?m|%)$', '', chu.strip().lower()).replace(' ', '').replace('_', '')
     ra = []
     if re.fullmatch(r'[-+]?\d{1,3}([.,]\d{3})+', c):
@@ -1873,7 +1767,6 @@ def _cac_so(chu):
 
 
 def _giong(v, g, sau=0):
-    """Kết quả thật `v` có khớp điều người học gõ `g` không. Số lẻ thì so tới đúng số chữ số họ gõ: 1.33 khớp 1.3333."""
     if _so(v) and _so(g):
         if _bang(v, g):
             return True
@@ -1893,7 +1786,6 @@ def _giong(v, g, sau=0):
 
 
 def _khop(chu, r):
-    """True / False / None = máy chưa hiểu câu trả lời (gõ chữ ở chỗ cần số). Không bao giờ chê mã đúng chỉ vì cách gõ."""
     chu = chu.strip()
     thuong = chu.lower()
     if r.loai != 'ra':
@@ -1904,7 +1796,7 @@ def _khop(chu, r):
             return thuong in _TRONG
         so = re.findall(r'-?\d[\d.,]*\d|-?\d', chu)
         co = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', r.in_ra)]
-        if so:  # "Mỗi bạn trả 40000.0 đồng": người học gõ 40000 hay gõ cả câu đều được
+        if so:
             return all(any(_giong(b, a) for a in _cac_so(x) for b in co) for x in so)
         gon = ' '.join(thuong.strip('"\'').split())
         return bool(gon) and gon in ' '.join(r.in_ra.lower().split())
@@ -1933,19 +1825,11 @@ def _doc_hang(chu):
         return None
 
 
-# ---------------------------------------------------------------- chọn câu hỏi
-#
-# Máy không biết thế nào là đúng, người học biết. Việc của máy là chọn CHỖ ĐÁNG HỎI. Cách chọn: sửa thử từng chi tiết nhỏ trong
-# chính đoạn mã, chạy cả bản gốc lẫn các bản sửa thử, rồi lấy đầu vào nào làm nhiều bản sửa thử ra kết quả khác nhất. Với
-# `return diem > 5`, bản `>=` và bản `> 4` chỉ khác bản gốc ở đúng diem = 5, nên câu hỏi rơi vào đúng số 5.
-# Ý tưởng cũ (kiểm thử đột biến, 1978; GuardRails, 2023, dùng nó để hỏi lập trình viên về mã Copilot gợi ý).
-
 HOI_TOI_DA = 3
 _DOI_SANH = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE, ast.GtE: ast.Gt}
 
 
 def _thay_nut(n, khuon):
-    """Biến nút `n` thành biểu thức `khuon`, trong đó _A là chính nó lúc đầu, _B _C là hai ô đầu của lời gọi. Trả về cặp (áp dụng, hoàn lại)."""
     cu = copy.copy(n)
     o = {'_A': cu, '_B': (getattr(n, 'args', None) or [cu])[0], '_C': (getattr(n, 'args', None) or [cu])[-1]}
     if isinstance(n, ast.BoolOp):
@@ -1974,7 +1858,6 @@ def _thay_nut(n, khuon):
 
 
 def _khuon(n):
-    """Những cách viết GẦN GIỐNG mà người mới hay lẫn với cách đang có."""
     if isinstance(n, ast.Call) and not n.keywords:
         ten, k = getattr(n.func, 'id', None), len(n.args)
         if ten in ('max', 'min') and k == 2:
@@ -2011,9 +1894,9 @@ def _khuon(n):
         return ['-(-_B // _C)']
     if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or) and len(n.values) == 2:
         a, b = n.values
-        if isinstance(b, ast.Constant) and isinstance(a, ast.Compare):  # thu == "T7" or "CN"
+        if isinstance(b, ast.Constant) and isinstance(a, ast.Compare):
             return [ast.unparse(a) + ' or ' + ast.unparse(a.left) + ' == ' + ast.unparse(b)]
-        if isinstance(b, ast.BoolOp) and len(b.values) == 2:  # a or b and c: `and` gộp trước
+        if isinstance(b, ast.BoolOp) and len(b.values) == 2:
             return [f'({ast.unparse(a)} or {ast.unparse(b.values[0])}) and {ast.unparse(b.values[1])}']
         if isinstance(a, ast.BoolOp) and len(a.values) == 2:
             return [f'{ast.unparse(a.values[0])} and ({ast.unparse(a.values[1])} or {ast.unparse(b)})']
@@ -2021,7 +1904,6 @@ def _khuon(n):
 
 
 def _chuan(ten, kieu):
-    """Chuẩn hoá cả một ô đầu vào. Kết quả có đổi không khi bỏ dấu cách thừa, bỏ chữ hoa, bỏ số trùng, xếp lại thứ tự? Đổi thì đó là chỗ đáng hỏi."""
     if kieu == 'str':
         return [f'" ".join({ten}.split())', f'{ten}.lower()', f'{ten}.replace(" ", "")']
     if isinstance(kieu, list) and kieu[0] == 'list':
@@ -2030,12 +1912,10 @@ def _chuan(ten, kieu):
 
 
 def _tu_nhien_(v):
-    """Xếp '9:30' trước '10:30': số trong chữ so theo giá trị."""
     return [(0, int(k), '') if k.isdigit() else (1, 0, k) for k in _KHUC.findall(str(v))]
 
 
 def _giu_(v):
-    """Như sorted() nhưng không xếp: giữ thứ tự của tham số đầu tiên chứa đủ các phần tử."""
     than = sys._getframe(1).f_locals
     goc = next((x for x in than.values() if isinstance(x, (list, tuple)) and len(x) >= len(v) and all(y in x for y in v)), None)
     return sorted(v) if goc is None else [x for x in dict.fromkeys(goc) if x in v]
@@ -2045,7 +1925,6 @@ _THEM = {'_dai_': itertools.zip_longest, '_tu_nhien_': _tu_nhien_, '_giu_': _giu
 
 
 def _sua_thu(goc, ts=()):
-    """Sinh (nút gốc của phép so sánh nếu có, áp dụng, hoàn lại): mỗi lần một thay đổi nhỏ, sửa ngay trên cây rồi trả lại như cũ."""
     def dat(vat, ten, moi):
         cu = getattr(vat, ten)
         return lambda: setattr(vat, ten, moi), lambda: setattr(vat, ten, cu)
@@ -2062,20 +1941,19 @@ def _sua_thu(goc, ts=()):
         if id(n) not in cam:
             for k in _khuon(n):
                 yield (None, *_thay_nut(n, k))
-        if isinstance(n, (ast.If, ast.IfExp)):  # `if diem:` bỏ sót số 0
+        if isinstance(n, (ast.If, ast.IfExp)):
             m = n.test.operand if isinstance(n.test, ast.UnaryOp) and isinstance(n.test.op, ast.Not) else n.test
             if not isinstance(m, (ast.Compare, ast.BoolOp)):
                 yield (None, *_thay_nut(n.test, '_B is None' if m is not n.test else '_A is not None'))
         if isinstance(n, ast.If) and not n.orelse:
             dung = {x.id for x in ast.walk(n.test) if isinstance(x, ast.Name)}
-            if any(isinstance(c, ast.AugAssign) and getattr(c.target, 'id', None) in dung for c in n.body):  # đổi 60 phút thành giờ đúng một lần
+            if any(isinstance(c, ast.AugAssign) and getattr(c.target, 'id', None) in dung for c in n.body):
                 yield (None, *dat(n, 'body', [ast.copy_location(ast.While(n.test, n.body, []), n)]))
         if isinstance(n, ast.Compare):
             for i, o in enumerate(n.ops):
                 if type(o) in _DOI_SANH:
                     yield (n, *dat(n, 'ops', n.ops[:i] + [_DOI_SANH[type(o)]()] + n.ops[i + 1:]))
         elif isinstance(n, ast.If) and len(n.orelse) == 1 and isinstance(n.orelse[0], ast.If):
-            # Đảo hai nhánh if/elif: chỉ đầu vào khớp CẢ HAI điều kiện mới ra khác, đúng chỗ thứ tự nhánh gây lỗi.
             m = n.orelse[0]
             cu = n.test, n.body, m.test, m.body
 
@@ -2085,7 +1963,7 @@ def _sua_thu(goc, ts=()):
             def ve(n=n, m=m, cu=cu):
                 n.test, n.body, m.test, m.body = cu
             yield None, dao, ve
-            if len(m.orelse) == 1 and isinstance(m.orelse[0], ast.If):  # nhánh thứ ba đứng sau hai nhánh rộng hơn nó
+            if len(m.orelse) == 1 and isinstance(m.orelse[0], ast.If):
                 b = m.orelse[0]
                 cu3 = n.test, n.body, n.orelse
 
@@ -2106,11 +1984,11 @@ def _sua_thu(goc, ts=()):
         elif isinstance(n, ast.BinOp) and isinstance(n.op, ast.FloorDiv):
             yield (None, *dat(n, 'op', ast.Div()))
         elif isinstance(n, (ast.For, ast.comprehension)):
-            for dau, cuoi in ((1, None), (None, -1)):  # vòng lặp bỏ phần tử đầu, hoặc bỏ phần tử cuối
+            for dau, cuoi in ((1, None), (None, -1)):
                 lat = ast.Subscript(ast.Call(ast.Name('list', ast.Load()), [n.iter], []),
                                     ast.Slice(dau and ast.Constant(dau), ast.UnaryOp(ast.USub(), ast.Constant(1)) if cuoi else None), ast.Load())
                 yield (None, *dat(n, 'iter', ast.copy_location(lat, n.iter)))
-            for k in ('list({})', 'list(dict.fromkeys({}))'):  # xoá phần tử ngay khi đang duyệt; bỏ qua phần tử trùng
+            for k in ('list({})', 'list(dict.fromkeys({}))'):
                 goi = ast.parse(k.format('_'), mode='eval').body
                 trong = goi.args[0] if isinstance(goi.args[0], ast.Name) else goi.args[0]
                 (goi if isinstance(trong, ast.Name) else trong).args = [n.iter]
@@ -2126,7 +2004,6 @@ def _sua_thu(goc, ts=()):
 
 
 def _la(v):
-    """Mọi giá trị đơn nằm trong một đầu vào."""
     if isinstance(v, dict):
         v = list(v.keys()) + list(v.values())
     if isinstance(v, (list, tuple, set)):
@@ -2137,20 +2014,18 @@ def _la(v):
 
 
 def _doc_duoc(v, sau=0):
-    """Người học có tính nhẩm được với đầu vào này không."""
     if isinstance(v, float):
         return abs(v) < 10 ** 7 and round(v, 1) == v
     if isinstance(v, int):
         return abs(v) <= 10 ** 9
     if isinstance(v, str):
         return len(v) <= 12 and (v == ' '.join(v.split()) or v in _CHU_THUONG)
-    if not hasattr(v, '__len__'):  # None trong danh sách mẫu, số phức…
+    if not hasattr(v, '__len__'):
         return v is None
     return len(v) <= (4 if sau == 0 else 3) and all(_doc_duoc(x, sau + 1) for x in (list(v) + list(v.values()) if isinstance(v, dict) else v))
 
 
 def _ban_sua(dich, gian_goc):
-    """Với mỗi thay đổi nhỏ, trả về một hàm chạy bản đã sửa. Hàm: dịch lại đúng một `def`. Cả chương trình: dịch lại cả bài."""
     ma = dich.ma
     ham = dich.kieu_dich == 'ham'
     if ham:
@@ -2181,7 +2056,6 @@ def _ban_sua(dich, gian_goc):
 
 
 def _tham(ta, lo, chon, thay_kq, n):
-    """Chọn dần từng câu. Gần như mọi thứ do số bản sửa thử tách được quyết định; bốn số nhỏ phía sau chỉ để phân thắng bại khi hoà."""
     chon, lo, thay_kq = list(chon), list(lo), set(thay_kq)
     tong = max(1e-9, sum(len(t) ** -.5 for t in lo))
     while len(chon) < min(n, len(ta)):
@@ -2189,7 +2063,7 @@ def _tham(ta, lo, chon, thay_kq, n):
             lo = [t for t in lo if i not in t]
             thay_kq.add(ta[i]['ra'])
         dem = Counter()
-        for t in lo:  # bản sửa thử nào ít đầu vào phân biệt được thì càng đáng hỏi
+        for t in lo:
             for i in t:
                 dem[i] += len(t) ** -.5
         the = {ta[i]['the'] for i in chon}
@@ -2203,13 +2077,11 @@ def _tham(ta, lo, chon, thay_kq, n):
 
 
 def _chon_hoi(tim):
-    """Tối đa ba đầu vào đáng hỏi, tính cả những câu đã hỏi. Cùng một đoạn mã thì luôn ra cùng các câu."""
     d, tuy, ma = tim.d, tim.tuy, tim.d.ma
     con = tuy.get('soHoi', HOI_TOI_DA) - len(tuy.get('viDu', [])) - len(tuy.get('khongChac', []))
     if con <= 0 or ma.ngau or not tim.xong:
         return []
     han = time.perf_counter() + GIAY_HOI
-    # Lời gọi có sẵn trong bài: người học đã thấy kết quả của chúng rồi, hỏi lại là thừa.
     mau = d.mau_du()
     da_hoi = [a for a in (_doc_args(v['vao']) for v in tuy.get('viDu', []) + tuy.get('khongChac', []) if v.get('ten') == d.ten) if a is not None]
     bo = {_viet(a, 2000) for a in mau + da_hoi}
@@ -2222,7 +2094,7 @@ def _chon_hoi(tim):
     moc = {x for x in tim.kho.goc if x in mss or float(x).is_integer()}
     so_o = [t for t in d.ts if t['kieu'] in ('int', 'so')]
 
-    def thang(t):  # biến đang đo bằng trăm nghìn đồng thì hỏi "nếu là 4 đồng" chẳng ai trả lời được
+    def thang(t):
         if t['kieu'] not in ('int', 'so'):
             return 0
         to = [abs(m) for m in t['mau'] if _so(m) and m] or (mss if len(so_o) == 1 else ())
@@ -2233,7 +2105,7 @@ def _chon_hoi(tim):
     so_mau = [x for a in mau for v in a for x in _la(v) if _so(x)]
     co_am, co_le = any(x < 0 for x in so_mau), any(isinstance(x, float) and not x.is_integer() for x in so_mau)
 
-    def la(v):  # khó hình dung thì để sau: số âm, danh sách rỗng, số lẻ, số to mà không tròn
+    def la(v):
         g, v = v, tim.gt(v)
         lac = any(_so(x) and (0 < abs(x) < t or abs(x) > c) for x, t, c in zip(v, thang_o, tran_o))
         rac = any(isinstance(x, str) and _viet(x, 2000) not in th for x, th in zip(v, tim.thuong)) if d.ts else False
@@ -2243,7 +2115,7 @@ def _chon_hoi(tim):
                 + any(isinstance(x, float) and not x.is_integer() and x not in moc for x in so) * (not co_le) + (len(ds) > 3) * .5
                 + any(abs(x) >= 1000 and x % 100 and x not in moc for x in so) * 4 + any(x == 0 and 0 not in moc for x in so) * (.7 if 0 in so_mau or not mau else 1.5)
                 + any(isinstance(x, str) and len(x) == 1 and x not in tim.kho.chu for x in ds) * .4)
-    if d.kieu_dich == 'bien':  # chương trình có biến sẵn: mỗi câu chỉ đổi một biến so với bản người học viết
+    if d.kieu_dich == 'bien':
         ung = [c for c in tim.xong if sum(not _bang(v, m) for v, m in zip(c[0], mau[0])) == 1]
     else:
         ung = tim.xong
@@ -2274,7 +2146,7 @@ def _chon_hoi(tim):
         gian = ma.moi()
         ma._bao(lambda: exec(ma.khai_bao, gian))
     luot, cu = [(a, d.chay(a)) for a in mau[:4] + da_hoi], (ma.giay, ma.toi_da)
-    ma.giay, ma.toi_da = .03, 4000  # bản sửa thử chạy mãi thì chỉ cần biết là nó khác
+    ma.giay, ma.toi_da = .03, 4000
     try:
         for ss, chay in _ban_sua(d, gian):
             if time.perf_counter() > han:
@@ -2295,7 +2167,6 @@ def _chon_hoi(tim):
     finally:
         ma.giay, ma.toi_da = cu
 
-    # Phép so sánh mà sửa kiểu gì kết quả cũng không đổi: nhánh đó không bao giờ tới. Hỏi ngay tại con số của nó.
     cham = set()
     for ss, song in chet.values():
         if not song:
@@ -2320,7 +2191,6 @@ def _chon_hoi(tim):
 
 
 def _kiem_lai(dich, dich2, tuy):
-    """Đầu vào từng làm hỏng, chạy lại sau khi sửa. Đây là thứ cho người học thấy mình ĐÃ sửa được gì."""
     ra = []
     for c in tuy.get('kiemLai', []):
         a = _doc_args(c['args'])
@@ -2345,7 +2215,6 @@ def _kiem_lai(dich, dich2, tuy):
 
 
 def _doi(ma, c):
-    """Đối chiếu MỘT câu trả lời với mã. Tách khỏi lượt thử lớn để bấm trả lời là thấy ngay."""
     a = _doc_args(c['vao'])
     if c.get('ten'):
         d = _HamThu(ma, c['ten'])
@@ -2363,14 +2232,12 @@ def _ra(r):
 
 
 def _thu_dich(dich, dich2, tuy, Tim):
-    """Thử một đích. Trả dict đủ để vẽ màn kết quả."""
     tim = Tim(dich, tuy, dich2)
     thay = list(tim.tim_vi_du())
     tim.quet()
     ham = dich.kieu_dich == 'ham'
     k = {'dich': dich.kieu_dich, 'ten': dich.ten}
     if ham and not tim.xong and not tim.dem['tu-choi'] and not all(t['mau'] for t in dich.ts) and not any(h[0] == 'lau' for h in tim.hong):
-        # Không lượt nào chạy được mà máy cũng chưa thấy lời gọi nào đọc được: nhiều khả năng đoán sai kiểu, đừng đổ cho mã.
         da_goi = any(isinstance(n, ast.Call) and getattr(n.func, 'id', None) == dich.ten and n.args for n in ast.walk(dich.ma.cay))
         h = max(tim.hong.values(), key=lambda h: h[2], default=None)
         return {**k, 'loai': 'chua-ho-tro' if da_goi else 'can-vi-du', 'goi': dich.goi(h[0]) if h else None}
@@ -2394,12 +2261,10 @@ def _thu_dich(dich, dich2, tuy, Tim):
 
 
 def _pe_thu(nguon, tuy_json='{}'):
-    """Vào: mã nguồn và tuỳ chọn. Ra: JSON. Không bao giờ ném vì mã của người học."""
     tuy = json.loads(tuy_json or '{}')
     t0 = time.perf_counter()
 
     def xong(**k):
-        # hetBoNho: bộ nhớ của worker không co lại được, trang phải thay worker sau lượt này.
         return json.dumps({'v': 1, 'ms': round((time.perf_counter() - t0) * 1000), 'hetBoNho': HET_BO_NHO > 0, **k}, ensure_ascii=False)
     try:
         ma = _Ma(nguon, True)
@@ -2417,13 +2282,13 @@ def _pe_thu(nguon, tuy_json='{}'):
     for m in filter(None, (ma, ma2)):
         ngoai = sorted({(a.name if isinstance(n, ast.Import) else n.module or '').split('.')[0] for n in ast.walk(m.cay)
                         if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names} & _GOI_NGOAI)
-        if ngoai:  # lặp 300 lượt một lời gọi mạng là làm phiền máy chủ của người khác
+        if ngoai:
             return xong(loai='goi-ra-ngoai', nhan=ngoai[0])
         if any(isinstance(n, ast.Call) and (getattr(n.func, 'id', None) == 'open' or getattr(n.func, 'attr', '').startswith('read_')) for n in ast.walk(m.cay)):
             return xong(loai='doc-tep')
 
     ngu = time.sleep
-    time.sleep = lambda *_: None  # mã của người học ngủ 1 giây thì 300 lượt là 5 phút
+    time.sleep = lambda *_: None
     try:
         if tuy.get('doi'):
             return xong(loai='doi', **_doi(ma, tuy['doi']))
@@ -2447,9 +2312,8 @@ def _pe_thu(nguon, tuy_json='{}'):
             r = m and m._bao(lambda: exec(m.khai_bao, m.moi()))
             if r and r.loai != 'ra':
                 return xong(loai=loai, dong=r.dong, tenLoi=r.ten_loi, nhan=r.nhan, ham=ung)
-        if ma2 and not tuy.get('ham'):  # so hai bản: hàm phụ khác nhau cũng là khác nhau
+        if ma2 and not tuy.get('ham'):
             chon += [n for n in ung[::-1] if n not in chon and n in ma2.suy.ham]
-        # Chạy lại ca cũ cho MỌI hàm trước: vòng dưới dừng ở hàm đầu tiên có chuyện, mà người học cần biết hàm kia đã sửa được chưa.
         kiem = []
         for ten in dict.fromkeys(c.get('ten') for c in tuy.get('kiemLai', [])):
             if ten in ma.suy.ham:
@@ -2460,7 +2324,7 @@ def _pe_thu(nguon, tuy_json='{}'):
             if da_thu and time.perf_counter() - t0 > GIAY_TONG:
                 break
             dich, dich2 = _HamThu(ma, ten), None
-            for t in dich.ts:  # người học tự nói kiểu thì nghe người học
+            for t in dich.ts:
                 if t['ten'] in tuy.get('kieu', {}):
                     t['kieu'] = tuy['kieu'][t['ten']]
             if ma2:
@@ -2482,10 +2346,9 @@ def _pe_thu(nguon, tuy_json='{}'):
         return xong(ham=ung, daThu=da_thu, kiemLai=kiem, **(tot or lech or dict(loai='khong-co-dau-vao')))
     finally:
         time.sleep = ngu
-        random.seed()  # _bao gieo hạt cố định; để nguyên thì lần Chạy sau, random của người học lúc nào cũng ra một dãy
+        random.seed()
 
 
 def _nang(k):
-    """2 = có điều chắc chắn để đưa ra, 1 = có một câu để hỏi, 0 = chưa thấy gì."""
     th = k.get('thay') or []
     return 2 if th else 1 if k.get('hoi') else 0

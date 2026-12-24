@@ -1,12 +1,3 @@
-// BẢN ĐỒ TOÀN KHOÁ (/lo-trinh): đồ thị phải khớp nội dung bài, không ô đè nhau, không đường nào xuyên ô.
-//
-// VÌ SAO CÓ CỔNG NÀY. Thầy cố vấn đòi lộ trình dạng đồ thị có rẽ nhánh và học song song, và cạnh nối phải
-// có căn cứ. Cạnh được đối chiếu với chính nội dung bài: Python (`before[]` ở course.json), Database và nâng
-// cao (dòng "Điều kiện trước" / "Đã học" đầu mỗi bài), Machine Learning (`prereq` ở studio-lessons.json).
-// Bản đồ chỉ được BỎ cạnh thừa (đã có đường đi khác), không được đảo thứ tự hay làm mất một quan hệ.
-// Hình học xếp tay: thêm một nút là dễ đè ô hay cho một đường chạy xuyên ô mà không ai thấy cho tới khi mở trang.
-//
-// Nguồn ở `scripts/` không lên Vercel; thiếu thì các ca đối chiếu bị bỏ qua (CI chạy trên cả cây repo).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -24,7 +15,6 @@ const doc = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const CURRICULA = JSON.parse(doc('src/lib/curricula.json')).CURRICULA;
 const DOC = JSON.parse(doc('src/lib/doc-courses.json'));
 
-/** Giáo trình theo học phần, đúng dạng trang dựng: Python đánh số chạy suốt khoá. */
 const GIAO_TRINH = (() => {
   let no = 0;
   const python = CURRICULA.python_advanced.modules.map((m) => m.lessons.map((dong) => {
@@ -43,8 +33,6 @@ const SO_MODULE = Object.fromEntries(Object.entries(GIAO_TRINH).map(([k, v]) => 
 
 const cha = (id) => [...NUT_THEO_ID[id].can, ...(NUT_THEO_ID[id].nen ?? [])];
 const tienBoi = (id, thu = new Set()) => { for (const c of cha(id)) if (!thu.has(c)) { thu.add(c); tienBoi(c, thu); } return thu; };
-
-// ───────────────────────── cấu trúc ─────────────────────────
 
 test('mọi học phần của bốn khoá thuộc ĐÚNG một nút (không sót, không trùng)', () => {
   for (const [khoa, so] of Object.entries(SO_MODULE)) {
@@ -90,22 +78,17 @@ test('nút nào cũng có lời giải thích, ít nhất hai điều "học xon
   assert.equal(SAP_CO.length, 3);
 });
 
-// ───────────────────────── khớp nội dung bài ─────────────────────────
-
 const CO_NGUON = existsSync(goc('scripts/pe-da/source/course.json')) && existsSync(goc('scripts/pe-doc/source/database/S07.md'));
 
-/** Cặp học phần phụ thuộc suy ra từ nội dung bài: [{ tu: [khoa, no], den: [khoa, no], bai: số bài }]. */
 function suyRa() {
   const cap = new Map();
   const them = (a, b) => { if (a[0] === b[0] && a[1] === b[1]) return; const k = `${a}→${b}`; cap.set(k, { tu: a, den: b, bai: (cap.get(k)?.bai ?? 0) + 1 }); };
 
-  // Python: before[] của từng bài; mỗi nhóm trong course.json là một học phần theo thứ tự.
   const c = JSON.parse(readFileSync(goc('scripts/pe-da/source/course.json'), 'utf8'));
   assert.equal(c.groups.length, SO_MODULE.python_advanced, 'course.json và giáo trình lệch số học phần Python');
   const hocPhan = new Map(c.groups.flatMap((g, i) => g.ids.map((id) => [id, i + 1])));
   for (const l of c.lessons) for (const b of l.before) if (hocPhan.has(b)) them(['python_advanced', hocPhan.get(b)], ['python_advanced', hocPhan.get(l.id)]);
 
-  // Database và nâng cao: dòng "Điều kiện trước:" / "Đã học:" ở đầu bài.
   const maHocPhan = new Map();
   for (const khoa of ['database', 'database_advanced']) DOC[khoa].modules.forEach((m, i) => m.lessons.forEach((l) => maHocPhan.set(l.code, [khoa, i + 1])));
   const mo = (s) => { const m = /^([A-Z]+)(\d+)\s*[-–]\s*(?:[A-Z]+)?(\d+)$/.exec(s); return m ? Array.from({ length: +m[3] - +m[2] + 1 }, (_, k) => `${m[1]}${String(+m[2] + k).padStart(m[2].length, '0')}`) : [s]; };
@@ -120,7 +103,6 @@ function suyRa() {
     }
   }
 
-  // Machine Learning: `prereq` của từng bài, bài thứ i có mã ML{i}.
   const sl = JSON.parse(readFileSync(goc('scripts/pe-doc/source/machine_learning/studio-lessons.json'), 'utf8')).lessons;
   const maML = new Map();
   DOC.machine_learning.modules.forEach((m, i) => m.lessons.forEach((l) => maML.set(l.code, i + 1)));
@@ -160,7 +142,6 @@ test('mỗi cạnh vẽ ra hoặc suy được từ bài, hoặc nằm trong NGO
   const ngoai = new Set(NGOAI_DU_LIEU.map(([a, b]) => `${a}→${b}`));
   const la = [];
   for (const n of NUT) for (const c of cha(n.id)) {
-    // cạnh trực tiếp, hoặc đường tắt/đường gom thay cho cạnh có trong bài (c đứng cùng chuỗi tổ tiên với đầu mút)
     const tt = coTrucTiep.has(`${c}→${n.id}`);
     const bacCau = [...coTrucTiep].some((k) => { const [a, b] = k.split('→'); return b === n.id && (a === c || tienBoi(a).has(c) || tienBoi(c).has(a)); });
     if (!tt && !bacCau && !ngoai.has(`${c}→${n.id}`)) la.push(`${c} → ${n.id}`);
@@ -170,8 +151,6 @@ test('mỗi cạnh vẽ ra hoặc suy được từ bài, hoặc nằm trong NGO
     assert.ok(lyDo.length >= 3 && cha(b).includes(a), `NGOAI_DU_LIEU ${a}→${b}: không còn là cạnh của bản đồ`);
   }
 });
-
-// ───────────────────────── bài của nút và tiến độ ─────────────────────────
 
 test('bài của mọi nút phân giải được; mỗi bài của bốn khoá nằm trong đúng một nút', () => {
   const dem = new Map();
@@ -209,7 +188,6 @@ test('tiến độ theo bài đã học thật; gợi ý học tiếp là nút c
   assert.ok(g.has('py-numpy') && g.has('py-ung-dung') && g.has('db-bat-dau'), `gợi ý ${[...g]}`);
   assert.ok(!g.has('py-nen') && !g.has('py-pandas') && !g.has('ml-co-so'), 'không gợi nút còn thiếu điều kiện');
 
-  // nút chỉ có "nên" (khoá nâng cao) chỉ sáng khi nút "nên" xong
   const gy = goiYHocTiep(tinhTien(hoc('db-du-an')));
   assert.ok(gy.has('adb-lap-luan') && gy.has('adb-thiet-ke') && gy.has('adb-storage'));
   assert.ok(!goiYHocTiep(tinhTien(new Set())).has('adb-lap-luan'), 'khoá nâng cao không được sáng khi chưa học Database');
@@ -222,8 +200,6 @@ test('"học song song" và "mở đường tới" đọc đúng từ đồ th�
   assert.deepEqual(moDuongToi('py-pandas').sort(), ['py-truc-quan', 'py-ung-dung']);
   assert.ok(moDuongToi('py-numpy').includes('ml-co-so'));
 });
-
-// ───────────────────────── hình học ─────────────────────────
 
 const DO_THI = taoDoThi(NUT, SAP_CO);
 const MOI = [...DO_THI.o, ...DO_THI.sapCo];
@@ -261,7 +237,6 @@ test('mỗi cạnh có đường vẽ, mũi tên đúng đầu con, và KHÔNG �
   }
   assert.ok(DO_THI.canh.some((c) => c.sangKhoa), 'phải có cạnh nối giữa các khoá');
   assert.ok(DO_THI.canh.some((c) => c.loai === 'nen') && DO_THI.canh.some((c) => c.loai === 'can'));
-  // đường qua rãnh có thật (kiểm chứng rằng bộ dò xuyên ô có việc để làm)
   assert.ok(DO_THI.canh.some((c) => (c.d.match(/Q/g) ?? []).length >= 2), 'không có đường nào đi theo rãnh: ca này không đo gì');
 });
 
@@ -270,8 +245,6 @@ test('bộ dò xuyên ô thật sự bắt: một đường cắt ngang ô thì 
   const gia = { tu: 'a', den: 'b', loai: 'can', sangKhoa: false, d: '', mui: [0, 0], diem: [[o.x + 20, o.y - 10], [o.x + 20, o.y + 20], [o.x + 20, o.y + o.h + 10]] };
   assert.equal(oBiXuyen(gia, MOI), 'py-pandas');
 });
-
-// ───────────────────────── nối vào trang ─────────────────────────
 
 test('bản đồ Backend chuyển sang /lo-trinh/backend và liên kết cũ /lo-trinh#<mục Backend> vẫn tới đúng chỗ', () => {
   const trang = doc('src/app/lo-trinh/page.tsx'), backend = doc('src/app/lo-trinh/backend/page.tsx'), view = doc('src/components/lo-trinh/TongView.tsx');
@@ -282,11 +255,8 @@ test('bản đồ Backend chuyển sang /lo-trinh/backend và liên kết cũ /l
   assert.match(doc('src/components/lo-trinh/LoTrinhView.tsx'), /href="\/lo-trinh"/, 'trang Backend phải có đường về bản đồ toàn khoá');
   assert.match(doc('src/app/sitemap.ts'), /'\/lo-trinh\/backend'/);
   assert.match(doc('e2e/mobile-responsive.spec.ts'), /'\/lo-trinh\/backend'/);
-  // khoá lưu của bản đồ Backend không đổi: người đã đánh dấu không mất gì
   assert.match(doc('src/lib/lo-trinh/tien-do.ts'), /pe-lo-trinh:backend/);
 });
-
-// ───────────────────────── kiểu "project ở giữa" ─────────────────────────
 
 test('bốn project đã chốt, mảnh nào cũng có bài thật hoặc nói thật là chưa có bài kèm đường tự học', () => {
   assert.deepEqual(DU_AN.map((d) => d.ten), ['Báo cáo doanh thu của quán', 'Cơ sở dữ liệu đặt món', 'Dự đoán doanh thu', 'Hệ thống đặt món trọn vẹn']);
@@ -349,8 +319,6 @@ test('mọi `nut` mà thẻ khái niệm của Quán Mây và lab SQL trỏ tớ
   assert.ok(new Set(nuts).size >= 6, 'thẻ khái niệm phải phủ nhiều nút khác nhau');
 });
 
-// ───────────────────────── tương phản nhãn ─────────────────────────
-
 test('nhãn trên bản đồ đạt tương phản 4,5:1 (tính từ chính hai tệp CSS)', () => {
   const css = doc('src/components/lo-trinh/lo-trinh.module.css');
   const mau = Object.fromEntries([...doc('public/static/css/lo-trinh-tokens.css').matchAll(/(--lt-[a-z-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]));
@@ -363,7 +331,7 @@ test('nhãn trên bản đồ đạt tương phản 4,5:1 (tính từ chính hai
     .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
     .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const cap = ['nhanVao', 'nhanTiep', 'nhanDuAn', 'nhanSap'].map((lop) => ['nhanNut', lop]);
-  cap.push(['nhanTam', 'tamDuAn']); // "Project N" trong ô giữa của kiểu "project ở giữa"
+  cap.push(['nhanTam', 'tamDuAn']);
   for (const [lopChu, lopNen] of cap) {
     const [chu, nen] = [sang(lay(lopChu, 'color')), sang(lay(lopNen, 'background'))];
     const tiSo = (Math.max(chu, nen) + 0.05) / (Math.min(chu, nen) + 0.05);

@@ -5,7 +5,6 @@ import type { VuViec } from '@/lib/bat-loi-ai/vu-viec';
 
 import css from './bat-loi-ai.module.css';
 
-/** Ô nhập một đầu vào của hàm: lỗi gõ báo ngay dưới ô, kèm lời gọi hàm sẽ chạy. */
 export default function OVao({ vu, tho, onTho, monChon, onGui, nut }: {
   vu: VuViec;
   tho: string;

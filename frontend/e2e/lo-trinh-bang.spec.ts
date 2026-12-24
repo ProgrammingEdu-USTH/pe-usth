@@ -1,6 +1,3 @@
-// BẢNG GHIM /lo-trinh: thứ chỉ trình duyệt mới biết. Hình vẽ bằng toạ độ tính tay nên khung bao khai trong `khoi.ts` có thể
-// lệch khỏi hình thật, và nhãn của hai phần có thể đè nhau ở một mục tiêu mà không ai mở ra xem.
-//   cd frontend && npx playwright test -c e2e/playwright.config.ts lo-trinh-bang
 import { expect, test, type Page } from '@playwright/test';
 
 import { MUC_TIEU, type MaMuc } from '../src/lib/lo-trinh/cua-ban';
@@ -13,7 +10,6 @@ const mo = async (page: Page, muc: MaMuc = 'quan') => {
   await page.goto('/lo-trinh');
   await expect(page.locator('#lt-goi-y')).toBeVisible();
 };
-/** Các cặp chữ đè nhau quá 1px trong bản vẽ đang hiện. */
 const chuDe = (page: Page) => page.evaluate(() => {
   const chu = [...document.querySelectorAll<SVGTextElement>('svg[aria-label^="Bản vẽ"] text')].filter((t) => t.checkVisibility()).map((t) => ({ t: t.textContent, r: t.getBoundingClientRect() }));
   return chu.flatMap((a, i) => chu.slice(i + 1).filter((b) => Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > a.r.height * 0.3).map((b) => `${a.t} | ${b.t}`));
@@ -54,7 +50,6 @@ test.describe('máy tính', () => {
     await expect(ngan).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('#lt-goi-y')).toHaveCount(0);
-    // Không có màn mờ che: bấm thẳng phần khác trên bản vẽ là đổi nội dung.
     await page.locator('[data-vat="hoi"]:visible').click();
     await expect(page.getByRole('region', { name: 'Hỏi dữ liệu cho đúng' })).toBeVisible();
     await page.keyboard.press('Escape');

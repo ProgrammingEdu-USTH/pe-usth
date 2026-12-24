@@ -1,11 +1,3 @@
-"""Tính hình tuyết phủ mái nhà ngoài cửa sổ Góc học: `frontend/src/components/goc-hoc/tuyet-mai.js`.
-
-Toạ độ đọc trên `room.webp` (2752 x 1536) phóng đôi quanh cửa sổ, gốc (1036, 620). Mỗi mái là đường nóc và bề dày tuyết; mép
-dưới lượn bằng sóng để không thẳng như dải băng trắng.
-
-    python3 scripts/tuyet/mai-nha.py
-"""
-
 import math
 import random
 from pathlib import Path
@@ -13,7 +5,6 @@ from pathlib import Path
 RA = Path(__file__).resolve().parents[2] / "frontend/src/components/goc-hoc/tuyet-mai.js"
 random.seed(7)
 
-# (lớp, đường nóc, bề dày, độ lượn). Lớp: x xa, g gần, b bệ cửa.
 MAI = [
     ("x", [(18, 38), (122, 40)], 16, 4),
     ("x", [(18, 108), (240, 112), (368, 132)], 20, 6),
@@ -41,7 +32,6 @@ def theo(diem, buoc=16):
 
 
 def muot(diem):
-    """Nối các điểm bằng cung bậc hai qua trung điểm: không còn góc gãy."""
     s = ""
     for (x0, y0), (x1, y1) in zip(diem, diem[1:]):
         s += f"Q{x0:.0f} {y0:.0f} {(x0 + x1) / 2:.0f} {(y0 + y1) / 2:.0f}"
@@ -53,7 +43,7 @@ def ve(noc, day, luon):
     a, b, c = (random.uniform(0, 6.28) for _ in range(3))
     duoi = []
     for i, (x, y) in enumerate(tren):
-        dau = min(1, i / 2.2, (len(tren) - 1 - i) / 2.2)  # mỏng dần ra hai đầu
+        dau = min(1, i / 2.2, (len(tren) - 1 - i) / 2.2)
         d = day + luon * (math.sin(x / 47 + a) + 0.6 * math.sin(x / 21 + b) + 0.35 * math.sin(x / 11 + c))
         duoi.append((x, y + max(4, d * (0.35 + 0.65 * dau))))
     nhap = [(x, y - 3) for x, y in tren]
@@ -61,7 +51,6 @@ def ve(noc, day, luon):
 
 
 def be(x0, x1, day=932):
-    """Đống tuyết trên bệ ngoài: dày ở hai góc khung, võng ở giữa."""
     a = random.uniform(0, 6.28)
     dinh = []
     for i in range(33):

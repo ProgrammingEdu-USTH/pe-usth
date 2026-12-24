@@ -1,6 +1,3 @@
-// MÀN LUYỆN của Đấu trường, là màn mở đầu: sảnh → trận → kết quả. Không cần máy chủ và không cần đăng nhập.
-//
-// Việc của tệp này là vẽ và nối nút. Luật trận ở tran.js, chọn đề ở chon-de.js, chấm ở cham.js, sổ kết quả ở nhat-ky.js.
 import { BAI, DE, CAU } from './de-theo-bai.js';
 import * as T from './tran.js';
 import { MUC, lichMay, lucXong } from './doi-thu.js';
@@ -22,37 +19,32 @@ const KHOA_CHON = 'pe-dau-truong-chon';
 
 let root = null, ctx = {}, hen = null, go = null, unload = null;
 let M = null, man = '';
-let ban = null;    // trận đang chờ Python. Trận khác thì nút vẫn bấm được
-let raHtml = '';   // khung kết quả của trận
-let chon = { loai: 'bat', bai: null, doi: 'de' }; // người mới bắt đầu bằng đọc mã có sẵn, không phải trang giấy trắng
+let ban = null;
+let raHtml = '';
+let chon = { loai: 'bat', bai: null, doi: 'de' };
 let hoc = null, soBai = null, thach = null;
-let doDang = null; // trận bỏ dở lần trước, chờ người chơi quyết ở sảnh
-let deMa = null;   // đề người chơi tự chọn; null là theo gợi ý
-let hetDe = false; // vừa làm xong đề cuối cùng vừa sức: sảnh nói điều đó thay vì lặng lẽ đưa lại đề cũ
+let doDang = null;
+let deMa = null;
+let hetDe = false;
 
 const $ = (s) => root?.querySelector(s);
 const toast = (t) => (ctx.toast ? ctx.toast(t) : console.info(t));
-/** `code` trong lời văn thành thẻ code. */
 const loiVan = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 const dongHo = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const lauBao = (ms) => { const s = Math.max(1, Math.round(ms / 1000)), p = Math.floor(s / 60); return [p && `${p} phút`, (s % 60 || !p) && `${s % 60} giây`].filter(Boolean).join(' '); };
 const tenBai = (ma) => { const b = baiCua(ma); return `Bài ${b.so} · ${b.ten}`; };
 const nutBai = (ma, chu = 'Xem lại', lop = 'ar-bai') => `<a class="${lop}" href="${duongBai(ma)}" target="_top">${chu} ${esc(tenBai(ma))}</a>`;
-/** Đầu vào viết như trong Python: `so_ly = 2, gia = 15`, hoặc `solve([1, 2])`. */
 const viVao = (de, v) => (de.kieu === 'ham' ? `solve(${de.vao.map((k, i) => hienPy(v[i], k)).join(', ')})` : de.vao.map((k, i) => `${k.ten} = ${hienPy(v[i], k)}`).join(', '));
 const viRa = (k) => k.hien ?? hienPy(JSON.parse(k.json));
 
-/* ================= vào / ra ================= */
 export function mount(el, options = {}) {
   unmount();
   root = el; ctx = options;
   root.classList.add('arena');
-  try { chon = { ...chon, ...JSON.parse(localStorage.getItem(KHOA_CHON)) }; } catch { /* lần đầu */ }
+  try { chon = { ...chon, ...JSON.parse(localStorage.getItem(KHOA_CHON)) }; } catch { }
   if (!(chon.loai in LOAI)) chon.loai = 'bat';
   thach = giaiMa(location.hash); moMuc();
   M = T.lay(); ban = null;
-  // Tải lại trang hoặc bấm Back từ bài học về thì đứng lại đúng màn cũ. Mở Đấu trường lần khác thì bắt đầu ở sảnh, và trận dở
-  // (nếu có) là một lời mời làm tiếp.
   doDang = null;
   if (M && !['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)) { doDang = M.het ? null : M; M = null; }
   if (M && !M.het) chayTiep();
@@ -63,7 +55,7 @@ export function mount(el, options = {}) {
   root.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'arThuVao') void thuVao(); }, go);
   addEventListener('keydown', phim, go);
   addEventListener('hashchange', () => {
-    if (M && !M.het) return; // đang trong trận: đường dẫn mới không được cướp màn
+    if (M && !M.het) return;
     const t = giaiMa(location.hash);
     if (t) thach = t; else if (!moMuc()) return;
     M = null; ve();
@@ -72,7 +64,7 @@ export function mount(el, options = {}) {
   if (!mangYeu()) void warmUp();
   tinhHoc();
   veLaiKetQua();
-  try { ve(); } catch (e) { console.error(e); M = doDang = null; T.cat(null); ve(); } // trận cất dở mà hỏng thì bỏ trận, đừng để cả Đấu trường không mở được
+  try { ve(); } catch (e) { console.error(e); M = doDang = null; T.cat(null); ve(); }
   void hoiMayChu();
   hen = setInterval(() => { if (!root?.isConnected) unmount(); else nhip(); }, 500);
 }
@@ -89,7 +81,6 @@ export function status() {
   return { text: M.doi ? `${LOAI[M.loai].ten} · ${dongHo(T.daQua(M))}` : LOAI[M.loai].ten, live: true };
 }
 
-/** Trang khác của PE dẫn thẳng tới một mục trong sổ kết quả, ví dụ `#muc=viet/PY14-di-tre`: sảnh mở ra với đúng đề đó. Mã lạ thì bỏ qua. */
 function moMuc() {
   const [, loai, ma] = /^#muc=(viet|bat|doan)\/([\w-]+)$/.exec(location.hash) ?? [];
   const co = loai === 'doan' ? CAU.some((c) => c.ma === ma) : DE.some((d) => d.ma === ma && (loai !== 'bat' || d.loi.some((l) => l.code)));
@@ -100,14 +91,12 @@ function moMuc() {
 }
 const boHash = () => history.replaceState(null, '', location.pathname + location.search);
 
-/* ================= đã học tới đâu ================= */
 function docChup() { try { return JSON.parse(localStorage.getItem('pe-ho-so-chup-v1')); } catch { return null; } }
 function tinhHoc() {
   const chup = docChup();
   hoc = daHoc({ tuChon: chon.bai, chup, soBai });
   hoc.coDuLieu = hoc.nguon === 'du-lieu' || daHoc({ chup, soBai }).nguon === 'du-lieu';
 }
-/** Hồ sơ trên máy chưa có thì hỏi máy chủ, và chỉ khi đã có phiên: mở Đấu trường không được tự tạo tài khoản khách. */
 async function hoiMayChu() {
   if (coBaiXong(docChup())) return;
   soBai = await baiDaHocTrenMayChu();
@@ -115,18 +104,16 @@ async function hoiMayChu() {
   tinhHoc();
   if (man === 'sanh') ve();
 }
-const luuChon = () => { try { localStorage.setItem(KHOA_CHON, JSON.stringify(chon)); } catch { /* chế độ riêng tư */ } };
+const luuChon = () => { try { localStorage.setItem(KHOA_CHON, JSON.stringify(chon)); } catch { } };
 function doiBai(ma) { chon.bai = ma || null; deMa = null; hetDe = false; luuChon(); tinhHoc(); ve(); $('#arBaiDaHoc')?.focus(); }
 
-/** Đồng hồ chạy lại, trừ khi đang đọc lời giải thích của câu vừa trả lời. */
 function chayTiep() { if (!(M.loai === 'doan' && T.dangXem(M))) T.choiTiep(M); }
 
-/* ================= vẽ ================= */
 function ve() {
   if (!root) return;
   const moi = !M ? 'sanh' : M.het ? 'ket' : 'tran';
   const doiMan = moi !== man;
-  if (doiMan && man) chanBam(); // chạm hai lần vào nút cũ thì cú thứ hai không được trúng thứ vừa hiện ra dưới ngón tay
+  if (doiMan && man) chanBam();
   man = moi;
   root.innerHTML = moi === 'sanh' ? sanhHTML() : moi === 'ket' ? ketHTML() : M.loai === 'doan' ? doanHTML() : phongHTML();
   if (moi === 'tran' && M.loai !== 'doan') noiPhong();
@@ -134,13 +121,11 @@ function ve() {
   if (doiMan) { root.scrollTop = 0; ngam(root.querySelector('h1,h2')); }
   nhip();
 }
-/** Đưa tiêu điểm tới một chỗ vừa vẽ. Không làm vậy thì tiêu điểm rơi về đầu trang, người dùng bàn phím phải Tab lại từ đầu. */
 function ngam(o) { if (o) { o.tabIndex = -1; o.focus({ preventScroll: true }); } }
 const chuChip = () => (isLoaded() ? 'Python sẵn sàng' : mangYeu() ? 'Python tải khi vào trận (khoảng 13 MB)' : 'Đang nạp Python…');
 const chipHTML = () => `<span class="ar-py ${isLoaded() ? 'ok' : mangYeu() ? 'yeu' : ''}" id="arPy">${chuChip()}</span>`;
 function veChip() { const c = $('#arPy'); if (c) { c.className = `ar-py ${isLoaded() ? 'ok' : mangYeu() ? 'yeu' : ''}`; c.textContent = chuChip(); } }
 
-/* ---------- sảnh ---------- */
 const kyLuc = (d) => docSo().luot[d];
 function deDangChon() {
   const so = docSo().muc, ds = xepDe(chon.loai, { ...hoc, so });
@@ -150,7 +135,7 @@ function sanhHTML() {
   const doan = chon.loai === 'doan', de = doan ? null : deDangChon(), cauLam = doan && chonCau({ ...hoc, so: docSo().muc });
   const luot = de && kyLuc(tenDua(de.de));
   const doi = chon.doi === 'ky-luc' && !luot ? 'de' : chon.doi;
-  const loiMoi = doDang || thach; // đã có một lời mời ở trên thì "Vào trận" lùi lại làm nút phụ, để màn chỉ có một nút chính
+  const loiMoi = doDang || thach;
   const nutDoi = (id, ten) => `<button type="button" class="ar-level" data-lam="doi" data-id="${id}" aria-pressed="${doi === id}">${ten}</button>`;
   return `<div class="pghead ar-dau"><div><h1>Đấu trường</h1><p>Đề chỉ dùng những bài bạn đã học. Mã sai thì máy đưa ra đúng đầu vào làm nó sai.</p></div>
     <button type="button" class="btn ghost" data-lam="online">Đấu với người thật</button></div>
@@ -208,8 +193,6 @@ function thachHTML() {
     <div class="ar-cta"><button type="button" class="btn ${doDang ? 'ghost' : 'ar-go'}" data-lam="nhan-thach">${thieu.length && !chuaBiet ? 'Vẫn thử' : 'Nhận lời'}</button><button type="button" class="btn ghost" data-lam="bo-thach">Bỏ qua</button></div></section>`;
 }
 
-/* ---------- thanh trận ---------- */
-/** Chữ dưới thanh tiến độ. Viết mã không đếm "đúng n/12 đầu vào" của ai: của máy thì là số bịa, của người chơi thì họ không biết 12 là gì. */
 const chuTien = (n, tong, toi) => (M.loai === 'doan' ? `đúng ${n}/${tong} câu` : toi ? (M.loai === 'bat' ? `bước ${Math.min(n + 1, tong)}/${tong}` : '') : n >= tong ? 'đã xong' : 'đang làm');
 function thanhHTML() {
   const tong = T.tongCua(M);
@@ -224,11 +207,9 @@ function nhip() {
   $('#arGio').textContent = dongHo(T.daQua(M, luc));
   if (o.textContent !== chuTien(n, tong)) o.textContent = chuTien(n, tong);
   $('#arHoB').style.width = `${(n / tong) * 100}%`;
-  // Báo một lần, ở lớp nổi: chèn một dòng vào trang thì nút "Nộp bài" tụt xuống đúng lúc người chơi đang bấm.
   if (!M.daBao && T.doiXongTruoc(M, luc)) { M.daBao = true; T.cat(M); toast(`${M.doi.ten} xong rồi. Bạn cứ làm tiếp, không ai giục.`); }
 }
 
-/* ---------- phòng Viết mã và Bắt lỗi ---------- */
 const deHTML = (chu) => chu.split('\n').map((d) => `<p>${loiVan(d)}</p>`).join('');
 function phongHTML() {
   const de = T.deCua(M), bat = M.loai === 'bat', viDu = bat ? T.loiCua(M).viDu : de.thu.slice(0, de.soViDu);
@@ -255,9 +236,7 @@ function soanHTML() {
     <div class="ar-ed"><pre class="gut" id="arGut" aria-hidden="true"></pre><textarea id="arCode" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Mã Python của bạn">${esc(M.code)}</textarea></div>
     <div class="out ar-out" id="arOut" aria-live="polite">${raHtml || `<p class="ar-hint">Chạy thử để xem mã cho ra gì ở ${M.loai === 'bat' ? 'vài đầu vào' : 'các ví dụ'}. Nộp bài khi thấy đúng: máy tự sinh thêm nhiều đầu vào khác để thử.${COARSE.matches ? '' : ' Bàn phím: Ctrl+Enter chạy thử, Ctrl+Shift+Enter nộp, Esc rồi Tab để ra khỏi ô mã.'}</p>`}</div>`;
 }
-/** Khối mã có số dòng; `nghi` là các dòng cần nhìn kỹ. `--thut` để dòng dài bị xuống hàng vẫn đứng sâu hơn thụt lề của chính nó. */
 const maSoDong = (code, nghi = []) => `<pre class="qz-code ar-ma">${code.replace(/\s+$/, '').split('\n').map((d, i) => `<span class="ar-dongma${nghi.includes(i + 1) ? ' nghi' : ''}" style="--thut:${d.search(/\S|$/)}"><i aria-hidden="true">${i + 1}</i>${hlPy(d) || ' '}</span>`).join('')}</pre>`;
-/** Bước 1 của Bắt lỗi: tìm một đầu vào làm mã tính sai. */
 function timHTML(de) {
   const l = T.loiCua(M);
   return `<div class="bar"><b>Bước 1/2 · Tìm chỗ sai</b></div>
@@ -278,7 +257,6 @@ function noiPhong() {
   const ta = $('#arCode');
   if (ta) ganSoan(ta, $('#arGut'), { doi: (v) => { M.code = v; T.cat(M); }, chayThu: () => void chayThu(), nop: () => void nop() });
 }
-/** Điện thoại: khung kết quả nằm dưới ô soạn mã, ngoài màn. Gập bàn phím rồi cuộn tới nó. */
 function veRa(html) {
   raHtml = html;
   const o = $('#arOut'); if (!o) return;
@@ -288,15 +266,13 @@ function veRa(html) {
 }
 const loiHTML = (k, de) => { const { goc, cau } = dienLoi(k, de); return `${goc ? `<code class="ar-loi">${esc(goc)}</code>` : ''}${cau ? `<span>${loiVan(cau)}</span>` : ''}`; };
 const giaTri = (k, de) => (k.json === undefined ? loiHTML(k, de) : `<code>${esc(viRa(k))}</code>`);
-/** Thẻ ba dòng: đầu vào, mã cho ra gì, đúng phải là gì. */
 const caHTML = (de, ca, cua = 'Mã của bạn cho') => `<dl class="ar-ca"><dt>Với đầu vào</dt><dd><code>${esc(viVao(de, ca.vao))}</code></dd><dt>${cua}</dt><dd class="sai">${giaTri(ca.cua, de)}</dd><dt>Đúng phải là</dt><dd class="dung">${giaTri(ca.can, de)}</dd></dl>`;
 
-/** Chạy một việc cần Python: khoá nút, nói đang chờ gì, và chỉ vẽ nếu vẫn đang ở trận đó. */
 async function voiPython(viec) {
   if (!M || M.het || ban === M) return;
   const cua = M, nut = root.querySelectorAll('.edx .btn'), dang = document.activeElement;
   ban = M; nut.forEach((b) => { b.disabled = true; });
-  T.nghi(M); // chờ máy tải Python hay chạy mã thì không tính vào giờ của người chơi
+  T.nghi(M);
   veRa(`<p class="ar-hint"><span class="ar-spin"></span> ${isLoaded() ? 'Đang chạy…' : 'Đang nạp Python, lần đầu mất một lúc. Thời gian này không tính vào trận.'}</p>`);
   try { await viec(); } catch (e) {
     if (M === cua && !M.het && root) veRa(`<p class="ar-err">${esc(e.message)}${e.code === 'LAU' ? ' Xem lại điều kiện của vòng lặp, và tránh <code>except:</code> không ghi tên lỗi.' : ''}</p>`);
@@ -304,7 +280,6 @@ async function voiPython(viec) {
     if (ban === cua) ban = null;
     nut.forEach((b) => { b.disabled = false; });
     if (M === cua && !M.het && root) T.choiTiep(M);
-    // Nút bị khoá thì mất tiêu điểm: trả lại cho người dùng bàn phím. Trên điện thoại thì không, kẻo bàn phím ảo bật lên.
     if (!COARSE.matches && document.activeElement === document.body && dang?.isConnected) dang.focus({ preventScroll: true });
   }
 }
@@ -312,7 +287,6 @@ const saiHTML = (de, s) => `<b class="ar-tieude">Chưa đúng. Đây là trườ
       <button type="button" class="btn ghost" data-lam="vi-sao">Vì sao?</button>
       <small>Đã thử ${s.daThu} đầu vào khác nhau. Sửa rồi nộp lại bao nhiêu lần cũng được.</small>`;
 const batDuocHTML = (de, r) => `<b class="ar-tieude ok">Bắt được rồi! Mã này tính sai:</b>${caHTML(de, r, 'Mã có lỗi cho')}<small>Giờ sửa mã ở trên để nó đúng với mọi đầu vào, rồi nộp.</small>`;
-/** Tải lại trang, hay mở bài học rồi bấm Back: dựng lại thứ người chơi đang đọc dở. */
 function veLaiKetQua() {
   if (!M || M.het || M.loai === 'doan') return;
   const de = T.deCua(M);
@@ -321,7 +295,7 @@ function veLaiKetQua() {
 function chayThu() {
   return voiPython(async () => {
     const de = T.deCua(M), cua = M, r = await chayViDu(de, M.code, soi);
-    if (M !== cua || M.het || !root) return; // đã dừng hoặc sang trận khác trong lúc chờ: kết quả này không còn là của ai
+    if (M !== cua || M.het || !root) return;
     const hong = r.kq?.filter((x) => x.cua.json === undefined) ?? [];
     const mot = r.khongChay ?? (hong.length === r.kq.length && hong.every((x) => x.cua.message === hong[0].cua.message && x.cua.loi === hong[0].cua.loi) ? hong[0].cua : null);
     veRa(mot ? `<div class="ar-khongchay"><b>${r.khongChay ? 'Mã chưa chạy được' : 'Mã chưa cho ra kết quả'}</b>${loiHTML(mot, de)}</div>`
@@ -333,9 +307,8 @@ function nop() {
   const luc = Date.now(), code = M.code;
   return voiPython(async () => {
     const de = T.deCua(M), cua = M, r = await chamBai(de, code, soi);
-    // Sai thì tìm luôn chỗ cần sửa, thường dưới 0,1 giây. Không tìm được vì bất kỳ lý do gì thì vẫn phải nói mã sai với đầu vào nào.
     const cho = r.loai === 'sai' ? await timChoSua(de, code, soi, suaMotCho).catch(() => null) : null;
-    if (M !== cua || M.het || !root) return; // đã dừng hoặc sang trận khác trong lúc chờ: kết quả này không còn là của ai
+    if (M !== cua || M.het || !root) return;
     if (r.loai === 'khong-chay') { veRa(`<div class="ar-khongchay"><b>Mã chưa chạy được, nên chưa tính là một lần nộp</b>${loiHTML(r.loi, de)}</div>`); return; }
     if (M.loai === 'viet') T.toiMoc(M, r.dung, luc); else if (r.loai === 'dat') T.toiMoc(M, 2, luc);
     if (r.loai === 'dat') { xongTran(false, r.daThu); return; }
@@ -345,7 +318,6 @@ function nop() {
     veRa(saiHTML(de, M.saiCuoi));
   });
 }
-/** Vì sao sai: kiểu sai đã biết, không thì chỗ mà máy sửa thử rồi chạy lại thấy đúng. Không có cả hai thì nói là chưa chắc. */
 const viSaoHTML = ({ vi, cho }) => (vi ? `<b>Mã của bạn sai theo kiểu này:</b> ${loiVan(vi.giang)}${cho?.dong.length ? ` Chỗ cần sửa ở <b>dòng ${cho.dong.join(' hoặc ')}</b>.` : ''}`
   : cho?.dong.length ? `Chỉ cần sửa một chỗ ở <b>dòng ${cho.dong.join(' hoặc ')}</b>. Máy đã sửa thử chỗ đó rồi chạy lại, và mã đúng ở cả ${cho.daThu} đầu vào. ${loiVan(cho.nhin)}`
     : `Chưa chắc sai ở đâu.${cho ? ` Máy đã sửa thử ${cho.soCach} cách, mỗi cách một chỗ, mà chưa cách nào đúng hết. Có thể mã còn hơn một chỗ sai.` : ''} Lần từng dòng với đầu vào ở trên.`);
@@ -374,7 +346,7 @@ async function thuVao() {
   M.oVao = v;
   await voiPython(async () => {
     const cua = M, r = await thuDauVao(de, l.code, v, soi);
-    if (M !== cua || M.het || !root) return; // đã dừng hoặc sang trận khác trong lúc chờ: kết quả này không còn là của ai
+    if (M !== cua || M.het || !root) return;
     M.thu.push(v);
     if (r.lo) {
       T.toiMoc(M, 1, luc);
@@ -392,8 +364,6 @@ async function thuVao() {
   });
 }
 
-/* ---------- Đoán kết quả ---------- */
-/** Thứ tự bốn đáp án: xáo theo mã câu và lúc vào trận, nên vẽ lại hay tải lại trang không làm đáp án nhảy chỗ. */
 function dapAn(c) {
   const bam = (s) => [...s].reduce((h, x) => Math.imul(h ^ x.charCodeAt(0), 16777619), 2166136261 ^ M.batDau) >>> 0;
   return [c.dung, ...c.nham.map((n) => n.ra)].sort((a, b) => bam(c.ma + a) - bam(c.ma + b));
@@ -407,12 +377,10 @@ function doanHTML() {
     <div class="ar-cta"><button type="button" class="btn ar-go" id="arCauTiep" data-lam="cau-tiep">${M.i + 1 < M.cau.length ? 'Câu tiếp theo' : 'Xem kết quả'}</button><small>Đồng hồ đang dừng.</small></div>` : ''}</div>`;
 }
 
-/* ---------- kết quả ---------- */
 function ketHTML() {
   const kc = T.ketCuc(M), doan = M.loai === 'doan', de = doan ? null : T.deCua(M), tong = T.tongCua(M);
   const n = T.daXong(M), ho = M.doi?.lich.at(-1), chenh = M.doi && Math.abs(lucXong(M.doi.lich) - M.het.luc), boCuoc = kc === 'bo';
   const tieuDe = doan ? (boCuoc ? 'Chưa xong 5 câu' : `Đúng ${n}/${tong} câu`) : boCuoc ? 'Chưa xong đề này' : kc === 'thang' ? 'Bạn thắng!' : kc === 'hoa' ? 'Hoà!' : 'Làm được rồi!';
-  // Câu đầu là bằng chứng: máy đã thử gì. Thời gian đứng sau, vì nhanh không có nghĩa là hiểu.
   const chinh = boCuoc ? (doan ? `Bạn dừng ở câu ${M.chon.length + (T.dangXem(M) ? 0 : 1)}.` : `Không sao. ${M.saiCuoi || (M.loai === 'bat' && M.buoc === 1) ? 'Xem chỗ vướng ở dưới' : 'Xem lời giải mẫu hoặc ôn lại bài'} rồi thử lại lúc nào cũng được.`)
     : doan ? (M.doi ? `${M.doi.ten} đúng ${ho[1]} câu. ${{ thang: 'Bạn thắng!', hoa: 'Hoà.', sau: 'Làm lại là hơn được thôi.' }[kc]}` : '')
       : `Máy đã thử mã ${M.loai === 'bat' ? 'bạn sửa' : 'của bạn'} ở ${M.het.daThu} đầu vào khác nhau và không tìm thấy chỗ nào sai.`;
@@ -449,7 +417,6 @@ function onDoanHTML() {
     ${bai.length ? `<div class="ar-on">${bai.map((b) => nutBai(b)).join('')}</div>` : ''}`;
 }
 
-/* ================= hành động ================= */
 function doiThuCua(loai, ds) {
   if (chon.doi === 'khong') return null;
   const muc = MUC.find((m) => m.id === chon.doi) ?? MUC[0];
@@ -458,7 +425,7 @@ function doiThuCua(loai, ds) {
   return { kieu: 'may', ten: muc.ten, lich: lichMay(muc.id, loai, { soDong: ds.de?.giai.split('\n').length, tong: T.tongCua({ loai, de: ds.de?.ma }) }) };
 }
 const mucCuaTran = () => `${M.loai}/${M.de}`;
-const daXemGiai = new Set(); // đề đã bỏ dở từ lúc mở trang: lời giải mẫu đã ở trên màn, nên vào lại bằng đường nào cũng chỉ ghi là cần gợi ý
+const daXemGiai = new Set();
 function batDau(t) {
   raHtml = ''; doDang = null; hetDe = false;
   M = T.tao(t);
@@ -467,7 +434,6 @@ function batDau(t) {
   if (M.loai !== 'doan') void warmUp();
   ve();
 }
-/** Việc này làm mất thứ đang có: lần bấm đầu chỉ đổi chữ trên nút, lần sau mới làm. */
 function chac(b, chu) {
   if (b.dataset.sure) return true;
   const cu = b.innerHTML; b.dataset.sure = '1'; b.textContent = chu; chanBam();
@@ -529,12 +495,10 @@ const LAM = {
   tiep: () => {
     deMa = null;
     if (M.loai !== chon.loai) { chon.loai = M.loai; luuChon(); }
-    // Đề vừa bỏ dở đứng đầu danh sách gợi ý, nên phải tránh nó ra thì "Đề khác" mới là đề khác
     const ke = chon.loai === 'doan' ? null : xepDe(chon.loai, { ...hoc, so: docSo().muc }).find((x) => x.de.ma !== M.de);
     if (chon.loai === 'doan' || (ke && !ke.xong)) { deMa = ke?.de.ma ?? null; vaoTran(); return; }
     M = null; T.cat(null); hetDe = true; ve(); $('#arBaiDaHoc').focus({ preventScroll: true });
   },
-  // Bỏ dở rồi thử lại thì không đua với ai: đồng hồ là thứ cuối cùng người vừa vướng cần thấy.
   'lam-lai': () => {
     const { loai, de, loi, cau } = M, luot = loai !== 'doan' && kyLuc(T.tenLuot(M));
     batDau({ loai, de, loi, cau, doi: !M.doi || M.het.boCuoc ? null : { kieu: 'ky-luc', ten: luot ? 'Kỷ lục của bạn' : 'Lượt trước của bạn', lich: luot || M.moc } });
@@ -551,7 +515,6 @@ const LAM = {
       await navigator.clipboard.writeText(url.href); toast('Đã chép đường dẫn. Dán vào tin nhắn để gửi.');
     } catch (e) {
       if (e?.name === 'AbortError') return;
-      // Trình duyệt nằm trong ứng dụng nhắn tin hay chặn chép: đưa đường dẫn ra để người chơi giữ tay mà chép.
       const o = document.createElement('input');
       o.className = 'ar-duongdan'; o.readOnly = true; o.value = url.href; o.setAttribute('aria-label', 'Đường dẫn thách bạn bè');
       const p = document.createElement('p');

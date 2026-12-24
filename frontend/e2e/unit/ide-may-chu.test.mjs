@@ -1,5 +1,3 @@
-// Bàn thí nghiệm chạy mã trên MÁY CHỦ (src/lib/ide-may-chu.ts) — chỉ tài khoản thật; máy chủ không dùng được
-// hay thiếu thư viện thì chạy lại trong trình duyệt và NÓI vì sao (chủ dự án quyết 02/12/2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

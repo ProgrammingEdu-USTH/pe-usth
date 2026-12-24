@@ -1,9 +1,3 @@
-/**
- * Câu trả lời của phần "hỏi vài câu", giữ trên máy trong một khoá riêng. Hồ sơ chỉ đọc nó qua `tuHoiNhanh` (một nguồn bằng
- * chứng như mọi phần khác).
- *
- * Chỉ giữ mã câu, đúng hay sai và thời điểm. Chữ người học gõ không được lưu.
- */
 import type { BangChung, KetQua } from './kieu.ts';
 import { khoMay, type Chu, type Kho } from './kho.ts';
 import { baiRef, MOC_THEO_MA, trangThaiMoc, type TraLoi, type TrangThaiMoc } from './thang.ts';
@@ -13,9 +7,7 @@ export const khoaHoiNhanh = (chu: Chu) => (chu?.that ? `${KHOA_HOI_NHANH}:u${chu
 
 export type HoiNhanh = {
   tra: TraLoi[];
-  /** Số lần đã làm lại từ đầu; lần sau hỏi câu thứ hai của mỗi mốc trước, để không gặp lại đúng câu vừa xem lời giải. */
   luot: number;
-  /** Người học chọn học từ bài 1 dù đã trả lời đúng vài phần. */
   tuDau: boolean;
 };
 export const HOI_NHANH_TRONG: HoiNhanh = { tra: [], luot: 0, tuDau: false };
@@ -48,13 +40,11 @@ export function xoaHoiNhanh(chu: Chu, kho: Kho | null = khoMay()): void {
   try {
     kho?.removeItem(khoaHoiNhanh(chu));
   } catch {
-    /* kho bị chặn: không có gì để xoá */
   }
 }
 
 const KET: Partial<Record<TrangThaiMoc, KetQua>> = { dung: 'tu-lam', 'dung-lan-hai': 'sai-lan-dau', 'cho-cau-hai': 'chua-duoc', vap: 'chua-duoc' };
 
-/** Mỗi mốc đã hỏi là một dòng bằng chứng. */
 export function tuHoiNhanh(chu: Chu, kho: Kho): BangChung[] {
   const { tra } = docHoiNhanh(chu, kho);
   return [...new Set(tra.map((t) => t.ma))].flatMap((ma) => {

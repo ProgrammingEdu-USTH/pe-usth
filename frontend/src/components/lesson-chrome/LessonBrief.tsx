@@ -1,24 +1,13 @@
-// Màn mở đầu "một màn" của bài học — dịch từ Figma "PE Python v3 — 20 bài cơ bản
-// B01–B20" (frame B01…B20, cùng một mẫu): nhãn chặng → tiêu đề → mục tiêu → thẻ
-// NHIỆM VỤ → thẻ DỰ ĐOÁN → khung main.py → CA KIỂM TRA CÔNG KHAI → câu hỏi tự
-// trả lời (Figma ghi "Giải thích trước khi xem đáp án", nhưng nội dung là một CÂU
-// HỎI để người học tự giải thích, nên nhãn nói đúng việc phải làm). Nằm trong khung LessonChrome (thanh trên + nút "Tiếp tục →").
 import styles from './LessonBrief.module.css';
 import TryItButton from './TryItButton';
 
 export interface LessonBriefProps {
-  /** ["M1", "BÀI TẬP CƠ BẢN", "B01"] — hiện thành "M1 / BÀI TẬP CƠ BẢN / B01". */
   eyebrow: string[];
   title: string;
   goal?: string;
   task: string;
   predict?: string;
   code?: string;
-  /**
-   * Mã gửi sang IDE — KHÁC `code` ở trên, vốn là bản rút gọn để đọc (thân hàm
-   * là `...`), mở trong IDE bấm Chạy thì không in gì. Xem lib/ide-brief-code.ts.
-   * Không truyền → không hiện nút.
-   */
   tryCode?: string;
   filename?: string;
   langTag?: string;
@@ -73,8 +62,6 @@ export default function LessonBrief({
           <pre className={styles.codeBody}>{code}</pre>
         </section>
       )}
-      {/* Khung main.py là thứ người học sẽ gõ: cho họ một chỗ gõ thử ngay, khỏi
-          phải bôi đen chép tay sang IDE. Nút tự ẩn khi bài không có khung mã. */}
       <TryItButton code={tryCode} />
 
       {tests.length > 0 && (

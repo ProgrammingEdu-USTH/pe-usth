@@ -1,7 +1,3 @@
-/* ══ SÂN KHẤU CỦA TỦ SÁCH ══ Lớp phủ sống qua lúc đổi trang: cảnh màn bìa đang tan vào, cuốn sách đang bay, và tuyết.
-   `--u` và công thức chỗ đứng PHẢI giống .stage và .book ở cover-stage.module.css: cuốn sách đáp đúng ô đó thì lúc gỡ lớp
-   phủ mới không ai thấy. */
-
 .page {
   display: contents;
 }
@@ -21,7 +17,6 @@
   pointer-events: none;
 }
 
-/* Có mặt từ trước và trong suốt: ảnh đã giải mã, lớp đã nằm ở bộ ghép hình, lúc bấm chỉ còn đổi độ mờ. */
 .scene {
   position: absolute;
   inset: 0;
@@ -53,7 +48,6 @@
   will-change: transform;
 }
 
-/* Bóng ở lại với ván và tường, nên nằm ngoài phần nhấc lên của cuốn sách. */
 .shadow {
   position: absolute;
   inset: 0;

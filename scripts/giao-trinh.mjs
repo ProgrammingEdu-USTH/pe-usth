@@ -1,30 +1,4 @@
 #!/usr/bin/env node
-// Bản chép NỘI DUNG giáo trình ở repo này có đúng với repo nội dung Giao_Trinh_PE không?
-//
-//   node scripts/giao-trinh.mjs                  KIỂM: so với SHA đã ghim, thoát 1 nếu có tệp lệch
-//   node scripts/giao-trinh.mjs lay --sha <SHA>  LẤY: ghi nội dung ở SHA đó vào cây này và ghim SHA
-//   node scripts/giao-trinh.mjs lay --sha main   như trên, với đầu nhánh main trên GitHub
-//
-// VÌ SAO CÓ CỔNG NÀY. Từ 23/11/2026 nội dung giáo trình (scripts/pe-da/source/*, sổ thuật ngữ,
-// tài liệu, hình, dữ liệu, cổng văn phong, bộ sinh dữ liệu) được SOẠN ở repo Giao_Trinh_PE; repo này
-// chỉ dựng, kiểm và nạp. Bộ dựng và test của nền tảng đọc nội dung từ cây của repo NÀY, nên nó phải
-// có bản chép. Bản chép mà không ai canh thì lệch im lặng: ai đó sửa thẳng course.json ở đây thì
-// repo nội dung và thứ đang nạp cho người học nói hai điều khác nhau, và không bên nào biết.
-// Cổng này làm cho "sửa ở sai chỗ" thành một lỗi ĐỎ, không phải một thói quen.
-//
-// GHIM, không theo đầu nhánh: nếu so với main thì mỗi lần ai đó merge một sửa nội dung ở repo kia,
-// CI ở đây đỏ dù không ai làm gì sai. Với ghim, nội dung chỉ vào đây qua MỘT commit của repo này
-// (`lay` ghi bản chép và SHA cùng lúc).
-//
-// Ánh xạ tệp nằm ở Giao_Trinh_PE/PE_Python_DA/tools/anh-xa.json và được đọc TẠI SHA ĐÃ GHIM, nên
-// không có bản khai thứ hai ở đây để lệch với bên kia.
-//
-// Nguồn lấy nội dung (theo thứ tự): thư mục trong biến PE_GIAO_TRINH, thư mục ../Giao_Trinh_PE cạnh
-// repo này, rồi GitHub (git fetch --depth 1 vào một kho trong thư mục tạm; repo công khai nên không
-// cần khoá). Hai cái đầu chỉ được dùng khi CHỨA SHA đó. PE_GIAO_TRINH_URL đổi địa chỉ GitHub (dùng để thử).
-//
-// Thoát 0 = khớp; 1 = có tệp lệch; 2 = không đo được (không lấy được SHA, ánh xạ hỏng, hết mạng).
-// Đừng gộp 1 với 2: "lệch" là lỗi nội dung, "không đo được" là lỗi chỗ đứng.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -54,7 +28,7 @@ function gitDirCuaClone(p) {
   if (!p) return null;
   const goc = path.resolve(p);
   if (fs.existsSync(path.join(goc, '.git'))) return path.join(goc, '.git');
-  return fs.existsSync(path.join(goc, 'HEAD')) ? goc : null; // kho trần
+  return fs.existsSync(path.join(goc, 'HEAD')) ? goc : null;
 }
 
 function coCommit(gitDir, sha) {
@@ -98,7 +72,6 @@ function timNguon(repo, sha) {
   return { gitDir: cache, noi: urlRepo(repo) };
 }
 
-// CRLF -> LF qua latin1 để không đụng byte nào khác. Windows có thể đổi kiểu xuống dòng khi checkout.
 function chuan(buf, ten, vanBan) {
   if (!vanBan.has(path.extname(ten).toLowerCase())) return buf;
   return Buffer.from(buf.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
@@ -119,7 +92,6 @@ function duyetDia(thuMuc, boQua) {
   return kq;
 }
 
-// Mọi cặp { ten, tepGoi (đường dẫn trong repo nội dung hoặc null), tepNen (đường dẫn thật ở đây) }.
 function cacCap({ gitDir, sha, goi }) {
   let xa;
   try {
@@ -190,7 +162,7 @@ function main() {
     const { cap, vanBan } = so({ ...nguon, sha, goi });
     let ghi = 0;
     for (const c of cap) {
-      if (!c.tepGoi) continue; // không xoá tệp thừa; `kiem` sẽ báo
+      if (!c.tepGoi) continue;
       const g = chuan(git(nguon.gitDir, ['show', `${sha}:${c.tepGoi}`]), c.ten, vanBan);
       const n = fs.existsSync(c.tepNen) ? fs.readFileSync(c.tepNen) : null;
       if (n && chuan(n, c.ten, vanBan).equals(g)) continue;
@@ -200,7 +172,6 @@ function main() {
     }
     fs.writeFileSync(LOCK, `${JSON.stringify({ ...lock, sha }, null, 2)}\n`);
     console.log(`Đã ghi ${ghi} tệp từ ${sha.slice(0, 8)} (${nguon.noi}) và ghim ${sha.slice(0, 8)} vào scripts/pe-da/giao-trinh.json.`);
-    // Rồi đo lại: chép xong mà vẫn lệch (tệp thừa chẳng hạn) thì phải nói ngay, không đợi CI.
     const sau = so({ ...nguon, sha, goi });
     for (const l of sau.lech) console.log(`  ${l.loai}: ${l.ten}`);
     console.log(`Sau khi lấy: ${sau.khop} tệp khớp, ${sau.lech.length} lệch.`);

@@ -9,14 +9,12 @@ export interface AchievementMetrics {
   course_complete: number;
 }
 
-/** Client Prisma trong hoặc ngoài transaction — checkAndAward phải chạy CÙNG tx với completeLesson. */
 type Db = PrismaService | Prisma.TransactionClient;
 
 @Injectable()
 export class AchievementsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ---------- Task 150 ----------
   async getMetrics(
     userId: number,
     db: Db = this.prisma,
@@ -38,7 +36,6 @@ export class AchievementsService {
     };
   }
 
-  /** Cache danh mục achievement (bảng cấu hình, đổi rất hiếm). */
   private achievementsCache: {
     data: Awaited<ReturnType<PrismaService['achievement']['findMany']>>;
     expiresAt: number;
@@ -58,12 +55,7 @@ export class AchievementsService {
     return data;
   }
 
-  // ---------- Task 151 ----------
-  /** Trả về danh sách achievement VỪA được trao (để FE hiện modal chúc mừng). */
   async checkAndAwardAchievements(userId: number, db: Db = this.prisma) {
-    // Danh mục achievement là bảng CẤU HÌNH, gần như không đổi — cache lại thay
-    // vì quét bảng mỗi lần hoàn thành bài học. Mỗi lượt quét là một vòng ~237ms
-    // tới Neon; ở mức hàng nghìn lượt hoàn thành bài, đây là chi phí thuần lãng phí.
     const all = await this.getAllCached(db);
     if (all.length === 0) return [];
 
@@ -85,7 +77,6 @@ export class AchievementsService {
       const current = metrics[a.conditionType as keyof AchievementMetrics];
       if (typeof current !== 'number' || current < a.conditionValue) continue;
 
-      // ON CONFLICT DO NOTHING: 2 request đồng thời không làm vỡ transaction.
       const created = await db.userAchievement.createMany({
         data: [{ userId, achievementId: a.id }],
         skipDuplicates: true,
@@ -96,7 +87,6 @@ export class AchievementsService {
     return newlyAwarded;
   }
 
-  // ---------- Task 152 ----------
   async listForUser(userId: number) {
     const [all, owned, metrics] = await Promise.all([
       this.prisma.achievement.findMany({ orderBy: { id: 'asc' } }),
@@ -121,7 +111,6 @@ export class AchievementsService {
           icon: a.icon,
           unlocked,
           awardedAt: ownedMap.get(a.id) ?? null,
-          // Tiến độ tới mốc tiếp theo, clamp để không vượt 100%.
           progress:
             a.conditionValue > 0
               ? Math.min(100, Math.round((current / a.conditionValue) * 100))

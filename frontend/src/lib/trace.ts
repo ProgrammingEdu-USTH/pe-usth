@@ -1,15 +1,3 @@
-/**
- * Logic thuần của bộ xem từng bước (code visualizer) trong `/ide`.
- *
- * Vì sao tách khỏi component: `node --test` bóc được kiểu TypeScript nhưng
- * KHÔNG bóc JSX, nên bất cứ logic nào nằm trong .tsx là không test được bằng bộ
- * test hiện có (cùng lý do đã tách frontend/src/lib/runner-error.ts). Mọi quyết
- * định "hiện cái gì" nằm ở đây; .tsx chỉ còn vẽ.
- *
- * Hợp đồng JSON do tracer sinh ra — bản gốc có ví dụ đầy đủ ở
- * src/python-runner/tracer/trace-document.ts (backend). Hai bên phải cùng đổi.
- */
-
 export type TraceValue =
   | { t: 'prim'; r: string }
   | { t: 'str'; r: string; trunc?: true; n?: number }
@@ -93,18 +81,10 @@ export type TraceRunInfo = {
 
 export type TraceResponse = { trace: TraceDocument; run: TraceRunInfo };
 
-/**
- * Nói trước cái giá, không để người học tự đoán.
- *
- * Ba điều họ sẽ gặp và sẽ tưởng là lỗi của mình nếu không ai nói: ghi vết chậm
- * hơn chạy (một callback Python cho MỖI dòng), vết có trần số bước, và sandbox
- * không có mạng cũng không có bàn phím.
- */
 export const TRACE_COST_NOTE =
   'Máy chạy chương trình một lần, ghi lại từng dòng rồi cho bạn tua lại: dòng nào đang chạy, biến nào vừa đổi. '
   + 'Vì phải ghi nên nó chậm hơn bấm Chạy, chỉ ghi được một số bước đầu, và không dùng được input() hay mạng.';
 
-/** Nhãn cho từng loại sự kiện, nói bằng tiếng người học chứ không phải tên API. */
 export const EVENT_LABELS: Record<TraceStep['event'], string> = {
   call: 'vào hàm',
   line: 'dòng',
@@ -112,13 +92,6 @@ export const EVENT_LABELS: Record<TraceStep['event'], string> = {
   exception: 'ngoại lệ',
 };
 
-/**
- * Câu nói thật về việc vết dừng ở đâu và vì sao.
- *
- * `kind` quyết định tô màu: 'info' là chuyện bình thường, 'warn' là có thứ bị
- * cắt bớt (người học PHẢI biết để không tưởng chương trình mình dừng ở đó),
- * 'error' là chương trình thật sự lỗi.
- */
 export function stopNotice(
   doc: TraceDocument,
 ): { kind: 'info' | 'warn' | 'error'; text: string } | null {
@@ -163,13 +136,11 @@ export function stopNotice(
   }
 }
 
-/** Đầu ra TỚI bước thứ `index` (không phải toàn bộ đầu ra của chương trình). */
 export function outputAt(
   doc: TraceDocument,
   index: number,
 ): { stdout: string; stderr: string } {
   const step = doc.steps[index];
-  // Không có bước nào (lỗi cú pháp, hoặc tài liệu thay thế): hiện toàn bộ đầu ra.
   if (!step) return { stdout: doc.stdout, stderr: doc.stderr };
   return {
     stdout: doc.stdout.slice(0, step.out),
@@ -177,21 +148,10 @@ export function outputAt(
   };
 }
 
-/**
- * Tên biến ĐỔI GIÁ TRỊ giữa hai bước, trong frame đang chạy.
- *
- * Vì sao cần: một panel biến với 10 tên trông như nhau ở mọi bước thì người học
- * không thấy được cái gì vừa xảy ra — đúng thứ họ mở công cụ này để xem. So
- * bằng JSON vì giá trị đã là cây JSON thuần (xem TraceValue), không có hàm,
- * không có vòng tròn (tracer đã cắt thành {t:'cycle'}).
- */
 export function changedNames(prev: TraceStep | undefined, next: TraceStep): Set<string> {
   const changed = new Set<string>();
   const top = next.frames[next.frames.length - 1];
   if (!top) return changed;
-  // So với frame CÙNG ĐỘ SÂU của bước trước; khác độ sâu (vừa gọi/vừa trả về)
-  // thì mọi biến đều là mới với người đọc, nhưng đánh dấu tất cả chỉ gây nhiễu
-  // nên lúc đó không đánh dấu gì.
   const before =
     prev && prev.frames.length === next.frames.length
       ? prev.frames[prev.frames.length - 1]
@@ -204,47 +164,21 @@ export function changedNames(prev: TraceStep | undefined, next: TraceStep): Set<
   return changed;
 }
 
-/**
- * Đầu ra tới bước này, TÁCH phần đã thấy ở bước trước và phần vừa in ra.
- *
- * Vì sao cần: panel đầu ra chỉ dài thêm vài ký tự mỗi bước, và mắt người không
- * bắt được chỗ dài thêm trong một khối chữ đơn sắc — đúng lúc người học cần
- * biết "dòng nào là do lệnh print vừa chạy". Phần `fresh` được tô + hiện dần
- * nên nó tự chỉ ra mình.
- *
- * Vết ghi dồn nên đầu ra bước trước luôn là TIỀN TỐ của bước này; khi không
- * phải (người học kéo thanh trượt lùi) thì không có gì "vừa in" cả.
- */
 export function outputDelta(
   doc: TraceDocument,
   index: number,
 ): { seen: string; fresh: string } {
   const { stdout } = outputAt(doc, index);
-  // Bước đầu tiên: chưa có "bước trước" để so, nên không đánh dấu gì — kể cả
-  // tài liệu không có bước nào (lúc đó outputAt trả TOÀN BỘ đầu ra, tô hết thì
-  // thành nhấp nháy cả khối).
   if (index <= 0) return { seen: stdout, fresh: '' };
   const before = outputAt(doc, index - 1).stdout;
   if (!stdout.startsWith(before)) return { seen: stdout, fresh: '' };
   return { seen: before, fresh: stdout.slice(before.length) };
 }
 
-/** Độ sâu THẬT của call stack: `frames` đã bị cắt bớt ở giữa khi đệ quy sâu. */
 function depthOf(step: TraceStep): number {
   return step.frames.length + (step.framesElided ?? 0);
 }
 
-/**
- * Khung vừa ĐẨY VÀO và khung vừa BẬT RA giữa hai bước.
- *
- * Vì sao cần: không có cái này thì call stack chỉ là một danh sách đổi nội
- * dung — người học không thấy được "gọi hàm thì chồng thêm một khung, trả về
- * thì bỏ khung trên cùng", tức là không thấy được cái duy nhất mà chữ "stack"
- * muốn nói. `pushed` để khung mới trôi vào, `popped` để vẽ bóng khung vừa rời
- * đi (nó đã không còn trong `next.frames` nên phải lấy từ `prev`).
- *
- * So bằng ĐỘ SÂU chứ không bằng tên hàm: đệ quy có nhiều khung cùng tên.
- */
 export function stackDelta(
   prev: TraceStep | undefined,
   next: TraceStep,
@@ -253,7 +187,6 @@ export function stackDelta(
   const before = depthOf(prev);
   const after = depthOf(next);
   if (after > before) {
-    // Chỉ lấy được những khung CÒN trong mảng (mảng có thể đã bị cắt ở giữa).
     const n = Math.min(after - before, next.frames.length);
     return { pushed: next.frames.slice(next.frames.length - n), popped: [] };
   }
@@ -264,48 +197,28 @@ export function stackDelta(
   return { pushed: [], popped: [] };
 }
 
-/** Nhịp tự chạy (nút ⏩). Dài hơn mọi hiệu ứng để hai bước không chồng lên nhau. */
 export const AUTOPLAY_INTERVAL_MS = 460;
 
-/** Khung thời gian cho một lần dịch con trỏ dòng. */
 const MOTION_MIN_MS = 60;
 const MOTION_MAX_MS = 220;
 
 export type StepMotionKind =
-  | 'none' // chưa có bước trước: đặt con trỏ vào chỗ, không trượt
-  | 'hold' // vẫn ở đúng dòng đó
-  | 'step' // xuống dòng kế tiếp
-  | 'back' // quay lên trên (vòng lặp quay đầu)
-  | 'jump' // nhảy xa trong cùng một hàm (if/else, break)
-  | 'call' // vào hàm
-  | 'return'; // về hàm gọi
+  | 'none'
+  | 'hold'
+  | 'step'
+  | 'back'
+  | 'jump'
+  | 'call'
+  | 'return';
 
 export type StepMotion = {
   kind: StepMotionKind;
-  /** Số dòng phải vượt qua — dùng để quyết định nhanh/chậm. */
   lines: number;
   durationMs: number;
   easing: string;
-  /** Nhảy XA: vẽ khác nhảy gần (con trỏ bị bóp lại trên đường đi). */
   travel: boolean;
 };
 
-/**
- * Con trỏ dòng trượt thế nào khi sang bước mới.
- *
- * Vì sao có hàm này chứ không viết thẳng số vào component: ba quyết định ở đây
- * đều là quyết định dạy học, và đều test được bằng `node --test` (JSX thì
- * không).
- *  1. NHẢY GẦN khác NHẢY XA. Xuống dòng kế tiếp là chuyện thường, cho nó nhanh
- *     và êm. Vào hàm / trả về / vòng lặp quay đầu là chỗ người học MẤT dấu
- *     luồng điều khiển, nên đi chậm hơn một nhịp và bóp con trỏ lại để thấy nó
- *     đã đi qua đâu.
- *  2. HIỆU ỨNG KHÔNG ĐƯỢC CHỒNG LÊN NHAU. `paceMs` là khoảng cách thật giữa
- *     hai lần đổi bước (giữ phím →, hoặc nhịp tự chạy); bước nhanh hơn hiệu
- *     ứng thì rút hiệu ứng lại, không bao giờ bắt người dùng chờ.
- *  3. `reduced` (prefers-reduced-motion) thì thời lượng về 0 — con trỏ vẫn
- *     nhảy tới đúng dòng, chỉ là không trượt.
- */
 export function stepMotion(
   prev: TraceStep | undefined,
   next: TraceStep,
@@ -317,8 +230,6 @@ export function stepMotion(
 
   let durationMs = 0;
   if (kind !== 'none' && kind !== 'hold') {
-    // Đi xa thì lâu hơn một chút, nhưng không tỉ lệ thuận: nhảy 200 dòng mà
-    // mất 2 giây thì thành phải CHỜ.
     durationMs = 110 + 14 * Math.min(lines, 8);
     if (kind === 'call' || kind === 'return') durationMs = Math.max(durationMs, 170);
     durationMs = Math.min(MOTION_MAX_MS, Math.max(MOTION_MIN_MS, durationMs));
@@ -333,8 +244,6 @@ export function stepMotion(
     kind,
     lines,
     durationMs,
-    // Nhảy gần: phanh dần (ease-out) — như con trỏ "đáp" xuống dòng mới.
-    // Nhảy xa: tăng tốc rồi phanh (ease-in-out) — đọc ra thành một chuyến đi.
     easing: travel ? 'cubic-bezier(.65, 0, .35, 1)' : 'cubic-bezier(.33, 1, .68, 1)',
     travel,
   };
@@ -344,9 +253,6 @@ function motionKind(prev: TraceStep | undefined, next: TraceStep): StepMotionKin
   if (!prev) return 'none';
   const before = depthOf(prev);
   const after = depthOf(next);
-  // Phân loại theo ĐỘ SÂU trước, không theo `event`: sự kiện 'return' còn đứng
-  // ở dòng cuối của hàm bị gọi (độ sâu CHƯA giảm), việc về hàm gọi xảy ra ở
-  // bước SAU đó. Lấy theo event thì hiệu ứng "bật ra" chạy sớm một bước.
   if (after > before) return 'call';
   if (after < before) return 'return';
   if (next.line === prev.line) return 'hold';
@@ -355,15 +261,8 @@ function motionKind(prev: TraceStep | undefined, next: TraceStep): StepMotionKin
   return 'jump';
 }
 
-/** Trần số ký tự cho MỘT giá trị khi vẽ một dòng; dài hơn thì cắt và thêm `…`. */
 const INLINE_CAP = 120;
 
-/**
- * Giá trị -> một dòng chữ đọc được, giống cách Python in ra.
- *
- * Giữ nguyên dấu hiệu "đã bị cắt" của tracer: `[1, 2, 3, … 5000 phần tử]` nói
- * thật hơn `[1, 2, 3]` rất nhiều — người học đang đọc giá trị để tìm lỗi.
- */
 export function formatValue(v: TraceValue, depth = 0): string {
   switch (v.t) {
     case 'prim':
@@ -414,7 +313,6 @@ function clipInline(s: string): string {
   return s.length > INLINE_CAP ? `${s.slice(0, INLINE_CAP)}…` : s;
 }
 
-/** Đi tới bước nào: dùng chung cho nút bấm và cho phím ←/→/Home/End. */
 export function nextIndex(
   current: number,
   total: number,

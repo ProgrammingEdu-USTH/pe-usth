@@ -1,9 +1,3 @@
-/**
- * Playground nên gợi ý dự án nào, và vì sao. Xếp hạng dùng chung `xepHang()` của hồ sơ người học; tệp này chỉ khai ứng viên, đưa
- * dự án làm dở lên đầu, và viết câu cho người chưa học đủ bài.
- *
- * Không dùng thời gian ngồi máy: người học chưa đồng ý cho dùng nhật ký để gợi ý (#105), và ngồi lâu không phải là làm được.
- */
 import { xepHang } from '../ho-so/goi-y.ts';
 import type { Chu, Kho } from '../ho-so/kho.ts';
 import type { BaiRef, HoSo, SoThich, UngVien } from '../ho-so/kieu.ts';
@@ -15,7 +9,6 @@ import { docTienDoLam } from './tien-do.ts';
 
 type DuAnGoiY = { id: string; ten: string; sanPham: string; phut: number; soThich: SoThich | null; can: readonly string[]; luyen: readonly string[] };
 
-/** Đứng cuối vì nó cần pandas; dự án nhỏ thì bước đầu ai cũng làm được. */
 const BAO_CAO: DuAnGoiY = {
   id: 'bao-cao-doanh-thu', ten: 'Báo cáo doanh thu của quán', sanPham: 'Báo cáo từ 2623 dòng bán hàng thật: món nào bán chạy, giờ nào đông nhất',
   phut: 90, soThich: null, can: ['PD06', 'PD12', 'PD14', 'PD21'], luyen: ['PD14', 'PD21'],
@@ -27,7 +20,6 @@ export const DU_AN_GOI_Y: readonly DuAnGoiY[] = [
 
 export const TEN_BUOC = ['Tìm chỗ hỏng', 'Sửa lại', 'Viết thêm một hàm', 'Chạy thử'] as const;
 
-/** Chữ nói dự án đang dở ở đâu; `null` là chưa bắt đầu, `'xong'` là đã làm hết. */
 export type DangO = string | null;
 
 export function dangODau(chu: Chu, kho: Kho | null): Record<string, DangO> {
@@ -45,11 +37,6 @@ export function dangODau(chu: Chu, kho: Kho | null): Record<string, DangO> {
 
 const THICH: Record<SoThich, string> = { music: 'âm nhạc', game: 'trò chơi', football: 'bóng đá', cafe: 'quán cà phê' };
 
-/**
- * Dự án nào dính tới mục tiêu nào, và dính ở chỗ nào. Bài Python của dự án nằm trong gần như mọi lộ trình nên không phân được
- * các mục tiêu; thứ phân được là VIỆC mà dự án bắt làm. Chỉ khai khi câu ở đây đúng với chính mã của dự án: mục tiêu không có
- * dòng nào (môn học trên trường) thì để sở thích quyết, đừng nghĩ ra một mối liên hệ.
- */
 export const HOP_MUC_TIEU: Partial<Record<MucTieu, { goi: string; vi: Readonly<Record<string, string>> }>> = {
   'du-lieu': {
     goi: 'làm việc với dữ liệu',
@@ -62,7 +49,6 @@ export const HOP_MUC_TIEU: Partial<Record<MucTieu, { goi: string; vi: Readonly<R
   ai: { goi: 'học AI', vi: { 'doan-so-nong-lanh': 'đo xem đoán lệch bao nhiêu, thứ máy cũng cần khi học' } },
 };
 
-/** Chọn "thử nhiều mảng" thì theo mảng chọn đầu tiên, đúng thứ tự mà lộ trình của họ đang xếp. */
 function mucTieuDuAn(hoSo: HoSo) {
   const k = hoSo.tatGoiY ? null : hoSo.khaoSat;
   const m = k?.career_target === 'nhieu-mang' ? k.areas?.[0] : k?.career_target;
@@ -73,9 +59,7 @@ const ref = (ma: string): BaiRef => ({ khoa: 'python_advanced', ma });
 
 export type GoiYDuAn = Pick<DuAnGoiY, 'id' | 'ten' | 'sanPham' | 'phut'> & {
   lyDo: string;
-  /** Lần làm mà lý do đang nói tới (`khoaBangChung`). */
   vi: string[];
-  /** Mã bài nên học trước, bài đầu tiên còn thiếu. null là làm được cả dự án ngay. */
   hocTruoc: string | null;
   dangDo: boolean;
 };
@@ -85,10 +69,8 @@ export function goiYDuAn(hoSo: HoSo, dangO: Record<string, DangO>, tenBai: (ma: 
   const hop = (d: DuAnGoiY) => thich !== null && d.soThich === thich;
   const muc = mucTieuDuAn(hoSo);
   const hopMuc = Object.keys(muc?.vi ?? {});
-  /** Mục tiêu trước, sở thích sau: mục tiêu nói học để làm gì, sở thích chỉ đổi câu chuyện. */
   const bac = (d: DuAnGoiY) => (hopMuc.includes(d.id) ? hopMuc.indexOf(d.id) : hopMuc.length + Number(!hop(d)));
   const con = DU_AN_GOI_Y.filter((d) => dangO[d.id] !== 'xong');
-  /* `xepHang` giữ thứ tự đưa vào khi hoà điểm, nên khảo sát chỉ quyết khi bằng chứng không phân được. */
   const theoKhaoSat = [...con].sort((a, b) => bac(a) - bac(b));
   const xep = xepHang(
     hoSo,
@@ -96,8 +78,6 @@ export function goiYDuAn(hoSo: HoSo, dangO: Record<string, DangO>, tenBai: (ma: 
     { tenBai: (b) => tenBai(b.ma) },
   );
   const theoId = new Map(xep.map((g) => [g.id, g]));
-  /* Chưa đủ bài cho dự án nào thì đừng xếp theo số bài còn thiếu: bước đầu không cần bài nào, nên khảo sát quyết. Riêng báo cáo
-     thì bước đầu đã cần pandas, nên thiếu bài là đứng cuối. */
   const thieu = theoKhaoSat.filter((d) => theoId.get(d.id)!.thieu.length);
   const thuTu = [...xep.filter((g) => !g.thieu.length), ...thieu.filter((d) => d.id !== BAO_CAO.id), ...thieu.filter((d) => d.id === BAO_CAO.id)].map((x) => x.id);
   const ds = thuTu.map((id): GoiYDuAn => {

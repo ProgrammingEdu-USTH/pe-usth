@@ -4,16 +4,12 @@ import './snow.css';
 
 type Props = {
   shift?: number;
-  /** Thụt vào ở hai đầu, cho thẻ bo góc lớn. */
   inset?: number;
-  /** Phần tuyết nhô lên khỏi mép. */
   height?: number;
-  /** Độ dày viền của cha: ô định vị nằm BÊN TRONG viền, mà tuyết phải nằm trên mép ngoài. */
   border?: number;
   className?: string;
 };
 
-/** Tuyết đọng trên mép trên của phần tử cha (cha phải `position: relative`). `shift` để hai thẻ cạnh nhau không giống hệt. */
 export default function SnowCap({ shift = 0, inset = 0, height, border, className }: Props) {
   return (
     <span

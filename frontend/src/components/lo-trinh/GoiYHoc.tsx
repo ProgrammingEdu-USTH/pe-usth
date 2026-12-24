@@ -9,7 +9,6 @@ import { khoaBai, type HoSo } from '@/lib/ho-so/kieu';
 
 import rieng from './cua-ban.module.css';
 
-/** Bước chưa có bài vừa sức thì học bằng gì: tập Quán Mây trước, rồi tới tài liệu ngoài. */
 export function viecThay(m: MaBuoc): { ten: string; href: string; nut: string; ngoai: boolean } | null {
   const b = BUOC[m];
   if (b.choi?.[0]) return { ten: `Quán Mây: ${b.choi[0].ten}`, href: b.choi[0].href, nut: 'Vào Quán Mây', ngoai: false };
@@ -17,11 +16,6 @@ export function viecThay(m: MaBuoc): { ten: string; href: string; nut: string; n
   return null;
 }
 
-/**
- * Thẻ trả lời câu "giờ mình học gì": một bài, một câu vì sao, và đường khác nếu không thích. Câu vì sao chỉ nói thứ người
- * học nhìn thấy và sửa được ngay trên trang (thứ tự bước, phần đã khai biết, bài đã học). Khi lý do là một câu từng vướng thì
- * thẻ kể tên từng câu, bấm vào mở đúng câu đó.
- */
 export default function GoiYHoc({
   l, cay, hs, kh, viKhaoSat, onBiet, onOn, onXong, onMo, onThemBuoc,
 }: {
@@ -29,10 +23,8 @@ export default function GoiYHoc({
   cay: CayBai;
   hs: HoSo;
   kh: KeHoach;
-  /** Vì sao lộ trình đầu tiên ra như vậy, khi nó được dựng từ khảo sát. */
   viKhaoSat: readonly string[];
   onBiet: (ma: string) => void;
-  /** Người học đã ôn chỗ từng vướng: thôi nhắc về những lần đó. */
   onOn: (n: Nhac) => void;
   onXong: (m: MaBuoc) => void;
   onMo: (m: MaBuoc) => void;
@@ -54,13 +46,9 @@ export default function GoiYHoc({
   }
   const bai = chinh.ma ? cay.bai[chinh.ma] : null, thay = bai ? null : viecThay(chinh.buoc);
   const { chinh: nhac, phu } = nhacViVuong(chinh.ma, cay, hs, kh, l.daOn, moiChung(l, hs)), baiOn = nhac && nhac.kieu !== 'dang-lam' ? baiTheoMa(nhac.ma, cay) : null, quayLai = nhac?.kieu === 'quay-lai', ngoaiLo = quayLai && !kh.nha[nhac!.ma], cua = (quayLai && kh.nha[nhac!.ma]) || chinh.buoc, buoc = `bước ${l.thu.indexOf(cua) + 1}: ${BUOC[cua].ten}`;
-  /* Bài đã có link ở dòng nhắc thì khỏi mời lần nữa ở dòng "Hoặc". */
   const khac = moiKhac.filter((g) => !g.ma || (g.ma !== phu?.ma && g.ma !== phu?.nen));
-  /* Mã chạy chưa đạt thì lý do gọi tên nó luôn; các câu còn lại xuống dòng "Xem lại". */
   const hong = nhac?.cau[0].maHong ? nhac.cau[0] : null, conXem = nhac?.cau.filter((c) => c !== hong) ?? [];
-  /* Thua một đề ở Đấu trường không có nghĩa là bài học của đề đó đang dở: thường người học đã học xong bài ấy rồi. */
   const dangDo = !!nhac && (kh.tt[nhac.ma] === 'con' || (ngoaiLo && !hs.bai[khoaBai(baiOn!.khoa, nhac.ma)]?.xong)) && nhac.cau.some((c) => c.trongBai);
-  /* Đấu trường là trang tĩnh, không thuộc bộ định tuyến của Next: dùng <a> thường. */
   const keTen = (cau: readonly CauVuong[]) => cau.map((c, i) => (
     <span key={c.id} data-vi={c.id}>{i > 0 && ', '}{!c.href ? c.ten : c.trongBai ? <Link href={c.href}>{c.ten}</Link> : <a href={c.href}>{c.ten}</a>}</span>
   ));

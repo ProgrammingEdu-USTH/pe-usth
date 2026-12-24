@@ -1,9 +1,3 @@
-// ĐẤU VỚI NGƯỜI THẬT: sảnh → tìm đối thủ / phòng riêng → phòng thi → kết quả, kèm lịch sử và bảng xếp hạng. Cần máy chủ.
-// Luyện một mình, đua với máy và thách bạn bè ở luyen.js, không đi qua tệp này.
-// Chuyển từ demo_web/frontend/src/components/arena/{LobbyView,MatchView,ListViews}.tsx sang JS thuần
-// (PE-3d không dùng React). Trạng thái lấy từ backend qua engine.js; UI chỉ hiển thị và gọi lệnh.
-// "Chạy thử" chạy các ví dụ công khai ngay trên trình duyệt (grader.js, Pyodide); "Nộp bài" do server chấm.
-// Chế độ thứ hai "Đoán kết quả" (từ máy tính Góc học của pe-usth) nằm ở quiz.js; ui.js chỉ đổi qua lại hai chế độ.
 import * as E from './engine.js';
 import * as Q from './quiz.js';
 import { arenaApi, describe } from './api.js';
@@ -26,26 +20,24 @@ const ago = (t) => {
 const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2);
 const draftKey = (id) => `pe-arena-draft-${E.account() || 'guest'}-${id}`;
 const loadDraft = (id) => { try { return localStorage.getItem(draftKey(id)); } catch { return null; } };
-const saveDraft = (id, c) => { try { localStorage.setItem(draftKey(id), c); } catch { /* bỏ qua */ } };
-const clearDraft = (id) => { try { localStorage.removeItem(draftKey(id)); } catch { /* bỏ qua */ } };
+const saveDraft = (id, c) => { try { localStorage.setItem(draftKey(id), c); } catch { } };
+const clearDraft = (id) => { try { localStorage.removeItem(draftKey(id)); } catch { } };
 
 let root = null, ctx = {}, timer = null, unsub = null, unload = null;
-/** Đổi tài khoản từ màn hình chính (hoặc phiên tab hết hạn): vẽ lại thanh tài khoản. */
 const onAuth = () => { if (root) { tabKey = ''; render(true); } };
 let view = '', tab = 'problems', lastStatus = null, runOut = null, busy = false, vsShownFor = null;
 const MODE_KEY = 'pe-arena-mode';
 let mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'quiz' ? 'quiz' : 'code'; } catch { return 'code'; } })();
-function setMode(m) { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { /* bỏ qua */ } render(true); }
+function setMode(m) { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { } render(true); }
 const snap = () => E.snapshot();
 
-/* ================= mount ================= */
 export function mount(el, options = {}) {
   unmount();
   root = el; ctx = options;
   if (options.playerName) E.setPlayerName(options.playerName);
   root.classList.add('arena');
-  void E.start(); // tạo/khôi phục phiên khách, nạp hồ sơ + trận đang dở
-  if (!mangYeu()) void warmUp(); // nạp Pyodide sẵn trong nền
+  void E.start();
+  if (!mangYeu()) void warmUp();
   unload = onLoadState(() => updatePy());
   unsub = E.subscribe(() => render());
   addEventListener('pearena:auth', onAuth);
@@ -64,7 +56,6 @@ export function unmount() {
   Q.unmount();
   root = null;
 }
-/** Tóm tắt cho menu bên ngoài phòng. */
 export function status() {
   const s = E.poll();
   const m = s.match;
@@ -80,7 +71,6 @@ export function status() {
 const toast = (t) => (ctx.toast ? ctx.toast(t) : console.info(t));
 const $ = (s) => root?.querySelector(s);
 
-/* ================= render ================= */
 function render(force) {
   if (!root) return;
   const s = snap();
@@ -89,14 +79,11 @@ function render(force) {
   if (Q.hasLive() && !codeLive) mode = 'quiz';
   const next = !m ? (mode === 'quiz' ? 'quiz' : 'lobby') : m.status === 'waiting' ? 'waiting' : m.status === 'active' ? 'match' : 'result';
   if (view === 'quiz' && next !== 'quiz') Q.unmount();
-  // đổi trạng thái waiting → active: chiếu màn "VS"
   if (lastStatus === 'waiting' && next === 'match' && vsShownFor !== m.id) { vsShownFor = m.id; showVS(s); }
   lastStatus = next;
   if (next !== view || force) {
     view = next;
     root.innerHTML = { lobby: lobbyHTML, quiz: quizHTML, waiting: waitingHTML, match: matchHTML, result: resultHTML }[next](s);
-    // pe-usth: .arena là ô cuộn (cửa sổ), không phải cả trang như PE-3d — sang màn khác thì về đầu,
-    // không thì phòng thi mở ra ở giữa (vị trí cuộn của sảnh) và che mất đồng hồ.
     root.scrollTop = 0;
     wire(next, s);
   } else if (next === 'quiz') {
@@ -116,8 +103,6 @@ function render(force) {
 }
 
 function headStats(me) {
-  // Chưa lấy được hồ sơ đấu (offline / máy chủ đang khởi động): nói thẳng là chưa có số, đừng in 1000 Elo
-  // mặc định như thể đó là của người chơi.
   if (!me.loaded) {
     return `<span class="pill glass" title="Chưa kết nối máy chủ Arena"><b>—</b>&nbsp;Elo</span>
     <span class="pill glass">Chưa có số liệu trận online</span>`;
@@ -132,7 +117,6 @@ function pyChip() {
 }
 function updatePy() { const c = $('#arPy'); if (c) { c.classList.toggle('ok', isLoaded()); c.textContent = pyChu(); } }
 
-/* ---------- sảnh ---------- */
 function connHTML(s) {
   if (s.conn === 'offline') return `<div class="ar-conn bad"><b>Chưa kết nối được máy chủ Arena.</b><span>Đấu với người thật tạm khoá. Máy chủ có thể đang khởi động (lần đầu mất khoảng một phút) hoặc bảo trì: đợi chút rồi bấm Thử lại. Phòng luyện vẫn chơi được ngay.</span><button class="btn ghost" id="arRetry">Thử lại</button></div>`;
   if (s.conn === 'error') {
@@ -142,8 +126,6 @@ function connHTML(s) {
   if (s.conn !== 'ok') return `<div class="ar-conn"><span class="ar-spin"></span><span>Đang kết nối máy chủ Arena…</span></div>`;
   return '';
 }
-/** Máy chủ nối được nhưng bộ chấm online chưa bật (thiếu cấu hình runner): nói trước ở sảnh, thay vì để người
- *  chơi ghép xong mới nhận 503. Chỉ dùng ở chế độ Đấu code; Đoán kết quả online không cần bộ chấm. */
 const graderHTML = (s) => (s.conn === 'ok' && s.graderReady === false
   ? `<div class="ar-conn bad" role="status"><b>Máy chấm online chưa bật.</b><span>Đấu code online, tạo phòng và vào phòng tạm khoá. <b>Đoán kết quả</b> và phòng luyện vẫn chơi được ngay.</span></div>` : '');
 function wireConn() { $('#arRetry')?.addEventListener('click', () => { void E.start(); }); }
@@ -153,7 +135,6 @@ function modeHTML() {
     <button role="tab" data-mode="quiz" aria-selected="${mode === 'quiz'}">Đoán kết quả nhanh</button></div>`;
 }
 function wireMode() { root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.mode !== mode && !Q.hasLive()) setMode(b.dataset.mode); })); }
-/** Chế độ Đoán kết quả: khung chung (tiêu đề, chọn chế độ, kết nối) + phần riêng do quiz.js vẽ. */
 function quizHTML(s) {
   const ch = connHTML(s);
   return `<div class="pghead"><div><h1>Đấu với người thật</h1><p>Đoán kết quả nhanh · 1 chọi 1 · 5 câu, 15 giây mỗi câu</p></div>${veLuyenHTML}</div>
@@ -224,20 +205,16 @@ function fillTab() {
       <span><b>${esc(e.name)}${e.isMe ? ' (bạn)' : ''}</b><small>${e.wins}T · ${e.losses}B · ${e.draws}H</small></span><span class="el">${e.rating}</span></li>`).join('')}</ul>`
       : `<p class="ar-empty">Chưa ai đấu trận nào. Người đầu tiên lên bảng có thể là bạn.</p>`;
   }
-  if (html === tabKey && el.innerHTML) return; // không vẽ lại khi không đổi (giữ focus/hover)
+  if (html === tabKey && el.innerHTML) return;
   tabKey = html; el.innerHTML = html;
   el.querySelectorAll('[data-challenge]').forEach((b) => b.addEventListener('click', () => doAct(() => E.createRoom(b.dataset.challenge))));
   el.querySelectorAll('[data-review]').forEach((b) => b.addEventListener('click', () => openReview(b.dataset.review)));
 }
 
-/* ---------- tài khoản: khách hoặc đăng nhập ---------- */
-/** Thanh tài khoản ngay dưới tiêu đề Đấu trường — hiện ở cả hai chế độ (đấu code, đoán kết quả). */
 function syncAccount() { const a = $('#arAccount'); const h = accountHTML(); if (a && a.dataset.k !== h) { a.dataset.k = h; a.innerHTML = h; } }
 function accountBarHTML() {
   return `<div class="ar-accbar" id="arAccount">${accountHTML()}</div>`;
 }
-// pe-usth: Arena dùng chung phiên của app (khách tự tạo hoặc tài khoản đã đăng nhập ở /login).
-// Đăng nhập mở ở cửa sổ trên cùng (target=_top): trang /login là của app, không nằm trong máy tính.
 function accountHTML() {
   const w = E.identity();
   if (!w) return '';
@@ -247,7 +224,6 @@ function accountHTML() {
     : `<div class="ar-account"><span class="ar-acc-who"><span class="av">${esc(initials(w.name || '?').toUpperCase())}</span>Đang chơi bằng tài khoản <b>${esc(w.name)}</b></span></div>`;
 }
 
-/* ---------- chờ ghép trận / chờ bạn vào phòng ---------- */
 function waitingHTML(s) {
   const m = s.match;
   const room = !m.isPublic;
@@ -262,7 +238,6 @@ function waitingHTML(s) {
   </div>`;
 }
 
-/* ---------- phòng thi ---------- */
 function matchHTML(s) {
   const m = s.match, p = m.problem;
   const code = loadDraft(m.id) ?? p.starterCode;
@@ -323,7 +298,6 @@ function updateMatch(s) {
   const out = $('#arOut'); if (out) out.innerHTML = outHTML(s);
 }
 
-/* ---------- kết quả ---------- */
 function resultHTML(s) {
   const m = s.match, r = m.result, o = m.opponent;
   const kind = r.isDraw ? 'draw' : r.winnerId === s.me.id ? 'win' : 'loss';
@@ -343,7 +317,6 @@ function resultHTML(s) {
   </div>`;
 }
 
-/** "Thắng nhờ …": tiêu chí đã phân định thắng thua (server: arena-scoring.ts judgeBest). */
 function judgeHTML(r, o) {
   const j = r.judge, me = j.mine, op = j.opponent;
   const num = (n, d = 2) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: d }).format(n);
@@ -358,15 +331,10 @@ function judgeHTML(r, o) {
   }[j.decidedBy];
   if (r.isDraw || !why) return '<p class="ar-why">Hoà: hai bài ngang nhau ở mọi tiêu chí.</p>';
   const iWon = r.winnerId !== o.id;
-  // why viết theo phía "mình"; người thắng là đối thủ thì đảo hai vế cho đúng
   const flip = (t) => t.replace(/\((.+) so với (.+)\)/, '($2 so với $1)');
   return `<p class="ar-why"><b>${iWon ? 'Bạn' : esc(o.name)}</b> thắng nhờ ${esc(iWon ? why : flip(why))}.</p>`;
 }
 
-/**
- * Khung Big O ở màn kết quả: máy đo bài tốt nhất của hai bên NGAY khi trận kết thúc (server, ~1–5 s);
- * hỏi lại mỗi 2 s tới khi có số đo (tối đa ~40 s) rồi hiện thời gian / bộ nhớ của cả hai.
- */
 async function loadBigO(matchId) {
   const box = () => $('#arBigO');
   for (let tries = 0; tries < 20 && box(); tries++) {
@@ -387,7 +355,6 @@ async function loadBigO(matchId) {
   }
 }
 function bigOResultHTML(r, measuring) {
-  // Nhãn Big O + dòng nhỏ mức tin cậy (không chen vào nhãn)
   const one = (sub, kind) => {
     const g = sub.complexity?.[kind];
     return g ? `<code>${esc(g.label)}</code>${g.confidence === 'cao' ? '' : `<small>tin cậy ${esc(g.confidence)}</small>`}` : `<code>${esc(bigO(sub, kind))}</code>`;
@@ -409,7 +376,6 @@ function bigOResultHTML(r, measuring) {
     </div>${verdict}`;
 }
 
-/** Big O do máy đo cho một bài nộp; kèm mức tin cậy. Bài cũ có thể còn Big O người chơi tự khai. */
 function bigO(s, kind) {
   const g = s.complexity?.[kind];
   if (g) return `${g.label}${g.confidence === 'cao' ? '' : ` (tin cậy ${g.confidence})`}`;
@@ -418,10 +384,8 @@ function bigO(s, kind) {
   if (s.complexityStatus === 'failed') return 'Không đo được';
   const declared = kind === 'time' ? s.timeComplexity : s.spaceComplexity;
   if (declared) return `${declared} (tự khai)`;
-  // Bài chỉ trượt vì quá giờ vẫn được đo, nên trượt mà không có số đo nghĩa là có đáp án sai.
   return s.passed === s.total ? 'Chưa đo được' : 'Không đo (có test sai)';
 }
-/** Chi tiết số đo Big O của một bên: các cỡ n và thời gian / bộ nhớ ở mỗi cỡ. */
 function probeHTML(side, number) {
   const c = side?.submission?.complexity;
   if (!c?.points?.length) return '';
@@ -436,11 +400,9 @@ function reviewHTML(r) {
   const sides = [r.mine, r.opponent];
   const submissions = sides.map((side) => side?.submission);
   const number = (n, d = 2) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: d }).format(n);
-  // Số đo đủ bộ test (bản cũ không có testCount = đủ). Chỉ số đo đủ bộ mới đem so hơn/kém.
   const full = (s) => !!s?.metrics && (s.metrics.testCount == null || s.metrics.total == null || s.metrics.testCount === s.metrics.total);
   const part = (s) => (full(s) ? '' : ` <small class="ar-dim">(đo trên ${s.metrics.testCount}/${s.metrics.total} test chạy xong)</small>`);
   const cmpMetric = (s, k) => (full(s) ? s.metrics[k] : undefined);
-  // [nhãn, cách hiện, số để so (nhỏ hơn là tốt hơn; null = không so)]
   const rows = [
     ['Test đạt', (s) => `${s.passed}/${s.total}`, (s) => -s.passed],
     ['Big O thời gian · máy đo', (s) => bigO(s, 'time'), (s) => s.complexity?.time?.rank],
@@ -448,12 +410,10 @@ function reviewHTML(r) {
     ['Tổng thời gian chạy', (s) => s.metrics ? `${number(s.metrics.totalRunMs)} ms${part(s)}` : 'Không đo được (mọi test hết giờ hoặc lỗi)', (s) => cmpMetric(s, 'totalRunMs')],
     ['Bộ nhớ Python đỉnh', (s) => s.metrics ? `${number(s.metrics.peakPythonBytes / 1024, 1)} KiB${part(s)}` : 'Không đo được (mọi test hết giờ hoặc lỗi)', (s) => cmpMetric(s, 'peakPythonBytes')],
   ];
-  // Đánh dấu bên tốt hơn khi cả hai có số đo và chênh nhau rõ (> 5 %, tránh nhiễu đo).
   const better = (key) => {
     if (!key || !submissions[0] || !submissions[1]) return -1;
     const [a, b] = submissions.map(key);
     if (typeof a !== 'number' || typeof b !== 'number' || a === b) return -1;
-    // Hạng Big O và số test là số nguyên: khác nhau là khác thật; số đo thời gian/bộ nhớ thì bỏ qua chênh ≤ 5 %.
     const exact = key === rows[0][2] || key === rows[1][2] || key === rows[2][2];
     if (!exact && Math.abs(a - b) <= Math.max(Math.abs(a), Math.abs(b)) * 0.05) return -1;
     return a < b ? 0 : 1;
@@ -500,7 +460,6 @@ function openReview(id) {
     try {
       const r = await arenaApi.review(id);
       body.innerHTML = reviewHTML(r);
-      // Big O đo ở nền sau khi chấm: tự hỏi lại vài lần cho tới khi có số đo (hộp còn mở).
       const measuring = [r.mine, r.opponent].some((x) => ['pending', 'queued'].includes(x?.submission?.complexityStatus));
       if (measuring && tries++ < 6) setTimeout(() => { if (dialog.isConnected) void load(); }, 2500);
     } catch (e) {
@@ -518,7 +477,6 @@ function gainHTML(s) {
     : `<span class="pill glass ${r.myRatingDelta >= 0 ? 'up' : 'down'}"><b>${delta(r.myRatingDelta)}</b>&nbsp;Elo → ${s.me.rating}</span><span class="pill glass"><b>+${r.myXp}</b>&nbsp;XP</span>`;
 }
 
-/* ================= sự kiện ================= */
 function wire(v, s) {
   if (v === 'quiz') {
     wireConn(); wireMode(); $('#arVeLuyen').addEventListener('click', () => ctx.veLuyen?.());
@@ -564,7 +522,6 @@ function wire(v, s) {
   }
 }
 
-/** Chạy một lệnh gọi server; khoá nút trong lúc chờ, lỗi thì báo bằng toast. */
 async function doAct(fn, okMsg) {
   if (busy) return;
   busy = true;
@@ -574,10 +531,6 @@ async function doAct(fn, okMsg) {
   root?.querySelectorAll('.ar-lobby .btn, .ar-wait .btn').forEach((b) => { b.disabled = false; });
   lockOnline(E.snapshot());
 }
-/** Không có máy chủ, hoặc đang là khách: khoá các nút đấu online.
- *  Khách bị máy chủ trả LOGIN_REQUIRED ở ghép / tạo phòng / vào phòng (ArenaService.assertMember) —
- *  khoá sẵn ở đây chỉ để không mời bấm một nút chắc chắn hỏng, và chỉ ra chỗ đăng nhập. Chưa biết
- *  người chơi là ai (identity null, lúc mới kết nối) thì chưa khoá: máy chủ vẫn chặn nếu là khách. */
 function lockOnline(s) {
   const off = s.conn !== 'ok';
   const guest = E.identity()?.guest === true;
@@ -585,7 +538,6 @@ function lockOnline(s) {
     b.disabled = off || busy || guest;
     b.title = s.conn === 'error' ? 'Máy chủ Arena đang lỗi' : off ? 'Cần máy chủ Arena — đang offline' : guest ? 'Đăng nhập để đấu online' : '';
   });
-  // Bộ chấm online chưa bật: khoá thêm các nút cần chấm (ghép, tạo phòng, vào phòng, thách đấu một đề).
   if (!off && s.graderReady === false) {
     root?.querySelectorAll('[data-online]').forEach((b) => { b.disabled = true; b.title = 'Máy chấm online chưa bật'; });
   }
@@ -593,7 +545,6 @@ function lockOnline(s) {
   const note = $('#arNeedLogin'); if (note) note.hidden = !guest;
 }
 
-/** Điện thoại: khung kết quả nằm dưới ô soạn mã, ngoài màn. Gập bàn phím rồi cuộn tới nó. */
 function thayKetQua() {
   if (COARSE.matches) $('#arCode')?.blur();
   $('#arOut')?.scrollIntoView({ block: 'nearest' });
@@ -667,10 +618,9 @@ function setBtns() {
   const ed = $('#arCode'); if (ed) ed.readOnly = !!m.meDone;
 }
 
-/* nhịp 0,5 s: đồng hồ, nút */
 function tickUI() {
   if (!root) return;
-  const md = $('#arMode'); if (md) md.hidden = Q.hasLive(); // đang trong trận đoán kết quả: không đổi chế độ
+  const md = $('#arMode'); if (md) md.hidden = Q.hasLive();
   root.classList.toggle('ar-live', view === 'quiz' && Q.hasLive());
   const m = snap().match;
   if (view === 'waiting' && m) { const el = $('#arWaitT'); if (el) { const t = Math.floor((Date.now() - m.createdAt) / 1000); el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; } }
@@ -684,7 +634,6 @@ function tickUI() {
   }
 }
 
-/* màn "VS" khi ghép xong */
 function showVS(s) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const o = s.match.opponent;

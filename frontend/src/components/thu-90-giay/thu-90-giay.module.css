@@ -1,4 +1,3 @@
-/* Màn "Thử 90 giây" (/thu-90-giay). Tờ giấy, nút và khung mã mượn của Bắt lỗi AI; ở đây chỉ có ba ô gợi ý. Chỉ dùng var(--lt-*). */
 .ai {
   max-width: 860px;
 }
@@ -74,7 +73,6 @@
   clip-path: inset(50%);
 }
 
-/* Hai cột cạnh nhau thì thấy cả hai bên cùng lúc, không cần nút dẫn qua lại. Mốc trùng `.hai` của Bắt lỗi AI. */
 .chiHep {
   display: none;
   margin-top: 12px;

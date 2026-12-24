@@ -1,34 +1,3 @@
-/**
- * seed-pe-v3.ts — thay giáo trình khoá `python` bằng 40 bài PE Python v3
- * (B01–B20, I01–I12, N01–N08).
- *
- * NGUỒN: scripts/pe-v3/out/lessons.json, sinh bởi
- *   python scripts/pe-v3/build.py
- *   node scripts/pe-v3/check-pyodide.mjs     (bắt buộc đạt trước khi seed)
- *
- * AN TOÀN:
- *  · Mặc định CHẠY THỬ, không ghi gì. Thêm --apply mới thực sự ghi.
- *  · Mọi bài đi qua validateStudioLesson() của backend trước; còn lỗi thì
- *    KHÔNG ghi bài nào.
- *  · KHÔNG XOÁ dòng nào. Bài cũ của khoá python (92 bài PE v2 + bài dựng tay
- *    List & Mutability) được LƯU TRỮ: sort_order dời sang 1000 + số cũ, module
- *    đổi thành "Lưu trữ · …". lesson_progress của học viên giữ nguyên (lịch sử,
- *    XP đã nhận, quiz ôn tập). Muốn trả lại giáo trình cũ: dời sort_order về
- *    (sort_order - 1000) và đặt courses.lessons = 93.
- *  · Bài v3 ghi theo (course_id, lesson_code): chạy lại script là CẬP NHẬT,
- *    không nhân bản, và không đụng tiến độ đã có trên bài v3.
- *  · courses.lessons = 40, rồi tính lại enrollments.progress/completed_lessons
- *    của khoá python theo đúng quy tắc CoursesService.recomputeProgress (chỉ
- *    đếm bài có sort_order 1..40) — học viên cũ không "hoàn thành sẵn" bài mới.
- *  · Tất cả trong MỘT transaction: lỗi giữa chừng là không có gì thay đổi.
- *
- * CHẠY (từ thư mục gốc repo, cần .env có DATABASE_URL):
- *   npx ts-node scripts/seed-pe-v3.ts              # xem trước
- *   npx ts-node scripts/seed-pe-v3.ts --apply      # ghi thật
- *
- * Giáo trình hiển thị ở trang khoá học nằm ở frontend/src/lib/curricula.json
- * (khối CURRICULA.python), lấy từ scripts/pe-v3/out/curriculum-python.json.
- */
 import 'dotenv/config';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -53,7 +22,6 @@ type Row = {
 const COURSE_ID = 'python';
 const ARCHIVE_OFFSET = 1000;
 const APPLY = process.argv.includes('--apply');
-/** Xoá hẳn bài cũ + MỌI tiến độ học của khoá python thay vì lưu trữ. */
 const DELETE_OLD = process.argv.includes('--delete-old');
 const BACKUP = process.argv.find((a) => a.startsWith('--backup='))?.slice('--backup='.length);
 const BUNDLE = join(__dirname, 'pe-v3', 'out', 'lessons.json');
@@ -68,7 +36,6 @@ async function main() {
   const codes = new Set(rows.map((r) => r.lesson_code));
   console.log(`Nguồn: ${BUNDLE}\n${total} bài PE v3 -> khoá "${COURSE_ID}", bài 1..${total}.\n`);
 
-  // 1) Kiểm tra nội dung TRƯỚC khi chạm vào DB.
   const invalid: string[] = [];
   rows.forEach((row, i) => {
     if (row.sort_order !== i + 1) invalid.push(`${row.lesson_code}: sort_order ${row.sort_order}, cần ${i + 1}.`);
@@ -145,7 +112,6 @@ async function main() {
         }
         await tx.course.update({ where: { id: COURSE_ID }, data: { lessonCount: total } });
 
-        // Tiến độ = số bài 1..total đã hoàn thành (khớp recomputeProgress).
         await tx.enrollment.updateMany({
           where: { courseId: COURSE_ID },
           data: { completedLessons: 0, progress: 0 },
@@ -183,15 +149,6 @@ async function main() {
 
 type ExistingLesson = { id: number; sortOrder: number; lessonCode: string | null; title: string | null };
 
-/**
- * --delete-old: XOÁ HẲN mọi bài cũ của khoá python và MỌI dòng lesson_progress
- * của khoá (không lưu trữ), rồi nạp 40 bài v3. Không hoàn tác được nên:
- *  · chạy thử chỉ in số dòng sẽ xoá;
- *  · --apply bắt buộc kèm --backup=<file.json>: ghi bản sao đầy đủ (bài, tiến
- *    độ, ghi danh) TRƯỚC khi xoá;
- *  · tất cả trong một transaction.
- * XP, gems, streak đã cộng cho học viên nằm ở bảng users — KHÔNG bị trừ lại.
- */
 async function deleteOldAndSeed(
   prisma: PrismaClient,
   rows: Row[],
@@ -201,7 +158,6 @@ async function deleteOldAndSeed(
 ) {
   const total = rows.length;
   const oldLessons = existing.filter((l) => !codes.has(l.lessonCode ?? ''));
-  // Tiến độ "của khoá python": ghi course python HOẶC trỏ vào bài thuộc khoá python.
   const progressWhere = {
     OR: [{ courseId: COURSE_ID }, { lesson: { courseId: COURSE_ID } }],
   };

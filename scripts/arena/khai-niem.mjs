@@ -1,8 +1,3 @@
-// BÀI NÀO DẠY CẤU TRÚC NÀO. Soạn tay, dung.mjs kiểm: mỗi cấu trúc khai ở một bài phải THẬT SỰ có trong mã của bài đó. Mã của
-// đề dùng cấu trúc không có trong bảng thì đề không dựng được: nó đòi thứ chưa bài nào dạy.
-//
-// Vì sao soạn tay mà không lấy "bài đầu tiên có mặt": vài bài dùng trước thứ dạy sau (PY12 dùng `for` để in dictionary, PY07
-// dùng `try` để cho xem lỗi). Người học gặp chúng ở đó nhưng chưa được dạy viết.
 export const DAY = {
   PY01: ['cu:Assign', 'hang:int', 'hang:str', 'toan:Add', 'toan:Mult', 'goi:print'],
   PY04: ['goi:int', 'goi:float', 'goi:type', 'hang:float'],
@@ -22,11 +17,9 @@ export const DAY = {
   PY18: ['cu:Try', 'cu:ExceptHandler', 'cu:Raise', 'goi:ValueError', 'goi:str'],
 };
 
-// Cấu trúc bài có dạy nhưng không có trong khối mã nào. Mỗi dòng nêu lý do; `chu` thì dung.mjs tìm đúng chuỗi đó trong bài.
 export const DAY_KHAC = {
   'thu-tu': { bai: 'PY05', chu: 'nhân và chia tính trước cộng và trừ' },
   'logic:Or': { bai: 'PY09', chu: '`or` chỉ cần một điều kiện đúng' },
-  // Bài dạy `>=`, `<=` rồi tới PY15 mới viết `<`. Người đọc được `>=` thì đọc được `>`; đây là suy luận, không phải số đo.
   'so:Gt': { bai: 'PY09', vi: 'cùng họ với `>=`' },
   'so:Lt': { bai: 'PY09', vi: 'cùng họ với `<=`' },
 };

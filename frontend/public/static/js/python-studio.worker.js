@@ -1,25 +1,5 @@
-/* Python executes in a disposable browser worker, never in the NestJS process. */
-// Runtime Pyodide tự host trong repo, cùng origin — xem chú thích trong
-// studio-lesson.worker.js. Trước đây nạp từ cdn.jsdelivr.net.
-//
-// MODULE worker (PythonStudio.tsx tạo bằng `{ type: 'module' }`): Pyodide 314
-// bỏ hẳn hỗ trợ classic worker và không còn phát hành `pyodide.js`.
 const PYODIDE_DIR = '/pyodide/v314.0.7/';
 
-// Bỏ hẳn `Worker` khỏi worker này TRƯỚC khi chạy mã học viên.
-//
-// Code Python gọi được JS qua `pyodide.ffi`, nên một đoạn mã dán từ link lạ có
-// thể làm `js.Worker.new('/static/js/pe-bridge.js')`. Worker CON đó nhận policy
-// từ response của CHÍNH file đó — tức CSP chung của trang, trong đó
-// `connect-src` có `API_ORIGIN` — nên nó lại gọi được API kèm cookie phiên.
-//
-// `worker-src 'none'` trong CSP riêng của file worker (frontend/next.config.ts)
-// KHÔNG đủ: đo trong Chrome 155 thì nó chỉ chặn `blob:`, còn worker con từ URL
-// cùng origin vẫn tạo được — Chrome xét worker con lồng trong worker theo
-// `script-src`, mà `script-src` buộc phải có `'self'` để `import()` được
-// pyodide.mjs. Nên chặn bằng JS là cách duy nhất khép được đường này.
-//
-// Không có đường lấy lại: worker không có DOM nên không tạo được realm mới.
 delete self.Worker;
 
 
@@ -40,8 +20,6 @@ self.onmessage = async ({ data }) => {
     const started = performance.now();
     py.globals.set('_studio_source', data.code);
     py.globals.set('_studio_submit', Boolean(data.submit));
-    // stdin: các dòng input() sẽ đọc lần lượt. Tên trường cố định — hợp đồng
-    // với phía React, giống studio-lesson.worker.js.
     py.globals.set(
       '_studio_stdin_json',
       JSON.stringify(Array.isArray(data.stdin) ? data.stdin.map(String) : []),

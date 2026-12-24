@@ -1,4 +1,3 @@
-"""Đồ thị học trước của bốn khoá, chia thành cụm bài, kèm hai ma trận "bài này nói gì về cụm kia"."""
 from __future__ import annotations
 
 import hashlib
@@ -12,9 +11,8 @@ import numpy as np
 GOC = Path(__file__).resolve().parents[2]
 TEP_DO_THI = GOC / "frontend/src/lib/lo-trinh/can-hoc-truoc.json"
 KHOA = ("python_advanced", "database", "database_advanced", "machine_learning")
-COC = 8  # số bài tối đa của một cụm
+COC = 8
 MANG = ("py-nen", "py-du-lieu", "py-ung-dung", "db", "db-nang-cao", "ml")
-# Trùng BAI_MOC và KHUON của frontend/src/lib/lo-trinh/ghep.ts; test_do_thi.py đối chiếu với tệp đó.
 MOC = {"ham-vong-lap": "PY18", "numpy": "NP16", "pandas": "PD14", "sql-group-by": "S07"}
 DICH = {
     "du-lieu": ("TH07", "VZ15", "S08"),
@@ -30,15 +28,15 @@ def _mang(khoa: str, phan: int) -> int:
 
 @dataclass(frozen=True)
 class DoThi:
-    ma: list[str]                 # mã bài, theo thứ tự trong khoá
-    can: list[list[int]]          # bài phải học ngay trước
-    bao: np.ndarray               # L×L: bao[a, b] = 1 nếu muốn học a thì phải biết b (b khác a)
-    cum: np.ndarray               # L: bài thuộc cụm nào
-    so_bai: np.ndarray            # U: cụm có mấy bài
-    mang: np.ndarray              # U: mảng của cụm
-    sau: np.ndarray               # L×U: phần của cụm u mà bài a cần tới (biết a thì biết từng đó của u)
-    truoc: np.ndarray             # L×U: phần của cụm u cần tới bài a (chưa biết a thì chưa biết từng đó của u)
-    sau_dau: np.ndarray           # U: số bài nền trung bình của cụm, chia 100
+    ma: list[str]
+    can: list[list[int]]
+    bao: np.ndarray
+    cum: np.ndarray
+    so_bai: np.ndarray
+    mang: np.ndarray
+    sau: np.ndarray
+    truoc: np.ndarray
+    sau_dau: np.ndarray
     ten_cum: list[str]
     dau_van_tay: str
 
@@ -54,7 +52,6 @@ class DoThi:
         return self.ma.index(ma)
 
     def duong(self, muc_tieu: str) -> np.ndarray:
-        """Bài nằm trên lộ trình của một mục tiêu (mặt nạ L)."""
         m = np.zeros(self.L, bool)
         for d in DICH[muc_tieu]:
             i = self.so(d)
@@ -109,7 +106,6 @@ def nap(tep: Path = TEP_DO_THI) -> DoThi:
     G[np.arange(L), cum] = 1
     sau = (bao @ G) / sb
     truoc = (bao.T @ G) / sb
-    # Cụm chứa chính bài đó đã có bằng chứng trực tiếp, không tính thêm lần nữa qua đồ thị.
     sau[np.arange(L), cum] = 0
     truoc[np.arange(L), cum] = 0
     sau_dau = (G.T @ bao.sum(1)) / sb / 100

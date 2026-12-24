@@ -118,6 +118,10 @@ export default function DuAnView({
           <b>Bắt lỗi AI</b>
           <span>Mười đoạn mã viết theo kiểu trợ lý AI, đoạn đúng đoạn sai. Tìm ca làm nó sai rồi sửa lại. Khoảng 15 phút, không cần tài khoản.</span>
         </Link>
+        <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/thu-90-giay">
+          <b>Thử 90 giây</b>
+          <span>Chạy một đoạn mã sai của học viên mẫu, xem ba phần của web đổi gợi ý theo, rồi sửa lại. Không cần tài khoản.</span>
+        </Link>
       </div>
 
       <div className={styles.banDoDuAn} style={{ aspectRatio: `${KHUNG.rong} / ${KHUNG.cao}` }}>

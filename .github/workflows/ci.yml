@@ -545,3 +545,12 @@ jobs:
       # "Thử cho hỏng": 72 hàm lỗi do người khác viết, ba câu hỏi phải còn lộ được ít nhất 37, và 24 hàm đúng không bị
       # nói oan lần nào. Đây là con số ghi trong hồ sơ, nên nó phải tự tái lập được.
       - run: python scripts/thu-hong/do.py --canh
+
+      # Bảng số chẩn đoán trên bài làm sai THẬT của sinh viên. Dữ liệu không nằm trong repo nên CI không đo lại (đo lại bằng
+      # `node scripts/chan-doan-that/do.mjs --kiem`, khoảng 2 phút, cần mạng). Ở đây canh phần tính số, lời giải mẫu của 22 đề
+      # và việc bảng đã commit khớp với số thô của nó.
+      - run: node --test scripts/chan-doan-that/do.test.mjs
+
+      # Đề, câu đoán, dự án, tập Quán Mây, cúp: món nào cũng phải trỏ tới một bài có thật, hoặc khai rõ là chưa có bài.
+      - run: node --test scripts/check-gan-bai.test.mjs
+      - run: node scripts/check-gan-bai.mjs

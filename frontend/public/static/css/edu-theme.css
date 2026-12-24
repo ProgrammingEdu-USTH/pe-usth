@@ -1,68 +1,14 @@
-/* ══════════════════════════════════════════════════════════════
-   EDU-THEME — "Brilliant-inspired" re-skin (Claude Design import:
-   Programming EDU.dc.html / Programming EDU - Toi.dc.html)
-
-   This file is an OVERRIDE layer loaded AFTER style.css/dashboard.css/
-   pages.css/skeleton.css/ChangePassword.css/roadmap.css/course_detail.css.
-   It intentionally only touches paint properties (color/background/
-   border/box-shadow/border-radius/font) plus the topbar→sidebar layout
-   conversion — it never renames or removes an id/class main.js,
-   dashboard.js or roadmap.js depend on, so all real data-wiring keeps
-   working unchanged.
-   ══════════════════════════════════════════════════════════════ */
-
-/* Phông Montserrat và Baloo 2 tự lưu trữ ở /static/fonts/ và khai
-   @font-face trong /static/css/edu-fonts.css (#49), không còn @import từ Google Fonts. */
-
 :root {
-  /* MONTSERRAT, không phải Poppins. Đổi ngày 29/10/2026 sau đợt thử nghiệm.
-     Hai lý do, và lý do thứ hai mới là lý do thật:
-
-     1. Một người thử đề xuất đích danh: "dùng font poppins ak, rcm sang
-        montserrat hoặc helvetica nhé vì đấy là font siêu an toàn và dễ nhìn".
-
-     2. Ba trên bốn người trả lời khảo sát chọn "Nhiều chỗ chữ quá nhỏ, phải
-        phóng to mới đọc được", và một người viết riêng "nên để cỡ chữ to hơn".
-        Poppins có x-height THẤP so với chiều cao chữ hoa — cùng một
-        `font-size`, phần thân chữ thường của nó nhỏ hơn hẳn các font sans
-        khác, nên chữ TRÔNG nhỏ hơn con số px nói. Montserrat có x-height cao
-        hơn rõ rệt, nên nó đọc to hơn mà không phải nới một px nào.
-
-     Và nó khớp với "lỗi font chữ nha" / "Text chữ có vấn đề chữ cao chữ thấp"
-     mà hai người khác báo: Poppins là font hình học, chữ thường gần như tròn
-     đều nên dòng chữ thiếu mốc để mắt bám.
-
-     Helvetica (lựa chọn còn lại người thử nêu) không chọn vì nó không có trên
-     Windows — ở đó nó rơi về Arial, tức hai máy hiện hai font khác nhau.
-     Montserrat tự lưu trữ ở /static/fonts/montserrat/ nên mọi máy thấy một thứ. */
   --edu-font: 'Montserrat', system-ui, 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  /* FONT TIÊU ĐỀ — lấy của bản thiết kế "Góc học" (--f-display ở đó cũng là
-     Baloo 2). Montserrat là font THÂN BÀI và PHẢI giữ: nó là bản sửa theo
-     phản hồi "chữ quá nhỏ" của người thử. Baloo 2 chỉ áp cho tiêu đề — chữ
-     tròn, nét dày, đó là thứ làm trang đọc ra "ấm" thay vì "bảng điều khiển". */
   --edu-font-display: 'Baloo 2', 'Montserrat', system-ui, sans-serif;
 
-  /* Thanh cuộn và vệt bôi chọn: HAI bề mặt chrome vẽ trên MỌI trang nạp tệp
-     này, và tới 09/11/2026 cả hai vẫn mang bảng brand xanh–đỏ tiền-lofi.
-     Token RIÊNG chứ không tái dùng hai bậc chữ ấm t3 và t5 — chúng là token CHỮ, và
-     repo đã bốn lần hỏng vì tái dùng một token sai vai (--edu-card-bg trên thẻ
-     trắng, --edu-card-border trắng-trên-trắng).
-
-     MỘT giá trị cho cả hai chế độ, và đó là kết quả của phép đo chứ không phải
-     tiết kiệm: thanh cuộn là THÀNH PHẦN GIAO DIỆN nên WCAG 1.4.11 đòi 3:1 so
-     với nền, mà nền ngày là giấy kem #F4EEE3 còn nền đêm là #080C15. Chỉ hai
-     màu trong cả bảng ấm vượt 3:1 ở CẢ HAI: #7C6551 (4,74 / 3,57) và #806853
-     (4,52 / 3,75). Lấy cái có BIÊN NHỎ NHẤT cao hơn. Một giá trị thì không có
-     bản đêm để trôi khỏi bản ngày. */
   --edu-scrollbar-thumb: #806853;
 
-  /* accent — identical in light & dark */
   --edu-accent: #2563eb;
   --edu-accent-2: #1f5fe0;
   --edu-accent-3: #4f8dff;
   --edu-accent-grad: linear-gradient(90deg, var(--edu-accent-2), var(--edu-accent-3));
   --edu-accent-text: #1d4ed8;
-  /* đỏ nhấn: chỉ để dẫn mắt (chữ "EDU", vạch nhấn, điểm cuối gradient) */
   --edu-red: #e5334b;
   --edu-red-2: #ff5a6e;
   --edu-ok: #059669;
@@ -70,124 +16,46 @@
   --edu-chip-border: rgba(15,27,51,.09);
   --edu-ok-soft: rgba(5,150,105,.10);
 
-  /* gradient dùng chung — đoạn xanh→đỏ của brand cố ý rất ngắn (52%→64%)
-     để giữa không ra dải tím nhoè */
   --edu-g-blue: linear-gradient(100deg, #1f5fe0 0%, #4f8dff 100%);
   --edu-g-red: linear-gradient(100deg, #e5334b 0%, #ff5a6e 100%);
   --edu-g-brand: linear-gradient(135deg, #1f5fe0 0%, #4f8dff 52%, #ff5a6e 64%, #e5334b 100%);
   --edu-brand-glow: 0 8px 22px rgba(37,99,235,.34), 0 2px 8px rgba(229,51,75,.22);
 
-  /* lớp bóng của card: vệt sáng góc trên-trái + ám xanh/đỏ rất nhạt góc dưới-phải */
-  /* 04/11: hai radial xanh/đỏ ở đây là brand NHẠT, và brand nhạt vẫn là
-     brand — nó phủ lên 4 thẻ LỚN của trang khoá học (thẻ cao nhất 2 296px).
-     Giữ vệt sáng trắng góc trên-trái (nó tạo chiều sâu, không mang màu),
-     đổi hai radial sang nâu ấm cùng họ --edu-card-shadow. */
   --edu-sheen:
     linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 42%),
     radial-gradient(90% 80% at 100% 100%, rgba(42,32,23,.05) 0%, rgba(42,32,23,0) 60%);
 
-  /* GIẤY LOFI, KHÔNG CÒN MESH XANH–ĐỎ. Bản cũ vẽ ba radial đè lên nền:
-     rgba(255,90,110,.20) đỏ góc trên-phải + rgba(79,141,255,.30) xanh góc
-     dưới-trái + một đốm xanh nhạt giữa. Đó là bảng xanh–đỏ của bố cục TRƯỚC
-     việc thiết kế (xem commit 070886a), không phải lofi chill — và vì nó là
-     bề mặt LỚN NHẤT trang nên nó quyết định trang đọc ra "cũ" hay không,
-     hơn mọi thẻ cộng lại. Đo trên production 04/11: chủ dự án nhìn ảnh chụp
-     và vẫn thấy hồng/tím sau khi viền thẻ đã sửa xong.
-     Giữ NGUYÊN hình dạng dốc 160deg để không đổi nhịp bố cục; chỉ bỏ ba
-     radial và đưa ba mốc về giấy trung tính. */
-  /* GIẤY ẤM (04/11/2026). Bản trước là #f7fafd → #eaeff6 → #e4eaf4 — trung
-     tính nhưng LẠNH (lệch kênh R−B chỉ +12 về phía xanh), nên trang vẫn đọc ra
-     "bảng điều khiển" chứ không phải "trang giấy". Chủ dự án nhìn ba vòng liền
-     và vẫn nói "chưa thấy một tí lofi chill nào".
-     Nay giấy kem: #F4EEE3 lệch **+17 về phía ĐỎ**. Mực #2A2018 trên nó đo được
-     14,85:1 — ĐÚNG BẰNG mức cũ, nên không mất một chút đọc được nào. Thẻ trắng
-     trên giấy này là 1,15:1, tức thẻ vẫn nổi lên khỏi nền. */
   --edu-bg-image:
     linear-gradient(160deg, #FAF6EF 0%, #F4EEE3 55%, #EFE7DA 100%);
   --edu-bg-solid: #F4EEE3;
-  --edu-t1: #2A2018;   /* mực nâu đen · 13,80:1 trên giấy, 15,93:1 trên thẻ */
-  --edu-t2: #4A3B2E;   /* 8,52:1 trên thẻ */
-  /* t3–t6 CŨNG phải ấm: đợt port trước dừng ở t2, nên một màn vẽ tiêu đề nâu
-     (#2A2018, 25 phần tử) ngay cạnh chữ phụ XANH LẠNH (#5b6a85 và #62718c, 4+4
-     phần tử) — đo trên màn "Đang tải bài học…" ngày 07/11/2026. Giá trị mới nằm
-     trên ĐÚNG đường ấm t1→t2 (delta +32,+27,+22 mỗi bậc), và mỗi bậc vượt mốc CŨ
-     trên cả hai mặt nó được vẽ lên: thẻ #FFFFFF và giấy kem #F4EEE3.
-     t5 là lỗi THẬT chứ không chỉ lệch bảng màu: #62718c chỉ 4,27:1 trên giấy —
-     DƯỚI AA 4,5 — còn #806853 là 4,52. Ban đêm KHÔNG đổi: cả sáu bậc ở đó lạnh
-     đồng nhất (t1 #e8eefb cũng lạnh) và đều vượt AA, nên warm riêng t3–t6 ban đêm
-     là TẠO ra đúng cái lệch vừa xoá. Sàn trong ds-contrast.test.mjs CHỈ ĐƯỢC NÂNG. */
-  --edu-t3: #7C6551;   /* 5,47:1 trên thẻ · 4,74:1 trên giấy (cũ 5,46 / 4,73) */
-  --edu-t4: #7A634F;   /* 5,64:1 trên thẻ · 4,88:1 trên giấy (cũ 5,61 / 4,86) */
-  --edu-t5: #806853;   /* 5,22:1 trên thẻ · 4,52:1 trên giấy (cũ 4,93 / 4,27 ✗AA) */
-  --edu-t6: #6D5846;   /* 6,70:1 trên thẻ · 5,80:1 trên giấy (cũ 6,64 / 5,75) */
+  --edu-t1: #2A2018;
+  --edu-t2: #4A3B2E;
+  --edu-t3: #7C6551;
+  --edu-t4: #7A634F;
+  --edu-t5: #806853;
+  --edu-t6: #6D5846;
   --edu-card-bg: rgba(255,255,255,.55);
   --edu-card-border: rgba(255,255,255,.85);
-  /* ĐƯỜNG KẺ của thẻ, KHÁC --edu-card-border ở trên.
-     --edu-card-border là viền SÁNG (trắng .85) có chủ đích trên nền
-     KHÔNG-trắng của các trang di sản. Trên thẻ bài học thì nền là
-     --edu-panel-bg rgba(255,255,255,.96), tức trắng-trên-trắng: viền
-     có vẽ ra cũng không ai thấy. Token này là --ds-line của bảng lofi,
-     và chú thích gốc của nó nói rõ 1,36:1 trên thẻ ⇒ TRANG TRÍ, KHÔNG
-     dùng làm viền của thứ bấm được (WCAG 1.4.11 đòi 3:1 cho cái đó). */
-  --edu-card-line: #E3D9C8;   /* đường kẻ ấm, hợp giấy kem */
-  /* Hổ phách của "Góc học" (#ffc97a) quá nhạt để làm CHỮ — đo được 1,51:1
-     trên trắng. Bản đậm đủ AA: 5,77:1 trên thẻ, 5,00:1 trên giấy. */
+  --edu-card-line: #E3D9C8;
   --edu-amber: #8F5A12;
   --edu-amber-soft: #F6E8CE;
-  /* BÓNG ẤM, BÁM SÁT — lấy từ --ds-shadow-open của nhánh test (theme lofi
-     chill nhóm đã chốt). Bản cũ 0 10px 30px rgba(113,132,167,.10) là bóng
-     XANH LẠNH toả rộng: nó đẩy thẻ nổi hẳn lên khỏi trang như một hộp thoại.
-     Bóng nâu bám sát thì thẻ nằm TRÊN giấy, không lơ lửng — đó là khác biệt
-     giữa "giao diện phần mềm" và "trang giấy", và nó dùng ở 31 chỗ.
-     Đo trước khi đổi: bảng bề mặt của main và của --ds-* đã TRÙNG NHAU từng mã
-     màu (#eaeff6 · #0f1b33 · #3a4a66 · #ffffff), nên bóng là một trong ba thứ
-     còn lệch thật — hai thứ kia là bán kính (22 -> 16) và viền thẻ. */
   --edu-card-shadow: 0 6px 22px rgba(42,32,23,.08);
   --edu-pill-bg: rgba(255,255,255,.55);
   --edu-pill-border: rgba(255,255,255,.85);
   --edu-panel-bg: rgba(255,255,255,.96);
-  /* Đặc 100% (không alpha) — cùng tông --edu-panel-bg nhưng KHÔNG còn mờ dù
-     1 chút. Dùng cho panel `position:fixed` đè thẳng lên nội dung trang (bảng
-     thông báo/menu người dùng ở khổ điện thoại): đã đo thật — 96% mờ tưởng
-     như đặc nhưng vẫn đủ cho chữ tiêu đề ĐẬM/LỚN phía sau lộ ra mờ mờ, lẫn
-     vào chữ thông báo. Test cô lập (tô panel màu đỏ 100%) xác nhận: hễ còn
-     alpha<1 dù chỉ 4% là còn lộ trên nền tương phản cao. */
   --edu-panel-bg-solid: #ffffff;
-  /* ĐƯỢC ĐO 04/11: rgba(255,255,255,.9) phủ lên thẻ #ffffff ra ĐÚNG
-     #ffffff — tương phản 1,000:1, tức thẻ trang chủ và trang khoá học
-     không có cạnh, y hệt lỗi đã sửa ở ShellB. Dùng chung đường kẻ với
-     thẻ bài học thay vì nuôi một màu thứ hai sẽ lệch. */
   --edu-panel-border: var(--edu-card-line);
-  /* Bóng của mặt NỔI (dropdown, thẻ hover). Giữ hình dạng 20/50 — đây là
-     mặt nổi, không phải thẻ nằm trên giấy — nhưng đổi sang nâu ấm cho
-     cùng bảng lofi. Alpha hạ theo đúng tỉ lệ lần đổi --edu-card-shadow
-     (.10 -> .08), vì nâu đọc nặng hơn xanh xám ở cùng alpha. */
   --edu-panel-shadow: 0 20px 50px rgba(42,32,23,.19);
   --edu-track-bg: rgba(133,148,178,.2);
   --edu-sidebar-bg: rgba(255,255,255,.5);
   --edu-sidebar-border: rgba(152,165,188,.28);
-  /* Nền của `code nội tuyến`. KHÔNG tái dùng --edu-card-bg: nó là nền của một
-     THẺ (rgba(255,255,255,.55), cố ý nửa trong suốt để nổi trên nền KHÔNG-trắng
-     của các trang di sản). Đặt nó lên thẻ bài học TRẮNG thì đo được 1,003:1 —
-     chip không có nền gì cả, và viền --edu-sidebar-border chỉ 1,252:1, thấp hơn
-     cả mức 1,42 mà hai thanh sticky đã phải nâng lên. Lần thứ TƯ của họ lỗi
-     "trắng trên trắng" trong repo này. Chip nhỏ nên cần RÕ HƠN một đường kẻ.
-     Sàn chỉ được NÂNG — xem scripts/nguong-mot-chieu.json. */
-  --edu-code-inline-bg: #E8D9C0;   /* 1,381:1 trên thẻ · chữ --edu-t1 trên nó 11,47:1 */
+  --edu-code-inline-bg: #E8D9C0;
   --edu-nav-bg: rgba(255,255,255,.72);
   --edu-accent-soft: rgba(63,125,240,.10);
   --edu-accent-soft-strong: rgba(63,125,240,.14);
   --edu-input-bg: rgba(255,255,255,.6);
   --edu-input-border: rgba(255,255,255,.9);
 
-  /* ── Bridge to theme.css ──────────────────────────────────────
-     theme.css declares its surface/text tokens dark-first on :root
-     (it predates the light default), so anything still painting with
-     var(--bg)/var(--card)/var(--t1) — #main and most of dashboard.css —
-     stayed dark once the app switched to light-by-default.
-     Re-point those tokens at the --edu-* set. The indirection resolves
-     at the point of use, so a body.dark subtree picks up the dark
-     values below automatically and the theme toggle keeps working. */
   --bg: var(--edu-bg-solid);
   --card: var(--edu-card-bg);
   --lift: var(--edu-pill-bg);
@@ -202,41 +70,22 @@
   --accent: var(--edu-accent);
   --accent-light: var(--edu-accent-3);
   --accent-soft: var(--edu-accent-soft);
-  /* the design has a single accent; theme.css's blue/purple pair is what
-     questionaire.css, admin.inline.css and dashboard.css build their
-     gradients and focus rings from, so point both at it */
   --blue: var(--edu-accent-2);
   --blue-light: var(--edu-accent-3);
   --purple: var(--edu-accent);
 
-  /* dashboard.css reads these three only through a fallback
-     (var(--bd, rgba(255,255,255,.06)) …) — values picked for a dark
-     ground, so they vanish on light. Defining them stops the fallback. */
   --bg2: var(--edu-pill-bg);
   --bd: var(--edu-card-border);
   --text-400: var(--edu-t4);
 }
 
-/* #main is the scroll container next to the sidebar. style.css and
-   dark-mode.css both paint it a flat --bg; keeping it transparent lets the
-   body's gradient run the full width, which is what the design shows. */
 #main, body.dark #main, .page, body.dark .page { background: transparent; }
 
-/* style.css hard-codes .topbar at rgba(7,9,15,.96). The dashboard's rail is
-   .topbar.edu-sidebar-shell and keeps its own rule below; this is for the
-   pages that still render the plain horizontal bar (course detail). */
 .topbar:not(.edu-sidebar-shell) {
   background: var(--edu-nav-bg);
   border-bottom: 1px solid var(--edu-sidebar-border);
 }
 
-/* ══════════════════════════════════════════════════════════════
-   LIGHT-MODE LEFTOVERS — rules that hard-code dark values without a
-   body.dark guard, so they used to be invisible and now are not.
-   ══════════════════════════════════════════════════════════════ */
-
-/* dashboard.css §B6 repaints the roadmap canvas navy for every theme,
-   overriding its own light rule further up the file */
 .mini-rm-canvas {
   background-color: rgba(255,255,255,.42);
   background-image: radial-gradient(circle, rgba(143,158,188,.42) 1.2px, transparent 1.2px);
@@ -250,9 +99,6 @@ body.dark .mini-rm-canvas {
 }
 .mini-rm-empty, .mini-rm-loading { color: var(--edu-t4); }
 
-/* auth.css is loaded group-wide by (base)/layout.tsx for the landing page,
-   but .section-card / .section-grid are also dashboard class names — its
-   near-white text bled onto the light cards. Scope to #main to outrank it. */
 #main .section-card strong { color: var(--edu-t1); }
 #main .section-card p,
 #main .section-card .section-sub { color: var(--edu-t3); }
@@ -268,7 +114,6 @@ body.dark {
     linear-gradient(135deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 42%),
     radial-gradient(90% 80% at 100% 100%, rgba(79,141,255,.08) 0%, rgba(79,141,255,0) 60%),
     radial-gradient(60% 50% at 0% 100%, rgba(255,90,110,.05) 0%, rgba(255,90,110,0) 70%);
-  /* Ban đêm cùng phép bỏ mesh. Dốc giữ nguyên ba mốc cũ, chỉ hạ ám xanh. */
   --edu-bg-image:
     linear-gradient(160deg, #0d1118 0%, #080c15 55%, #070b14 100%);
   --edu-bg-solid: #080c15;
@@ -280,12 +125,7 @@ body.dark {
   --edu-t6: #a5acba;
   --edu-card-bg: rgba(255,255,255,.045);
   --edu-card-border: rgba(255,255,255,.09);
-  /* Nâng #233049 -> #303c4e (1,195 -> 1,414 trên thẻ #1d232d): viền panel
-     ban đêm đang là rgba(255,255,255,.10) = 1,359, nên dùng chung token mà
-     giữ giá trị cũ là HẠ tương phản. Sàn chỉ được NÂNG. */
   --edu-card-line: #303c4e;
-  /* Ban đêm giữ bóng đen (nâu trên nền tối thì không thấy gì), nhưng bám sát
-     theo cùng hình dạng để hai chế độ cùng một nhịp. */
   --edu-card-shadow: 0 6px 22px rgba(0,0,0,.45);
   --edu-pill-bg: rgba(255,255,255,.045);
   --edu-pill-border: rgba(255,255,255,.09);
@@ -296,17 +136,13 @@ body.dark {
   --edu-track-bg: rgba(255,255,255,.13);
   --edu-sidebar-bg: rgba(255,255,255,.03);
   --edu-sidebar-border: rgba(255,255,255,.09);
-  --edu-code-inline-bg: #4A392B;   /* 1,436:1 trên thẻ #1d232d · chữ --edu-t1 đêm 9,45:1 */
+  --edu-code-inline-bg: #4A392B;
   --edu-nav-bg: rgba(16,19,25,.82);
   --edu-accent-soft: rgba(63,125,240,.14);
   --edu-accent-soft-strong: rgba(63,125,240,.18);
   --edu-input-bg: rgba(255,255,255,.05);
   --edu-input-border: rgba(255,255,255,.09);
 
-  /* The theme.css bridge must be restated here, not only on :root. A custom
-     property's var() is substituted on the element that DECLARES it and only
-     the resolved value inherits — so `--bg: var(--edu-bg-solid)` up on :root
-     freezes the light value and body.dark could never move it. */
   --bg: var(--edu-bg-solid);
   --card: var(--edu-card-bg);
   --lift: var(--edu-pill-bg);
@@ -321,9 +157,6 @@ body.dark {
   --accent: var(--edu-accent);
   --accent-light: var(--edu-accent-3);
   --accent-soft: var(--edu-accent-soft);
-  /* the design has a single accent; theme.css's blue/purple pair is what
-     questionaire.css, admin.inline.css and dashboard.css build their
-     gradients and focus rings from, so point both at it */
   --blue: var(--edu-accent-2);
   --blue-light: var(--edu-accent-3);
   --purple: var(--edu-accent);
@@ -332,7 +165,6 @@ body.dark {
   --text-400: var(--edu-t4);
 }
 
-/* ── Base ─────────────────────────────────────────────────────── */
 body {
   margin: 0;
   font-family: var(--edu-font);
@@ -343,34 +175,10 @@ body {
 }
 body.dark { background: var(--edu-bg-solid); background-image: var(--edu-bg-image); }
 a { color: var(--edu-accent); }
-/* Guard con trỏ thật. `a:hover` đặc hiệu (0,1,1) THẮNG mọi `.lớp { color }` (0,1,0), nên trên màn cảm ứng — nơi
-   `:hover` DÍNH LẠI sau cú chạm — nó ghi đè màu chữ của MỌI liên kết có class: nút "Thử ngay trong IDE"
-   (violet-deep trên violet-tint) thành xanh action `#1F5FE0` = 4,30:1 ban ngày, 2,01:1 ban đêm. Backtest
-   16/11 đo đúng hai số đó ở bài #21, 390px, CẢ HAI giao diện (lofi và chiêm tinh): sau khi chạm "Mở bảng"
-   màn đổi bố cục và nút nằm dưới đúng điểm vừa chạm. Cổng `hover-cam-ung` chỉ quét `src/`, không quét
-   `public/static/css`, nên rule này chưa từng bị canh. */
 @media (hover: hover) and (pointer: fine) {
   a:hover { color: var(--edu-accent-2); }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   SIDEBAR — .topbar is repurposed from a fixed 50px top strip into
-   a fixed 272px-wide left rail, but ONLY when it carries the
-   .edu-sidebar-shell marker Sidebar.tsx adds. Scoping this way
-   means the same .topbar/.nav-btn/.search-wrap/.chip-avatar class
-   names used by pages that DON'T mount <Sidebar/> (e.g. the
-   course-detail page, which has its own bespoke topbar and doesn't
-   even load main.js) are completely unaffected if edu-theme.css
-   ever gets loaded there.
-
-   #topbar-nav / .nav-btn[data-page] / #nav-underline are kept
-   verbatim (main.js's navigate() and _updateNavUnderline() query
-   them by these exact hooks) — only layout/paint changes.
-   #nav-underline is hidden: the new design marks the active item
-   with a pill background instead of an underline, but the element
-   must still exist for main.js's getBoundingClientRect() math to
-   run without a null check failing.
-   ══════════════════════════════════════════════════════════════ */
 .topbar.edu-sidebar-shell {
   position: fixed; top: 0; left: 0; right: auto; bottom: 0;
   width: 272px; height: 100vh;
@@ -389,8 +197,6 @@ a { color: var(--edu-accent); }
 .edu-sidebar-shell .topbar-left { padding: 0 34px; flex-shrink: 0; }
 .edu-sidebar-shell .brand-always { gap: 12px !important; cursor: pointer; }
 .edu-sidebar-shell .brand .brand-title, .edu-sidebar-shell .brand-always .brand-title { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
-/* "Programming EDU" on one line overflows the 272px rail; the design
-   stacks the two words, so put the wordmark spans on their own rows */
 .edu-sidebar-shell .brand-full { display: flex; flex-direction: column; line-height: 1.1; }
 .edu-sidebar-shell .brand-c1 { background: var(--edu-accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .edu-sidebar-shell .brand-c2 { color: var(--edu-t1); }
@@ -452,43 +258,20 @@ a { color: var(--edu-accent); }
 .sidebar-bottom-links .nav-btn:hover { background: var(--edu-accent-soft); color: var(--edu-accent-text); }
 .sidebar-bottom-links svg { flex-shrink: 0; }
 
-/* ── Nút đổi sáng/tối ─────────────────────────────────────────
-   Nút hiện HÀNH ĐỘNG sắp xảy ra, đúng như hai bản design:
-   đang sáng → 🌙 "Chế độ tối" · đang tối → ☀️ "Chế độ sáng".
-   Hình dáng kế thừa .edu-bottom-link (52px, bo 14px, hover tím) nên
-   ở đây chỉ lo phần ẩn/hiện cặp icon+chữ theo body.dark. */
 .edu-tt-ico, .edu-tt-txt { transition: opacity .18s ease; }
 
-/* mặc định = chế độ sáng: mời sang tối */
 .edu-tt-ico--sun, .edu-tt-txt--toLight { display: none; }
 .edu-tt-ico--moon, .edu-tt-txt--toDark { display: inline-flex; }
 
-/* đang tối: mời quay lại sáng */
 body.dark .edu-tt-ico--moon, body.dark .edu-tt-txt--toDark { display: none; }
 body.dark .edu-tt-ico--sun, body.dark .edu-tt-txt--toLight { display: inline-flex; }
-/* mặt trời giữ sắc ấm để phân biệt ngay với mặt trăng */
 body.dark .edu-tt-ico--sun { color: #f59e0b; }
 
-/* ══════════════════════════════════════════════════════════════
-   HEADER — search / bell / user-chip cluster, now rendered inside
-   #main (HeaderBar.tsx) instead of the old horizontal .topbar.
-   Scoped under .edu-header-bar (HeaderBar.tsx's own wrapper) for
-   the same reason as above — course-detail has its own unrelated
-   .search-wrap/.bell-wrap/.user-chip-wrap markup outside this
-   wrapper. Same ids as before (#search-wrap, #bell-wrap,
-   #user-chip-wrap…) so main.js / dashboard.js keep driving them.
-   ══════════════════════════════════════════════════════════════ */
-/* KHÔNG sticky: trong design chỉ thanh bên trái mới dính, còn hàng tiêu đề
-   cuộn cùng nội dung. Bản sticky trước đây không có nền nên khi cuộn, nội
-   dung trôi xuyên qua và chồng chữ lên nhau. Bố cục (title trái / cụm điều
-   khiển phải) do edu-dashboard.css quy định. */
 .edu-header-bar {
   position: static;
   display: flex;
   gap: 22px;
 }
-/* Hình dáng ô tìm kiếm nằm ở wrapper (.search-wrap trong edu-dashboard.css);
-   ở đây chỉ còn phần chữ bên trong để hai file không tranh nhau. */
 .edu-header-bar .search-wrap input {
   color: var(--edu-t1);
   font-size: 16px;
@@ -498,13 +281,6 @@ body.dark .edu-tt-ico--sun { color: #f59e0b; }
 .edu-header-bar .search-wrap input:focus { border-color: var(--edu-accent); box-shadow: 0 0 0 3px var(--edu-accent-soft); }
 .edu-header-bar .search-wrap .search-icon { left: 20px; color: var(--edu-accent); }
 .edu-header-bar .search-suggestions,
-/* dark-mode.css:49 có `body.dark .search-suggestions { background: var(--card) }`
-   — "body" nâng độ đặc trưng lên (0,2,1), CAO HƠN khối 2 dòng trên (0,2,0),
-   nên ở chế độ tối nó thắng và vẽ lại nền bằng var(--card) = --edu-card-bg
-   (kính mờ 4.5%, dùng cho card nằm TRÊN nền trang) — sai chỗ cho một popup
-   nổi trên nội dung bất kỳ, ra đúng ô trong suốt lộ chữ "Bảng xếp hạng" phía
-   sau. Panel nổi phải dùng --edu-panel-bg (đục 96-97%, cùng loại với
-   bell-panel/user-dropdown/course-search-hints ở trên). */
 body.dark .edu-header-bar .search-suggestions {
   background: var(--edu-panel-bg);
   border: 1px solid var(--edu-panel-border);
@@ -538,12 +314,6 @@ body.dark .edu-header-bar .bell-panel-header, body.dark .edu-header-bar .user-dr
 .edu-header-bar .bell-mark-all { color: var(--edu-accent-text); }
 .edu-header-bar .bell-item { border-color: rgba(152,165,188,.14); }
 body.dark .edu-header-bar .bell-item { border-color: rgba(255,255,255,.07); }
-/* dark-mode.css có `body.dark .bell-item.unread:hover { background: rgba(59,130,246,.2) }`
-   và `body.dark .bell-item-icon { background: var(--card-border) }` /
-   `body.dark .bell-item.unread .bell-item-icon { background: rgba(59,130,246,.18) }`
-   — cùng lỗi độ đặc trưng như .user-chip/.search-suggestions ở trên: "body"
-   nâng specificity vượt qua các rule 2-class phía trên, nên icon chuông hiện
-   màu xanh cũ thay vì tím accent. Thêm bản body.dark cho cả ba. */
 .edu-header-bar .bell-item.unread,
 body.dark .edu-header-bar .bell-item.unread { background: rgba(63,125,240,.055); }
 .edu-header-bar .bell-item.unread:hover,
@@ -558,12 +328,6 @@ body.dark .edu-header-bar .bell-item.unread .bell-item-icon { background: var(--
 
 .edu-header-bar .user-chip { background: transparent; border: none; padding: 0; height: auto; gap: 10px; }
 .edu-header-bar .user-chip:hover, .edu-header-bar .user-chip.open { background: transparent; border-color: transparent; }
-/* dark-mode.css:11 có `body.dark .user-chip { background: var(--bg) }` — bộ
-   chọn "body" (kiểu phần tử) nâng độ đặc trưng lên (0,2,1), CAO HƠN
-   `.edu-header-bar .user-chip` ở trên (0,2,0), nên ở chế độ tối nó luôn thắng
-   bất kể thứ tự nạp file, vẽ lại ô 34px tối bọc quanh avatar 52px (tràn ra
-   ngoài khung). Thêm tiền tố body.dark để độ đặc trưng ngang bằng rồi thắng
-   nhờ nạp sau — cùng cách dòng chip-avatar bên dưới đã né lỗi tương tự. */
 body.dark .edu-header-bar .user-chip,
 body.dark .edu-header-bar .user-chip:hover,
 body.dark .edu-header-bar .user-chip.open { background: transparent; border-color: transparent; }
@@ -580,9 +344,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .edu-header-bar .user-dropdown-item:hover { background: var(--edu-accent-soft); color: var(--edu-accent-text); }
 .edu-header-bar .user-dropdown-item.danger:hover { background: rgba(240,82,107,.12); color: #f0526b; }
 
-/* ══════════════════════════════════════════════════════════════
-   PAGE TYPOGRAPHY & GENERIC CARD LANGUAGE
-   ══════════════════════════════════════════════════════════════ */
 .page { padding: 0 40px 56px; font-family: var(--edu-font); }
 .page h2 { font-size: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--edu-t1); margin: 0; }
 .page-subtitle, .courses-subtitle { font-size: 16px; color: var(--edu-t3); margin-top: 8px; }
@@ -600,7 +361,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 
-/* ── Dashboard hero + leaderboard teaser ─────────────────────── */
 .dash-hero { color: #fff !important; }
 .dash-hero-overlay { background: linear-gradient(120deg, rgba(63,125,240,.85), rgba(91,141,239,.75)) !important; }
 .dash-hero-btn { background: #fff !important; color: var(--edu-accent-text) !important; border-radius: 999px !important; box-shadow: 0 10px 24px rgba(0,0,0,.18) !important; }
@@ -624,7 +384,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .lb-rank-num, .lb-value { color: var(--edu-accent-text); }
 .lb-meta { color: var(--edu-t4); }
 
-/* ── Study calendar / mini roadmap ───────────────────────────── */
 .cal-day { border-radius: 14px !important; }
 .cal-day.done, .cal-day.today { background: var(--edu-accent-soft) !important; }
 .cal-day-icon { color: var(--edu-accent) !important; }
@@ -633,7 +392,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .mini-rm-node--current { border-color: var(--edu-accent) !important; background: var(--edu-accent-soft) !important; }
 .mini-rm-node--done .mini-rm-node-icon { color: #22c55e !important; }
 
-/* ── Big / mini stat cards, generic stat-card ────────────────── */
 .stat-card, .prof-stat-card, .cd-cs {
   background: var(--edu-card-bg) !important; border: 1px solid var(--edu-card-border) !important;
   box-shadow: var(--edu-card-shadow) !important; border-radius: 18px !important;
@@ -661,9 +419,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
   background: var(--edu-track-bg) !important;
 }
 
-/* ══════════════════════════════════════════════════════════════
-   COURSES — filters, sort, search, card grid
-   ══════════════════════════════════════════════════════════════ */
 .filter-btn, .pill-btn {
   border-radius: 999px !important; background: var(--edu-pill-bg) !important;
   border: 1px solid var(--edu-pill-border) !important; color: var(--edu-t3) !important;
@@ -696,15 +451,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .card-btn-enroll, .card-btn-enrolled { background: var(--edu-accent-grad) !important; color: #fff !important; border: none !important; border-radius: 999px !important; }
 .card-btn-ghost { border: 1.5px solid var(--edu-accent-3) !important; color: var(--edu-accent-text) !important; background: transparent !important; border-radius: 999px !important; }
 
-/* ══════════════════════════════════════════════════════════════
-   ROADMAP chrome
-
-   roadmap.css was rewritten to paint from the --edu-* tokens directly
-   (linear single-track layout), so the blanket !important overrides
-   that used to live here are gone — they now only fight it. What's
-   left are the two buttons whose base rules sit in dashboard.css and
-   still need pulling into the accent language.
-   ══════════════════════════════════════════════════════════════ */
 .rm-save-btn, .rm-ai-btn {
   background: var(--edu-accent-grad) !important; color: #fff !important;
   border: none !important; border-radius: 999px !important;
@@ -717,9 +463,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .rmv-zoom-wrap { border-left-color: var(--edu-card-border) !important; }
 .rmv-zoom-label, .rmv-hint { color: var(--edu-t4) !important; }
 
-/* ══════════════════════════════════════════════════════════════
-   SKILLS
-   ══════════════════════════════════════════════════════════════ */
 .sk-tab { border-radius: 14px !important; background: var(--edu-pill-bg) !important; }
 .sk-tab.active { background: var(--edu-accent-soft) !important; color: var(--edu-accent-text) !important; }
 .sk-set { background: var(--edu-card-bg) !important; border: 1px solid var(--edu-card-border) !important; box-shadow: var(--edu-card-shadow) !important; border-radius: 20px !important; }
@@ -727,9 +470,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .sk-badge.achieved { background: rgba(34,197,94,.16) !important; color: #1f9d59 !important; }
 .sk-badge.new { background: var(--edu-accent-soft) !important; color: var(--edu-accent-text) !important; }
 
-/* ══════════════════════════════════════════════════════════════
-   FORUM
-   ══════════════════════════════════════════════════════════════ */
 .forum-create-box, .fpc-cmt-input-row .fpc-cmt-compose, .fpc-reply-input-row .fpc-cmt-compose {
   background: var(--edu-card-bg) !important; border: 1px solid var(--edu-card-border) !important;
   border-radius: 20px !important; box-shadow: var(--edu-card-shadow) !important;
@@ -743,9 +483,6 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
   border-radius: 20px !important; box-shadow: var(--edu-card-shadow) !important;
 }
 .fpc-react-btn.liked, .fpc-react-btn:hover { color: var(--edu-accent-text) !important; }
-/* …nhưng khi đã chọn một react CỤ THỂ thì giữ màu riêng của nó, nếu không
-   ❤️/😂/😮/😢/😡 đều bị nhuộm tím giống hệt 👍 và mất luôn ý nghĩa phân biệt.
-   Đặt SAU rule .liked ở trên: cùng độ đặc hiệu (0,2,0) nên rule sau thắng. */
 .fpc-react-btn.reacted-like  { color: #2563EB !important; }
 .fpc-react-btn.reacted-love  { color: #DC2626 !important; }
 .fpc-react-btn.reacted-haha  { color: #CA8A04 !important; }
@@ -754,18 +491,12 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .fpc-react-btn.reacted-angry { color: #DC2626 !important; }
 .fpc-comment-btn:hover, .fpc-share-btn:hover { color: var(--edu-accent-text) !important; }
 
-/* ══════════════════════════════════════════════════════════════
-   PROFILE ("Trang của tôi")
-   ══════════════════════════════════════════════════════════════ */
 .prof-hero-bg { background: linear-gradient(120deg, rgba(63,125,240,.85), rgba(91,141,239,.75)) !important; }
 .prof-avatar { background: linear-gradient(140deg,#a7c2f5,#a8d5f2) !important; }
 .prof-edit-btn { border: 1.5px solid var(--edu-accent-3) !important; color: var(--edu-accent-text) !important; border-radius: 999px !important; background: transparent !important; }
 .prof-course-item, .prof-post-card { background: var(--edu-pill-bg) !important; border: 1px solid var(--edu-pill-border) !important; border-radius: 16px !important; }
 .prof-xp-row-icon { color: var(--edu-accent); }
 
-/* ══════════════════════════════════════════════════════════════
-   SETTINGS + modals (change-password / unenroll / streak popup)
-   ══════════════════════════════════════════════════════════════ */
 .field-input, .cpForm input, .cp-input {
   background: var(--edu-input-bg) !important; border: 1px solid var(--edu-input-border) !important;
   color: var(--edu-t1) !important; border-radius: 12px !important;
@@ -782,13 +513,10 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
 .streak-btn-skip { color: var(--edu-t4) !important; }
 .cp-icon-wrap { background: var(--edu-accent-soft) !important; color: var(--edu-accent) !important; }
 
-/* small screens: collapse sidebar to icon rail rather than hide nav entirely */
 @media (max-width: 900px) {
   .edu-sidebar-shell { width: 84px; padding: 20px 0; }
   .edu-sidebar-shell .topbar-left { padding: 0; display: flex; justify-content: center; }
   .edu-sidebar-shell .brand-always .brand-title, .edu-sidebar-shell .topbar-nav .nav-btn span:not(.nav-icon),
-  /* .edu-tt-txt liệt kê riêng: nút đổi theme có HAI nhãn nên `span:last-child`
-     chỉ ẩn được một cái, cái còn lại vẫn lòi ra ở rail thu gọn. */
   .sidebar-bottom-links .nav-btn span:not(.nav-icon),
   .sidebar-bottom-links .edu-bottom-link span:last-child,
   .sidebar-bottom-links .edu-tt-txt { display: none !important; }
@@ -799,29 +527,9 @@ body.dark .edu-header-bar .chip-avatar { border-color: rgba(255,255,255,.22); }
   .edu-header-bar .search-wrap input { width: 220px; }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   XANH–ĐỎ: lớp hoàn thiện giao diện (cuối file để đè lên mọi quy tắc trên)
-   Nguyên tắc: xanh chiếm phần lớn, đỏ chỉ để dẫn mắt. Không dùng tím.
-   Hiệu ứng tự tắt khi hệ điều hành bật "giảm chuyển động".
-   ══════════════════════════════════════════════════════════════ */
-
-/* Vệt bôi chọn. Bản cũ là brand xanh rgba(37,99,235,.22) — trên giấy kem thì
-   một vệt xanh lạnh là thứ duy nhất còn lại của bảng xanh–đỏ trong lúc người
-   học đang đọc. Nay dùng --ds-mark-ochre #E0B062, token mang đúng vai "đánh
-   dấu". `color: inherit` nên chữ giữ nguyên màu: đo mực trên nền ĐÃ TRỘN —
-   ngày 11,15:1, đêm 9,09:1, cả hai trên mức AA 4,5 rất xa. Alpha ngày cao hơn
-   đêm vì ochre nhạt, trộn vào giấy kem thì nhoà, trộn vào nền đêm thì nổi. */
 ::selection { background: rgba(224,176,98,.40); color: inherit; }
 body.dark ::selection { background: rgba(224,176,98,.30); }
 
-/* Thanh cuộn. Trước 09/11/2026 nó là bề mặt LỚN NHẤT còn mang brand: trang
-   khoá học cuộn 5 354px nên dải này chạy gần hết mép phải màn hình, và lõi của
-   nó là một gradient XANH → ĐỎ — đúng bảng mà năm vòng lofi đã gỡ khỏi nền
-   trang, quầng bám chuột, nút "Bắt đầu học" và viền thẻ.
-   Vì sao cổng lofi không thấy: `ds-contrast` kiểm danh sách DA_SANG_LOFI xem
-   tệp còn `var(--edu-accent)` không, mà `edu-theme.css` CỐ Ý nằm ngoài danh
-   sách ấy — nó là nơi ĐỊNH NGHĨA token, nên thêm vào là tự tạo cổng báo oan.
-   Một chỗ DÙNG nằm trong chính tệp định nghĩa thì vô hình với cổng. */
 html { scrollbar-color: var(--edu-scrollbar-thumb) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -832,7 +540,6 @@ html { scrollbar-color: var(--edu-scrollbar-thumb) transparent; }
   background-clip: padding-box;
 }
 
-/* Card: lớp bóng sheen + bo góc gọn hơn (22→16px), blur nhẹ hơn */
 .section-card,
 .dash-hero, .study-cal-card, .mini-rm-card, .lb-card, .dash-progress-card,
 .edu-lb-teaser, .edu-leader-side, .settings-section, .sec-lang-card,
@@ -843,15 +550,6 @@ html { scrollbar-color: var(--edu-scrollbar-thumb) transparent; }
 }
 .sk-set, .un-card, .cp-modal, .streak-card { border-radius: 16px !important; }
 
-/* HAI QUẦNG XANH–ĐỎ BÁM CHUỘT ĐÃ XOÁ (04/11/2026). Chúng vẽ
-   rgba(37,99,235,.22) + rgba(229,51,75,.17) lên mọi trang — cùng bảng
-   xanh–đỏ với mesh nền vừa bỏ ở trên, và là nửa còn lại của cùng một lỗi:
-   sửa mỗi nền thì hai đốm brand vẫn chạy theo con trỏ, tức bản sửa trông
-   như xong mà vẫn không phải lofi. Tô lại bằng màu trung tính KHÔNG cứu
-   được: trên giấy sáng #EAEFF6 một quầng trung tính là một vệt mờ bẩn.
-   Cả `edu-fx.js` cũng đã xoá (26/11/2026). */
-
-/* Thanh tiến độ: gradient xanh + quầng sáng, chạy từ 0 khi vào trang */
 .edu-cd-progress-fill, .progress-fill, .dash-progress-fill {
   background: var(--edu-g-blue) !important;
   box-shadow: 0 0 12px rgba(37,99,235,.45);
@@ -860,7 +558,6 @@ html { scrollbar-color: var(--edu-scrollbar-thumb) transparent; }
 }
 @keyframes fxGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* Card hiện lần lượt một nhịp khi vào trang */
 .cd-block, .cd-card { animation: fxRise .5s cubic-bezier(.2,.8,.2,1) both; }
 .cd-block:nth-of-type(2) { animation-delay: .06s; }
 .cd-block:nth-of-type(3) { animation-delay: .12s; }

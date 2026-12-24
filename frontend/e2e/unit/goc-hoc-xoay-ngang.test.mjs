@@ -1,16 +1,3 @@
-/**
- * ĐIỆN THOẠI XOAY NGANG VÀ MÁY TÍNH BẢNG (01/12/2026, port quyết định từ `test` c2d3c704).
- *
- * Triệu chứng đo được: 667×375 tấm đáy 52% đè gần hết phòng; 844×390 cột phải bị cắt ở mép; điện thoại Hồ sơ còn
- * 104px bề ngang; tủ sách phải cuộn qua đồ trang trí mới thấy bìa. Hai phép tính phải khớp nhau: `L.ngang` của
- * engine.js và @media landscape của scene.css (cùng ngưỡng 500px, cùng cột 260–320px / 40vw), kể cả khung giữ chỗ
- * `.gh-cho-phong` — lệch thì cú nhảy lúc tải quay lại.
- *
- * ABLATION: bỏ `|| L.ngang` ở engine → 1 đỏ; đổi cột 40vw trong CSS → 1 đỏ; bỏ khối landscape của #side → 1 đỏ;
- * bỏ `order: -1` của bìa sách → 1 đỏ.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +10,6 @@ const ENGINE = readFileSync(join(SRC, 'components/goc-hoc/engine.js'), 'utf8');
 const CSS = doc('components/goc-hoc/scene.css');
 const NGANG = '@media (orientation: landscape) and (max-height: 500px){';
 
-/** Thân khối @media bắt đầu bằng `mo` (đếm ngoặc). */
 function khoi(css, mo) {
   const i = css.indexOf(mo);
   if (i < 0) return '';
@@ -55,16 +41,28 @@ test('cảm ứng: đích bấm 44px ở Góc học và /ide máy tính bảng',
   assert.match(doc('app/ide/ide.module.css'), /@media \(max-width: 1023\.98px\), \(pointer: coarse\) \{[\s\S]*?\.select \{ font-size: 16px; \}/);
 });
 
-// Đo 390px (01/12/2026): ~45 ảnh quầng sáng từng tải ngay lúc dựng cảnh; nay chờ load + máy rảnh, ngoài màn thì chờ
-// camera lia tới (34 ảnh không tải ở điện thoại dọc; mở rộng khung thì tải đủ, 0 ảnh hỏng).
 test('ảnh quầng sáng: tải sau load lúc rảnh, chỉ cái trong màn; observer tải tiếp khi vào màn', () => {
   assert.match(ENGINE, /if \(document\.readyState === 'complete'\) ranh\(\); else window\.addEventListener\('load', ranh, \{ once: true \}\);/);
   assert.match(ENGINE, /if \(trongMan\(i\.parentElement\)\) napAnhQuang\(i\);/);
   assert.match(ENGINE, /if \(d\.isIntersecting && quangSan\) napTrong\(d\.target\);/);
 });
 
-test('tủ sách: một cột thì bìa đứng trước đồ trang trí; xoay ngang ẩn đồ trang trí', () => {
-  const css = doc('components/bookshelf/bookshelf.module.css');
-  assert.match(khoi(css, '@media (max-width: 1024px) {'), /\.coverCenterCol \{\s*order: -1;/);
-  assert.match(khoi(css, '@media (max-height: 560px) and (orientation: landscape) {'), /\.coverStage > \.propsColumn \{\s*display: none;/);
+test('màn bìa sách: bìa đứng trước chữ, và mọi khổ điện thoại thấy cả bìa lẫn nút trong một màn', () => {
+  const tsx = doc('components/bookshelf/BookCoverStage.tsx');
+  assert.ok(tsx.indexOf('<BookCoverArt') > 0 && tsx.indexOf('<BookCoverArt') < tsx.indexOf('styles.words'), 'bìa phải đứng trước chữ trong DOM');
+  const css = doc('components/bookshelf/cover-stage.module.css');
+  const { bia } = JSON.parse(doc('components/bookshelf/scene-layout.json'));
+  const doc_ = khoi(css, '@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 639.98px) {');
+  assert.match(doc_, /--u: max\(min\(100vw, 560px\) \/ 390, 100vw \/ 700\);/);
+  for (const [w, h] of [[320, 640], [360, 640], [390, 664], [390, 844], [430, 932]]) {
+    const u = Math.max(Math.min(w, 560) / 390, w / 700);
+    assert.ok((bia.dt.van + bia.dt.mep) * u <= h - 200, `${w}×${h}: mép kệ ở ${Math.round((bia.dt.van + bia.dt.mep) * u)}px`);
+  }
+  assert.match(khoi(css, '@media (max-width: 1023.98px) and (orientation: portrait) and (max-height: 700px) {'), /\.status \{\s*display: none;/);
+  const ngang = khoi(css, '@media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {');
+  assert.match(ngang, /--u: 100vw \/ 1600;/);
+  assert.match(ngang, /\.facts,\s*\.status \{\s*display: none;/);
+  for (const [w, h] of [[640, 360], [667, 375], [844, 390], [932, 430]]) {
+    assert.ok((bia.mt.van * w) / 1600 <= h, `${w}×${h}: chân sách ở ${Math.round((bia.mt.van * w) / 1600)}px`);
+  }
 });

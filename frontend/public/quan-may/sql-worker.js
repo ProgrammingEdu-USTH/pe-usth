@@ -1,13 +1,8 @@
-/* Quán Mây: runs the learner's SQL in the browser. Every case gets a new database, so a
-   DELETE or a DROP in the learner's text changes nothing else. Uses the SQL lab's own
-   sql.js build and result comparison; nothing leaves this origin. */
 'use strict';
 importScripts('/lab-sql/vendor/sql-wasm.js', '/lab-sql/grade.js');
 
 const ready = initSqlJs({ locateFile: (file) => '/lab-sql/vendor/' + file });
 
-/* The answer of the last query. Statements are stepped one by one because a query that finds
-   no row still has columns, and the learner must be told "no rows", not "no columns". */
 function answer(db, sql) {
   let last = null;
   for (const statement of db.iterateStatements(sql)) {

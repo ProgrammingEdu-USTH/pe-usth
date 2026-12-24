@@ -1,6 +1,5 @@
 'use client';
 
-// Full document navigation clears legacy per-page global styles on course pages.
 /* eslint-disable @next/next/no-html-link-for-pages, @next/next/no-page-custom-font */
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch, asList, findEnrollment } from '@/lib/api';
@@ -28,10 +27,6 @@ const HINTS = [
   'Tạo result = [], duyệt raw_scores, bỏ điểm âm rồi thêm round(score + bonus, 2). Không sửa raw_scores.',
 ];
 
-// Bài dựng tay theo Figma cũ. Từ khi khoá python chuyển sang 40 bài PE v3, bài
-// này không còn trong giáo trình: chỉ mở bằng /lesson/python?demo=list (lối tắt
-// cho quản trị ở trang khoá học) và KHÔNG ghi tiến độ/XP — backend từ chối số
-// bài nằm ngoài courses.lessons.
 export default function PythonStudio() {
   const [d, setD] = useState<Draft>(initialDraft);
   const [user, setUser] = useState<{
@@ -65,7 +60,6 @@ export default function PythonStudio() {
 
   async function json(path: string, options?: RequestInit) {
     const response = await apiFetch(path, options);
-    // /login đã gỡ khỏi frontend — chuyển hướng sẽ ra 404, nên chỉ báo lỗi.
     if (response.status === 401)
       throw new Error('Bài demo này cần phiên đăng nhập hợp lệ từ API.');
     const body = await response.json().catch(() => ({}));
@@ -113,7 +107,6 @@ export default function PythonStudio() {
           };
         }
       } catch {
-        /* A missing/corrupt draft must not block learning. */
       }
       setD(restored);
       setUser(profile);
@@ -161,7 +154,6 @@ export default function PythonStudio() {
       setBusy(false);
     }
   }
-  // Bài demo: chấm đạt là xong, không gọi /api/lessons/:n/complete.
   function complete() {
     setCompleted(true);
     setMessage(
@@ -195,8 +187,6 @@ export default function PythonStudio() {
     setResult(null);
     setRunning(true);
     setRuntimeStatus('Đang tải Python…');
-    // `type: 'module'` bắt buộc từ khi nâng lên Pyodide 314 — xem chú thích trong
-    // chính file worker.
     const instance = new Worker('/static/js/python-studio.worker.js', { type: 'module' });
     worker.current = instance;
     const expire = (text: string) => {
@@ -249,8 +239,6 @@ export default function PythonStudio() {
   }
   function classify(group: string, token = selectedToken) {
     if (!OPERATIONS.includes(token)) return;
-    // Derive from the previous state rather than the render closure: two drops
-    // landing in one batch must not discard each other.
     setD((prev) => ({
       ...prev,
       bins: { ...prev.bins, [token]: group },
@@ -498,7 +486,6 @@ export default function PythonStudio() {
                         <i />
                       </span>
                       <span>tournament_state.py</span>
-                      {/* Nhãn trang trí — đừng ghi số, xem thẻ ở trang chủ. */}
                       <small>Python</small>
                       <button
                         aria-label="Sao chép mã ví dụ"
@@ -744,7 +731,6 @@ export default function PythonStudio() {
                     <div className={s.codeCard}>
                       <div className={s.editorHeader}>
                         python_memory_test.py{' '}
-                        {/* Nhãn trang trí, không ghi số — xem thẻ ở trang chủ. */}
                         <small className={s.amber}>CPython</small>
                       </div>
                       <Code

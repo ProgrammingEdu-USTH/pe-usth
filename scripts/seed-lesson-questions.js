@@ -1,28 +1,3 @@
-/**
- * Nạp CÂU HỎI TRẮC NGHIỆM vào cột `lessons.content_json`.
- *
- * VÌ SAO CẦN: 451 bài học trong DB đều có `content_json` RỖNG (NULL). Bộ sinh
- * quiz ôn tập đọc `content_json.step_2` nên không bao giờ có gì để lấy — học
- * viên học đủ bài vẫn chỉ nhận "Chưa đủ câu hỏi để tạo quiz".
- *
- * Nội dung câu hỏi hiện chỉ tồn tại ở ba file phía TRÌNH DUYỆT
- * (frontend/public/static/js/lesson_content{,_tc,_nc}.js) — dùng để dựng bài
- * học, chưa từng được đưa vào cơ sở dữ liệu. Script này chuyển chúng sang.
- *
- * PHẠM VI: chỉ ba khoá Thiết kế CSDL có sẵn câu hỏi. Bốn khoá còn lại
- * (python/java/cpp/htmlcss) KHÔNG có nguồn câu hỏi nào trong repo — muốn quiz
- * chạy cho chúng thì phải soạn nội dung trước.
- *
- * AN TOÀN:
- *  · Mặc định CHẠY THỬ, không ghi gì. Thêm --apply mới thực sự ghi.
- *  · Chỉ ghi vào bài đang có content_json RỖNG; bài đã có nội dung được bỏ qua
- *    (in ra để biết), nên chạy lại nhiều lần không đè mất dữ liệu.
- *  · Chỉ đụng cột content_json. Không xoá, không sửa bảng nào khác.
- *
- * Chạy:
- *   node scripts/seed-lesson-questions.js            # xem trước
- *   node scripts/seed-lesson-questions.js --apply    # ghi thật
- */
 require('dotenv/config');
 const path = require('path');
 const { PrismaClient } = require('../src/generated/prisma');
@@ -36,16 +11,9 @@ const NGUON = [
   'lesson_content_nc.js',
 ];
 
-/**
- * Quy đổi câu hỏi từ dạng tác giả (cờ `correct` nằm ở TỪNG lựa chọn) sang dạng
- * bộ sinh quiz đọc được (`correct` là VỊ TRÍ lựa chọn đúng, `options` là mảng
- * chuỗi). Quan trọng: KHÔNG giữ lại object option — cờ correct của từng lựa
- * chọn mà lọt vào content_json thì sẽ bị gửi thẳng về trình duyệt.
- */
 function quyDoiCau(q) {
   if (!q || typeof q.question !== 'string' || !Array.isArray(q.options)) return null;
 
-  // Đã ở dạng chuẩn sẵn thì giữ nguyên.
   if (q.correct !== undefined) return q;
 
   const idx = q.options.findIndex((o) => o && typeof o === 'object' && o.correct === true);
@@ -62,7 +30,7 @@ function quyDoiCau(q) {
 }
 
 function docNguon() {
-  const theoKhoa = new Map(); // courseId -> Map<sortOrder, mcq[]>
+  const theoKhoa = new Map();
 
   for (const ten of NGUON) {
     global.window = global.window || {};
@@ -82,7 +50,6 @@ function docNguon() {
       const cau = mcq.map(quyDoiCau).filter(Boolean);
       if (!cau.length) continue;
 
-      // `index` trong file khớp `sort_order` trong DB (đã đối chiếu tiêu đề).
       const sortOrder = Number(bai.index);
       if (!Number.isFinite(sortOrder)) continue;
       map.set(sortOrder, cau);
@@ -163,7 +130,6 @@ function docNguon() {
       (tongBoQua ? ' | bỏ qua ' + tongBoQua : '') +
       (tongKhongKhop ? ' | không khớp ' + tongKhongKhop : ''));
 
-    // Đủ câu để sinh đề chưa? Bộ sinh cần tối thiểu 5 câu trong pool.
     console.log();
     console.log('  Sau khi ghi, quiz sẽ chạy được cho: ' +
       [...nguon.keys()].join(', '));

@@ -1,55 +1,3 @@
-/**
- * NÚT "QUAY LẠI" ở thanh dưới của bài học.
- *
- * VÌ SAO FILE NÀY TỒN TẠI: đợt thử nghiệm 27/10/2026, NĂM người thử độc lập
- * nhau cùng báo một chuyện — "không có nút back", "chưa có nút return", "sao
- * không cho quay lại lỡ bấm nhầm nút tiếp theo". Một người trong đó tự nhận
- * làm frontend.
- *
- * Mà cái cơ chế quay lại thì ĐÃ CÓ từ lâu: `goTo()` nhận số màn bất kỳ, và
- * thanh tiến độ trên đỉnh dựng mỗi đoạn đã đi qua thành một <button> gọi
- * `onSeek`. Nghĩa là lỗi KHÔNG phải thiếu chức năng — nó là thiếu thứ trông
- * như bấm được. Thanh tiến độ là một dải đoạn cao 4px không viền không nhãn;
- * một người thử viết nguyên văn "ko có nút back mà bấm trên thanh tiến độ để
- * chuyển à", tức họ phải ĐOÁN ra. Đó là lý do ca test ở đây canh CÁI NÚT, chứ
- * `onSeek` có tồn tại hay không thì nó đã tồn tại sẵn rồi.
- *
- * Cái giá người thử trả khi không tìm ra: đóng bài rồi mở lại từ danh sách —
- * và một người báo tiếp rằng mở lại thì danh sách bung về module 1, phải dò
- * lại bài đang học.
- *
- * Năm tính chất được canh, mỗi cái vì một cách hỏng CỤ THỂ:
- *
- *  1. NÚT CÓ THẬT, và nó gọi `goTo` chứ không `history.back()`. Bài học là một
- *     trang duy nhất đổi `d.step`, nên `history.back()` sẽ RỜI bài.
- *  2. ẨN Ở MÀN 1. Không có màn trước để lùi về; một nút bấm vào không làm gì
- *     là tệ hơn không có nút.
- *  3. TẮT Ở CÁC KHUNG KHÔNG CÓ NỘI DUNG (đang tải, lỗi, chưa ghi danh, bài
- *     rỗng). Mấy khung đó dựng cùng `frame()` nên thừa hưởng mọi prop — quên
- *     một cái là có nút quay lại trên màn "Đang tải bài học…".
- *  4. DÙNG LẠI `goTo`, không viết đường đi thứ hai. `goTo` xoá kết quả chấm
- *     của màn cũ, đóng gợi ý và cuộn lên đầu. Tự `setDraft({step: ...})` là bỏ
- *     cả ba, và màn mới mở ra kèm băng "Chưa đúng" của màn trước đó.
- *  5. CHỮ "Quay lại" CÒN TRONG DOM ở màn hẹp. Nút co về còn mũi tên là đúng
- *     chỗ hẹp, nhưng `display: none` thì trình đọc màn hình mất tên nút.
- *
- * ABLATION — gỡ từng mảnh rồi đếm:
- *   bỏ hẳn <button> trong LessonChrome              → 3 đỏ
- *   bỏ điều kiện `step > 1`                         → 1 đỏ
- *   `onBack` gọi history.back()                     → 1 đỏ
- *   quên `onBack: undefined` ở một khung lỗi         → 1 đỏ
- *   `.backText { display: none }` ở @media          → 1 đỏ
- *   trả `overflow: hidden` vào .segment             → 1 đỏ
- *   `overflow: clip` cho .segment trong @media 560   → 1 đỏ
- *   ::after nới `inset: -7px 0` (vùng 20px)          → 1 đỏ
- *   bỏ hẳn `button.segment::after`                  → 1 đỏ
- *   bỏ `border-radius: inherit` của .segmentFill     → 1 đỏ
- *   gioiHanXemLai bỏ qua `completed`                 → 1 đỏ
- *   gioiHanXemLai mở hết mọi bài, kể cả chưa xong    → 1 đỏ
- *   StudioLesson trả seekMax về biểu thức cũ          → 1 đỏ
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -60,15 +8,8 @@ import { gioiHanXemLai } from '../../src/lib/studio-lesson.ts';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FE = join(HERE, '..', '..');
 
-/** Đọc file và bỏ CR — cây mã này là CRLF và `.` của regex không khớp `\r`. */
 const doc = (p) => readFileSync(p, 'utf8').replace(/\r/g, '');
 
-/**
- * Bỏ chú thích trước khi so. CẦN, không phải cho gọn: chính file này giải
- * thích vì sao không dùng `history.back()`, nên một ca tìm chuỗi đó trong cả
- * file sẽ đỏ vì nguồn NÓI ĐÚNG điều ca test muốn. Cùng họ bẫy đã ghi trong
- * AGENTS.md (`noreferrer` khớp vào chú thích tiếng Việt của TryItButton).
- */
 const boChuThich = (s) =>
   s
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -79,10 +20,6 @@ const boChuThich = (s) =>
 const CHROME = doc(join(FE, 'src', 'components', 'lesson-chrome', 'LessonChrome.tsx'));
 const CSS = doc(join(FE, 'src', 'components', 'lesson-chrome', 'LessonChrome.module.css'));
 const SHELL = doc(join(FE, 'src', 'components', 'python-studio', 'StudioLesson.tsx'));
-
-// ---------------------------------------------------------------------------
-// 1. NÚT CÓ THẬT
-// ---------------------------------------------------------------------------
 
 test('LessonChrome dựng một <button> gọi onBack', () => {
   const ma = boChuThich(CHROME);
@@ -95,18 +32,12 @@ test('LessonChrome dựng một <button> gọi onBack', () => {
 });
 
 test('nút mang chữ "Quay lại" — không chỉ một mũi tên', () => {
-  // Mũi tên một mình thì trình đọc màn hình đọc ra "button", và người nhìn
-  // cũng phải đoán. Chữ là thứ làm nó thành nút quay lại.
   assert.match(boChuThich(CHROME), />Quay lại</);
 });
 
 test('onBack là prop tuỳ chọn — khung nào không có màn thì không truyền', () => {
   assert.match(CHROME, /onBack\?: \(\) => void;/);
 });
-
-// ---------------------------------------------------------------------------
-// 2. ẨN Ở MÀN 1
-// ---------------------------------------------------------------------------
 
 test('nút chỉ dựng khi step > 1', () => {
   const ma = boChuThich(CHROME);
@@ -117,10 +48,6 @@ test('nút chỉ dựng khi step > 1', () => {
       + 'không có nút.',
   );
 });
-
-// ---------------------------------------------------------------------------
-// 3 + 4. NỐI ĐÚNG Ở StudioLesson
-// ---------------------------------------------------------------------------
 
 test('onBack dùng lại goTo, KHÔNG dùng history.back()', () => {
   const ma = boChuThich(SHELL);
@@ -138,9 +65,6 @@ test('onBack dùng lại goTo, KHÔNG dùng history.back()', () => {
 
 test('mọi khung không có nội dung bài đều tắt onBack', () => {
   const ma = boChuThich(SHELL);
-  // Bốn khung dựng bằng `frame()` mà không có màn nào: đang tải, lỗi nạp, chưa
-  // ghi danh, bài rỗng. Chúng thừa hưởng MỌI prop mặc định của frame(), nên
-  // quên một cái là có nút "Quay lại" trên màn "Đang tải bài học…".
   const tat = ma.match(/onSeek: undefined/g) ?? [];
   const tatBack = ma.match(/onBack: undefined/g) ?? [];
   assert.equal(
@@ -153,10 +77,6 @@ test('mọi khung không có nội dung bài đều tắt onBack', () => {
   assert.ok(tat.length >= 4, 'Phải còn đủ bốn khung không-có-nội-dung.');
 });
 
-// ---------------------------------------------------------------------------
-// 5. MÀN HẸP: co nút, KHÔNG xoá tên nút
-// ---------------------------------------------------------------------------
-
 test('.backText ẩn bằng clip, không bằng display:none', () => {
   const khoi = /\.backText \{([^}]*)\}/.exec(CSS);
   assert.ok(khoi, 'Không còn quy tắc .backText nào — chữ nút đi đâu?');
@@ -168,21 +88,6 @@ test('.backText ẩn bằng clip, không bằng display:none', () => {
   assert.match(khoi[1], /clip-path/);
 });
 
-// ---------------------------------------------------------------------------
-// 4. KHÔNG NHẢY BỐ CỤC KHI NỘI DUNG BÀI VỀ
-// ---------------------------------------------------------------------------
-//
-// Khung "Đang tải bài học…" dựng TRƯỚC, nội dung bài về SAU. Đo trên production
-// (1440×900, phiên đang học dở ở màn 12/13) cú chuyển đó là MỘT layout shift
-// 0,0424, ghép từ hai thứ:
-//   · thanh cuộn hiện ra (khung tải ngắn hơn màn, nội dung thì không) ⇒ cả
-//     trang dời trái: cột 360 → 352, pill 1230 → 1215 — đúng 15px rãnh cuộn;
-//   · nút "Quay lại" chỉ dựng khi nội dung đã về và step > 1 ⇒ ô trái cao
-//     17 → 40px, nhãn "Tiến độ tự lưu" nhảy lên 12px.
-// Sửa cả hai thì đo còn 0,0057 — và 0,0048 trong đó là do chính phép thử chèn
-// CSS sau khi trang đã vẽ, tức bản thật còn khoảng 0,0009.
-
-/** Tách CSS thành phạm vi: '' (gốc) và từng `@media (…)`, theo dấu ngoặc. */
 function phamVi(css) {
   const sach = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const out = { '': '' };
@@ -200,7 +105,6 @@ function phamVi(css) {
   }
   return out;
 }
-/** Giá trị px của `thuoc` trong khối `.lop {…}` của một phạm vi, hoặc null. */
 function px(khoi, lop, thuoc) {
   const dau = khoi.indexOf(`.${lop} {`);
   if (dau < 0) return null;
@@ -235,9 +139,6 @@ test('rãnh thanh cuộn giữ ở trang bài học — và CHỈ ở đó', () 
     'Thiếu rãnh thanh cuộn: khung tải không có thanh cuộn, nội dung thì có ⇒ cả '
       + 'trang dời 15px sang trái mỗi lần mở bài (đo: cột 360 → 352).',
   );
-  // Đặt trên `html` trần thì trang chủ Góc học (cảnh tràn màn, overflow:hidden)
-  // nhận một dải trống 15px dọc mép phải — rãnh vẫn được chừa khi overflow là
-  // hidden. Quét MỌI file CSS: khai báo nào cũng phải nằm trong selector :has(.
   const tep = [];
   const di = (thuMuc) => {
     for (const e of readdirSync(thuMuc, { withFileTypes: true })) {
@@ -261,18 +162,6 @@ test('rãnh thanh cuộn giữ ở trang bài học — và CHỈ ở đó', () 
   }
 });
 
-// ---------------------------------------------------------------------------
-// 5. ĐƯỜNG QUAY LẠI THỨ HAI — đoạn thanh tiến độ phải bấm TRÚNG được
-// ---------------------------------------------------------------------------
-//
-// Mỗi đoạn đã đi qua là một <button> "Xem lại màn N", rãnh cao 6px. Một
-// `::after` có sẵn để nới vùng chạm lên 20px — nhưng `.segment` mang
-// `overflow: hidden` (để cắt góc của thẻ fill), và trình duyệt KHÔNG hit-test
-// phần con nằm ngoài hộp overflow:hidden. Đo bằng elementFromPoint trên
-// production (390×844, PY06 màn 12/13): 12 đoạn, vùng bấm THẬT 13×7px. Chú
-// thích hứa 20px; bounding box nói 6px; chỉ phép hit-test nói sự thật.
-
-/** Thân khối của đúng selector `sel` (khớp nguyên chuỗi trước `{`), hoặc null. */
 function khoiCua(khoi, sel) {
   for (const m of khoi.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
     if (m[1].split(',').map((s) => s.trim()).includes(sel)) return m[2];
@@ -318,16 +207,6 @@ test('thẻ fill tự bo theo góc của đoạn — thay cho overflow:hidden đ
   );
 });
 
-// ---------------------------------------------------------------------------
-// 6. BÀI ĐÃ HOÀN THÀNH — đoạn nào VẼ đầy thì đoạn đó BẤM được
-// ---------------------------------------------------------------------------
-//
-// Đo trên production (PY02, máy chủ ghi hoàn thành; nháp cục bộ ở màn 2, 1 màn
-// xong): 15/15 đoạn vẽ đầy — `doneSteps` lấy `completed || d.done[...]` — mà
-// chỉ 2/15 đoạn bấm được, vì `seekMax` chỉ đọc nháp. Ngay trên là băng "✓ Bài
-// này đã hoàn thành", và đề ôn chấm ở máy chủ nằm ở màn tổng kết 15/15: cách 13
-// lần "Tiếp tục".
-
 test('bài đã hoàn thành: mọi màn bấm được — số đo PY02: 15 màn, đang ở 2, nháp tới 2', () => {
   assert.equal(gioiHanXemLai(15, 2, 2, true), 15);
 });
@@ -347,20 +226,10 @@ test('StudioLesson dùng CÙNG một cờ `completed` cho cả vẽ lẫn bấm'
     'doneSteps đổi cách đọc `completed` — kiểm lại rằng vẽ và bấm vẫn khớp nhau.');
 });
 
-// ---------------------------------------------------------------------------
-// 7. NGÂN SÁCH BỀ RỘNG THANH DƯỚI Ở KHỔ ĐIỆN THOẠI — nút phụ không được bóp nút chính
-// ---------------------------------------------------------------------------
-//
-// Đo trên bản dựng, 390×844, PD14 (fixture, không ghi production): MỌI màn có nút
-// phụ — "💡 Gợi ý" ở các màn luyện tập/bài tập chấm, "Chọn lại" sau khi trả lời
-// trắc nghiệm sai — nút chính rộng đúng `min-width` 132px, nhãn "Nộp & Chấm điểm"
-// / "Đã xem đáp án →" xuống HAI dòng (chữ cao 34–36px so với 17px) và nhãn "Tiến
-// độ tự lưu" cũng gãy hai dòng. Màn không có nút phụ thì nút chính 202px, một dòng.
-
-test('thanh dưới đánh dấu "có nút phụ" bằng data-co-nut-phu, đúng khi có secondaryLabel', () => {
+test('thanh dưới mang data-co-nut-phu khi có nút phụ, hoặc khi nhãn nút chính dài quá một dòng', () => {
   assert.ok(
-    boChuThich(CHROME).includes("data-co-nut-phu={secondaryLabel ? '1' : undefined}"),
-    'bottomBarInner phải mang data-co-nut-phu khi có nút phụ — CSS dựa vào nó để nhường chỗ cho nút chính',
+    boChuThich(CHROME).includes("data-co-nut-phu={secondaryLabel || primaryLabel.length > 20 ? '1' : undefined}"),
+    'bottomBarInner phải mang data-co-nut-phu trong cả hai trường hợp — CSS dựa vào nó để nhường chỗ cho nút chính',
   );
 });
 
@@ -374,23 +243,12 @@ test('khổ điện thoại + có nút phụ: nhãn lưu bị CLIP (không displ
   assert.match(thanVan, /clip-path:\s*inset\(50%\)/, 'nhãn lưu phải ẩn bằng clip');
   assert.match(thanVan, /position:\s*absolute/, 'nhãn lưu phải rời dòng chảy flex, nếu không vẫn chiếm 85px');
   assert.ok(!/display:\s*none/.test(thanVan), 'display:none bỏ nhãn role="status" khỏi cây hỗ trợ tiếp cận');
-  // Phải nằm TRONG khối @media (max-width: 560px), không ở tầng gốc (ẩn cả desktop).
   const bat = css.lastIndexOf('@media (max-width: 560px)', at);
   assert.ok(bat >= 0, 'luật nằm ngoài mọi @media (max-width: 560px)');
   let sau = css.indexOf('{', bat) + 1, mo = 1;
   while (mo > 0 && sau < css.length) { const c = css[sau++]; if (c === '{') mo++; else if (c === '}') mo--; }
   assert.ok(at < sau, 'luật nằm sau khi khối @media (max-width: 560px) gần nhất đã đóng — tức ở tầng gốc');
 });
-
-// ---------------------------------------------------------------------------
-// NÚT CHÍNH BÁO "ĐANG LÀM" cho trình đọc màn hình (aria-busy)
-// ---------------------------------------------------------------------------
-//
-// `disabled` một mình chỉ nói "không bấm được": người nghe thấy nút mờ đi mà không biết nó
-// đang chờ chấm hay đã hỏng. `aria-busy` + nhãn "Đang chấm…" nói đúng trạng thái. Hôm nay có
-// BA chỗ nút chính chờ một việc: chấm bài, chạy code ở màn game, và hai khung chờ của
-// StudioLesson (đang tải, đang ghi danh). Cả ba phải đi qua cùng một prop, nếu không một chỗ
-// sẽ quên.
 
 test('nút chính: aria-busy đi từ prop primaryBusy, và chỉ đặt khi thật sự bận', () => {
   assert.ok(/primaryBusy\?: boolean/.test(CHROME), 'LessonChrome không khai prop primaryBusy');

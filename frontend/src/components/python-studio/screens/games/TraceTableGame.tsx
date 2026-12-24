@@ -1,6 +1,5 @@
 'use client';
 
-// Game · Theo dõi biến: chạy chương trình trong đầu rồi điền giá trị từng bước.
 import TraceTable from '@/components/lesson-chrome/exercises/TraceTable';
 import { toCodeLines } from '@/lib/py-highlight';
 

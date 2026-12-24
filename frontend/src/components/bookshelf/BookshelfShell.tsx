@@ -1,40 +1,37 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { LofiButton, LofiRoomBackdrop } from '@/components/ui';
+
+import SnowButton from '@/components/snow/SnowButton';
+import SnowLayer from '@/components/snow/SnowLayer';
+import { LofiRoomBackdrop } from '@/components/ui';
 import type { BookshelfSlug } from './bookshelf-catalog';
-import styles from './bookshelf.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
+import { DeskImage } from './SceneImage';
+import styles from './shell.module.css';
+import './book-fonts.css';
 import '@/components/dai-thien-van/phong-chu.css';
 
 export interface BookshelfShellProps {
-  backHref?: string;
-  onBack?: () => void;
+  onBack: () => void;
   backLabel: string;
   title: string;
-  hintText: string;
+  cover?: boolean;
+  hintText?: string;
   courseTheme?: BookshelfSlug;
+  turning?: boolean;
   children: React.ReactNode;
 }
 
-/**
- * Khung dùng cho màn Bìa sách và Sách mở (/bookshelf/[courseSlug]):
- * dùng chung nền Góc học mờ mờ (`LofiRoomBackdrop`), giữ nút lùi gọn nhẹ
- * (không hiện TopBar) để tập trung vào cuốn sách và bắt phím Escape (T4).
- */
 export function BookshelfShell({
-  backHref,
   onBack,
   backLabel,
   title,
+  cover = false,
   hintText,
   courseTheme,
+  turning = false,
   children,
 }: BookshelfShellProps) {
-  const router = useRouter();
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.key !== 'Escape') return;
@@ -44,54 +41,32 @@ export function BookshelfShell({
         return;
       }
       e.preventDefault();
-      if (onBack) {
-        onBack();
-      } else if (backHref) {
-        router.push(backHref);
-      }
+      onBack();
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onBack, backHref, router]);
+  }, [onBack]);
 
   return (
-    // data-tv-surface + data-tu-sach + data-phong-dem: xem chú thích cùng tên ở BookshelfHubView.
-    <div className={styles.pageWrap} data-course={courseTheme} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
-      <LofiRoomBackdrop />
+    <div className={`${styles.wrap} ${cover ? styles.wrapCover : ''}`} data-course={courseTheme} data-lat={turning || undefined} data-tv-surface="2" data-tu-sach="" data-phong-dem="">
+      <LofiRoomBackdrop snow={false} />
+      {!cover && <DeskImage />}
+      {!cover && !turning && <SnowLayer above avoid={`.${styles.title}, .${styles.hint}`} />}
 
-      <div className={styles.shellForeground}>
-        <header className={styles.topBar}>
-          <div className={styles.topLeft}>
-            {onBack ? (
-              <LofiButton
-                type="button"
-                variant="glass"
-                size="sm"
-                leftIcon={<span aria-hidden="true">←</span>}
-                onClick={onBack}
-              >
-                {backLabel}
-              </LofiButton>
-            ) : (
-              <Link href={backHref || '/'} style={{ textDecoration: 'none' }}>
-                <LofiButton
-                  type="button"
-                  variant="glass"
-                  size="sm"
-                  leftIcon={<span aria-hidden="true">←</span>}
-                >
-                  {backLabel}
-                </LofiButton>
-              </Link>
-            )}
+      <div className={styles.front}>
+        <header className={styles.top}>
+          <button type="button" className={styles.back} onClick={onBack}>
+            <span aria-hidden="true">←</span> {backLabel}
+          </button>
+          <h1 className={styles.title}>{title}</h1>
+          <div className={styles.side}>
+            <div className={styles.hint}>{hintText}</div>
+            <SnowButton />
           </div>
-
-          <h1 className={styles.topTitle}>{title}</h1>
-          <div className={styles.topHint}>{hintText}</div>
         </header>
 
-        <main className={styles.mainArea}>{children}</main>
+        <main className={styles.main}>{children}</main>
       </div>
     </div>
   );

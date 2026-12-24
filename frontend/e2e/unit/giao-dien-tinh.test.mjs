@@ -1,10 +1,3 @@
-/**
- * MÓC GIAO DIỆN CHO TRANG TĨNH (TV-33a): `/pe-config.js` phát hai hằng, `static/js/giao-dien-tinh.js` đặt
- * `data-giao-dien` trên <html> của trang tĩnh.
- *
- * VÌ SAO CÓ: trang tĩnh không chạy script trước-paint của React, nên đây là bản thứ hai của cùng một luật. Ca dưới
- * CHẠY cả chuỗi (tuyến cấu hình → script) và so với script của React, để hai bản không lệch nhau trong im lặng.
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -23,7 +16,6 @@ import {
 const doc = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replace(/\r/g, '');
 const TINH = doc('public/static/js/giao-dien-tinh.js');
 
-/** Chạy tuyến `/pe-config.js` THẬT (bỏ dòng import và chữ `export`), trả về đoạn script nó phát. */
 function phatCauHinh(hang) {
   const ma = doc('src/app/pe-config.js/route.ts')
     .replace(/^import \{[^}]*\} from '@\/lib\/giao-dien';$/m, '')
@@ -38,7 +30,6 @@ function phatCauHinh(hang) {
   return than;
 }
 
-/** Một trang tĩnh giả: chạy cấu hình rồi chạy móc, trả `data-giao-dien` (hoặc null). */
 function trangTinh({ luu, cookie, dot2 = THIEN_VAN_DOT_2, chuaChon = GIAO_DIEN_KHI_CHUA_CHON, khoBiChan = false }) {
   const dataset = {};
   const boi = {
@@ -57,10 +48,8 @@ function trangTinh({ luu, cookie, dot2 = THIEN_VAN_DOT_2, chuaChon = GIAO_DIEN_K
   return dataset.giaoDien ?? null;
 }
 
-/** Cùng đầu vào, script trước-paint của React có bật cổng đợt 2 không. */
 function react({ luu, cookie, dot2 }) {
   const thuocTinh = {};
-  // Script của React GHI cookie (đồng bộ lựa chọn): trình duyệt thật cộng thêm chứ không thay cả chuỗi.
   let hu = cookie;
   const boi = {
     document: {

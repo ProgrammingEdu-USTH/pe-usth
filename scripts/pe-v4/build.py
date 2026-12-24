@@ -65,11 +65,8 @@ import glossary  # noqa: E402
 
 SCHEMA = 'studio-lesson/v1'
 SOURCE = 'python-learning-data.json'
-# Ngày của chính tài liệu nguồn, KHÔNG phải lúc chạy lệnh — để dựng lại ra đúng
-# từng byte (xem chú thích SOURCE_DATE ở pe-v3/build.py).
 SOURCE_DATE = '2026-10-12T00:00:00+00:00'
 
-# (tên chặng, mức, mã bài theo thứ tự) — thứ tự ở đây LÀ thứ tự học.
 MODULES = [
     ('Tiến trình và subprocess', 'Trung cấp', ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07']),
     ('Đa luồng', 'Nâng cao', ['T01', 'T02', 'T03', 'T04', 'T05', 'T06']),
@@ -83,41 +80,26 @@ MODULES = [
 ORDER = [code for _, _, codes in MODULES for code in codes]
 MODULE_OF = {code: (i, name, level) for i, (name, level, codes) in enumerate(MODULES, start=1) for code in codes}
 
-# XP cấu hình trên backend (lessons.xp_reward). Cửa tự kiểm tra (Boss) gấp đôi.
 XP = {'Cơ bản': 10, 'Trung cấp': 15, 'Nâng cao': 20}
 HINT_TITLES = ('Nguyên lý', 'Cấu trúc', 'Lời giải từng phần')
 
-# Thư viện trình duyệt tải được (tự lưu trữ trong frontend/public/pyodide/v314.0.7/).
-# Khoá = tên gói khai trong bài; giá trị = tên module khi `import`.
-# openpyxl KHÔNG có trong pyodide-lock.json của 0.27.7 nên không được khai.
 PACKAGES = {'numpy': 'numpy', 'pandas': 'pandas', 'matplotlib': 'matplotlib', 'sqlite3': None}
 IMPORT_TO_PACKAGE = {mod: pkg for pkg, mod in PACKAGES.items()}
 
 MIN_TESTS = 5
 MIN_BAD = 2
 
-# ---- LÝ THUYẾT + HÌNH (M1–M3, xem scripts/pe-v4/CONTRACT-THEORY.md)
-# Hai khoá mới của dict bài: `theory` (3–5 khối nền) và `figure` (hình chính).
-# Giới hạn độ dài KHÔNG phải tuỳ hứng: màn `theory` của frontend là một thẻ, chữ
-# dài hơn mức này thì thẻ tràn và học viên bỏ qua. Bài M4–M8 không khai gì thì
-# build giữ nguyên như trước.
 THEORY_MIN_BLOCKS = 3
 THEORY_MAX_BLOCKS = 5
 THEORY_H_MAX = 40
 THEORY_BODY_MAX = 400
 THEORY_BULLETS_MAX = 5
 THEORY_BULLET_MAX = 160
-# Mỗi bài khai 1 hoặc 2 hình: `figure=dict(...)` hoặc `figure=[dict(...), dict(...)]`.
-# Vì sao cho 2: P01/P02/P03 có hình thứ hai đã vẽ xong (cây process, fork-exec-wait,
-# round robin) mà schema một-hình giữ chúng ngoài bài — hình vẽ rồi không ai thấy.
-# (P03-round-robin sau đó bị gỡ lại vì lệch dữ liệu bài, xem ALLOW_ORPHAN ở anim/check.py.)
-# Vì sao không cho nhiều hơn: màn `theory` là MỘT thẻ, thêm hình nữa là lại cuộn dài.
 FIGURES_MAX = 2
 FIGURE_CAPTION_MAX = 90
 FIGURE_ALT_MAX = 200
 ANIM_DIR = ROOT / 'frontend' / 'public' / 'static' / 'anim'
 ANIM_URL = '/static/anim'
-# Tên hình thành tên file nên chỉ cho chữ/số/._- (không '/', không '..').
 FIGURE_NAME_RE = re.compile(r'[A-Za-z0-9][\w.-]*')
 
 
@@ -130,10 +112,7 @@ def check(cond, code, message):
         raise BuildError(f'{code}: {message}')
 
 
-# ---------------------------------------------------------------- nạp nội dung
-
 def load_sources(strict: bool):
-    """Gộp LESSONS/BRIEFS/SUPPORT của mọi lessons_*.py. Trả (specs, briefs, support, cảnh báo)."""
     specs, briefs, support, origin, warnings = {}, {}, {}, {}, []
     for path in sorted(HERE.glob('lessons_*.py')) + EXTRA_FILES:
         name = path.stem
@@ -171,7 +150,6 @@ EXTRA_FILES: list[Path] = []
 
 
 def register_extra(path: Path):
-    """--extra: bài thử của hạ tầng (vd. scratch smoke) — mã lạ vào chặng "Thử", cuối khoá."""
     spec = importlib.util.spec_from_file_location(path.stem, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -184,10 +162,7 @@ def register_extra(path: Path):
     EXTRA_FILES.append(path.resolve())
 
 
-# ---------------------------------------------------------------- từng khối
-
 def brief_block(code, spec, briefs, module_no, level):
-    """Màn mở đầu "một màn" (cùng mẫu Figma của pe-v3, xem pe-v3/briefs.py)."""
     brief = briefs.get(code)
     check(brief is not None, code, 'thiếu màn mở đầu trong BRIEFS')
     check(len(brief.get('tests', [])) == 2, code, 'màn mở đầu cần đúng 2 ca công khai như Figma')
@@ -209,7 +184,6 @@ def brief_block(code, spec, briefs, module_no, level):
 def predict_block(code, spec):
     options = [{'id': '', 'title': t, 'detail': d, 'correct': bool(ok)} for t, d, ok in spec['options']]
     check(sum(o['correct'] for o in options) == 1, code, 'dự đoán phải có đúng một đáp án')
-    # Trộn cố định theo mã bài: đáp án đúng không luôn đứng đầu (xem pe-v3/build.py).
     random.Random(f'{code}-predict').shuffle(options)
     for i, option in enumerate(options):
         option['id'] = chr(97 + i)
@@ -224,7 +198,6 @@ def mcq_block(code, spec):
     right = [i for i, o in enumerate(options) if o['correct']]
     check(len(right) == 1, code, f'trắc nghiệm "{spec["q"]}" phải có đúng một đáp án')
     random.Random(f'{code}-mcq-{spec["q"]}').shuffle(options)
-    # `correct` là CHỈ SỐ nên tính lại sau khi trộn (quizzes.service.ts đọc step_2.mcq).
     answer = next(i for i, o in enumerate(options) if o['correct'])
     return {'question': spec['q'], 'options': options, 'correct': answer, 'explanation': options[answer]['detail']}
 
@@ -248,7 +221,6 @@ def scaffold_block(code, spec):
 
 
 def detect_packages(*sources: str) -> set[str]:
-    """Thư viện ngoài được `import` trong code (bỏ qua code không parse được)."""
     found = set()
     for source in sources:
         try:
@@ -269,7 +241,6 @@ def detect_packages(*sources: str) -> set[str]:
 
 
 def uses_excel(source: str) -> str | None:
-    """Lời giải THẬT SỰ gọi Excel (không tính chuỗi "pd.read_excel" trong bảng tra)."""
     try:
         tree = ast.parse(source or '')
     except SyntaxError:
@@ -298,12 +269,6 @@ def lesson_files(code, spec, support):
 
 
 def figure_block(code, raw, warnings, strict_figures):
-    """Chuẩn hoá dict `figure` của bài thành {name, src, caption, alt}.
-
-    File SVG do agent vẽ hình sinh ra sau, nên THIẾU FILE chỉ là cảnh báo: tác giả
-    nội dung không bị chặn vì hình chưa vẽ xong. `--strict` (dùng trước khi deploy)
-    biến nó thành lỗi để không đẩy lên bài có <img> hỏng.
-    """
     check(isinstance(raw, dict), code, 'figure phải là dict(name=…, caption=…, alt=…)')
     name = str(raw.get('name') or '')
     check(FIGURE_NAME_RE.fullmatch(name), code,
@@ -326,11 +291,6 @@ def figure_block(code, raw, warnings, strict_figures):
 
 
 def figure_list(code, raw, warnings, strict_figures):
-    """`figure` của bài → danh sách hình đã chuẩn hoá; phần tử ĐẦU là hình CHÍNH.
-
-    Hình chính là hình đi vào `step_1.figure`: màn `explain` và sổ tay dùng nó khi bài
-    không có màn lý thuyết. Các hình sau chỉ hiện ở khối `theory` mang tên chúng.
-    """
     raws = list(raw) if isinstance(raw, (list, tuple)) else [raw]
     check(1 <= len(raws) <= FIGURES_MAX, code,
           f'bài khai {len(raws)} hình, phải 1–{FIGURES_MAX} (figure=dict(...) hoặc figure=[dict(...), ...])')
@@ -341,11 +301,6 @@ def figure_list(code, raw, warnings, strict_figures):
 
 
 def theory_blocks(code, spec, warnings, strict_figures):
-    """(danh sách khối lý thuyết, hình chính) — cả hai là None nếu bài không khai.
-
-    Khối lý thuyết là phần NỀN (khái niệm, hình, ứng dụng), khác `explain` là đọc
-    từng dòng code; frontend hiện nó thành một màn riêng chèn ngay sau màn mở đầu.
-    """
     raw_theory = spec.get('theory')
     raw_figure = spec.get('figure')
     if not raw_theory:
@@ -396,12 +351,6 @@ def theory_blocks(code, spec, warnings, strict_figures):
             carried[name] = at
             block['figure'] = {k: by_name[name][k] for k in ('src', 'caption', 'alt')}
         blocks.append(block)
-    # Hình khai mà không khối nào mang là hình KHÔNG BAO GIỜ lên màn hình — bắt tại đây
-    # vì từ khi `figure` nhận list, đó là cách mới để một hình rơi khỏi bài.
-    # Đừng nhầm đây là check đã bắt vụ P01/P02/P03: ba hình đó CHƯA TỪNG được khai ở
-    # bài nào (`git log -S P01-process-tree -- scripts/pe-v4` chỉ ra commit nối chúng
-    # vào), nên build.py không có gì để so. Thứ bắt được lớp lỗi "vẽ xong mà không bài
-    # nào khai" là `anim/check.py --strict`, đọc ngược từ file SVG sang gói bài.
     orphan = [name for name in by_name if name not in carried]
     check(not orphan, code,
           f'hình khai mà không khối theory nào mang: {", ".join(orphan)} — thêm figure="<tên>" vào một khối')
@@ -425,11 +374,8 @@ def build_lesson(spec, briefs, support, sort_order, warnings=None, strict_figure
     files = lesson_files(code, spec, support)
     theory, figure = theory_blocks(code, spec, warnings if warnings is not None else [], strict_figures)
 
-    # ---- S1: hiểu và dự đoán
     step1 = {
         'brief': brief_block(code, spec, briefs, module_no, level),
-        # Lý thuyết là màn ĐẦU TIÊN của bài, đứng trước cả `brief` (xem buildPlayScreens
-        # của frontend): học viên cần khái niệm + hình trước khi bị đòi viết code.
         'theory': theory,
         'figure': figure,
         'context': {
@@ -448,7 +394,6 @@ def build_lesson(spec, briefs, support, sort_order, warnings=None, strict_figure
         step1['code'] = {'filename': 'vi_du.py', 'version': 'Python 3.12',
                          'source': spec['demo'].rstrip('\n'), 'kind': 'demo'}
 
-    # ---- S2: bẫy ngộ nhận
     step2 = {
         'mcq': [mcq_block(code, q) for q in spec['mcq']],
         'selfExplain': {
@@ -459,7 +404,6 @@ def build_lesson(spec, briefs, support, sort_order, warnings=None, strict_figure
     }
     check(step2['mcq'], code, 'cần ít nhất một câu trắc nghiệm (kho câu hỏi ôn tập đọc step_2.mcq)')
 
-    # ---- S3: luyện có hỗ trợ
     counter = spec['counter']
     check(counter['correct'] in counter['options'], code, 'đáp án tái dự đoán không nằm trong các lựa chọn')
     counter_options = list(counter['options'])
@@ -477,7 +421,6 @@ def build_lesson(spec, briefs, support, sort_order, warnings=None, strict_figure
         check(not gate, code, 'cửa tự kiểm tra (gate=True) không cấp khung lắp ghép')
         step3['scaffold'] = scaffold_block(code, spec['scaffold'])
 
-    # ---- S4: sandbox
     tests = [{'name': name, 'call': call, 'expect': expect} for name, call, expect in spec['tests']]
     check(len(tests) >= MIN_TESTS, code, f'cần ít nhất {MIN_TESTS} ca chấm (đang có {len(tests)})')
     check(len({t['name'] for t in tests}) == len(tests), code, 'tên ca chấm bị trùng')
@@ -519,8 +462,6 @@ def build_lesson(spec, briefs, support, sort_order, warnings=None, strict_figure
     if packages:
         step4['packages'] = packages
 
-    # `slides` = trang slide gốc của giảng viên ("SL 15-16"), để sổ tay in được dòng
-    # nguồn dưới khối lý thuyết. Đi cùng `source` vì nó nói về xuất xứ, không phải nội dung.
     slides = spec.get('slides')
     if slides is not None:
         slides = str(slides).strip()
@@ -569,10 +510,7 @@ def strip_none(value):
     return value
 
 
-# ---------------------------------------------------------------- chấm thử bằng CPython
-
 def interpreter() -> str:
-    """CPython dùng để chấm thử: ưu tiên .venv có đúng phiên bản thư viện của Pyodide."""
     env = os.environ.get('PE_V4_PYTHON')
     if env:
         return env
@@ -583,7 +521,6 @@ def interpreter() -> str:
 
 
 def run_jobs(qa: dict, timeout: float) -> list[dict]:
-    """Chạy lời giải, khung trống, biến thể sai và ví dụ minh hoạ của MỘT bài qua harness."""
     jobs = [{'label': 'solution', 'code': qa['solution'], 'tests': qa['tests'], 'files': qa['files']},
             {'label': 'starter', 'code': qa['starter'], 'tests': qa['tests'], 'files': qa['files']}]
     jobs += [{'label': f'bad:{b["label"]}', 'code': b['code'], 'tests': qa['tests'], 'files': qa['files']}
@@ -594,7 +531,6 @@ def run_jobs(qa: dict, timeout: float) -> list[dict]:
 
 
 def run_harness(qa: dict, jobs: list[dict], timeout: float) -> list[dict]:
-    """Một process CPython chạy lần lượt các job qua studio-harness.py (harness_cpython.py)."""
     with tempfile.TemporaryDirectory(prefix=f'pe-v4-{qa["code"]}-') as workdir:
         payload = json.dumps({'harness': str(HARNESS), 'workdir': workdir, 'timeout': timeout,
                               'packages': qa.get('packages', []), 'jobs': jobs})
@@ -617,7 +553,6 @@ def passed_all(result: dict, total: int) -> bool:
 
 
 def judge(qa: dict, results: list[dict], verbose: bool) -> tuple[list[str], list[str]]:
-    """(vấn đề, dòng tóm tắt) cho một bài — cùng ba luật của pe-v3/check-pyodide.mjs."""
     problems, lines = [], []
     code, total = qa['code'], len(qa['tests'])
     by_label = {r['label']: r for r in results}
@@ -664,9 +599,6 @@ def run_checks(qa_rows: list[dict], jobs: int, timeout: float, verbose: bool) ->
             for line in lines:
                 print('  ' + line)
             problems += found
-    # Hai số, không phải một: mỗi bài có N biến thể sai CỘNG một khung trống (starter),
-    # nên tổng "bản phải trượt" luôn lớn hơn số biến thể sai đúng bằng số bài. Trước đây
-    # dòng này in tổng còn dòng tổng kết in số biến thể — đọc nhanh tưởng bản dựng lệch.
     bads = sum(len(q['bad']) for q in qa_rows)
     variants = bads + len(qa_rows)
     cases = sum(len(q['tests']) for q in qa_rows)
@@ -675,8 +607,6 @@ def run_checks(qa_rows: list[dict], jobs: int, timeout: float, verbose: bool) ->
           f'— {time.monotonic() - started:.1f}s.')
     return problems
 
-
-# ---------------------------------------------------------------- main
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
@@ -692,7 +622,6 @@ def main(argv=None) -> int:
     ap.add_argument('--extra', action='append', default=[],
                     help='Nạp thêm file bài ngoài lessons_*.py (bài thử của hạ tầng); mã lạ được xếp vào chặng "Thử".')
     args = ap.parse_args(argv)
-    # Console Windows mặc định cp1252: in tiếng Việt/✓ qua pipe sẽ nổ UnicodeEncodeError.
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding='utf-8', errors='replace')
@@ -788,7 +717,6 @@ def write_outputs(rows, qa_rows, partial):
             json.dumps(row, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     bundle = {'course_id': 'python_advanced', 'source': SOURCE, 'lessons': rows}
     if partial:
-        # Seed từ chối gói thiếu bài; cờ này nói rõ vì sao.
         bundle['partial'] = True
     (out / 'lessons.json').write_text(json.dumps(bundle, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     (out / 'qa.json').write_text(json.dumps(qa_rows, ensure_ascii=False) + '\n', encoding='utf-8')
@@ -821,10 +749,9 @@ def write_outputs(rows, qa_rows, partial):
 
 
 def preview_games(rows, qa_rows, run=True):
-    """--only: cho tác giả thấy mini-game sinh từ bài của mình (không ghi file)."""
     try:
         import build_advanced
-    except Exception as err:  # build_advanced chưa có / lỗi: không chặn tác giả
+    except Exception as err:
         print(f'(bỏ qua xem trước mini-game: {err})')
         return 0
     qa = {q['code']: q for q in qa_rows}

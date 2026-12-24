@@ -1,13 +1,3 @@
-/**
- * CÁC MÀN CON CỦA GÓC HỌC TRÊN ĐIỆN THOẠI — không được CẮT nội dung.
- *
- * VÌ SAO FILE NÀY TỒN TẠI: màn "Học tiếp" cũ trên điện thoại cắt mất tiêu đề bài,
- * đoạn giới thiệu và mục lục — đo ở 390×844 trên production 87df502: 6 phần tử bị
- * `overflow: hidden` cắt 102–203px, vì khối @media điện thoại ghi đè lưới thành
- * `grid-template-columns: 1fr` trần. `1fr` nghĩa là minmax(auto, 1fr), nên cột
- * KHÔNG co dưới min-content. Màn ấy đã gỡ ngày 01/12/2026 ("Học tiếp" mở thẳng
- * trang bài học); ca dưới giữ lệnh cấm cả LỚP lỗi ấy trong scene.css.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

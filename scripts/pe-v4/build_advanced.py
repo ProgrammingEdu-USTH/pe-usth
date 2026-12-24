@@ -1,27 +1,3 @@
-"""Dựng khoá Python Advanced (`python_advanced`, studio-lesson/v2) từ 48 bài pe-v4.
-
-Nguồn: out/lessons.json + out/qa.json (do build.py sinh). Mini-game được SINH từ dữ
-liệu đã kiểm chứng của bài, bằng CHÍNH các hàm sinh của scripts/pe-v3/build_advanced.py
-(traceTable, match, trueFalse, spotError, parsons — xem chú thích ở file đó). Khác pe-v3:
-
-* Cấp của bài lấy từ chặng (MODULES trong build.py), không từ chữ cái đầu của mã:
-  Trung cấp -> luồng 'I' (fill + parsons), Nâng cao -> luồng 'N' (fill, săn lỗi, sửa
-  code, tự giải thích). Boss = bài có step_4.gate (R02, DA01, DA02).
-* `step_1.theory` / `step_1.figure` / `source.slides` (lý thuyết + hình của M1–M3)
-  đi NGUYÊN qua bản v2: content_json được copy cả cụm, và các hàm sinh game chỉ
-  đọc đúng khoá chúng cần (misconception, explain, scaffold, solutionCode…) nên
-  không khối nào biến lý thuyết thành câu hỏi. Đừng đổi sang "chép từng khoá" —
-  thêm khoá mới ở build.py sẽ im lặng rơi mất.
-* Game CHẠY CODE được chấm thử ngay lúc dựng bằng studio-harness.py dưới CPython
-  (harness_cpython.py), cùng luật với check-advanced.mjs: ghép parsons đúng thứ tự
-  phải đạt mọi ca, thứ tự xáo trộn phải trượt; code của game sửa lỗi phải trượt.
-  Bài pe-v4 dùng subprocess/tkinter/pandas nên không chạy độc lập bằng python được
-  như verify() của pe-v3.
-
-Chạy:  py scripts/pe-v4/build_advanced.py [--only P01,G03] [--no-run]
-Ra:    out-advanced/lessons.json, out-advanced/lessons/*.json,
-       out-advanced/curriculum-python-advanced.json, out-advanced/report.md
-"""
 from __future__ import annotations
 
 import argparse
@@ -42,7 +18,6 @@ sys.path.insert(0, str(HERE))
 
 
 def _load_v3():
-    """Các hàm sinh game của pe-v3 (giữ nguyên ở đó; pe-v4 dùng lại, không chép)."""
     path = HERE.parent / 'pe-v3' / 'build_advanced.py'
     spec = importlib.util.spec_from_file_location('pe_v3_build_advanced', path)
     module = importlib.util.module_from_spec(spec)
@@ -88,7 +63,6 @@ def build_play(row: dict, qa: dict, report=None) -> tuple[dict, list[str]]:
             'biến thể sai không khoanh được 1 dòng')
         return {'level': level, 'boss': True, 'games': games, 'selfExplainMinWords': SELF_EXPLAIN_MIN_WORDS}, notes
 
-    # 1. Khởi động: bảng theo dõi biến > nối cặp > đúng/sai.
     demo = (one.get('code') or {}).get('source', '')
     tt = V3.build_trace_table(demo) if demo else None
     if tt:
@@ -100,12 +74,10 @@ def build_play(row: dict, qa: dict, report=None) -> tuple[dict, list[str]]:
         else:
             add('trueFalse', 'Đúng hay sai?', tf, 'thiếu ngộ nhận/giải thích')
 
-    # 2. Điền khuyết (khung lắp ghép sẵn có).
     if three.get('scaffold'):
         games.append({'id': f'fill-{len(games)}', 'type': 'fill',
                       'title': three.get('task', {}).get('title') or 'Điền mảnh còn thiếu'})
 
-    # 3. Trung cấp: ghép code chạy được + săn lỗi. Nâng cao: săn lỗi + sửa code + tự giải thích.
     if level in 'BI':
         add('parsons', 'Ghép các dòng thành chương trình chạy đúng', V3.build_parsons(solution, bads, rng),
             'lời giải quá ngắn')
@@ -126,7 +98,6 @@ def build_play(row: dict, qa: dict, report=None) -> tuple[dict, list[str]]:
 
 
 def verify(row: dict, play: dict) -> list[str]:
-    """Kiểm cấu trúc game (không chạy code — phần chạy code ở game_jobs/judge_games)."""
     problems = []
     solution = row['content_json'].get('step_4', {}).get('solutionCode', '')
     for g in play['games']:
@@ -146,14 +117,12 @@ def verify(row: dict, play: dict) -> list[str]:
 
 
 def parsons_code(game: dict, ids: list[str]) -> str:
-    """Đúng cách frontend ghép (frontend/src/lib/studio-lesson.ts#parsonsCode)."""
     by_id = {l['id']: l['text'] for l in game['lines']}
     body = '\n'.join(by_id[i] for i in ids)
     return '\n'.join(part for part in (game['head'], body, game['tail']) if part != '') + '\n'
 
 
 def game_jobs(row: dict, play: dict) -> list[tuple[dict, bool]]:
-    """(job cho harness, có phải đạt hết ca không) cho mọi game chạy code của một bài."""
     four = row['content_json']['step_4']
     base = {'tests': four.get('tests', []), 'files': four.get('files', [])}
     jobs = []
@@ -170,8 +139,7 @@ def game_jobs(row: dict, play: dict) -> list[tuple[dict, bool]]:
 
 
 def check_games(rows_play: list[tuple[dict, dict]], workers: int = 2, timeout: float = 10) -> dict[str, list[str]]:
-    """Chạy game chạy-code của nhiều bài qua harness dưới CPython. Trả {mã: [vấn đề]}."""
-    import build as v4build  # cùng thư mục; nạp muộn để build.py import được file này
+    import build as v4build
 
     def one(item):
         row, play = item

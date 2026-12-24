@@ -1,6 +1,5 @@
 import { buildHidden, type ArenaProblem, type TestCase } from './types';
 
-/** Hàm tham chiếu — chỉ để sinh expected của test ẩn và để test đối chiếu. */
 export function reference(nums: number[]): number {
   return nums.reduce((acc, x) => (x % 2 === 0 ? acc + x : acc), 0);
 }

@@ -1,25 +1,6 @@
-// Bảng LỖI PYTHON → MỘT CÂU TIẾNG VIỆT, hiện dưới traceback ở ô kết quả của bài tập chấm.
-//
-// VÌ SAO CÓ BẢNG NÀY. Người mới học gặp `NameError: name 'cups' is not defined` và đọc nó như
-// một bản án, không như một chỉ dẫn. Van der Kleij 2015 (40 nghiên cứu / 70 cỡ hiệu ứng): phản
-// hồi CÓ GIẢI THÍCH d = 0,49, chỉ nói đúng/sai 0,05 — mà traceback nguyên văn thuộc loại thứ hai
-// với người chưa đọc được tiếng Anh kỹ thuật. Lấy ý từ "friendly errors" của CodeCombat (Aether),
-// KHÔNG chép giọng của họ.
-//
-// BẢNG CHỈ GỒM LỖI ĐÃ ĐO — không phải 40 lỗi "có thể gặp". Đếm trong bản dựng 179 bài (code, kết
-// quả mong đợi và lời giảng): ValueError 52 · TypeError 17 · KeyError 15 · IndentationError 13 ·
-// TabError 12 · IndexError 10 · NameError 7 · FileNotFoundError 7 · SyntaxError 5 · AttributeError
-// 2 · ZeroDivisionError 2. Một lời dịch chung chung cho lỗi chưa đo là loại phản hồi d ≈ 0,05, nên
-// lỗi lạ thì trả `null` và để traceback nguyên văn — KHÔNG bịa một câu cho vừa khuôn.
-//
-// Hàm THUẦN, không import gì (test nạp thẳng tệp .ts bằng `node --test`).
-
 export type LoiGiaiThich = {
-  /** Tên lớp lỗi, như Python in ra. */
   ten: string;
-  /** Số dòng trong mã của người học (dòng khung cuối cùng của traceback), nếu đọc được. */
   dong: number | null;
-  /** MỘT câu: lỗi này nghĩa là gì và nên nhìn vào đâu. */
   cau: string;
 };
 
@@ -47,10 +28,6 @@ export const BANG_LOI: Record<string, string> = {
     'Không tìm thấy tệp: kiểm tra tên tệp (kể cả đuôi) và thư mục mà chương trình đang chạy.',
 };
 
-/**
- * Đọc chuỗi lỗi mà bộ chấm trả về (`RunResult.error`) và trả lời giải thích, hoặc `null` khi lỗi
- * không có trong bảng. Dòng cuối có dạng `Tên: thông điệp`; tiền tố module (`builtins.`) được bỏ.
- */
 export function giaiThichLoi(error: string | undefined | null): LoiGiaiThich | null {
   if (!error) return null;
   const lines = error.split(/\r?\n/);
@@ -63,10 +40,7 @@ export function giaiThichLoi(error: string | undefined | null): LoiGiaiThich | n
     }
   }
   if (!ten || !Object.prototype.hasOwnProperty.call(BANG_LOI, ten)) return null;
-  // CHỈ lấy `line N` của KHUNG (`File "main.py", line N`), không lấy `line N` bất kỳ: thông điệp của
-  // IndentationError tự nó nói "…on line 1" ở dòng cuối, và bản đầu của hàm này đọc nhầm số đó
-  // (dòng 1 thay vì 2) — chỉ lộ ra khi pha 5 của check-practice chạy traceback THẬT.
-  const dongs = [...error.matchAll(/File "[^"]*", line (\d+)/g)];
+  const dongs = [...error.matchAll(/File "main\.py", line (\d+)/g)];
   const dong = dongs.length ? Number(dongs[dongs.length - 1][1]) : null;
   return { ten, dong, cau: BANG_LOI[ten] };
 }

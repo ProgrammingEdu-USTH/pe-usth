@@ -1,0 +1,120 @@
+:has(> .tuyet-lop) {
+  isolation: isolate;
+}
+.tuyet-lop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.tuyet-lop[data-tren] {
+  z-index: 0;
+}
+.tuyet-lop[data-roi] {
+  opacity: 1;
+}
+
+.tuyet-mu {
+  --mu-cao: 26px;
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--mu-cao) * -1 - var(--mu-vien, 0px));
+  left: calc(var(--mu-lui, 0px) - var(--mu-vien, 0px));
+  right: calc(var(--mu-lui, 0px) - var(--mu-vien, 0px));
+  height: calc(var(--mu-cao) * 1.86);
+  border-radius: 64px 64px 44px 44px / calc(var(--mu-cao) * 1.1) calc(var(--mu-cao) * 1.1) calc(var(--mu-cao) * 0.7) calc(var(--mu-cao) * 0.7);
+  background: url(/static/tuyet/mu.webp) var(--mu-lech, 0px) 0 / auto 100% repeat-x;
+  opacity: 0;
+  transform: scaleY(0.2);
+  transform-origin: 50% 54%;
+  pointer-events: none;
+}
+html[data-tuyet] .tuyet-mu {
+  opacity: 1;
+  transform: none;
+  transition: transform 3.6s cubic-bezier(0.2, 0.7, 0.3, 1) 0.3s, opacity 0.9s ease 0.3s;
+}
+
+.tuyet-nut {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--tuyet-vien, rgba(255, 246, 238, 0.2));
+  border-radius: 50%;
+  background: var(--tuyet-nen, rgba(34, 24, 46, 0.62));
+  color: var(--tuyet-muc, #fff6ee);
+  cursor: pointer;
+}
+.tuyet-nut svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.tuyet-nut .gach {
+  opacity: 0;
+}
+.tuyet-nut[aria-checked='false'] .gach {
+  opacity: 1;
+}
+.tuyet-nut[aria-checked='false'] .bong {
+  opacity: 0.45;
+}
+.tuyet-nut:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tuyet-nut:hover {
+    background: var(--tuyet-nen-ho, rgba(64, 46, 82, 0.8));
+  }
+}
+
+.tuyet-nut[data-nen='giay'],
+body:not(.dark) .tuyet-nut[data-nen='trang'] {
+  --tuyet-vien: rgba(74, 52, 38, 0.28);
+  --tuyet-nen: rgba(255, 253, 249, 0.86);
+  --tuyet-nen-ho: #ffffff;
+  --tuyet-muc: #4a3426;
+}
+
+#view .tuyet-mu {
+  --mu-cao: 15px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #bar .tuyet-nut {
+    width: 32px;
+    height: 32px;
+    margin-inline: -4px;
+  }
+}
+
+.tuyet-nut[data-goc] {
+  position: fixed;
+  z-index: 40;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+}
+
+html[data-tuyet='roi'] [data-tuyet-bot-kinh] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuyet-lop,
+  html[data-tuyet] .tuyet-mu {
+    transition: none;
+  }
+}

@@ -1,34 +1,8 @@
-"""Python Advanced (pe-v4) — M2 Đa luồng: T01–T06.
-
-Nguồn: python-learning-data.json (T01–T06: points, examples, quiz) và handbook trang 66–77.
-Không bài nào trong nguồn có `exercise`, nên nhiệm vụ chấm được soạn mới, bám `points`.
-
-Vì sao các nhiệm vụ trông như thế này (đọc trước khi sửa):
-
-* Trình duyệt không có thread thật. Bộ chấm (studio-harness.py) thay threading.Thread
-  bằng bản mô phỏng: target chạy NGAY khi start(), lần lượt, không xen kẽ. Vì vậy:
-  - race condition không bao giờ xảy ra khi chấm → T05 không chấm "kết quả sai do
-    race" mà chấm CẤU TRÚC: mọi lần đọc/ghi balance phải nằm trong lúc giữ khoá (đo
-    bằng một Lock giả + property ghi nhật ký, chạy trong _studio.check);
-  - một lệnh chờ không ai đáp (Queue.get() trên queue rỗng, jobs.join() khi thiếu
-    task_done, khoá lại Lock đang giữ) treo mãi trên CPython thật; harness pe-v4 đổi
-    nó thành lỗi deadlock, harness cũ thì treo cả worker Pyodide (check-pyodide.mjs
-    không có hạn giờ). Không lời giải, khung trống hay biến thể sai nào đi vào đường
-    đó, để kết quả chấm không phụ thuộc phiên bản mô phỏng. T06 vì thế xả queue bằng
-    get_nowait() tới queue.Empty, và kiểm "đủ task_done" bằng cách gọi thêm
-    task_done() phải ra ValueError (API công khai) — không gọi jobs.join() và không
-    đọc unfinished_tasks (thuộc tính nội bộ).
-* Kết quả phải giống nhau trên CPython thật (thread chạy song song): kết quả ghi vào
-  dict theo khoá, list theo chỉ số, hoặc một consumer duy nhất (FIFO xác định).
-* Tên thread mặc định khác nhau giữa mô phỏng ("Thread-1") và CPython ≥ 3.10
-  ("Thread-1 (worker)") → ca chấm chỉ so tên khi đã đặt name= tường minh.
-* T04 không đo thời gian thật: chấm hàm ước lượng trên đồng hồ ảo (giây ghi trong task).
-"""
 from authoring import T, TX, out, run  # noqa: F401  (out/run: quy ước chung của các file bài)
 
 try:
     from authoring import THREAD_ENV
-except ImportError:  # authoring.py của pe-v4 chưa có hằng này
+except ImportError:
     THREAD_ENV = ('Trình duyệt không chạy được thread thật, nên Studio MÔ PHỎNG threading.Thread: target chạy lần '
                   'lượt ngay khi start() và bộ chấm ghi lại thứ tự tạo / start / join. Hãy chạy thêm file trên máy '
                   '(Windows hoặc Linux) để thấy thread thật — thứ tự dòng in có thể khác mỗi lần.')
@@ -42,15 +16,6 @@ LOCK_ENV = THREAD_ENV + (' Vì các thread không bao giờ xen kẽ ở đây, 
                          'self.lock bằng một khoá "ghi nhật ký" để kiểm mọi lần đọc/ghi balance đều nằm trong lúc giữ '
                          'khoá. Khoá lại một Lock đang giữ thì trên máy thật chương trình treo mãi.')
 
-# THREAD_ENV khuyên "chạy thêm file trên máy". Với T05 lời khuyên đó dắt sai: đo trên
-# CPython 3.12.15, 2 thread × 1 triệu lần `n += 1` ra đúng 2.000.000 cả 3 lần — từ 3.10
-# trình thông dịch chỉ đổi thread ở một số điểm (gọi hàm, cuối vòng lặp…), không phải
-# giữa mọi bytecode, nên học viên làm theo sẽ "chứng minh" được += an toàn. Đọc →
-# time.sleep(0) → ghi thì ra 200·150·150, bọc `with lock:` thì 200 (CPython 3.14.4 cũng thế:
-# += trần 2.000.000 cả 3 lần; race_demo.py ra 100·167·200·142·144, có lock thì 200 cả 5).
-# Nên chỉ thẳng cách
-# làm race lộ ra, bằng file race_demo.py hiện ở mục "File trong thư mục bài" (env là
-# chuỗi trơn, xuống dòng bị gộp — code để ở đây thì không đọc được).
 LOCK_ENV += (' Trên máy cũng đừng chờ n += 1 trần lộ race: từ CPython 3.10 thread chỉ bị đổi ở một số điểm '
              '(gọi hàm, cuối vòng lặp…), nên 2 thread × 1 triệu lần += thường vẫn ra đúng 2.000.000 — hiếm lộ, '
              'KHÔNG phải nguyên tử. Muốn thấy race thật, chạy python race_demo.py (mục "File trong thư mục bài"): '
@@ -63,11 +28,8 @@ QUEUE_ENV = THREAD_ENV + (' Vì worker chạy ngay lúc start(), bài này cho n
 
 
 def block(code):
-    """Ca chấm dạng khối lệnh: _studio.check chạy trên bản sao namespace, đạt thì True."""
     return '_studio.check(' + repr(code) + ')'
 
-
-# ===================================================================== T01
 
 T01_SOLUTION = r'''import threading
 
@@ -113,16 +75,9 @@ if __name__ == "__main__":
 
 
 def names_in_threads(*names):
-    """Biểu thức: gọi who_am_i() trong từng thread đặt tên sẵn, trả list tên nhận được.
-
-    Bọc trong _studio.call: thread tạo thẳng trong biểu thức ca chấm (ngoài mọi lần chạy)
-    thì bản mô phỏng không biết "thread hiện tại" là ai — current_thread() sẽ ra MainThread.
-    """
     return ('_studio.call(lambda box: [(lambda w: (w.start(), w.join()))(__import__("threading").Thread('
             'target=lambda: box.append(who_am_i()), name=n)) for n in %r] and box, []).value' % (list(names),))
 
-
-# ===================================================================== T02
 
 PAGES = r'''PAGES = {
     "home.html": "<h1>Hi</h1>",
@@ -180,8 +135,6 @@ T02_SAME_LOOP = T02_SOLUTION.replace(r'''        worker = threading.Thread(targe
         worker.join()
 ''')
 
-
-# ===================================================================== T03
 
 T03_SOLUTION = r'''import threading
 
@@ -241,8 +194,6 @@ K_PARALLEL_SUM = dict(sig='parallel_sum(chunks)', does='Cộng nhiều khối s�
                       call='parallel_sum([[1, 2, 3], [10, 20]]) → 36')
 
 
-# ===================================================================== T04
-
 T04_SOLUTION = r'''def wall_time(tasks, strategy):
     cpu = [seconds for kind, seconds in tasks if kind == "cpu"]
     io = [seconds for kind, seconds in tasks if kind == "io"]
@@ -296,8 +247,6 @@ K_BEST = dict(sig='best_strategy(tasks)', does='Chọn cách chạy nhanh nhất
               effect='So lần lượt serial → thread → process; chỉ đổi khi NHANH HƠN hẳn.',
               call='best_strategy([("cpu", 2), ("cpu", 2)]) → "process"')
 
-
-# ===================================================================== T05
 
 T05_CLASS_HEAD = r'''import threading
 
@@ -369,9 +318,6 @@ WITHDRAW_WITH = r'''        with self.lock:
             self.balance -= amount
 '''
 
-# Lock giả + property ghi nhật ký: mỗi lần đọc/ghi balance ghi lại "lúc đó có đang giữ
-# self.lock không". Chạy tuần tự, không thread nào — nên không bao giờ treo, kể cả khi
-# học viên viết sai.
 PROBE = r'''class Probe:
     def __init__(self):
         self.held = False
@@ -446,8 +392,6 @@ K_SAFE = dict(sig='safe_plan(plan, order)', does='Kiểm một thread có khoá 
               call='safe_plan(["log", "db"], ["db", "cache", "log"]) → False')
 
 
-# ===================================================================== T06
-
 T06_SOLUTION = r'''import queue
 import threading
 
@@ -515,7 +459,6 @@ if __name__ == "__main__":
 
 
 def saver(*steps):
-    """Biểu thức: tạo BackgroundSaver s, chạy lần lượt các bước (chuỗi dùng s), trả giá trị bước cuối."""
     return '(lambda s: (' + ', '.join(steps) + ',)[-1])(BackgroundSaver())'
 
 
@@ -534,10 +477,7 @@ K_FLUSH = dict(sig='BackgroundSaver.flush(self)', does='Chạy worker nền xả
                call='submit An 8, Binh 7 → flush() → 2; lines = ["An,8", "Binh,7"]')
 
 
-# ===================================================================== bài
-
 LESSONS = [
-    # ------------------------------------------------------------------ T01
     dict(
         code='T01', title='Thread, tài nguyên và concurrency', minutes=25,
         goal='Phân biệt phần các thread trong một process dùng chung với phần mỗi thread có riêng.',
@@ -711,7 +651,6 @@ def who_am_i():
                  'SHARED = ("code", "heap", "file")\nPER_THREAD = ("stack", "pc", "registers", "global")'))],
     ),
 
-    # ------------------------------------------------------------------ T02
     dict(
         code='T02', title='Thread target, start và join', minutes=30,
         goal='Tạo nhiều Thread với target/args, start hết rồi join hết.',
@@ -876,7 +815,6 @@ print("Sau join:", worker.is_alive())
              ('start và join trong cùng một vòng', T02_SAME_LOOP)],
     ),
 
-    # ------------------------------------------------------------------ T03
     dict(
         code='T03', title='Subclass Thread', minutes=30,
         goal='Tạo worker có trạng thái riêng bằng class con của threading.Thread.',
@@ -1046,7 +984,6 @@ def parallel_sum(chunks):
              ('gọi run() thay vì start()', T03_SOLUTION.replace('        worker.start()', '        worker.run()'))],
     ),
 
-    # ------------------------------------------------------------------ T04
     dict(
         code='T04', title='GIL, CPU-bound và I/O-bound', minutes=30,
         goal='Ước lượng thời gian theo loại workload và chọn chạy tuần tự, bằng thread hay bằng process.',
@@ -1208,7 +1145,6 @@ print("serial:", serial, "| thread:", threads, "| process:", processes)
                                    'if wall_time(tasks, strategy) <= wall_time(tasks, best):'))],
     ),
 
-    # ------------------------------------------------------------------ T05
     dict(
         code='T05', title='Lock, race condition và deadlock', minutes=40,
         goal='Bảo vệ dữ liệu dùng chung bằng Lock và tránh deadlock bằng thứ tự khoá thống nhất.',
@@ -1287,8 +1223,6 @@ print("Mong đợi 200, thực tế", balance)
                 ('Chạy nhanh hơn', 'Tốc độ như nhau; khác ở chỗ an toàn khi có lỗi.', False),
                 ('Cho nhiều thread cùng giữ khoá', 'Lock luôn chỉ cho một thread giữ.', False),
             ]),
-            # Tên lock là lock_a/lock_b chứ không phải "A"/"B": màn trắc nghiệm gắn nhãn A/B/C
-            # cho các lựa chọn, nên "khoá A rồi B" đọc nhầm thành lựa chọn A, B.
             dict(q='Thread 1 khoá lock_a rồi lock_b; thread 2 khoá lock_b rồi lock_a. Rủi ro gì?', options=[
                 ('Deadlock — mỗi bên giữ một lock và chờ lock kia',
                  'Sửa: cả hai khoá theo cùng thứ tự lock_a rồi lock_b.', True),
@@ -1408,7 +1342,6 @@ def safe_plan(plan, order):
                                                                  'if positions[i] < positions[i - 1]:'))],
     ),
 
-    # ------------------------------------------------------------------ T06
     dict(
         code='T06', title='Queue và tác vụ lưu nền', minutes=40,
         goal='Giao việc lưu cho một worker nền qua queue.Queue, không để nơi gọi phải chờ từng lần lưu.',
@@ -1655,8 +1588,6 @@ BRIEFS = {
         reflect='Vì sao phải đưa bản sao record vào queue?'),
 }
 
-# Chỉ để học viên ĐỌC và chạy trên máy (xem LOCK_ENV) — không lời giải hay ca chấm nào
-# import nó. Có `if __name__ == "__main__":` để lỡ bị import trong Studio cũng không chạy.
 RACE_DEMO_PY = r'''# Chạy trên MÁY: python race_demo.py — Studio chạy thread lần lượt nên không thấy race.
 import threading
 import time

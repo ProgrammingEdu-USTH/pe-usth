@@ -1,11 +1,7 @@
-/**
- * Nung bầu trời: ảnh trụ (rộng × rộng/2) vẽ MỘT lần, mỗi khung một dải, để không khung nào bị giữ quá vài mili giây.
- */
 import { NGAN_C, NGAN_E, NGAN_N, THIEN_HA, VUNG, hat } from './khong-gian.ts';
 
 export const HANG_MOI_KHUNG = 64;
 
-/** Nhiễu 3D 64³ mà shader nung đọc (256 KB). */
 function duLieuNhieu(): Uint8Array {
   const a = new Uint8Array(64 * 64 * 64);
   const r = hat(4242);
@@ -13,7 +9,6 @@ function duLieuNhieu(): Uint8Array {
   return a;
 }
 
-/** Kết cấu chi tiết 256², lặp liền mép (nhiễu giá trị bốn bậc có chu kỳ). Vòng lặp phẳng: 43 ms xuống ~20 ms. */
 export function duLieuChiTiet(): Uint8Array {
   const N = 256;
   const r = hat(77);
@@ -60,7 +55,6 @@ export function taoChiTiet(gl: WebGL2RenderingContext): WebGLTexture {
   return t;
 }
 
-/** Bộ nung: cầm ảnh đích, nhiễu và chỗ đang nung dở. `vao` là mảng đỉnh rỗng dùng chung. */
 export function boNung(gl: WebGL2RenderingContext, chuongTrinh: WebGLProgram, vao: WebGLVertexArrayObject, rong: number) {
   const cao = rong / 2;
   const nhieu = gl.createTexture();
@@ -88,7 +82,6 @@ export function boNung(gl: WebGL2RenderingContext, chuongTrinh: WebGLProgram, va
   let dong = 0;
   return {
     anh,
-    /** Nung dải kế; trả true khi cả ảnh đã đủ. */
     buoc(): boolean {
       if (dong >= cao) return true;
       gl.bindFramebuffer(gl.FRAMEBUFFER, khung);

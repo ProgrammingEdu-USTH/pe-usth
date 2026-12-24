@@ -30,7 +30,6 @@ describe('parseTimeSpent (Task 138)', () => {
   });
 });
 
-// ---------- Task 143 ----------
 describe('getReviewQuizStatus — mở khoá đếm lại từ 0 mỗi ngày', () => {
   let service: StatsService;
   let prisma: any;
@@ -53,10 +52,6 @@ describe('getReviewQuizStatus — mở khoá đếm lại từ 0 mỗi ngày', (
     service = mod.get(StatsService);
   });
 
-  // Đóng đồng hồ ở 08:00 giờ Việt Nam và ghi mọi mốc kèm +07:00. Trước đây "hôm nay"
-  // dựng bằng setHours() theo giờ của MÁY CHẠY TEST, nên CI (UTC) đỏ mỗi ngày từ 0h
-  // đến 7h Việt Nam. Các bài "hôm nay" đặt ở 1h–5h sáng (theo UTC là hôm trước):
-  // service mà đếm theo ngày UTC thì hai ca đầu đỏ.
   beforeAll(() => {
     jest.useFakeTimers({
       now: new Date('2026-12-08T08:00:00+07:00'),

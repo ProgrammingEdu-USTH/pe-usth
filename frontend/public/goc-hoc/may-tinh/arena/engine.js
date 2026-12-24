@@ -1,11 +1,6 @@
-// Trạng thái Arena phía trình duyệt, lấy từ backend (server/src/arena — module của demo_web).
-// Server quyết định mọi luật: ghép trận, đồng hồ, chấm bài (test ẩn không rời server), Elo, XP.
-// File này chỉ: gọi API, poll trận đang diễn ra (3 s, 5 s khi tab ẩn), đổi thời điểm ISO của
-// server sang đồng hồ máy (bù lệch giờ bằng serverTime) và giữ một bản chụp cho ui.js vẽ.
-// pe-usth: phiên là phiên của app (api.js), nên không còn login/logout/syncName riêng của Arena.
 import { arenaApi, describe, hasSession, whoAmI, account, identity } from './api.js';
 
-export const SUBMIT_GAP_MS = 10_000; // khớp server/src/arena/arena.service.ts
+export const SUBMIT_GAP_MS = 10_000;
 export const MAX_SUBMISSIONS = 10;
 const POLL_MS = 3000, POLL_HIDDEN_MS = 5000, IDLE_MS = 30_000, RETRY_MS = 10_000;
 
@@ -18,24 +13,20 @@ const COLORS = ['#e4a33a', '#7b8bb5', '#c0773e', '#4f8a7a', '#b25b7c', '#5b6fb0'
 export const colorFor = (id) => COLORS[Math.abs(Number(id) || 0) % COLORS.length];
 
 const S = {
-  // offline = KHÔNG tới được máy chủ (mạng, hết giờ, máy chủ ngủ — status 0 của api.js);
-  // error = máy chủ CÓ trả lời nhưng là lỗi (500, 503…). Trước 02/12/2026 cả hai đều là 'offline', nên khi
-  // DB production thiếu bảng arena_* (mọi lượt đọc trả 500) trang báo "chưa kết nối được máy chủ" và người
-  // vận hành đi bật lại máy chấm Azure — trong khi máy chủ vẫn chạy và lỗi nằm ở DB.
-  conn: 'idle', // idle | connecting | ok | offline | error
+  conn: 'idle',
   error: null,
   errStatus: null,
   requestId: null,
   started: false,
   playerName: '',
-  offset: 0, // serverTime − Date.now()
+  offset: 0,
   me: { id: null, name: '', rating: 1000, wins: 0, losses: 0, draws: 0, rank: null },
   graderReady: true,
   problems: [],
   history: [],
   board: [],
-  raw: null, // trận theo dạng server trả
-  subs: [], // bài nộp của tôi trong trận hiện tại (mới nhất trước)
+  raw: null,
+  subs: [],
   pending: false,
 };
 let nextNet = 0, inflight = false, starting = null;
@@ -47,7 +38,6 @@ export function subscribe(f) { subs.add(f); return () => subs.delete(f); }
 const t = (iso) => { const v = Date.parse(iso ?? ''); return Number.isFinite(v) ? v - S.offset : null; };
 function clockFrom(serverTime) { const v = Date.parse(serverTime ?? ''); if (Number.isFinite(v)) S.offset = v - Date.now(); }
 
-/* ---------- nhận dữ liệu ---------- */
 function applyMatch(m, serverTime) {
   clockFrom(serverTime);
   const prev = S.raw;
@@ -55,20 +45,15 @@ function applyMatch(m, serverTime) {
   if (prev?.id !== m.id) S.subs = [];
   S.raw = m;
   if (m.me) { S.me.id = m.me.id; S.me.name = m.me.name; if (m.status !== 'finished') S.me.rating = m.me.rating; }
-  // vừa kết thúc → cập nhật Elo, lịch sử, bảng xếp hạng, danh sách bài đã chấm
   if (m.status === 'finished' && prev?.status !== 'finished') void afterFinish(m.id);
 }
 async function afterFinish(id) {
   await Promise.allSettled([loadMe(), loadLists(), loadSubs(id)]);
   emit();
 }
-// pe-usth: chỉ nhận số thật. Phản hồi lạ (proxy/trang lỗi trả 200, máy chủ cũ thiếu trường) từng làm đầu
-// sảnh in "undefined Elo" và "undefinedT · undefinedB · undefinedH" (kiểm điện thoại 30/11/2026).
-// `loaded` = đã có hồ sơ đấu THẬT từ máy chủ; chưa có thì ui.js hiện "—" thay cho số mặc định 1000.
 const num = (v, d) => (Number.isFinite(v) ? v : d);
 function applyMe(r) {
   if (!r || !Number.isFinite(r.rating)) return;
-  // Máy chủ cũ chưa có trường này → coi là sẵn sàng (hành vi như trước); chỉ `false` thật mới khoá nút.
   S.graderReady = r.graderReady !== false;
   Object.assign(S.me, { rating: r.rating, wins: num(r.wins, 0), losses: num(r.losses, 0), draws: num(r.draws, 0), rank: Number.isFinite(r.rank) ? r.rank : null, loaded: true });
 }
@@ -86,12 +71,11 @@ async function loadLists() {
 }
 async function loadProblems() {
   const p = await arenaApi.problems();
-  S.problems = Array.isArray(p) ? p : []; // phản hồi lạ → danh sách rỗng, không TypeError ở problems()
+  S.problems = Array.isArray(p) ? p : [];
 }
 
 export { account, identity };
 
-/** Ghi lỗi kết nối: status 0 (không tới được máy chủ) là offline, còn lại là máy chủ trả lỗi. */
 function hong(e) {
   S.conn = e?.status === 0 ? 'offline' : 'error';
   S.error = describe(e);
@@ -100,16 +84,14 @@ function hong(e) {
 }
 const hongKetNoi = () => S.conn === 'offline' || S.conn === 'error';
 
-/** Kết nối lần đầu (hoặc thử lại): tạo/khôi phục phiên khách, nạp hồ sơ, đề, trận đang dở. */
 export function start({ quiet = false } = {}) {
   if (starting) return starting;
-  if (!quiet) { S.conn = S.conn === 'ok' ? 'ok' : 'connecting'; S.error = null; S.errStatus = null; S.requestId = null; emit(); } // tự thử lại thì giữ nguyên banner
+  if (!quiet) { S.conn = S.conn === 'ok' ? 'ok' : 'connecting'; S.error = null; S.errStatus = null; S.requestId = null; emit(); }
   starting = (async () => {
     try {
-      const cur = await arenaApi.current(); // lệnh đầu tiên: tạo/khôi phục phiên khách
-      // ai đang chơi (khách hay tài khoản thật) — chỉ để hiện thanh tài khoản; lỗi thì vẫn chơi được
+      const cur = await arenaApi.current();
       await Promise.all([loadMe(), loadProblems(), loadLists(), whoAmI().catch(() => null)]);
-      if (!(S.raw?.status === 'finished' && !cur.match)) applyMatch(cur.match, cur.serverTime); // giữ màn kết quả đang xem
+      if (!(S.raw?.status === 'finished' && !cur.match)) applyMatch(cur.match, cur.serverTime);
       if (S.raw && S.raw.status !== 'waiting') await loadSubs(S.raw.id).catch(() => {});
       S.conn = 'ok'; S.started = true;
     } catch (e) {
@@ -121,7 +103,6 @@ export function start({ quiet = false } = {}) {
   return starting;
 }
 
-/** Nhịp mạng: trận đang chờ/đang đấu thì hỏi lại trận; rảnh thì thỉnh thoảng hỏi hồ sơ + trận hiện tại. */
 async function net() {
   inflight = true;
   const m = S.raw;
@@ -144,17 +125,14 @@ async function net() {
   }
 }
 
-/** Gọi định kỳ (UI mỗi 0,5 s, menu phòng mỗi 1 s). Không chặn: mạng chạy nền, trả bản chụp hiện có. */
 export function poll() {
   if (!S.started) {
-    // menu ngoài phòng: đã có phiên thì nạp nhẹ để hiện Elo; chưa từng vào Arena thì không tạo khách
     if (!starting && hasSession() && S.conn === 'idle') void start();
-    else if (!starting && hongKetNoi() && Date.now() >= nextNet) void start({ quiet: true }); // máy chủ tắt / đang lỗi: tự thử lại
+    else if (!starting && hongKetNoi() && Date.now() >= nextNet) void start({ quiet: true });
   } else if (!inflight && !starting && Date.now() >= nextNet) void net();
   return snapshot();
 }
 
-/* ---------- đọc ---------- */
 export function snapshot() {
   return { conn: S.conn, error: S.error, errStatus: S.errStatus, requestId: S.requestId, graderReady: S.graderReady, me: { ...S.me }, match: view() };
 }
@@ -170,7 +148,7 @@ function view() {
     createdAt: t(m.createdAt), startedAt: t(m.startedAt), deadlineAt: t(m.deadlineAt), finishedAt: t(m.finishedAt),
     opponent: m.opponent ? { ...m.opponent, color: colorFor(m.opponent.id) } : null,
     mySubmissionCount: m.mySubmissionCount, myBestPassed: m.myBestPassed,
-    meDone: !!m.me?.done, // đã chốt bài (đúng hết / hết lượt / bấm Chốt bài)
+    meDone: !!m.me?.done,
     lastSubmitAt: list.find((x) => x.status !== 'pending')?.createdAt ?? null,
     pending: S.pending,
     submissions: list,
@@ -183,7 +161,6 @@ export const problems = () => S.problems.slice();
 export const history = () => S.history.map((x) => ({ ...x, finishedAt: Date.parse(x.finishedAt), unscored: x.outcome !== 'draw' && x.ratingDelta === 0 && x.xp === 0 }));
 export const leaderboard = () => S.board.map((e) => ({ id: e.id, name: e.name, rating: e.value, rank: e.rank, wins: e.wins, losses: e.losses, draws: e.draws, isMe: e.is_me, color: colorFor(e.id) }));
 
-/* ---------- ghi (đều async, lỗi ném ArenaError có thông điệp tiếng Việt) ---------- */
 async function act(fn) {
   try {
     const env = await fn();
@@ -191,13 +168,11 @@ async function act(fn) {
     nextNet = Date.now() + POLL_MS;
     return snapshot();
   } catch (e) {
-    if (e?.code === 'ALREADY_IN_MATCH' || e?.code === 'MATCH_NOT_ACTIVE' || e?.code === 'MATCH_NOT_WAITING') nextNet = 0; // đồng bộ lại ngay
+    if (e?.code === 'ALREADY_IN_MATCH' || e?.code === 'MATCH_NOT_ACTIVE' || e?.code === 'MATCH_NOT_WAITING') nextNet = 0;
     throw wrap(e);
   } finally { emit(); }
 }
-/** Ghép ngẫu nhiên: vào phòng công khai đang chờ hoặc tạo phòng công khai mới. */
 export const queue = () => act(() => arenaApi.queue());
-/** Phòng riêng (có mã mời); problemId tuỳ chọn để chọn đề. */
 export const createRoom = (problemId) => act(() => arenaApi.createRoom(problemId));
 export const joinRoom = (code) => act(() => arenaApi.joinRoom(String(code || '').trim().toUpperCase()));
 export function cancel() { const m = S.raw; if (!m) return Promise.resolve(snapshot()); return act(() => arenaApi.cancel(m.id)); }
@@ -205,15 +180,12 @@ export function forfeit() {
   const m = S.raw; if (!m || m.status !== 'active') return Promise.reject(new ArenaError('Trận không còn diễn ra.', 'MATCH_NOT_ACTIVE'));
   return act(() => arenaApi.forfeit(m.id));
 }
-/** Chốt bài: không nộp thêm; trận kết thúc khi cả hai đã chốt (máy đo Big O rồi phân định). */
 export function finalize() {
   const m = S.raw; if (!m || m.status !== 'active') return Promise.reject(new ArenaError('Trận không còn diễn ra.', 'MATCH_NOT_ACTIVE'));
   return act(() => arenaApi.finalize(m.id));
 }
-/** Rời màn kết quả, về sảnh. */
 export function dismiss() { if (S.raw && S.raw.status !== 'waiting' && S.raw.status !== 'active') { S.raw = null; S.subs = []; nextNet = 0; emit(); } }
 
-/** Nộp bài: server chấm cả test công khai lẫn test ẩn rồi mới trả lời (tối đa ~30 s). */
 export async function submit(code, review) {
   const m = S.raw;
   if (!m || m.status !== 'active') throw new ArenaError('Trận không còn diễn ra (đã hết giờ hoặc kết thúc).', 'MATCH_NOT_ACTIVE');
@@ -235,5 +207,5 @@ export async function submit(code, review) {
 
 export function setPlayerName(name) {
   const n = String(name || '').trim(); if (!n) return;
-  S.playerName = n; // pe-usth: tên hiển thị đổi ở trang hồ sơ của app, Arena không ghi lên server
+  S.playerName = n;
 }

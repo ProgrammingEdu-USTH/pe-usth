@@ -1,33 +1,13 @@
-"""Khoá Python Advanced (pe-v4) — M4 "Nhập dữ liệu, SQL và tra cứu" (X01–X03) và M5 "NumPy" (N01–N06).
-
-Nguồn: python-learning-data.json (bài X01, X02, X03, N01–N06: points, examples, exercise) và
-python-knowledge-handbook.pdf trang 90–111. Mọi đoạn code chạy được trên Python 3.12 + numpy 2.0.2 +
-pandas 2.2.3 — đúng phiên bản Pyodide 0.27.7 của trình duyệt.
-
-Ba điều phải nhớ khi sửa file này:
-
-* Bộ chấm so `actual == expected` rồi lấy bool(...). Array NumPy so với list cho ra ARRAY, bool() của
-  nó nổ "truth value is ambiguous" — học viên sẽ thấy một lỗi khó hiểu thay vì "mong đợi X nhận Y".
-  Nên ca chấm luôn đổi kết quả về giá trị Python thuần (R1/R2 bên dưới, .tolist(), int(...)).
-* Số nguyên mặc định của numpy trong trình duyệt là int32 (wasm32), trên máy 64-bit là int64. Không ca
-  nào được so dtype số nguyên hay in dtype vào kết quả mong đợi.
-* Pyodide 0.27.7 KHÔNG có openpyxl trong bộ gói (pyodide-lock.json chỉ có xlrd cho .xls cũ), nhưng có
-  h5py và scipy. X02 vì vậy chấm phần Stata (pandas thuần) và phần chọn thư viện theo đuôi file; Excel,
-  HDF5, MATLAB học qua giải thích và trắc nghiệm. Đừng thêm ca chấm cần openpyxl khi hạ tầng chưa tải
-  được nó — bài sẽ chết với mọi học viên.
-"""
 from authoring import T, TX, out, run  # noqa: F401  (giữ cùng bộ import với mọi file bài)
 
 try:
     from authoring import DA_ENV, SQL_ENV
-except ImportError:  # authoring.py của hạ tầng chưa có hằng môi trường
+except ImportError:
     DA_ENV = ('Bài này dùng numpy / pandas chạy ngay trong trình duyệt (Pyodide). Lần đầu mở bài, trình duyệt '
               'tải thêm thư viện (vài MB) nên chờ lâu hơn một chút. Chạy trên máy để so kết quả.')
     SQL_ENV = ('sqlite3 chạy thật trong trình duyệt (Pyodide): database ":memory:" hoặc file .db nằm trong thư '
                'mục tạm của lần chạy và mất khi chạy lại. Lần đầu dùng, trình duyệt tải thêm module sqlite3.')
 
-# DA_ENV của authoring.py nói cả về biểu đồ (backend Agg, bộ chấm đọc tiêu đề/nhãn trục) — đúng cho bài
-# matplotlib nhưng là chữ thừa, dễ gây hiểu lầm ở bài chỉ có numpy/pandas. Hai bài này không mô phỏng gì.
 NP_ENV = ('Bài này chạy numpy THẬT ngay trong trình duyệt (Pyodide) — không có phần nào là mô phỏng. Lần đầu mở bài, '
           'trình duyệt tải thêm thư viện (vài MB) nên chờ lâu hơn một chút. Muốn chạy trên máy: pip install numpy.')
 PD_ENV = ('Bài này chạy numpy và pandas THẬT ngay trong trình duyệt (Pyodide) — không có phần nào là mô phỏng. Lần đầu '
@@ -44,20 +24,16 @@ X02_ENV = ('Bài này chỉ nạp pandas trong trình duyệt (Pyodide): ghi/đ�
 
 
 def R1(expr, nd=4):
-    """Array/list 1 chiều → list float đã làm tròn (so được bằng ==)."""
     return f'[round(float(v), {nd}) for v in {expr}]'
 
 
 def R2(expr, nd=4):
-    """Array/list 2 chiều → list lồng float đã làm tròn."""
     return f'[[round(float(v), {nd}) for v in row] for row in {expr}]'
 
 
 def I1(expr):
     return f'[int(v) for v in {expr}]'
 
-
-# ---------------------------------------------------------------- file cấp sẵn
 
 MARKS_CSV = '''# Bảng điểm lớp DA, xuất từ hệ thống cũ
 name;class;mark
@@ -79,8 +55,6 @@ SUPPORT = {
     'readings.csv': READINGS_CSV,
 }
 
-
-# ================================================================ X01
 
 X01_SOLUTION = r'''import pandas as pd
 
@@ -114,8 +88,6 @@ K_LOAD_MARKS = dict(sig='load_marks(path)', does='Đọc file điểm dùng dấ
 K_SCHEMA = dict(sig='schema(df)', does='Tóm tắt bảng vừa đọc để kiểm trước khi tính.',
                 takes='df: DataFrame có cột mark', gives='dict rows, columns, missing, mean_mark (làm tròn 2 chữ số)',
                 effect='Không sửa df.', call='schema(load_marks("marks.csv")) → {"rows": 4, …, "mean_mark": 8.17}')
-
-# ================================================================ X02
 
 X02_SOLUTION = r'''from pathlib import Path
 
@@ -180,8 +152,6 @@ def df_lit(columns):
     return 'pd.DataFrame(' + repr(columns) + ')'
 
 
-# ================================================================ X03
-
 X03_ROWS = [('Mai', 'A', 8.5), ('An', 'B', 9.5), ('Binh', 'A', 8.0), ("O'Brien", 'B', 7.5)]
 INJECT = "x' OR '1'='1"
 OBRIEN = "O'Brien"
@@ -245,8 +215,6 @@ def db(rows=None):
     return f'make_db({(rows or X03_ROWS)!r})'
 
 
-# ================================================================ N01
-
 N01_SOLUTION = r'''import numpy as np
 
 
@@ -278,8 +246,6 @@ K_DESCRIBE = dict(sig='describe(a)', does='Mô tả array 2 chiều và tổng t
                   takes='a: ndarray hoặc list lồng nhau, 2 chiều', gives='dict shape, ndim, size, col_sums, row_sums, total',
                   effect='Không sửa a.', call='describe(make_grid(12, 4))["col_sums"] → [15, 18, 21, 24]')
 
-# ================================================================ N02
-
 N02_SOLUTION = r'''import numpy as np
 
 
@@ -304,8 +270,6 @@ K_CURVE = dict(sig='curve(scores, bonus)', does='Bỏ điểm ngoài 0..10, cộ
 K_LABELS = dict(sig='grade_labels(scores, cutoff)', does='Gắn nhãn đạt/trượt cho từng điểm.',
                 takes='scores: list/array số; cutoff: số', gives='ndarray chuỗi "pass" (≥ cutoff) hoặc "fail", cùng độ dài',
                 effect='Không in gì.', call='grade_labels([4, 6, 9], 5) → ["fail", "pass", "pass"]')
-
-# ================================================================ N03
 
 N03_SOLUTION = r'''import numpy as np
 
@@ -333,8 +297,6 @@ K_CENTER = dict(sig='center_columns(a)', does='Trừ mean của từng cột kh�
 K_ZSCORE = dict(sig='zscore_columns(a)', does='Chuẩn hoá z-score theo cột: (x − mean) / std.',
                 takes='a: array/list 2 chiều', gives='ndarray float cùng shape; cột hằng (std = 0) ra toàn 0',
                 effect='Không sửa a.', call='zscore_columns([[1, 5], [3, 5]]) → [[-1, 0], [1, 0]]')
-
-# ================================================================ N04
 
 NAN = "float('nan')"
 
@@ -368,8 +330,6 @@ K_GPA = dict(sig='weighted_gpa(marks, credits)', does='Điểm trung bình có t
              takes='marks: điểm (có thể nan); credits: tín chỉ, cùng độ dài', gives='float',
              effect='Không sửa đầu vào.', call='weighted_gpa([7, 8, nan], [2, 3, 4]) → 7.6')
 
-# ================================================================ N05
-
 N05_SOLUTION = r'''import numpy as np
 
 
@@ -397,11 +357,8 @@ K_TOTAL = dict(sig='totals_match(parts, total)', does='Kiểm tổng các phần
 
 
 def keeps(call_fmt, arr):
-    """Ca "array gốc không đổi": gọi hàm trên array a rồi trả a.tolist()."""
     return f'(lambda a: ({call_fmt}, a.tolist())[1])(np.array({arr!r}))'
 
-
-# ================================================================ N06
 
 N06_SOLUTION = r'''import numpy as np
 
@@ -439,7 +396,6 @@ READINGS_3 = 'day,temp,humidity\n7,1.5,2.5\n8,3.5,4.5\n'
 
 
 LESSONS = [
-    # ------------------------------------------------------------------ X01
     dict(
         code='X01', title='Nhập dữ liệu bằng NumPy và pandas', minutes=30,
         goal='Đọc một bảng CSV "khó tính" đúng delimiter, dòng chú thích và ký hiệu thiếu, rồi kiểm schema trước khi tính.',
@@ -581,7 +537,6 @@ def schema(df):
              ('bỏ comment="#"', X01_SOLUTION.replace('comment="#", ', ''))],
     ),
 
-    # ------------------------------------------------------------------ X02
     dict(
         code='X02', title='Excel, Stata, SAS, HDF5 và MATLAB', minutes=30,
         goal='Nhận ra thư viện đọc từng định dạng file và tự kiểm một vòng ghi–đọc Stata.',
@@ -738,7 +693,6 @@ def stata_roundtrip(df, path):
              ('so đuôi phân biệt hoa thường', X02_SOLUTION.replace('Path(path).suffix.lower()', 'Path(path).suffix'))],
     ),
 
-    # ------------------------------------------------------------------ X03
     dict(
         code='X03', title='SQL với sqlite3 và pandas', minutes=35,
         goal='Truy vấn SQLite có tham số và đưa kết quả về pandas, không mở cửa cho SQL injection.',
@@ -878,7 +832,6 @@ def city_total(conn, city):
                  'row = conn.execute(f"SELECT AVG(mark) FROM marks WHERE class = \'{class_name}\'").fetchone()'))],
     ),
 
-    # ------------------------------------------------------------------ N01
     dict(
         code='N01', title='Array, dtype, shape và axis', minutes=30,
         goal='Tạo array 2 chiều bằng arange/reshape và tổng hợp đúng theo axis.',
@@ -1011,7 +964,6 @@ def describe(a):
              ('arange bắt đầu từ 0', N01_SOLUTION.replace('np.arange(1, n + 1)', 'np.arange(n)'))],
     ),
 
-    # ------------------------------------------------------------------ N02
     dict(
         code='N02', title='Indexing, mask và vectorization', minutes=30,
         goal='Chọn dữ liệu bằng boolean mask nhiều điều kiện và tính đồng loạt không cần vòng lặp.',
@@ -1132,7 +1084,6 @@ def grade_labels(scores, cutoff):
              ('dùng clip thay cho lọc', N02_SOLUTION.replace('valid = a[(a >= 0) & (a <= 10)]', 'valid = np.clip(a, 0, 10)'))],
     ),
 
-    # ------------------------------------------------------------------ N03
     dict(
         code='N03', title='Broadcasting và chuẩn hoá dữ liệu', minutes=35,
         goal='Trừ mean và chuẩn hoá z-score theo cột bằng broadcasting, xử lý cột hằng.',
@@ -1262,7 +1213,6 @@ def zscore_columns(a):
              ('trừ tại chỗ trên đầu vào', N03_SOLUTION.replace('    return a - mean\n', '    a -= mean\n    return a\n'))],
     ),
 
-    # ------------------------------------------------------------------ N04
     dict(
         code='N04', title='Thống kê, NaN và trọng số', minutes=35,
         goal='Tính thống kê bỏ qua NaN đúng cách và trung bình có trọng số.',
@@ -1392,7 +1342,6 @@ def weighted_gpa(marks, credits):
              ('bỏ trọng số', N04_SOLUTION.replace('return float(np.average(m[ok], weights=c[ok]))', 'return float(np.mean(m[ok]))'))],
     ),
 
-    # ------------------------------------------------------------------ N05
     dict(
         code='N05', title='View, copy và sai số số thực', minutes=30,
         goal='Biết khi nào slice sửa luôn array gốc, và so sánh số thực bằng tolerance.',
@@ -1524,7 +1473,6 @@ def totals_match(parts, total):
                                                         'return bool(np.sum(parts) == total)'))],
     ),
 
-    # ------------------------------------------------------------------ N06
     dict(
         code='N06', title='Đọc dữ liệu và mô phỏng tái lập', minutes=35,
         goal='Đọc bảng số có ô trống bằng genfromtxt và tạo mô phỏng ngẫu nhiên tái lập được bằng seed.',

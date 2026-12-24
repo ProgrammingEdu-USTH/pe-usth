@@ -1,16 +1,3 @@
-// Đấu trường · PHIÊN và LỖI của client (public/goc-hoc/may-tinh/arena/api.js).
-//
-// VÌ SAO CÓ TỆP NÀY. Bản PE-3d có phiên RIÊNG của Arena (khoá pe-arena-access, đăng nhập theo tab). Khi port,
-// api.js được viết lại để dùng CHUNG phiên của app (pe_access + cookie refresh, như src/lib/api.ts), vì máy
-// tính Góc học là iframe cùng origin. Viết lại phần phiên là chỗ dễ tái phạm đúng bẫy đã ghi ở BAY-DA-GAP.md
-// L6959 "REFRESH LỖI TẠM LÀ TẠO KHÁCH MỚI": nếu /auth/refresh trả 503/429 hay rớt mạng mà client coi là
-// "hết phiên" rồi gọi /auth/guest, người đang học bị thay bằng một tài khoản rỗng — mất tiến độ. Ở Arena còn
-// mất cả Elo. Các ca dưới khoá đúng hợp đồng đó, cộng hai thứ người chơi THẤY:
-//   - mã lỗi của gateway (`error.code`, all-exceptions.filter.ts) tới được câu tiếng Việt (describe);
-//   - lệnh GHI (nộp bài, ghép trận) không bao giờ tự gửi lại khi 503 — gửi lại là nộp hai lần.
-//
-// Mỗi ca nạp một bản api.js MỚI (`?ca=N`) vì trạng thái phiên nằm ở biến cấp module.
-// ARENA_DIR (tuỳ chọn) trỏ sang BẢN SAO thư mục arena để ablate mà không sửa mã nguồn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join, resolve } from 'node:path';
@@ -19,13 +6,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIR = resolve(process.env.ARENA_DIR || join(HERE, '..', '..', 'public', 'goc-hoc', 'may-tinh', 'arena'));
 const API = pathToFileURL(join(DIR, 'api.js')).href;
-const ORIGIN = 'http://localhost:5000'; // api.js đoán cổng backend dev khi chạy ở localhost
+const ORIGIN = 'http://localhost:5000';
 
 let seq = 0;
-/**
- * Dựng môi trường trình duyệt tối thiểu + fetch giả theo bảng tuyến.
- * routes: { 'POST /auth/refresh': [resp, resp…] | fn } — mảng thì trả lần lượt (phần tử cuối lặp lại).
- */
 async function moi({ access = null, cookie = '', routes = {}, parent = null } = {}) {
   const store = new Map(access ? [['pe_access', access]] : []);
   const ls = {
@@ -36,7 +19,7 @@ async function moi({ access = null, cookie = '', routes = {}, parent = null } = 
   let jar = cookie;
   const doc = {
     get cookie() { return jar; },
-    set cookie(v) { // đủ cho pe_has_session: ghi đè theo tên, max-age=0 là xoá
+    set cookie(v) {
       const [kv] = v.split(';'); const [k] = kv.split('=');
       const rest = jar.split('; ').filter((x) => x && !x.startsWith(k + '='));
       if (!/max-age=0/.test(v)) rest.push(kv.trim());
@@ -61,7 +44,6 @@ async function moi({ access = null, cookie = '', routes = {}, parent = null } = 
     fetch: fetchGia,
   });
   Object.defineProperty(globalThis, 'localStorage', { value: ls, configurable: true, writable: true });
-  // window.parent: không có cha → host() trả null; có cha cùng origin → api.js nhờ __PE_refreshAccess của cha
   globalThis.window = globalThis;
   globalThis.parent = parent ? { location: { origin: 'http://localhost:3000' }, ...parent } : globalThis;
   const mod = await import(`${API}?ca=${++seq}`);
@@ -112,7 +94,6 @@ test('refresh 401/403 (phiên chết thật) → xoá phiên cũ rồi MỚI t�
     routes: { [ME]: [[401, null], ok({ rating: 1000 })], 'POST /auth/refresh': [[401, null]], 'POST /auth/guest': [[201, { access: 'G2' }]] },
   });
   assert.equal((await t.mod.arenaApi.me()).rating, 1000);
-  // tab khác vừa rotate cookie cũng ra 401 → api.js thử refresh lại đúng một lần trước khi kết luận
   assert.deepEqual(t.keys(), [ME, 'POST /auth/refresh', 'POST /auth/refresh', 'POST /auth/guest', ME]);
   assert.equal(t.calls.at(-1).auth, 'Bearer G2');
 });
@@ -158,9 +139,6 @@ test('mã lỗi của gateway tới được người chơi: code + Retry-After 
   assert.match(t.mod.describe(e3), /không bị tính/);
 });
 
-// 02/12/2026: DB production thiếu bảng arena_* nên mọi lượt đọc trả 500 có phong bì, mà trang báo "Offline · chưa kết
-// nối được máy chủ" — người vận hành đi bật máy chấm Azure thay vì chạy migration. engine.js phân "offline"/"lỗi máy
-// chủ" theo `status`, nên `status` ở đây phải giữ đúng: 0 CHỈ khi không tới được máy chủ.
 test('máy chủ trả 500 có phong bì → status 500 + request_id (không phải offline); 5xx KHÔNG thân → status 0', async () => {
   const t = await moi({
     access: 'A',
@@ -194,4 +172,19 @@ test('whoAmI: tài khoản khách nhận ra theo đuôi @guest.local; thanh tài
   assert.deepEqual(w, { id: 41, name: 'Khách 1A2B', guest: true });
   assert.equal(t.mod.account(), 'u41');
   assert.equal(t.mod.identity(), w);
+});
+
+test('phòng luyện hỏi bài đã học: chưa có phiên thì không gọi mạng, 401 hay lỗi thì thôi, không bao giờ tạo khách', async () => {
+  const EN = 'GET /api/enrolled', guest = { 'POST /auth/guest': [ok({ access: 'GUEST' })], 'POST /auth/refresh': [ok({ access: 'NEW' })] };
+  const t0 = await moi({ routes: { ...guest, [EN]: [ok({ enrolled: [] })] } });
+  assert.equal(await t0.mod.baiDaHocTrenMayChu(), null);
+  assert.deepEqual(t0.keys(), []);
+  const t1 = await moi({ access: 'A', cookie: 'pe_has_session=1', routes: { ...guest, [EN]: [ok({ enrolled: [{ courseId: 'database', completedLessonNumbers: [9] }, { courseId: 'python_advanced', completedLessonNumbers: [1, 2, 5] }] })] } });
+  assert.deepEqual(await t1.mod.baiDaHocTrenMayChu(), [1, 2, 5]);
+  assert.equal(t1.calls[0].auth, 'Bearer A');
+  for (const loi of [[401, null], [500, null], 'NETWORK', ok({}), ok({ enrolled: [{ courseId: 'python_advanced' }] })]) {
+    const t = await moi({ access: 'A', cookie: 'pe_has_session=1', routes: { ...guest, [EN]: [loi] } });
+    assert.equal(await t.mod.baiDaHocTrenMayChu(), null, JSON.stringify(loi));
+    assert.deepEqual(t.keys(), [EN], JSON.stringify(loi));
+  }
 });

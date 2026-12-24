@@ -1,11 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════
- * LESSON CONTENT — DB DESIGN NÂNG CAO (GameHub Marketplace, phần 3 saga)
- * Course id: db_design_nc · Ticket #42–#66 · Release: Marketplace v1.0/v2.0/v3.0
- * Syllabus: docs/PART_6_QUERY_PROCESSING_AND_OPTIMIZATION.pdf (M7, 10 bài + card A-J)
- *           docs/PART_7.pdf (M8-M9, 14 bài + card A-L)
- * Spec pilot: docs/NC_SHELL_NC01_SPEC_2026-07-05.md
- * Schema 4-step Y HỆT Basic/TC — renderer dùng chung, không fork UI.
- * ═══════════════════════════════════════════════════════════════════ */
 window.LESSON_CONTENT = window.LESSON_CONTENT || {};
 
 window.LESSON_CONTENT['db_design_nc'] = {
@@ -13,15 +5,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
   course_title: 'Bên trong Database Engine — GameHub Marketplace',
   lessons: [
 
-    /* ═══════════ MODULE 7 — Engine Room: Query Processing (Ticket #42-#51) ═══════════
-     * PART_6 roadmap 10 bài · sách Ch 15-16. Luật PART_6: visual cost TRƯỚC công thức,
-     * EXPLAIN kiểu Postgres nhưng không vendor-specific, không dạy optimizer như magic box. */
-
-    /* ── nc_01 — Ticket #42 · Từ SQL đến Execution Plan ──
-     * PART_6 Bài 1 (Ch 15.1 + 16.1): pipeline parsing→optimization→evaluation;
-     * 1 query nhiều plan; plan = algorithm/index cụ thể. Interaction chính =
-     * kéo query qua 4 trạm, mỗi trạm reveal 1 phần plan (user chốt 2026-07-05).
-     * 2 cây σ/π hoán vị = dịch thẳng ví dụ sách p719 sang listings. */
     {
       id: 'nc_01', index: 1,
       title: 'Từ SQL đến Execution Plan — dây chuyền trong engine',
@@ -187,10 +170,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
           'st-opt': 'So các plan khả dĩ bằng THỐNG KÊ dữ liệu — không chạy thử, chỉ ước lượng — rồi chốt bản rẻ nhất',
           'st-run': 'Cầm plan đã chốt chạy trên dữ liệu thật, trả 1.204 dòng kết quả về cho khách'
         },
-        /* reveal_strip: true = bật strip hiển thị (opt-in — #reveal-hint-text hồi sinh
-         * cho NC pilot, Basic/TC giữ compact). reveal_hints hiện khi zone là ô trống
-         * KẾ TIẾP (renderer updateRevealHint) — viết theo nhịp: reveal output trạm
-         * TRƯỚC + dẫn dắt trạm này ("mỗi trạm reveal một phần plan" — PART_6 Bài 1). */
         reveal_strip: true,
         reveal_complete: '💡 BẠN VỪA XÂY trọn pipeline: <code>SQL → Parser → Cây phép toán → Optimizer → Plan → Engine → 1.204 dòng</code>. Khối "chạy thử tất cả plan" nằm lại kho — optimizer không bao giờ chạy thử, nó ƯỚC LƯỢNG. Bấm <strong>Chạy Query</strong> xem dây chuyền chạy sống.',
         reveal_hints: {
@@ -265,11 +244,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_evaluation_primitive']
     },
 
-    /* ── nc_02 — Ticket #43 · Vì sao query có giá? Block Transfer, Random I/O & Memory ──
-     * PART_6 Bài 2 (Ch 15.2): cost = b×tT + S×tS; HDD 2018 tS=4ms, tT=0,1ms (số minh họa
-     * của sách); kịch bản nguyên văn roadmap: Plan A 1.000 block tuần tự vs Plan B index
-     * 300 cú nhảy + SLIDER "memory available" (user chốt 2026-07-05: slider thật).
-     * Twist đảo nc_01: lần này optimizer chọn SEQ SCAN — đọc gấp 3 dữ liệu mà rẻ gấp 12. */
     {
       id: 'nc_02', index: 2,
       title: 'Vì sao query có giá? Block Transfer, Random I/O & Memory',
@@ -502,11 +476,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_cpu_vs_io']
     },
 
-    /* ── nc_03 — Ticket #44 · Full Scan vs Index Scan ──
-     * PART_6 Bài 3 (Ch 15.3 Selection): access path; A1 linear / A2 clustering-key /
-     * A4 secondary nhiều record = n cú nhảy — sách: "worse than linear search";
-     * A6: secondary chỉ đáng khi lấy RẤT ÍT. Điểm hòa vốn kho này: 104/4,1 ≈ 25 đơn.
-     * Step-4 full_ide conjunctive (1 index + filter phần còn lại) — probe AND OK. */
     {
       id: 'nc_03', index: 3,
       title: 'Full Scan vs Index Scan — index không phải lúc nào cũng nhanh',
@@ -732,10 +701,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_bitmap_scan']
     },
 
-    /* ── nc_04 — Ticket #45 · External Sort-Merge ──
-     * PART_6 Bài 4 (Ch 15.4): run generation + N-way merge + multi-pass.
-     * step_1.sort_visual = sim bấm-từng-bước (user chốt 2026-07-05) — đúng
-     * Fig 15.4 sách: 12 block, M=3 → 4 run → 2 pass merge (M−1 = 2 đường vào). */
     {
       id: 'nc_04', index: 4,
       title: 'External Sort-Merge — sắp xếp thứ TO HƠN bộ nhớ',
@@ -937,14 +902,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       }
     },
 
-    /* ── nc_05 — Ticket #46 · Join I: Nested Loop / Block NL / Indexed NL ──
-     * PART_6 Bài 5 (Ch 15.5.1-3): join là THUẬT TOÁN; outer/inner; 3 chế độ so
-     * comparisons + I/O. Plan visual 3 cây (user chốt 2026-07-05). Số liệu:
-     * outer = 300 đơn seller 4102 ≈ 3 block; inner = listings 400 block.
-     * NLJ 303 seek + 120.003 block = 13.212ms · BNLJ 6 + 1.203 = 144ms (chosen)
-     * · INLJ 303 + 303 = 1.242ms — twist: index KHÔNG thắng vì inner nhỏ.
-     * step-4 full_ide JOIN thật (probe_join j1 OK); orders retcon chuẩn hóa:
-     * bỏ item_name chép tay, thay listing_id FK. */
     {
       id: 'nc_05', index: 5,
       title: 'Join I — Nested Loop ba đời: từng dòng, từng block, tra index',
@@ -1189,13 +1146,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       }
     },
 
-    /* ── nc_06 — Ticket #47 · Join II: Merge Join & Hash Join ──
-     * PART_6 Bài 6 (Ch 15.5.4-5): merge khi input sorted; hash chia cặp xô,
-     * build = bảng nhỏ, probe bảng kia; KHÔNG dạy hybrid/recursive/fudge (Card E
-     * lo skew). Sim hash build/probe bấm-từng-bước (user chốt 2026-07-06).
-     * Số liệu toàn sàn: orders 1.000 ⋈ listings 400, M=100 — BNLJ 4.400 block/472ms
-     * · grace hash 3(br+bs)=4.200/492ms · merge ĐÃ sort 1.400+2 nhảy=148ms
-     * · hash build-vừa-RAM (lọc <100 gem ≈ 12 block) = 148ms. */
     {
       id: 'nc_06', index: 6,
       title: 'Join II — Merge Join & Hash Join: hai võ sĩ hạng nặng',
@@ -1400,13 +1350,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_hash_skew']
     },
 
-    /* ── nc_07 — Ticket #48 · Aggregation & DISTINCT bằng Sort/Hash ──
-     * PART_6 Bài 7 (Ch 15.6.1 + 15.6.5): GROUP BY sort-based vs hash-based;
-     * on-the-fly cho sum/count/min/max/avg (avg = sum÷count lúc đổ sổ);
-     * DISTINCT = cùng máy, SQL mặc định GIỮ trùng. Twist: bảng Ô 2.000 seller
-     * ≈ 20 block VỪA RAM → hash-agg = br + 1 seek = 104ms — đúng giá seq scan
-     * nc_02. step-4 full_ide GROUP BY thật (probe_groupby g1-g8 OK; DISTINCT
-     * bị guard — engine trả rỗng im lặng). */
     {
       id: 'nc_07', index: 7,
       title: 'Aggregation — GROUP BY cả sàn giá bằng một lần quét',
@@ -1626,14 +1569,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       }
     },
 
-    /* ── nc_08 — Ticket #49 · Materialization vs Pipelining ──
-     * PART_6 Bài 8 (Ch 15.7): operator tree; materialized evaluation ghi temp
-     * từng tầng; pipelined evaluation truyền tuple sống; 2 lợi ích (bỏ temp I/O
-     * + first-result sớm); blocking edge ở mức trực quan (sort 2 pha — chặn GIỮA).
-     * KHÔNG dạy sâu: double buffering, double-pipelined join, iterator pseudocode
-     * (Card F/G lo demand/producer + blocking chi tiết).
-     * Sim renderFlowVisual (user chốt 2026-07-06): 6 món, 2 mode bấm so sánh —
-     * mat: temp 6 lượt I/O, dòng đầu nhịp 4/5; pipe: 0 temp, dòng đầu nhịp 1/3. */
     {
       id: 'nc_08', index: 8,
       title: 'Materialization vs Pipelining — nối toán tử kiểu gì?',
@@ -1850,13 +1785,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_iterator', 'nc_card_blocking']
     },
 
-    /* ── nc_09 — Ticket #50 · Optimizer: Pushdown, Join Reorder & né Cartesian ──
-     * PART_6 Bài 9 (Ch 16.1-16.2): equivalence rules → optimizer VIẾT LẠI biểu
-     * thức (map ví dụ Music sang GameHub); mục tiêu = intermediate result;
-     * σ/π pushdown; join giao hoán/kết hợp; né tích Descartes. KHÔNG dạy sâu:
-     * đủ 16 luật, outer-join rules, null-rejecting. Số canonical: 2.000 seller,
-     * 20 món/seller, 2,5 đơn/món → σ 1 → ⋈ 20 → ⋈ 50 (vs vụng ~200.000 trung
-     * gian; cartesian 80 triệu). step-4 fill_blank 1/20/50. */
     {
       id: 'nc_09', index: 9,
       title: 'Optimizer viết lại query — pushdown, đảo join, né Descartes',
@@ -2074,16 +2002,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       }
     },
 
-    /* ── nc_10 — Ticket #51 · Cost-Based Optimizer: Statistics, Histograms,
-     * EXPLAIN & Materialized Views — KHÉP MODULE 7 ──
-     * PART_6 Bài 10 (Ch 16.3-16.5): catalog stats (n dòng/block/distinct);
-     * histogram > uniform assumption (16.3.1 equi-width vs equi-depth); CBO so
-     * nhiều plan; EXPLAIN; materialized view cho dashboard. KHÔNG dạy sâu: công
-     * thức size-estimation chi tiết, dynamic programming, MV maintenance.
-     * Visual = renderHistVisual (user chốt 2026-07-06); bins canonical orders.total:
-     * 30.000/40.000/15.000/10.000/4.980/20 (Σ=100.000) · hòa vốn 25 · đoán đều
-     * 16.667 · cột bị bọc → default ⅓ ≈ 33.333. step-4 bug_fix (total + 0 → guard
-     * pending khi chạy thử; sửa xong chạy thật). Trophy MARKETPLACE v1.0 tại bài 10. */
     {
       id: 'nc_10', index: 10,
       title: 'Cost-Based Optimizer — sổ thống kê, EXPLAIN & materialized view',
@@ -2288,13 +2206,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_histogram_analyze', 'nc_card_topk', 'nc_card_join_minimization']
     },
 
-    /* ═══════════ MODULE 8 — TRADING FLOOR: Giao dịch & Concurrency (PART_7) ═══════════ */
-    /* ── nc_11 — Ticket #52 · Vì sao transaction chạy đồng thời gây lỗi? ──
-     * PART_7 Bài 1 (Ch.18 intro): isolation bị phá khi chạy đồng thời; schedule
-     * xen nhịp quyết định đúng/sai; serial luôn đúng nhưng cả sàn xếp hàng;
-     * 2PL & snapshot isolation là 2 scheme phổ biến. Kịch bản neo: VÍ GEM
-     * DragonForge 500 · T1 +100 · T2 −50 → xen kẽ 450 ❌ / tuần tự 550 ✓
-     * (NC_M8_SPEC_2026-07-06). Sim thứ 5: txn_visual stepper 2 chế độ. */
     {
       id: 'nc_11', index: 11,
       title: 'Hai giao dịch một mili-giây — vì sao gem bốc hơi?',
@@ -2531,11 +2442,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       }
     },
 
-    /* ── nc_12 — Ticket #53 · S/X Locks: ai đọc chung được, ai phải chờ? ──
-     * PART_7 Bài 2 (Ch.18.1.1-18.1.2): S-lock đọc chung / X-lock độc quyền;
-     * ma trận tương thích Fig 18.1 (chỉ S+S true); lock-S/lock-X/unlock;
-     * request → grant/wait; unlock quá sớm vẫn sai (banking A/B $250 — trap
-     * nuôi 2PL bài 3). Sim: txn_visual 2 chế độ KHÔNG KHÓA vs KHÓA X → 550 ✓. */
     {
       id: 'nc_12', index: 12,
       title: 'Khóa S/X — ai đọc chung được, ai phải xếp hàng?',
@@ -2762,12 +2668,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       }
     },
 
-    /* ── nc_13 — Ticket #54 · Two-Phase Locking (Ch.18.1.3) ──
-     * PART_7 Bài 3: growing/shrinking phase, lock point, 2PL đảm bảo conflict
-     * serializability (xếp theo lock point), 2PL KHÔNG miễn deadlock (Fig 18.7
-     * T3/T4 — cliffhanger bài 14). Kịch bản: chuyển 50 gem két CHÍNH (200) →
-     * két QC (100), tổng thật 300; nhả sớm → audit đọc 250 (T1 sách); bản 2PL
-     * = T3 sách. Sim thứ 6: phase_visual — thanh khóa dâng/hạ + LOCK POINT. */
     {
       id: 'nc_13', index: 13,
       title: 'Two-Phase Locking — gom cho hết, rồi mới buông',
@@ -3005,12 +2905,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_strict_rigorous']
     },
 
-    /* ── nc_14 — Ticket #55 · Deadlock & Wait-for Graph (Ch.18.2) ──
-     * PART_7 Bài 4: định nghĩa deadlock (tập giao dịch chờ vòng tròn), wait-for
-     * graph (cạnh Ti→Tj = Ti chờ Tj; CYCLE ⟺ deadlock — Fig 18.13/18.14 map
-     * T17..T20 → T1..T4), phòng (ordered locking, wait-die/wound-wait — Card B)
-     * vs chữa (detect & rollback), victim selection 4 tiêu chí cost + chống
-     * starvation. Sim thứ 7: wfg_visual — graph builder bấm thêm cạnh. */
     {
       id: 'nc_14', index: 14,
       title: 'Deadlock — vòng tròn chờ nhau đến vĩnh viễn',
@@ -3228,11 +3122,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_waitdie_woundwait']
     },
 
-    /* ── nc_15 — Ticket #56 · Multiple Granularity & Intention Locks (Ch.18.3) ──
-     * PART_7 Bài 5: khóa từng tuple tốn overhead, khóa cả bảng giết concurrency
-     * → cây granularity + intention lock (IS/IX/SIX, ma trận Fig 18.16, 5 luật:
-     * root trước, cha IX|SIX mới con X/SIX/IX, cha IS|IX mới con S/IS, 2-phase,
-     * nhả bottom-up). IX+IX sống chung! Sim thứ 8: lock_tree_visual. */
     {
       id: 'nc_15', index: 15,
       title: 'Multiple Granularity — khóa cả bảng, hay từng dòng?',
@@ -3462,13 +3351,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_lock_escalation']
     },
 
-    /* ── nc_16 — Ticket #57 · Phantom & Index Locking (Ch.18.4) ──
-     * PART_7 Bài 6: predicate read (count(*) WHERE) vs insert/update — xung đột
-     * trên tuple CHƯA TỒN TẠI (map count Physics + insert Feynman → đếm <100 +
-     * chèn Kiếm gỗ 45); tuple-lock mù với ma; index-locking protocol: lookup
-     * S-lock lá, insert/delete/update X-lock lá bị ảnh hưởng → ma thành xung
-     * đột thật. Sim TÁI DÙNG txn_visual (bộ đếm thay ví — đúng thiết kế
-     * data-driven đợt 7). Step-4 full_ide COUNT(*) — probe c1-c4 sạch. */
     {
       id: 'nc_16', index: 16,
       title: 'Phantom — con ma lọt lưới khóa dòng',
@@ -3691,13 +3573,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_predicate_locking']
     },
 
-    /* ── nc_17 — Ticket #58 · Optimistic Concurrency (Ch.18.6) ──
-     * PART_7 Bài 7: "transaction chạy nháp rồi validate conflict" — 3 pha
-     * read (ghi vào nháp cục bộ) → validation (soát Tk chồng lấn: có ghi món
-     * mình đã đọc?) → write (chép nháp vào DB); rớt soát = abort xé nháp,
-     * không cascading vì DB chưa từng thấy nháp. 3 tem Start/Validation/Finish.
-     * Sim thứ 9 valid_visual — bàn nháp 3 pha, mode PASS/ABORT (user chốt
-     * 2026-07-07 đợt 10). Step-4 fill_blank 3 ca phán quyết PASS/ABORT/PASS. */
     {
       id: 'nc_17', index: 17,
       title: 'Optimistic — cứ chạy trên nháp, nộp bài mới soát',
@@ -3931,14 +3806,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_thomas_write']
     },
 
-    /* ── nc_18 — Ticket #59 · MVCC + Snapshot Isolation (Ch.18.7-18.8) ──
-     * PART_7 Bài 8: "version timeline, transaction đọc snapshot" — mỗi write
-     * DÁN version mới (tem CommitTS); reader đọc bản tem lớn nhất ≤ StartTS →
-     * không chờ, không abort (sách: read never fails/waits); update phải soát
-     * trước commit: first committer wins chặn lost update. Write skew +
-     * FOR UPDATE ĐỂ DÀNH bài 19 (cliffhanger cuối bài). Sim thứ 10 mvcc_visual
-     * (user chốt 2026-07-07 đợt 10). Step-4 mcq_code "reader StartTS=30 thấy
-     * giá nào" — bẫy mới-nhất / bản-đầu / chờ-writer. */
     {
       id: 'nc_18', index: 18,
       title: 'MVCC — sổ không tẩy xóa, mỗi lần ghi là dán bản mới',
@@ -4180,14 +4047,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_lock_vs_mvcc']
     },
 
-    /* ── nc_19 — Ticket #60 · Lost Update, Write Skew & FOR UPDATE (Ch.18.8.3) ──
-     * PART_7 Bài 9: write skew = đọc CHÉO, ghi KHÁC món — writeset không giao
-     * nên first-committer-wins mù (map T36/T37 sách: két 100/200, hai đầu cùng
-     * rút 200, mỗi bên soát "tổng ≥ 0" trên snapshot riêng đều 100 ✓ → tổng
-     * chốt −100). Hóa đơn max+1 trùng số (IIT Bombay). Thuốc: FOR UPDATE (coi
-     * món ĐỌC như ĐÃ GHI → va chạm nhân tạo) + SSI Postgres 9.1. Sim TÁI DÙNG
-     * txn_visual lần 3 — đồng hồ TỔNG 2 KÉT. Step-4 bug_fix vá câu SELECT
-     * thiếu FOR UPDATE (grader đã gia cố clause forUpdate riêng đợt này). */
     {
       id: 'nc_19', index: 19,
       title: 'Write Skew — hai bài soát đều đậu, cái két vẫn thủng',
@@ -4412,14 +4271,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       }
     },
 
-    /* ── nc_20 — Ticket #61 · User Interaction & Version Numbers (Ch.18.9.3) ──
-     * PART_7 Bài 10: "seat booking / checkout version check" — giao dịch có
-     * con người bên trong: KHÔNG khóa nào sống qua thời-gian-suy-nghĩ (2PL giữ
-     * S cả khoang = "a very bad idea" nguyên văn); tách giao dịch + version
-     * number: đọc nhớ version, chốt = 1 giao dịch atomic so version (khớp →
-     * update + tăng 1; lệch → abort báo user) = first-committer-wins thủ công,
-     * Hibernate gọi conversations. Sim thứ 11 seat_visual (user chốt 2026-07-07
-     * đợt 11). Step-4 fill_blank 8/0/ABORT. KHÉP M8 — trophy 2 + ship v2.0. */
     {
       id: 'nc_20', index: 20,
       title: 'Version Number — cái ghế nhớ nó đã đổi chủ mấy lần',
@@ -4644,12 +4495,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_degree_two']
     },
 
-    /* ── nc_21 — Ticket #62 · Failure Classification & Storage (Ch.19.1-19.2) ──
-     * MỞ MODULE 9 "Hộp Đen". PART_7 Bài 11: volatile/non-volatile/stable sim.
-     * Điểm dạy đắt: write(X) mới vào BUFFER RAM, output(B) mới xuống đĩa — crash
-     * giữa hai bước = giá trị mới BAY (động cơ cần log, dẫn nc_22). fail-stop:
-     * crash HALT nhưng không hỏng non-volatile. Sim thứ 12 storage_visual (user
-     * chốt 2026-07-07 đợt 12). Step-4 mcq_code crash-at-X survival. */
     {
       id: 'nc_21', index: 21,
       title: 'Máy sập lúc 23:47 — dữ liệu mới đang nằm ở đâu?',
@@ -4884,12 +4729,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: []
     },
 
-    /* ── nc_22 — Ticket #63 · Log Records, Commit Point, Undo & Redo (Ch.19.3) ──
-     * PART_7 Bài 12: "kéo log record trước data write" + Fig 19.4 ba ca. Log =
-     * <Ti, Xj, V1(cũ), V2(mới)> ghi TRƯỚC database; commit = <Ti commit> ra
-     * stable = điểm commit atomic; redo=giá mới, undo=giá cũ; luật 3 ca. Sim thứ
-     * 13 recovery_visual (renderer TỰ quyết undo/redo). Card G sau bài. Step-4
-     * fill_blank bản án Fig 19.4 ca b (REDO/UNDO/700). User chốt 2026-07-07 đợt 12. */
     {
       id: 'nc_22', index: 22,
       title: 'Hộp Đen — cái log kể lại mọi chuyện sau khi máy sập',
@@ -5108,11 +4947,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_shadow_paging']
     },
 
-    /* ── nc_23 — Ticket #64 · WAL, Checkpoint & Crash Recovery (Ch.19.3.6-19.5) ──
-     * PART_7 Bài 13: enforce WAL + redo/undo từ checkpoint. Luật WAL: block data
-     * KHÔNG xuống đĩa trước khi log record của nó ra stable (nền steal policy).
-     * force/no-force + steal/no-steal; checkpoint bó hẹp quét. Sim thứ 14
-     * wal_visual (user chốt 2026-07-07 đợt 13). Card H+I sau. Step-4 mcq_code. */
     {
       id: 'nc_23', index: 23,
       title: 'WAL — cuốn log phải xuống trước cái data',
@@ -5352,11 +5186,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_force_steal', 'nc_card_dump_backup']
     },
 
-    /* ── nc_24 — Ticket #65 · ARIES Overview (Ch.19.9) ── BÀI DẠY CUỐI M9.
-     * PART_7 Bài 14: recovery dashboard với log/PageLSN/DirtyPageTable. 4 khác
-     * biệt: LSN + PageLSN (skip redo), physiological redo, DirtyPageTable, fuzzy
-     * checkpoint. 3 pass analysis→redo→undo. Sim thứ 15 aries_visual (user chốt
-     * 2026-07-07 đợt 13). Card J sau. Step-4 fill_blank (RedoLSN/skip/undo-list). */
     {
       id: 'nc_24', index: 24,
       title: 'ARIES — phục hồi 3 pass, và mẹo bỏ qua việc thừa',
@@ -5583,10 +5412,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       concept_cards_after: ['nc_card_physical_logical_undo']
     },
 
-    /* ═══ BOSS nc_25 "Engine Under Fire" — tốt nghiệp NC, ship MARKETPLACE v3.0 ═══
-     * Vỏ war-room SEV-1 (l.boss → applyBossSkin đổi step 1-4 thành Mặt trận 1-4).
-     * 3 mặt trận M7/M8/M9 + 1 tổng hợp. Tái dùng plan_visual/match/prose-station/full_ide.
-     * Cổng cứng + biên bản sự cố + rank SRE dựng ở lesson_db_design.js (chỉ chạy khi l.boss). */
     {
       id: 'nc_25', index: 25,
       title: 'BOSS — Engine Under Fire',
@@ -5810,8 +5635,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
 
   ],
 
-  /* ═══ CONCEPT CARDS — PART_6 quy định: 1 visual metaphor + giải thích ≤4 dòng
-   * + 1 micro quiz + feedback (quiz render client-side trong concept_card.html). ═══ */
   concept_cards: [
     {
       id: 'nc_card_evaluation_primitive',
@@ -5839,7 +5662,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào Bài 2 — Vì sao query có giá?', href: '/lesson/db_design_nc?lesson=2' }
     },
 
-    /* Card B — PART_6 đặt sau Bài 2 */
     {
       id: 'nc_card_cpu_vs_io',
       eyebrow: 'HỒ SƠ KỸ THUẬT · GIỮA BÀI 2 VÀ BÀI 3',
@@ -5866,7 +5688,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào Bài 3 — Full Scan vs Index Scan', href: '/lesson/db_design_nc?lesson=3' }
     },
 
-    /* Card C — PART_6 đặt sau Bài 3 */
     {
       id: 'nc_card_bitmap_scan',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 3',
@@ -5893,7 +5714,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào Bài 4 — Sắp xếp thứ to hơn RAM', href: '/lesson/db_design_nc?lesson=4' }
     },
 
-    /* Card E — PART_6 đặt sau Bài 6 (Card D đã BỎ theo chốt đợt 3) */
     {
       id: 'nc_card_hash_skew',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 6',
@@ -5925,7 +5745,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào Bài 7 — GROUP BY giá bằng một lần quét', href: '/lesson/db_design_nc?lesson=7' }
     },
 
-    /* Card F — PART_6 đặt sau Bài 8 (1/2); user chốt chuỗi đọc F → G → bài 9 */
     {
       id: 'nc_card_iterator',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 8 (1/2)',
@@ -5957,7 +5776,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Đọc tiếp hồ sơ 2/2 — Blocking Operator', href: '/card/nc_card_blocking' }
     },
 
-    /* Card G — PART_6 đặt sau Bài 8 (2/2) */
     {
       id: 'nc_card_blocking',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 8 (2/2)',
@@ -5989,7 +5807,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào Bài 9 — Optimizer viết lại query', href: '/lesson/db_design_nc?lesson=9' }
     },
 
-    /* Card H — PART_6 đặt sau Bài 10 (1/3); chuỗi H → I → J → trang khóa (user chốt 2026-07-06) */
     {
       id: 'nc_card_histogram_analyze',
       eyebrow: 'HỒ SƠ TỐT NGHIỆP MODULE 7 · 1/3',
@@ -6021,7 +5838,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Hồ sơ 2/3 — Top-K Optimization', href: '/card/nc_card_topk' }
     },
 
-    /* Card I — PART_6 đặt sau Bài 10 (2/3) */
     {
       id: 'nc_card_topk',
       eyebrow: 'HỒ SƠ TỐT NGHIỆP MODULE 7 · 2/3',
@@ -6053,7 +5869,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Hồ sơ 3/3 — Join Minimization & Shared Scan', href: '/card/nc_card_join_minimization' }
     },
 
-    /* Card J — PART_6 đặt CUỐI MODULE; CTA về trang khóa (bài 11/module 8 chưa mở) */
     {
       id: 'nc_card_join_minimization',
       eyebrow: 'HỒ SƠ TỐT NGHIỆP MODULE 7 · 3/3 — CUỐI MODULE',
@@ -6085,7 +5900,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Hết Module 7 — Engine Room ✓ · Hẹn Module 8: Giao dịch & Concurrency', href: '/courses/db_design_nc' }
     },
 
-    /* ═══ MODULE 8 — Card A (PART_7: sau Bài 3 / nc_13) ═══ */
     {
       id: 'nc_card_strict_rigorous',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 13',
@@ -6119,7 +5933,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào bài 14 — Deadlock: vòng tròn chờ nhau đến vĩnh viễn', href: '/lesson/db_design_nc?lesson=14' }
     },
 
-    /* ═══ MODULE 8 — Card B (PART_7: sau Bài 4 / nc_14) ═══ */
     {
       id: 'nc_card_waitdie_woundwait',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 14',
@@ -6151,7 +5964,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào bài 15 — Multiple Granularity & Intention Locks', href: '/lesson/db_design_nc?lesson=15' }
     },
 
-    /* ═══ MODULE 8 — Card C (PART_7: sau Bài 5 / nc_15) ═══ */
     {
       id: 'nc_card_lock_escalation',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 15',
@@ -6185,7 +5997,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Vào bài 16 — Phantom: con ma lọt lưới khóa dòng', href: '/lesson/db_design_nc?lesson=16' }
     },
 
-    /* ═══ MODULE 8 — Card D (PART_7: sau Bài 6 / nc_16) ═══ */
     {
       id: 'nc_card_predicate_locking',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 16',
@@ -6219,9 +6030,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Bài 17 — Optimistic Concurrency: chạy nháp rồi soát', href: '/lesson/db_design_nc?lesson=17' }
     },
 
-    /* Card E (PART_7, sau bài 17) — Thomas' Write Rule (Ch.18.5.3): obsolete
-     * write LỜ đi thay vì rollback; nền timestamp-ordering dạy mức mental model
-     * già/trẻ (PART_7 dặn không bắt nhớ full rule); mở view serializability. */
     {
       id: 'nc_card_thomas_write',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 17',
@@ -6260,8 +6068,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Bài 18 — MVCC & Snapshot: sổ không tẩy xóa', href: '/lesson/db_design_nc?lesson=18' }
     },
 
-    /* Card Lock vs MVCC (NGOÀI PART_7 — trả nợ audit cũ, user chốt đợt 10 đặt
-     * sau bài 18): tổng kết hai trường phái M8 — chờ vs làm-lại, thực tế trộn. */
     {
       id: 'nc_card_lock_vs_mvcc',
       eyebrow: 'HỒ SƠ TỔNG HỢP · SAU BÀI 18',
@@ -6298,9 +6104,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Bài 19 — Write Skew & FOR UPDATE: con quái lọt lưới soát', href: '/lesson/db_design_nc?lesson=19' }
     },
 
-    /* Card F (PART_7, sau bài 20 — khép M8) — Degree-Two Consistency & Cursor
-     * Stability (Ch.18.9.1-18.9.2): cố tình nới luật đổi tốc độ; = read
-     * committed; quote đắt: index scan thấy 2 bản hoặc KHÔNG bản nào. */
     {
       id: 'nc_card_degree_two',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 20 — KHÉP MODULE 8',
@@ -6339,9 +6142,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Bài 21 — Máy sập thì mất gì? Mở Module 9: Recovery 💥', href: '/lesson/db_design_nc?lesson=21' }
     },
 
-    /* Card G (PART_7, sau bài 22) — Shadow Copying / Shadow Paging (Note 19.1):
-     * cách phục hồi KHÁC logging; chép nguyên page table + page sửa, tráo
-     * db-pointer atomic; không hợp concurrent txn → DB thật không dùng. */
     {
       id: 'nc_card_shadow_paging',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 22',
@@ -6380,8 +6180,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Bài 23 — WAL, Checkpoint & Crash Recovery', href: '/lesson/db_design_nc?lesson=23' }
     },
 
-    /* Card H (PART_7, sau bài 23) — Force/No-force & Steal/No-steal (Ch.19.5.2):
-     * ma trận 2×2 policy buffer, no-force→redo, steal→undo, chuẩn = no-force+steal. */
     {
       id: 'nc_card_force_steal',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 23',
@@ -6420,8 +6218,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Bài 24 — ARIES: LSN, DirtyPageTable & 3 pass', href: '/lesson/db_design_nc?lesson=24' }
     },
 
-    /* Card I (PART_7, sau bài 23) — Database Dump & Remote Backup (Ch.19.6-19.7):
-     * mất non-volatile → dump + redo log; remote backup cho high availability. */
     {
       id: 'nc_card_dump_backup',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 23',
@@ -6460,8 +6256,6 @@ window.LESSON_CONTENT['db_design_nc'] = {
       cta: { label: 'Về Hộp Đen — hẹn bài 24: ARIES Overview', href: '/lesson/db_design_nc?lesson=24' }
     },
 
-    /* Card J (PART_7, sau bài 24) — Physical vs Logical Undo (Ch.19.8):
-     * physical undo = giá cũ từng byte; logical undo = thao tác ngược, nhả khóa sớm; ARIES CLR. */
     {
       id: 'nc_card_physical_logical_undo',
       eyebrow: 'HỒ SƠ KỸ THUẬT · SAU BÀI 24 — KHÉP PHẦN DẠY M9',

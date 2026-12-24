@@ -1,16 +1,3 @@
-/**
- * LỘ TRÌNH NGHỀ BACKEND — nội dung và bản đồ.
- *
- * Nội dung do nhóm Programming EDU tự soạn (KHÔNG lấy từ roadmap.sh: giấy phép của họ
- * không cho đăng lại). Cách dùng thì theo lối quen thuộc: một đường chính, các nhánh,
- * bấm một mục để xem giải thích, bài học của mình và tài liệu miễn phí.
- *
- * Thêm hay đổi một mục:
- *  · `id` là khoá lưu trạng thái trên máy người học — đừng đổi khi chỉ sửa chữ.
- *  · `bai` trỏ bài của mình bằng MÃ BÀI (không phải số thứ tự), nên giáo trình xếp lại
- *    thì liên kết vẫn đúng; ca kiểm đỏ nếu mã không còn tồn tại.
- *  · Toạ độ là của bản đồ rộng `RONG`; ca kiểm đỏ nếu hai ô đè nhau hay lòi khỏi giấy.
- */
 import { taoBanDo, type BanDo } from './ban-do.ts';
 
 export type KhoaCoBai = 'python_advanced' | 'database' | 'database_advanced';
@@ -18,9 +5,7 @@ export type KhoaCoBai = 'python_advanced' | 'database' | 'database_advanced';
 export type Muc = {
   ten: string;
   moTa: string;
-  /** Bài của Programming EDU dạy đúng kỹ năng này, theo mã bài. */
   bai?: Partial<Record<KhoaCoBai, string[]>>;
-  /** Tài liệu miễn phí, ưu tiên tài liệu chính thức. */
   doc: Array<[string, string]>;
 };
 
@@ -112,7 +97,6 @@ export const MUC: Record<string, Muc> = {
   'dam-may': { ten: 'Dịch vụ đám mây', moTa: 'Thuê máy, cơ sở dữ liệu và lưu trữ thay vì tự dựng.', doc: [['AWS: Getting started', 'https://aws.amazon.com/getting-started/']] },
 };
 
-/** Bản đồ: toạ độ xếp tay, đường chính đi qua các trạm theo đúng thứ tự khai. */
 export const BAN_DO: BanDo = taoBanDo(MUC, (b) => {
   b.tram('internet', 590, 292).quat('phai', 850, 292, 270, [['internet-hoat-dong', 'nen'], ['http', 'nen'], ['dns', 'nen'], ['may-chu-web', 'tuy'], ['trinh-duyet', 'tuy']]);
   const nn = b.tram('ngon-ngu', 590, 488);

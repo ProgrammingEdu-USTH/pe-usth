@@ -1,22 +1,3 @@
-/**
- * GIAO DIỆN "ĐÀI THIÊN VĂN" Ở /ide, 404 VÀ TRANG LỖI (vòng H2), và theme Monaco.
- *
- * Monaco không đọc CSS của trang: `theme={dark ? 'vs-dark' : 'light'}` cho nền
- * trắng tinh / xám #1e1e1e cạnh khung kết quả mang màu giấy kem / nâu của theme.
- * `lib/monaco-thien-van.ts` định nghĩa hai theme riêng; nền của chúng là BẢN CHÉP
- * của `--ds-card` (Monaco nhận mã màu, không nhận `var()`), nên:
- *
- *   1. NỀN KHỚP CSS — nền Monaco ngày/đêm = `--ds-card` ngày/đêm của theme. Đổi
- *      một bên là hai mặt phẳng cạnh nhau lệch màu, và không gì báo.
- *   2. TƯƠNG PHẢN — chữ, từ khoá, chuỗi, số, chú thích, số dòng trên nền và trên
- *      dòng đang đứng. Cú pháp tô màu là chỗ dễ tụt dưới AA nhất.
- *   3. ĐƯỜNG TỚI — IdeClient chọn theme theo giao diện và gọi `beforeMount`;
- *      thiếu `beforeMount` thì `theme` trỏ vào một tên Monaco chưa biết và rơi
- *      im lặng về `vs`. Ba bề mặt (/ide, 404, trang lỗi) khai `data-tv-surface`.
- *
- * Giới hạn: đọc mã TĨNH. Màu Monaco thật hiện ra là chuyện của trình duyệt (đã
- * xem bằng Chrome ở cả hai chế độ), không phải của cổng này.
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -35,8 +16,6 @@ import {
 const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8');
 
-// Sàn tương phản mọi chữ trong ô mã, trên nền VÀ trên dòng đang đứng. Chỉ được NÂNG
-// (mục `san-chu-monaco-thien-van` trong scripts/nguong-mot-chieu.json).
 const SAN_CHU_MONACO = 5.4;
 
 const NGAY = 'html[data-theme="thien-van"]:has([data-tv-surface=""])';
@@ -56,7 +35,6 @@ const tuongPhan = (a, b) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
-/** Giá trị của `--ds-card` trong khối NGÀY hoặc khối ĐÊM của tệp token. */
 function theCuaTheme(selector) {
   const css = boChuThich(doc('public/static/css/theme-thien-van.css'));
   for (const r of moiRule(css)) {
@@ -80,7 +58,6 @@ test('tương phản: chữ, từ khoá, chuỗi, số, chú thích, số dòng 
         assert.ok(r >= SAN_CHU_MONACO, `${ten}: ${k} trên ${tn} chỉ ${r.toFixed(2)}:1 (sàn ${SAN_CHU_MONACO})`);
       }
     }
-    // dòng đang đứng phải TÁCH được khỏi nền, nếu không nó vô hình (cùng họ lỗi "trắng trên trắng")
     assert.ok(tuongPhan(m.dongDangDung, m.nen) >= 1.08, `${ten}: dòng đang đứng gần như trùng nền`);
     assert.ok(tuongPhan(m.chu, m.vungChon) >= 7, `${ten}: chữ trên vùng bôi chọn dưới 7:1`);
   }
@@ -110,11 +87,8 @@ test('đường tới: IdeClient chọn theme theo giao diện và gọi beforeM
   assert.match(doc('src/app/error.tsx'), /<main className=\{styles\.wrap\} data-tv-surface=""/, 'trang lỗi không khai data-tv-surface');
 });
 
-// ── TV-26: /ide "Bàn thí nghiệm" và thanh tải Python ──────────────────────────────────────────────────────────────
-// Luật mới nằm sau cổng đợt 2; GIỮ giấy ngày/đêm (nền Monaco vẫn bằng --ds-card, ca trên). Số tương phản đo bằng công
-// thức WCAG trên giá trị THẬT của theme-thien-van.css, không chép số từ bản vẽ.
 const CONG_2 = ':global(html[data-theme="thien-van"][data-tv-dot="2"])';
-const MOC_TV26 = '/* ═══ GIAO DIỆN "ĐÀI THIÊN VĂN" (TV-26)';
+const MOC_TV26 = `${CONG_2} `;
 function khoiTv26(tep) {
   const css = doc(tep);
   const i = css.indexOf(MOC_TV26);

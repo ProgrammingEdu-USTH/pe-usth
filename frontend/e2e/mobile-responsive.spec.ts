@@ -376,6 +376,97 @@ test('lộ trình: /lo-trinh và /lo-trinh/backend chỉ có đúng một thanh 
   }
 });
 
+test('tối ưu ảnh trang chủ (#22): 375×812 không tải bản 2752px, tổng ảnh ≤ 442 KB, phóng to nạp đủ đồ vật', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await context.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
+  await context.route('http://localhost:5000/**', (r) => r.abort());
+  const page = await context.newPage();
+
+  const imgBytes = new Map<string, number>();
+  page.on('response', async (res) => {
+    const u = res.url();
+    if (res.status() !== 200 || !u.includes('/goc-hoc/') || !/\.webp(\?|$)/.test(u)) return;
+    try {
+      const len = (await res.body()).length;
+      imgBytes.set(new URL(u).pathname, len);
+    } catch {
+    }
+  });
+
+  await page.goto('/', { waitUntil: 'load' });
+  await expect(page.locator('#app')).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(async () => page.evaluate(() => {
+      const r = document.getElementById('roomImg') as HTMLImageElement | null;
+      return !!r && r.complete && r.naturalWidth > 0;
+    }))
+    .toBe(true);
+
+  const visibleItems = ['speaker', 'mug', 'phone', 'laptop', 'notebook', 'calendar'];
+  await expect
+    .poll(async () => page.evaluate((keys) => {
+      const quan = document.getElementById('quanSign') as HTMLImageElement | null;
+      if (!quan || !quan.complete || quan.naturalWidth === 0) return false;
+      return keys.every((k) => {
+        const im = document.querySelector(`.item[data-k="${k}"] img`) as HTMLImageElement | null;
+        return !!im && im.complete && im.naturalWidth > 0;
+      });
+    }, visibleItems))
+    .toBe(true);
+
+  const check375 = await page.evaluate(() => {
+    const room = document.getElementById('roomImg') as HTMLImageElement;
+    const offItems = ['corkboard', 'cupTop', 'book0'].map((k) => {
+      const im = document.querySelector(`.item[data-k="${k}"] img`);
+      return { k, loading: im?.getAttribute('loading'), dataItemSrc: im?.getAttribute('data-item-src') };
+    });
+    const blurs = ['blurHole', 'blurFull'].map((id) => {
+      const im = document.getElementById(id);
+      return { id, loading: im?.getAttribute('loading'), dataBlurSrc: im?.getAttribute('data-blur-src') };
+    });
+    return {
+      roomCurrentSrc: room.currentSrc,
+      roomLoading: room.getAttribute('loading'),
+      offItems,
+      blurs,
+    };
+  });
+
+  expect(check375.roomCurrentSrc).toContain('/goc-hoc/room-1024.webp');
+  expect(check375.roomLoading).not.toBe('lazy');
+  expect(imgBytes.has('/goc-hoc/room.webp'), '375×812 không được tải bản 2752px').toBe(false);
+  for (const item of check375.offItems) {
+    expect(item.loading, `${item.k} phải tải lười`).toBe('lazy');
+    expect(item.dataItemSrc, `${item.k} chưa được phép tải`).toBeTruthy();
+  }
+  for (const b of check375.blurs) {
+    expect(b.loading, `${b.id} phải tải lười`).toBe('lazy');
+    expect(b.dataBlurSrc, `${b.id} chưa được phép tải`).toBeTruthy();
+  }
+
+  let totalBytes = 0;
+  for (const b of imgBytes.values()) totalBytes += b;
+  expect(totalBytes, `tổng ảnh ${(totalBytes / 1024).toFixed(1)} KB phải ≤ 442 KB`).toBeLessThanOrEqual(442 * 1024);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect
+    .poll(async () => page.evaluate(() => ['corkboard', 'cupTop'].every((k) => {
+      const im = document.querySelector(`.item[data-k="${k}"] img`) as HTMLImageElement | null;
+      return !!im && im.complete && im.naturalWidth > 0;
+    })), { timeout: 10_000 })
+    .toBe(true);
+
+  const brokenLoaded = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('#items img[src]')).filter((el) => {
+      const im = el as HTMLImageElement;
+      return im.complete && im.naturalWidth === 0;
+    }).length,
+  );
+  expect(brokenLoaded, 'không được có ảnh đồ vật bị hỏng sau khi mở rộng khung').toBe(0);
+
+  await context.close();
+});
+
 test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 mục 1 chạm, giữ ≥ 50% vùng bài', async ({ page }) => {
   const api = process.env.E2E_API_URL || 'http://localhost:5000';
   const origin = 'http://localhost:3000';

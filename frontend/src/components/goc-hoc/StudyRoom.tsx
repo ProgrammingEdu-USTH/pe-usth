@@ -125,7 +125,13 @@ export default function StudyRoom(props: StudyRoomProps) {
       {!canhSan && (
         <div className="gh-cho" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="gh-cho-phong" src="/goc-hoc/room.webp" alt="" fetchPriority="high" />
+          <img
+            className="gh-cho-phong" src="/goc-hoc/room.webp"
+            srcSet="/goc-hoc/room-1024.webp 1024w, /goc-hoc/room-1600.webp 1600w, /goc-hoc/room.webp 2752w"
+            sizes="(max-width: 820px) 100vw, 179vh"
+            alt=""
+            fetchPriority="high"
+          />
           <div className="gh-cho-toi" />
         </div>
       )}

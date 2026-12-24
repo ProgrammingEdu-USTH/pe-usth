@@ -72,7 +72,7 @@ Object.entries(DATA.meta).forEach(([k,[x,y,w,h]])=>{
   const kind = isBook(k) ? 'book' : KIND[k];
   const d = document.createElement('div'); d.className = `item k-${kind}`; d.dataset.k = k;
   Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',transformOrigin:ORIGIN[k]||'50% 100%'});
-  d.innerHTML = `<img src="/goc-hoc/items/${k}.webp" alt="">` + (kind==='trophy' ? `<div class="shine" style="-webkit-mask-image:url(/goc-hoc/items/${k}.webp);mask-image:url(/goc-hoc/items/${k}.webp)"></div>` : '');
+  d.innerHTML = `<img data-item-src="/goc-hoc/items/${k}.webp" loading="lazy" alt="">` + (kind==='trophy' ? `<div class="shine" data-mask-src="/goc-hoc/items/${k}.webp"></div>` : '');
   itemsEl.appendChild(d); EL[k] = d;
   if (kind==='book') return;
   const g = document.createElement('div'); g.className = `glowi k-${kind}`; g.dataset.k = k;
@@ -247,6 +247,35 @@ function dongBoMay(h){
 }
 mayAnims.forEach((a) => { a.currentTime = ((TOD * 90) % MAY_CHU_KY) / MAY_TOC * 1000; if (RM) a.pause(); });
 
+const trongKhung = (el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight; };
+function napAnhVat(d, ngay = false){
+  if (!d) return;
+  const im = d.querySelector('img[data-item-src]');
+  if (im){
+    if (ngay) im.removeAttribute('loading');
+    im.src = im.dataset.itemSrc;
+    im.removeAttribute('data-item-src');
+  }
+  const sh = d.querySelector('.shine[data-mask-src]');
+  if (sh){
+    const u = `url(${sh.dataset.maskSrc})`;
+    sh.style.webkitMaskImage = u; sh.style.maskImage = u;
+    sh.removeAttribute('data-mask-src');
+  }
+}
+function napVatTrongMan(ngay = false){
+  host.querySelectorAll('.item').forEach(d => {
+    if ((d.querySelector('img[data-item-src]') || d.querySelector('.shine[data-mask-src]')) && trongKhung(d)) napAnhVat(d, ngay);
+  });
+}
+function napTatCaVat(){ host.querySelectorAll('.item').forEach(d => napAnhVat(d, true)); }
+function napVatTheoNhom(r, pick){
+  if (pick && EL[pick]) napAnhVat(EL[pick], true);
+  const grp = GROUPS.find(g => g.route === r || g.g === r);
+  if (grp && grp.keys.length) grp.keys.forEach(k => napAnhVat(EL[k], true));
+  else if (r === 'courses') Object.keys(EL).forEach(k => { if (isBook(k)) napAnhVat(EL[k], true); });
+}
+
 const L = {s:1, ox:0, oy:0, W:0, H:0, mobile:false, ngang:false, sideLeft:0};
 let C = {tx:0, ty:0, k:1};
 function layout(){
@@ -272,6 +301,7 @@ function layout(){
   room.style.transform = `translate(${L.ox}px,${L.oy}px) scale(${L.s})`;
   if (route) setCam(focusCam(FOCUS._cur||route)); else setCam({tx:0,ty:0,k:1});
   placeUI();
+  napVatTrongMan(true);
 }
 function setCam(c){ C = {...c}; cam.style.transform = `translate(${C.tx}px,${C.ty}px) scale(${C.k})`; }
 function w2s(x,y,c=C){ return [c.tx + c.k*(L.ox + L.s*x), c.ty + c.k*(L.oy + L.s*y)]; }
@@ -623,6 +653,14 @@ function wirePage(r, fresh){
 }
 
 const blurHole = $('#blurHole'), blurFull = $('#blurFull'), scrim = $('#scrim');
+function napAnhMo(){
+  [blurHole, blurFull].forEach(im => {
+    if (!im || !im.dataset.blurSrc) return;
+    im.removeAttribute('loading');
+    im.src = im.dataset.blurSrc;
+    im.removeAttribute('data-blur-src');
+  });
+}
 function anim(el,k,o){ return el.animate(k,{fill:'forwards',easing:EASE,...o}).finished; }
 function setHole(r){ const f=FOCUS[r]; const cx=(f[0]+f[2])/2, cy=(f[1]+f[3])/2, rx=(f[2]-f[0])*0.9+60, ry=(f[3]-f[1])*0.9+60;
   const m = `radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px, transparent 55%, #000 100%)`; blurHole.style.webkitMaskImage = m; blurHole.style.maskImage = m; }
@@ -643,6 +681,7 @@ function vaoBai(){
 const TRANG = { roadmap: '/lo-trinh', computer: '/may-tinh', quanmay: '/quan-may?ds=1' };
 async function sangTrang(r){
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true;
+  napVatTheoNhom(r);
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); room.style.translate='0px 0px';
   uiOut(); await tweenCam(focusCam(r), RM?0:700);
   if (!dead) location.assign(TRANG[r]);
@@ -657,6 +696,7 @@ async function go(r, o={}){
   if (dangNhap){ henDi = [r,o]; return; }
   if (TRANG[r]) return sangTrang(r);
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; route = r; opts = o; ghiHash(r);
+  napAnhMo(); napVatTheoNhom(r, o.pick);
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); HITEL.forEach(h=>h.setAttribute('tabindex','-1')); notesEl.style.pointerEvents='none';
   host.querySelectorAll('.hl').forEach(m=>m.classList.remove('hl')); room.style.translate='0px 0px';
   if (o.pick){
@@ -698,6 +738,7 @@ async function sibling(r, o={}){
   if (r==='learn') return vaoBai();
   if (r==='roadmap') return location.assign(TRANG.roadmap);
   if (busy) return; busy = true;
+  napAnhMo(); napVatTheoNhom(r, o.pick);
   const dir = ROUTES.indexOf(r) >= ROUTES.indexOf(route) ? -1 : 1;
   const content = page.querySelector('.stagearea');
   await anim(content,[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${dir*60}px)`}],{duration:RM?1:320});
@@ -849,6 +890,7 @@ async function sipMug(){
   batNhac(true);
   clearTimeout(henNghi); henNghi = setTimeout(()=>toast('Hết 5 phút nghỉ. Học tiếp nhé!'), 5*60*1000);
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo();
+  napAnhMo(); napAnhVat(EL.mug, true);
   await pickStart('mug');
   anim(blurFull,[{opacity:0},{opacity:.85}],{duration:RM?1:600}); anim(scrim,[{opacity:0},{opacity:.55}],{duration:RM?1:600});
   const im = heldImg('mug', Math.min(L.H*0.42, 340)); im.style.top = (L.H*0.56 - Math.min(L.H*0.42,340)/2)+'px';
@@ -878,6 +920,7 @@ function bigCal(){
 let peeking = false, lichCoMuc = false;
 async function peekCal(){
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; peeking = true;
+  napAnhMo(); napAnhVat(EL.calendar, true);
   lichCoMuc = location.hash !== '#calendar'; ghiHash('calendar');
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo(); room.style.translate='0px 0px';
   uiOut(); setHole('calendar');
@@ -1035,6 +1078,19 @@ if (window.IntersectionObserver){
   const ngoaiMan = new IntersectionObserver(ds => ds.forEach(d => { d.target.classList.toggle('khuat', !d.isIntersecting); if (d.isIntersecting && quangSan) napTrong(d.target); }));
   host.querySelectorAll('.bulb i, .glowi, .star').forEach(el => ngoaiMan.observe(el));
   offs.push(() => ngoaiMan.disconnect());
+}
+if (window.IntersectionObserver){
+  const obsVat = new IntersectionObserver(ds => ds.forEach(d => {
+    if (!d.isIntersecting) return;
+    napAnhVat(d.target, false);
+    obsVat.unobserve(d.target);
+  }));
+  host.querySelectorAll('.item').forEach(el => {
+    if (el.querySelector('img[data-item-src]') || el.querySelector('.shine[data-mask-src]')) obsVat.observe(el);
+  });
+  offs.push(() => obsVat.disconnect());
+} else {
+  napTatCaVat();
 }
 
 const hashRoute = () => { const h = location.hash.replace(/^#/, ''); return ROUTES.includes(h) ? h : null; };

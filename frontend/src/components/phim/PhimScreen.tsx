@@ -73,7 +73,7 @@ export default function PhimScreen({
       <SanKhau
         khoa={canh.id}
         giay={canh.giay}
-        moNhan={canh.hoi || canh.id === 'lo-ra' ? 'doanh thu' : undefined}
+        loi={canh.loi}
         onLui={at > 0 ? () => doiCanh(at - 1) : undefined}
         nhan={canh.loi.map((x) => x.cau.replaceAll('`', '')).join(' ')}
         tinh={(p, bo) => khung(canh.id, p, bo)}

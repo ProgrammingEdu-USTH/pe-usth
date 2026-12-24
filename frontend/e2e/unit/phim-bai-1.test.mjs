@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
 
-import { BANG, DEM_MUA, MOC_HOI, NHIP, SO_COC, khung, khungDem } from '../../src/lib/phim/khung.ts';
+import { BANG, DEM_MUA, DOI_DEM, GIAY, GIAY_DEM, MOC_HOI, NHIP, SO_COC, khung, khungDem } from '../../src/lib/phim/khung.ts';
 import { demCua, doiNhapCu, ketCacDem, nhanXet, nhinCups, phimCua, soCuaMay } from '../../src/lib/phim/index.ts';
 import { CANH, PY01 } from '../../src/lib/phim/py01.ts';
+import { gapTay, veCanh } from '../../src/lib/phim/tranh.ts';
 import { buildPlainScreens, buildScreens, firstUnfinished, initialLessonDraft } from '../../src/lib/studio-lesson.ts';
 
 const rep = (p) => new URL(`../../${p}`, import.meta.url);
@@ -29,30 +30,70 @@ const chay = async (code) => {
   return { ...r, ...ketCacDem(bai1(), code, r.tests), loi: nhanXet(ketCacDem(bai1(), code, r.tests).dem, 4, r.tests, ketCacDem(bai1(), code, r.tests).hong) };
 };
 
-test('mọi vật của phim nằm trong khung ở cả hai khổ, không toạ độ nào hỏng', () => {
+const hien = (v) => Boolean(v) && v.mo > 0.05;
+const DEM = [21, 8, 1, 100].map((coc) => ({ coc, may: '315', that: coc * 15, nhinCups: true, khop: coc === 21 }));
+
+test('mọi vật của phim đứng trong khung, chỉ ra vào qua mép dưới hoặc sau quầy', () => {
   for (const bo of ['rong', 'hep']) {
     const { w, h } = BANG[bo];
-    const xem = [...NHIP.flatMap((n) => BUOC.map((p) => [`${n} ${p}`, khung(n, p, bo)]))];
-    for (const coc of [21, 8, 1, 100])
-      for (const p of BUOC) xem.push([`đêm ${coc} ${p}`, khungDem(p, { coc, may: '315', that: coc * 15, nhinCups: true, khop: coc === 21 }, bo)]);
-    for (const [ten, k] of xem)
+    const xem = [...NHIP.flatMap((n) => BUOC.map((p) => [`${n} ${p}`, khung(n, p, bo)])), ...DEM.flatMap((d) => BUOC.map((p) => [`đêm ${d.coc} ${p}`, khungDem(p, d, bo)]))];
+    for (const [ten, k] of xem) {
       for (const [id, v] of Object.entries(k.vat)) {
-        assert.ok(v.length === 4 && v.every(Number.isFinite), `${bo} ${ten} ${id}: ${v}`);
-        if (v[3] < 0.05) continue;
-        assert.ok(v[0] > 0 && v[0] < w && v[1] > 0 && v[1] < h, `${bo} ${ten}: ${id} ra ngoài khung (${v[0]}, ${v[1]})`);
+        assert.ok([v.x, v.y, v.cao, v.s, v.mo, v.xoay, v.bep].every(Number.isFinite), `${bo} ${ten} ${id}: ${JSON.stringify(v)}`);
+        if (!hien(v)) continue;
+        assert.ok(v.x > 0 && v.x < w && v.y - v.cao > 0, `${bo} ${ten}: ${id} ra ngoài khung (${v.x}, ${v.y - v.cao})`);
+        assert.ok(v.y < h || /^(coc|tien|khay)/.test(id), `${bo} ${ten}: ${id} rơi khỏi mép dưới`);
       }
+      const l = k.linh;
+      assert.ok([l.x, l.nga, l.cui, ...l.tay.flat(), k.ong.x, k.ong.y, k.ong.z].every(Number.isFinite), `${bo} ${ten}: Linh`);
+      if (l.cui > 0.3) for (const t of [0, 1]) assert.ok(l.sau[t] || l.tay[t][1] < BANG[bo].mat, `${bo} ${ten}: Linh cúi mà cánh tay còn nằm lại trên mặt quầy`);
+      assert.ok(l.x < BANG[bo].may[0], `${bo} ${ten}: Linh bị màn hình che mặt`);
+    }
+    for (const n of NHIP) for (const [id, v] of Object.entries(khung(n, 1, bo).vat)) if (hien(v)) assert.ok(v.y < h && !v.sau && v.cao < 1, `${bo} ${n}: ${id} chưa đặt xuống`);
   }
 });
 
-test('cảnh cộng giữ nguyên 21 cốc, cảnh cất giữ số trong hộp cũ khi bản chép bay đi', () => {
+test('không vật nào nhảy cóc giữa hai khung hình, cảnh sau nối đúng chỗ cảnh trước dừng', () => {
+  for (const bo of ['rong', 'hep']) {
+    const { w } = BANG[bo];
+    const phim = [...NHIP.map((n) => [n, (p) => khung(n, p, bo), GIAY[n]]), ...DEM.map((d, i) => [`đêm ${d.coc}`, (p) => khungDem(p, d, bo), GIAY_DEM[i ? 1 : 0]])];
+    for (const [ten, ve, giay] of phim) {
+      const n = Math.round(giay * 60);
+      let truoc = null;
+      for (let i = 0; i <= n; i++) {
+        const k = ve(i / n);
+        const cho = { ...Object.fromEntries(Object.entries(k.vat).filter(([, v]) => v.mo > 0.3).map(([id, v]) => [id, [v.x, v.y - v.cao]])), linh: [k.linh.x, 0], tay0: k.linh.tay[0], tay1: k.linh.tay[1] };
+        for (const [id, [x, y]] of Object.entries(cho)) {
+          const c = truoc?.[id];
+          if (c) assert.ok(Math.hypot(x - c[0], y - c[1]) < w * 0.056, `${bo} ${ten} ${(i / n).toFixed(3)}: ${id} nhảy ${Math.hypot(x - c[0], y - c[1]).toFixed(0)}`);
+        }
+        truoc = cho;
+      }
+    }
+    for (let i = 1; i < NHIP.length; i++) {
+      const [a, b] = [khung(NHIP[i - 1], 1, bo), khung(NHIP[i], 0, bo)];
+      const ten = `${bo} ${NHIP[i - 1]} sang ${NHIP[i]}`;
+      for (const id of new Set([...Object.keys(a.vat), ...Object.keys(b.vat)])) {
+        const [u, v] = [a.vat[id], b.vat[id]];
+        assert.equal(hien(u), hien(v), `${ten}: ${id} hiện mất đột ngột`);
+        if (hien(u)) assert.ok(Math.hypot(u.x - v.x, u.y - u.cao - v.y + v.cao) < 2 && Math.abs(u.s - v.s) < 0.03, `${ten}: ${id}`);
+      }
+      assert.ok(Math.abs(a.linh.x - b.linh.x) < 2 && [0, 1].every((t) => Math.hypot(a.linh.tay[t][0] - b.linh.tay[t][0], a.linh.tay[t][1] - b.linh.tay[t][1]) < 3), `${ten}: Linh`);
+      assert.deepEqual([a.man, a.linh.mat], [b.man, b.linh.mat], ten);
+    }
+  }
+});
+
+test('cảnh cộng giữ nguyên 21 cốc, cảnh cất giữ số trong hộp cũ khi bản chép được lấy ra', () => {
   for (const bo of ['rong', 'hep'])
     for (const p of BUOC) {
       const k = khung('cong', p, bo);
-      const thay = Object.entries(k.vat).filter(([id, v]) => id.startsWith('coc') && v[3] > 0.5);
+      const thay = Object.entries(k.vat).filter(([id, v]) => id.startsWith('coc') && v.mo > 0.5);
       assert.equal(thay.length, SO_COC, `cong ${p}`);
-      if (p >= 0.45) {
+      if (p >= 0.56) {
         const c = khung('cat', p, bo);
-        assert.deepEqual([c.vat.so0[3], c.vat.so1[3], c.chu.so0, c.chu.so1], [1, 1, '12', '9'], `cat ${p}`);
+        assert.deepEqual([c.vat.so0.mo, c.vat.so1.mo, c.chu.so0, c.chu.so1], [1, 1, '12', '9'], `cat ${p}`);
+        for (const [so, h] of [['so0', 0], ['so1', 1]]) assert.ok(Math.abs(c.vat[so].x - BANG[bo].hop[h][0]) < 1, `${so} rời hộp ở ${p}`);
       }
       if (p >= 0.08) assert.equal(khung('cat', p, bo).man, '', 'cất vào hộp thì màn hình không in gì');
     }
@@ -64,12 +105,38 @@ test('hai nửa của đêm mưa nối liền nhau, và lúc hỏi thì chưa l�
   for (const p of BUOC) {
     const k = khung('dem-hai', p, 'rong');
     assert.equal(k.loi, false);
+    if (p < DOI_DEM) continue;
     assert.equal(k.chu.keo, '0', 'ngăn kéo chưa được đếm khi đang hỏi');
-    if (p >= 0.4) assert.deepEqual([k.man, k.vat.so6[3], k.vat.so7[3]], ['', 0, 0], `màn hình còn số ở ${p}`);
+    assert.deepEqual([k.man, hien(k.vat.so6), hien(k.vat.so7)], ['', false, false], `màn hình còn số ở ${p}`);
   }
   const cuoi = khung('lo-ra', 1, 'rong');
   assert.deepEqual([cuoi.man, cuoi.chu.keo, cuoi.loi], ['315', '120', true]);
   assert.ok(MOC_HOI < 0.48 && DEM_MUA.may === '315');
+});
+
+test('số cốc và số tiền của mỗi đêm đúng với đêm đó', () => {
+  for (const bo of ['rong', 'hep'])
+    for (const d of DEM) {
+      const dau = khungDem(0.4, d, bo);
+      assert.equal(Object.entries(dau.vat).filter(([id, v]) => id.startsWith('coc') && hien(v)).length, Math.min(d.coc, SO_COC), `${bo} ${d.coc} cốc`);
+      const cuoi = khungDem(1, d, bo);
+      assert.equal(cuoi.chu.keo, String(d.that));
+      assert.equal(cuoi.chu.so0, String(d.coc));
+    }
+});
+
+test('cánh tay không dài ra: hai đoạn luôn đúng chiều dài, với quá xa thì dừng ở tầm với', () => {
+  for (const ben of [-1, 1])
+    for (let goc = 0; goc < 360; goc += 15)
+      for (const xa of [0, 60, 200, 290, 700]) {
+        const vai = [240, 400];
+        const tay = [240 + xa * Math.cos(goc), 400 + xa * Math.sin(goc)];
+        const a = gapTay(vai, tay, ben);
+        const duoi = Math.hypot(a.co[0] - vai[0], a.co[1] - vai[1]);
+        assert.ok(duoi <= 296.01, `${xa} ${goc}: tay dài ${duoi}`);
+        if (xa === 200) assert.ok(Math.hypot(a.co[0] - tay[0], a.co[1] - tay[1]) < 0.01);
+        assert.ok(!/NaN/.test(a.da + a.ao + a.gap) && Number.isFinite(a.goc));
+      }
 });
 
 test('phim không chiếu lời giải, câu hỏi có một đáp án đúng và nó không dài nhất', () => {
@@ -189,11 +256,16 @@ test('đọc được số trong câu chấm, câu lạ thì nói không biết'
   assert.equal(soCuaMay(undefined), null);
 });
 
-test('tranh của phim đủ và nhẹ', () => {
+test('tranh của phim đủ và nhẹ, phim không đòi vật nào chưa vẽ', () => {
   const thu = rep('public/quan-may/phim/');
   const co = readdirSync(thu);
-  const ma = readFileSync(rep('src/components/phim/SanKhau.tsx'), 'utf8');
-  for (const t of ['nen', 'nhanh', 'nhanh-loi', 'linh-happy', 'linh-think', 'linh-worry', 'linh-wow']) assert.ok(co.includes(`${t}.webp`), t);
-  assert.match(ma, /ANH = '\/quan-may\/phim'/);
-  assert.ok(co.reduce((s, f) => s + statSync(new URL(f, thu)).size, 0) < 130 * 1024);
+  for (const bo of ['rong', 'hep']) {
+    const tranh = veCanh(bo);
+    assert.doesNotMatch(tranh, /NaN|undefined/);
+    const dung = [...tranh.matchAll(/\/quan-may\/phim\/([\w-]+\.webp)/g)].map((m) => m[1]);
+    assert.deepEqual([...new Set(dung)].sort(), co.sort());
+    const daVe = new Set([...tranh.matchAll(/data-vat="([\w-]+)"/g)].map((m) => m[1]));
+    for (const n of NHIP) for (const p of BUOC) for (const id of Object.keys(khung(n, p, bo).vat)) assert.ok(daVe.has(id), `${n}: chưa vẽ ${id}`);
+  }
+  assert.ok(co.reduce((s, f) => s + statSync(new URL(f, thu)).size, 0) < 110 * 1024);
 });

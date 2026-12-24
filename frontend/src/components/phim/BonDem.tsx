@@ -6,7 +6,7 @@ import type { RunResult } from '@/components/python-studio/runner/types';
 import { keoVaoMan } from '@/lib/keo-vao-man';
 import { giaiThichLoi } from '@/lib/loi-python';
 import { demCua, ketCacDem, nhanXet } from '@/lib/phim';
-import { DEM_MUA, khungDem } from '@/lib/phim/khung';
+import { GIAY_DEM, khungCho, khungDem } from '@/lib/phim/khung';
 import type { StudioLesson } from '@/lib/studio-lesson';
 
 import SanKhau from './SanKhau';
@@ -62,13 +62,12 @@ export default function BonDem({
     <div ref={goc} className={styles.bonDem} data-da-chay={lan.ket ? '' : undefined}>
       <SanKhau
         khoa={chieu ? `${lan.so}:${Math.min(lan.dem, ket.dem.length - 1)}` : `cho${lan.so}`}
-        giay={chieu ? (lan.dem ? 2.6 : 3.4) : 0.4}
-        moNhan="doanh thu"
+        giay={chieu ? GIAY_DEM[lan.dem ? 1 : 0] : 0.4}
         nhan={loi}
         tinh={(p, bo) =>
           chieu
             ? khungDem(p, chieu, bo)
-            : { ...khungDem(0, { ...DEM_MUA, may: '?' }, bo), man: lan.ket ? 'lỗi' : '?', loi: Boolean(lan.ket), linh: lan.ket ? 'worry' : 'think' }
+            : khungCho(bo, Boolean(lan.ket))
         }
         onHet={() => {
           if (chieu) setLan((x) => (x.dem < ket.dem.length ? { ...x, dem: x.dem + 1 } : x));

@@ -1,6 +1,3 @@
-// Quán Mây đêm sao (TV-36): bản theo giao diện "Đài thiên văn" của hai trang TĨNH. Phép đo tương phản trên trang
-// thật không chạy ở đây; ca này canh những thứ làm bản đêm hỏng im lặng: rule lọt cổng, biến gõ sai tên, bản tối
-// của lofi rỉ vào, thứ tự nạp đổi, và cặp màu giấy/mực tụt dưới sàn.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -12,20 +9,17 @@ const CONG = ':root[data-giao-dien="thien-van"]';
 const DEM = doc('quan-may/quan-may-thien-van.css');
 const GOC = boChuThich(doc('quan-may/quan-may.css'));
 
-/** `--tên: giá trị` của một khối khai biến. */
 const bien = (than) => new Map([...than.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)].map((m) => [m[1], m[2].trim()]));
 const khoiDem = moiRule(DEM).find((r) => r.sels.join() === CONG);
 const mau = bien(khoiDem.than);
 const gocSang = bien(GOC.match(/\n:root \{\n([\s\S]*?)\n\}/)[1]);
 const gocToi = bien(GOC.match(/\n:root\[data-theme="dark"\] \{\n([\s\S]*?)\n\}/)[1]);
-/** Biến RIÊNG của bản đêm (quán dùng một --ink cho cả thẻ lẫn nền nên chữ trên trời phải có tên riêng). */
 const MOI = ['--ink-nen', '--ink-nen-2', '--line-nen', '--link-nen', '--accent-nen'];
 
 test('mọi rule của tệp đêm đều mở bằng cổng: không thuộc tính thì không rule nào khớp', () => {
   const rule = moiRule(DEM);
   assert.ok(rule.length >= 4, `bóc được ${rule.length} rule`);
   const trongCong = (s) => s === CONG || s.startsWith(`${CONG} `) || s === `${CONG}::before` || s === `${CONG}::after`;
-  // mốc trong @keyframes (from/to) không phải selector; tên keyframes phải riêng của tệp này
   for (const r of rule) for (const s of r.sels) if (!/^(from|to|\d+%)$/.test(s) && !s.startsWith('@keyframes')) assert.ok(trongCong(s), `rule ngoài cổng: ${s}`);
   for (const [, ten] of boChuThich(DEM).matchAll(/@keyframes\s+([\w-]+)/g)) assert.match(ten, /^qm-/);
 });
@@ -34,7 +28,6 @@ test('trời sau quán: 40 đến 60 sao CSS, hai lớp hoạt ảnh vô hạn, 
   const css = boChuThich(DEM);
   const sao = css.match(/radial-gradient\(circle at /g) ?? [];
   assert.ok(sao.length >= 40 && sao.length <= 60, `${sao.length} sao`);
-  // chỉ compositor và không quá hai lớp (kế hoạch: tối đa 3, điện thoại 2)
   assert.equal((css.match(/\binfinite\b/g) ?? []).length, 2);
   const ngoai = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
   assert.doesNotMatch(ngoai, /\banimation(-name)?\s*:/);
@@ -43,7 +36,6 @@ test('trời sau quán: 40 đến 60 sao CSS, hai lớp hoạt ảnh vô hạn, 
 test('biến ghi đè có trong :root gốc, phủ hết bản tối của lofi, biến mới đều có chỗ dùng', () => {
   assert.ok(gocSang.size > 30 && gocToi.size > 25, 'bóc được hai khối biến của quan-may.css');
   for (const ten of mau.keys()) assert.ok(gocSang.has(ten) || MOI.includes(ten), `biến lạ (gõ sai tên?): ${ten}`);
-  // Một bảng cho cả sáng lẫn tối: biến nào bản tối đổi mà bản đêm không khai lại thì máy đặt tối ra màu pha.
   for (const ten of gocToi.keys()) assert.ok(mau.has(ten), `bản tối đổi ${ten} mà bản đêm không khai`);
   for (const ten of MOI) assert.ok(DEM.includes(`var(${ten})`), `${ten} khai mà không dùng`);
   assert.match(khoiDem.than, /color-scheme:\s*light/);
@@ -69,11 +61,9 @@ test('thẻ là giấy, chữ trên trời có mực riêng: cặp màu giữ s�
     ['--code-ink', '--code-bg'], ['--ink-nen', '--bg'], ['--ink-nen-2', '--bg'], ['--link-nen', '--bg'], ['--accent-nen', '--bg'],
   ];
   for (const [a, b] of chu) assert.ok(ti(a, b) >= 4.5, `${a} trên ${b}: ${ti(a, b).toFixed(2)}`);
-  // Viền mực của thẻ và viền nút trên trời: sàn 3:1 của thứ không phải chữ.
   for (const [a, b] of [['--edge', '--surface'], ['--line-nen', '--bg']]) assert.ok(ti(a, b) >= 3, `${a} trên ${b}: ${ti(a, b).toFixed(2)}`);
 });
 
-/** Nạp bộ vẽ đẳng cự với (hoặc không với) thuộc tính của móc. */
 function boVe(giaoDien) {
   const window = {};
   vm.runInContext(doc('quan-may/iso.js'), vm.createContext({ window, document: { documentElement: { dataset: giaoDien ? { giaoDien } : {} } } }));
@@ -101,7 +91,6 @@ test('cảnh chỉ đổi MÀU theo móc: cùng hình, cùng chữ; không móc 
   const { PAL, PAL_DEM } = boVe();
   assert.ok(ngay.includes(PAL.wall[1]) && !ngay.includes(PAL_DEM.wall[1]), 'không móc: tường ngày');
   assert.ok(dem.includes(PAL_DEM.wall[1]) && !dem.includes(PAL.wall[1]), 'có móc: tường đêm');
-  // da và tóc cũng theo bảng
   assert.ok(!dem.includes('#f6d2b0') && !dem.includes('#3a2a22'), 'còn da/tóc bản ngày trong cảnh đêm');
 });
 

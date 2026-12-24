@@ -16,14 +16,6 @@ import {
 import { khoCupCua, khoHauKiemCua, khoKiemTraPhanCua } from './post-test';
 import { QuizzesService } from './quizzes.service';
 
-/**
- * BÀI KIỂM TRA CUỐI PHẦN — ca test.
- *
- * Hai điều quyết định giá trị của nó, và cả hai đều có ca "xoá cơ chế là đỏ":
- *  1. "Đã vững" CHỈ đến từ lượt nộp đã chấm ở máy chủ, đúng ngưỡng 4/5 — không có đường nào ghi trực tiếp.
- *  2. Câu của bài kiểm tra KHÔNG BAO GIỜ nằm trong pool hậu kiểm có trễ (hậu kiểm là phép đo; câu đã hiện đáp án
- *     sau mỗi lần làm lại thì không còn là câu "chưa từng thấy").
- */
 const KHO = JSON.parse(
   readFileSync(join(__dirname, 'post-test-bank.json'), 'utf8'),
 ) as {
@@ -63,7 +55,6 @@ type Rows = Array<{
 }>;
 
 const LUC = new Date('2026-12-01T08:00:00+07:00');
-/** DB thật luôn có hai mốc giờ; ca nào không nói về ngày thì dùng chung một mốc. */
 const coGio = (rows: Rows) =>
   rows.map((r) => ({
     ...r,
@@ -112,7 +103,6 @@ describe('luật đạt', () => {
     expect(diemDat(5)).toBe(4);
     expect(laDat(4, 5)).toBe(true);
     expect(laDat(3, 5)).toBe(false);
-    // 0/0 và 4/4 chỉ có 4 câu: một đề bị cắt cụt không được cho "đã vững"
     expect(laDat(0, 0)).toBe(false);
     expect(laDat(4, 4)).toBe(false);
   });
@@ -151,7 +141,6 @@ describe('danh sách phần', () => {
         }
       }
     }
-    // So trên CẢ KHOÁ, không chỉ trong một bài: hai bài khác nhau cũng không được hỏi cùng một câu.
     expect(thay.size).toBe(tong);
     expect(khoKiemTraPhanCua('database').size).toBe(0);
     expect(khoCupCua('database').size).toBe(0);
@@ -223,7 +212,6 @@ describe('getModuleTests', () => {
       best_total: 10,
     });
     expect(u('py-pandas')).toMatchObject({ mastered: false, attempts: 0 });
-    // chỉ đề ĐÃ NỘP và đúng tiền tố mới được xét: bộ lọc nằm ở truy vấn
     expect(prisma.quiz.findMany.mock.calls[0][0]).toMatchObject({
       where: {
         userId: 1,
@@ -268,12 +256,10 @@ describe('generateModuleTest', () => {
     const luu = prisma.quiz.create.mock.calls[0][0].data;
     expect(luu.kind).toBe(nhanKiemTraPhan('py-nen'));
     expect(luu.courseId).toBe('python_advanced');
-    // snapshot giữ đáp án để chấm ở máy chủ, và mỗi bài góp tối đa một câu
     expect(luu.questionsJson.every((q) => q.correct !== undefined)).toBe(true);
     expect(new Set(luu.questionsJson.map((q) => q.lessonId)).size).toBe(
       SO_CAU_DE,
     );
-    // không có truy vấn nào về tiến độ học: người chưa học cũng làm được (bài kiểm tra đầu vào)
     expect(Object.keys(prisma)).toEqual(['quiz', 'lesson']);
   });
 
@@ -301,7 +287,6 @@ describe('generateModuleTest', () => {
 
   it('phần nhỏ hơn 10 bài thì đề ngắn hơn nhưng vẫn ≥ ngưỡng, và ngưỡng đạt tính theo cỡ đề thật', async () => {
     const { service } = dung();
-    // dựng một DB thiếu bài: chỉ 6 trong số các bài của py-nen có hàng trong `lessons`
     const prisma = {
       quiz: {
         findMany: jest.fn(),

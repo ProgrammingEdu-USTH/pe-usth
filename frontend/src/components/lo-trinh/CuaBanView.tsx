@@ -26,9 +26,7 @@ const VI_DU = [
   'Làm trang tra cứu lịch học, đông người xem và không được sập.',
   'Mình ít thời gian, bỏ phần đưa lên mạng.',
 ];
-/** Người học hỏi ngôn ngữ thì trả lời thẳng: lộ trình này không xoay quanh ngôn ngữ. */
 const NGON_NGU = /python|java|golang|\bc\+\+|\bc#|\bphp\b/i;
-/** Chuyện gì xảy ra ở từng phần khi một yêu cầu đi qua, từ điện thoại tới kho dữ liệu. */
 const QUA_DAY: Partial<Record<MaBuoc, string>> = {
   vitri: 'Điện thoại gói thứ bạn vừa bấm thành một yêu cầu rồi gửi đi.',
   quyen: 'Cổng hỏi: ai gửi, có được làm việc này không? Không thì trả về ngay từ đây.',
@@ -48,8 +46,7 @@ type Soi = { kieu: 'viec'; i: number } | { kieu: 'hong'; id: MaHong } | null;
 
 const danhSach = (ds: readonly string[]) => ds.join(', ');
 
-export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs: HoSo; /** Đã đọc xong phần trên máy; trước đó đừng kết luận là chưa khảo sát. */ sanSang: boolean }) {
-  /* Người học tắt gợi ý theo hồ sơ thì trang chỉ còn biết bài nào đã học. */
+export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs: HoSo; sanSang: boolean }) {
   const hs = useMemo(() => hoSoDeGoiY(hoSo), [hoSo]);
   const daHoiNhanh = hs.bangChung.some((b) => b.nguon === 'hoi-nhanh');
   const [l, setL] = useState<LoTrinh>(() => loTrinhMau());
@@ -58,16 +55,13 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const [xep, setXep] = useState(false);
   const [moBiet, setMoBiet] = useState(false);
   const [to, setTo] = useState<'kien-truc' | 'use-case'>('kien-truc');
-  /** Tờ "Nói để chỉnh" đang mở ở cột trái. */
   const [noi, setNoi] = useState(false);
   const [soi, setSoi] = useState<Soi>(null);
-  /** Yêu cầu gửi thử đang ở chặng thứ mấy; null là chưa gửi. */
   const [don, setDon] = useState<number | null>(null);
   const [loi, setLoi] = useState('');
   const [deXuat, setDeXuat] = useState<Array<ThayDoi & { lay: boolean }> | null>(null);
   const [bao, setBao] = useState('');
   const [viKhaoSat, setViKhaoSat] = useState<string[]>([]);
-  /** Bản ngay trước lần đổi cuối, để thử thoải mái mà không sợ mất. */
   const [hoan, setHoan] = useState<{ l: LoTrinh; cau: string } | null>(null);
   const [khongLuu, setKhongLuu] = useState(false);
   const [keo, setKeo] = useState<MaBuoc | null>(null);
@@ -104,7 +98,6 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
     setKhongLuu(!ghiLoTrinh(moi));
   };
 
-  /* Đang xem đề xuất thì bản vẽ và thứ tự học hiện luôn kết quả, chưa lưu gì cho tới khi bấm áp dụng. */
   const xem = useMemo(() => (deXuat ?? []).filter((d) => d.lay).reduce((x, d) => d.lam(x), l), [deXuat, l]);
   const dangXem = deXuat !== null && deXuat.length > 0;
   const moi = useMemo(() => new Set(dangXem ? xem.thu.filter((m) => !l.thu.includes(m)) : []), [dangXem, xem, l]);
@@ -115,7 +108,6 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const muc = MUC_TIEU[xem.muc];
   const nhac = loiNhac(xem);
   const soNhac = Object.keys(nhac).length;
-  /* Nhãn "Học tiếp" và sợi chỉ đỏ phải nằm ở đúng bước của bài mà thẻ gợi ý đang mời. */
   const toi = useMemo(() => {
     const g = goiYTiep(xem, cay, hs, kh).chinh, nhac = g && nhacViVuong(g.ma, cay, hs, kh, xem.daOn, moiChung(xem, hs)).chinh;
     return (nhac && kh.nha[nhac.ma]) ?? g?.buoc;
@@ -131,7 +123,6 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   const sang: readonly MaVat[] | null = hong ? hong.di : viec ? viec.di : null;
   const viecThieu = viec ? viec.di.filter((m): m is MaBuoc => m !== 'dichvu' && !xem.thu.includes(m)) : [];
 
-  /** Các phần một yêu cầu đi qua, theo đúng lộ trình đang có. */
   const chang = DUONG_CHINH.filter((m) => xem.thu.includes(m));
   const dung = don === null ? undefined : chang[Math.min(don, chang.length - 1)];
 
@@ -185,7 +176,6 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
   };
   const thaKeo = () => setKeo(null);
 
-  /** Khai biết một phần là bỏ cả chuỗi bài nền của nó, nên nói ngay số bài đã bỏ và để nút hoàn tác bên cạnh. */
   const doiBiet = (k: MaBiet) => {
     const co = l.biet.includes(k), moi = { ...l, biet: co ? l.biet.filter((x) => x !== k) : [...l.biet, k] };
     const n = Math.abs(lapKeHoach(l, cay, hs).con - lapKeHoach(moi, cay, hs).con);
@@ -302,7 +292,6 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
               {DA_BIET[k].ten}
             </button>
           ))}
-          {/* Bài khai từ khảo sát hay từ nút "mình biết rồi" cũng phải thấy và gỡ được ở đây. */}
           {l.bietBai.map((ma) => (
             <button key={ma} type="button" aria-pressed="true" onClick={() => doi({ ...l, bietBai: l.bietBai.filter((x) => x !== ma) }, `Đã đưa “${tenBai(ma)}” vào lại lộ trình.`)}>
               {tenBai(ma)}
@@ -504,7 +493,6 @@ export default function CuaBanView({ cay, hs: hoSo, sanSang }: { cay: CayBai; hs
 
       <p className={rieng.anDi} role="status" aria-live="polite">{bao}</p>
 
-      {/* Đưa ra khỏi bảng: tổ tiên có `filter` hay `transform` làm `position: fixed` tính theo nó chứ không theo màn hình. */}
       {mo && !rong && createPortal(nganBuoc(false), goc())}
       {hoan && createPortal(
         <div className={rieng.hoanTac}>

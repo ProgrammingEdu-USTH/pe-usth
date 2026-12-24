@@ -1,8 +1,3 @@
-/**
- * Màn "Thử 90 giây" (/thu-90-giay, 24/12/2026). Lời hứa của màn là một câu: một lần làm sai đổi ba chỗ trên web, sửa xong thì
- * chúng trở lại. Ba ô đó do đúng hàm của Góc học, Đấu trường và Kệ cúp tính ra, nên ca ở đây đỏ khi một trong ba phần đổi luật
- * làm màn trình diễn thôi đúng. Phần chạy Python thật và ngắt mạng nằm ở `e2e/thu-90-giay.spec.ts`.
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

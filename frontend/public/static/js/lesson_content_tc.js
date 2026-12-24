@@ -1,17 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════
- * LESSON CONTENT — DB DESIGN TRUNG CẤP (GameHub Community, phần 2 saga)
- * Course id: db_design_tc · Ticket #21–#41 · Release: Community v1.0/v2.0/v3.0
- * Syllabus: docs/DATABASE_DESIGN_3_COURSE_RECOMMENDATION.md v3 (M4/M5/M6)
- * Thi công: docs/TC_NC_IMPLEMENTATION_PLAN_2026-07-04.md
- * Schema 4-step Y HỆT Basic — renderer dùng chung, không fork UI.
- * ═══════════════════════════════════════════════════════════════════ */
 window.LESSON_CONTENT = window.LESSON_CONTENT || {};
 
-/* ═══ TRẢ-NỢ 2026-07-05: kho M5 dùng chung ═══
- * fact_post_action 12 dòng + dim_user + dim_date từng lặp 3 bản y hệt trong
- * step_4.schema của tc_05/tc_06/tc_09 — sửa data 1 chỗ là lệch 2 chỗ kia.
- * Engine đọc qua .slice() (PE_runSQL) nên share theo reference an toàn.
- * drag_map của từng bài vẫn là subset TỰ CHỌN theo câu chuyện — không gộp. */
 const TC_M5_FACT_COLUMNS = [
   { name: 'action_id', type: 'INT', key: 'PK' },
   { name: 'user_id', type: 'INT', key: 'FK' },
@@ -170,8 +158,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
           title: 'Sắp xếp vòng đời JDBC',
           instruction: 'Kéo thả các bước gọi database từ code theo đúng thứ tự.',
           xp: 20,
-          /* M4-TC FIX 2026-07-04: (1) thiếu solution → renderMiniGameOrder chấm sol[id]===pos,
-           * không có thì KHÔNG BAO GIỜ pass; (2) bỏ tiền tố "1." trong label — spoiler đáp án. */
           items: [
             { id: 'j1', label: 'Mở Connection (connection string + driver)' },
             { id: 'j2', label: 'prepareStatement("SELECT … WHERE user_id = ?")' },
@@ -258,10 +244,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_02 — Ticket #22 · Functions & Stored Procedures ═══════════
-     * Engine tier (plan §2): step-3 = zone đặc thù + expected_zones (CREATE PROCEDURE,
-     * executeStation pass-through); step-4 = tier-2 pending (scan CREATE FUNCTION)
-     * + equiv_sql chạy được (GROUP BY + COUNT đã verify ở tc_01). */
     {
       id: 'tc_02', index: 2,
       title: 'Functions & Stored Procedures — gói việc vào database',
@@ -426,8 +408,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
             ['508', '9',  'Top 5 game indie tháng này',       '2026-06-07']
           ]
         },
-        /* Tier-2: CREATE FUNCTION → scan pending; validateSQL (DDL-guard) chấm; equiv render
-         * bảng minh họa count_posts(7) qua GROUP BY (engine đã verify dạng này ở tc_01). */
         equiv_sql: 'SELECT user_id, COUNT(*) AS count_posts FROM posts WHERE user_id = 7 GROUP BY user_id;',
         context: {
           scenario: 'Trang hồ sơ gọi <code>SELECT username, count_posts(user_id) FROM users</code> — hàm của bạn chạy cho TỪNG dòng users. Viết một lần, mọi màn hình dùng chung, đổi cách đếm chỉ sửa 1 chỗ.',
@@ -453,10 +433,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_03 — Ticket #23 · Trigger ═══════════
-     * Engine tier: step-3 = zone đặc thù + expected_zones (CREATE TRIGGER);
-     * step-4 = tier-2 pending (UPDATE) + multi-query set-compare (tiền lệ Bài 19 Basic)
-     * + equiv_sql SELECT like_count (chạy được). */
     {
       id: 'tc_03', index: 3,
       title: 'Trigger — database tự phản ứng',
@@ -615,8 +591,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
             ['508', '9',  'Top 5 game indie tháng này',       '4']
           ]
         },
-        /* Tier-2: UPDATE → scan pending; validateSQL multi-query set-compare (2 câu, tiền lệ
-         * Bài 19 Basic); equiv render bảng posts theo like_count (chạy được). */
         equiv_sql: 'SELECT post_id, content, like_count FROM posts ORDER BY like_count DESC;',
         context: {
           scenario: 'Hai trigger <code>AFTER INSERT ON likes</code> và <code>AFTER DELETE ON likes</code> cùng trỏ vào hai hàm — bạn viết chính hai câu UPDATE nằm trong ruột hai hàm đó. Cộng thì theo dòng VỪA CHÈN, trừ thì theo dòng VỪA XÓA.',
@@ -642,10 +616,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_04 — Ticket #24 · Recursive Queries (WITH RECURSIVE) ═══════════
-     * Engine tier: step-3 = zone đặc thù + expected_zones; step-4 = tier-2 pending
-     * (WITH RECURSIVE — engine không chạy đệ quy, KHÔNG equiv: kết quả mô tả trong context;
-     * chấm bằng validateSQL exact-match + DDL-guard). Kết thúc M4 → SHIP COMMUNITY v1.0. */
     {
       id: 'tc_04', index: 4,
       title: 'Recursive Queries — WITH RECURSIVE',
@@ -816,8 +786,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
             ['8', '507', '12', '6',    'Nâng xong lại sập thì sao =))']
           ]
         },
-        /* Tier-2 KHÔNG equiv: engine không chạy đệ quy — kết quả kỳ vọng mô tả ở context;
-         * chấm = validateSQL exact-match (DDL-guard "WITH RECURSIVE" chặn thiếu vỏ). */
         context: {
           scenario: 'Dashboard mod hiển thị "drama sâu mấy tầng, tầng nào đông nhất" — một truy vấn đệ quy gắn thêm GROUP BY là xong, không cần vòng lặp nào ở backend.',
           real_world: 'Cùng bộ xương này, đổi bảng là thành: cây thư mục, sơ đồ tổ chức (nhân viên → sếp), bill of materials trong sản xuất — <strong>WITH RECURSIVE là công cụ chuẩn cho mọi dữ liệu phân cấp</strong>.',
@@ -842,13 +810,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ MODULE 5 — Big Data & Analytics (Ticket #25-#30) ═══════════
-     * Kho chung: fact_post_action (mỗi dòng = 1 nhóm hành động, số đo act_count)
-     * + dim_date + dim_user. Engine probe 2026-07-04: SUM/GROUP BY 2 cột/JOIN 2-3 bảng/
-     * HAVING đều chạy THẬT (tier-1); ROLLUP/CUBE bị engine trả SAI im lặng → scan chặn
-     * thành pending (tier-2). */
-
-    /* ── tc_05 — Ticket #25 · Star Schema (tier-1: chạy thật toàn bộ) ── */
     {
       id: 'tc_05', index: 5,
       title: 'Star Schema — Fact & Dimension',
@@ -993,7 +954,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       step_4: {
         prompt: 'Câu hỏi thứ hai của sếp khó hơn — đổi CHIỀU và đổi PHÉP TÍNH: <strong>"Bảng xếp hạng quốc gia theo TỔNG SỐ LIKE"</strong>. Lần này phải <code>SUM(act_count)</code> (cộng số đo thật, không đếm dòng), JOIN sang <code>dim_user</code>, và chỉ lấy hành động <code>like</code>.',
         starter: "-- BXH quoc gia theo TONG like (SUM so do, khong phai COUNT dong)\nSELECT u.country, ____(f.act_count) AS total_likes\n  FROM fact_post_action f\n  JOIN ____ ON f.user_id = u.user_id\n WHERE f.action_type = ____\n GROUP BY ____\n ORDER BY total_likes DESC;\n",
-        /* TRẢ-NỢ 2026-07-05: kho M5 dùng chung (khai báo đầu file) */
         schema: {
           table_name: 'fact_post_action',
           columns: TC_M5_FACT_COLUMNS,
@@ -1024,7 +984,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_06 — Ticket #26 · ROLLUP & CUBE (tier-2: scan chặn — engine trả SAI im lặng với ROLLUP) ── */
     {
       id: 'tc_06', index: 6,
       title: 'ROLLUP & CUBE — mọi tầng tổng trong một query',
@@ -1170,16 +1129,12 @@ window.LESSON_CONTENT['db_design_tc'] = {
       step_4: {
         prompt: 'Sếp xem xong đòi thêm đúng tầng ROLLUP không có: <strong>"mỗi LOẠI hành động cộng trên mọi nước"</strong>. Nâng cấp query của Step 3: đổi <code>ROLLUP</code> thành <code>CUBE</code> — đủ mọi tổ hợp tầng.',
         starter: "-- Dashboard pivot can DU moi to hop tang (ke ca theo LOAI tren moi nuoc)\n-- Khung nhu Step 3, doi ROLLUP -> CUBE\nSELECT u.country, f.action_type, SUM(f.act_count) AS total\n  FROM fact_post_action f\n  JOIN dim_user u ON f.user_id = u.user_id\n GROUP BY ____;\n",
-        /* TRẢ-NỢ 2026-07-05: kho M5 dùng chung (khai báo đầu file) */
         schema: {
           table_name: 'fact_post_action',
           columns: TC_M5_FACT_COLUMNS,
           data: TC_M5_FACT_DATA,
           related_schemas: [TC_M5_DIM_USER]
         },
-        /* Tier-2: probe 2026-07-04 cho thấy engine chạy ROLLUP/CUBE ra kết quả SAI im lặng
-         * → scan chặn thành pending; equiv render tầng CHI TIẾT (GROUP BY 2 chiều) — các
-         * dòng subtotal/grand mô tả trong context.expected. */
         equiv_sql: 'SELECT u.country, f.action_type, SUM(f.act_count) AS total FROM fact_post_action f JOIN dim_user u ON f.user_id = u.user_id GROUP BY u.country, f.action_type ORDER BY u.country;',
         context: {
           scenario: 'Bảng pivot trên dashboard cho sếp kéo-thả chiều tùy ý — nó cần sẵn MỌI tổ hợp tầng trong một nguồn dữ liệu duy nhất. CUBE sinh đủ, không thiếu tổ hợp nào, không lệch số.',
@@ -1205,8 +1160,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_07 — Ticket #27 · MapReduce (tier-3 khái niệm: step-3 zone mr-*, step-4 fill_blank
-     *    pseudo-code — KHÔNG nhét SQL vào chỗ không có SQL, theo plan §2) ── */
     {
       id: 'tc_07', index: 7,
       title: 'MapReduce — chia để trị trên cụm máy',
@@ -1372,9 +1325,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_08 — Ticket #28 · JSON Document Store (non-SQL: chấm exact-match + guard;
-     *    ANTI-TRÙNG db_14 Basic: dạy MÔ HÌNH document (schemaless, embed vs reference),
-     *    không lặp JSONB path — hook nối tiếp Ticket #15 đúng plan §6) ── */
     {
       id: 'tc_08', index: 8,
       title: 'JSON Document Store — mỗi hồ sơ một document',
@@ -1528,8 +1478,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
             ['sara_gg', 'US', '(chưa viết)', 'GG-Clan Founder']
           ]
         },
-        /* Non-SQL: scan 'db.*.find(' → pending; validateSQL exact-match + guard non-SQL
-         * (message sạch); equiv render bảng phẳng tương đương. */
         equiv_sql: "SELECT username FROM profiles WHERE badges = 'Nhà sưu tầm';",
         context: {
           scenario: 'Query này chạy thẳng trên collection hồ sơ — không ALTER, không migration, dù mai kia hồ sơ mọc thêm field mới nào đi nữa. Đó là lời hứa (và cạm bẫy) của schemaless.',
@@ -1555,8 +1503,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_09 — Ticket #29 · OLAP Slice-Dice-Drilldown (tier-1: JOIN 3 bảng + WHERE 2 điều
-     *    kiện + SUM — probe 2026-07-04 xác nhận engine chạy thật) ── */
     {
       id: 'tc_09', index: 9,
       title: 'OLAP — Slice, Dice & Drill-down',
@@ -1709,7 +1655,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       step_4: {
         prompt: 'Câu thứ ba của PM — <strong>drill-down</strong>: "VN trong tháng 6, NGÀY nào sôi động nhất?". Giữ lát tháng 6, đổi chiều ghim: <code>u.country = \'VN\'</code> thay cho loại hành động (tính MỌI loại), còn GROUP BY khoan xuống <code>d.full_date</code> — đổi độ hạt, đúng nghĩa drill-down.',
         starter: "-- Drill-down: VN thang 6 -> tung NGAY (moi loai hanh dong)\nSELECT d.full_date, SUM(f.act_count) AS total\n  FROM fact_post_action f\n  JOIN dim_date d ON f.date_id = d.date_id\n  JOIN ____ ON ____\n WHERE d.month = 6 AND ____\n GROUP BY ____\n ORDER BY total DESC;\n",
-        /* TRẢ-NỢ 2026-07-05: kho M5 dùng chung (khai báo đầu file) */
         schema: {
           table_name: 'fact_post_action',
           columns: TC_M5_FACT_COLUMNS,
@@ -1740,8 +1685,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_10 — Ticket #30 · Tumbling Windows (tier-1: GROUP BY bucket + HAVING —
-     *    probe t7/t8 xác nhận chạy thật). Kết thúc M5 → SHIP COMMUNITY v2.0. ── */
     {
       id: 'tc_10', index: 10,
       title: 'Tumbling Windows — đếm trên dòng chảy',
@@ -1927,13 +1870,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ MODULE 6 — Storage, Indexing & Performance (Ticket #31-#41) ═══════════
-     * Arc đợt 1 (tc_11-15): "feed chậm" truy xuống tầng hầm — hierarchy → seq/random →
-     * buffer → trang & heap file → row/column. Toàn tier-3 khái niệm: step-3 dùng zone
-     * tự khai station meta (drag_game M6) + expected_zones; step-4 xoay mcq_code /
-     * fill_blank (không nhét SQL vào chỗ không có SQL — plan §2). */
-
-    /* ── tc_11 — Ticket #31 · Storage Hierarchy ── */
     {
       id: 'tc_11', index: 11,
       title: 'Storage Hierarchy — dữ liệu thật sự nằm ở đâu',
@@ -2109,7 +2045,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_12 — Ticket #32 · Sequential vs Random Access ── */
     {
       id: 'tc_12', index: 12,
       title: 'Sequential vs Random — cách chạm đĩa quyết định tốc độ',
@@ -2274,7 +2209,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_13 — Ticket #33 · Buffer Manager ── */
     {
       id: 'tc_13', index: 13,
       title: 'Buffer Manager — trí nhớ ngắn hạn của database',
@@ -2447,7 +2381,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_14 — Ticket #34 · Record Layout & Heap File ── */
     {
       id: 'tc_14', index: 14,
       title: 'Record Layout & Heap File — dòng nằm trên trang thế nào',
@@ -2619,7 +2552,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ── tc_15 — Ticket #35 · Row-Store vs Column-Store ── */
     {
       id: 'tc_15', index: 15,
       title: 'Row-Store vs Column-Store — xếp ngang hay xếp dọc',
@@ -2784,10 +2716,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_16 — Ticket #36 · Index cơ bản (Search Key) ═══════════
-     * Engine tier: step-3 = zone khái niệm tự khai station + expected_zones;
-     * step-4 = CREATE INDEX → scan pending (M6 reCheck mới) + DDL-head exact-match
-     * + equiv_sql SELECT WHERE email (probe t1 OK). */
     {
       id: 'tc_16', index: 16,
       title: 'Index — mục lục cho 2 triệu dòng',
@@ -2945,8 +2873,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
             ['24', 'bob_afk',    'bob@ghub.us',  'US']
           ]
         },
-        /* CREATE INDEX → scan pending (M6 reCheck); validateSQL DDL-guard chấm exact;
-         * equiv render bảng "tra 1 phát trúng ngay" (probe_engine_m6b t1 OK). */
         equiv_sql: "SELECT user_id, email FROM users WHERE email = 'mai@ghub.vn';",
         context: {
           scenario: 'Lệnh này bảo database: xây mục lục xếp theo <code>email</code> cho bảng <code>users</code>, tự cập nhật mãi mãi về sau. Chạy xong, ô tra cứu của CSKH từ 9 giây còn ~0,04 giây — không sửa một dòng code app nào.',
@@ -2972,9 +2898,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_17 — Ticket #37 · Dense/Sparse & Clustering/Secondary ═══════════
-     * Engine tier: khái niệm thuần — step-3 zone tự khai + expected_zones;
-     * step-4 fill_blank pseudo (non-SELECT → neutral guard, chấm theo ô). */
     {
       id: 'tc_17', index: 17,
       title: 'Dense vs Sparse · Clustering vs Secondary — bốn kiểu mục lục',
@@ -3139,9 +3062,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_18 — Ticket #38 · B+-Tree ═══════════
-     * Engine tier: khái niệm thuần — step-3 lookup path 4 ga tự khai;
-     * step-4 mcq_code (range scan — khác point lookup của step-3, anti-boredom). */
     {
       id: 'tc_18', index: 18,
       title: 'B+-Tree — cái cây sống trong mọi index',
@@ -3313,9 +3233,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_19 — Ticket #39 · Composite & Bitmap Index ═══════════
-     * Engine tier: step-3 zone tự khai; step-4 CREATE INDEX composite → scan pending
-     * + DDL-guard exact + equiv_sql WHERE 2 điều kiện (probe t2/t3 OK). */
     {
       id: 'tc_19', index: 19,
       title: 'Composite & Bitmap — mục lục hai lớp và mục lục bàn cờ',
@@ -3476,8 +3393,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
             ['8', '9',  'D3', 'post',    '1']
           ]
         },
-        /* CREATE INDEX composite → scan pending; DDL-guard exact-match;
-         * equiv render dải "7·like" (probe_engine_m6b t2/t3 OK). */
         equiv_sql: "SELECT date_id, act_count FROM fact_post_action WHERE user_id = 7 AND action_type = 'like';",
         context: {
           scenario: 'Thứ tự cột trong ngoặc chính là bài học của cả ticket: user_id đứng đầu (query nào của trang này cũng lọc user), action_type đứng sau. Viết ngược là danh bạ xếp Tên-trước-Họ — trang "hoạt động của tôi" trượt prefix ngay.',
@@ -3503,10 +3418,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_20 — Ticket #40 · Capstone: Index × EXPLAIN ═══════════
-     * EXPLAIN mô phỏng (user chốt 2026-07-05): output plan in sẵn đúng hình hài Postgres
-     * để ĐỌC; phần chạy thật là SELECT. Step-4 bug_fix sargable — probe t4 (fixed chạy OK)
-     * + t5 (buggy bị engine trả SAI im lặng → đã chặn UPPER/LOWER thành pending). */
     {
       id: 'tc_20', index: 20,
       title: 'Capstone: EXPLAIN — bắt máy khai nó định làm gì',
@@ -3515,7 +3426,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       estimated_minutes: 18, xp_reward: 140,
       drag_type: 'chip',
       challenge_type: 'bug_fix',
-      /* TRẢ-NỢ 2026-07-05: card Option-2 chen giữa tc_20 → boss (overlay hoàn thành gắn link) */
       concept_cards_after: ['tc_card_index_vs_scan', 'tc_card_boss_brief'],
       drag_map: {
         table: {
@@ -3693,13 +3603,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
       }
     },
 
-    /* ═══════════ tc_21 — BOSS · Social Graph Detective (TỐT NGHIỆP) ═══════════
-     * User chốt 2026-07-05: "1 đường dây, 4 vụ liên hoàn" + vỏ hồ sơ/dấu/manh mối
-     * (l.boss → applyBossSkin). Case 2↔3 hoán vị so với phác thảo ban đầu vì khung
-     * 4 bước: thẩm vấn MCQ/EXPLAIN nằm ở bước 2, kéo-thả CTE ở bước 3.
-     * Engine: step-3 CTE zones (như tc_04, scan pending) + expected_zones;
-     * step-4 SELECT thật (probe_engine_m6b t6/t9: HAVING >= + ORDER BY alias OK).
-     * Graduation: COURSE_MILESTONES db_design_tc → overlay GAMEHUB COMMUNITY v3.0. */
     {
       id: 'tc_21', index: 21,
       title: 'BOSS · Social Graph Detective — chuyên án tốt nghiệp',
@@ -3924,10 +3827,6 @@ window.LESSON_CONTENT['db_design_tc'] = {
     }
   ],
 
-  /* ═══ TRẢ-NỢ 2026-07-05 — Concept cards Option-2 (recommendation §5 Hybrid: M6 = per-lesson
-   * cards + 1-2 card riêng cuối module làm cầu sang Boss). Trang: /card/<id>. Link xuất hiện
-   * ở overlay hoàn thành tc_20 qua lesson.concept_cards_after. NC sẽ dùng chung hạ tầng này
-   * cho 22 cards của PART_6/PART_7. */
   concept_cards: [
     {
       id: 'tc_card_index_vs_scan',

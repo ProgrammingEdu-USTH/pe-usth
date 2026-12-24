@@ -9,7 +9,6 @@ import { keoVaoMan } from '@/lib/keo-vao-man';
 
 import css from './ho-so.module.css';
 
-/** Nhiều câu hơn thế một lượt thì thành bài kiểm tra. Muốn nữa thì màn kết quả có nút hỏi thêm. */
 const TOI_DA = 10;
 
 function Bang({ bang }: { bang: BangCauHoi }) {
@@ -31,12 +30,11 @@ export default function HoiNhanhView({ khai, duong, traDau, luot, moRong, onTra,
   duong: readonly string[];
   traDau: readonly TraLoi[];
   luot: number;
-  /** Hỏi cả phần người học chưa khai. Hết câu cho phần đã khai thì cũng tự mở rộng. */
   moRong: boolean;
   onTra: (t: Omit<TraLoi, 'luc'>) => void;
   onXong: () => void;
 }) {
-  const [hoiTiep] = useState(() => moRong || !cauKe({ khai, duong, tra: traDau })); // chốt lúc mở, đừng đổi luật giữa chừng
+  const [hoiTiep] = useState(() => moRong || !cauKe({ khai, duong, tra: traDau }));
   const [tra, setTra] = useState(traDau);
   const [hoi, setHoi] = useState(() => cauKe({ khai, duong, tra: traDau, hoiTiep }));
   const [so, setSo] = useState(1);
@@ -52,7 +50,7 @@ export default function HoiNhanhView({ khai, duong, traDau, luot, moRong, onTra,
     keoVaoMan(than.current, { tuDau: true, canThay: 320 });
   }, [so]);
   useEffect(() => {
-    if (kq) keoVaoMan(ketQua.current, { canThay: 400, den: hangNut.current }); // cả nút đi tiếp, không thì trông như hết đường
+    if (kq) keoVaoMan(ketQua.current, { canThay: 400, den: hangNut.current });
   }, [kq]);
 
   if (!hoi) {
@@ -67,7 +65,7 @@ export default function HoiNhanhView({ khai, duong, traDau, luot, moRong, onTra,
   const cau = chonCau(hoi.moc.ma, hoi.lan, luot);
   const them = (dung: boolean | null) => {
     const t = { id: cau.id, ma: cau.bai, dung };
-    const moi = [...tra, { ...t, luc: 0 }]; // thứ tự câu không dựa vào thời điểm; bản lưu có thời điểm thật
+    const moi = [...tra, { ...t, luc: 0 }];
     setTra(moi);
     onTra(t);
     return moi;

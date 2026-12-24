@@ -1,8 +1,3 @@
-/**
- * VŨ TRỤ KHOÁ HỌC (`/dai-thien-van/vu-tru`) — các lời hứa đo được không cần trình duyệt: mọi bài thật đều có một đường,
- * đường sai không được đoán hộ, bốn hệ ngang hàng, sao không chồng nhau ở màn hẹp nhất còn bản đồ, và mục lục chữ là
- * đường chính.
- */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
@@ -36,7 +31,6 @@ const json = (p) => JSON.parse(doc(p));
 const TSX = doc('src/components/dai-thien-van/VuTru.tsx');
 const CSS = boChuThich(doc('src/components/dai-thien-van/vu-tru.module.css'));
 
-/** Hình dạng thật của bốn khoá (số chặng, số bài, mã bài) đọc từ đúng hai tệp mà Tủ sách đọc. */
 function heThat() {
   const py = json('src/lib/curricula.json').CURRICULA.python_advanced.modules.map((m) => m.lessons.map((t) => t.split(/\s*[·:—-]\s+/)[0].trim()));
   const tinh = json('src/lib/doc-courses.json');
@@ -77,7 +71,6 @@ test('mọi chặng và mọi bài của bốn khoá có đúng một đường,
       bai += c.sao.length;
     });
   });
-  // Tổng đọc lại thẳng từ hai tệp giáo trình, không ghi cứng: PR thêm bài không đụng gì tới đài. Sàn để ca không rỗng.
   const dem = (khoa) => khoa.modules.reduce((s, m) => s + m.lessons.length, 0);
   const tinh = json('src/lib/doc-courses.json');
   const tong = [json('src/lib/curricula.json').CURRICULA.python_advanced, tinh.database, tinh.database_advanced, tinh.machine_learning].reduce((s, k) => s + dem(k), 0);
@@ -108,7 +101,6 @@ test('Back và Esc lùi đúng một tầng; chòm và sao chung một lớp tr�
 });
 
 test('bốn hệ ngang hàng: đủ chỗ cho đúng các khoá đang có, không hệ nào ở tâm', () => {
-  // `shelfLine` là dòng dưới mỗi cuốn trên kệ, mỗi khoá đúng một (kệ bìa quay mặt 1dc33e0a đã bỏ nhãn gáy sách).
   const soSach = [...doc('src/components/bookshelf/bookshelf-catalog.ts').matchAll(/shelfLine: '/g)].length;
   assert.equal(soSach, 4);
   assert.equal(SO_CHO_HE, soSach, 'thêm khoá thì thêm chỗ trong vu-tru.ts');
@@ -119,7 +111,7 @@ test('bốn hệ ngang hàng: đủ chỗ cho đúng các khoá đang có, khôn
 });
 
 test('sao không chồng nhau: ngay ở bản đồ hẹp nhất (1100 px) hai đích bấm vẫn rời nhau', () => {
-  const toiThieu = 48 / (1100 / 1440); // đích 48 px màn hình đổi ra đơn vị sân khấu
+  const toiThieu = 48 / (1100 / 1440);
   const soBai = [...new Set(HE.flatMap((h) => h.chom.map((c) => c.sao.length)))];
   for (const n of soBai) {
     const ds = duongSao(n);
@@ -127,7 +119,6 @@ test('sao không chồng nhau: ngay ở bản đồ hẹp nhất (1100 px) hai �
     for (const p of ds) assert.ok(p.x >= VUNG_SAO.trai && p.x <= VUNG_SAO.phai && p.y >= VUNG_SAO.tren && p.y <= VUNG_SAO.duoi, `${n} bài: sao ra ngoài vùng`);
     for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) assert.ok(cach(ds[i], ds[j]) >= toiThieu, `${n} bài: sao ${i} và ${j} cách ${cach(ds[i], ds[j]).toFixed(0)}`);
     assert.deepEqual(duongSao(n), ds, 'tất định: sao ở đúng chỗ cũ giữa hai lần ghé');
-    // chấm trong chòm nhìn từ xa (bán kính 3,2) không đè nhau
     const chum = Array.from({ length: n }, (_, i) => saoTrongChum(i));
     for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) assert.ok(cach(chum[i], chum[j]) > 6.4);
   }
@@ -146,8 +137,6 @@ test('chữ tiến độ không bịa số: chưa biết hoặc chưa xong bài 
   assert.equal(chuTienDo(sao, new Set()), `${sao.length} bài`);
   assert.equal(chuTienDo(sao, new Set([1, 2, 99999])), `xong 2/${sao.length} bài`);
 });
-
-/* ── bản đồ phẳng ── */
 
 test('bản đồ đứng sau mục lục trong DOM, ẩn với trình đọc và không vào thứ tự Tab', () => {
   const muc = TSX.indexOf('aria-label="Mục lục"');
@@ -185,7 +174,6 @@ test('màn hẹp của mã và của CSS là một, và ở đó không còn b�
   assert.ok(tong <= 450 * 1024, `ba ảnh nặng ${Math.round(tong / 1024)} KB`);
 });
 
-/* ── mục lục bốn tầng ── */
 const TRANG = doc('src/app/dai-thien-van/vu-tru/[[...duong]]/page.tsx');
 
 test('mục lục là đường chính bằng chữ: mọi hàng là liên kết trong thứ tự Tab; đổi tầng không tải lại, Esc lùi một tầng', () => {
@@ -218,17 +206,13 @@ test('đích bấm của chữ và nút ≥ 44px, và CSS của vũ trụ chỉ 
     assert.ok(r, `${sel} không khai min-height`);
     assert.match(r.than, /min-height\s*:\s*(?:44px|max\(44px|4[4-9]px|5\dpx)/, `${sel}: sàn 44px`);
   }
-  // Màn không đứng sau cổng bằng selector (máy chủ giữ cổng): selector nào cũng phải bám một lớp cục bộ của tệp,
-  // không `:global`, thì nó không rò được sang màn khác.
   const sels = tat.flatMap((r) => r.sels).filter((s) => !/^(?:from|to|\d+%)$/.test(s) && !s.startsWith('@'));
   assert.ok(sels.length > 40, `chỉ bóc được ${sels.length} selector: bộ bóc hỏng thì ca này xanh vì rỗng`);
   assert.deepEqual(sels.filter((s) => !/\.[A-Za-z_]/.test(s) || s.includes(':global')), []);
 });
 
-/* ── bầu trời 3D ── */
 const BA = doc('src/lib/dai-thien-van/canh-3d/index.ts');
 
-/** Hỏi `veDuoc3d` trên một máy dựng giả: số nhân, số GB, tên bộ vẽ; `co: false` = không có WebGL 2. */
 function hoiMay({ nhan = 8, nho = 8, ten = 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11)', co = true } = {}) {
   const cu = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { hardwareConcurrency: nhan, deviceMemory: nho } });
@@ -331,10 +315,8 @@ const LO = doc('src/lib/dai-thien-van/canh-3d/lo-ve.ts');
 
 test('dịch shader không chặn khung: mọi chương trình được dịch bằng compileAsync TRƯỚC lần vẽ đầu', () => {
   assert.match(LO, /for \(const m of chat\.values\(\)\) \{[^}]*const xong = ve\.compileAsync\(san, may\);[^}]*await xong;\s*\}\s*for \(const v of viec\)/, 'lò ảnh: dịch hết rồi mới nung');
-  // cảnh vẽ vào bộ đệm của hậu kỳ nên phải dịch đúng biến thể ấy, không dịch bản vẽ thẳng ra màn
   assert.match(BA, /await lo\.nung\(\);\s*if \(!song\) return;[\s\S]{0,200}ve\.setRenderTarget\(hau \? hau\.readBuffer : null\);\s*const xong = ve\.compileAsync\(canh, may\);\s*ve\.setRenderTarget\(null\);\s*await Promise\.all\(\[xong, hau && dichHauKy\(ve, hau\.readBuffer, quangHau, xuat\)\]\);/, 'cảnh chính và hậu kỳ: nung ảnh rồi dịch');
   assert.ok(BA.indexOf('await Promise.all([xong,') < BA.indexOf('sanSang = true;'));
-  // hậu kỳ: quầng sáng dịch cho bộ đệm; xuất màu dịch cho màn với đúng define OutputPass sẽ đặt theo tone mapping đang dùng
   assert.match(BA, /ve\.setRenderTarget\(dem\);\s*const a = ve\.compileAsync\(canhCua\(\[quang\.materialHighPassFilter, \.\.\.quang\.separableBlurMaterials, quang\.compositeMaterial, quang\.blendMaterial\]\), may\);\s*ve\.setRenderTarget\(null\);/);
   assert.match(BA, /xuat\.material\.defines = \{ SRGB_TRANSFER: '', ACES_FILMIC_TONE_MAPPING: '' \};\s*const b = ve\.compileAsync\(canhCua\(\[xuat\.material\]\), may\);/);
   assert.match(BA, /ve\.toneMapping = THREE\.ACESFilmicToneMapping;/);

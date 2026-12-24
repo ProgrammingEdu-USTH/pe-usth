@@ -1,13 +1,3 @@
-/**
- * DỰNG KHO CÂU CHO ĐỀ LÊN VÀNG CỦA CÚP: src/quizzes/cup-bank.json, từ các khuôn ở scripts/cup/khuon.py.
- *
- *   node scripts/cup/dung.mjs            # dựng và ghi
- *   node scripts/cup/dung.mjs --check    # bản đã commit có khớp khuôn không; lệch thì thoát 1 (CI chạy bản này)
- *   node scripts/cup/dung.mjs --xem PY14 # in các bản của một bài để đọc bằng mắt
- *
- * Đáp án và mọi phương án sai đều do CHẠY mã trong đúng bản Pyodide của trang mà có, không ai gõ tay.
- * Dựng hai lần ra cùng một kết quả: số ngẫu nhiên lấy hạt từ mã bài, và mã trong khuôn không đọc giờ hay mạng.
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,7 +6,6 @@ const DAY = path.dirname(fileURLToPath(import.meta.url));
 const GOC = path.join(DAY, '..', '..');
 const RA = path.join(GOC, 'src/quizzes/cup-bank.json');
 const PYODIDE = path.join(GOC, 'frontend/public/pyodide/v314.0.7/');
-/** Mỗi bài được hỏi lại nhiều nhất một lần mỗi 7 ngày (xem `cup.ts`), nên 8 bản đủ cho gần hai tháng không gặp lại câu cũ. */
 const SO_BAN = 8;
 
 const { loadPyodide } = await import(pathToFileURL(path.join(PYODIDE, 'pyodide.mjs')).href);

@@ -15,7 +15,6 @@
   align-self: flex-start;
 }
 
-/* Tỉ lệ 1366×820 của máy, vừa cả bề ngang lẫn phần cao còn lại. */
 .screen {
   width: min(100%, calc((100dvh - 92px) * 1366 / 820));
   aspect-ratio: 1366 / 820;
@@ -29,8 +28,6 @@
   border-radius: 12px;
 }
 
-/* Cảm ứng hoặc cửa sổ nhỏ: máy tính bên trong chuyển "chế độ gọn" (mac.js `fit`) và tự trải theo khung thật,
-   nên khung phải ăn hết màn. Ép tỉ lệ ngang thì 375×812 chỉ còn một ô 335×201. */
 @media (pointer: coarse), (max-width: 759px), (max-height: 520px) {
   .page {
     height: 100dvh;

@@ -1,7 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   KỆ CÚP (/cup): tám cúp trên hai tầng kệ, và màn riêng của từng cúp.
-   Cùng tờ giấy với khảo sát và mini project. Chỉ var(--lt-*) và rgba.
-   ══════════════════════════════════════════════════════════════════════ */
 .trang {
   position: relative;
   z-index: 2;
@@ -30,7 +26,7 @@
 }
 
 .giay h1:focus {
-  outline: none; /* nhận focus từ mã để trình đọc màn hình đọc tên màn mới, không phải đích bấm */
+  outline: none;
 }
 
 .giay p {
@@ -63,7 +59,6 @@
   text-underline-offset: 3px;
 }
 
-/* ── Việc tiếp theo ── */
 .viec {
   display: grid;
   gap: 10px;
@@ -103,7 +98,6 @@
   font-weight: 500;
 }
 
-/* ── Kệ ── */
 .ke {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -127,7 +121,6 @@
 }
 
 .ke b {
-  /* Tấm ván: các ô đứng sát nhau nên mép trên của tên nối thành một kệ dài. */
   justify-self: stretch;
   margin: 0 -8px;
   padding-top: 9px;
@@ -152,7 +145,6 @@
   font-weight: 700;
 }
 
-/* ── Cúp: lớp dưới là cúp mờ, lớp trên là cúp thường hoặc cúp vàng ── */
 .cup {
   position: relative;
   display: block;
@@ -186,7 +178,6 @@
   width: 150px;
 }
 
-/* ── Màn của một cúp ── */
 .ve {
   display: inline-flex;
   align-items: center;
@@ -205,7 +196,7 @@
 }
 
 .cot {
-  position: sticky; /* đề dài hơn một màn: giữ cúp và ba bước ở lại bên cạnh */
+  position: sticky;
   top: 84px;
   display: flex;
   gap: 24px;

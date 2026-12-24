@@ -15,12 +15,6 @@ function lsGet(key: string): string | null {
   }
 }
 
-/**
- * "Đã vững" của các phần Python (đọc từ máy chủ). Chỉ gọi API khi máy ĐÃ có phiên: `apiFetch` gặp 401 là tự tạo tài
- * khoản khách, nên một trang công khai gọi API vô điều kiện sẽ sinh một tài khoản cho mỗi bot quét web (xem
- * `lib/course-progress.ts`). `coPhien` null = chưa biết (đang đọc); false = chưa có tài khoản, giao diện nói thật điều đó.
- * `cup` null = chưa đọc được, kể cả khi máy chủ là bản cũ chưa có cúp.
- */
 export function useVung() {
   const [vung, setVung] = useState<Record<string, VungNut>>({});
   const [cup, setCup] = useState<Cup[] | null>(null);

@@ -1,9 +1,5 @@
 'use client';
 
-// Port concept_card.html — trang card khái niệm chen giữa 2 bài (Option-2).
-// Stateless; hydrate client-side từ lesson_content_tc/nc.js theo card_id —
-// giữ nguyên cơ chế (inline script gốc → concept_card.inline.js, đọc
-// document.body data-card-id như cũ).
 import { use } from 'react';
 
 import LegacyScripts from '@/components/LegacyScripts';
@@ -22,14 +18,11 @@ export default function ConceptCardPage({ params }: { params: Promise<{ cardId: 
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
       <div className="cc-top">
-        {/* Full-load có chủ đích (tổ hợp CSS khác trang đích) — không dùng <Link> */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a className="cc-back" id="cc-back-link" href="/bookshelf/sql">← Về roadmap khóa học</a>
       </div>
       <main id="card-root"><div className="cc-missing">Đang mở hồ sơ…</div></main>
 
-      {/* <body data-card-id="{{ card_id }}"> của template gốc — set qua prepare
-          (React không thực thi <script> trong JSX của client component) */}
       <LegacyScripts
         srcs={[
           '/static/js/lesson_content_tc.js',

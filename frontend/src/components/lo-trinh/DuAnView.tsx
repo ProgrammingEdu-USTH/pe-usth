@@ -10,7 +10,6 @@ import { tienDoNut, type BaiNut } from '@/lib/lo-trinh/tong';
 import { NetVe, type HinhNen } from './NenBanDo';
 import styles from './lo-trinh.module.css';
 
-/** Nét vẽ ở bốn góc và hai mép, nơi vòng mảnh không chạm tới: [hình, x, y, cỡ]. */
 const NEN: ReadonlyArray<readonly [HinhNen, number, number, number]> = [
   ['nui', 60, 132, 1], ['cay', 120, 140, 0.8], ['may', 850, 56, 1], ['cay', 1060, 80, 1], ['cay', 1092, 94, 0.7], ['song', 1090, 300, 0.9],
   ['cay', 50, 640, 1], ['cay', 82, 655, 0.7], ['nui', 160, 645, 1.1], ['song', 590, 640, 1], ['laBan', 1080, 640, 1.2], ['cay', 960, 660, 0.8],
@@ -25,7 +24,6 @@ function Sach() {
   );
 }
 
-/** Khoá của bài trong tập `daHoc`; `baiManh` lấy theo `duAn/mảnh`. */
 export const khoaManh = (duAn: string, manh: string) => `${duAn}/${manh}`;
 
 type TrangThaiManh = 'chua' | 'dang' | 'xong' | 'khong';
@@ -35,7 +33,6 @@ function trangThai(m: Manh, bai: BaiNut[], daHoc: ReadonlySet<string>): { tt: Tr
   return { tt: t.trangThai, xong: t.xong, tong: t.tong };
 }
 
-/** Kiểu "project ở giữa": chọn một sản phẩm, xung quanh là các mảnh kiến thức cần để làm ra nó. */
 export default function DuAnView({
   duAn,
   baiManh,
@@ -51,7 +48,6 @@ export default function DuAnView({
   onChon: (id: string) => void;
   onMoManh: (manhId: string) => void;
 }) {
-  /* Tiến độ mini project (lưu trên máy): đọc sau khung hình đầu vì máy chủ không thấy `localStorage`. */
   const [soChangXong, setSoChangXong] = useState(0);
   const lam = duAn.lam;
   useEffect(() => {
@@ -161,7 +157,6 @@ export default function DuAnView({
         </ul>
       </div>
 
-      {/* Điện thoại và máy tính bảng: tâm rồi từng mảnh theo thứ tự */}
       <div className={styles.danhSachDuAn}>
         <div className={styles.tamDoc}>
           <b>{duAn.ten}</b>

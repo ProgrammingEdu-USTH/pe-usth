@@ -1,21 +1,3 @@
-/**
- * Bộ đo tải đăng nhập đồng thời — thuần Node, không phụ thuộc thư viện ngoài.
- *
- * Mục tiêu trả lời 3 câu hỏi:
- *  1. Ở mức N người đăng nhập cùng lúc, server có SẬP / treo / mất phản hồi không?
- *  2. Trong lúc bị dồn tải, người dùng KHÁC (chỉ xem trang) có bị đơ theo không?
- *     -> đo bằng cách ping /health song song trong suốt bài test. Đây chính là
- *        thước đo độ trễ event loop mà người dùng thật cảm nhận được.
- *  3. Lỗi đến từ SERVER hay từ giới hạn của MÁY CHẠY TEST? (Windows chỉ có
- *     ~16.000 cổng ephemeral; nhầm hai loại này là kết luận sai hoàn toàn.)
- *
- * Cách dùng:
- *   node scripts/loadtest.js --concurrency 1000 --total 1000 --label "1000 đồng thời"
- *   node scripts/loadtest.js --mode health --concurrency 500 --total 500
- *
- * KHÔNG xoá bất kỳ dữ liệu nào. Chỉ gửi request đăng nhập bằng các tài khoản
- * đã tạo sẵn trong pool (xem scripts/loadtest-prepare.js).
- */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -30,14 +12,9 @@ const HOST = arg('host', '127.0.0.1');
 const PORT = Number(arg('port', 5000));
 const CONCURRENCY = Number(arg('concurrency', 100));
 const TOTAL = Number(arg('total', CONCURRENCY));
-const MODE = arg('mode', 'login'); // login | health
+const MODE = arg('mode', 'login');
 const LABEL = arg('label', `${CONCURRENCY} đồng thời`);
-// Timeout phía client. Với hàng vạn request xếp hàng, timeout ngắn sẽ khiến ta
-// nhầm "client bỏ cuộc" thành "server chết" -> luôn nới rộng ở bài test lớn.
 const TIMEOUT_MS = Number(arg('timeout', 120000));
-// Số lần thử lại khi bị chối tải (503) hoặc bị giới hạn tần suất (429).
-// Client thật (trình duyệt, app) đều thử lại chứ không bỏ cuộc ngay, nên nếu
-// không mô phỏng retry thì kết luận "chỉ 2,5% đăng nhập được" là SAI lệch.
 const RETRIES = Number(arg('retries', 0));
 const POOL_FILE = path.join(__dirname, 'loadtest-accounts.json');
 
@@ -50,14 +27,6 @@ if (MODE === 'login') {
   POOL = JSON.parse(fs.readFileSync(POOL_FILE, 'utf8'));
 }
 
-// maxSockets: Infinity để KHÔNG tự giới hạn phía client — muốn đo giới hạn của
-// server, không phải của agent.
-//
-// keepAlive: mặc định TẮT (mỗi request là một kết nối mới, mô phỏng "N người lạ
-// cùng vào"). Nhưng khi bắn hàng vạn request kèm thử lại, Windows chỉ có ~16.000
-// cổng ephemeral và cổng vừa đóng còn kẹt ở trạng thái TIME_WAIT -> máy CHẠY
-// TEST hết cổng (EADDRINUSE) và ta sẽ nhầm tưởng server hỏng.
-// Bật --keepalive để tái sử dụng kết nối, đúng như trình duyệt thật vẫn làm.
 const KEEPALIVE = args.includes('--keepalive');
 const agent = new http.Agent({
   keepAlive: KEEPALIVE,
@@ -66,11 +35,11 @@ const agent = new http.Agent({
 });
 
 const stats = {
-  status: {},          // mã HTTP -> số lượng
-  clientErrors: {},    // lỗi phía máy test (ECONNRESET, EADDRINUSE...)
+  status: {},
+  clientErrors: {},
   latencies: [],
-  retryCount: 0,       // tổng số lượt thử lại
-  retried: 0,          // số request phải thử lại ít nhất 1 lần
+  retryCount: 0,
+  retried: 0,
   startedAt: 0,
   finishedAt: 0,
 };
@@ -109,7 +78,6 @@ function request(pathname, body, timeoutMs = TIMEOUT_MS) {
   });
 }
 
-/** Ping /health đều đặn trong lúc dồn tải — đo trải nghiệm của người dùng khác. */
 function startHealthProbe() {
   const samples = [];
   let stop = false;
@@ -157,8 +125,6 @@ async function main() {
       if (!shouldRetry) {
         if (r.ok) {
           stats.status[r.status] = (stats.status[r.status] || 0) + 1;
-          // Ghi độ trễ TỔNG (gồm cả thời gian chờ giữa các lần thử) — đó mới là
-          // thời gian người dùng thực sự phải chờ để đăng nhập được.
           stats.latencies.push(totalMs);
           if (attempt > 0) stats.retried++;
         } else {
@@ -169,15 +135,12 @@ async function main() {
 
       attempt++;
       stats.retryCount++;
-      // Backoff có nhiễu ngẫu nhiên: nếu mọi client thử lại cùng thời điểm sẽ
-      // tạo sóng dồn mới đúng bằng lúc trước (thundering herd).
       const waitMs = Math.min(8000, 500 * 2 ** (attempt - 1)) * (0.5 + Math.random());
       totalMs += waitMs;
       await new Promise((s) => setTimeout(s, waitMs));
     }
   }
 
-  // Bơm request giữ đúng mức đồng thời mong muốn.
   while (sent < TOTAL) {
     while (inFlight.size < CONCURRENCY && sent < TOTAL) {
       const p = fire(sent++).finally(() => inFlight.delete(p));

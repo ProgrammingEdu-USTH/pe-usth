@@ -18,14 +18,6 @@ import { khoCupCua, khoKiemTraPhanCua } from './post-test';
 import KHO_CUP from './cup-bank.json';
 import { QuizzesService } from './quizzes.service';
 
-/**
- * CÚP KỸ NĂNG. Một cúp chỉ có nghĩa khi không có đường tắt, nên phần lớn ca dưới đây là các đường tắt: học thuộc đáp án
- * vừa hiện, nộp hai đề phát cùng lúc, bấm lấy đề tới khi gặp đề dễ, làm lần hai ngay hôm sau.
- *
- * Phần cuối chạy QuizzesService thật trên một bảng `quizzes` trong bộ nhớ, đi từ lần 1 tới lúc cúp lên vàng bằng đúng các hàm
- * mà route gọi.
- */
-
 const gio = (ngay: string, luc = '20:00') =>
   new Date(`2026-12-${ngay}T${luc}:00+07:00`);
 const nop = (score: number, ngay: string, luc?: string, total = 10) => ({
@@ -33,7 +25,6 @@ const nop = (score: number, ngay: string, luc?: string, total = 10) => ({
   total,
   submittedAt: gio(ngay, luc),
 });
-/** Lượt đề lên vàng: phát lúc 07:00 cùng ngày, trừ khi ca nói khác. */
 const nopCup = (
   score: number,
   ngay: string,
@@ -60,7 +51,6 @@ describe('xetCup: luật hai lần', () => {
       opens_on: '2026-12-17',
       first: { score: 9, total: 10, on: '2026-12-10' },
     });
-    // 00:10 giờ Việt Nam ngày 17 vẫn là ngày 16 theo UTC: tính theo UTC thì cổng mở trễ 7 tiếng.
     expect(xetCup(lan1, [], 18, gio('17', '00:10'))).toMatchObject({
       state: 'open',
       opens_on: null,
@@ -105,12 +95,10 @@ describe('xetCup: luật hai lần', () => {
   it('hai đề phát cùng lúc: đề nộp sau không được tính, vì đáp án của câu trùng đã lộ ở đề nộp trước', () => {
     const lan1 = [nop(8, '01')];
     const truot = nopCup(2, '08');
-    // Phát trước khi nộp đề kia, để dành tới hôm sau mới nộp.
     const deDanh = nopCup(10, '09', gio('08', '07:01'));
     expect(xetCup(lan1, [truot, deDanh], 32, gio('10')).state).not.toBe(
       'earned',
     );
-    // Đối chứng: phát sau lượt nộp trước thì tính.
     const tuTe = nopCup(10, '09');
     expect(xetCup(lan1, [truot, tuTe], 32, gio('10')).state).toBe('earned');
   });
@@ -132,7 +120,6 @@ describe('xetCup: hẹn lại sau khi trượt', () => {
   });
 
   it('hết câu mới thì chờ tới khi câu cũ qua 7 ngày', () => {
-    // Phần 12 bài: đề 10 câu xong chỉ còn 2 câu chưa lộ.
     expect(xetCup(lan1, [nopCup(5, '10')], 12, gio('11'))).toMatchObject({
       state: 'waiting',
       opens_on: '2026-12-17',
@@ -158,8 +145,6 @@ describe('nhãn kind', () => {
     expect(phanTuNhanCup(null)).toBeNull();
   });
 });
-
-// ---------- Service thật trên một bảng trong bộ nhớ ----------
 
 type Cau = {
   question: string;
@@ -258,7 +243,6 @@ function maySach() {
     phat: (phan: string, user = 1) => sv.generateCupCheck(user, KHOA, phan),
     phatLan1: (phan: string, user = 1) =>
       sv.generateModuleTest(user, KHOA, phan),
-    /** Nộp với đúng `dung` câu đúng. */
     nop: (id: number, dung: number, user = 1) =>
       sv.submitQuiz(
         user,
@@ -284,7 +268,6 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
   });
   const sang = (ngay: string) => jest.setSystemTime(gio(ngay, '09:00'));
 
-  /** Đạt lần 1 ngày 01/12. */
   async function daDatLan1(phan: string) {
     const m = maySach();
     const { quiz_id } = await m.phatLan1(phan);
@@ -300,14 +283,12 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
     sang('08');
     const de = await m.phat('py-numpy');
     expect(de).toMatchObject({ unit: 'py-numpy', pass_mark: 8 });
-    // Đề rời máy chủ không mang đáp án.
     for (const q of de.questions) {
       expect(Object.keys(q).sort()).toEqual(['index', 'options', 'question']);
     }
     const cu = new Set(m.cauCua(lan1));
     expect(m.cauCua(de.quiz_id).filter((c) => cu.has(c))).toEqual([]);
 
-    // Mã bài chỉ ra khỏi máy chủ SAU khi nộp, để màn nói được nên mở lại bài nào.
     const kq = await m.nop(de.quiz_id, 8);
     const codes = phanCua('python_advanced', 'py-numpy')!.codes;
     for (const c of kq.detail as Array<{ lesson_code?: string }>) {
@@ -364,7 +345,6 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
     const b = await m.phat('py-nen');
     const lo = new Set(m.baiCua(a.quiz_id));
     expect(m.baiCua(b.quiz_id).filter((c) => lo.has(c))).toEqual([]);
-    // Màn hình hứa bao nhiêu câu thì đề có bấy nhiêu (18 bài, đã lộ 10).
     expect(b.questions).toHaveLength(8);
     await m.nop(b.quiz_id, 7);
     expect((await m.cup('py-nen')).state).toBe('earned');
@@ -400,7 +380,6 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
       .map((p) => p.id)
       .filter((p) => p !== 'py-thuc-hanh');
     expect(phans).toHaveLength(8);
-    /** Số chữ của `o` trùng chỗ với các đáp án cũ của bài đó. Chép y nguyên là trường hợp trùng nhiều nhất. */
     const giong = (o: string, cu: string[]) =>
       cu.reduce(
         (s, x) =>
@@ -441,11 +420,9 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
         }
       }
     }
-    // Đối chứng: người này có làm bài thật, không phải bị cổng chặn hết.
     expect(nopDe).toBeGreaterThan(phans.length * LAN * 2);
     const tong = [...lenVang.values()].reduce((a, b) => a + b, 0);
     expect(tong / (phans.length * LAN)).toBeLessThanOrEqual(0.05);
-    // Không phần nào được là chỗ hở riêng: một phần chép được 200/200 mà gộp tám phần thì vẫn chỉ là 12%.
     for (const [phan, n] of lenVang) {
       expect([phan, n / LAN <= 0.2]).toEqual([phan, true]);
     }
@@ -482,8 +459,6 @@ describe('từ lần 1 tới cúp vàng, qua service thật', () => {
   });
 });
 
-// ---------- Kho câu nhiều bản ----------
-
 describe('kho câu lên vàng (cup-bank.json)', () => {
   const kho = Object.entries(KHO_CUP.lessons as Record<string, Cau[]>);
   const tatCa = kho.flatMap(([, ds]) => ds);
@@ -512,7 +487,6 @@ describe('kho câu lên vàng (cup-bank.json)', () => {
   });
 
   it('không đọc mã thì không đoán được đáp án bằng cách so các phương án với nhau', () => {
-    /** Xác suất trúng khi luôn chọn phương án có điểm cao nhất; hoà thì bốc thăm. */
     const trung = (q: Cau, diem: (o: string) => number) => {
       const d = q.options.map(diem);
       const cao = Math.max(...d);
@@ -526,10 +500,8 @@ describe('kho câu lên vàng (cup-bank.json)', () => {
           (s, x) => s + tachTu(o).filter((c, i) => c === tachTu(x)[i]).length,
           0,
         );
-    // Phương án sai thường chỉ khác đáp án một chỗ, nên để tự nhiên thì "giống các phương án khác nhất" trúng 64%.
     const lo = tatCa.filter((q) => trung(q, giong(q)) > 0.34);
     expect(lo.map((q) => q.question)).toEqual([]);
-    // Nhớ đáp án của các bản trước rồi chọn phương án giống chúng nhất: để tự nhiên thì trúng 42%, có bài 100%.
     const theoDang = kho.flatMap(([ma, ds]) =>
       ds.slice(1).map((q, i) => {
         const cu = ds.slice(0, i + 1).map((x) => tachTu(x.options[x.correct]));
@@ -546,7 +518,6 @@ describe('kho câu lên vàng (cup-bank.json)', () => {
     expect(
       theoDang.reduce((s, x) => s + x.nho, 0) / theoDang.length,
     ).toBeLessThan(0.35);
-    // Ba mẹo còn lại chỉ canh trên cả kho; bấm bừa là 26%.
     for (const diem of [
       (q: Cau) => (o: string) => -giong(q)(o),
       () => (o: string) => o.length,

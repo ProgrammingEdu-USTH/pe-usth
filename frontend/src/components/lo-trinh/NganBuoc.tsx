@@ -14,10 +14,8 @@ import rieng from './cua-ban.module.css';
 import styles from './lo-trinh.module.css';
 
 const NHAN_BAI: Record<Exclude<TrangThaiBai, 'con'>, string> = { xong: '✓ Đã học', vung: '✓ Đã vững', biet: 'Đã biết', bo: 'Đã bỏ' };
-/** Bước dài (viết chương trình có 16 bài) thì chỉ hiện mấy bài sắp học, để nút ở cuối ngăn không bị đẩy đi quá xa. */
 const HIEN = 5;
 
-/** Ngăn chi tiết của một bước: câu chuyện, điều giữ lâu, công cụ hôm nay, thứ sẽ vẽ, rồi bài học. */
 export default function NganBuoc({
   id, l, cay, hs, kh, onMo, onXong, onBiet, onBo, onThem, onDong, taiCho,
 }: {
@@ -32,13 +30,11 @@ export default function NganBuoc({
   onBo: () => void;
   onThem: () => void;
   onDong: () => void;
-  /** Màn rộng: nằm ngay trên bảng thay vì trượt ra che bản vẽ. */
   taiCho?: boolean;
 }) {
   const [tra, setTra] = useState<{ id: MaBuoc; chon: number } | null>(null);
   const [het, setHet] = useState<MaBuoc | null>(null);
   const b = BUOC[id], trong = l.thu.includes(id), biet = buocDaBiet(l).includes(id);
-  /* Bước chưa có trong lộ trình thì tính thử như đã thêm, để nói trước là thêm bao nhiêu bài. */
   const thuThem = trong ? l : themBuoc(l, id), khXem = trong ? kh : lapKeHoach(thuThem, cay, hs);
   const ds = khXem.cuaBuoc[id] ?? [], themBai = khXem.con - kh.con;
   const toi = goiYTiep(chuyen(thuThem, id, 0), cay, hs, khXem).chinh;

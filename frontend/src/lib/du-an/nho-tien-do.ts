@@ -1,19 +1,11 @@
-/**
- * Người học đang ở đâu trong một dự án nhỏ, lưu TRÊN MÁY, và phần đó nói gì về bài học (`bangChungDuAn`, đưa vào hồ sơ chung ở
- * `lib/ho-so/bang-chung.ts`). Máy chủ không nhận gì: đề nằm trong trang nên máy chủ cũng chỉ tin lời máy khách.
- *
- * Tài khoản thật có ngăn riêng (`:u<id>`), cùng quy tắc với `lib/ho-so/kho.ts`.
- */
 import type { Chu, Kho } from '../ho-so/kho.ts';
 import type { BangChung, KetQua } from '../ho-so/kieu.ts';
 import { DU_AN_NHO, type CaNeo, type DuAnNho } from './nho.ts';
 import { TIEN_TO_KHOA, TRAN_CODE } from './tien-do.ts';
 
-/** `truot`: số lần thử mà máy chỉ ra một đầu vào lệch. `giup`: đã mở gợi ý, xem cách viết, hoặc để máy tìm giúp. */
 export type KqHam = { truot: number; giup: boolean; xong: boolean; luc: number };
 export type TienDoNho = {
   code: string | null;
-  /** Đầu vào làm hỏng mã có sẵn, kèm kết quả đúng. null: chưa tìm ra. */
   hong: CaNeo | null;
   ham: [KqHam, KqHam];
 };
@@ -31,7 +23,6 @@ const docHam = (x: unknown): KqHam => {
   return { truot: Math.max(0, Math.floor(Number(o.truot)) || 0), giup: o.giup === true, xong: o.xong === true, luc: Number(o.luc) || 0 };
 };
 
-/** Dữ liệu hỏng hoặc của đề cũ thì coi như chưa làm. */
 export function docTienDoNho(du: Pick<DuAnNho, 'id' | 'phienBan'>, chu: Chu, kho: Kho | null): TienDoNho {
   try {
     const o = JSON.parse(kho?.getItem(khoaNho(du.id, chu)) ?? 'null') as Record<string, unknown> | null;
@@ -48,7 +39,6 @@ export function docTienDoNho(du: Pick<DuAnNho, 'id' | 'phienBan'>, chu: Chu, kho
   }
 }
 
-/** Trả `false` khi trình duyệt không cho ghi, để giao diện đừng im lặng làm mất bài. */
 export function ghiTienDoNho(du: Pick<DuAnNho, 'id' | 'phienBan'>, t: TienDoNho, chu: Chu, kho: Kho | null): boolean {
   if (!kho) return false;
   try {
@@ -59,7 +49,6 @@ export function ghiTienDoNho(du: Pick<DuAnNho, 'id' | 'phienBan'>, t: TienDoNho,
   }
 }
 
-/** Mã phải có trong ô ở bước này: bản đang viết, và chỗ trống cho hàm thứ hai khi tới bước viết thêm. */
 export function maCuaBuoc(du: DuAnNho, t: TienDoNho, buoc: BuocNho): string {
   const ma = t.code ?? du.ham[0].coSan;
   const hai = du.ham[1];
@@ -68,7 +57,6 @@ export function maCuaBuoc(du: DuAnNho, t: TienDoNho, buoc: BuocNho): string {
 
 const ketQuaCua = (h: KqHam): KetQua | null => (h.xong ? (h.giup ? 'can-goi-y' : h.truot ? 'sai-lan-dau' : 'tu-lam') : h.truot ? 'chua-duoc' : null);
 
-/** Hàm đọc của Playground cho hồ sơ chung: mỗi hàm đã thử là một dòng, ghi cho đúng một bài học. */
 export function bangChungDuAn(chu: Chu, kho: Kho): BangChung[] {
   return DU_AN_NHO.flatMap((du) => {
     const t = docTienDoNho(du, chu, kho);

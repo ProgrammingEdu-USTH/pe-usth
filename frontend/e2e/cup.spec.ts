@@ -1,5 +1,3 @@
-// Kệ cúp (/cup) trên trình duyệt THẬT, ở điện thoại và máy tính. API giả bằng page.route, đóng vai máy chủ giữ đúng một cúp đang mở.
-//   cd frontend && npx playwright test -c e2e/playwright.config.ts "cup\.spec"
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
@@ -11,7 +9,6 @@ type Cup = Record<string, unknown>;
 const cup = (state: string, o: Cup = {}): Cup => ({ state, opens_on: null, question_count: 10, pass_mark: 8, first: null, second: null, attempts: 0, ...o });
 const L1 = { score: 9, total: 10, on: '2026-12-10' };
 
-/** `dung`: số câu máy chủ chấm đúng ở lượt nộp tới. */
 async function giaMayChu(page: Page, tuyChon: { cu?: boolean; dung?: number } = {}) {
   const goi: string[] = [];
   const cups: Record<string, Cup> = Object.fromEntries(PHAN.map((p) => [p, cup('none')]));
@@ -49,7 +46,6 @@ async function giaMayChu(page: Page, tuyChon: { cu?: boolean; dung?: number } = 
 }
 const coPhien = (page: Page) => page.addInitScript((t) => localStorage.setItem('pe_access', t), token);
 const khongTran = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-/** `toBeVisible` của Playwright vẫn xanh khi thứ cần thấy ở dưới mép màn, nên đo khung thật. */
 const trongMan = (page: Page, chu: RegExp) =>
   expect.poll(() => page.locator('main').getByText(chu).first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }).catch(() => false), { message: `${chu} nằm ngoài màn` }).toBe(true);
 
@@ -83,7 +79,6 @@ for (const [ten, viewport] of [['điện thoại', { width: 390, height: 664 }],
     for (let i = 1; i <= 10; i++) await page.getByRole('group', { name: `Câu ${i}`, exact: true }).getByText('Một số').click();
     await nop.click();
     await trongMan(page, /Cúp NumPy đã lên vàng/);
-    /* Máy chủ báo cúp đã đổi, nhưng điểm và lời giải thích phải còn đó cho người học đọc. */
     await expect(page.getByText('Đạt 8/10 ngày 23/12')).toBeAttached();
     await expect(page.getByText('Vì a[1:] bỏ phần tử đầu.').first()).toBeAttached();
     await expect(page.getByText('Nên mở lại, theo những câu bạn vừa sai:')).toBeAttached();

@@ -1,9 +1,3 @@
-/**
- * Đọc câu người học viết ("mình biết Python rồi, muốn học bảo mật trước") thành danh sách thay đổi cho lộ trình.
- *
- * Đây là bản chạy bằng LUẬT, không gọi AI. Khi có AI thật thì AI cũng chỉ được chọn trong đúng các thay đổi của tệp này,
- * nên kết quả nào cũng là một lộ trình hợp lệ, và hết hạn mức thì quay về chính bản luật.
- */
 import {
   BUOC, CHO_CHAY, DA_BIET, LOI, MUC_TIEU, boBuoc, chuan, lenDau, themBuoc,
   type LoTrinh, type MaBiet, type MaBuoc, type MaCho, type MaMuc,
@@ -36,7 +30,6 @@ function doanMuc(loi: string, k: string): MaMuc | null {
   if (/\bAI\b/.test(loi) || /chatbot|tro ly/.test(k)) return 'ai';
   if (/nhan tin|\bchat\b/.test(k)) return 'nhantin';
   if (/tra cuu|xem lich|lich hoc|tin tuc|blog/.test(k)) return 'tracuu';
-  // "quán" phải đọc CÓ dấu: bỏ dấu thì trùng "quan tâm", "quản lý".
   if (/quán/i.test(loi) || /goi mon|dat mon|ban hang|cua hang|\bshop\b/.test(k)) return 'quan';
   return null;
 }

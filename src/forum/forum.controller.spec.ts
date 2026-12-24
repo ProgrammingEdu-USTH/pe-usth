@@ -9,14 +9,6 @@ import { CustomThrottlerGuard } from 'src/common/guards/throttler/custom-throttl
 import { ForumController } from './forum.controller';
 import { ForumService } from './forum.service';
 
-/**
- * Hạn mức riêng của diễn đàn, kiểm bằng app Nest THẬT (controller + guard
- * throttle + bộ lọc lỗi của gateway) — cùng khuôn với
- * python-runner.controller.spec.ts. Chỉ giả ForumService.
- *
- * Người dùng gắn qua header `x-user` (thay cho JwtAuthGuard) để kiểm luôn rằng
- * quota tính theo TÀI KHOẢN: CustomThrottlerGuard đọc `req.user.sub`.
- */
 async function makeApp(): Promise<INestApplication> {
   const ok = jest.fn().mockResolvedValue({ ok: true });
   const moduleRef = await Test.createTestingModule({
@@ -58,7 +50,6 @@ const binhLuan = (app: INestApplication, user = 7) =>
     .set('x-user', String(user))
     .send({ content: 'hi' });
 
-/** Gọi `n` lượt TUẦN TỰ (song song thì thứ tự đếm của throttler không chắc). */
 async function goi(n: number, f: () => request.Test, status: number) {
   for (let i = 0; i < n; i++) await f().expect(status);
 }

@@ -1,11 +1,3 @@
-// Phần harness cho ĐỀ GẮN BÀI HỌC, nối vào sau harness.js (tệp đó chép nguyên từ máy chủ nên không sửa).
-//
-// Thêm hai việc mà harness gốc không có:
-//   1. Chấm CHƯƠNG TRÌNH chứ không chỉ hàm solve: bài PY01–PY15 chưa dạy hàm, nên đề cho sẵn vài biến và đòi gán kết
-//      quả vào một biến, đúng như ô bài tập trong bài học.
-//   2. Chạy vài bản mã (của người học và của lời giải) trên hàng loạt đầu vào trong một lượt, để tìm đầu vào nhỏ nhất
-//      làm mã sai. Mỗi lần chạy có trần số bước: mã chạy mãi thì báo "không dừng" chứ không treo cả lượt tìm.
-// KHÔNG dùng dấu backtick hoặc "${" trong chuỗi này.
 export const HARNESS_BAI_PY = String.raw`
 
 _TRAN_BUOC = 20000

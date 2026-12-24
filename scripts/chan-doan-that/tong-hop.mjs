@@ -1,6 +1,4 @@
-// Từ kết quả từng bài ra bảng. Hàm thuần, không chạy Python: test kiểm được bằng vài dòng số viết tay.
 const tiLe = (k, n) => (n ? k / n : null);
-/** Khoảng tin cậy Wilson 95%. */
 export function wilson(k, n, z = 1.96) {
   if (!n) return [null, null];
   const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), h = z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n);
@@ -9,10 +7,6 @@ export function wilson(k, n, z = 1.96) {
 const giua = (ds) => { const s = ds.filter((x) => x != null).sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
 const phan = (ds, q) => { const s = ds.filter((x) => x != null).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : null; };
 
-/**
- * Trúng: trung bình, trên các bài mà cách này có chỉ dòng VÀ biết người đó đã sửa dòng nào, phần dòng nó chỉ là dòng đã sửa.
- * `bua` là số ấy nếu chỉ bừa một dòng trên đúng những bài đó.
- */
 export function trung(bai, dong) {
   const co = bai.filter((x) => dong(x)?.length && x.dongSua);
   const cong = (f) => co.reduce((s, x) => s + f(x), 0);
@@ -39,10 +33,6 @@ export function tongHop(bai, chuanBi) {
   };
 }
 
-/**
- * Hai lượt đo khác nhau chỗ nào. Bước sửa thử có hạn 1,5 giây như trên trang nên máy chậm hơn tìm được ít dòng hơn: các số phụ
- * thuộc hạn đó được lệch tối đa 1% số bài, số còn lại phải khớp.
- */
 export function lechMoc(moi, cu) {
   const n = cu.soBaiSai, ra = [];
   const so = (ten, a, b, cho = 0) => { if (Math.abs(a - b) > cho) ra.push(`${ten} ${b} → ${a}`); };

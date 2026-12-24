@@ -1,17 +1,9 @@
-/**
- * Dựng toạ độ bản đồ lộ trình: trạm trên đường chính, chùm nhánh (đường chấm toả từ một
- * điểm của trạm), khung nhóm (đường liền) và mốc đường. Chỉ tính hình học, không đụng DOM,
- * để `node --test` kiểm được ô nào đè ô nào.
- *
- * Toạ độ viết theo bản vẽ gốc; `LE` đẩy mọi thứ xuống chừa chỗ cho hai bảng ở đầu giấy.
- */
 export const RONG = 1180;
 const LE = 76;
 const CAO_TRAM = 52;
 const CAO_MUC = 44;
 const KHE = 7;
 
-/** 'nen' = nên học · 'khac' = lựa chọn khác, chọn một · 'tuy' = học lúc nào cũng được */
 export type Dau = 'nen' | 'khac' | 'tuy';
 
 export type O = { id: string; loai: 'tram' | 'muc'; dau: Dau; x: number; y: number; w: number; h: number; ben: 'trai' | 'phai'; tram: string };
@@ -20,16 +12,13 @@ export type Khung = { ten: string; x: number; y: number; w: number; h: number };
 export type Moc = { ten: string; cx: number; cy: number; w: number };
 export type BanDo = {
   cao: number;
-  /** Theo thứ tự đọc: mỗi trạm rồi tới các mục của nó. */
   o: O[];
   nhanh: Duong[];
   diemToa: Array<[number, number]>;
   khung: Khung[];
   moc: Moc[];
   chu: Array<{ ten: string; x: number; y: number }>;
-  /** Đường chính uốn qua các trạm và mốc. */
   duongChinh: string;
-  /** Từng khúc của đường chính; `tram` là trạm ở cuối khúc (null khi cuối khúc là mốc). */
   doan: Array<{ tram: string | null; d: string }>;
   goc: { x: number; y: number };
 };

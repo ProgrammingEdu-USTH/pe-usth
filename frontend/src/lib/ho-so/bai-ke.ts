@@ -1,9 +1,3 @@
-/**
- * Bài nên mở tiếp, viết sẵn chữ cho ô "Học tiếp" của Góc học. Nạp bằng `import()`: kéo theo cả bảng tên bài.
- *
- * Trả `tiep: null` thì Góc học giữ cách viết cũ của nó cho bài chưa xong nhỏ nhất của khoá Python. Đó là khi chưa có mục tiêu
- * và cũng chưa có lần làm nào để dựa vào. `baiKeChung()` trả đúng bài đó, nên màn khác gọi nó thì vẫn khớp với Góc học.
- */
 import { baiKeChung } from './buoc-tiep.ts';
 import { docHoSo } from './doc.ts';
 import { tenPhan, veDuong } from './duong-hoc.ts';
@@ -16,11 +10,8 @@ export type BaiKe = {
   phan: string;
   href: string;
   lyDo: string;
-  /** Mã những lần làm mà `lyDo` nói tới. Màn hình ghi ra `data-vi`, để máy kiểm được lời nhắc dựa vào đúng lần nào. */
   vi: string[];
-  /** Bài học tiếp cho người không muốn quay lại hay ôn. */
   ke: { ten: string; href: string } | null;
-  /** Số bài đã học trên đường tới mục tiêu. */
   xong: number;
   tong: number;
 };

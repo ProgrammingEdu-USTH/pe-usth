@@ -4,14 +4,6 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import styles from './lo-trinh.module.css';
 
-/**
- * Vỏ của ngăn trượt dùng chung cho bản đồ nghề và bản đồ toàn khoá: màn mờ, hộp thoại, giữ phím Tab trong
- * ngăn, Esc đóng, khoá cuộn trang, trả focus về chỗ cũ khi đóng. Phần tử có `data-ngan-dau` (tiêu đề) nhận
- * focus mỗi khi `khoa` đổi, để người dùng bàn phím và trình đọc màn hình nghe ngay nội dung mới.
- *
- * `taiCho`: cùng nội dung nhưng là một tờ giấy nằm trong trang, không che gì: không màn mờ, không khoá cuộn, không giữ phím
- * Tab. Esc vẫn đóng và focus vẫn trả về chỗ cũ.
- */
 export default function KhungNgan({
   khoa,
   tenId,
@@ -42,7 +34,6 @@ export default function KhungNgan({
         return;
       }
       if (taiCho || e.key !== 'Tab' || !hop.current) return;
-      /* Giữ phím Tab trong ngăn khi nó đang mở. */
       const cac = [...hop.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), summary')];
       const dauTien = cac[0], cuoiCung = cac[cac.length - 1];
       const dang = document.activeElement as HTMLElement | null;
@@ -65,7 +56,6 @@ export default function KhungNgan({
   useEffect(() => {
     hop.current?.querySelector<HTMLElement>('[data-ngan-dau]')?.focus({ preventScroll: true });
     if (hop.current) hop.current.scrollTop = 0;
-    /* Mở từ một thẻ ở dưới trang thì tờ giấy đang nằm ngoài màn hình. */
     if (taiCho) hop.current?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [khoa, taiCho]);
 

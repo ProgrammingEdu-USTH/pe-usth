@@ -1,5 +1,3 @@
-// Bộ chấm của trang, chạy nguyên bản ngoài trình duyệt: arena/grader.js → grader.worker.js → harness (luật cấm import, trần số bước).
-// `Worker` của trình duyệt được giả bằng worker_threads, cùng cách với frontend/e2e/unit/arena-grader.test.mjs.
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

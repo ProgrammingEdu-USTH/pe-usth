@@ -1,17 +1,14 @@
 import type { GiaTriVao, VuViec } from './vu-viec.ts';
 
-/** Danh sách dài hơn thế này không giúp tìm lỗi, chỉ làm phiếu và màn hình phình ra. */
 export const TRAN_PHAN_TU = 20;
 
 export type DocVao = { ok: true; giaTri: GiaTriVao } | { ok: false; loi: string };
 
 const so = (tho: string) => {
-  // Bàn phím điện thoại và Word hay tự đổi dấu trừ thành gạch ngang dài.
   const s = tho.replace(/[−–—]/g, '-').trim();
   return /^[+-]?\d{1,9}$/.test(s) ? Number(s) : null;
 };
 
-/** Đọc thứ người học gõ thành đầu vào của hàm. Bắt lỗi NGAY ở đây để họ không phải chờ Python rồi mới biết gõ sai. */
 export function docDauVao(tho: string, thamSo: VuViec['thamSo']): DocVao {
   const chu = tho.normalize('NFC').trim();
   if (!chu) return { ok: false, loi: 'Bạn chưa nhập gì.' };
@@ -34,9 +31,7 @@ export function docDauVao(tho: string, thamSo: VuViec['thamSo']): DocVao {
   return ds.some(ngoai) ? { ok: false, loi: loiNgoai } : { ok: true, giaTri: ds };
 }
 
-/** Viết đầu vào đúng kiểu Python để hiện lại lời gọi hàm. */
 export const nhuPython = (v: GiaTriVao): string =>
   typeof v === 'number' ? String(v) : `[${v.map((x) => (typeof x === 'number' ? x : JSON.stringify(x))).join(', ')}]`;
 
-/** Chuỗi đặt sẵn trong ô nhập, để người học sửa thay vì gõ từ đầu. */
 export const nhuGo = (v: GiaTriVao): string => (typeof v === 'number' ? String(v) : v.join(', '));

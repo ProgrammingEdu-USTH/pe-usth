@@ -21,10 +21,8 @@ const sizeNow = () => {
   return `${rows}/${chars}`;
 };
 
-/** Bài đầu tiên nằm trên một cặp trang: mỏ neo để đổi cỡ cửa sổ (số dòng đổi) mà không mất chỗ đang đọc. */
 const firstLessonNo = (s: Spread) => (s.kind === 'stage' ? ((s.left[0] ?? s.right[0])?.no ?? null) : null);
 
-/** Sách mở hai trang cho màn rộng. Trang lật quanh gáy trong 0,5 giây và không bao giờ chặn cú bấm tiếp theo. */
 export function BookSpreads({
   course,
   completedNos,
@@ -36,7 +34,6 @@ export function BookSpreads({
   turning,
   onMove,
 }: OpenBookProps) {
-  // Chuỗi chứ không phải đối tượng: useSyncExternalStore so bằng Object.is, đối tượng mới mỗi lần là vẽ lại vô tận.
   const size = useSyncExternalStore(onResize, sizeNow, () => '12/44');
   const spreads = useMemo(() => {
     const [rows, chars] = size.split('/').map(Number);
@@ -67,7 +64,6 @@ export function BookSpreads({
   };
   const goStage = (idx: number) => go(findSpread(spreads, idx));
 
-  // Dòng vừa bấm biến mất theo trang cũ thì tiêu điểm rơi về <body>: đưa nó tới tiêu đề của trang mới.
   useEffect(() => {
     if (moved.current && document.activeElement === document.body) headRef.current?.focus({ preventScroll: true });
   }, [at]);
@@ -214,7 +210,6 @@ export function BookSpreads({
       role="group"
       aria-label={`Sách ${course.title}, đang mở`}
     >
-      {/* Ảnh cuốn sách mở: bìa, hai xấp giấy, trang cong xuống gáy. border-image kéo giãn phần giữa, giữ nguyên bốn mép. */}
       <div
         className={styles.case}
         style={{ '--anh-mo': `url(/tu-sach/mo-${course.slug}.webp)` } as CSSProperties}
@@ -340,7 +335,6 @@ function IntroPage({
   );
 }
 
-/** Việc làm được sau khoá và trang học thêm; bản điện thoại gập lại trong một mục. */
 export function Outcomes({ course }: { course: BookshelfCourse }) {
   return (
     <ul className={styles.outcomes}>

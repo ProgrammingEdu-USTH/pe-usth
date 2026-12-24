@@ -1,12 +1,3 @@
-/**
- * bookshelf-catalog.ts — Nguồn dữ liệu và cấu hình chủ đề cho Tủ sách.
- *
- * · Python (`python_advanced`): đọc THẬT 11 học phần / 179 bài từ curricula.json
- *   và số phút từng bài từ LESSON_META.
- * · Database, Database Advanced, Machine Learning: đọc THẬT từ doc-courses.json,
- *   do scripts/pe-doc/build.py sinh ra cùng lúc với nội dung bài.
- */
-
 import { COURSES } from '@/lib/catalog';
 import CURRICULA_JSON from '@/lib/curricula.json';
 import DOC_COURSES from '@/lib/doc-courses.json';
@@ -16,9 +7,7 @@ import { STATIC_COURSES, type StaticCourseId } from '@/lib/static-courses';
 export type BookshelfSlug = 'python' | 'sql' | 'database-advanced' | 'machine-learning';
 
 export type BookshelfLessonItem = {
-  /** Chỉ số 0-based trong toàn khoá (trùng query `?lesson=`). */
   index: number;
-  /** Số thứ tự bài 1-based trong toàn khoá. */
   no: number;
   code: string;
   title: string;
@@ -39,14 +28,12 @@ export type BookshelfCourse = {
   courseId: string;
   title: string;
   tagline: string;
-  /** Một dòng ngắn dưới cuốn sách trên kệ. */
   shelfLine: string;
   outcomes: string[];
   durationLabel: string;
   lessonCount: number;
   stageCount: number;
   lessonBaseHref: string;
-  /** Trang học thêm ngoài mạch bài (hai bài tương tác của Machine Learning). */
   extras?: { label: string; href: string }[];
   stages: BookshelfStage[];
 };
@@ -62,7 +49,6 @@ type RawCurriculaShape = {
 
 const RAW = CURRICULA_JSON as unknown as RawCurriculaShape;
 const RAW_CURRICULA = RAW.CURRICULA;
-/** Phút của từng bài Python, cùng thứ tự với `modules`; thiếu thì 0 và giao diện không in số phút. */
 const PYTHON_META = RAW.LESSON_META?.python_advanced ?? [];
 
 function splitStageHeading(rawTitle: string, stageNumber: number): { shortTitle: string; subtitle: string } {
@@ -125,7 +111,6 @@ function buildPythonStages(modules: ModuleRow[]): { stages: BookshelfStage[]; to
   return { stages, totalLessons };
 }
 
-/** Khoá tĩnh: danh sách bài lấy từ bản dựng. Giáo trình CSDL không khai thời lượng. */
 function buildStaticBook(courseId: StaticCourseId) {
   const source = DOC_COURSES[courseId];
   let totalMinutes = 0;

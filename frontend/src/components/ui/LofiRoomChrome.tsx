@@ -25,12 +25,6 @@ export interface LofiRoomTopBarProps {
   xp?: number | null;
 }
 
-/**
- * Nền Góc học mờ mờ tái sử dụng đồng bộ cho các trang Lofi
- * (ảnh room-blur.webp + radial scrim giống #scrim trong scene.css).
- * `textOnBackdrop`: selector của chữ nằm thẳng trên nền, tuyết mùa lễ tránh ra.
- * `snow={false}`: trang tự đặt lớp tuyết ở chỗ khác (Tủ sách giấu nền này ở lofi và có cảnh riêng).
- */
 export function LofiRoomBackdrop({ textOnBackdrop, snow = true }: { textOnBackdrop?: string; snow?: boolean }) {
   return (
     <div className={styles.backdropRoot} aria-hidden="true" data-nen-phong="">
@@ -53,10 +47,6 @@ const ROOM_TABS: Array<{ id: LofiRoomTab; label: string; href: string }> = [
   { id: 'phone', label: 'Điện thoại', href: '/#phone' },
 ];
 
-/**
- * Dải mục khu vực dài 630px mà điện thoại chỉ chừa cho nó khoảng 200px: đưa mục đang mở vào giữa dải, và cho biết còn mục
- * khuất ở phía nào để CSS làm mờ mép phía đó.
- */
 function useDaiCuon(activeTab: LofiRoomTab) {
   const ref = useRef<HTMLElement>(null);
   const [khuat, setKhuat] = useState<MepKhuat>();
@@ -64,7 +54,6 @@ function useDaiCuon(activeTab: LofiRoomTab) {
     const dai = ref.current;
     if (!dai) return;
     const xemMep = () => setKhuat(mepKhuat(dai));
-    // Canh lại mỗi lần dải đổi bề rộng: nút tuyết chỉ hiện sau khi trang chạy và lấy mất 52px của dải.
     const canhGiua = () => {
       const muc = dai.querySelector('[aria-current]')?.getBoundingClientRect();
       const khung = dai.getBoundingClientRect();
@@ -83,9 +72,6 @@ function useDaiCuon(activeTab: LofiRoomTab) {
   return { ref, khuat };
 }
 
-/**
- * Thanh điều hướng trên cùng khớp thanh #topbar của Góc học (scene.css).
- */
 export function LofiRoomTopBar({
   activeTab,
   lessonsDone = null,

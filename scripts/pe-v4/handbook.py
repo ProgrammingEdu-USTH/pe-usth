@@ -1,26 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Dựng sổ tay PDF cho giáo trình "Advanced Python" (pe-v4).
-
-Vì sao có file này: đội làm motion-graphic/visualization ở ngoài không đọc được
-JSON studio-lesson/v1 và không có repo. Họ cần MỘT tài liệu in được, mỗi bài một
-trang, mã bài nhìn là biết, kèm khối "kịch bản minh hoạ" nói rõ animation phải
-thể hiện cái gì. File này chỉ RENDER lại JSON đã build — không tự nghĩ thêm nội
-dung bài học, vì tài liệu sai lệch so với bài trong Studio thì còn tệ hơn không có.
-
-Cách dùng:
-    py -m pip install reportlab          # lần đầu
-    py scripts/pe-v4/handbook.py         # -> scripts/pe-v4/out/python-advanced-handbook.pdf
-
-Vài ràng buộc cố ý:
-  - Đọc được bài nào dựng bài đó. Các bài còn đang được agent khác build (G01-G06,
-    R02, X02 ở thời điểm viết) sẽ bị bỏ qua, in cảnh báo, và lần chạy sau tự có —
-    không cần sửa file này.
-  - Output tất định: ngày build là hằng số BUILD_DATE (hoặc --date), canvas bật
-    invariant nên không nhét timestamp vào byte PDF. Chạy hai lần ra file y hệt.
-  - Font Unicode bắt buộc: reportlab mặc định dùng Helvetica latin-1, tiếng Việt
-    sẽ ra ô vuông/mất dấu. Xem _register_fonts.
-"""
 
 from __future__ import annotations
 
@@ -56,15 +35,11 @@ from reportlab.platypus.tableofcontents import TableOfContents
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(HERE, "out")
-# PNG của hình minh hoạ, do node scripts/pe-v4/anim/shot.mjs chụp từ SVG.
 FIGURE_DIR = os.path.join(OUT_DIR, "figures")
 DEFAULT_PDF = os.path.join(OUT_DIR, "python-advanced-handbook.pdf")
 
-# Ngày build in trên bìa. Hằng số, không dùng datetime.now() — xem docstring.
 BUILD_DATE = "13/10/2026"
 
-# 48 mã bài của giáo trình. Dùng để biết bài nào CHƯA được build chứ không phải
-# để sinh nội dung: thiếu thì báo thiếu, tuyệt đối không bịa bài.
 EXPECTED_CODES = [
     "P01", "P02", "P03", "P04", "P05", "P06", "P07",
     "T01", "T02", "T03", "T04", "T05", "T06",
@@ -92,29 +67,18 @@ CODE_BG = colors.HexColor("#f4f6f8")
 VIZ_BG = colors.HexColor("#eef4fb")
 
 
-# --------------------------------------------------------------------------- font
-
-
-# Chuỗi dò glyph: gom các ký tự tiếng Việt khó, gồm cả tổ hợp nguyên âm có mũ/móc
-# mang dấu thanh. Phải dò thật vì font "có tiếng Việt" không có nghĩa là đủ:
-# DejaVuSansMono thiếu ủ, ầ, ệ… nên "của"/"Lần" trong khối code bị in thành ô vuông
-# mà lớp text của PDF vẫn đúng chữ — lỗi chỉ thấy khi nhìn trang in.
 VIET_PROBE = (
     "ăâđêôơưĂÂĐÊÔƠƯ"
     "áàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹ"
 )
-# Ký hiệu dùng ở phần chữ thường: dấu chấm giữa, mũi tên, sao ưu tiên, dấu tích.
 SANS_PROBE = VIET_PROBE + "·→★✔–—“”…"
 MONO_PROBE = VIET_PROBE + "→"
-# Ký hiệu đánh dấu chỗ dòng code bị bọc. Consolas không có ↵ nên phải chọn theo
-# glyph font thật sự dùng, nếu không chính dấu hiệu "dòng còn tiếp" lại thành ô vuông.
 WRAP_MARK_CANDIDATES = ["↵", "»", "…", "\\"]
 WRAP_MARK = "\\"
 GLYPH_PROBE = SANS_PROBE
 
 
 def _coverage_gap(path: str, probe: str = GLYPH_PROBE) -> str:
-    """Trả về các ký tự trong probe mà font KHÔNG có glyph (rỗng = đủ)."""
     from reportlab.pdfbase.ttfonts import TTFontFile
 
     face = TTFontFile(path)
@@ -123,9 +87,8 @@ def _coverage_gap(path: str, probe: str = GLYPH_PROBE) -> str:
 
 
 def _font_dirs():
-    """Thư mục chứa font ứng viên: DejaVu đi kèm matplotlib, rồi tới font hệ thống."""
     dirs = [os.path.join(HERE, ".venv", "Lib", "site-packages", "matplotlib", "mpl-data", "fonts", "ttf")]
-    try:  # matplotlib cài ở interpreter đang chạy thì lấy luôn thư mục của nó
+    try:
         import matplotlib  # noqa: F401  (chỉ dùng để tìm font, không vẽ gì)
 
         dirs.append(os.path.join(os.path.dirname(matplotlib.__file__), "mpl-data", "fonts", "ttf"))
@@ -136,22 +99,20 @@ def _font_dirs():
     return dirs
 
 
-# Mỗi ứng viên: (regular, bold, italic). Chọn theo độ phủ glyph, không theo thứ tự cứng.
 SANS_CANDIDATES = [
     ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf"),
     ("arial.ttf", "arialbd.ttf", "ariali.ttf"),
     ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf"),
 ]
 MONO_CANDIDATES = [
-    ("consola.ttf", "consolab.ttf"),           # Consolas phủ đủ tiếng Việt
-    ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf"),  # thiếu vài glyph, chỉ dùng khi hết cách
+    ("consola.ttf", "consolab.ttf"),
+    ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf"),
     ("cour.ttf", "courbd.ttf"),
     ("LiberationMono-Regular.ttf", "LiberationMono-Bold.ttf"),
 ]
 
 
 def _pick(candidates, dirs, probe=GLYPH_PROBE):
-    """Chọn bộ font đầu tiên vừa có đủ file vừa đủ glyph; không bộ nào đủ thì lấy bộ thiếu ít nhất."""
     best = None
     for names in candidates:
         for d in dirs:
@@ -168,11 +129,6 @@ def _pick(candidates, dirs, probe=GLYPH_PROBE):
 
 
 def _register_fonts():
-    """Nạp font sans + mono Unicode, chọn theo độ phủ glyph tiếng Việt.
-
-    Cố ý KHÔNG fallback về Helvetica: PDF vẫn dựng xong nhưng tiếng Việt mất dấu,
-    và lỗi đó chỉ lộ ra khi tài liệu đã tới tay đội thiết kế.
-    """
     dirs = _font_dirs()
     sans, sans_gap = _pick(SANS_CANDIDATES, dirs, SANS_PROBE)
     mono, mono_gap = _pick(MONO_CANDIDATES, dirs, MONO_PROBE)
@@ -200,8 +156,6 @@ def _register_fonts():
             print("  CẢNH BÁO: font %s thiếu glyph %r — các ký tự này sẽ in ra ô vuông." % (label, gap))
     return "%s + %s" % (os.path.basename(sans[0]), os.path.basename(mono[0]))
 
-
-# ------------------------------------------------------------------------- styles
 
 CODE_FONT_SIZE = 7.2
 CODE_LEADING = 8.7
@@ -265,11 +219,7 @@ def make_styles():
     return s
 
 
-# ------------------------------------------------------------------ helpers chung
-
-
 def esc(text) -> str:
-    """Escape cho Paragraph. & < > là ký tự thường gặp trong code/kết quả Python."""
     if text is None:
         return ""
     t = str(text)
@@ -277,13 +227,6 @@ def esc(text) -> str:
 
 
 def wrap_code(source: str, width_pt: float, font_size: float = CODE_FONT_SIZE) -> str:
-    """Bọc dòng code dài lại cho vừa khung.
-
-    Preformatted KHÔNG tự wrap: dòng dài hơn frame bị cắt mất ở mép phải và người
-    đọc không biết là đã mất chữ. Nên tự cắt theo số ký tự vừa khung (mono nên
-    mọi ký tự cùng bề rộng), ưu tiên cắt ở khoảng trắng, và thụt lề dòng tiếp
-    theo cho thấy rõ là một dòng bị gãy.
-    """
     char_w = pdfmetrics.stringWidth("M", "HBMono", font_size)
     limit = max(24, int(width_pt / char_w))
     out = []
@@ -295,14 +238,13 @@ def wrap_code(source: str, width_pt: float, font_size: float = CODE_FONT_SIZE) -
         indent = " " * (len(line) - len(line.lstrip(" ")) + 4)
         first = True
         while line:
-            # trừ 2 chỗ cho " <dấu nối>" ở cuối, nếu không dòng bọc lại dài hơn khung.
             room = (limit if first else limit - len(indent)) - 2
             room = max(16, room)
             if len(line) <= room:
                 out.append(line if first else indent + line)
                 break
             cut = line.rfind(" ", 0, room)
-            if cut < room // 3:  # không có chỗ ngắt tử tế → cắt cứng
+            if cut < room // 3:
                 cut = room
             chunk, line = line[:cut].rstrip(), line[cut:].lstrip()
             out.append((chunk if first else indent + chunk) + " " + WRAP_MARK)
@@ -333,9 +275,6 @@ def kv_table(styles, rows, widths, header=None):
         style.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e7edf3")))
     t.setStyle(TableStyle(style))
     return t
-
-
-# ------------------------------------------------------------------- đọc dữ liệu
 
 
 @dataclass
@@ -408,7 +347,6 @@ def load_lessons(out_dir: str):
 
 
 def load_curriculum(out_dir: str):
-    """Thứ tự module lấy từ curriculum JSON (file nào mới nhất theo tên)."""
     files = sorted(glob.glob(os.path.join(out_dir, "curriculum-python-advanced*.json")))
     if not files:
         return {}, []
@@ -419,12 +357,6 @@ def load_curriculum(out_dir: str):
 
 
 def group_modules(lessons: dict, order: list):
-    """Nhóm bài theo module, theo thứ tự curriculum; module lạ xếp sau theo sort_order.
-
-    Curriculum và bài được build bởi các script khác nhau nên có lúc lệch nhau
-    (M3 GUI chưa có trong curriculum lúc viết file này). Lệch thì vẫn phải in ra
-    hết bài, không được rơi bài nào.
-    """
     by_module = {}
     for ls in lessons.values():
         by_module.setdefault(ls.module, []).append(ls)
@@ -437,17 +369,7 @@ def group_modules(lessons: dict, order: list):
     return mods
 
 
-# ------------------------------------------------- kịch bản minh hoạ (viz brief)
-
-
 def viz_shots(ls: Lesson):
-    """Rút các "khung" animation từ chính dữ liệu bài — không thêm ý tưởng ngoài JSON.
-
-    Nguồn duy nhất: trace steps (chuỗi trạng thái trước/sau), misconception (khung
-    đối chiếu sai/đúng), scaffold (các slot và bẫy), io của bài tập (đầu vào →
-    đầu ra kỳ vọng). Bài không có gì thì trả list rỗng để trang bài nói thẳng là
-    chưa có dữ liệu, thay vì bịa một cảnh quay.
-    """
     shots = []
     trace = ls.trace_steps
     for i, st in enumerate(trace, 1):
@@ -476,7 +398,6 @@ def viz_shots(ls: Lesson):
 
 
 def viz_idea(ls: Lesson) -> str:
-    """Một dòng ý tưởng animation, suy ra máy móc từ dữ liệu. Không có dữ liệu → nói không có."""
     trace = ls.trace_steps
     if len(trace) >= 2:
         first = (trace[0].get("text") or "").strip()
@@ -494,14 +415,6 @@ def viz_idea(ls: Lesson) -> str:
 
 
 def priority_tier(ls: Lesson) -> int:
-    """Mức ưu tiên dựng animation, suy ra từ lượng dữ liệu có sẵn.
-
-    Đo thực tế trên bản build 48 bài: MỌI bài đều có trace từ 4 bước, nên nếu chỉ
-    lấy tiêu chí "có trace nhiều bước" thì cả 48 bài đều ưu tiên và đội thiết kế
-    không biết bắt đầu từ đâu. Nên chia hai mức: mức 2 là bài vừa có chuỗi dài
-    (>=5 bước) vừa có scaffold để dựng cảnh lắp mảnh; mức 1 là bài có chuỗi >=3
-    bước; mức 0 là bài không có chuỗi.
-    """
     n = len(ls.trace_steps)
     if n >= 5 and ls.scaffold.get("slots"):
         return 2
@@ -517,21 +430,11 @@ PRIORITY_LABEL = {
 }
 
 
-# -------------------------------------------------------------------- flowables
-
-
 def figure_flowables(figure: dict, styles, avail):
-    """Ảnh PNG của hình + chú thích. Thiếu PNG thì GHI LÀ THIẾU, không bỏ im lặng.
-
-    Vì sao in từ PNG chứ không từ SVG: reportlab không vẽ được SVG có animation CSS.
-    PNG do `node scripts/pe-v4/anim/shot.mjs` chụp bằng Chromium ở chế độ
-    prefers-reduced-motion, tức đúng khung hình "trạng thái hoàn chỉnh" của hình.
-    """
     name = figure.get("name") or os.path.basename(figure.get("src") or "").removesuffix(".svg")
     png = os.path.join(FIGURE_DIR, "%s.png" % name) if name else ""
     f = []
     if png and os.path.exists(png):
-        # Hình vẽ theo khổ 1280x640 (tỉ lệ 2:1) — giữ nguyên tỉ lệ, rộng hết khung.
         f.append(Image(png, width=avail, height=avail / 2))
     else:
         f.append(
@@ -552,10 +455,6 @@ def figure_flowables(figure: dict, styles, avail):
 
 
 def theory_flowables(ls: Lesson, styles, avail):
-    """Khối LÝ THUYẾT của bài (step_1.theory) + hình + dòng nguồn slide.
-
-    Bài M4–M8 không khai `theory` nên hàm trả [] và trang bài giữ nguyên như trước.
-    """
     blocks = ls.s1.get("theory") or []
     figure = ls.s1.get("figure") or {}
     if not blocks and not figure:
@@ -570,18 +469,11 @@ def theory_flowables(ls: Lesson, styles, avail):
         for bullet in block.get("bullets") or []:
             f.append(Paragraph("• %s" % esc(bullet), styles["bullet"], bulletText=""))
         if block.get("figure"):
-            # KHÔNG áp tên hình chính lên hình của khối: từ khi một bài khai được hai hình
-            # (P01/P02/P03), khối "Ví dụ" mang hình khác hình chính — áp tên vào là in sai
-            # ảnh PNG. figure_flowables tự suy tên từ `src` khi khối không mang `name`.
             f.extend(figure_flowables(block["figure"], styles, avail))
-            # `shown` = đã in hình CHÍNH rồi. So bằng src vì khối có thể mang hình thứ hai.
             shown = shown or block["figure"].get("src") == figure.get("src")
     if figure and not shown:
         f.extend(figure_flowables(figure, styles, avail))
 
-    # Dòng nguồn in NGUYÊN VĂN chuỗi `slides`: nó có thể là nhiều khoảng trang rời
-    # ("SL 95-105, 133") hoặc kèm tài liệu chính thức ("SL 51-53; DOC subprocess").
-    # Tách/chuẩn hoá ở đây là bịa ra một bản đồ trang mà ta không suy ra được.
     slides = (ls.content.get("source") or {}).get("slides")
     if slides:
         f.append(Paragraph("Nguồn lý thuyết: %s (xem chú giải ở bìa)" % esc(slides), styles["small"]))
@@ -608,7 +500,6 @@ def lesson_flowables(ls: Lesson, styles, doc):
     brief = ls.s1.get("brief") or {}
     ctx = ls.s1.get("context") or {}
 
-    # Mục tiêu + tiên quyết: hai thứ đội thiết kế cần để biết bài nằm ở đâu trong lộ trình.
     if brief.get("goal") or ctx.get("title"):
         f.append(Paragraph("MỤC TIÊU", styles["label"]))
         f.append(Paragraph(esc(brief.get("goal") or ctx.get("title")), styles["body"]))
@@ -812,7 +703,6 @@ def lesson_flowables(ls: Lesson, styles, doc):
         f.append(Paragraph("MÔI TRƯỜNG CHẠY", styles["label"]))
         f.append(Paragraph(esc(" ".join(env_bits)), styles["small"]))
 
-    # --- khối quan trọng nhất với đội thiết kế: kịch bản minh hoạ ---
     shots = viz_shots(ls)
     tier = priority_tier(ls)
     head = "KỊCH BẢN MINH HOẠ — %s (trace %d bước%s)" % (
@@ -863,10 +753,8 @@ def lesson_flowables(ls: Lesson, styles, doc):
 
 
 def appendix_flowables(lessons: dict, styles):
-    """Phụ lục: mỗi mã bài một dòng, kèm cờ dữ liệu và một dòng ý tưởng animation."""
     avail = FRAME_W
     head = Paragraph("Phụ lục · Bảng tra ứng viên animation", styles["h1"])
-    # Gắn vào mục lục cấp 0 để header trang phụ lục không còn mang tên module cuối.
     head._toc_level, head._toc_text = 0, "Phụ lục · Bảng tra ứng viên animation"
     f = [head]
     f.append(
@@ -907,7 +795,6 @@ def appendix_flowables(lessons: dict, styles):
         stars = {2: " ★★", 1: " ★", 0: ""}[priority_tier(ls)]
         rows.append([
             Paragraph("<b>%s</b>%s" % (esc(code), stars), styles["cell_bold"]),
-            # Tiêu đề bài đã mở đầu bằng chính mã bài ("P01 · …") — bỏ đi cho khỏi lặp cột Mã.
             Paragraph(esc(ls.title.split("·", 1)[-1].strip() if ls.title.startswith(code) else ls.title), styles["cell"]),
             Paragraph(esc(", ".join(flags) or "không có"), styles["cell"]),
             Paragraph(esc(viz_idea(ls)), styles["cell"]),
@@ -931,12 +818,7 @@ def appendix_flowables(lessons: dict, styles):
     return f
 
 
-# ----------------------------------------------------------------- doc template
-
-
 class HandbookDoc(BaseDocTemplate):
-    """Doc template có header/footer và nhớ mục lục qua afterFlowable + multiBuild."""
-
     def __init__(self, path, **kw):
         super().__init__(path, pagesize=A4, **kw)
         frame = Frame(
@@ -945,15 +827,11 @@ class HandbookDoc(BaseDocTemplate):
         )
         self.addPageTemplates([
             PageTemplate(id="cover", frames=[frame], onPage=self._cover_page),
-            # Vẽ header/footer ở onPageEnd chứ không onPage: tên module chỉ được
-            # afterFlowable ghi lại SAU khi tiêu đề module được vẽ, nên nếu vẽ
-            # header lúc mở trang thì trang đầu mỗi module lại mang tên module trước.
             PageTemplate(id="body", frames=[frame], onPageEnd=self._body_page),
         ])
         self.section = ""
         self.build_date = BUILD_DATE
 
-    # Header/footer: mã/module ở trên, số trang ở dưới — giống sổ tay tham chiếu.
     def _body_page(self, canv, doc):
         canv.saveState()
         canv.setFont("HBSans", 7)
@@ -975,7 +853,6 @@ class HandbookDoc(BaseDocTemplate):
         canv.restoreState()
 
     def afterFlowable(self, flowable):
-        """Ghi mục lục. Dùng thuộc tính _toc gắn tay để không bắt style theo tên."""
         level = getattr(flowable, "_toc_level", None)
         if level is None:
             return
@@ -1006,9 +883,6 @@ def cover_flowables(styles, n_lessons, n_modules, missing, build_date):
         "trong lúc dựng PDF: thiếu dữ liệu thì tài liệu ghi là thiếu.",
         "Mã bài (P01, T01, N01, PD01, M01, DA01…) là định danh duy nhất — dùng đúng mã khi đặt tên "
         "asset và khi trao đổi.",
-        # Chú giải nguồn: bắt buộc, vì số trang trong dòng "Nguồn lý thuyết" là số thứ tự
-        # trang trong TỆP slide đã gộp, không phải số in trên mặt slide. Deck không có lớp
-        # text và các slide overlay dùng lại cùng một số in, nên không suy ra bản đồ nào khác.
         "<b>Chú giải nguồn lý thuyết.</b> "
         "<font face=\"HBMono\" size=\"8\">SL n</font> = trang thứ n trong tệp slide gốc đã gộp của "
         "giảng viên (1–56 Multi Processing · 57–107 Multithreading · 108–135 GUI Toolkit). "
@@ -1045,7 +919,7 @@ def build(out_dir: str, pdf_path: str, build_date: str) -> dict:
         title="Advanced Python · Sổ tay nội dung",
         author="pe_usth / scripts/pe-v4/handbook.py",
         subject="Brief nội dung cho thiết kế visualization",
-        invariant=1,  # không nhét timestamp vào PDF -> chạy lại ra file y hệt
+        invariant=1,
     )
     doc.build_date = build_date
 
@@ -1053,7 +927,6 @@ def build(out_dir: str, pdf_path: str, build_date: str) -> dict:
     story += cover_flowables(styles, len(lessons), len(modules), missing, build_date)
     story.append(PageBreak())
 
-    # Trang điều kiện/kỹ năng lấy từ curriculum (nếu có) — giúp đội ngoài hiểu ngữ cảnh.
     if curriculum:
         story.append(Paragraph("Phạm vi và yêu cầu đầu vào", styles["h1"]))
         if curriculum.get("requirements"):
@@ -1115,7 +988,7 @@ def build(out_dir: str, pdf_path: str, build_date: str) -> dict:
             entry = Paragraph(esc(ls.title), styles["lesson_title"])
             entry._toc_level, entry._toc_text = 1, ls.title
             flows = lesson_flowables(ls, styles, doc)
-            flows[0] = entry  # tiêu đề bài vừa là mục lục cấp 2
+            flows[0] = entry
             story.extend(flows)
         story.append(PageBreak())
 

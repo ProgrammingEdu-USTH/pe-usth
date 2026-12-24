@@ -1,36 +1,3 @@
-/**
- * cleanup-guest-accounts.ts — dọn tài khoản khách (`guest_<uuid>@guest.local`) không còn
- * ai vào lại được. Luật chọn/thứ tự xoá nằm ở src/auth/guest-cleanup.ts (có test Jest).
- *
- * Vì sao cần: mỗi trình duyệt mới vào /lesson/* là `POST /auth/guest` tạo một hàng
- * `users`, nên bot và người mở trang một lần làm bảng phình mãi. `DELETE ... WHERE email
- * LIKE '%@guest.local'` không dùng được: 22 khoá ngoại tới `users` là ON DELETE RESTRICT,
- * và LIKE đó trúng cả người thật đăng ký bằng email đuôi ấy.
- *
- * CHỌN khách khi đủ cả: email đúng định dạng guest(), password = '', không OAuth; không
- * còn phiên refresh sống; mốc hoạt động cuối (muộn nhất trong created_at, last_study_date,
- * lesson_progress, user_daily_xp_logs) cũ hơn N ngày; và — trừ khi có
- * --include-with-progress — chưa học bài nào, xp = 0 (giữ số liệu buổi test).
- * BỎ QUA (báo lý do) khách có bài viết/bình luận, là giảng viên, hoặc từng đấu Arena với
- * thành viên thật (xoá sẽ làm mất trận trong lịch sử của người đó).
- *
- * Arena (PE-3d): xoá bài nộp/câu trả lời, Elo của khách, trận khách làm chủ phòng (Postgres
- * CASCADE xoá nốt bài nộp/câu trả lời của đối thủ — cũng là khách — trong trận đó); trận khách
- * chỉ vào phòng/thắng thì Postgres đặt guest_id/winner_id = NULL. Mọi hàng đó đều vào file sao lưu.
- *
- * AN TOÀN:
- *  · Mặc định CHẠY THỬ: đọc DB, in sẽ xoá bao nhiêu khách và bao nhiêu hàng mỗi bảng.
- *  · `--apply` bắt buộc kèm `--backup=<file.json>`: ghi hàng `users` + mọi hàng con của
- *    các khách sắp xoá ra file TRƯỚC khi xoá.
- *  · `--limit=<n>` (mặc định 500): số khách tối đa mỗi lần chạy, xoá trong MỘT transaction.
- *    Trong transaction lọc lại khách vẫn không có phiên sống; số `users` xoá được phải
- *    khớp, lệch là huỷ cả lần chạy.
- *
- * CHẠY (từ thư mục gốc repo, cần .env có DATABASE_URL):
- *   npx ts-node scripts/cleanup-guest-accounts.ts                                   # xem trước
- *   npx ts-node scripts/cleanup-guest-accounts.ts --older-than=60d --include-with-progress
- *   npx ts-node scripts/cleanup-guest-accounts.ts --apply --backup=guests-backup.json --limit=200
- */
 import 'dotenv/config';
 import { writeFileSync } from 'fs';
 import { Prisma, PrismaClient } from '../src/generated/prisma';
@@ -63,16 +30,11 @@ const REASON_TEXT: Record<SkipReason, string> = {
   'co-tran-voi-thanh-vien': 'từng đấu Arena với thành viên thật',
 };
 
-/**
- * Hàng của ĐỐI THỦ bị Postgres CASCADE xoá theo trận khách làm chủ phòng (match_id ON DELETE
- * CASCADE). Không nằm trong DELETE_ORDER nên đếm và sao lưu riêng.
- */
 const MATCH_CASCADES = [
   { label: 'arena_submissions (theo arena_matches.host_id)', table: 'arena_submissions', matches: 'arena_matches' },
   { label: 'arena_quiz_answers (theo arena_quiz_matches.host_id)', table: 'arena_quiz_answers', matches: 'arena_quiz_matches' },
 ] as const;
 
-// pg trả count(*) dạng bigint; JSON.stringify không tự chuyển được.
 const jsonReplacer = (_k: string, v: unknown) => (typeof v === 'bigint' ? v.toString() : v);
 
 const ident = (name: string) => Prisma.raw(`"${name}"`);
@@ -98,7 +60,6 @@ async function main() {
     adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }),
   });
   try {
-    // 1) Gom bản tóm tắt mọi khách. LIKE chỉ lọc thô; selectStaleGuests lọc chặt.
     const candidates = await prisma.$queryRaw<GuestCandidate[]>`
       SELECT u.id, u.email, u.password,
         u.oauth_provider AS "oauthProvider", u.created_at AS "createdAt",
@@ -148,7 +109,6 @@ async function main() {
       return;
     }
 
-    // Số hàng sẽ mất / bị đặt NULL ở từng bảng con (CASCADE cũng tính vì nó mất theo).
     const refs = [...DELETE_ORDER, ...CASCADE_REFS, ...SET_NULL_REFS];
     for (const ref of refs) {
       const [table, column] = splitRef(ref);
@@ -168,7 +128,6 @@ async function main() {
       return;
     }
 
-    // 2) Sao lưu TRƯỚC khi xoá.
     const backup: Record<string, unknown[]> = {
       users: await prisma.$queryRaw<unknown[]>`SELECT * FROM users WHERE id = ANY (${ids}::int[])`,
     };
@@ -188,10 +147,8 @@ async function main() {
     );
     console.log(`✓ Đã sao lưu ${ids.length} khách và hàng con vào ${BACKUP}`);
 
-    // 3) Xoá trong MỘT transaction.
     const deleted = await prisma.$transaction(
       async (tx) => {
-        // Lọc lại: khách nào vừa có phiên mới giữa lúc đọc và lúc ghi thì tha.
         const stillOrphan = await tx.$queryRaw<{ id: number }[]>`
           SELECT u.id FROM users u WHERE u.id = ANY (${ids}::int[])
             AND NOT EXISTS (SELECT 1 FROM auth_sessions s WHERE s.user_id = u.id

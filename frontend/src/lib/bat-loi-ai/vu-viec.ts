@@ -1,38 +1,17 @@
-/**
- * BẮT LỖI AI — mười đoạn mã ngắn "trợ lý AI trả lời" cho một quán cà phê. Người học phải nói đoạn nào dùng được, đoạn nào
- * sai, và CHỨNG MINH bằng một đầu vào làm nó sai.
- *
- * VÌ SAO ĐÒI ĐẦU VÀO: chỉ bấm "Có lỗi" thì đoán bừa cũng đúng một nửa, và người bấm "Có lỗi" cho mọi câu trông như giỏi lên.
- * Một đầu vào cụ thể thì chạy thử được: mã của AI và mã tham chiếu cho hai kết quả khác nhau, hoặc không.
- *
- * VÌ SAO NỬA SỐ CÂU ĐO LÀ MÃ ĐÚNG: cùng lý do trên. Bài toàn mã sai chỉ dạy người ta nghi mọi thứ.
- *
- * HAI ĐỀ SONG SONG (A, B): mỗi đề bốn câu cùng khuôn (một lỗi ranh giới, một lỗi giá trị khởi đầu, hai đoạn đúng). Nửa số
- * người làm A trước rồi B, nửa kia ngược lại, để một đề lỡ dễ hơn không trông như người học tiến bộ.
- *
- * GIỚI HẠN: đề và đáp án nằm trong trang, chấm ngay trên máy người học. Đây là bài luyện và công cụ cho buổi thử nhanh,
- * KHÔNG phải bài chẩn đoán đầu vào (kho đề đánh giá không nằm trong repo, quyết định #106 điểm 6).
- *
- * `maDung` (mã tham chiếu) và mọi giá trị trong tệp này được `e2e/unit/bat-loi-ai.test.mjs` chạy bằng Pyodide thật.
- */
 export type KieuVao = 'so' | 'ds_so' | 'ds_chu';
 export type GiaTriVao = number | number[] | string[];
 export type Khuon = 'ranh-gioi' | 'khoi-dau' | 'vong-lap' | 'moc-dung';
 
 export type VuViec = {
   id: string;
-  /** Tên hàm; mã AI và mã tham chiếu cùng định nghĩa đúng tên này. */
   ham: string;
   ten: string;
   yeuCau: string;
   maAI: string;
-  /** Hai ví dụ AI tự khoe; mã AI chạy đúng cả hai (nên đọc ví dụ thôi thì không thấy lỗi). */
   viDu: { vao: GiaTriVao; ra: string }[];
   maDung: string;
   coLoi: boolean;
-  /** Lời giảng ở cuối: lỗi nằm đâu, hoặc vì sao đoạn này đúng. */
   giang: string;
-  /** Một đầu vào làm mã AI sai. Chỉ có ở đoạn sai. */
   caHong?: GiaTriVao;
   thamSo: { ten: string; kieu: KieuVao; nhan: string; tu?: number; den?: number };
 };
@@ -41,7 +20,6 @@ export type VuLuyen = VuViec & {
   goiY: [string, string];
   tests: { name: string; input: GiaTriVao; expected: string | number | boolean }[];
   baiHoc: string;
-  /** Món bấm để ghép danh sách, đỡ phải gõ dấu trên điện thoại. */
   monChon?: string[];
 };
 
@@ -134,10 +112,8 @@ const DE_B: Record<Khuon, VuViec> = {
 };
 
 export type TenDe = 'A' | 'B';
-/** Thứ tự ô trong mã phiếu. Đổi thứ tự này là mọi phiếu cũ bị đọc sai: tăng `PHIEN_BAN` ở phieu.ts. */
 export const KHUON: readonly Khuon[] = ['ranh-gioi', 'khoi-dau', 'vong-lap', 'moc-dung'];
 const DE: Record<TenDe, Record<Khuon, VuViec>> = { A: DE_A, B: DE_B };
-/** Thứ tự hỏi. Nếp đúng/sai của hai đề phải khác nhau, không thì lần đo hai đoán được theo lần một. */
 const THU_TU_HOI: Record<TenDe, readonly Khuon[]> = {
   A: ['moc-dung', 'ranh-gioi', 'vong-lap', 'khoi-dau'],
   B: ['khoi-dau', 'vong-lap', 'moc-dung', 'ranh-gioi'],
@@ -192,7 +168,6 @@ export const LUYEN: readonly VuLuyen[] = [
   },
 ];
 
-/** Ba câu hỏi mang đi được, đưa ra sau hai vụ luyện và trước phần đo thứ hai. */
 export const MEO: readonly { ten: string; noi: string }[] = [
   { ten: 'Thử đúng con số trong yêu cầu', noi: 'Yêu cầu nói 50, 100 thì thử đúng 50 và đúng 100. Mã hay sai ngay tại mốc.' },
   { ten: 'Thử danh sách khác thường', noi: 'Một phần tử, số âm, số thật lớn, hoặc thứ cần tìm nằm ở cuối.' },

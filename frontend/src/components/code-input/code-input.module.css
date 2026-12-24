@@ -1,14 +1,10 @@
-/* Ô soạn mã cho máy cảm ứng và hàng phím ký hiệu. Chỉ dùng token (lint:tokens). Khung nâu ấm là đúng khung mã của bài
-   học, nên người học gặp cùng một chỗ gõ ở cả hai nơi. */
 .field {
   position: relative;
   box-sizing: border-box;
-  /* Cao theo số dòng, trong khoảng 6 dòng tới 46% màn: đoạn ngắn thì ô kết quả còn nằm trong màn đầu. */
   height: clamp(168px, calc(var(--lines) * 24px + 24px), 46svh);
   overflow: hidden;
   background: var(--ds-code-bg);
 }
-/* điện thoại nằm ngang: chừa chỗ cho hàng phím và nút Chạy trong cùng một màn */
 @media (max-height: 500px) {
   .field { height: clamp(120px, calc(var(--lines) * 24px + 24px), 50svh); }
 }
@@ -17,7 +13,7 @@
   margin: 0;
   padding: 12px 0;
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-size: 16px; /* dưới 16px thì iOS tự phóng trang khi chạm vào ô */
+  font-size: 16px;
   line-height: 24px;
   tab-size: 4;
 }
@@ -73,7 +69,6 @@
   border: 0;
   border-radius: 8px;
   cursor: pointer;
-  /* bấm nhanh hai lần cùng một phím không được làm trang phóng to */
   touch-action: manipulation;
 }
 .key:active {

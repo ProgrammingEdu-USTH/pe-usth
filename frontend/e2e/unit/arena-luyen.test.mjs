@@ -1,9 +1,3 @@
-// Phòng luyện của Đấu trường · LUẬT, không cần Python: chọn đề theo bài đã học, sổ kết quả, đồng hồ trận, đường dẫn thách.
-//
-// VÌ SAO CÓ TỆP NÀY. Lời hứa của phòng luyện là "đề chỉ dùng những gì bạn đã học", và nó hỏng im lặng: đề PY14 rơi vào tay
-// người mới học tới PY05 thì trang vẫn chạy, chỉ có người học tưởng mình dốt. Phần chấm bằng Python thật ở arena-grader.test.mjs.
-//
-// ARENA_DIR (tuỳ chọn) trỏ sang BẢN SAO thư mục arena để ablate mà không sửa mã nguồn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -28,7 +22,6 @@ const D = await nap('doi-thu.js');
 const H = await nap('thach.js');
 const { BANG_LOI, dienLoi } = await nap('cham.js');
 
-/** Người đã học tới bài thứ n (1..16). */
 const toiBai = (n) => C.daHoc({ tuChon: BAI[n - 1].ma });
 const token = (o) => `h.${Buffer.from(JSON.stringify(o)).toString('base64url')}.s`;
 
@@ -77,13 +70,10 @@ test('đề ra trước: chưa xong lần trước, rồi bài gần nhất, r�
   assert.equal(y.de.bai, 'PY06');
   assert.match(y.lyDo, /từng trả lời sai ở bài 6/);
   assert.equal(C.xepDe('viet', { ...h, so: xong }).at(-1).de.bai, 'PY14');
-  // Kết quả của kiểu trận này không lẫn sang kiểu khác
   assert.equal(C.xepDe('bat', { ...h, so: xong })[0].de.bai, 'PY14');
-  // Bài mới nhất chưa có đề thì không được gọi đề của bài trước là "bài gần nhất"
   const chuaCoDe = BAI.findIndex((b, i) => i && !DE.some((d) => d.bai === b.ma)) + 1;
   assert.ok(chuaCoDe > 1);
   assert.doesNotMatch(C.xepDe('viet', toiBai(chuaCoDe))[0].lyDo, /gần nhất/);
-  // Làm hết đề vừa sức thì phải nói ra, không lặng lẽ đưa lại đề cũ
   const het = Object.fromEntries(DE.map((d) => [`viet/${d.ma}`, { k: 'tu-lam', luc: 1, lan: 1, xong: 1 }]));
   assert.deepEqual([C.xepDe('viet', { ...h, so: xong })[0].xong, C.xepDe('viet', { ...h, so: het })[0].xong], [false, true]);
 });
@@ -96,25 +86,20 @@ test('một bài viết mã chưa chạy đúng là đủ để đề của bài
   assert.equal(dau([]).de.bai, 'PY14');
   for (const loai of ['viet', 'bat']) assert.equal(dau([lan(6)], {}, loai).de.bai, 'PY06', loai);
   assert.equal(dau([lan(6)]).lyDo, 'Bạn chưa làm được bài tập viết mã của bài 6. Đề này luyện lại đúng bài đó.');
-  assert.deepEqual([dau([lan(6)]).vi, dau([]).vi, C.chonCau(C.daHoc({ chup: chup([lan(6)]) })).vi], ['bai-hoc:x', '', 'bai-hoc:x']); // mã của đúng lần đó, máy đo T1 đọc
-  // Danh sách bài đã xong chưa về tới máy: vừa nộp sai bài 14 thì ra đề bài 14, không phải đề của người mới
+  assert.deepEqual([dau([lan(6)]).vi, dau([]).vi, C.chonCau(C.daHoc({ chup: chup([lan(6)]) })).vi], ['bai-hoc:x', '', 'bai-hoc:x']);
   const thieu = { v: 1, xong: [], sai: [], lanSai: [lan(14)] }, dauThieu = (o) => C.xepDe('viet', C.daHoc({ chup: thieu, ...o }))[0].de.bai;
   assert.deepEqual([dauThieu(), dauThieu({ soBai: Array.from({ length: 13 }, (_, i) => i + 1) }), C.coBaiXong(thieu), C.coBaiXong(chup([]))], ['PY14', 'PY14', false, true]);
   assert.match(dau([lan(9, { nguon: 'quan-may', ketQua: 'can-goi-y', luc: 5 })]).lyDo, /^Bạn cần gợi ý khi làm phần viết mã về bài 9 ở Quán Mây\./);
   assert.match(dau([lan(9, { nguon: 'dau-truong', luc: 5 })]).lyDo, /^Bạn chưa làm được một đề của bài 9 ở Đấu trường\./);
-  // Bài tập trong bài học còn dở thì đứng trước; còn lại lần gần nhất trước
   assert.equal(dau([lan(6, { nguon: 'quan-may', luc: 9 }), lan(9, { nguon: 'playground', luc: 5 })]).de.bai, 'PY06');
   assert.equal(dau([lan(6, { nguon: 'quan-may', luc: 9 }), lan(9)]).de.bai, 'PY09');
-  // Đã tự làm được một đề của bài đó SAU lần sai: sang lần sai kế, hết thì về thứ tự cũ
   const roi = (k, luc) => ({ 'bat/PY06-gach-chan': { k, luc, lan: 1 } }), quan = lan(6, { nguon: 'quan-may', luc: 5 });
   assert.equal(dau([quan], roi('tu-lam', 7)).de.bai, 'PY14');
   assert.equal(dau([quan], roi('tu-lam', 3)).de.bai, 'PY06');
   assert.equal(dau([quan], roi('can-goi-y', 7)).de.bai, 'PY06');
   assert.equal(dau([quan, lan(5, { nguon: 'quan-may', luc: 2 })], roi('tu-lam', 7)).de.bai, 'PY05');
-  // Nộp bài tập của bài 15 chưa qua nên bài 15 chưa "xong": vẫn được đưa đề của bài 15
   assert.equal(dau([lan(15)]).de.bai, 'PY15');
   assert.equal(dau([lan(15, { nguon: 'quan-may' })]).de.bai, 'PY14', 'Quán Mây dùng tới bài 15 không có nghĩa là đã học bài 15');
-  // Trả lời nhầm một câu, bài không có đề, bài của khoá khác, dữ liệu lạ: thứ tự giữ nguyên
   for (const la of [lan(6, { kieu: 'tra-loi' }), lan(2), lan(6, { bai: [{ khoa: 'database', ma: 'S04' }] }), lan(6, { nguon: 'dau-truong', ketQua: 'sai-lan-dau' }), lan(6, { ketQua: 'x' }), lan(6, { nguon: 'toString' }), lan(6, { bai: null }), null, 3]) assert.equal(dau([la]).de.bai, 'PY14', JSON.stringify(la));
   const { cau, lyDo } = C.chonCau(C.daHoc({ chup: chup([lan(6)]) }));
   assert.ok(cau.some((c) => c.bai === 'PY06') && cau.length === 5);
@@ -177,7 +162,7 @@ test('đồng hồ: đứng khi đọc lời giải thích hay rời trang, và 
   assert.equal(T.doiDaXong(M, 70_000), 6);
   assert.equal(T.doiXongTruoc(M, 70_000), false);
   assert.equal(T.doiXongTruoc(M, 81_000), true, 'đối thủ xong rồi mà trận vẫn mở');
-  T.toiMoc(M, 4, 72_000); T.toiMoc(M, 3, 74_000); T.toiMoc(M, 12, 76_000); // nộp lại ít bài đúng hơn thì không tụt
+  T.toiMoc(M, 4, 72_000); T.toiMoc(M, 3, 74_000); T.toiMoc(M, 12, 76_000);
   T.ketThuc(M, {}, 90_000);
   assert.deepEqual([M.moc, M.het.luc, T.ketCuc(M)], [[[12_000, 4], [16_000, 12]], 16_000, 'thang']);
 });
@@ -190,7 +175,7 @@ test('kết cục: Đoán kết quả chỉ so số câu đúng, nhanh hơn khô
       M.i = i;
       const c = T.cauCua(M), luc = M.batDau + M.nghi + moi * (i + 1);
       T.traLoi(M, i < dung ? c.dung : c.nham[0].ra, luc);
-      T.choiTiep(M, luc + 30_000); // đọc lời giải thích 30 giây
+      T.choiTiep(M, luc + 30_000);
     }
     T.ketThuc(M);
     return [T.ketCuc(M), M.het.luc];
@@ -267,7 +252,7 @@ test('đầu vào gõ tay: đọc được cách viết Python (kể cả nháy 
 
 test('thu nhỏ đầu vào: kết quả vẫn làm mã sai, đúng khuôn, và không bước thu nhỏ nào đi tiếp được', async () => {
   const de = DE.find((d) => d.ma === 'PY14-di-tre');
-  const sai = async (ds) => ds.map(([den]) => den.filter((x) => x > 15).length >= 2); // "chỉ đếm được một người"
+  const sai = async (ds) => ds.map(([den]) => den.filter((x) => x > 15).length >= 2);
   const nho = await S.thuNho(de, [[28, 3, 16, 40, 0, 7]], sai);
   assert.deepEqual(nho, [[16, 16]]);
   assert.equal(await S.timNhoNhat(de, [], async (ds) => ds.map(() => false)), null);
@@ -279,7 +264,7 @@ test('bảng giải nghĩa lỗi Python khớp từng chữ với bảng của b
   assert.deepEqual(Object.keys(goc).filter((k) => !(k in BANG_LOI)), ['FileNotFoundError'], 'đề của Đấu trường không mở tệp');
   const noi = (loi, bai = 'PY05') => dienLoi({ loi }, { ra: 'tre', bai }).cau;
   assert.match(noi('ChuaGan: tre'), /chưa có biến `tre`.*`tre = …`/);
-  assert.match(noi('ChuaGan: tre', 'PY14'), /bỏ sót trường hợp.*`else`/); // đã có gán, chỉ là không nhánh nào chạy
+  assert.match(noi('ChuaGan: tre', 'PY14'), /bỏ sót trường hợp.*`else`/);
   assert.match(noi("IndentationError: expected an indented block after function definition on line 1"), /Viết tiếp dưới dòng `def`/);
   assert.equal(dienLoi({ message: 'Không được import module "os"' }, {}).cau, 'Không được import module `os` ở Đấu trường. Bỏ dòng đó rồi chạy lại.');
   assert.deepEqual(dienLoi({ loi: "NameError: name 'x' is not defined", dong: 3 }, {}), { goc: "NameError: name 'x' is not defined ở dòng 3", cau: BANG_LOI.NameError });
@@ -293,7 +278,6 @@ test('phòng luyện không kéo phần online: chỉ index.js được nạp ui
   assert.ok(toi.has('luyen.js') && toi.has('grader.js'), [...toi].join(' '));
   assert.deepEqual(['ui.js', 'quiz.js', 'engine.js'].filter((f) => toi.has(f)), []);
   assert.match(doc('index.js'), /import\('\.\/ui\.js'\)/);
-  // Hàm duy nhất phòng luyện lấy từ api.js là hàm không tạo tài khoản khách (đo ở arena-api.test.mjs)
   assert.match(doc('luyen.js'), /^import \{ baiDaHocTrenMayChu \} from '\.\/api\.js';$/m);
   assert.ok(!readdirSync(DIR).some((f) => /^(offline|bot-levels)/.test(f)), 'kho đề cũ không gắn bài học');
 });

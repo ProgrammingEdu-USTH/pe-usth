@@ -1,10 +1,5 @@
 'use client';
 
-// Những thứ nổi lên TRÊN bài học: "+10 điểm · Combo x3", pháo giấy khi code
-// chạy đúng, hộp huy hiệu mới. Thông báo (`LessonMessage`) thì nằm trong thanh nút dưới đáy.
-//
-// Dùng createPortal ra `document.body` vì LessonChrome có vùng cuộn riêng —
-// để trong cây thẻ thì hiệu ứng bị cắt theo khung cuộn đó.
 import { createPortal } from 'react-dom';
 
 import c from './studio-chrome.module.css';
@@ -20,7 +15,6 @@ export default function LessonOverlays({
 }: {
   pop: { id: number; text: string } | null;
   onPopEnd: () => void;
-  /** Đổi số để chạy lại animation; 0 = không có gì. */
   celebrate: number;
   onCelebrateEnd: () => void;
   awards: Award[];
@@ -79,7 +73,6 @@ export default function LessonOverlays({
   );
 }
 
-/** Truyền vào prop `message` của LessonChrome, không đặt trong trang bài. */
 export function LessonMessage({ text, onDismiss }: { text: string; onDismiss: () => void }) {
   if (!text) return null;
   return (

@@ -1,46 +1,20 @@
-"""pe-v4 — M6 pandas (PD01–PD09).
-
-Nguồn: python-learning-data.json bài PD01–PD09 (points, examples, exercise; handbook trang
-113–130) và da-sales-practice.csv (cấp sẵn thành `sales.csv`, chính sách tham chiếu:
-11 dòng thô → 6 đơn hợp lệ, revenue = 155).
-
-Bài tập chấm điểm là HÀM nhận DataFrame (clean_sales(raw), region_kpi(df)…) để ca chấm gọi
-lại với dữ liệu KHÁC ví dụ: nhãn lẫn khoảng trắng/hoa thường, qty thiếu hoặc là chữ, ngày
-hỏng, đơn gửi lại, qty âm. Ca chấm chỉ so giá trị Python thuần (tolist, to_dict, round…) vì
-bộ chấm làm `actual == expected`: so hai DataFrame sẽ ra DataFrame chứ không ra True/False,
-và NaN không bằng chính nó — ô thiếu được đếm (isna().sum()) hoặc fillna(-1) trước khi so.
-
-Ghi chú phiên bản: trình duyệt chạy pandas 2.2.3 / numpy 2.0.2 (Pyodide 0.27.7). Biến thể
-sai "chained assignment" dùng dạng df[mask]["cột"] = … vì dạng này KHÔNG sửa df ở cả pandas
-2.2 lẫn 3.0; dạng df["cột"][mask] = … vẫn "ăn" ở 2.2 nên không dùng làm biến thể sai.
-
-Excel (read_excel/openpyxl) chỉ dạy ở phần giải thích của PD02, không có ca chấm: openpyxl
-không có trong pyodide-lock.json 0.27.7.
-"""
 from authoring import DA_ENV, T, TX, out, run  # noqa: F401  (out/run giữ cho đồng bộ quy ước)
 
 PKG = ['numpy', 'pandas']
 
 
 def write(name, text):
-    """Biểu thức ca chấm: ghi `text` thành file trong thư mục chạy, trả lại tên file."""
     return f'_studio.write({name!r}, {text!r})'
 
 
 def read_csv(name, text):
-    """Biểu thức ca chấm: DataFrame đọc thô từ CSV — đúng hình dạng học viên nhận khi read_csv."""
     return f'pd.read_csv({write(name, text)})'
 
 
 def keep_raw(fn_call, inspect):
-    """Biểu thức: gọi hàm trên `r` rồi trả `inspect` của chính `r` (kiểm hàm không sửa đầu vào)."""
     return f'(lambda r: ({fn_call}, {inspect})[1])'
 
 
-# ---------------------------------------------------------------- file cấp sẵn
-
-# Đúng từng byte da-sales-practice.csv (xuống dòng CRLF như file gốc). lessons_da.py khai CÙNG
-# file này; build.py từ chối hai nội dung khác nhau cho một tên file, nên giữ y hệt bản đó.
 SALES_CSV = '\r\n'.join([
     'order_id,date,region,product,qty,unit_price',
     'O01,2026-01-01, North ,Book,2,10',
@@ -67,8 +41,6 @@ SUPPORT = {
     'scores.csv': SCORES_CSV,
 }
 
-
-# ================================================================== PD01
 
 PD01_SOLUTION = r'''import pandas as pd
 
@@ -112,8 +84,6 @@ if __name__ == "__main__":
 
 DF_S = 'pd.DataFrame({"mark": [7, 9]}, index=["S01", "S02"])'
 MARKS3 = 'pd.Series([7, 9, 5], index=["S01", "S02", "S03"])'
-
-# ================================================================== PD02
 
 PD02_SOLUTION = r'''import pandas as pd
 
@@ -160,8 +130,6 @@ if __name__ == "__main__":
 T2_TEXT = 'id;mark;note\n0042;missing;a\n0107;6;b\n0200;7.5;c\n'
 T2_BLANK = 'id;mark;note\n0042;missing;a\n0107;;b\n0200;7.5;c\n'
 NO_MARK = 'id;score\n001;8\n'
-
-# ================================================================== PD03
 
 PD03_SOLUTION = r'''import pandas as pd
 
@@ -220,8 +188,6 @@ A6,2026-03-04,hanoi,Pen,3,?
 A7,2026-03-03,hue,Book,1,12
 '''
 RAW_A = read_csv('raw_a.csv', RAW_A_TEXT)
-
-# ================================================================== PD04
 
 PD04_SOLUTION = r'''import pandas as pd
 
@@ -282,8 +248,6 @@ D4 = ('pd.DataFrame({"order_id": ["B1", "B2", "B3", "B4", "B5", "B6"], '
 D4_EXAMPLE = ('pd.DataFrame({"order_id": ["O1", "O2"], "region": ["north", "north"], '
               '"qty": [2, 3], "unit_price": [10, 20]})')
 
-# ================================================================== PD05
-
 PD05_SOLUTION = r'''import pandas as pd
 
 
@@ -340,8 +304,6 @@ DK = ('pd.DataFrame({"order_id": ["C1", "C2", "C3", "C4", "C5", "C6"], '
 DK_EXAMPLE = ('pd.DataFrame({"order_id": ["1", "2", "3"], "region": ["A", "A", "B"], '
               '"qty": [1, 1, 1], "unit_price": [10, 20, 40]})')
 
-# ================================================================== PD06
-
 PD06_SOLUTION = r'''import pandas as pd
 
 
@@ -397,8 +359,6 @@ O6 = 'pd.DataFrame({"order_id": ["D1", "D2", "D3", "D4"], "sku": ["PEN", "BOOK",
 P6 = 'pd.DataFrame({"sku": ["PEN", "BOOK"], "price": [4.0, 12.0]})'
 P6_DUP = 'pd.DataFrame({"sku": ["PEN", "PEN", "BOOK"], "price": [4.0, 4.5, 12.0]})'
 
-# ================================================================== PD07
-
 PD07_SOLUTION = r'''import pandas as pd
 
 
@@ -441,8 +401,6 @@ if __name__ == "__main__":
 W7 = 'pd.DataFrame({"region": ["hanoi", "hue"], "2026-01": [100, 40], "2026-02": [80, 60]})'
 L7 = ('pd.DataFrame({"region": ["hanoi", "hanoi", "hue", "hanoi", "hue"], '
       '"month": ["2026-01", "2026-01", "2026-01", "2026-02", "2026-03"], "revenue": [30, 20, 15, 40, 25]})')
-
-# ================================================================== PD08
 
 PD08_SOLUTION = r'''import pandas as pd
 
@@ -491,8 +449,6 @@ TD8 = ('pd.DataFrame({"date": ["2026-03-02", "2026-01-05", "bad", "2026-01-20", 
 S8_UNSORTED = 'pd.Series([8, 2, 4], index=pd.to_datetime(["2026-01-03", "2026-01-01", "2026-01-02"]))'
 SALES_POLICY = ('pd.read_csv("sales.csv").drop_duplicates(subset="order_id").query("qty > 0")'
                 '.assign(revenue=lambda d: d["qty"] * d["unit_price"])')
-
-# ================================================================== PD09
 
 PD09_SOLUTION = r'''import pandas as pd
 
@@ -573,7 +529,6 @@ SALES = 'pd.read_csv("sales.csv")'
 
 
 LESSONS = [
-    # ------------------------------------------------------------------ PD01
     dict(
         code='PD01', title='Series, DataFrame và index', minutes=30,
         goal='Phân biệt nhãn (loc) với vị trí (iloc) và thấy phép tính Series căn theo index.',
@@ -709,7 +664,6 @@ def add_bonus(marks, bonus):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD02
     dict(
         code='PD02', title='CSV, Excel và schema', minutes=35,
         goal='Đọc file với schema khai rõ (sep, usecols, dtype, na_values) và xuất CSV không sinh cột index.',
@@ -854,7 +808,6 @@ def export_csv(df, path):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD03
     dict(
         code='PD03', title='Làm sạch thiếu, trùng và sai kiểu', minutes=40,
         goal='Đổi kiểu an toàn, chuẩn hoá nhãn và bỏ trùng theo khoá — không coi ô thiếu là 0.',
@@ -1003,7 +956,6 @@ def clean_sales(raw):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD04
     dict(
         code='PD04', title='Lọc, tính cột và cập nhật an toàn', minutes=40,
         goal='Lọc bằng mask có ngoặc, tạo cột doanh thu và cập nhật bằng df.loc[mask, cột] trên bản copy.',
@@ -1155,7 +1107,6 @@ def top_orders(df, region, min_revenue):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD05
     dict(
         code='PD05', title='GroupBy và KPI có mẫu số rõ ràng', minutes=40,
         goal='Tổng hợp theo nhóm bằng named aggregation; tỷ lệ có mẫu số rõ, giá bình quân là tổng chia tổng.',
@@ -1308,7 +1259,6 @@ def region_kpi(df):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD06
     dict(
         code='PD06', title='Merge, concat và kiểm tra cardinality', minutes=40,
         goal='Ghép bảng tra cứu bằng left merge có validate, đánh dấu dòng không ghép được, chồng bảng bằng concat đúng schema.',
@@ -1456,7 +1406,6 @@ def stack(frames):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD07
     dict(
         code='PD07', title='Long, wide, pivot và melt', minutes=35,
         goal='Đổi wide ↔ long bằng melt và pivot_table có aggfunc rõ ràng, không làm đổi tổng.',
@@ -1601,7 +1550,6 @@ def to_wide(long):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD08
     dict(
         code='PD08', title='Ngày giờ, resample và rolling', minutes=40,
         goal='Tách ngày hỏng bằng to_datetime(errors="coerce"), tổng theo tháng bằng resample và trung bình trượt trên '
@@ -1748,7 +1696,6 @@ def rolling_mean(s, window):
         ],
     ),
 
-    # ------------------------------------------------------------------ PD09
     dict(
         code='PD09', title='EDA, chất lượng dữ liệu và export', minutes=45,
         goal='Lập báo cáo chất lượng (khoá trùng, thiếu, âm, ngày hỏng) trước khi tin số liệu, rồi xuất bản sạch kèm '

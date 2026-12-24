@@ -1,6 +1,3 @@
-// Bộ hình của bản vẽ hệ thống ở /lo-trinh được TÍNH ra bằng toạ độ: một số hỏng thành `NaN` trong `d` thì trình duyệt bỏ
-// cả nét mà không báo lỗi gì, người học chỉ thấy một chỗ trống. Vị trí của khung bao đo bằng trình duyệt thật ở
-// `e2e/lo-trinh-bang.spec.ts`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 

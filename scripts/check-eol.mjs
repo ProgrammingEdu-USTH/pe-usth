@@ -1,29 +1,4 @@
 #!/usr/bin/env node
-/**
- * CỔNG XUỐNG DÒNG (T-02) — mọi tệp văn bản của repo là LF, trong blob VÀ trên đĩa.
- *
- * ── VÌ SAO ───────────────────────────────────────────────────────────────
- * Git for Windows đặt core.autocrlf=true ở cấp hệ thống. Blob là LF, nhưng
- * checkout đổi thành CRLF và `git status` không hiện gì, vì so sánh đã bỏ CR.
- * Đo ngày 20/12/2026 trên cây chính D:/pe_usth: 679 tệp `i/lf w/crlf`.
- * Hậu quả đã gặp: worktree mới đỏ 2 bộ jest ở `main` nguyên vẹn vì test cắt
- * theo "\n" (BAY-DA-GAP.md, bẫy #363). `.gitattributes` nay ép `eol=lf`;
- * cổng này canh để chính sách đó không bị gỡ và không ai commit CRLF mới.
- *
- * ── LUẬT ─────────────────────────────────────────────────────────────────
- * 1. Mọi tệp được theo dõi phải có luật trong .gitattributes (`attr/` rỗng là
- *    lỗi: dòng `* text=auto eol=lf` đã bị gỡ).
- * 2. Tệp văn bản (không mang `-text`) không được có CR trong BLOB.
- * 3. Tệp văn bản không được có CR trên ĐĨA. Trên CI checkout mới luôn sạch;
- *    luật này để máy dev biết cây của mình còn tệp CRLF cũ (cách sửa ở
- *    docs/git-eol.md). Bỏ qua bằng `--chi-blob`.
- * Tệp `-text` (vendor, bản chép Giao_Trinh_PE, nhị phân) giữ đúng từng byte.
- *
- * Thoát: 0 = sạch · 1 = vi phạm · 2 = không đo được (không chạy được git,
- * hoặc đọc ra 0 tệp: một phép đếm RỖNG là thứ phải nghi trước nhất).
- *
- * Chạy:  node scripts/check-eol.mjs [--chi-blob] [--json]
- */
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';

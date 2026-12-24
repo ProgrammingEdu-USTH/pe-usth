@@ -1,11 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   BẢN ĐỒ LỘ TRÌNH NGHỀ (/lo-trinh)
-   Màn rộng: bản đồ xếp tay co theo bề rộng (đơn vị cqw của .banDo).
-   Màn hẹp và cảm ứng: cùng nội dung thành một đường dọc.
-   Chỉ dùng var(--lt-*) và rgba.
-   ══════════════════════════════════════════════════════════════════════ */
-
-/* Trang không nạp CSS toàn cục: phông của cả thanh trên và giấy khai ở đây. */
 .khung {
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
@@ -21,8 +13,6 @@
   color: var(--lt-ink);
 }
 
-/* Chỗ đặt tuyết đọng: một vạch cao 0 đúng mép trên tấm da. Đứng NGOÀI `.giay` vì `.giay` có `filter`, mà tuyết dày lên
-   bên trong nó là bắt trình duyệt tô lại bóng đổ của cả tấm da mỗi khung. */
 .mepGiay {
   position: relative;
   z-index: 1;
@@ -113,7 +103,6 @@
   font-size: 12px;
 }
 
-/* ── bản đồ ── */
 .banDo {
   position: relative;
   width: 100%;
@@ -215,8 +204,6 @@
   font-size: 20px;
 }
 
-/* Tên riêng, không dùng lại `.khung` của khung trang: hai khối trùng tên nên nét đứt 9 6 từng rơi lên thẻ gốc của trang,
-   rồi thừa kế xuống mọi chữ và biểu tượng trong SVG; tên nhóm và tên mốc thành chữ viền răng cưa. */
 .khungNhom {
   fill: var(--lt-khung, rgba(255, 248, 228, 0.72));
   stroke: var(--lt-ink-line);
@@ -265,7 +252,6 @@
   fill: var(--lt-flag);
 }
 
-/* ── ô trên bản đồ và trong danh sách ── */
 .o {
   position: relative;
   display: flex;
@@ -383,7 +369,6 @@
   background: var(--lt-mark-any);
 }
 
-/* Trên bản đồ dấu tròn gắn ở mép NGOÀI của ô. */
 .banDo .dau.trai,
 .banDo .dau.phai {
   position: absolute;
@@ -416,7 +401,6 @@
   height: 1.5cqw;
 }
 
-/* ── bảng chú thích và nghề khác ── */
 .bang {
   margin: 0;
   padding: 12px 16px;
@@ -479,7 +463,6 @@
   height: 1.5cqw;
 }
 
-/* ── danh sách dọc (điện thoại, máy tính bảng) ── */
 .danhSach {
   display: none;
 }
@@ -506,7 +489,6 @@
     padding: 0 0 22px 22px;
   }
 
-  /* Đường mòn chạy dọc bên trái. */
   .danhSach ol > li::before {
     content: '';
     position: absolute;
@@ -572,14 +554,12 @@
   }
 }
 
-/* Màn rất hẹp: hai cột thì chữ dài bị cắt, xếp một cột. */
 @media (max-width: 360px) {
   .cacMuc {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* ── ngăn chi tiết ── */
 .man {
   position: fixed;
   inset: 0;
@@ -624,7 +604,6 @@
   flex: none;
 }
 
-/* Nằm ngay trên bảng ghim: một tờ giấy cao bằng tờ bản vẽ bên cạnh, dài hơn thì cuộn trong tờ. */
 .ngan.nganTaiCho {
   position: absolute;
   inset: 0;
@@ -857,10 +836,6 @@
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   BẢN ĐỒ TOÀN KHOÁ (/lo-trinh): đồ thị các học phần của bốn khoá.
-   Màn rộng: nút đặt tuyệt đối theo cqw của .banDoTong. Màn hẹp và cảm ứng: danh sách dọc theo khoá.
-   ══════════════════════════════════════════════════════════════════════ */
 .mepRong,
 .giayRong {
   max-width: 1400px;
@@ -981,7 +956,6 @@
   color: var(--lt-ink-soft);
 }
 
-/* Hàng đầu giấy: tên trang và cách xem cùng một hàng, để bản đồ lên được màn đầu. */
 .hangTen {
   display: flex;
   flex-wrap: wrap;
@@ -989,14 +963,12 @@
   gap: 8px 22px;
 }
 
-/* Ba tên trang dài ngắn khác nhau; giữ một bề rộng để ba nút không nhảy chỗ khi đổi cách xem. */
 .hangTen h1 {
   min-width: 310px;
   font-size: clamp(32px, 4.4vw, 40px);
 }
 
 @media (min-width: 1024px) and (pointer: fine) {
-  /* Chừa chỗ cho tờ bản vẽ đứng ngang hàng với tên trang. */
   .hangTenHep {
     margin-right: calc(max(380px, 38%) + 26px);
   }
@@ -1046,7 +1018,6 @@
   margin-top: 22px;
 }
 
-/* ── bản đồ ── */
 .banDoTong {
   position: relative;
   width: 100%;
@@ -1278,7 +1249,6 @@
   padding: 0 1cqw;
 }
 
-/* Nhãn "Điểm vào" / "Dự án" nằm vắt trên mép: đẩy chữ xuống để tên hai dòng không bị nhãn che. */
 .banDoTong .nutTong:has(.nhanNut) {
   padding-top: 0.3cqw;
 }
@@ -1341,7 +1311,6 @@
   color: var(--lt-ink-soft);
 }
 
-/* ── danh sách dọc ── */
 .danhSachTong {
   display: none;
 }
@@ -1408,7 +1377,6 @@
   }
 }
 
-/* ── ngăn chi tiết của nút ── */
 .nhanKhoa {
   flex: 1;
   font-size: 13px;
@@ -1561,7 +1529,6 @@
   text-underline-offset: 3px;
 }
 
-/* ── công tắc kiểu xem, phản hồi ── */
 .banDoTong[hidden],
 .danhSachTong[hidden] {
   display: none !important;
@@ -1630,7 +1597,6 @@
   transform: rotate(1.4deg);
 }
 
-/* ── kiểu project ở giữa ── */
 .chonDuAn {
   display: flex;
   flex-wrap: wrap;
@@ -1864,7 +1830,6 @@
   }
 }
 
-/* ── "đã vững" và bài kiểm tra cuối phần ── */
 .dauVung {
   position: absolute;
   right: -10px;
@@ -2004,7 +1969,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  box-sizing: border-box; /* thiếu dòng này thì sàn 44px cộng thêm đệm và viền, mỗi phương án cao 64px */
+  box-sizing: border-box;
   min-height: 44px;
   padding: 8px 12px;
   border: 2px solid var(--lt-ink-line);
@@ -2048,7 +2013,7 @@
 }
 
 .ktDiem {
-  scroll-margin: 90px 0 24px; /* thanh trên cùng nằm đè lên trang */
+  scroll-margin: 90px 0 24px;
 }
 
 .ktMoLai {
@@ -2092,7 +2057,6 @@
   text-decoration: none;
 }
 
-/* Lối phụ: nền giấy, để mini project vẫn là nút nổi nhất của màn. */
 .lamPhu {
   background: var(--lt-paper-hi);
 }

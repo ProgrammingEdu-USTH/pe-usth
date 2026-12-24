@@ -1,18 +1,12 @@
-// Phần Markdown nội tuyến mà các bài đọc tĩnh dùng: `code`, **đậm**, [liên kết](url).
-// Chỉ khối có cờ `rich` mới đi qua đây — khoá Python giữ nguyên cách hiện cũ,
-// vì `**` trong văn bản của nó là phép luỹ thừa.
-
 export type RichToken =
   | { type: 'text'; text: string }
   | { type: 'code'; text: string }
   | { type: 'bold'; children: RichToken[] }
   | { type: 'link'; href: string; children: RichToken[] };
 
-// Ba nhánh bên trong mỗi nhóm bắt đầu bằng ký tự khác nhau nên không quay lui.
 const PATTERN =
   /`([^`\n]+)`|\*\*((?:`[^`\n]*`|[^*`\n]|\*(?!\*))+)\*\*|\[((?:`[^`\n]*`|[^\]`\n])+)\]\(([^)\s]+)\)/g;
 
-/** Chỉ địa chỉ web và đường dẫn trong trang; `//máy-khác` và `javascript:` thì không. */
 const SAFE_HREF = /^(https?:\/\/|\/(?!\/))/;
 
 export function richTokens(text: string): RichToken[] {
@@ -32,7 +26,6 @@ export function richTokens(text: string): RichToken[] {
   return out;
 }
 
-/** Bỏ dấu đánh dấu, giữ `code` — cho chỗ chỉ biết dựng mã nội tuyến (màn tổng kết). */
 export function withoutRichMarks(text: string): string {
   const flat = (tokens: RichToken[]): string =>
     tokens

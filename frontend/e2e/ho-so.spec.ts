@@ -1,6 +1,3 @@
-// Hồ sơ người học trên trình duyệt thật: làm sai một câu trong bài rồi sang thẳng Quán Mây, trang tĩnh đó phải đọc được đúng câu
-// vừa sai. Khoá Machine Learning là tệp tĩnh nên không cần máy chủ; mọi lượt gọi API đều bị đếm và phải bằng 0.
-//   cd frontend && npx playwright test -c e2e/playwright.config.ts "ho-so\.spec"
 import { expect, test, type Page } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
@@ -21,7 +18,6 @@ test('câu vừa làm sai trong bài có mặt ở Quán Mây, không gọi máy
   const chinh = page.locator('[data-cta="primary"]');
   await expect(chinh).toBeVisible();
   const daSai = () => page.evaluate(() => /"firstTry":\{[^}]*false/.test(localStorage.getItem('pe-studio-lesson-v1:-1:machine_learning:1') ?? ''));
-  /* Câu nào cũng chọn phương án đầu, tới khi có một câu sai. */
   for (let i = 0; i < 20 && !(await daSai()); i++) {
     if (await chinh.isDisabled()) await page.locator('main button').filter({ hasText: /^A\./ }).click();
     await chinh.click();

@@ -9,11 +9,6 @@ import CacCauHoi, { NenMoLai } from './CacCauHoi';
 import styles from './lo-trinh.module.css';
 import { useDe } from './useDe';
 
-/**
- * Bài kiểm tra cuối phần của một nút Python: đề rút ở máy chủ, chấm ở máy chủ, đạt thì phần đó "đã vững".
- * Không cần học trước (kiểm tra đầu vào để nhảy cóc) và không cộng XP. Không lưu đề đang làm dở: tải lại trang thì
- * lấy đề khác, hàng cũ ở máy chủ chỉ nằm yên ở trạng thái "đã phát".
- */
 export default function KiemTraPhan({
   unit,
   vung,
@@ -25,11 +20,8 @@ export default function KiemTraPhan({
   unit: string;
   vung: VungNut | undefined;
   coPhien: boolean | null;
-  /** Gọi sau khi nộp được, để trang đọc lại trạng thái "đã vững". */
   onNop: () => void;
-  /** Bài của phần này, để sau khi chấm chỉ đúng bài nên mở lại. */
   bai?: readonly BaiNut[];
-  /** Chỉ có ở Kệ cúp: bài này là lần một của cúp, nên đạt thì phải nói là có cúp. */
   cup?: Cup;
 }) {
   const { de, diemDat, chon, chonDapAn, ketQua, khoiDiem, dat, dangGoi, loi, phat, nop, dong } = useDe(
@@ -45,8 +37,6 @@ export default function KiemTraPhan({
       </section>
     );
   }
-  /* Có phiên mà máy chủ không báo gì về phần này: máy chủ chưa có bài kiểm tra (bản cũ), hoặc đang lỗi. Nói thật, đừng
-     hiện một nút chắc chắn trả 404. */
   if (!de && coPhien === true && !vung) {
     return (
       <section className={styles.kiemTra} aria-label="Kiểm tra cuối phần">

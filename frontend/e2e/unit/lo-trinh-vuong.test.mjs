@@ -1,8 +1,3 @@
-// NHẮC ÔN: thẻ gợi ý kể đúng câu người học từng vướng, và câu đó thật sự là lý do của lời nhắc.
-//
-// VÌ SAO CÓ CỔNG NÀY. Một câu "vì sao" viết sẵn trông y hệt một câu "vì sao" tính ra từ dữ liệu. Cách phân biệt là bỏ dữ
-// kiện đi: 200 người học giả lập đi qua ĐÚNG đường đọc của web (bản nháp bài học → hồ sơ → kế hoạch → gợi ý), rồi xoá từng
-// câu sai được kể tên. Lời nhắc không đổi theo tức là nó nói dối.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -18,10 +13,6 @@ import { buildScreens, buocTheoLink, initialLessonDraft, isGraded } from '../../
 import { CAY } from './_cay-bai.mjs';
 
 const CHU = { id: 7, that: true };
-/**
- * Hồ sơ đọc từ dữ liệu thật trên máy: `lam` là {mã bài: {khoá màn: đúng ngay lần đầu?}}, `xong` là các bài đã học xong, `ma`
- * là {mã bài: mã nộp trong bài đã đạt chưa}, `de` là {mã đề Đấu trường: [kết quả, thời điểm]}.
- */
 function hoSo(lam, xong, { ma: chay = {}, de = {} } = {}) {
   const o = new Map(), tinh = {}, xongPython = [];
   for (const ma of xong) {
@@ -44,14 +35,12 @@ const boCau = (lam, id) => {
   delete con[man];
   return { ...lam, [ma]: con };
 };
-/** Đúng những gì thẻ gợi ý hiện ra. */
 function the(l, lam, xong, them) {
   const hs = hoSo(lam, xong, them), kh = lapKeHoach(l, CAY, hs), g = goiYTiep(l, CAY, hs, kh);
   return { ma: g.chinh?.ma ?? null, buoc: g.chinh?.buoc, lyDo: g.chinh?.lyDo, khac: g.khac.map((x) => x.ma), ...nhacViVuong(g.chinh?.ma, CAY, hs, kh, l.daOn, moiChung(l, hs)) };
 }
 const ngauNhien = (hat) => () => ((hat = (hat * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 
-/** Người học đi theo gợi ý một đoạn, mỗi bài trả lời ba câu, đúng sai theo sức của từng người. */
 function nguoiHoc(r) {
   const chon = (ds) => ds[Math.floor(r() * ds.length)];
   let l = loTrinhMau(chon(Object.keys(MUC_TIEU)), chon(Object.keys(CHO_CHAY)));
@@ -88,14 +77,12 @@ test('200 người học giả lập: bỏ một câu sai được kể tên th�
       const sau = the(l, boCau(lam, c.id), xong);
       if (JSON.stringify(sau) !== JSON.stringify(dau)) doi += 1;
     }
-    /* Một đề viết mã chưa đạt ở Đấu trường, thuộc một bài Python đã học: thẻ phải kể đúng lần đó. */
     const py = xong.filter((m) => /^PY\d/.test(m));
     if (py.length) {
       ma += 1;
       const de = `viet/${chonDe(py, i)}-thu`, sau = the(l, lam, xong, { de: { [de]: ['chua-duoc', 1] } });
       assert.ok([sau.chinh, sau.phu].some((n) => n?.cau.some((c) => c.id === `dau-truong:${de}`)), `người ${i}: ${de} chưa đạt mà lộ trình không nói`);
     }
-    /* Câu không liên quan: thuộc bài mà không bài nào trên thẻ cần tới. */
     const can = baiNen([dau.ma, ...dau.khac].filter(Boolean), CAY);
     for (const ma of Object.keys(lam).filter((m) => !can.has(m))) {
       xa += 1;
@@ -125,7 +112,6 @@ test('nặng thì mời ôn cả bài, nhẹ thì chỉ mời xem lại câu, v�
 });
 
 test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu bài nền thì chỉ nhắc, làm đạt rồi thì hết', () => {
-  /* Người học tự xếp bước Database lên đầu, còn tay thì học lẻ khoá Python: bài kế tiếp là Database, không cần gì tới Python. */
   const l = chuyen(loTrinhMau(), 'vitri', 0), het = lapKeHoach(l, CAY).cuaBuoc.ma;
   const lam = {}, xong = het.slice(0, 5), loi = xong[4], sach = the(l, lam, xong);
   assert.equal(CAY.bai[sach.ma].khoa, 'database');
@@ -142,30 +128,21 @@ test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu 
   assert.equal(the(l, lam, xong, { de: { ...de, [`bat/${loi}-khac`]: ['tu-lam', 500] } }).chinh?.ma, loi, 'lần đúng đứng trước lần hỏng thì chưa phải là đã làm được');
   assert.deepEqual(cauVuong(loi, CAY, hoSo(lam, xong, { de: { ...de, [`bat/${loi}-khac`]: ['tu-lam', 2000] } })), [], 'hết vướng rồi mà lần hỏng cũ vẫn bị đếm như một câu sai');
   const hoDe = hoSo(lam, xong, { de });
-  /* Luật của gợi ý chung từ PR 183: bài kiểm tra cuối phần là trắc nghiệm nên xoá được câu trắc nghiệm sai, không xoá được mã chưa chạy đúng. */
   const daVung = { phanVung: [CAY.bai[loi].nut] }, hoCau = hoSo({ [loi]: { 's2-mcq-0': false, 's2-mcq-1': false } }, xong);
   assert.equal(nhacViVuong(sach.ma, CAY, { ...hoDe, ...daVung }, lapKeHoach(l, CAY, hoDe)).chinh?.ma, loi, 'đạt bài trắc nghiệm cuối phần mà mã chưa chạy đúng cũng bị quên theo');
   assert.equal(nhacViVuong(het[5], CAY, hoCau, lapKeHoach(l, CAY, hoCau)).chinh?.ma, loi);
-  /* Đạt bài kiểm tra cuối phần khi mới xong năm bài, mã ở bài thứ năm còn hỏng: gợi ý chung (PR 184) mời đúng bài đó, nên thẻ mời nó MỘT lần, không kể lại ở dòng phụ. */
   const nhay = { ...hoSo(lam, xong, { ma: { [loi]: false } }), ...daVung }, thuong = loTrinhMau(), khNhay = lapKeHoach(thuong, CAY, nhay);
   const mot = nhacViVuong(goiYTiep(thuong, CAY, nhay, khNhay).chinh?.ma, CAY, nhay, khNhay, [], moiChung(thuong, nhay));
   assert.equal(baiKeChung(nhay).bai.ma, loi);
   assert.deepEqual([mot.chinh?.ma, mot.phu], [loi, null], 'thẻ chính đã mời bài này mà dòng phụ còn nhắc lại, hoặc thẻ mời bài khác Góc học');
   assert.deepEqual(nhacViVuong(het[5], CAY, { ...hoCau, ...daVung }, lapKeHoach(l, CAY, hoCau)), { chinh: null, phu: null }, 'đã đạt bài kiểm tra cuối phần mà vẫn nhắc câu trắc nghiệm cũ');
-  /* "Để sau" trả lại bài kế tiếp, và chỉ tắt đúng lần đó. */
   const daXem = { ...l, daOn: dau.cau.map((c) => c.dau) };
   assert.deepEqual(the(daXem, lam, xong, { de }), sach);
   assert.equal(the(daXem, lam, xong, { de: { [`viet/${loi}-thu`]: ['chua-duoc', 9000] } }).chinh?.kieu, 'quay-lai', 'vướng lại lần nữa mà im');
-  /* Bài kế tiếp cần đúng bài đó: mời ôn trước. */
   const nen = CAY.bai[het[6]].can.at(-1), hs = hoSo({}, het.slice(0, 6), { de: { [`viet/${nen}-thu`]: ['chua-duoc', 1] } });
   assert.equal(nhacViVuong(het[6], CAY, hs, lapKeHoach(l, CAY, hs)).chinh.kieu, 'on-truoc');
-  /* Kẹt hai chỗ cùng lúc: chỗ mà bài kế tiếp cần tới phải đứng trước chỗ không liên quan. */
   const hai = hoSo({}, [...het.slice(0, 6), sach.ma], { ma: { [nen]: false, [sach.ma]: false } }), haiNhac = nhacViVuong(het[6], CAY, hai, lapKeHoach(l, CAY, hai));
   assert.deepEqual([haiNhac.chinh.kieu, haiNhac.chinh.ma, haiNhac.phu.ma], ['on-truoc', nen, sach.ma]);
-  /*
-   * Đang kẹt ở bài học dở, và còn thua một đề của bài cũ: bài dở đứng trước, bài cũ xuống dòng phụ. Đấu trường và Playground cũng
-   * chỉ vào bài dở; đo 23/12/2026 trên 147 người giả lập kẹt kiểu này, bản trước chỉ sang bài khác ở 54 người.
-   */
   const thua = (m) => ({ [`viet/${m}-thu`]: ['chua-duoc', 9000] });
   const xaNhau = the(l, lam, het.slice(0, 6), { ma: { [het[6]]: false }, de: thua(het[0]) });
   assert.deepEqual([xaNhau.chinh.kieu, xaNhau.chinh.ma, xaNhau.phu.kieu, xaNhau.phu.ma], ['quay-lai', het[6], 'con-no', het[0]], 'đề cũ ở Đấu trường kéo người học khỏi bài đang dở');
@@ -173,10 +150,8 @@ test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu 
   assert.deepEqual([kepNhac.chinh.kieu, kepNhac.chinh.ma, kepNhac.phu.ma], ['dang-lam', het[6], nen], 'trái thứ tự của buocTiep: mã hỏng ở bài sắp học đứng trước bài nền');
   const cauNen = hoSo({ [nen]: { 's2-mcq-0': false, 's2-mcq-1': false } }, het.slice(0, 6), { ma: { [het[6]]: false } }), nenNhac = nhacViVuong(het[6], CAY, cauNen, lapKeHoach(l, CAY, cauNen));
   assert.deepEqual([nenNhac.chinh.kieu, nenNhac.phu.kieu, nenNhac.phu.ma], ['dang-lam', 'luu-y', nen], 'bài nền sai nhiều câu mà không còn được nhắc');
-  /* Vấp ở câu hỏi nhanh thì chỗ bắt đầu đã lùi về đó rồi, đừng kể như một lỗi. */
   const nhanh = { ...hoSo({}, het.slice(0, 6)), bangChung: [{ nguon: 'hoi-nhanh', muc: nen, bai: [{ khoa: 'python_advanced', ma: nen }], kieu: 'tra-loi', ketQua: 'chua-duoc', luc: 1 }] };
   assert.deepEqual(nhacViVuong(het[6], CAY, nhanh, lapKeHoach(l, CAY, nhanh)), { chinh: null, phu: null });
-  /* Bài không bước nào dùng tới: nhắc một dòng, có tên thật, và không kéo người học ra khỏi đường đã chọn. */
   const xaLa = 'PD02';
   assert.ok(CAY.bai.PY17 && CAY.ngoai[xaLa], 'cần thử cả bài cây có biết lẫn bài nằm hẳn ngoài cây');
   for (const m of ['PY17', xaLa]) {
@@ -187,7 +162,6 @@ test('mã chạy chưa đạt: nút chính quay lại đúng bài đó, thiếu 
   assert.deepEqual([...new Set([...Object.values(CAY.ngoai), ...Object.values(CAY.bai)].map((b) => b.khoa))].filter((k) => k === 'machine_learning'), [], 'vướng ở một khoá không liên quan mà lộ trình cũng nói');
   const caHai = the(l, lam, xong, { ma: { PY17: false, [loi]: false } });
   assert.deepEqual([caHai.chinh.ma, caHai.phu.kieu, caHai.phu.ma], [loi, 'ngoai', 'PY17'], 'bài trong lộ trình phải đứng trước bài ngoài, và bài ngoài vẫn được nhắc');
-  /* Bước người học đã bỏ thì im: họ đã nói là không cần. */
   const it = { ...l, thu: ['usecase'], bo: l.thu.filter((x) => x !== 'usecase') };
   assert.deepEqual([the(it, lam, xong, { de }).chinh, the(it, lam, xong, { de }).phu], [null, null], 'nhắc về bài người học đã bỏ khỏi lộ trình');
 });
@@ -204,13 +178,11 @@ test('mã chưa chạy đúng ở bất cứ bài Python nào: thẻ mời đún
     const nhac = nhacViVuong(g.ma, CAY, hs, kh, [], moiChung(l, hs)), moi = baiKeChung(hs), ma = moi.bai.ma, cho = `${dich}, xong ${n} bài, kẹt ở ${ket}`;
     const ngoai = moi.loai === 'on-lai' && !kh.nha[ma];
     if ((nhac.chinh?.ma ?? g.ma) === ma) { dem[ngoai ? 'on-ngoai' : moi.loai] = (dem[ngoai ? 'on-ngoai' : moi.loai] ?? 0) + 1; continue; }
-    /* Khác nhau chỉ được phép khi lộ trình không có bài đó, hoặc bài đó còn thiếu bài nền; và thẻ phải gọi tên bài đang vướng. */
     assert.ok(moi.loai !== 'on-lai' && (!kh.nha[ma] || CAY.bai[ma].can.some((c) => kh.tt[c] === 'con')), `${cho}: Góc học mời ${ma}, lộ trình mời ${nhac.chinh?.ma ?? g.ma}`);
     assert.equal(nhac.phu.ma, ket, cho);
     if (moi.loai === 'quay-lai' && !kh.nha[ma]) { assert.equal(nhac.phu.nen, ma, `${cho}: không nói bài nền còn thiếu`); dem.nen = (dem.nen ?? 0) + 1; }
   }
   for (const k of ['on-lai', 'on-ngoai', 'tiep', 'quay-lai', 'nen']) assert.ok(dem[k] > 5, `chỉ gặp ${dem[k] ?? 0} lần kiểu ${k}`);
-  /* Tự xếp lại thứ tự thì bài ngoài lộ trình không được chiếm nút chính. */
   const tu = chuyen(loTrinhMau(), 'vitri', 0), het = PY.slice(0, 16);
   const loi = the(tu, {}, het, { ma: { PY17: false } }), mau = the(loTrinhMau(), {}, het, { ma: { PY17: false } });
   assert.deepEqual([loi.chinh, loi.phu.ma, mau.chinh?.ma], [null, 'PY17', 'PY17']);

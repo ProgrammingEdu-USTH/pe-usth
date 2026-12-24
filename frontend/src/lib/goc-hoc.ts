@@ -1,49 +1,14 @@
-/**
- * goc-hoc.ts — NỘI DUNG của cảnh "Góc học" (trang chủ `/`), tách khỏi cảnh.
- *
- * Vì sao file này tồn tại: bản artifact gốc của căn phòng mang theo một giáo
- * trình BỊA (khoá "C++ Nền tảng", "Python cơ bản", "Tư duy giải thuật" với
- * những bài tự nghĩ ra) và những con số BỊA về người học (XP 2.340, 23 huy
- * hiệu, hạng 37). Trên một trang mà người test mở ra để xem sản phẩm của
- * mình, mỗi con số bịa là một câu nói dối: họ không có cách nào biết "2.340
- * XP" là của ai. Nên luật ở đây:
- *
- *   · GIÁO TRÌNH là thật và TĨNH — đọc từ `curricula.json` (cùng nguồn với
- *     trang khoá học), không cần mạng, nên khách chưa đăng nhập vẫn thấy ĐỦ
- *     tám học phần và cả 48 bài.
- *   · SỐ CỦA NGƯỜI HỌC là thật hoặc TRỐNG. Lấy qua `apiFetchSessionOnly` và
- *     chỉ khi máy đã có phiên (xem so-nguoi-hoc.ts + course-progress.ts); không
- *     có thì hiện dấu "—", không bao giờ hiện số mẫu.
- *
- * Không import gì theo alias '@/…' và không chạm `window`: cùng lý do đã ghi ở
- * course-progress.ts — bộ test chạy bằng `node --test` thuần, không phân giải
- * alias.
- */
 import type { Cup } from './cup.ts';
 
-/** Một học phần trong `curricula.json` (cùng hình dạng với dashboard-plan.ts). */
 export type ModuleRow = { title: string; lessons: string[] };
 
-/** Một dòng của `LESSON_META` — chỉ lấy ba trường cảnh này cần. */
 export type LessonMetaRow = { code: string; minutes?: number; xp?: number };
 
-/**
- * Trạng thái một cuốn sách trên kệ.
- *  · 'done' — đã hoàn thành (server nói).
- *  · 'cur'  — bài được GỢI Ý học tiếp.
- *  · ''     — chưa có thông tin, hoặc khách chưa có phiên.
- *
- * KHÔNG có trạng thái "khoá": sản phẩm này không khoá bài nào (mọi bài đều mở
- * được từ trang khoá học), nên dựng lại ổ khoá ở đây là nói sai về sản phẩm.
- */
 export type LessonState = '' | 'done' | 'cur';
 
 export type RoomLesson = {
-  /** Số bài 1-based trong khoá, khớp `lessons.sort_order`. */
   no: number;
-  /** Mã bài trong giáo trình, ví dụ 'P01'. */
   code: string;
-  /** Tên bài, đã bỏ tiền tố mã. */
   title: string;
   minutes: number;
   xp: number;
@@ -51,61 +16,35 @@ export type RoomLesson = {
 };
 
 export type RoomModule = {
-  /** Kệ trong phòng mà học phần này nằm trên; null = chỉ hiện ở trang Khoá học. */
   shelfKey: 'book' | 'pb' | 'tb' | null;
-  /** Tên vùng để máy ảnh phóng vào (khớp bảng FOCUS của engine). */
   focus: string | null;
-  /** 'M1 · Tiến trình và subprocess' */
   name: string;
-  /** 'M1' — nhãn ngắn cho nhãn vật và câu thông báo. */
   short: string;
   lessons: RoomLesson[];
 };
 
 export type RoomContent = {
   course: { id: string; name: string; total: number; lessonUrl: string };
-  /** Cả tám học phần, đúng thứ tự giáo trình. */
   modules: RoomModule[];
 };
 
-/**
- * Ba kệ sách CÓ THẬT trong bức ảnh, kèm số chỗ để sách của từng kệ.
- *
- * Đây là ràng buộc của BỨC ẢNH, không phải của giáo trình: mỗi chỗ là một cuốn
- * sách đã được cắt rời khỏi `room.webp` và có đa giác viền riêng trong
- * `DATA.hits` (book0…8, pb0…10, tb0…7). Học phần có nhiều bài hơn số chỗ thì
- * những bài dư KHÔNG mất đi — chúng vẫn hiện đủ ở trang Khoá học, chỉ là không
- * có cuốn sách nào trên kệ trỏ vào. Ngược lại, chỗ dư trên kệ vẫn được vẽ (nó
- * là một phần của bức tranh) nhưng không bấm vào được.
- */
 export const SHELF_SLOTS: Array<{ key: 'book' | 'pb' | 'tb'; slots: number; focus: string }> = [
   { key: 'book', slots: 9, focus: 'book' },
   { key: 'pb', slots: 11, focus: 'pb' },
   { key: 'tb', slots: 8, focus: 'tb' },
 ];
 
-/** Tách "P01 · Program, process và tài nguyên" thành mã + tên. */
 export function splitLessonTitle(raw: string): { code: string; title: string } {
   const at = raw.indexOf(' · ');
   if (at < 0) return { code: '', title: raw.trim() };
   return { code: raw.slice(0, at).trim(), title: raw.slice(at + 3).trim() };
 }
 
-/** Nhãn ngắn của học phần: "M3 · GUI Tkinter và dự án" → "M3". */
 export function shortModuleName(title: string): string {
   const at = title.indexOf(' · ');
   return at < 0 ? title : title.slice(0, at);
 }
 
-/**
- * Dựng nội dung của cảnh từ giáo trình thật.
- *
- * `completed` là tập số bài đã xong (1-based). Rỗng nghĩa là "chưa biết" — lúc
- * đó KHÔNG bài nào được đánh 'cur': gợi ý "học tiếp bài 1" cho người đã học tới
- * bài 30 còn tệ hơn là không gợi ý gì. Bài 'cur' là bài CHƯA XONG NHỎ NHẤT,
- * cùng luật với `planResume` ở course-progress.ts — cùng luật nên hai chỗ không
- * bao giờ chỉ vào hai bài khác nhau.
- */
 export function buildContent(input: {
   courseId: string;
   courseName: string;
@@ -153,27 +92,14 @@ export function buildContent(input: {
   };
 }
 
-/**
- * Số của người học. Mỗi trường `null` nghĩa là CHƯA BIẾT và phải hiện ra là
- * trống — không được đổi thành 0, vì "0 XP" là một khẳng định còn "—" thì
- * không nói gì cả.
- */
 export type RoomUser = {
-  /** Máy này đã có phiên học chưa (quyết định ở course-progress.hasStoredSession). */
   signedIn: boolean;
-  /**
-   * Loại tài khoản đang dùng, để màn Hồ sơ mời khách tạo tài khoản (giữ tiến độ) hoặc cho người đã đăng nhập đi đăng xuất.
-   * 'khong' = chưa có phiên; 'khach' = khách (cũng là khi có phiên mà không đọc được access); 'that' = tài khoản thật.
-   */
   taiKhoan: 'khong' | 'khach' | 'that';
   name: string | null;
   xp: number | null;
-  /** Đã xong bao nhiêu bài của khoá đang chạy. */
   lessonsDone: number | null;
   rank: { rank: number; value: number } | null;
-  /** Cúp kỹ năng (lib/cup.ts); null = chưa đọc được, KHÔNG phải chưa có cúp nào. */
   cups: Cup[] | null;
-  /** Bảng xếp hạng cho điện thoại; null = chưa biết. */
   board: Array<{ rank: number; name: string; value: number; isMe: boolean }> | null;
 };
 
@@ -188,9 +114,3 @@ export const EMPTY_USER: RoomUser = {
   board: null,
 };
 
-/* ĐÃ XOÁ 08/11/2026: hàm lấy chữ cái cho ảnh đại diện. Không ai gọi nó, trong
-   khi `engine.js` viết thẳng CÙNG MỘT luật — `(x.trim()[0] || '?').toUpperCase()`
-   — ở BỐN chỗ (hồ sơ, hai chỗ bảng xếp hạng, và `T('uInitial', …)`). Tức luật ấy
-   có năm bản: bốn bản đang chạy và một bản không ai tới được. Bản TS là bản
-   chết, nên nó đi. Ngày nào `engine.js` cần một chỗ duy nhất cho luật này thì
-   dựng lại ở ĐÂY và cho cả bốn chỗ kia gọi sang — đừng để sáu bản. */

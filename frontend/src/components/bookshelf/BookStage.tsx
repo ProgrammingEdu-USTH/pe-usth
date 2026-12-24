@@ -28,21 +28,13 @@ type Flight = {
   mode: 'pull' | 'return';
   course: BookshelfCourse;
   doneStages: number[];
-  /** Rút sách: ô của cuốn sách trên kệ lúc bấm. Cất sách: chưa biết cho tới khi kệ dựng xong. */
   slot: Box | null;
 };
 
 const noop = () => undefined;
-/** Ô của mặt bìa khi sách đứng yên: đo phần tử bao ngoài, vì chính bìa đang nhấc lên dưới con trỏ. */
 const slotBox = (cover: Element): Box => boxOf(cover.parentElement ?? cover);
-/** Tuyết dạt nhẹ ra theo lớp kệ, không theo cỡ cuốn sách. */
 const SNOW_ZOOM = 1.2;
 
-/**
- * Sân khấu chung của Tủ sách, nằm ở layout nên SỐNG QUA lúc đổi trang: kệ và màn bìa là hai trang khác nhau, còn cuốn sách
- * đang bay, cảnh nền đang chuyển và tuyết đang rơi thì chỉ có một. Trước đây mỗi trang tự lo nửa của mình và giữa hai nửa
- * là một nhịp màn tối đen.
- */
 export function BookStage({ christmas, children }: { christmas: boolean; children: ReactNode }) {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [reading, setReading] = useState(false);
@@ -59,21 +51,16 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
   const cabinetRef = useRef<HTMLElement | null>(null);
   const navigateRef = useRef<() => void>(noop);
   const flightRef = useRef<Flight | null>(null);
-  /** Chuyến cất sách đã chạy: kệ có thể báo sẵn sàng hai lần, lần sau đo phải cuốn sách đang bay. */
   const landingRef = useRef<Flight | null>(null);
   const landedRef = useRef<Promise<void>>(Promise.resolve());
   const playedRef = useRef<Animation[]>([]);
 
-  // Cảnh màn bìa có mặt sẵn ở lớp phủ (trong suốt) sau khi trang đã xong việc gấp: tới lúc bấm mới dựng thì trình duyệt còn
-  // giải mã hai tấm ảnh lớn, và lớp mới "bật" ra giữa chuyến bay thay vì tan vào.
-  // Mạng yếu thì thôi: cú bấm giật vài khung hình còn hơn trừ dung lượng của người có thể không bấm.
   useEffect(() => {
     if (mangYeu()) return;
     const t = window.setTimeout(() => setSceneWanted(true), 1200);
     return () => window.clearTimeout(t);
   }, []);
 
-  // Hết chuyến: trả mọi lớp về chỗ cũ trong cùng lượt vẽ với lúc gỡ cuốn sách bay.
   useLayoutEffect(() => {
     if (flight) return;
     playedRef.current.forEach((a) => a.cancel());
@@ -122,7 +109,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
     [],
   );
 
-  // Rút sách: lớp phủ vừa có mặt trong DOM thì chạy ngay, trước lượt vẽ đầu tiên của nó.
   useLayoutEffect(() => {
     if (!flight || flight.mode !== 'pull' || !flight.slot || !cabinetRef.current) return;
     const cover = cabinetRef.current.querySelector(`[data-course="${flight.course.slug}"] [data-bia]`);
@@ -130,7 +116,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
     if (!played) return;
     landedRef.current = whenDone(played.list, played.ms);
     puff({ ...flight.slot, height: 0 }, 30);
-    // Đổi trang khi cảnh màn bìa đã phủ kín: React dựng trang mới ở dưới, còn hoạt ảnh vẫn chạy ở luồng ghép hình.
     const go = window.setTimeout(() => navigateRef.current(), COVERED_MS);
     const giveUp = window.setTimeout(() => finish(flight), 6000);
     return () => {
@@ -139,7 +124,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
     };
   }, [flight, finish, puff, run]);
 
-  // Cất sách: phủ cảnh màn bìa lên trang cũ, rồi mới gọi trang kệ.
   useLayoutEffect(() => {
     if (!flight || flight.mode !== 'return') return;
     sceneRef.current?.animate({ opacity: [0, 1] }, { duration: 130, easing: 'ease-out' });
@@ -151,7 +135,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
     };
   }, [flight, finish]);
 
-  // Bấm Quay lại của trình duyệt giữa chuyến bay: trang đã đổi dưới lớp phủ, gỡ lớp phủ ngay.
   useEffect(() => {
     const drop = () => {
       if (flightRef.current) finish(flightRef.current);
@@ -169,7 +152,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
       warmingRef.current = true;
       cabinetRef.current = cabinet;
       navigateRef.current = navigate;
-      // Thường đã sẵn (kệ gọi warmCover từ trước); mạng chậm thì bay luôn sau 120 ms chứ không để cú bấm bị treo.
       void Promise.race([warmCover(course.slug), new Promise((r) => window.setTimeout(r, 120))]).then(() => {
         warmingRef.current = false;
         if (cover.isConnected) begin({ mode: 'pull', course, doneStages, slot: slotBox(cover) });
@@ -195,7 +177,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
       const now = flightRef.current;
       if (now?.mode !== 'pull') return;
       void whenPainted(el).then(async () => {
-        // Cảnh thật đã ở dưới: bỏ cảnh của lớp phủ để chữ hiện ra trong lúc cuốn sách còn đang đáp xuống.
         if (sceneRef.current) sceneRef.current.style.visibility = 'hidden';
         el.dataset.hien = '';
         await landedRef.current;
@@ -224,7 +205,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
     [finish, puff, run],
   );
 
-  // ── tuyết ──
   const falling = snowOn && !reading;
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -247,7 +227,6 @@ export function BookStage({ christmas, children }: { christmas: boolean; childre
     return () => {
       window.clearInterval(timer);
       snowRef.current = null;
-      // Canvas mờ dần bằng CSS trong 0,6 giây rồi máy tuyết mới nghỉ; bật lại sớm hơn thì nghỉ ngay để không có hai máy.
       const t = window.setTimeout(snow.stop, 650);
       meltRef.current = () => {
         window.clearTimeout(t);

@@ -1,9 +1,3 @@
-/**
- * Dự án nhỏ của Bàn thí nghiệm trên trình duyệt thật (23/12/2026). Không cần backend.
- *
- * Ca đơn vị (`unit/du-an-nho.test.mjs`) đã canh đề, bộ chấm và luật gợi ý. Ở đây canh thứ trình duyệt mới biết: người mới đi
- * được từ thẻ gợi ý tới chương trình chạy được, chạm nút nào cũng thấy kết quả trong màn, và không gì rời máy.
- */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { DU_AN_NHO } from '../src/lib/du-an/nho';
@@ -25,7 +19,6 @@ function demRaNgoai(page: Page) {
   return ds;
 }
 const khongTran = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-/** Đích bấm của phần dự án, không tính liên kết nằm giữa câu văn. */
 const nutNho = (page: Page) => page.locator('main [data-buoc] :is(button, input, summary):visible').evaluateAll((ds) =>
   ds.map((d) => [d.textContent, Math.round(d.getBoundingClientRect().height)] as const).filter(([, cao]) => cao < 44));
 
@@ -41,7 +34,7 @@ test.describe('điện thoại 390×664', () => {
     await page.goto('/ide');
     await expect(the(page)).toContainText(d.ten);
     await expect(the(page)).toContainText('chưa cần biết viết mã');
-    await expect(the(page)).toBeInViewport(); // ló ra ở màn đầu thì người mới mới biết là có
+    await expect(the(page)).toBeInViewport();
     await the(page).getByRole('link', { name: 'Bắt đầu' }).tap();
 
     await buoc(page, 1);
@@ -80,7 +73,6 @@ test.describe('điện thoại 390×664', () => {
     await thay(nut(page, 'Viết thêm một hàm'));
     expect(await nutNho(page)).toEqual([]);
 
-    /* Tải lại trang giữa chừng: vẫn ở đúng chỗ, mã còn nguyên. */
     await page.reload();
     await buoc(page, 3);
     const ma = await oMa(page).inputValue();
@@ -125,7 +117,6 @@ test.describe('điện thoại 360×640', () => {
       await nut(page, 'Bí rồi, máy tìm giúp').tap();
       await expect(lechCua(page)).toBeVisible();
       await nut(page, 'Sửa mã').tap();
-      /* Bấm thử khi chưa sửa gì thì máy vẫn trả lời, nhưng không tính là một lần làm sai. */
       await nut(page, 'Thử cho hỏng').tap();
       await ket(page, 'lech');
       const truot = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).ham[0].truot, `pe-du-an:${d.id}`);
@@ -172,7 +163,6 @@ test('máy tính: Tab thụt dòng, Ctrl+Enter thử, Esc ra khỏi ô; làm sai
   await expect(nut(page, 'Thử cho hỏng')).toBeFocused();
 
   await page.goto('/ide');
-  /* Rê chuột vào nút: `a:hover` chung của trang từng nhuộm chữ xanh trên nền xanh, tức nút trống trơn. */
   const nutThe = the(page).getByRole('link').first();
   const mau = () => nutThe.evaluate((e) => getComputedStyle(e).color);
   const lucDau = await mau();

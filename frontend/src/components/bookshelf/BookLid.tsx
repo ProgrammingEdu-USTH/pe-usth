@@ -4,13 +4,6 @@ import { BookCoverArt, COVER_SIZES } from './BookCoverArt';
 import type { BookshelfCourse } from './bookshelf-catalog';
 import styles from './book-lid.module.css';
 
-/**
- * Tấm bìa lật quanh gáy lúc mở và gập sách, đặt đúng chỗ của tấm bìa phải khi sách đã nằm trên bàn. `book-motion.ts` chạy nó
- * qua các móc `data-*`; chỉ có mặt trong lúc sách đang lật.
- *
- * Mặt trước là chính cuốn sách ở màn bìa (cùng ảnh, cùng phần dát vàng), kéo giãn theo khổ trang: lúc bắt đầu, cả khối được thu
- * lại đúng ô của bìa nên hai phép co giãn triệt tiêu nhau và không ai thấy chỗ đổi lớp.
- */
 export function BookLid({
   course,
   doneStages,
@@ -18,7 +11,6 @@ export function BookLid({
 }: {
   course: BookshelfCourse;
   doneStages: number[];
-  /** Mặt trong của bìa. Sách hai trang: trang bên trái. */
   children?: ReactNode;
 }) {
   const art = (

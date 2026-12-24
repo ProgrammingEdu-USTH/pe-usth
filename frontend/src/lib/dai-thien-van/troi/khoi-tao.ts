@@ -1,7 +1,3 @@
-/**
- * Bầu trời chung trên MỘT canvas WebGL2, không thư viện 3D. Nơi gọi giữ vòng vẽ; ở đây chỉ có dựng, một bước khởi động
- * mỗi khung, vẽ một khung và trả tài nguyên. Đã chọn bậc `anh` thì đừng gọi tệp này.
- */
 import { CAU_HINH, type BacVe } from './bac.ts';
 import { chuyenVi, phoi, type ChoNgam, type M3 } from './khong-gian.ts';
 import { boNung, taoChiTiet } from './nung.ts';
@@ -9,10 +5,8 @@ import { FLOAT_MOI_SAO, boSinhSao, type SoBai } from './sao.ts';
 import { FS_NEN, FS_NUNG, VS_TAM } from './shader-nen.ts';
 import { FS_SAO, VS_SAO } from './shader-sao.ts';
 
-/** Sao nền sinh mỗi khung lúc khởi động (một mẻ ~12 ms, đo 08/12). */
 export const SAO_MOI_KHUNG = 6000;
 
-/** Ma trận xếp theo hàng → theo cột cho `uniformMatrix3fv`. */
 const cot = (m: M3) => new Float32Array(chuyenVi(m));
 const khungKe = () => new Promise<number>((xong) => requestAnimationFrame(xong));
 
@@ -28,7 +22,6 @@ function chuongTrinh(gl: WebGL2RenderingContext, dinh: string, manh: string): We
   return p;
 }
 
-/** Dịch song song: không hỏi trạng thái liên kết (câu hỏi bắt trang đứng chờ) tới khi trình điều khiển báo xong. */
 async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
   const mo = gl.getExtension('KHR_parallel_shader_compile');
   if (mo) while (!gl.isContextLost() && !ds.every((p) => gl.getProgramParameter(p, mo.COMPLETION_STATUS_KHR))) await khungKe();
@@ -39,10 +32,6 @@ async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
   }
 }
 
-/**
- * ANGLE/D3D11 chỉ dựng shader thật ở lần VẼ đầu, theo định dạng đích: khung đầu từng giữ 170–275 ms (đo 08/12). Vẽ thử
- * vào đúng đích sẽ dùng (nền và sao: khung của canvas) rồi chờ hàng rào BẤT ĐỒNG BỘ, luồng chính không đứng.
- */
 async function hamMay(gl: WebGL2RenderingContext, ve: { chuongTrinh: WebGLProgram; vaoKhung: boolean; goi: () => void }[]) {
   const tam = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tam);
@@ -68,10 +57,6 @@ async function hamMay(gl: WebGL2RenderingContext, ve: { chuongTrinh: WebGLProgra
 
 export type Troi = NonNullable<Awaited<ReturnType<typeof khoiTaoTroi>>>;
 
-/**
- * Trả `null` khi không xin được WebGL2. `soBai`: số bài từng học phần cho sao của khoá. `onMat`: card bị lấy mất (ngủ
- * máy, đổi trình điều khiển).
- */
 export async function khoiTaoTroi(canvas: HTMLCanvasElement, bac: BacVe, { soBai = {}, onMat }: { soBai?: SoBai; onMat?: () => void } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return null;
@@ -102,7 +87,6 @@ export async function khoiTaoTroi(canvas: HTMLCanvasElement, bac: BacVe, { soBai
     gl.vertexAttribDivisor(cho, 1);
   }
   gl.bindVertexArray(null);
-  /** Đẩy phần sao MỚI sinh lên card. */
   let daNap = 0;
   const napSao = () => {
     if (sinh.viet === daNap) return;
@@ -137,15 +121,12 @@ export async function khoiTaoTroi(canvas: HTMLCanvasElement, bac: BacVe, { soBai
 
   return {
     bac,
-    /** Chuỗi renderer, cho công cụ đo: số của card thật khác hẳn số của bộ vẽ bằng CPU. */
     ten: String(gl.getParameter(tenCard ? tenCard.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
-    /** Một bước khởi động mỗi khung (một mẻ sao, một dải ảnh nung); true khi trời đã đủ. */
     buoc() {
       const duSao = sinh.buoc(SAO_MOI_KHUNG);
       napSao();
       return nung.buoc() && duSao;
     },
-    /** Vẽ một khung: chỗ ngắm, giây của trời, độ hiện của Ngân Hà (0..1). */
     ve(ngam: ChoNgam, t: number, hien: number) {
       const dpr = Math.min(devicePixelRatio || 1, cfg.dpr);
       const rong = Math.max(1, Math.round(canvas.clientWidth * dpr));
@@ -186,7 +167,6 @@ export async function khoiTaoTroi(canvas: HTMLCanvasElement, bac: BacVe, { soBai
       veSao(daNap);
       gl.bindVertexArray(null);
     },
-    /** Trả hết tài nguyên card. Canvas này không dùng lại được: nơi gọi dựng canvas mới nếu cần vẽ tiếp. */
     huy() {
       canvas.removeEventListener('webglcontextlost', mat);
       nung.huy();

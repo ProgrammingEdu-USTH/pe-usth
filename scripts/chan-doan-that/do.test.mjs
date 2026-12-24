@@ -1,5 +1,3 @@
-// Canh phép đo chẩn đoán: mã sai ở đây do nhóm viết, không có bài của sinh viên nào.
-//   node --test scripts/chan-doan-that/do.test.mjs        (cần Python 3 và Pyodide ở frontend/public)
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

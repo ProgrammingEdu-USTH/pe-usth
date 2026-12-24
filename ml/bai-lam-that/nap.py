@@ -1,7 +1,3 @@
-"""Nạp bài làm: tải ProgFeed theo đúng commit đã ghim, hoặc đọc một tệp CSV theo mẫu của PE.
-
-Cả hai đường ra cùng một dạng, nên phép đo và điều kiện không biết mình đang chạy trên dữ liệu nào.
-"""
 from __future__ import annotations
 
 import csv
@@ -21,27 +17,25 @@ COT_PE = ("nguoi", "cau", "phan", "luc", "dung")
 
 
 class Lan(NamedTuple):
-    """Lần làm ĐẦU của một người ở một câu, kèm số lần sai trước khi thôi sửa câu đó."""
-
     luc: str
     cau: int
     dung: int
     so_sai: int
-    luc_cuoi: str  # lần nộp cuối của câu này: `so_sai` chỉ được dùng cho việc xảy ra SAU mốc đó
+    luc_cuoi: str
 
 
 class BoDuLieu(NamedTuple):
     ten: str
     nguoi: list[str]
-    chuoi: list[list[Lan]]  # một chuỗi mỗi người, xếp theo thời gian
-    phan: list[int]  # phần (chủ đề) của từng câu
+    chuoi: list[list[Lan]]
+    phan: list[int]
     ten_cau: list[str]
 
 
 def tai_progfeed() -> Path:
     if not CHO.exists():
         CHO.parent.mkdir(exist_ok=True)
-        with urllib.request.urlopen(URL, timeout=60) as r:  # noqa: S310 - địa chỉ cố định, có kiểm sha256 ngay dưới
+        with urllib.request.urlopen(URL, timeout=60) as r:  # noqa: S310
             CHO.write_bytes(r.read())
     ma = hashlib.sha256(CHO.read_bytes()).hexdigest()
     if ma != SHA256:
@@ -52,7 +46,6 @@ def tai_progfeed() -> Path:
 def _dong_progfeed(tep: Path):
     with tep.open(newline="") as f:
         for r in csv.DictReader(f):
-            # Hai phép thử này chỉ xem có tệp và có ghi tên hay không, không phải bài lập trình.
             if r["test_name"] in ("hello.py author", "hello.py exists"):
                 continue
             cau = " · ".join((r["lab"], r["source_file"], r["function_name"] or r["test_name"]))
@@ -70,7 +63,6 @@ def _dong_pe(tep: Path):
 
 
 def gom(ten: str, dong, *, nguoi_moi_cau: int = 50, lan_moi_nguoi: int = 5) -> BoDuLieu:
-    """Mỗi dòng là một lần nộp của một câu. Giữ câu đủ người làm và người đủ lần làm."""
     nop: dict[tuple[str, str], list[tuple[str, int]]] = defaultdict(list)
     phan_cua: dict[str, int] = {}
     for nguoi, cau, phan, luc, dung in dong:

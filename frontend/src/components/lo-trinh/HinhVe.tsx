@@ -1,8 +1,3 @@
-/**
- * Hình thu nhỏ của thứ người học sẽ vẽ ra ở mỗi bước. Hình của từng phần trong hệ thống nằm ở `lib/lo-trinh/khoi.ts`.
- *
- * Mỗi hình có hai lớp như in tay: mảng màu nằm lệch một chút dưới nét mực. Gốc toạ độ ở giữa hình.
- */
 import type { MaBuoc } from '@/lib/lo-trinh/cua-ban';
 
 import styles from './cua-ban.module.css';
@@ -51,7 +46,6 @@ function Ve({ h }: { h: Hinh }) {
   );
 }
 
-/** Hình thu nhỏ của thứ người học vẽ ra ở một bước. */
 export function HinhBuoc({ ma, className }: { ma: MaBuoc; className?: string }) {
   return (
     <svg className={className} viewBox="-38 -28 76 56" aria-hidden="true">

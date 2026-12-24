@@ -22,13 +22,11 @@ import {
   SubmitCodeDto,
 } from './dto/arena.dto';
 
-// Route poll (3 s/lần = 1200/giờ) phải nới tier mặc định 1000/giờ.
 const POLL_THROTTLE = {
   ip_hour: { limit: 4000, ttl: hours(1) },
   ip_day: { limit: 40000, ttl: days(1) },
 };
 
-// Không @Public(): JwtAuthGuard toàn cục bắt buộc đăng nhập.
 @Controller('arena')
 export class ArenaController {
   constructor(private readonly arena: ArenaService) {}
@@ -69,7 +67,6 @@ export class ArenaController {
     return this.arena.queue(userId);
   }
 
-  // Khai báo TRƯỚC `matches/:id` để "current" không bị bắt làm :id.
   @Get('matches/current')
   @Throttle(POLL_THROTTLE)
   current(@CurrentUserId() userId: number) {
@@ -103,7 +100,6 @@ export class ArenaController {
     return this.arena.forfeit(userId, id);
   }
 
-  /** Chốt bài: trận kết thúc khi cả hai đã chốt (hoặc hết giờ / đầu hàng), rồi máy phân định. */
   @Post('matches/:id/finalize')
   @HttpCode(HttpStatus.OK)
   finalize(

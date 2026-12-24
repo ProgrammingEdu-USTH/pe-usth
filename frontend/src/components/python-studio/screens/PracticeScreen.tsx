@@ -1,28 +1,5 @@
 'use client';
 
-// S2 · Luyện tập: một câu của `step_2.practice` (khoá 179 bài đọc — xem
-// scripts/pe-da/SCHEMA.md).
-//
-// KHÔNG CHẤM, và đó là quyết định về nội dung chứ không phải phần làm chưa
-// xong: 516 câu trong nguồn đều là câu hỏi MỞ kèm lời giải mẫu, không có phương
-// án sai nào để so. Bịa ra một bộ chấm (so chuỗi, đếm từ khoá) thì nó sẽ báo
-// "chưa đúng" cho những câu trả lời đúng — tệ hơn là không chấm. Vì vậy
-// isGraded('practice') trả false và màn này không có băng phản hồi đúng/sai.
-//
-// Thứ tự dựng là có ý: ô viết ĐỨNG TRƯỚC nút "Xem đáp án". Mở sẵn đáp án thì
-// câu luyện tập thành câu đọc, mà khoá này đã có 179 bài đọc rồi.
-//
-// VÀ THỨ TỰ THÔI LÀ CHƯA ĐỦ — nút phải KHOÁ tới khi có chữ. Đo trên bản dựng:
-// 669 màn luyện tập = 31% toàn khoá, nhiều hơn cả màn đọc (565) — mà không màn
-// nào đòi người học làm gì trước khi hiện đáp án. Người thử ngày 1/11/2026 nói
-// đúng một câu: "nên đặt trọng tâm vào practice". Khối lượng thì đã là trọng
-// tâm rồi; thứ thiếu là lời đòi.
-// Cùng bằng chứng với nút "Mở bảng" của StepTrace (`disabled={!doan.trim()}`):
-// Hundhausen 2002 — Gurka lặp lại thí nghiệm nhưng BỎ điều kiện "dự đoán" thì
-// lợi thế BIẾN MẤT; Brod 2021 nói ra cơ chế (đoán sai → ngạc nhiên → chú ý dồn
-// vào đáp án đúng). Một dòng `disabled`, và nó là toàn bộ phần có bằng chứng.
-// Không chấm chữ họ gõ: 516 câu nguồn là câu MỞ, bịa bộ chấm ra là báo sai cho
-// câu trả lời đúng (xem đoạn trên).
 import { useState } from 'react';
 
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
@@ -52,18 +29,6 @@ export default function PracticeScreen({
   running,
   busy,
 }: Props) {
-  // Hook phải gọi TRƯỚC mọi `return` — `if (!item) return null` ngay dưới là
-  // một early return, nên hai `useState` này không được đứng sau nó.
-  //
-  // KHÔNG vào bản nháp: đây là kết quả của một lần chạy, không phải thứ người
-  // học viết ra — và `useLessonDraft` ghi xuống localStorage, nên nhồi output
-  // vào đó là lưu một thứ hết hạn ngay khi họ sửa một ký tự. Cùng lý lẽ đã
-  // quyết cho `result` của màn sandbox.
-  // KHOÁ THEO CHỈ SỐ CÂU, không phải hai biến trần: `<LessonScreenView>` mount
-  // KHÔNG có `key`, nên React dùng lại cùng một instance khi đi từ câu 1 sang
-  // câu 2 — hai biến trần sẽ mang kết quả và cờ "đã chạy" của câu trước sang
-  // câu sau. Đo được trên production: chạy câu 1 xong thì cổng của câu 2 mở
-  // sẵn, và ô kết quả còn hiện đầu ra của câu 1.
   const [ketQuaTheoCau, setKetQuaTheoCau] = useState<Record<number, RunResult>>({});
   const [daChayTheoCau, setDaChayTheoCau] = useState<Record<number, boolean>>({});
 
@@ -72,22 +37,11 @@ export default function PracticeScreen({
   const item = items[at];
   if (!item) return null;
 
-  // Câu của khoá tĩnh mang Markdown nội tuyến và xuống dòng có nghĩa.
   const rich = (text: string) => <span className={c.practiceRich}>{withRichText(text)}</span>;
 
   const typed = draft.practice?.[at] ?? '';
   const shown = Boolean(draft.practiceSeen?.[at]);
 
-  /**
-   * Câu này CHẠY ĐƯỢC không? 63/669 câu mang sẵn `answerCode` + `answerExpected`
-   * — chương trình hoàn chỉnh, tự đủ, kèm output chính xác. Với chúng, ô viết
-   * là một ô CODE có nút Chạy; 606 câu còn lại không đổi gì, vì không có gì để
-   * chạy và không có gì để so.
-   *
-   * Luật đọc được hoàn toàn từ hình dạng dữ liệu nên nó ở ngay đây, không phải
-   * một cờ do build phát — khác hẳn `tryIt`, nơi build biết thứ frontend không
-   * biết (thiếu wheel, gói ẩn sau chuỗi, `sys.executable`).
-   */
   const chayDuoc = Boolean(item.answerCode && item.answerExpected);
   const ketQua = ketQuaTheoCau[at] ?? null;
   const daChay = Boolean(daChayTheoCau[at]);
@@ -134,14 +88,8 @@ export default function PracticeScreen({
           autoCorrect="off"
           autoComplete="off"
           placeholder="Viết câu trả lời (hoặc đoạn code) của bạn…"
-          // Lưu vào bản nháp như mọi màn khác (useLessonDraft tự ghi xuống
-          // localStorage sau 400 ms). Không gọi clearChecked(): màn này không
-          // có kết quả chấm nào để xoá.
           onChange={(e) => {
             update({ practice: { ...(draft.practice ?? {}), [at]: e.target.value } });
-            // Sửa code thì kết quả cũ thôi nói về bản đang gõ. Xoá hẳn thay vì
-            // làm mờ như màn sandbox: ở đây không có chip "Đạt" nào để giữ, và
-            // một ô output trống đọc rõ hơn một ô mờ.
             if (ketQua)
               setKetQuaTheoCau((truoc) =>
                 Object.fromEntries(
@@ -202,7 +150,6 @@ export default function PracticeScreen({
                 />
               </div>
             )}
-            {/* Cùng khối "Kết quả:" của màn đọc: output phải tách khỏi code. */}
             {item.answerExpected && (
               <div className={c.readExpected}>
                 <span className={c.readExpectedLabel}>Kết quả:</span>
@@ -221,22 +168,12 @@ export default function PracticeScreen({
             disabled={!typed.trim() || (chayDuoc && !daChay)}
             onClick={() => {
               update({ practiceSeen: { ...(draft.practiceSeen ?? {}), [at]: true } });
-              // ĐO việc xem đáp án (không gửi chữ người học đã viết). `runnable` tách
-              // hai nhóm câu: câu chạy được thì nút đã bị khoá tới khi chạy thử (nên
-              // KHÔNG có cột "xem mà chưa chạy" — nó luôn rỗng), câu không chạy được
-              // thì cổng chỉ là "đã gõ". Hai nhóm đó có mức xem đáp án rất khác nhau.
               ghiSuKien('X-Answer.Reveal', {
                 screenKey: scr.key,
                 payload: { item: at, runnable: Boolean(chayDuoc) },
               });
             }}
           >
-            {/* Câu CHẠY ĐƯỢC thì cổng là "đã chạy", không phải "đã gõ": với một
-                câu code, thử một lần CHÍNH LÀ việc phải làm, và một đoạn gõ ra
-                mà chưa chạy thì người học chưa biết nó đúng hay sai. Câu không
-                chạy được giữ nguyên cổng cũ (gõ là đủ) — ở đó không có gì để
-                chạy. Giá: người viết đúng mà không bấm Chạy phải bấm một lần
-                nữa; đổi lại họ thấy đầu ra thật của chính mình trước đáp án. */}
             {!typed.trim()
               ? 'Viết thử rồi mới xem được'
               : chayDuoc && !daChay

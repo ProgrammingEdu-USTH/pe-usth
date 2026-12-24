@@ -1,8 +1,3 @@
-// ĐO bầu trời chung trên máy có card thật (Chromium + ANGLE D3D11). In chuỗi renderer ở mọi lần: số của bộ vẽ bằng CPU
-// không nói gì về card. Chạy lúc máy rảnh, không có build hay trình duyệt khác; tải CPU trước/sau được ghi cạnh số đo.
-//   node scripts/dai-thien-van/do-troi.mjs [--bac=day,nhe] [--dpr=1.5] [--giay=5] [--card=roi] [--ra=<tệp.json>] [--anh=<thư mục>]
-// `--card=roi`: ép Chromium dùng card mạnh (máy hai card mặc định có thể lấy card tích hợp).
-// Thoát 2 nếu card là bộ vẽ bằng CPU (phép đo không dùng được).
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,8 +14,6 @@ const taiCpu = () => {
   }
 };
 
-/* Trang thử: dựng trời, mỗi khung một bước khởi động rồi vẽ; ghi khoảng khung, JS mỗi khung và (sau 90 khung, kẻo bắt
-   trang chờ card dịch shader) thời gian GPU. */
 const TRANG = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#050A14}canvas{display:block;width:100%;height:100%}</style>
 <canvas></canvas><script type="module">
 import { CAU_HINH, chonBac, docMoiTruong } from '/troi/bac.ts';

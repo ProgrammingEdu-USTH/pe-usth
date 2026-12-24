@@ -1,13 +1,3 @@
-/**
- * Số của người học (bài đã xong, XP, tên, cúp, hạng) — một chỗ lấy cho mọi màn đọc nó.
- *
- * Tách khỏi `components/goc-hoc/StudyRoom.tsx` (TV-28) vì các màn Ôn tập, Thành tựu, Hồ sơ của Đài thiên văn
- * cần đúng các con số này. Mỗi nơi tự viết một bản là mỗi nơi tự viết một PHÉP CHẶN PHIÊN, và bản nào quên
- * thì mỗi con bot mở trang công khai ra một tài khoản khách (`apiFetch` gặp 401 là tự tạo khách).
- *
- * LUẬT, giữ nguyên khi thêm đường mới: máy chưa có phiên ⇒ `laySo` trả `EMPTY_USER` và KHÔNG gọi mạng.
- */
-
 import { apiFetch, asList, findEnrollment } from './api.ts';
 import { loaiTaiKhoan } from './auth-session.ts';
 import { completedLessonSet, hasStoredSession, LS_ACCESS, LS_LEGACY_REFRESH } from './course-progress.ts';
@@ -22,12 +12,6 @@ export function lsGet(key: string): string | null {
   }
 }
 
-/**
- * Một lượt gọi "chỉ-phiên": lỗi mạng, 4xx hay JSON rác đều thành `null`.
- *
- * `khi404` (tuỳ chọn): giá trị trả về khi máy chủ báo 404, để người gọi phân biệt "máy chủ CHƯA CÓ đường này" với
- * "đường này hỏng". Chỉ `/api/me/overview` dùng, xem `laySo`.
- */
 async function doc<T>(path: string, lay: (data: unknown) => T | null, khi404?: T): Promise<T | null> {
   try {
     const res = await apiFetch(path);
@@ -41,10 +25,8 @@ async function doc<T>(path: string, lay: (data: unknown) => T | null, khi404?: T
 
 const soHay = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** Kết quả một lượt đi lấy số: các con số để HIỆN, và tập bài đã xong để DỰNG. */
 export type KetQua = { user: RoomUser; done: number[] };
 
-/** Năm thứ Góc học cần; mỗi thứ `null` = không đọc được, và hỏng riêng được. */
 type NamThu = {
   done: number[] | null;
   xp: number | null;
@@ -52,9 +34,6 @@ type NamThu = {
   cups: RoomUser['cups'];
   board: { list: NonNullable<RoomUser['board']>; me: RoomUser['rank'] } | null;
 };
-
-/* Các phép đọc dưới đây dùng CHUNG cho response gộp và cho bốn route cũ: cùng một luật, hai nguồn. Mỗi phép nhận
-   đúng mẩu dữ liệu của nó và trả `null` khi mẩu đó không đúng hình. */
 
 const docBaiXong = (enrolled: unknown, courseId: string, total: number): number[] | null => {
   if (!Array.isArray(enrolled)) return null;
@@ -76,11 +55,9 @@ const docBang = (entries: unknown): NamThu['board'] => {
   return { list: rows, me: me ? { rank: me.rank, value: me.value } : null };
 };
 
-/** Response gộp gần nhất của tab này. Hồ sơ người học (ho-so/doc.ts) dùng lại nó thay vì gọi máy chủ thêm một lượt. */
 let gopGanNhat: { access: string | null; data: Record<string, unknown> } | null = null;
 export const tongQuanGanNhat = () => gopGanNhat;
 
-/** Có phiên mà không có access trong localStorage (chỉ còn cookie mốc) thì coi là khách: an toàn hơn là hiện "Đăng xuất" nhầm. */
 export function taiKhoanCua(session: ReturnType<typeof phienTrongMay>): 'that' | 'khach' {
   return session.access && loaiTaiKhoan(session.access) === 'that' ? 'that' : 'khach';
 }
@@ -93,22 +70,6 @@ export function phienTrongMay() {
   };
 }
 
-/**
- * Đi lấy số của người học. Chưa có phiên ⇒ trả về `EMPTY_USER` và KHÔNG gọi gì.
- *
- * MỘT lượt gọi: `/api/me/overview` (#112) trả cả năm thứ. Trước đó là năm lượt gọi song song, và lượt chậm nhất
- * quyết định cả màn (đo trên production: `/api/enrolled` 3 087 ms, thua trần chờ 3 s của `goc-hoc-cho-so.ts`).
- *
- * ĐƯỜNG CŨ chỉ chạy khi máy chủ trả 404 cho `/api/me/overview`, tức backend trên production chưa có bản mới.
- * Frontend và backend lên production riêng (Vercel, Render) và từng lệch nhau, nên không có đường lui thì Góc học
- * trắng số trong khoảng lệch đó. Bốn route cũ (máy chủ bản đó chưa có cúp, nên cúp là `null`):
- *  · `/api/enrolled`      → `completedLessonNumbers` (chỉ đường này trả nó —
- *                           `/api/courses-enrolled` KHÔNG có, nên đừng đổi);
- *  · `/api/stats`         → tổng XP;
- *  · `/api/user`          → tên tài khoản;
- *  · `/api/leaderboard`   → bảng xếp hạng theo XP.
- * Gỡ đường cũ khi `node scripts/check-da-deploy.mjs` xác nhận production đã có bản chứa route gộp.
- */
 export async function laySo(courseId: string, total: number): Promise<KetQua> {
   const session = phienTrongMay();
   if (!hasStoredSession(session)) return { user: EMPTY_USER, done: [] };
@@ -155,8 +116,6 @@ export async function laySo(courseId: string, total: number): Promise<KetQua> {
       cups,
       board: board ? board.list : null,
     },
-    // Tập bài đã xong đi RIÊNG khỏi `user`: nó không phải một con số để hiện ra
-    // mà là nguyên liệu dựng trạng thái của từng cuốn sách trên kệ.
     done: done ?? [],
   };
 }

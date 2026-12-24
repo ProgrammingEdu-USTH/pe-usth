@@ -1,7 +1,3 @@
-/**
- * Bộ chấm của Đấu trường, nạp thẳng từ `public/` lúc trang chạy. Không chép lại và không đóng gói: màn 90 giây phải chấm bằng
- * đúng thứ người học gặp ở Đấu trường, và worker của nó tìm tệp theo địa chỉ của chính `grader.js`.
- */
 import type { ChonDe } from './hoc-vien-mau.ts';
 
 type GiaTri = { json?: string; hien?: string; loi?: string };
@@ -25,7 +21,6 @@ export type MayCham = {
 const GOC = '/goc-hoc/may-tinh/arena/';
 const nap = <T>(tep: string) => import(/* turbopackIgnore: true */ /* webpackIgnore: true */ `${GOC}${tep}`) as Promise<T>;
 
-/** Trả về khi Python ĐÃ chạy được, nên từ lúc đó ngắt mạng cũng không sao. Tải hỏng thì ném lỗi. */
 export async function napMayCham(maDe: string): Promise<MayCham> {
   const [g, c, s, chonDe, kho] = await Promise.all([
     nap<{ warmUp(): Promise<boolean>; soi: Soi; boSoi(): void }>('grader.js'),

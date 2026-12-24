@@ -11,15 +11,6 @@ import { CoursesService } from 'src/courses/courses.service';
 import { Semaphore } from 'src/common/concurrency/semaphore';
 import { LessonsService, scaledXp } from './lessons.service';
 
-/**
- * Một hàm Prisma giả. `Promise<unknown>` cho giá trị TRẢ VỀ là đủ (mỗi ca tự
- * `mockResolvedValue()` hình dạng nó cần); phần ĐỐI SỐ mới là chỗ cần kiểu thật
- * vì test đọc lại `mock.calls` để chứng minh "XP do SERVER quyết".
- *
- * Trước đây `prisma` khai `any`: `mock.calls[0][0].data.xp.increment` cũng là
- * `any`, nên gõ sai đường dẫn (`.data.xp.inc`) vẫn biên dịch được và chỉ so
- * `undefined` với 50 — test đỏ ở chỗ khó hiểu, hoặc tệ hơn là xanh vô nghĩa.
- */
 type AsyncMock<A extends unknown[] = unknown[]> = jest.Mock<
   Promise<unknown>,
   A
@@ -28,7 +19,6 @@ type AsyncMock<A extends unknown[] = unknown[]> = jest.Mock<
 const asyncMock = <A extends unknown[] = unknown[]>(): AsyncMock<A> =>
   jest.fn<Promise<unknown>, A>();
 
-/** Đối số `prisma.user.update()` ở nhánh cộng XP. */
 type UserUpdateArg = {
   data: { xp: { increment: number } };
 };
@@ -51,7 +41,6 @@ type PrismaMock = {
   $transaction: AsyncMock<[(tx: PrismaMock) => Promise<unknown>]>;
 };
 
-/** Chỉ hàm của CoursesService mà completeLesson() gọi tới. */
 type CoursesMock = { recomputeProgress: AsyncMock };
 
 describe('LessonsService.completeLesson', () => {
@@ -116,17 +105,15 @@ describe('LessonsService.completeLesson', () => {
 
   const COURSE = { id: 'python', lessonCount: 20 };
 
-  // ---------- BB2-7 ----------
   describe('BẮT BUỘC ghi danh trước khi hoàn thành bài (chặn farm XP)', () => {
     it('CHƯA ghi danh -> 403 và KHÔNG cộng XP/streak, KHÔNG ghi tiến độ', async () => {
       prisma.course.findUnique.mockResolvedValue(COURSE);
-      prisma.enrollment.findUnique.mockResolvedValue(null); // chưa đăng ký
+      prisma.enrollment.findUnique.mockResolvedValue(null);
 
       await expect(
         service.completeLesson(1, 1, { courseId: 'python' }),
       ).rejects.toThrow(ForbiddenException);
 
-      // Không được chạm tới bất kỳ đường ghi nào.
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.lessonProgress.createMany).not.toHaveBeenCalled();
       expect(prisma.user.update).not.toHaveBeenCalled();
@@ -146,9 +133,8 @@ describe('LessonsService.completeLesson', () => {
       expect(res.ok).toBe(true);
       expect(res.xpGained).toBeGreaterThan(0);
       expect(prisma.user.update).toHaveBeenCalled();
-      // XP cộng phải là giá trị SERVER quyết định, không theo client gửi lên
       const xpArg = prisma.user.update.mock.calls[0][0].data.xp.increment;
-      expect(xpArg).toBe(50); // DEFAULT_XP khi lesson.xpReward = 0
+      expect(xpArg).toBe(50);
     });
 
     it('client gửi xpEarned rất lớn -> vẫn chỉ cộng theo server', async () => {
@@ -168,14 +154,8 @@ describe('LessonsService.completeLesson', () => {
     });
   });
 
-  // ---------- BE3 ----------
-  // Hai câu đọc trước transaction từng chạy NỐI ĐUÔI (2 vòng tới Neon, đo trong
-  // BE1-MOC-DO.md). Gộp song song thì phải giữ nguyên thứ tự lỗi 404 → 403 → 400.
   describe('course + enrollment đọc song song, thứ tự lỗi giữ nguyên', () => {
     it('enrollment được gọi khi course CHƯA trả về (song song thật, không nối đuôi)', async () => {
-      // course.findUnique chỉ trả về SAU KHI enrollment.findUnique đã được gọi.
-      // Code nối đuôi (await course rồi mới gọi enrollment) không bao giờ gọi
-      // tới enrollment, nên course chờ mãi và hết hạn bên dưới ném lỗi.
       let baoEnrollmentDaGoi!: () => void;
       const enrollmentDaGoi = new Promise<void>((r) => {
         baoEnrollmentDaGoi = r;
@@ -245,8 +225,6 @@ describe('LessonsService.completeLesson', () => {
     });
   });
 
-  // Các chốt chặn có sẵn phải còn nguyên sau khi thêm kiểm tra ghi danh —
-  // và phải chặn TRƯỚC khi kiểm tra ghi danh hoặc ngay sau, miễn là vẫn chặn.
   describe('các chốt chặn khác vẫn giữ nguyên', () => {
     it('thiếu courseId -> 400', async () => {
       await expect(service.completeLesson(1, 1, {})).rejects.toThrow(
@@ -288,8 +266,6 @@ describe('LessonsService.completeLesson', () => {
       ).resolves.toMatchObject({ ok: true });
     });
 
-    // Vách ngăn (bulkhead): transaction hoàn thành bài PHẢI đi qua `completeGate`. Gỡ lời gọi `completeGate.run` khỏi
-    // completeLesson thì vách ngăn vẫn "tồn tại" mà không chặn gì — semaphore.spec.ts không thấy được chuyện đó, ca này thấy.
     it('transaction hoàn thành bài đi qua vách ngăn completeGate đúng một lần', async () => {
       prisma.course.findUnique.mockResolvedValue(COURSE);
       prisma.enrollment.findUnique.mockResolvedValue({
@@ -320,8 +296,6 @@ describe('LessonsService.completeLesson', () => {
     });
 
     it('khoá lessonCount = 0 -> chặn MỌI lessonNo, không còn farm XP vô hạn', async () => {
-      // Khoá mới tạo mặc định 0 bài; guard cũ (lessonCount > 0 && ...) cho qua
-      // hết nên gọi N=1,2,3,... là tự tạo bài rác + cộng 50 XP mỗi lần.
       prisma.course.findUnique.mockResolvedValue({ id: 'moi', lessonCount: 0 });
       prisma.enrollment.findUnique.mockResolvedValue({
         userId: 1,

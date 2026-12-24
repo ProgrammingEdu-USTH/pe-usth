@@ -1,22 +1,3 @@
-/**
- * BẢN ĐỒ TOÀN KHOÁ — nút, cạnh phụ thuộc và cách tính tiến độ.
- *
- * Mỗi nút là MỘT HOẶC VÀI HỌC PHẦN (module) của bốn khoá đang có bài. Cạnh nối hai nút là quan hệ "học
- * trước": `can` (cần trước) vẽ nét liền, `nen` (nên biết trước) vẽ nét chấm.
- *
- * Cạnh KHÔNG tự đặt. Với Python, Database và Database nâng cao, cạnh được suy ra từ chính nội dung bài:
- *  · Python: trường `before[]` của từng bài trong scripts/pe-da/source/course.json;
- *  · Database và nâng cao: dòng "Điều kiện trước:" / "Đã học:" ở đầu mỗi bài trong scripts/pe-doc/source;
- *  · Machine Learning: `prereq` của từng bài trong studio-lessons.json.
- * `e2e/unit/lo-trinh-tong.test.mjs` đọc lại các nguồn đó: bản đồ chỉ được bỏ cạnh thừa (đã có đường đi
- * khác), không được đảo thứ tự hay làm mất một quan hệ. Cạnh nối khoá và vài cạnh ngoài dữ liệu nằm ở
- * `NGOAI_DU_LIEU` kèm lý do. Hai quan hệ ngược chiều của bài ôn tập nằm ở `BO_QUA`.
- *
- * Vị trí `(lan, hang)` là lưới xếp tay: `lan` là làn dọc (số lẻ .5 là giữa hai làn), `hang` là hàng. Cha luôn ở
- * hàng trên con, nên đồ thị chắc chắn không có vòng; hình học nằm ở do-thi.ts.
- *
- * `id` là khoá dùng trong liên kết `/lo-trinh#<id>` (Quán Mây trỏ vào đây) — đừng đổi khi chỉ sửa chữ.
- */
 export type KhoaTong = 'python_advanced' | 'database' | 'database_advanced' | 'machine_learning';
 
 export type NutTong = {
@@ -24,21 +5,14 @@ export type NutTong = {
   ten: string;
   moTa: string;
   khoa: KhoaTong;
-  /** Số thứ tự học phần (1-based) trong khoá mà nút này gom. */
   phan: readonly number[];
-  /** "Học xong bạn làm được". */
   ketQua: readonly string[];
-  /** Cần học trước (nét liền). */
   can: readonly string[];
-  /** Nên biết trước (nét chấm). */
   nen?: readonly string[];
   lan: number;
   hang: number;
-  /** Điểm vào: người mới bắt đầu từ đây. */
   vao?: true;
-  /** Nút chốt của khoá: dự án tổng hợp. */
   duAn?: true;
-  /** Bài thực hành theo ngữ cảnh gắn với nút này. */
   thucHanh?: ReadonlyArray<{ ten: string; href: string }>;
 };
 
@@ -55,7 +29,6 @@ const QM = '/quan-may';
 const LAB = '/lab-sql/ad01.html';
 
 export const NUT: readonly NutTong[] = [
-  // ───────────── Python (làn 0–1) ─────────────
   {
     id: 'py-nen', ten: 'Python nền tảng', khoa: 'python_advanced', phan: [1], can: [], lan: 0.5, hang: 0, vao: true,
     moTa: 'Chạy chương trình đầu tiên, biến, chuỗi, list, set, hàm: nền cho mọi nhánh còn lại.',
@@ -103,7 +76,6 @@ export const NUT: readonly NutTong[] = [
     ketQua: ['Làm sạch và đối chiếu số liệu lạ', 'Lập báo cáo theo món, giờ và tháng', 'Tự kiểm tra tổng các nhóm bằng tổng cả bảng'],
   },
 
-  // ───────────── Machine Learning (làn 2–3) ─────────────
   {
     id: 'ml-co-so', ten: 'Cơ sở toán và dữ liệu', khoa: 'machine_learning', phan: [1], can: ['py-numpy'], lan: 2, hang: 2,
     moTa: 'Dữ liệu là bảng và vector, thống kê mô tả, ma trận hiệp phương sai, chuẩn hoá và tránh rò rỉ dữ liệu.',
@@ -137,7 +109,6 @@ export const NUT: readonly NutTong[] = [
     ketQua: ['Chạy một vòng K-Means và theo dõi SSE', 'Giảm chiều bằng PCA', 'Giải thích vì sao Random Forest giảm phương sai'],
   },
 
-  // ───────────── Database (làn 4–6) ─────────────
   {
     id: 'db-bat-dau', ten: 'Bắt đầu với dữ liệu', khoa: 'database', phan: [1, 2], can: [], lan: 5, hang: 0, vao: true,
     moTa: 'Cách học khoá này, cài MySQL, và toán nền: tập hợp, quan hệ, hàm, đồ thị.',
@@ -197,7 +168,6 @@ export const NUT: readonly NutTong[] = [
     ketQua: ['Dựng schema và bảo vệ ràng buộc', 'Viết báo cáo nhiều bảng', 'Đo hiệu năng và xử lý lỗi của cả hệ thống'],
   },
 
-  // ───────────── Database nâng cao (làn 4–6, dưới Database) ─────────────
   {
     id: 'adb-lap-luan', ten: 'Lập luận về truy vấn', khoa: 'database_advanced', phan: [1], can: [], nen: ['db-du-an'], lan: 4, hang: 8.7,
     moTa: 'Hợp đồng kết quả và tính đúng của SQL, phép tính quan hệ, SQL nhiều tầng, đệ quy và Datalog.',
@@ -254,10 +224,6 @@ export const SAP_CO: readonly SapCo[] = [
 
 export const NUT_THEO_ID: Record<string, NutTong> = Object.fromEntries(NUT.map((n) => [n.id, n]));
 
-/**
- * Cạnh KHÔNG suy ra được từ nội dung bài (bản đồ vẫn vẽ vì lý do dưới đây).
- * Mỗi cạnh: [từ, đến, lý do].
- */
 export const NGOAI_DU_LIEU: ReadonlyArray<readonly [string, string, string]> = [
   ['py-nen', 'py-ung-dung', 'Python ứng dụng chỉ cần nền tảng; đường tắt này nói rõ có thể học ngay sau Python nền tảng, song song với NumPy.'],
   ['py-numpy', 'ml-co-so', 'Khoá Machine Learning viết bằng NumPy: cạnh nối khoá do nhóm đặt, bài ML không khai điều kiện trước ở khoá khác.'],
@@ -267,18 +233,14 @@ export const NGOAI_DU_LIEU: ReadonlyArray<readonly [string, string, string]> = [
   ['db-du-an', 'adb-storage', 'Như trên.'],
 ];
 
-/** Quan hệ có trong bài nhưng đi NGƯỢC thứ tự học phần, nên bản đồ không vẽ. [từ, đến, lý do]. */
 export const BO_QUA: ReadonlyArray<readonly [string, string, string]> = [
   ['py-on-tap', 'py-truc-quan', 'EX08 (học phần ôn tập) đứng trước VZ28, VZ29: bài ôn tập chen vào giữa học phần trực quan hoá.'],
   ['py-on-tap', 'py-he-dieu-hanh', 'Một bài ở phần Multiprocessing dùng bài ôn tập EX; hai phần cùng nhóm lập lịch nên chỉ vẽ chiều xuôi.'],
 ];
 
-// ─────────────────────────── bài của từng nút, tiến độ, gợi ý ───────────────────────────
-
 export type BaiNut = { khoa: KhoaTong; no: number; code: string; ten: string; href: string };
 export type GiaoTrinhTong = Record<KhoaTong, { module: Array<Array<{ code: string; no: number; ten: string }>> }>;
 
-/** Bài của nút theo đúng thứ tự trong khoá. Học phần không có trong giáo trình thì ném lỗi lúc dựng. */
 export function baiCuaNut(nut: NutTong, giaoTrinh: GiaoTrinhTong): BaiNut[] {
   const mods = giaoTrinh[nut.khoa].module;
   return nut.phan.flatMap((p) => {
@@ -288,7 +250,6 @@ export function baiCuaNut(nut: NutTong, giaoTrinh: GiaoTrinhTong): BaiNut[] {
   });
 }
 
-/** Khoá Python ghi mỗi bài dạng "PY01 · Tên bài"; số bài chạy suốt khoá, học phần là từng nhóm bài. */
 export function hocPhanPython(modules: ReadonlyArray<{ lessons: readonly string[] }>) {
   let no = 0;
   return modules.map((m) =>
@@ -303,23 +264,16 @@ export type TienDoNut = {
   xong: number;
   tong: number;
   trangThai: 'chua' | 'dang' | 'xong';
-  /** Đã đạt bài kiểm tra cuối phần ("đã vững"): coi như đã biết dù chưa học hết bài. */
   vung?: boolean;
 };
 
-/** Đếm theo bài đã học THẬT (không có nút tự đánh dấu): `daHoc` có dạng `khoa:số bài`. */
 export function tienDoNut(bai: readonly BaiNut[], daHoc: ReadonlySet<string>): TienDoNut {
   const xong = bai.filter((b) => daHoc.has(`${b.khoa}:${b.no}`)).length;
   return { xong, tong: bai.length, trangThai: bai.length > 0 && xong === bai.length ? 'xong' : xong > 0 ? 'dang' : 'chua' };
 }
 
-/**
- * Nút gợi ý học tiếp: chưa xong (cũng chưa vững), và mọi nút "cần" đã xong hoặc đã vững. Nút không có "cần" nào (như Database nâng cao,
- * chỉ có "nên") dùng "nên" thay; điểm vào không điều kiện thì luôn đủ điều kiện.
- */
 export function goiYHocTiep(tien: Readonly<Record<string, TienDoNut>>): Set<string> {
   const goiY = new Set<string>();
-  /* "Đã biết" = học hết bài HOẶC đạt bài kiểm tra cuối phần (kiểm tra đầu vào để nhảy cóc). */
   const daBiet = (id: string) => tien[id]?.trangThai === 'xong' || tien[id]?.vung === true;
   for (const n of NUT) {
     if (daBiet(n.id)) continue;
@@ -329,7 +283,6 @@ export function goiYHocTiep(tien: Readonly<Record<string, TienDoNut>>): Set<stri
   return goiY;
 }
 
-/** Nút học song song với nút này: không phải tổ tiên cũng không phải hậu duệ, nhưng chung một nút cha. */
 export function hocSongSong(id: string): string[] {
   const cha = (x: string) => [...(NUT_THEO_ID[x]?.can ?? []), ...(NUT_THEO_ID[x]?.nen ?? [])];
   const tienBoi = (x: string, thu = new Set<string>()): Set<string> => {
@@ -341,7 +294,6 @@ export function hocSongSong(id: string): string[] {
   return NUT.filter((n) => n.id !== id && !toTien.has(n.id) && !tienBoi(n.id).has(id) && cha(n.id).some((c) => cung.has(c))).map((n) => n.id);
 }
 
-/** Nút nối tiếp trực tiếp (nút này là "cần" hay "nên" của chúng). */
 export function moDuongToi(id: string): string[] {
   return NUT.filter((n) => n.can.includes(id) || (n.nen ?? []).includes(id)).map((n) => n.id);
 }

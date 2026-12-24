@@ -1,36 +1,13 @@
-/* Tập thử AD01 trong khung của Quán Mây. Vanilla JS, không framework, không vòng lặp hoạt ảnh.
- *
- * DÙNG LẠI QUÁN MÂY, KHÔNG VIẾT BẢN THỨ HAI: CSS (/quan-may/quan-may.css) và bộ vẽ isometric
- * (window.QuanMayIso từ /quan-may/iso.js). KHÔNG nạp quan-may.js: tệp đó tự dựng bản đồ và điều hướng ngay khi
- * nạp. Hàm avatar/h/rich bên dưới là bản rút gọn của hàm cùng tên ở đó (chỉ nhánh Linh).
- *
- * BỐN BƯỚC (Vụ việc · Đoán · Thử · Viết), MỖI BƯỚC LÀ MỘT VIỆC TAY LÀM (phản hồi người thử 26/11: bản trước "chỉ bấm bấm rồi trôi qua", chữ bị đọc lướt,
- * và đáp án trắc nghiệm đoán được bằng cách chọn câu dài nhất):
- *  0. Vụ việc: nhìn ba bảng THẬT, đọc luật báo cáo, tự bấm tìm mọi dòng của đơn 101. Dữ liệu và luật đến TRƯỚC câu hỏi.
- *  1. Đoán  : gõ HAI con số (số hàng sau khi nối, tổng tiền hàng) — không có phương án nào để chọn. Chốt rồi mới thấy bảng nối
- *             hiện từng hàng, bấm một hàng thì nét nối tương ứng trên quầy sáng lên.
- *  2. Thử   : ba núm vặn (gom dòng hàng trước · gom thanh toán trước · giữ đơn thiếu). Mỗi lần vặn, cảnh đổi số nét nối
- *             (4 → 2 → 1), câu SQL sinh ra đổi theo, và bảng kết quả chạy lại ngay. Hai nhiệm vụ mở khoá bước sau.
- *  3. Viết  : tự gõ lại câu sửa, chấm trên dữ liệu của quán VÀ dữ liệu thử thêm (ẩn).
- *
- * CÂN NHẮC MÁY YẾU (spike 26/11/2026: sql.js khởi động 37-52 ms thường, 159-229 ms khi CPU chậm 4x; ~0,34 MB gzip):
- *  - Engine KHÔNG nạp khi mở trang. Chỉ nạp khi vào bước "Thử" (hoặc lần chạy đầu), nên màn Đoán mở tức thì.
- *  - Cảnh là SVG ~60 phần tử, vẽ lại khi vặn núm; hoạt ảnh duy nhất là CSS transition trên các nét nối. Không rAF, không canvas.
- *    `prefers-reduced-motion`: nét hiện ngay, hàng bảng hiện ngay.
- *  - Mỗi lần chạy có hạn 5 giây (terminate + dựng lại worker), vì sql.js chạy đồng bộ.
- */
 (function () {
   'use strict';
   const D = window.LabSqlAd01;
   const ISO = window.QuanMayIso;
   const KN = window.PEKhaiNiem;
-  // Phòng này KHÔNG lưu tiến độ: rời trang là làm lại từ đầu. Nên mọi liên kết sang bài học của khoá mở ở tab mới.
   KN.tabMoi = true;
   const BAI_AD01 = '/lesson/database_advanced?lesson=0';
   const bar = document.getElementById('bar');
   const view = document.getElementById('view');
 
-  /* ---------- worker, nạp lười, hạn giờ ---------- */
   let worker = null;
   let seq = 0;
   const cho = new Map();
@@ -50,7 +27,7 @@
     return new Promise((ok, no) => {
       const timer = setTimeout(() => {
         cho.delete(id);
-        try { worker.terminate(); } catch { /* đã chết */ }
+        try { worker.terminate(); } catch { }
         worker = null;
         no(new Error('Câu SQL chạy quá 5 giây nên bị dừng (có vòng lặp không dừng?).'));
       }, 5000);
@@ -59,7 +36,6 @@
     });
   }
 
-  /* ---------- trợ giúp dựng DOM ---------- */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const rich = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
   function h(tag, props, ...kids) {
@@ -94,20 +70,14 @@
         h('tbody', null, b.hang.map((r) => h('tr', null, r.map((v, i) => h('td', { class: v === null ? 'null' : (danhDauSai && danhDauSai(r, i) ? 'bad' : '') }, v === null ? 'NULL' : String(v))))))));
   }
 
-  /* ---------- cảnh isometric: đơn 101 trên quầy ---------- */
-  // Dữ liệu thật của đơn 101 (khớp ad01-data.js): hai dòng hàng, hai lần thanh toán.
   const HANG = [['Trà đào', 60], ['Bánh', 40]];
   const TRA = [['lần 1', 60], ['lần 2', 40]];
   const tongH = HANG.reduce((a, x) => a + x[1], 0);
   const tongT = TRA.reduce((a, x) => a + x[1], 0);
 
   function canh(o) {
-    // o: { cap: bool (hiện các nét nối), preL, preP: bên đó đã gom về MỘT hàng, tong: null | 'bad' | 'ok' }
-    // Phòng nhỏ (5 x 4) và đơn vị vẽ lớn hơn Quán Mây (64): ở đây không có gì ngoài quầy, nên cảnh phải lấp đầy khung.
     const k = ISO.kit(64);
     const p = k.parts;
-    // Nhãn so le HAI độ cao: nhãn rộng hơn khoảng cách giữa các món nên đặt cùng độ cao là đè lên nhau (đã thấy ở bản đầu).
-    // Một bên đã gom thì chỉ còn MỘT hộp ở giữa: số nét nối tụt 4 → 2 → 1, đó là điều núm vặn phải cho thấy.
     const hang = o.preL ? [[1.25, 'Tổng hàng ' + tongH, 2.6]] : [[0.75, 'Trà đào 60', 1.95], [1.75, 'Bánh 40', 3.25]];
     const tra = o.preP ? [[3.3, 'Tổng TT ' + tongT, 2.6]] : [[2.8, 'TT lần 1 · 60', 1.95], [3.75, 'TT lần 2 · 40', 3.25]];
     let s = k.room(5, 4) + ISO.sign(k, 0.7, 2.35) + ISO.windowAt(k.onBackWall, 3.4, 1.9);
@@ -125,12 +95,9 @@
     }
     hang.forEach(([x, t, z]) => { s += k.pill(x + 0.35, 1.9, z, t, 'warm'); });
     tra.forEach(([x, t, z]) => { s += k.pill(x + 0.35, 1.9, z, t, 'plain'); });
-    // Kết luận nổi ở khoảng trống trước quầy, không đè lên biển hiệu.
     if (o.tong) s += `<g class="${o.tong === 'bad' ? 'pulse' : ''}">${k.pill(2.6, 3.2, 1.4, o.tong === 'bad' ? 'Tiền hàng: sai ✗' : 'Tiền hàng: 100 ✓', o.tong === 'bad' ? 'bad' : 'good')}</g>`;
     return h('div', { class: 'scene-wrap', html: ISO.wrap('-235 -200 560 520', s, 'Quầy của Linh: đơn 101 có hai dòng hàng và hai phiếu thanh toán') });
   }
-  // "Tòa nhà truy vấn": mỗi phép nối thêm MỘT tầng, và tấm sàn phình theo số hàng. Cùng ý với bản mô phỏng Call Stack 2.5D
-  // (mỗi lời gọi hàm là một tầng), nhưng tầng ở đây là các phép nối. Thấy tầng 3 phình gấp đôi tầng 1 là thấy grain bị nhân.
   function toaNha(tang, o) {
     const k = ISO.kit(50);
     const nhan = ['Đơn đã thanh toán', o.preL ? '+ tổng dòng hàng' : '+ dòng hàng', o.preP ? '+ tổng thanh toán' : '+ thanh toán'];
@@ -145,9 +112,6 @@
   }
   const hienCap = (el) => requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.iso-pair').forEach((x) => x.classList.add('on'))));
 
-  /* ---------- trạng thái và các màn ---------- */
-  // Bốn bước. "Vụ việc" ra đời sau phản hồi 26/11: người học không hề thấy dữ liệu, không biết báo cáo phải ra sao, và gặp
-  // JOIN/NULL/grain khi chưa ai giải thích. Dữ liệu và luật báo cáo phải đến TRƯỚC câu hỏi đầu tiên.
   const PH = ['Vụ việc', 'Đoán', 'Thử', 'Viết'];
   const moi = () => ({
     ph: 0, max: 0, tim: new Set(), thong: '',
@@ -158,7 +122,6 @@
   });
   let st = moi();
 
-  // Cùng khuôn ô HUD của Quán Mây: biểu tượng trong span đầu (grid), chữ trong span sau.
   const SAO_ICON = '<path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/>';
   const soSao = () => Object.values(st.sao).filter(Boolean).length;
 
@@ -183,12 +146,9 @@
   const khung = (stage, side) => h('div', { class: 'ep-grid' }, h('div', { class: 'main-col' }, stage, KN.row('lab')), h('aside', { class: 'side' }, ...side));
   const tiep = (n) => () => { st.ph = n; st.max = Math.max(st.max, n); ve(); };
   const ghi = (t) => h('p', { class: 'ghi', html: rich(t) });
-  /* Gập bàn phím ảo ngay lúc bấm nút, không đợi kết quả: máy tính thì kết quả về lúc người học có thể đã gõ tiếp. */
   function gapBanPhim() {
     if (matchMedia('(pointer: coarse)').matches && document.activeElement) document.activeElement.blur();
   }
-  /* Đưa khối vừa hiện vào màn. Trên điện thoại nó nằm dưới ô soạn, sau hàng nút dính: chạm "Chạy thử" mà màn hình đứng yên thì
-     người học tưởng nút hỏng. Khối đã nằm trọn trong màn, hoặc người học đang gõ tiếp, thì không cuộn. */
   function dua(el) {
     const dang = document.activeElement;
     if (dang && dang.tagName === 'TEXTAREA') return;
@@ -203,8 +163,6 @@
   }
   const nhoBam = (tr, f) => { tr.addEventListener('click', f); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); };
 
-  /* ---------- sổ của quán: ba bảng THẬT, để người học luôn thấy mình đang nói về dữ liệu nào ---------- */
-  // o.hl: mã đơn cần tô sáng. o.chon: cho bấm vào từng dòng (bài "tìm đơn 101").
   const thuocDon = (ten, r) => (ten === 'purchases' ? r[0] : r[1]);
   function soQuan(o) {
     o = o || {};
@@ -236,7 +194,6 @@
       ['Grain', 'một hàng của bảng đại diện cho cái gì. Báo cáo này cần: một hàng = một đơn.', 'lab-grain'],
     ].map(([t, g, id]) => h('div', null, h('dt', null, KN.chip(id, t)), h('dd', null, g)))));
 
-  /* ---------- 0. Vụ việc: nhìn dữ liệu, biết luật, tự tìm đơn 101 ---------- */
   function manVuViec() {
     const CAN = Object.entries(D.HIEN_THI).reduce((a, [ten, b]) => a + b.hang.filter((r) => thuocDon(ten, r) === 101).length, 0);
     const tin = h('p', { class: 'vv-tin', 'aria-live': 'polite' });
@@ -264,7 +221,6 @@
       });
     });
     veTin();
-    // Việc cần làm lên ĐẦU, bảng ngay sau; cảnh quầy chỉ là phần trang trí nên xuống cuối và ẩn trên điện thoại.
     const stage = h('section', { class: 'stage' }, tin, so, h('div', { class: 'chi-rong scene-mini wide' }, canh({})));
     return khung(stage, [
       h('div', { class: 'talk' }, bubble('Chào bạn! Quán em ghi sổ thế này: **đơn**, **dòng hàng**, **thanh toán**. Cuối ngày em phải làm **một báo cáo** để chủ quán **chốt tiền và quyết định nhập hàng**. Bạn xem sổ giúp em nhé.', 'happy')),
@@ -273,7 +229,6 @@
     ]);
   }
 
-  /* ---------- 1. Đoán: gõ hai con số ---------- */
   function manDoan() {
     const stage = h('section', { class: 'stage' });
     const nhapHang = h('input', { type: 'number', inputmode: 'numeric', min: '0', max: '99', id: 'so-hang', value: st.soHang, disabled: st.chot });
@@ -291,7 +246,6 @@
         o('so-tong', 'Cộng cột tiền hàng (line_total) của các hàng đó ra bao nhiêu?', nhapTong, dungT)));
 
     if (st.chot) {
-      // Bảng nối hiện từng hàng; bấm hàng nào thì nét nối tương ứng trên quầy đổi màu.
       const rows = [];
       HANG.forEach(([tenH, gH], hi) => TRA.forEach(([tenT, gT], ti) => rows.push([hi * TRA.length + ti, tenH, gH, tenT, gT])));
       const tbl = h('table', { class: 'kq led' },
@@ -313,14 +267,13 @@
     return khung(stage, [h('div', { class: 'talk' }, bubble(noi, st.chot ? (dungH && dungT ? 'happy' : 'wow') : 'think')), acts]);
   }
 
-  /* ---------- 2. Thử: ba núm vặn, kết quả chạy lại ngay ---------- */
   function manThu() {
     const k = st.knob;
     const ra = h('div', { class: 'ketqua', 'aria-live': 'polite' });
     const vua = h('p', { class: 'vua', 'aria-live': 'polite' });
     const bao = h('div', { class: 'bao' });
     const khungToa = h('div', { class: 'scene-mini wide' });
-    let vuaVan = null; // núm vừa vặn: để câu "điều vừa đổi" nói đúng núm nào
+    let vuaVan = null;
     const code = h('pre', { class: 'code' });
     const goals = h('ul', { class: 'goals' });
     const acts = h('div', { class: 'acts' });
@@ -340,7 +293,7 @@
       ra.replaceChildren(ghi('Đang chạy…'));
       try {
         const [r, ...dem] = await Promise.all([goi('chay', q.sql), ...q.tang.map((t) => goi('chay', t))]);
-        if (my !== lan) return; // đã vặn tiếp: bỏ kết quả cũ
+        if (my !== lan) return;
         const tang = dem.map((d) => (d.bang && d.bang.hang[0] ? d.bang.hang[0][0] : 0));
         khungToa.replaceChildren(toaNha(tang, k));
         const hang = r.bang ? r.bang.hang : [];
@@ -349,7 +302,6 @@
         const b = hang.length === Object.keys(D.CAN_RA).length && hang.every((x) => D.CAN_RA[x[0]] && D.CAN_RA[x[0]][0] === x[1] && D.CAN_RA[x[0]][1] === x[2]);
         st.daThu = true;
         if ((a && !st.nv.a) || (b && !st.nv.b)) { st.nv.a = st.nv.a || a; st.nv.b = st.nv.b || b; veGoals(); }
-        // Sổ báo cáo của chủ quán: cùng một bảng kết quả, nhưng đọc bằng con mắt của người SẼ DÙNG nó để quyết định.
         const cong = (i) => hang.reduce((acc, x) => acc + (x[i] == null ? 0 : x[i]), 0);
         const X = cong(1), Y = cong(2), T = D.KET_THAT;
         const khop = X === T && Y === T;
@@ -361,7 +313,6 @@
           h('p', { class: 'bao-kl', html: rich(khop ? 'Báo cáo **khớp két**. Chủ quán yên tâm chốt sổ.'
             : X > T ? `Báo cáo ghi **${X}k** nhưng két chỉ có **${T}k**: chủ quán tưởng quán lời hơn thật ${X - T}k và định đặt thêm hàng.`
               : `Báo cáo ghi **${X}k** tiền hàng và **${Y}k** khách trả, lệch với két **${T}k**: chủ quán sẽ nghi có người ăn bớt.`) }));
-        // "Điều vừa đổi": nối lời Linh với số thật, như khung "What changed" của bản mô phỏng Call Stack.
         const cur = { tang, d: d101 ? [d101[1], d101[2]] : null };
         const chuoi = (t) => t.join(' · ');
         vua.className = 'vua' + (vuaVan ? ' co' : '');
@@ -376,24 +327,20 @@
     const gat = (key, ten, phu, knId, knNhan) => {
       const b = h('button', { type: 'button', role: 'switch', class: 'gat', 'aria-checked': String(k[key]), onclick: () => { k[key] = !k[key]; vuaVan = { ten, bat: k[key] }; b.setAttribute('aria-checked', String(k[key])); b.querySelector('.tg').textContent = k[key] ? 'Bật' : 'Tắt'; chay(); } },
         h('span', null, h('b', null, ten), h('small', null, phu)), h('span', { class: 'tg' }, k[key] ? 'Bật' : 'Tắt'));
-      // Chip nằm CẠNH công tắc, không nằm trong nó: một nút không được chứa nút khác.
       return h('div', { class: 'gat-row' }, b, KN.chip(knId, knNhan));
     };
     chay();
-    // Núm và nhiệm vụ nằm TRONG khung chính, trên cảnh: trên điện thoại cột bên rơi xuống dưới cả cảnh lẫn câu SQL,
-    // tức người học phải cuộn qua mọi thứ mới thấy cái họ cần vặn.
     const nut = h('div', { class: 'gats' },
       gat('preL', 'Gom dòng hàng trước khi nối', 'mỗi đơn còn MỘT hàng tiền hàng', 'lab-grain', 'Grain'),
       gat('preP', 'Gom thanh toán trước khi nối', 'mỗi đơn còn MỘT hàng tiền trả', 'lab-grain', 'Grain'),
       gat('left', 'Giữ đơn thiếu dòng hoặc thanh toán', 'LEFT JOIN thay cho JOIN', 'lab-left-join', 'LEFT JOIN'));
-    st.truoc = null; // vào bước Thử là bắt đầu so sánh lại từ đầu
+    st.truoc = null;
     const stage = h('section', { class: 'stage' }, nut, goals, bao, vua, khungToa, h('div', { class: 'pane' }, code, ra), hopDong(false), tuNgu(false));
     return khung(stage, [
       h('div', { class: 'talk' }, bubble('Chủ quán sẽ đọc báo cáo này, nên nó phải **khớp két**. Em có ba núm vặn: **vặn thử** rồi nhìn sổ báo cáo, tòa nhà truy vấn và bảng kết quả.', 'think')),
       acts]);
   }
 
-  /* ---------- 3. Viết: tự gõ lại, chấm trên dữ liệu thường và dữ liệu ẩn ---------- */
   function manViet() {
     const o = h('textarea', { class: 'code', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', rows: '12', 'aria-label': 'Câu SQL của bạn' });
     o.value = st.cauHV != null ? st.cauHV : D.SAI;
@@ -413,8 +360,6 @@
     const mau = h('div');
     const nutMau = btn('Xem lời giải mẫu', () => { gapBanPhim(); st.xemMau = true; mau.replaceChildren(h('p', { class: 'ghi' }, 'Lời giải mẫu (một cách viết, không phải cách duy nhất):'), h('pre', { class: 'code' }, D.DAP_AN)); nutMau.disabled = true; dua(mau); });
     if (st.xemMau) { nutMau.disabled = true; mau.replaceChildren(h('p', { class: 'ghi' }, 'Lời giải mẫu (một cách viết, không phải cách duy nhất):'), h('pre', { class: 'code' }, D.DAP_AN)); }
-    // Đạt rồi thì "Xong tập này" thế chỗ "Chấm bài" ngay trong hàng nút luôn thấy; sửa câu SQL thì "Chấm bài" trở lại.
-    // Hai nút đứng cùng chỗ nên cú chạm thứ hai của một lần chạm đúp bị bỏ qua, không thì nó nhảy thẳng tới màn cuối.
     const acts = h('div', { class: 'acts' });
     const veActs = (dat) => {
       const luc = performance.now();
@@ -434,12 +379,11 @@
         if (r.dat) { st.sao.dat = true; st.sao.sach = st.goiY === 0 && !st.xemMau; veBar(); }
         veActs(r.dat);
         ra.replaceChildren(h('p', { class: 'ghi', html: rich((r.dat ? '**Đúng.** ' : '') + D.viPhanHoi(r.phanHoi)) }));
-        if (r.bang) ra.append(bang(r.bang)); // replaceChildren(null) in ra chữ "null", ngay trong bài dạy về NULL
+        if (r.bang) ra.append(bang(r.bang));
       } catch (e) { ra.replaceChildren(h('p', { class: 'ghi' }, D.viLoi(e.message))); }
       dua(ra);
     };
     const stage = h('section', { class: 'stage' },
-      // Tên bảng và cột lúc nào cũng thấy (đang gõ SQL thì cần đúng cái này); dữ liệu thì gập, để ô gõ không bị đẩy khỏi màn hình.
       h('p', { class: 'luoc-do', html: Object.entries(D.HIEN_THI).map(([ten, b]) => `<code>${ten}</code>(${b.cot.join(', ')})`).join(' · ') }),
       h('details', { class: 'goi' }, h('summary', null, 'Sổ của quán (dữ liệu)'), soQuan()),
       hopDong(false), o, h('div', { class: 'pane' }, ra, h('div', { class: 'giup' }, nutY, nutMau), goiY, mau));
@@ -448,7 +392,6 @@
   }
 
   function manXong() {
-    // "Ngày mai": chạy chính câu của người học trên bộ dữ liệu ẩn rồi MỞ nó ra. Đó là lý do câu phải đúng chứ không chỉ "ra số đẹp hôm nay".
     const mai = h('div', { class: 'mai' });
     if (st.cauHV) {
       mai.append(h('p', { class: 'ghi' }, 'Đang chạy câu của bạn trên số liệu ngày mai…'));
@@ -466,7 +409,6 @@
         h('li', null, h('i', null, '✓'), h('span', { html: rich('Biết nguyên nhân: nối hai bảng con vào cùng một bảng cha **nhân các hàng** với nhau (grain bị đổi).') })),
         h('li', null, h('i', null, '✓'), h('span', null, 'Sửa bằng cách gom mỗi nhánh về đúng grain (một hàng một đơn) TRƯỚC khi ghép.')))));
     const n = soSao();
-    // Chỉ nói điều ĐÃ xảy ra: bản trước luôn khen "đoán đúng ngay" kể cả khi người học đoán sai.
     const duoc = [st.sao.doan && 'đoán đúng ngay', st.sao.dat && 'chấm đạt', st.sao.sach && 'không cần gợi ý hay lời giải mẫu'].filter(Boolean);
     const thieu = [!st.sao.doan && 'đoán đúng trước khi chạy', !st.sao.sach && 'làm không cần gợi ý hay lời giải mẫu'].filter(Boolean);
     return khung(stage, [

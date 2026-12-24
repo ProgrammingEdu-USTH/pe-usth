@@ -1,7 +1,3 @@
-"""Lấy bài SAI thật từ ProgFeed, kèm dòng mà CHÍNH người đó sửa sau này. Ghi ra .du-lieu/ (không theo dõi trong git).
-
-Mã sinh viên không bao giờ được chạy ở đây, chỉ đọc cây cú pháp. Chạy mã là việc của bộ chấm trong Pyodide (do.mjs).
-"""
 import ast
 import csv
 import difflib
@@ -14,11 +10,10 @@ from pathlib import Path
 
 DAY = Path(__file__).parent
 sys.path.insert(0, str(DAY.parents[1] / "ml" / "bai-lam-that"))
-from nap import tai_progfeed  # noqa: E402 - cùng tệp, cùng commit và sha256 đã ghim với phép đo mô hình
+from nap import tai_progfeed  # noqa: E402
 
 
 def dong_ma(code):
-    """[(số dòng, chữ)] của các dòng có mã: bỏ dòng trống, chú thích và docstring."""
     cay = ast.parse(code)
     bo = set()
     for n in ast.walk(cay):
@@ -33,7 +28,6 @@ def dong_ma(code):
 
 
 def cho_sua(sai, dung):
-    """Các dòng của `sai` bị đổi để thành `dung`. Chỗ chỉ thêm dòng thì tính hai dòng kề hai bên chỗ thêm."""
     a, b = dong_ma(sai), dong_ma(dung)
     ra = set()
     for op, i, j, _, _ in difflib.SequenceMatcher(None, [x[1] for x in a], [x[1] for x in b], autojunk=False).get_opcodes():
@@ -45,7 +39,6 @@ def cho_sua(sai, dung):
 
 
 def tu_cua(code):
-    """Dãy từ của mã, tên riêng thay bằng thứ tự xuất hiện: hai bài khác nhau ở tên biến thì coi là như nhau."""
     cay = ast.parse(code)
     rieng = {n.arg for n in ast.walk(cay) if isinstance(n, ast.arg)} | {n.id for n in ast.walk(cay) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
     so, ra = {}, []
@@ -56,7 +49,6 @@ def tu_cua(code):
 
 
 def gan_nhat(sai, dung):
-    """Bài ĐÚNG giống bài sai nhất trong số bài đúng của người khác."""
     s = difflib.SequenceMatcher(None, autojunk=False)
     s.set_seq2(sai)
     tot, diem = None, -1.0
@@ -68,7 +60,7 @@ def gan_nhat(sai, dung):
 
 
 def lay(dong, cac_de):
-    nop = defaultdict(dict)  # (người, hàm) -> {lúc: [mã, đạt hết không]}
+    nop = defaultdict(dict)
     for r in dong:
         f = r["function_name"]
         if f in cac_de and f"def {f}" in r["code_snippet"]:
@@ -90,7 +82,6 @@ def lay(dong, cac_de):
             cu = sai.setdefault((f, khoa), {"de": f, "nguoi": nguoi, "code": code, "sua": None})
             if cu["sua"] is None and sua:
                 cu["sua"], cu["nguoi"], cu["code"] = sua, nguoi, code
-    # Một mã có người đạt, có người trượt là do máy chấm gốc hay do phần khác của tệp: không biết nó sai thật hay không thì bỏ
     con = [v for (f, k), v in sai.items() if k not in dung[f]]
     tu = {f: [(n, c, tu_cua(c)) for n, c in ds.values()] for f, ds in dung.items()}
     for v in con:

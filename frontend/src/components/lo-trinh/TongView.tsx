@@ -25,11 +25,9 @@ import { NetVe, type HinhNen } from './NenBanDo';
 import SnowCap from '@/components/snow/SnowCap';
 import rieng from './cua-ban.module.css';
 import styles from './lo-trinh.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
 
 const DO_THI = taoDoThi(NUT, SAP_CO);
-/** Nét vẽ lấp các khoảng giấy trống giữa khung các khoá: [hình, x, y, cỡ] theo toạ độ của DO_THI. */
 const NEN_TONG: ReadonlyArray<readonly [HinhNen, number, number, number]> = [
   ['may', 480, 1010, 1.2], ['laBan', 590, 1190, 2.1], ['cay', 700, 1040, 1.3], ['cay', 742, 1062, 0.9], ['nui', 470, 1400, 1.7], ['cay', 560, 1412, 1.2],
   ['song', 700, 1370, 1.4], ['may', 90, 1390, 1.2], ['nui', 250, 1480, 1.9], ['nui', 150, 1500, 1.3], ['cay', 60, 1510, 1.3], ['cay', 345, 1505, 1],
@@ -38,7 +36,6 @@ const NEN_TONG: ReadonlyArray<readonly [HinhNen, number, number, number]> = [
 ];
 const KHOA_THU_TU: KhoaTong[] = ['python_advanced', 'machine_learning', 'database', 'database_advanced'];
 const HOC_TINH = ['database', 'database_advanced', 'machine_learning'] as const;
-/** Chỉ cần `courseId` và số bài để đọc tiến độ khoá Python (xem useBookshelfProgress). */
 const PYTHON = { courseId: 'python_advanced', lessonCount: 179 } as BookshelfCourse;
 
 function Sach() {
@@ -69,7 +66,6 @@ const TEN_KIEU: Record<Kieu, { nut: string; tieuDe: string }> = {
   'du-an': { nut: 'Project ở giữa', tieuDe: 'Làm ra một sản phẩm' },
 };
 
-/** Địa chỉ giữ kiểu đang xem để chia sẻ được: `?kieu=ban-do`, `?kieu=du-an&da=<project>`; "của bạn" là mặc định nên không cần tham số. */
 function ghiUrl(kieu: Kieu, daId: string, hash = '') {
   const q = kieu === 'du-an' ? `?kieu=du-an&da=${daId}` : kieu === 'ban-do' ? '?kieu=ban-do' : '';
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${q}${hash}`);
@@ -83,12 +79,9 @@ export default function TongView({
   gopY,
 }: {
   bai: Record<string, BaiNut[]>;
-  /** Bài của từng mảnh, theo `project/mảnh`. */
   baiManh: Record<string, BaiNut[]>;
-  /** Các bài mà "Lộ trình của bạn" dùng tới, kèm quan hệ học trước. */
   cay: CayBai;
   idBackend: string[];
-  /** Địa chỉ form góp ý của nhóm; null khi chưa đặt. */
   gopY: string | null;
 }) {
   const [mo, setMo] = useState<string | null>(null);
@@ -101,14 +94,11 @@ export default function TongView({
   const { vung, coPhien, lamMoi } = useVung();
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. Bấm "quay lại" từ bài học thì trang có thể sống lại từ
-       bộ nhớ đệm, không dựng lại: đọc thêm ở `pageshow`, nếu không gợi ý vẫn chỉ vào bài vừa học xong. */
     const doc = () => {
       setDaHocTinh(HOC_TINH.flatMap((khoa) => readDone(khoa).map((no) => `${khoa}:${no}`)));
       docLai();
     };
     const id = window.requestAnimationFrame(doc);
-    /* Bài Python học xong nằm ở máy chủ, nên trang sống lại thì hỏi lại máy chủ. */
     const songLai = (e: PageTransitionEvent) => {
       doc();
       if (e.persisted) void napMayChu().then(doc);
@@ -121,7 +111,6 @@ export default function TongView({
   }, [docLai]);
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
     const id = window.requestAnimationFrame(() => {
       const q = new URLSearchParams(window.location.search);
       const k = q.get('kieu');
@@ -129,7 +118,6 @@ export default function TongView({
       const da = q.get('da');
       if (da && DU_AN_THEO_ID[da]) setDaId(da);
       const ma = decodeURIComponent(window.location.hash.slice(1));
-      /* Liên kết cũ tới một mục của bản đồ nghề Backend: chuyển sang trang của nó. */
       if (idBackend.includes(ma)) window.location.replace(`/lo-trinh/backend#${ma}`);
       else if (NUT_THEO_ID[ma]) {
         setKieu('ban-do');
@@ -220,12 +208,10 @@ export default function TongView({
   const canTruoc = (n: NutTong) => [...n.can, ...(n.nen ?? [])].map((id) => NUT_THEO_ID[id].ten);
 
   return (
-    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <LofiRoomTopBar activeTab="roadmap" lessonsDone={python.source === 'api' ? python.completedNos.length : null} totalLessons={PYTHON.lessonCount} />
       <main className={styles.trang}>
         <div className={`${styles.mepGiay} ${rieng.mepBang}`}><SnowCap inset={16} /></div>
-        {/* Cùng một tấm bảng ghim với bảng treo cạnh cửa sổ ở Góc học: bấm vào bảng đó là tới đây. */}
         <div className={`${rieng.bang} ${kieu === 'cua-ban' ? rieng.bangCuaBan : ''}`}>
           <h1 className={rieng.tenBang}>{TEN_KIEU[kieu].tieuDe}</h1>
           <div className={`${styles.baNutKieu} ${rieng.kieuXem}`} role="group" aria-label="Chọn cách xem lộ trình">
@@ -274,7 +260,6 @@ export default function TongView({
               <DuAnView duAn={duAn} baiManh={baiManh} daHoc={daHoc} mo={moManh} onChon={chonDuAn} onMoManh={(id) => { setMo(null); setMoManh(id); }} />
             )}
 
-            {/* Bản đồ cho màn rộng */}
             <div hidden={kieu !== 'ban-do'} className={styles.banDoTong} style={{ aspectRatio: `${DO_THI.rong} / ${DO_THI.cao}` }}>
               <svg viewBox={`0 0 ${DO_THI.rong} ${DO_THI.cao}`} aria-hidden="true">
                 <g className={styles.net}>
@@ -313,7 +298,6 @@ export default function TongView({
               ))}
             </div>
 
-            {/* Điện thoại và máy tính bảng: cùng nội dung, xếp dọc theo khoá */}
             <div hidden={kieu !== 'ban-do'} className={styles.danhSachTong}>
               <ChuThich className={styles.chuThichDoc} />
               {KHOA_THU_TU.map((khoa) => (

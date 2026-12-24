@@ -1,24 +1,4 @@
 #!/usr/bin/env node
-/**
- * Chụp PNG từng hình SVG của khoá pe-v4 để sổ tay PDF (handbook.py) nhúng được.
- *
- * Vì sao phải qua Chromium: hình là SVG có animation bằng CSS, và CSS animation
- * KHÔNG được các thư viện chuyển SVG→PNG thuần (cairosvg, rsvg) hiểu — chúng vẽ
- * khung hình gốc, nhiều khi là trạng thái "chưa chạy" nên thiếu nhãn. Ở đây ta mở
- * hình trong Chromium với `prefers-reduced-motion: reduce`: theo chuẩn vẽ của
- * scripts/pe-v4/CONTRACT-THEORY.md, mọi hình phải tắt animation ở chế độ này và đứng ở TRẠNG
- * THÁI HOÀN CHỈNH — đúng cái cần in ra giấy.
- *
- * Chạy (từ thư mục gốc repo):
- *     node scripts/pe-v4/anim/shot.mjs                 # chụp hình đã đổi
- *     node scripts/pe-v4/anim/shot.mjs --force         # chụp lại tất cả
- *     node scripts/pe-v4/anim/shot.mjs P02-lifecycle   # chỉ vài hình
- *
- * Vào:  frontend/public/static/anim/*.svg
- * Ra:   scripts/pe-v4/out/figures/<name>.png  (1280x640 @2x = 2560x1280)
- *
- * Chạy lại được: PNG mới hơn SVG thì bỏ qua (in "giữ"), nên gọi nhiều lần rẻ.
- */
 import { createRequire } from 'node:module';
 import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -31,10 +11,8 @@ const OUT_DIR = path.join(ROOT, 'scripts', 'pe-v4', 'out', 'figures');
 const WIDTH = 1280;
 const HEIGHT = 640;
 const SCALE = 2;
-// Hình đứng im ở reduced-motion, nhưng vẫn chờ một nhịp cho font và layout xong.
 const SETTLE_MS = 250;
 
-/** Playwright nằm ở frontend/node_modules (repo không cài ở gốc). */
 function loadPlaywright() {
   const require = createRequire(path.join(ROOT, 'frontend', 'package.json'));
   try {
@@ -75,7 +53,6 @@ if (!entries.length) {
 const { chromium } = loadPlaywright();
 await mkdir(OUT_DIR, { recursive: true });
 
-/** Chỉ chụp lại khi SVG mới hơn PNG — chạy lại cả bộ không tốn thời gian. */
 async function needsShot(svg, png) {
   if (force) return true;
   try {
@@ -115,8 +92,6 @@ try {
 const context = await browser.newContext({
   viewport: { width: WIDTH, height: HEIGHT },
   deviceScaleFactor: SCALE,
-  // Hợp đồng: ở reduced-motion hình phải đứng ở trạng thái hoàn chỉnh. Chụp đúng
-  // chế độ này nên PNG trong sổ tay không bao giờ là một khung hình giữa animation.
   reducedMotion: 'reduce',
 });
 const page = await context.newPage();
@@ -125,8 +100,6 @@ const failures = [];
 let shot = 0;
 for (const { file, svg, png } of todo) {
   try {
-    // Mở SVG như một tài liệu riêng (đúng cách `<img>` nạp nó): nếu hình phụ thuộc
-    // vào script hay tài nguyên ngoài thì ở đây cũng hỏng, giống học viên gặp.
     await page.goto(pathToFileURL(svg).href, { waitUntil: 'load', timeout: 15000 });
     await page.waitForTimeout(SETTLE_MS);
     const buffer = await page.screenshot({

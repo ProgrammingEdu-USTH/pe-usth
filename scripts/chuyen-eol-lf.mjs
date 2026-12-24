@@ -1,34 +1,4 @@
 #!/usr/bin/env node
-/**
- * CHUYỂN MỘT CÂY LÀM VIỆC CŨ SANG LF (T-02) — không mất thay đổi chưa commit.
- *
- * Sau khi .gitattributes ép `eol=lf`, một cây đã checkout bằng core.autocrlf=true
- * vẫn giữ tệp CRLF trên đĩa: git chỉ ghi lại tệp khi nó đổi. Các cách "hiển nhiên"
- * đều hỏng (BAY-DA-GAP.md, bẫy #363): `git reset --hard` không ghi vì git thấy cây
- * sạch, `checkout-index -a -f` cũng không, còn `git rm --cached -r . && git reset
- * --hard` thì XOÁ thay đổi chưa commit.
- *
- * Script này đổi CRLF -> LF TẠI CHỖ ở tệp có blob LF (`i/lf`) mà đĩa còn CR:
- *   - tệp văn bản: đổi luôn. Tệp chưa sửa thì ra trùng blob; tệp đang sửa dở thì
- *     giữ nguyên phần sửa, chỉ bỏ CR;
- *   - tệp `-text` (vendor, bản chép Giao_Trinh_PE): CHỈ đổi khi bản đổi xong trùng
- *     từng byte với blob. Không trùng tức là có người sửa thật: để nguyên.
- *     Nhánh này cần vì trước T-02 các tệp này được checkout qua autocrlf; khi
- *     chúng thành `-text`, bản CRLF trên đĩa hiện ra như một thay đổi thật.
- * Tệp có CR ngay trong blob (`i/crlf`, `i/mixed`) không đụng tới.
- *
- * Đổi xong, git vẫn báo " M" cho tệp vừa đổi dù `git diff` rỗng, và
- * `update-index --refresh` chỉ in "needs update" (tái hiện được trên repo hai
- * commit). Cách làm sạch: `git add` lại CHÍNH tệp đó, CHỈ khi nội dung khớp index
- * (`git diff --quiet`): blob ghi vào trùng blob cũ nên không stage thêm gì.
- * Tệp đang sửa dở thì để nguyên, không stage hộ ai.
- *
- * Cuối cùng so `git status --porcelain` trước và sau; khác nhau thì thoát 1.
- *
- * Mặc định CHẠY THỬ (chỉ đếm). `--apply` mới ghi.
- *   node scripts/chuyen-eol-lf.mjs
- *   node scripts/chuyen-eol-lf.mjs --apply
- */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -61,7 +31,7 @@ for (const ban of git('ls-files', '--eol', '-z').split('\0')) {
   const m = DONG.exec(ban);
   if (!m) throw new Error(`Không đọc được dòng: ${JSON.stringify(ban)}`);
   const [, i, w, attr, duong] = m;
-  if (i !== 'lf' && i !== 'none') continue; // blob có CR hoặc nhị phân: không đụng
+  if (i !== 'lf' && i !== 'none') continue;
   if (w !== 'crlf' && w !== 'mixed') continue;
   if (attr.split(/\s+/).includes('-text')) {
     if (bamBlob(boCR(readFileSync(join(GOC, duong)))) === blobCua.get(duong)) giuByte.push(duong);
@@ -83,8 +53,6 @@ if (!apply) {
   process.exit(0);
 }
 
-// Tệp vốn đã " M" chỉ vì CR (bản chép `-text`) sẽ hết " M" sau khi đổi: đó là
-// đúng ý, nên chúng được loại khỏi phép so trước/sau.
 const vonChiViCR = new Set(giuByte);
 const truoc = trangThai().filter((d) => !vonChiViCR.has(d.slice(3)));
 
@@ -98,8 +66,6 @@ const sach = canDoi.filter((d) => {
     return false;
   }
 });
-// -f: vài tệp được theo dõi nằm dưới thư mục bị .gitignore (docs/); chỉ đường
-// dẫn ĐÃ theo dõi được đưa vào đây nên -f không kéo tệp lạ vào index.
 for (let k = 0; k < sach.length; k += 200) git('add', '-f', '--', ...sach.slice(k, k + 200));
 console.log(
   `Đã đổi ${canDoi.length} tệp; làm mới index cho ${sach.length} tệp không có thay đổi thật, ` +

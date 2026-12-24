@@ -1,4 +1,3 @@
-/* Case A, optional extra: find suspicious drawer openings in two tables, written alone. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
@@ -9,7 +8,6 @@ const insert = (name, rows) => `INSERT INTO ${name} VALUES ${rows.map((r) => `($
 const setup = (sales, opens) => 'CREATE TABLE ban_hang (id INTEGER, phut TEXT, nhan_vien TEXT);\nCREATE TABLE mo_ket (id INTEGER, phut TEXT, nhan_vien TEXT);\n'
   + insert('ban_hang', sales) + '\n' + insert('mo_ket', opens);
 
-/* An opening is explained only by a sale of the same person in the same minute. */
 const suspects = (sales, opens) => {
   const counts = new Map();
   opens.filter(([, minute, who]) => !sales.some(([, m, w]) => m === minute && w === who)).forEach(([, , who]) => counts.set(who, (counts.get(who) || 0) + 1));
@@ -21,7 +19,6 @@ const SHOWN = night('shown',
   [[1, '20:01', 'NV03'], [2, '20:04', 'NV05'], [3, '20:09', 'NV03'], [4, '20:15', 'NV05'], [5, '20:22', 'NV01']],
   [[1, '20:01', 'NV03'], [2, '20:04', 'NV05'], [3, '20:07', 'NV03'], [4, '20:09', 'NV03'], [5, '20:12', 'NV03'], [6, '20:15', 'NV01'], [7, '20:18', 'NV05'], [8, '20:22', 'NV01'], [9, '20:30', 'NV03']],
   O('Tối bạn được xem', 'The evening you can see'));
-/* here the same minute is shared by two people, and one person opens twice in one sold minute */
 const HIDDEN = night('hidden',
   [[1, '21:00', 'NV02'], [2, '21:00', 'NV04'], [3, '21:05', 'NV02'], [4, '21:11', 'NV04']],
   [[1, '21:00', 'NV02'], [2, '21:00', 'NV04'], [3, '21:05', 'NV04'], [4, '21:05', 'NV02'], [5, '21:08', 'NV04'], [6, '21:11', 'NV02'], [7, '21:11', 'NV04'], [8, '21:11', 'NV04'], [9, '21:20', 'NV01']],

@@ -1,12 +1,3 @@
-// SỬA THỬ TỪNG CHỖ: phần harness nối sau harness-bai.js.
-//
-// Mã sai mà không khớp kiểu sai nào đã biết thì máy sửa thử: đổi đúng MỘT chỗ trong mã của người học, chạy lại trên các bài thử,
-// giữ những bản đúng hết. Có bản như vậy thì "sai ở dòng 3" là điều đã chạy ra được chứ không phải lời đoán. Không có thì nói
-// chưa chắc (xem timChoSua ở cham.js, nơi còn chạy lại các bản này trên đầu vào mới).
-//
-// Chỉ gồm những cách sửa mà một người dạy cũng sẽ nghĩ tới. Đổi `/` thành `%` hay đổi con số thành một số bất kỳ có thể tình cờ
-// qua bài thử mà không nói lên điều gì, nên không có ở đây.
-// KHÔNG dùng dấu backtick hoặc "${" trong chuỗi này.
 export const SUA_PY = String.raw`
 import time
 

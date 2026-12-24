@@ -1,11 +1,3 @@
-"""Sinh cúp VÀNG từ cúp thường của Góc học: `cupTop.webp` -> `cupVang.webp`.
-
-    python3 scripts/cup/cup-vang.py        # cần Pillow và numpy
-
-Tô lại theo độ sáng của chính tranh gốc nên nét vẽ, viền mực và bóng giữ nguyên; bệ gỗ không đổi màu, chỉ tấm biển thành
-vàng. Trên thân có thêm vành lá khắc chìm: người không phân biệt được hai màu vẫn thấy hai cúp khác nhau.
-Đổi `cupTop.webp` thì chạy lại.
-"""
 import math
 from pathlib import Path
 
@@ -13,10 +5,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 THU_MUC = Path(__file__).resolve().parents[2] / 'frontend/public/goc-hoc/items/held'
-DINH_BE = 548  # dưới hàng này là bệ gỗ (ảnh 607 x 720)
+DINH_BE = 548
 BIEN = (238, 606, 446, 676)
 
-# Độ sáng của tranh gốc -> màu vàng. Đầu tối giữ gần nguyên màu mực.
 MOC = [0, 40, 85, 130, 175, 215, 255]
 VANG = np.array([[30, 14, 4], [66, 36, 6], [150, 92, 14], [206, 146, 28], [240, 190, 62], [255, 224, 128], [255, 248, 214]], float)
 
@@ -28,7 +19,6 @@ def to_vang(rgb: np.ndarray) -> np.ndarray:
 
 
 def vanh_la(co: tuple[int, int]) -> Image.Image:
-    """Hai nhánh lá ôm nhau ở giữa thân cúp, vẽ to gấp bốn rồi thu lại cho mịn."""
     r = 4
     anh = Image.new('L', (co[0] * r, co[1] * r), 0)
     but = ImageDraw.Draw(anh)
@@ -64,7 +54,6 @@ def main() -> None:
     la = vanh_la(goc.size)
     toi = np.asarray(la).astype(float)[..., None] / 255
     bong = np.asarray(la.transform(la.size, Image.AFFINE, (1, 0, -2, 0, 1, -3)).filter(ImageFilter.GaussianBlur(1))).astype(float)[..., None] / 255
-    # Mép sáng lệch xuống dưới, nét tối ở trên: đọc ra là khắc chìm vào kim loại.
     ra[..., :3] = ra[..., :3] * (1 - bong * 0.6) + np.array([255, 240, 180]) * bong * 0.6
     ra[..., :3] = ra[..., :3] * (1 - toi * 0.72) + np.array([112, 62, 6]) * toi * 0.72
 

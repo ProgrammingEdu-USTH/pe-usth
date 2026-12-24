@@ -1,8 +1,3 @@
-// Vì sao có file này: hạn chờ tải Python của Ô CHẠY TRONG BÀI từng là 60 giây tính từ lúc bắt đầu, không nhìn xem
-// byte còn về hay không. Cả lớp mở bài cùng lúc trên một Wi-Fi thì mỗi máy phải kéo ~6 MB; quá 60 giây là worker bị
-// giết giữa chừng, lượt sau tải lại từ đầu và lại bị giết. /ide đã sửa ngày 09/12/2026, chỗ này thì sót.
-//
-// Chạy đúng mã của PyodideRunner với đồng hồ giả và worker giả, không đọc chữ trong nguồn.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -12,7 +7,6 @@ import ts from 'typescript';
 const THU_MUC = new URL('../../src/components/python-studio/runner/', import.meta.url);
 const TAI_PYTHON = new URL('../../src/lib/tai-python.ts', import.meta.url).href;
 
-/** Node tự bỏ kiểu được nhưng không hiểu bí danh `@/` và `constructor(private …)`, nên dịch rồi nạp qua data URL. */
 async function napRunner() {
   const { outputText } = ts.transpileModule(readFileSync(new URL('pyodide-runner.ts', THU_MUC), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -36,7 +30,6 @@ function dungSan(t) {
   };
   t.after(() => { delete globalThis.Worker; });
   const cho = (giay) => t.mock.timers.tick(giay * 1000);
-  /** `giay` giây tải, mỗi 5 giây về thêm 200 KB. */
   const taiCham = (w, giay) => {
     for (let s = 5; s <= giay; s += 5) {
       cho(5);
@@ -65,7 +58,6 @@ test('mạng đứng hẳn 60 giây thì vẫn cắt và nói là do mạng', as
   const { worker, cho, taiCham } = dungSan(t);
   const kq = new PyodideRunner().run(YEU_CAU);
   taiCham(worker[0], 30);
-  // Worker còn gửi tín hiệu nhưng không thêm byte nào: đó không phải là đang tải.
   for (let s = 0; s < 60; s += 10) {
     cho(10);
     worker[0].onmessage?.({ data: { type: 'progress', bytes: worker[0].byte } });
@@ -174,7 +166,7 @@ test('bấm Chạy đúng lúc lượt nạp sẵn sắp xong: tin muộn của 
   const [nap, chay] = worker[0].nhan.map((m) => m.viec);
   worker[0].onmessage({ data: { type: 'ready', viec: nap } });
   worker[0].onmessage({ data: { type: 'result', viec: nap, error: 'lỗi của lượt nạp sẵn' } });
-  cho(20); // còn đang tải file dữ liệu
+  cho(20);
   assert.equal(worker[0].song, true, 'ready của lượt nạp sẵn bấm giờ 5 giây hộ, hoặc lỗi của nó thành kết quả');
   worker[0].onmessage({ data: { type: 'ready', viec: chay } });
   worker[0].onmessage({ data: { type: 'result', viec: chay, tests: [], output: '1', error: '', duration: 1, version: '3.14' } });
@@ -194,7 +186,7 @@ test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đá
     .replace("import { dem, demTai } from './dem-tai.js';", 'const dem = {}; const demTai = () => {};')
     .replace("import(PYODIDE_DIR + 'pyodide.mjs')", 'globalThis.pyodideGia');
   let rot = true;
-  const ham = { // thứ `py.globals.get` trả về trong Pyodide
+  const ham = {
     _studio_preload: () => JSON.stringify(rot ? ["pandas: No module named 'numpy'"] : []),
     _studio_main: () => JSON.stringify({ tests: [], output: 'ok', error: '', version: '3.14' }),
   };
@@ -205,7 +197,7 @@ test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đá
   globalThis.pyodideGia = {
     loadPyodide: async () => ({
       runPythonAsync: async () => {},
-      loadPackage: async () => {}, // rớt mạng mà vẫn không ném, đúng nếp của Pyodide
+      loadPackage: async () => {},
       globals: { get: (ten) => Object.assign((...a) => ham[ten](...a), { destroy() {} }) },
       pyodide_py: { code: { find_imports: () => ({ toJs: () => ['pandas'], destroy() {} }) } },
     }),
@@ -226,7 +218,6 @@ test('worker thật: thư viện tải hỏng thì báo bỏ worker, không đá
   assert.equal(tin[2].output, 'ok');
   const csv = await goi({ ...YEU_CAU, dataFiles: ['don_hang.csv'], viec: 9 });
   assert.deepEqual([csv.boWorker, /don_hang\.csv/.test(csv.error)], [false, true], 'CSV hỏng mà bắt khởi động lại Python');
-  // Thẻ mở từ trước lúc deploy không biết `viec`: lượt Chạy đã tới thì lượt nạp sẵn phải tự im, chỉ được báo rảnh.
   tin.length = 0;
   await Promise.all([{ type: 'warmup', packages: [], viec: 10 }, { ...YEU_CAU, viec: 11 }].map((data) => globalThis.self.onmessage({ data })));
   assert.deepEqual(tin.filter((m) => m.viec === 10).map((m) => m.type), ['idle']);

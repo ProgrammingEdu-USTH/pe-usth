@@ -6,13 +6,6 @@ import CodeKeys from './CodeKeys';
 import styles from './code-input.module.css';
 import { useCodeTyping } from './use-code-typing';
 
-/**
- * Ô soạn mã cho máy cảm ứng: một `<textarea>` có số dòng, tự thụt dòng và hàng phím ký hiệu.
- *
- * Vì sao không dùng Monaco ở đây: Monaco ghi rõ là không hỗ trợ trình duyệt di động, và nặng khoảng 1,2 MB. Vì sao không
- * tô màu cú pháp: muốn tô phải đặt chữ màu đè lên ô gõ trong suốt, và chỉ cần máy phóng chữ khác nhau giữa hai lớp là con
- * trỏ lệch khỏi chữ. Chữ một màu mà gõ đâu ra đó thì hơn.
- */
 export default function CodeField({ code, onChange, fieldRef, label }: {
   code: string;
   onChange: (next: string) => void;

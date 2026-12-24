@@ -1,9 +1,3 @@
-/**
- * "Thử cho hỏng" và ô gõ cho input() ở /ide (23/12/2026), đo trên trình duyệt thật ở khổ điện thoại nhỏ. Không cần backend.
- *
- * Ca đơn vị (`unit/thu-hong.test.mjs`) đã canh bộ thử nghĩ ra gì. Ở đây chỉ canh thứ trình duyệt mới biết: chạm xong thì kết
- * quả có nằm trong màn không, không lời gọi nào rời máy, và Python đứng hẳn lúc mất mạng thì lượt sau còn chạy không.
- */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
@@ -21,7 +15,6 @@ async function mo(page: Page) {
   await expect(oMa(page)).toBeEditable();
   return raNgoai;
 }
-/** Nút đầu là ở thanh công cụ; sau khi sửa mã, nút thứ hai nằm ngay trong khung kết quả. */
 async function thu(page: Page, doi: string | RegExp) {
   await page.getByRole('button', { name: /^(Thử cho hỏng|Mã đã đổi, thử lại)$/ }).first().tap();
   await expect(ketQua(page).getByText(doi).first()).toBeVisible({ timeout: 90_000 });
@@ -38,7 +31,6 @@ test('hỏi, trả lời lệch, sửa mã, thử lại: thứ nào cũng nằm 
   const cau = ketQua(page).locator('form');
   await thay(cau.getByRole('heading'));
   await thay(cau.getByRole('button', { name: 'Trả lời' }));
-  // Câu đầu là một danh sách toàn số âm: bản mã này trả 0, và câu hỏi không được nói ra số 0 đó.
   await expect(cau.getByRole('heading')).toHaveText(/cao_nhat\(\[-\d+(, -\d+)*\]\)/);
   await expect(cau).not.toContainText('mã ra');
   const goi = /cao_nhat\(\[(.*)\]\)/.exec(await cau.getByRole('heading').innerText())!;
@@ -84,7 +76,6 @@ test('input(): chương trình hỏi thì có ô để gõ, gõ xong chạy ti�
   await expect(o).toHaveCount(0);
 });
 
-/** Người học GIẢ đã nộp hỏng bài 14 trên máy này; máy chủ không có thật nên mọi lời gọi tới nó đều đứt. */
 const VUONG = 'total = 0\nfor weight in weights:\n    if weight > 3:\n        total += weight\n';
 async function vuongBai14(page: Page) {
   await page.route(/\/api\//, (r) => r.abort());
@@ -112,7 +103,6 @@ test('mã đang vướng ở bài 14: một chạm là đem ra thử, thấy c�
   await thay(cau.getByRole('heading'));
   await thay(cau.getByRole('button', { name: 'Trả lời' }));
   await expect(oMa(page)).toHaveValue(/def tinh\(weights\):\n {4}total = 0\n {4}for weight in weights:/);
-  // Trả lời theo đề (từ 3 kg trở lên) thì lộ ra ngay ở câu đầu: mã bỏ sót đúng 3 kg.
   const so = JSON.parse(/tinh\((\[.*\])\)/.exec(await cau.getByRole('heading').innerText())![1]) as number[];
   const tong = (tu: number) => so.filter((x) => x >= tu).reduce((a, b) => a + b, 0);
   await cau.getByRole('textbox').fill(String(tong(3)));
@@ -120,7 +110,6 @@ test('mã đang vướng ở bài 14: một chạm là đem ra thử, thấy c�
   await expect(ketQua(page)).toContainText(`Bạn nói ${tong(3)}, mã ra ${tong(4)}`);
   await expect(ketQua(page).getByRole('link', { name: 'Về bài 14' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=13');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  // Mã đang gõ trước đó vẫn lấy lại được, và lúc ấy đề bài 14 không còn đứng đó nữa.
   await page.getByRole('button', { name: 'Lấy lại mã trước đó' }).tap();
   await expect(oMa(page)).toHaveValue('nhap_cu = 1\n');
   await expect(ketQua(page)).not.toContainText('Đề bài 14');

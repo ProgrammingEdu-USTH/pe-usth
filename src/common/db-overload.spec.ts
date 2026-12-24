@@ -3,9 +3,6 @@ import { lastValueFrom, Observable } from 'rxjs';
 import { AllExceptionsFilter } from './filters/all-exceptions/all-exceptions.filter';
 import { RetryReadInterceptor } from './interceptors/retry-read/retry-read.interceptor';
 
-// BE11 (phần port): DB bận → 503 nhanh có Retry-After theo NGUYÊN NHÂN; GET thử lại 1 lần khi socket bị cắt.
-// Không port PoolWaitMonitor/neon-pool và sự kiện học (events-prisma) của commit gốc.
-
 function runFilter(err: Error) {
   const res = {
     setHeader: jest.fn(),
@@ -49,7 +46,6 @@ describe('RetryReadInterceptor', () => {
 
   function handler(failTimes: number, err: Error = dropped()) {
     let calls = 0;
-    // defer-like: mỗi lần subscribe tính là một lần chạy handler
     const next: CallHandler = {
       handle: () =>
         new Observable<string>((s) => {

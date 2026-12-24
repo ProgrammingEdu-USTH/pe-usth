@@ -1,22 +1,5 @@
 'use client';
 
-// Ô ÔN GIÃN CÁCH — một câu người học đã trả lời SAI ở một bài TRƯỚC, hỏi lại khi
-// họ mở một bài mới.
-//
-// Cepeda 2006 (184 nghiên cứu, 1,35 triệu phép đo): học giãn cách thắng học
-// dồn. Luật chọn câu và hàng chờ nằm ở `lib/spaced-review.ts` — hàm thuần, có
-// test gọi thẳng; chỗ này chỉ dựng.
-//
-// KHÔNG PHẢI MỘT `ScreenKind` MỚI, và đó là quyết định kiến trúc:
-// thêm một loại màn thì phải đi qua `buildScreens` (mà nó là hàm THUẦN, không
-// biết localStorage), `sinhDuocManNao` ở cổng INSERT của backend, thanh tiến độ,
-// `screenSettled`, `firstUnfinished` — năm chỗ, để thêm một thẻ không thuộc về
-// nội dung bài. Ô này đứng NGOÀI luồng màn như `ConsentBanner`, nên nó không
-// đụng con số nào của bài: không vào tiến độ, không vào XP, không vào điểm.
-//
-// KHÔNG CHẤM VÀO ĐIỂM BÀI HIỆN TẠI. Câu này thuộc một bài khác; cộng/trừ nó vào
-// bài đang mở là làm điểm của bài nói về một thứ không có trong bài.
-
 import { useState } from 'react';
 
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
@@ -32,7 +15,6 @@ export default function OnGianCach({
   onXong,
 }: {
   cau: CauOn;
-  /** Gọi khi người học đã xem xong, kèm việc họ chọn ĐÚNG hay SAI — nơi gọi lo xoá hoặc xếp lại. */
   onXong: (dung: boolean) => void;
 }) {
   const [chon, setChon] = useState<number | null>(null);
@@ -51,10 +33,6 @@ export default function OnGianCach({
 
       <ul className={c.onGianCachDs}>
         {cau.options.map((o, i) => {
-          // Sau khi chọn: đánh dấu đáp án đúng và phương án họ vừa chọn. Phương
-          // án không-được-chọn-và-không-phải-đáp-án KHÔNG bị làm mờ — ở màn trắc
-          // nghiệm chính, `opacity: .55` từng làm mờ đúng phần có giá trị nhất
-          // (Van der Kleij 2015: phản hồi CÓ GIẢI THÍCH d = 0,49).
           const lop = !daChon
             ? c.onGianCachNut
             : o.correct

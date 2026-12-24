@@ -1,20 +1,3 @@
-// Đầu ra của một lần chạy BỊ CẮT (hết giờ hoặc bấm Dừng).
-//
-// VÌ SAO CÓ FILE NÀY: `terminate()` là cách duy nhất cắt được một worker đang
-// bị chặn, nhưng nó cũng làm thông điệp 'result' không bao giờ tới. Hệ quả đo
-// được trong Chrome 155 ngày 25/10/2026: chạy `while True: print("dong", i)`
-// rồi bấm Dừng sau 2 giây thì ô kết quả hiện **"(Không có đầu ra)"** — dù
-// chương trình đã in hơn 6 000 dòng. Mục chọn "In vô hạn (cắt đầu ra)" ngay
-// trong trang tự hứa điều ngược lại, và đường Docker cũ làm được vì máy chủ giữ
-// stdout hộ.
-//
-// Cả 173 ca trước đó đều ĐẠT khi lỗi này còn nguyên — không ca nào chạm tới
-// đường bị-cắt. Đó là lý do nó sống sót qua cả bốn pha chuyển sang client.
-//
-// Cách sửa: worker gửi đầu ra về từng đợt 200 ms ('partial'), runner giữ đợt
-// cuối và dùng nó khi phải cắt.
-//
-// ĐÃ GỠ BẢN SỬA RA VÀ CHẠY THẬT — số ca trượt ghi ở cuối file.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -28,10 +11,6 @@ import {
   stopInBrowser,
 } from '../../src/lib/ide-runner.ts';
 
-/**
- * Worker giả. Nhận {type:'run'} thì gửi vài đợt 'partial' rồi IM LẶNG mãi —
- * đúng hành vi của một vòng lặp vô hạn: không bao giờ có 'result'.
- */
 class WorkerGia {
   static tao = [];
   constructor() {
@@ -41,7 +20,7 @@ class WorkerGia {
     WorkerGia.tao.push(this);
   }
   postMessage(msg) {
-    if (!msg || msg.type !== 'run') return; // 'warmup' thì không trả lời gì
+    if (!msg || msg.type !== 'run') return;
     this.guiPartial({ stdout: 'dong 1\n', stderr: '' });
     this.guiPartial({ stdout: 'dong 1\ndong 2\n', stderr: 'canh bao\n', outputTruncated: true });
   }
@@ -75,7 +54,6 @@ test('bấm Dừng vẫn trả về phần đã in ra — đây là ca BẮT L�
 });
 
 test('cờ "đã cắt đầu ra" của đợt cuối cũng phải đi theo', async () => {
-  // Thiếu cái này thì giao diện không biết để nói "chỉ giữ 60 000 ký tự đầu".
   dungSan();
   const dangChay = runInBrowser('while True:\n    print("x")');
   stopInBrowser();
@@ -84,8 +62,6 @@ test('cờ "đã cắt đầu ra" của đợt cuối cũng phải đi theo', as
 });
 
 test('đợt sau GHI ĐÈ đợt trước, không nối thêm', async () => {
-  // Worker gửi cả bộ đệm mỗi đợt, không gửi phần thêm. Nối thêm là nhân đôi
-  // mọi dòng — một lỗi dễ mắc mà đọc code thì không thấy.
   dungSan();
   const dangChay = runInBrowser('x');
   stopInBrowser();
@@ -111,7 +87,7 @@ test('chương trình tự xong thì KẾT QUẢ THẬT thắng mọi đợt par
 test('lần chạy không in gì thì vẫn là chuỗi rỗng, không phải undefined', async () => {
   dungSan();
   globalThis.Worker = class extends WorkerGia {
-    postMessage() {} // không gửi đợt nào
+    postMessage() {}
   };
   const dangChay = runInBrowser('while True:\n    pass');
   stopInBrowser();
@@ -131,9 +107,6 @@ test('worker bị cắt phải được terminate, không rò lại lần chạy
 });
 
 test('trần đầu ra khai ở TS và trong worker phải trùng nhau', () => {
-  // Giao diện nói con số này ra cho người học ("chỉ giữ 60.000 ký tự đầu"), mà
-  // con số THẬT nằm trong ide.worker.js — worker là JS trần, không import được.
-  // Hai chỗ lệch nhau là một lời nói dối không có gì làm đỏ.
   const src = readFileSync(
     new URL('../../public/static/js/ide.worker.js', import.meta.url),
     'utf8',
@@ -144,8 +117,6 @@ test('trần đầu ra khai ở TS và trong worker phải trùng nhau', () => {
 });
 
 test('worker phải GỌI guiDanDan từ chính hook stdout', () => {
-  // Khai hàm mà không gọi thì không có đợt nào được gửi, và mọi ca ở trên vẫn
-  // đạt vì chúng dùng worker giả. Ca này canh đúng chỗ đó.
   const src = readFileSync(
     new URL('../../public/static/js/ide.worker.js', import.meta.url),
     'utf8',
@@ -162,23 +133,11 @@ test('worker phải GỌI guiDanDan từ chính hook stdout', () => {
   );
 });
 
-// ── Thứ tự: tải + import sẵn thư viện TRƯỚC khi bấm giờ ──────────────────────
 test('worker import sẵn thư viện trước khi bắt đầu đo thời gian', () => {
-  // Đo trên /ide ngày 25/10/2026: bài vẽ biểu đồ lần chạy đầu báo "Thời gian
-  // chạy: 5,62 s" — toàn bộ là `import matplotlib.pyplot` (dựng cache font,
-  // chọn backend). Vì nó nằm trong mã người học nên 5,62 s đó ăn vào đúng hạn
-  // 15 giây của họ: một bài vẽ nhiều hình bị cắt vì THƯ VIỆN, không vì mã mình.
-  // Sau khi import sẵn, cùng đoạn mã báo 0,04 s.
-  //
-  // `loadPackage` MỘT MÌNH không đủ: nó chỉ bung wheel vào MEMFS, chưa chạy
-  // câu import nào.
   const src = readFileSync(
     new URL('../../public/static/js/ide.worker.js', import.meta.url),
     'utf8',
   );
-  // 17/11/2026: khối nạp gói đã tách thành `napGoi(py, code)` để "Xem từng bước" dùng chung (xem
-  // ide-trace-nap-goi.test.mjs). Tính chất cần giữ KHÔNG đổi và vẫn được kiểm ở đây: run() gọi
-  // napGoi TRƯỚC khi bấm giờ, và trong napGoi thì loadPackage đứng trước câu import làm nóng.
   const run = /async function run\(code, nhap\) \{([\s\S]*?)\n\}/.exec(src);
   assert.ok(run, 'không tìm thấy hàm run() trong ide.worker.js');
   const nap = /async function napGoi\(py, code\) \{([\s\S]*?)\n\}/.exec(src);
@@ -196,9 +155,6 @@ test('worker import sẵn thư viện trước khi bắt đầu đo thời gian'
 });
 
 test('làm nóng matplotlib bằng pyplot, không phải gói ngoài', () => {
-  // `import matplotlib` gần như miễn phí; chỗ tốn là `matplotlib.pyplot`. Làm
-  // nóng sai tên thì 5,62 s vẫn còn nguyên trong hạn của người học, mà không có
-  // gì đỏ lên.
   const src = readFileSync(
     new URL('../../public/static/js/ide.worker.js', import.meta.url),
     'utf8',
@@ -208,10 +164,6 @@ test('làm nóng matplotlib bằng pyplot, không phải gói ngoài', () => {
   assert.match(m[1], /matplotlib:\s*'matplotlib\.pyplot'/);
 });
 
-// ── ĐỒNG HỒ 15 GIÂY CHỈ TÍNH GIỜ CHẠY MÃ (09/12/2026) ──────────────────────
-// Trước đó nó đặt ngay lúc bấm Chạy: làm tệp wasm trễ 12 giây thì trang báo "Đã dừng sau 15 giây"
-// và đổ cho vòng lặp, trong khi mã chưa chạy dòng nào.
-/** Worker giả im lặng: bài test tự gửi từng thông điệp. */
 function chayIm(t, onStarted) {
   dungSan();
   globalThis.Worker = class extends WorkerGia {

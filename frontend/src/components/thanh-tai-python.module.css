@@ -1,4 +1,3 @@
-/* 72px: dưới thanh điều hướng và nút đóng bài học (đo ở 375px). Không bắt cú chạm: thanh chỉ để đọc. */
 .hop {
   position: fixed;
   z-index: 2000;
@@ -21,7 +20,6 @@
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
 }
 
-/* /ide: đầu trang cao ba hàng ở điện thoại, còn đáy không có nút nào. */
 .day {
   top: auto;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
@@ -42,11 +40,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ═══ GIAO DIỆN "ĐÀI THIÊN VĂN" (TV-26) ═══
-   Thanh nổi trên MỌI trang (gắn ở layout), kể cả trang không có token của theme, nên mã màu viết thẳng trong cổng
-   thay vì var(--edu-*). Ở cả hai chế độ nó là "kính đêm" của đài: nổi trên giấy ban ngày vẫn tách được, như bản
-   lofi làm với màu nâu đậm. Không đổi vị trí, chữ hay chuyển động (giá trị nhảy theo phần trăm, không nội suy).
-   Chữ p 16,82:1 · phần trăm 12,17:1 · phần đầy / rãnh 6,18:1. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop {
   gap: 6px 10px;
   border: 1px solid #3a4560;

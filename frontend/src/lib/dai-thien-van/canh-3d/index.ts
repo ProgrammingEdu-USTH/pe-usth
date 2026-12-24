@@ -1,14 +1,3 @@
-/**
- * BẦU TRỜI 3D của Vũ trụ khoá học (three.js). Nạp LƯỜI: chỉ màn rộng, máy vẽ nổi (`may-ve-duoc.ts`) mới tải mô-đun này.
- *
- * Một thế giới duy nhất cho cả bốn tầng — đổi tầng là MÁY QUAY BAY, không phải đổi tranh: Vũ trụ (bốn hệ) → Hệ (mặt
- * trời và các hành tinh là chặng) → Chòm (hành tinh ấy cùng chòm sao bài học) → Sao (một bài). Phản hồi 30/11: bản
- * 2D "nhìn như giấy"; yêu cầu là cảm giác đang ngắm một vũ trụ thật, nên mọi thứ ở đây có chiều sâu, tự phát sáng và
- * trôi. Tinh vân, mặt hành tinh, thiên hà đều SINH BẰNG MÃ (không tải thêm ảnh, sắc ở mọi cỡ màn).
- *
- * Chữ KHÔNG vẽ trong WebGL: nhãn là liên kết HTML do React dựng, hỏi toạ độ qua `chieu()` mỗi khung.
- * Dừng vẽ khi tab ẩn; "Tạm dừng chuyển động" hoặc giảm chuyển động thì chỉ vẽ khi có thay đổi và máy quay tới đích ngay.
- */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
@@ -26,13 +15,11 @@ import { boDieuToc } from './nhip';
 export type Chieu = { x: number; y: number; hien: boolean };
 
 export type Canh3D = {
-  /** Bay tới một tầng; `ms` = 0 là tới ngay. */
   toi(v: ViTri, ms: number): void;
   ketThucBay(): void;
   tienDo(ds: (ReadonlySet<number> | null)[]): void;
   re(khoa: string | null): void;
   tinh(dung: boolean): void;
-  /** Toạ độ màn hình (px trong khung) của một vật: `h:<hệ>`, `c:<hệ>:<chặng>`, `s:<mã bài>`, `trong`. */
   chieu(khoa: string): Chieu;
   huy(): void;
 };
@@ -43,24 +30,17 @@ export type TuyChon = {
   onToi(): void;
   onChon(v: ViTri): void;
   onRe(khoa: string | null): void;
-  /** Thôi 3D giữa chừng (mất ngữ cảnh WebGL, hoặc máy không theo nổi): trang quay về bản đồ phẳng. */
   onHong(): void;
 };
 
-/** Cột mục lục phủ bên trái: dời tâm ngắm sang giữa vùng trời còn lại. */
 const LECH_NGANG = 0.132;
 
 type May = { dich: THREE.Vector3; xa: number; ngang: number; doc: number };
 
-/**
- * Hậu kỳ có shader riêng mà `compileAsync(canh)` không thấy: để chúng tự dịch ở khung đầu thì trang đứng khoảng 0,4 s
- * đúng lúc bầu trời hiện (đo 09/12 trên card tích hợp). Dịch sẵn đúng biến thể: quầng sáng vẽ vào bộ đệm; xuất màu vẽ
- * ra màn, với đúng hai `define` mà OutputPass tự đặt ở lần vẽ đầu (khác đi thì nó dịch lại từ đầu).
- */
 function dichHauKy(ve: THREE.WebGLRenderer, dem: THREE.WebGLRenderTarget, quang: UnrealBloomPass, xuat: OutputPass) {
   const may = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const hinh = new THREE.PlaneGeometry(2, 2);
-  hinh.deleteAttribute('normal'); // tam giác phủ màn của hậu kỳ không có pháp tuyến; có là three dịch một biến thể khác
+  hinh.deleteAttribute('normal');
   const canhCua = (ds: THREE.Material[]) => new THREE.Scene().add(...ds.map((m) => new THREE.Mesh(hinh, m)));
   ve.setRenderTarget(dem);
   const a = ve.compileAsync(canhCua([quang.materialHighPassFilter, ...quang.separableBlurMaterials, quang.compositeMaterial, quang.blendMaterial]), may);
@@ -79,7 +59,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   }
   let tiLe = Math.min(window.devicePixelRatio || 1, 1.6);
   ve.setPixelRatio(tiLe);
-  // Hỏi lỗi shader bắt trình duyệt đứng chờ dịch xong; chỉ cần khi đang phát triển.
   ve.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
   ve.toneMapping = THREE.ACESFilmicToneMapping;
   ve.toneMappingExposure = 1.12;
@@ -96,7 +75,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   const { he, vatBam } = dungHe(canh, ds, lo, thoi, coSao);
   const chom = boChomSao(canh, ds);
 
-  /* ── máy quay ── */
   let rong = 1;
   let cao = 1;
   const dang: May = { dich: new THREE.Vector3(10, 0, -40), xa: 1500, ngang: 0.5, doc: 0.34 };
@@ -104,7 +82,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   let tang: ViTri = { tang: 0 };
   let bay: { tu: May; t0: number; ms: number } | null = null;
 
-  /** Vị trí máy quay mà một tầng muốn tới (tính mỗi khung vì hành tinh đang trôi). */
   const muon = (v: ViTri): May => {
     if (v.tang === 0) return { dich: new THREE.Vector3(30, -5, -50), xa: Math.max(900, 1750 / Math.max(1.2, rong / cao)), ngang: 0, doc: 0.13 };
     const H = he[v.he];
@@ -112,7 +89,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     const tam = H.hanh[v.chom - 1].tam.getWorldPosition(new THREE.Vector3());
     const vao = H.cho.clone().sub(tam);
     const gocNgang = Math.atan2(vao.x, vao.z);
-    // tâm chòm: nhích về phía máy, sang trái và lên trên hành tinh — hành tinh phóng lớn làm phông, lệch phải phía dưới
     tam.addScaledVector(vao.setY(0).normalize(), 62);
     tam.x -= Math.cos(gocNgang) * 62;
     tam.z += Math.sin(gocNgang) * 62;
@@ -129,7 +105,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   let sanSang = false;
   const v3 = new THREE.Vector3();
 
-  /* ── hậu kỳ: quầng sáng; máy không theo nổi thì bỏ ── */
   let hau: EffectComposer | null = new EffectComposer(ve);
   hau.addPass(new RenderPass(canh, may));
   const quangHau = new UnrealBloomPass(new THREE.Vector2(256, 128), 0.85, 0.72, 0.58);
@@ -167,7 +142,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     truoc = bayGio;
     if (!dungYen) {
       thoi.value += dt;
-      // Hành tinh trôi ở tầng Vũ trụ và Hệ; vào chòm thì đứng lại để chòm sao không trượt khỏi tay.
       he.forEach((h, i) => {
         if (!(tang.tang >= 2 && (tang as { he: number }).he === i)) h.quay.rotation.y += dt * (0.028 + i * 0.004);
         h.hanh.forEach((p, k) => (p.thit.rotation.y += dt * (0.16 + (k % 3) * 0.07)));
@@ -251,7 +225,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
     }
   };
 
-  /* ── chuột: kéo để quay quanh, cuộn để lại gần, bấm để bay ── */
   const tia = new THREE.Raycaster();
   const trung = (e: PointerEvent) => {
     const o = ve.domElement.getBoundingClientRect();
@@ -319,18 +292,15 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
   });
   theoCo.observe(khung);
   doCo();
-  // hàm đặt tên (không gọi tại chỗ): TypeScript coi hàm gọi tại chỗ là mã thẳng hàng và tưởng `bay` luôn null
   const khoiDong = async () => {
     try {
       await lo.nung();
       if (!song) return;
-      // dịch đúng biến thể sẽ dùng: cảnh vẽ vào bộ đệm của hậu kỳ, không vẽ thẳng ra màn
       ve.setRenderTarget(hau ? hau.readBuffer : null);
       const xong = ve.compileAsync(canh, may);
       ve.setRenderTarget(null);
       await Promise.all([xong, hau && dichHauKy(ve, hau.readBuffer, quangHau, xuat)]);
     } catch {
-      /* dịch trước hỏng thì khung đầu tự dịch, chỉ chậm hơn */
     }
     if (!song) return;
     sanSang = true;
@@ -342,7 +312,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
 
   return {
     toi(v, ms) {
-      // dựng chòm TRƯỚC khi bay, ở đúng chỗ máy sẽ ngắm (tầng Sao bay tới một ngôi của nó)
       if (v.tang >= 2) {
         const s = v as Extract<ViTri, { tang: 2 | 3 }>;
         he[s.he].nhom.updateWorldMatrix(true, true);
@@ -408,8 +377,6 @@ export function taoCanh(khung: HTMLElement, ds: HeVT[], op: TuyChon): Canh3D | n
       document.removeEventListener('visibilitychange', hienLai);
       el.removeEventListener('webglcontextlost', hong);
       el.remove();
-      // Trang đi rồi nhưng shader có thể còn đang dịch: trả tài nguyên card SAU đó, không thì bộ thăm dò của three
-      // hỏi vào vật liệu đã huỷ và ném lỗi.
       void daDich.finally(() => {
         lo.huy();
         chom.huy();

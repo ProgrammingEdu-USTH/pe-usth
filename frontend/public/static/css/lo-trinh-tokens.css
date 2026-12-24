@@ -1,4 +1,3 @@
-/* Màu của bản đồ lộ trình nghề (/lo-trinh): giấy cũ, mực nâu, dấu tròn. CSS Module chỉ dùng var(--lt-*). */
 :root {
   --lt-ink: #2f1f16;
   --lt-ink-line: #3a2216;
@@ -32,11 +31,9 @@
   --lt-card: #fff1cf;
   --lt-doc: #2f6e4a;
   --lt-project: #ffd9c4;
-  /* Nền nhãn chữ trắng trên nút bản đồ: đậm hơn màu vẽ cùng sắc để đạt 4,5:1. */
   --lt-nhan-vao: #b84a27;
   --lt-nhan-du-an: #bf443c;
   --lt-nhan-sap: #75685d;
-  /* Bảng ghim của Góc học: bần, khung gỗ, tờ bản vẽ xé mép, giấy ghim, đinh và chỉ đỏ. */
   --lt-bang: url('/lo-trinh/ban.webp') 0 0 / 420px;
   --lt-bang-den: radial-gradient(90% 70% at 62% 0%, rgba(255, 214, 140, 0.26), transparent 70%);
   --lt-bang-go: repeating-linear-gradient(92deg, rgba(58, 34, 22, 0.13) 0 2px, transparent 2px 17px, rgba(255, 214, 160, 0.1) 17px 19px, transparent 19px 31px), linear-gradient(#a86f43, #7e4d2c);

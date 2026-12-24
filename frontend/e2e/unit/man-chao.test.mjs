@@ -1,12 +1,3 @@
-// Màn chào của trang chủ (lib/man-chao.ts, components/man-chao, quyết định #106 điểm 3).
-//
-// Ba thứ hỏng IM LẶNG nếu không ai canh:
-//  1. Script trước-paint chép tay luật "có phiên" của `hasStoredSession`. Lệch là người đã đăng nhập bị hỏi "viết dòng
-//     code đầu tiên", hoặc người mới không bao giờ gặp màn chào. Không trang nào báo lỗi.
-//  2. Bốn tệp (script, ManChao.tsx, engine.js, scene.css) nói với nhau bằng CHUỖI `data-chao` và `pe:bat-den`. Đổi một
-//     nơi thì phòng tối mãi hoặc cột điều khiển biến mất.
-//  3. Chương trình HIỆN trên màn phải là chương trình CHẠY. Người mới gõ tên có dấu ngoặc kép là gãy cú pháp ngay ở dòng
-//     code đầu đời.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,7 +23,6 @@ const GOC = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/
 const doc = (p) => readFileSync(join(GOC, p), 'utf8');
 const boCt = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ');
 
-/** Chạy script như trình duyệt chạy nó; trả về giá trị của `data-chao` (null = không mở). */
 function moMan({ kho = {}, cookie = '', search = '', hash = '', pathname = '/', chan = false } = {}) {
   let ra = null;
   vm.runInNewContext(SCRIPT_MAN_CHAO, {
@@ -62,7 +52,6 @@ test('màn chào: luật "có phiên" trong script trùng `hasStoredSession` tr�
     const that = hasStoredSession({ access: kho.pe_access, legacyRefresh: kho.pe_refresh, cookie: c });
     coPhien += that ? 1 : 0;
     assert.equal(moMan({ kho, cookie: c }), that ? null : 'toi', `access=${a} refresh=${r} cookie=${c}`);
-    // Từng có phiên trên máy này: đăng xuất rồi quay lại thì không bị chào như người mới.
     assert.equal(moMan({ kho: { [KHOA_DA_CHAO]: kho[KHOA_DA_CHAO] } }), that ? null : 'toi');
   }
   assert.ok(coPhien > 5 && coPhien < 48, `bộ dữ liệu không phân biệt được gì: ${coPhien}/48 có phiên`);
@@ -87,14 +76,13 @@ test('màn hình vẽ đúng chương trình sẽ chạy: ManChao đọc DONG_1 
   assert.match(tsx, /DONG_SAU\.map/);
   assert.equal((tsx.match(/DONG_1\[/g) ?? []).length, 2);
   assert.doesNotMatch(tsx, /print\(/, 'mã gõ tay trong TSX sẽ trôi khỏi mã được chạy');
-  assert.equal(DONG_1[0], 'ten = "'); // `ten = ` gõ tay ở span bên cạnh dấu ngoặc
+  assert.equal(DONG_1[0], 'ten = "');
   assert.match(tsx, /aria-hidden="true">ten = </);
 });
 
 test('màn chào không gọi API và không tự tải Python lúc mở trang', () => {
   const tsx = boCt(doc('src/components/man-chao/ManChao.tsx'));
   assert.doesNotMatch(tsx, /apiFetch|\bfetch\(|\/api\//);
-  // warmIdeRunner chỉ được nằm trong onFocus: tải khoảng 6 MB cho người chỉ ghé qua là quá đắt trên 4G.
   assert.equal((tsx.match(/warmIdeRunner\(\)/g) ?? []).length, 1);
   assert.match(tsx, /onFocus=\{\(e\) => \{\s*warmIdeRunner\(\);/);
 });
@@ -108,7 +96,6 @@ test('bốn tệp nói cùng một tiếng: thuộc tính data-chao, giá trị 
   assert.ok(engine.includes(`on(window,'${SU_KIEN_BAT_DEN}'`), 'engine không nghe sự kiện bật đèn');
   assert.ok(scene.includes(`html[${THUOC_TINH_CHAO}] :is(#side`), 'cột điều khiển của phòng không nhường chỗ');
   assert.ok(css.includes(`:global(html[${THUOC_TINH_CHAO}]) .man`));
-  // Script đứng TRƯỚC căn phòng trong HTML, nếu không người mới thấy phòng nháy lên rồi mới tới màn chào.
   const iScript = trang.indexOf('__html: SCRIPT_MAN_CHAO');
   assert.ok(iScript > 0 && iScript < trang.indexOf('<StudyRoom'), 'script phải đứng trước <StudyRoom>');
 });
@@ -139,7 +126,6 @@ test('bìa sách: nút chính đi thẳng vào bài, "Mở sách" còn nguyên',
   assert.match(bia, /<Link href=\{directLessonHref\}/);
   assert.match(bia, /currentLessonNo === null \? 'Vào bài 1' : `Học tiếp bài \$\{currentLessonNo\}`/);
   assert.match(bia, />\s*Mở sách\s*</);
-  // Trong ĐÚNG thẻ BookCoverStage: tệp này còn truyền cùng giá trị cho hai component khác.
   const the = /<BookCoverStage[^/]*\/>/.exec(doc('src/components/bookshelf/CourseBookView.tsx'))?.[0] ?? '';
   assert.match(the, /currentLessonNo=\{progress\.currentLessonNo\}/);
   assert.match(the, /directLessonHref=\{directLessonHref\}/);

@@ -1,19 +1,10 @@
-/* BẢN ĐỒ LỘ TRÌNH của giao diện "Đài thiên văn": tờ bản đồ sao in trên giấy xanh đêm. Chỉ đổi giá trị các biến
- * --lt-* mà CSS module của lộ trình vốn đã đọc; bố cục, nút và đường vẽ giữ nguyên. Phòng đêm (nền, thanh khu vực,
- * nút kính) nằm ở phong-thien-van.css.
- *
- * CỔNG: như phong-thien-van.css, thêm `[data-lo-trinh]` để biến không đọng lại ở trang khác sau khi rời lộ trình.
- */
-
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) {
   color-scheme: dark;
   accent-color: #E6C765;
 
-  /* giấy: lưới xích kinh và xích vĩ thay ảnh giấy cũ; chữ viết tay đổi sang serif của đài */
   --lt-giay: repeating-linear-gradient(90deg, rgba(156, 195, 255, 0.07) 0 1px, transparent 1px 64px),
     repeating-linear-gradient(0deg, rgba(156, 195, 255, 0.07) 0 1px, transparent 1px 64px), #101A33;
   --lt-chu-tay: 'EB Garamond', Georgia, 'Times New Roman', serif;
-  /* chữ có chân rộng hơn chữ tay: thu tên vật trên bản vẽ để ba tên ở hàng dưới không dính nhau */
   --lt-co-ten-vat: 13.5px;
   --lt-khung: rgba(24, 35, 63, 0.72);
   --lt-khung-nhe: rgba(24, 35, 63, 0.62);
@@ -36,7 +27,6 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-
   --lt-learn: #3F3213;
   --lt-skip: #232A3A;
   --lt-skip-ink: #A3AEC4;
-  /* dấu tròn: nên học = vàng, lựa chọn khác = ngọc, lúc nào cũng được = xám mờ */
   --lt-mark-do: #E6C765;
   --lt-mark-alt: #5CC9BB;
   --lt-mark-any: #7C89A3;
@@ -55,7 +45,6 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-
   --lt-nhan-vao: #F2A57C;
   --lt-nhan-du-an: #F29A93;
   --lt-nhan-sap: #A9B4C9;
-  /* bảng ghim ban đêm: tấm bảng sẫm viền đồng, tờ bản vẽ là giấy bản đồ sao phẳng, chỉ và đinh màu vàng */
   --lt-bang: linear-gradient(#0D1329, #0A0F22);
   --lt-bang-den: radial-gradient(rgba(156, 195, 255, 0.14) 1px, transparent 1.5px) 0 0 / 26px 26px;
   --lt-bang-go: linear-gradient(#3B3520, #241F12);
@@ -71,7 +60,6 @@ html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-
   --lt-ghim-xanh: #6FE3D2;
 }
 
-/* ── bài kiểm cuối chặng: trên nền đêm hai màu nền đúng/sai gần nhau, nên thêm viền và CHỮ ── */
 html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh]) [data-kt]::after {
   flex: none;
   margin-left: auto;

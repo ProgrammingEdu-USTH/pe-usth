@@ -1,24 +1,9 @@
-/**
- * Đầu vào lớn dần để MÁY ĐO Big O của bài nộp (src/arena/complexity.ts).
- *
- * Mỗi đề: `py` là MỘT biểu thức Python trả về danh sách tham số của solve() cho cỡ `n` (có sẵn `n` và
- * `R = random.Random(n)` để dữ liệu ngẫu nhiên nhưng lặp lại được). Biểu thức do server viết, chạy
- * trong sandbox, sinh dữ liệu NGAY TRONG container (không gửi danh sách 64 000 phần tử qua mạng).
- * Đầu vào chọn để lộ trường hợp XẤU NHẤT (đáp án nằm cuối, phải sắp xếp, mọi ký tự khác nhau…)
- * — nếu không, lời giải O(n²) có thể dừng sớm và trông như O(n).
- *
- * `sizes` tăng gấp đôi; bộ đo dừng sớm khi một lần gọi > 300 ms hoặc tổng > 2,5 s, nên lời giải chậm
- * chỉ chạy vài cỡ đầu.
- */
 export interface ProblemProbe {
-  /** n nghĩa là gì — hiện cho người chơi. */
   label: string;
   sizes: number[];
   py: string;
 }
 
-// Bắt đầu từ 250: lời giải O(n²) (chậm thêm vì tracemalloc) vượt 300 ms ngay ở n ≈ 2 000, cần vài cỡ nhỏ để có đủ điểm.
-// Dừng ở 32 000: mỗi lượt đo bài O(n) tốn ~0,1–0,2 giây-CPU — đủ rẻ để đo cả khi 1000 người đang đấu.
 const DOUBLING = [250, 500, 1000, 2000, 4000, 8000, 16000, 32000];
 
 export const PROBES: Readonly<Record<string, ProblemProbe>> = {
@@ -39,7 +24,6 @@ export const PROBES: Readonly<Record<string, ProblemProbe>> = {
     sizes: DOUBLING,
     py: "[' '.join('w%d' % (i % max(1, n // 4)) for i in range(n))]",
   },
-  // Cặp đáp án ở cuối danh sách: hai vòng lặp phải duyệt gần hết.
   'pair-sum-indices': {
     label: 'n = độ dài danh sách',
     sizes: DOUBLING,
@@ -50,25 +34,21 @@ export const PROBES: Readonly<Record<string, ProblemProbe>> = {
     sizes: DOUBLING,
     py: "['(' * (n // 2) + ')' * (n // 2)]",
   },
-  // Giá trị cần tìm nằm gần cuối: tìm tuần tự O(n), tìm nhị phân O(log n).
   'first-sorted-index': {
     label: 'n = độ dài danh sách',
     sizes: DOUBLING,
     py: '[[i // 2 for i in range(n)], (n - 1) // 2]',
   },
-  // Đoạn trộn ngẫu nhiên: buộc phải sắp xếp thật (đoạn xếp ngược thì Timsort của Python sắp trong O(n)).
   'merge-intervals': {
     label: 'n = số đoạn',
     sizes: DOUBLING,
     py: '[[[i, i + 1] for i in R.sample(range(n), n)]]',
   },
-  // Mọi ký tự khác nhau: cửa sổ trượt O(n), thử mọi điểm đầu O(n²).
   'longest-unique-window': {
     label: 'n = độ dài chuỗi',
     sizes: DOUBLING,
     py: "[''.join(chr(0x4E00 + i) for i in range(n))]",
   },
-  // n = số ô (lưới vuông √n × √n, không chướng ngại): quy hoạch động O(n), đệ quy thuần là hàm mũ.
   'grid-paths-with-walls': {
     label: 'n = số ô lưới',
     sizes: [16, 36, 64, 144, 256, 576, 1024, 2304, 4096],

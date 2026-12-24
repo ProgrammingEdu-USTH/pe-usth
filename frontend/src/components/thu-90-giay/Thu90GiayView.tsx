@@ -18,16 +18,11 @@ import css from './thu-90-giay.module.css';
 
 const BUOC = ['Chạy mã sai', 'Xem web đổi', 'Sửa rồi chạy lại'];
 
-/** Đầu vào nhỏ nhất của đề này là danh sách một người. Nói ra thành người thì ai chưa biết lập trình cũng hiểu. */
 function keChuyen(vao: unknown[]): string | null {
   const [ds] = vao;
   return Array.isArray(ds) && ds.length === 1 ? `Một người tới sau giờ mở cửa ${ds[0]} phút.` : null;
 }
 
-/**
- * Màn cho người lạ ở gian trưng bày: chạy mã sai của một học viên mẫu, thấy ba phần của web đổi theo, sửa, thấy chúng trở lại.
- * Python chạy thật; ba gợi ý do đúng hàm của từng phần tính ra. Không lưu, không gọi máy chủ.
- */
 export default function Thu90GiayView({ bai }: { bai: Record<string, BaiNut[]> }) {
   const [may, setMay] = useState<MayCham | null>(null);
   const [tai, setTai] = useState<'cho' | 'dang' | 'hong'>('dang');
@@ -61,7 +56,6 @@ export default function Thu90GiayView({ bai }: { bai: Record<string, BaiNut[]> }
   }, [nap]);
   useEffect(() => () => may?.bo(), [may]);
 
-  /* Kết quả vừa có thì kéo nó vào màn: trên điện thoại nó nằm dưới ô mã. */
   useEffect(() => { if (kq || loi) keoVaoMan(oKetQua.current, { tuDau: true, canThay: Infinity }); }, [kq, loi]);
 
   async function chay() {
@@ -74,7 +68,6 @@ export default function Thu90GiayView({ bai }: { bai: Record<string, BaiNut[]> }
       const bayGio = Date.now();
       setKq(k);
       setLuc(bayGio);
-      /* Mã chưa chạy được (gõ thiếu dấu) thì chưa nói gì về việc hiểu bài: không ghi, như ở Đấu trường. */
       if (k.loai !== 'khong-chay') setDong((cu) => ghiThu(cu, k.loai === 'dat', bayGio));
     } catch (e) {
       if (con.current) setLoi(e instanceof Error ? e.message : 'Chưa chạy được. Bấm lại lần nữa.');

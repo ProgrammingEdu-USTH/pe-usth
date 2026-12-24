@@ -1,6 +1,5 @@
 'use client';
 
-// S1 · Mô hình bộ nhớ: biến trên stack trỏ tới object nào trên heap.
 import Visual from '@/components/lesson-chrome/exercises/Visual';
 
 import { ScreenShell } from './chrome';

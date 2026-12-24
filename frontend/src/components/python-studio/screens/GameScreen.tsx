@@ -1,7 +1,5 @@
 'use client';
 
-// Chọn đúng mini-game cho màn `kind: 'game'`. Game "fill" không có component
-// riêng: nó LÀ màn lắp ghép khung mã, chỉ đổi tiêu đề.
 import type { PlayGame } from '@/lib/studio-lesson';
 
 import DebugGame from './games/DebugGame';

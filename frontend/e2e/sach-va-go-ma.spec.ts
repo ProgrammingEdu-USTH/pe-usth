@@ -1,12 +1,5 @@
-/**
- * Quyển sách vẽ lại và ô gõ mã trên điện thoại (22/12/2026), đo trên trình duyệt thật.
- *
- * Bốn thứ chỉ trình duyệt mới trả lời được: chỗ đang đọc có còn sau khi vào bài rồi Quay lại không, sách có tràn khỏi màn
- * không, bàn phím ảo gõ ra gì trong ô mã, và điện thoại có còn tải Monaco không. Không cần backend.
- */
 import { expect, test, type Page } from '@playwright/test';
 
-/** Con trỏ chính là ngón tay: `(pointer: coarse)` chỉ đúng khi bật cả hai cờ này. */
 const DIEN_THOAI = { viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true };
 
 const tranNgang = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -62,7 +55,6 @@ test.describe('điện thoại (cảm ứng)', () => {
   });
 });
 
-// 320 và 390 dọc, 844×390 nằm ngang, 1024×600 là màn thấp nhất còn mở hai trang, 1440×900 máy tính.
 for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1024, 600], [1440, 900]] as const) {
   test(`sách ${w}×${h}: bìa có nút trong màn đầu; bìa, mục lục và danh sách bài không tràn ngang`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
@@ -95,7 +87,6 @@ test('sách trên máy tính: lật trang bằng phím mũi tên và nhãn chặ
   await expect(page.getByRole('button', { name: 'Mở sách Python' })).toBeVisible();
 });
 
-// Database có nhiều chặng nhất (13, cộng nhãn mục lục là 14): dải nhãn dễ tràn khỏi màn thấp nhất.
 for (const [ten, cam, w, h, san] of [['laptop thấp', false, 1366, 650, 24], ['máy tính bảng nằm ngang', true, 1024, 768, 44]] as const) {
   test(`nhãn chặng ở mép sách, ${ten}: đủ 14 nhãn trong màn, mỗi nhãn cao ≥ ${san}px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: cam, hasTouch: cam });
@@ -103,7 +94,7 @@ for (const [ten, cam, w, h, san] of [['laptop thấp', false, 1366, 650, 24], ['
     await page.goto('/bookshelf/sql?step=syllabus', { waitUntil: 'load' });
     const nhan = page.getByRole('navigation', { name: 'Các chặng' }).getByRole('button');
     await expect(nhan).toHaveCount(14);
-    await page.waitForTimeout(600); // sách phóng to từ 96,5% khi mở: đo giữa chừng thì nhãn nào cũng hụt
+    await page.waitForTimeout(600);
     for (const b of await nhan.all()) {
       const r = (await b.boundingBox())!;
       expect(r.height).toBeGreaterThanOrEqual(san);
@@ -114,7 +105,6 @@ for (const [ten, cam, w, h, san] of [['laptop thấp', false, 1366, 650, 24], ['
   });
 }
 
-// Cuốn sách bay ở layout, còn kệ và màn bìa là hai trang: chỗ nối hỏng thì cuốn sách mất hẳn, hoặc kệ kẹt ở nửa chừng.
 test('bấm vào khoá: sách bay sang màn bìa rồi cất về đúng khe, không để lại lớp nào đang dở', async ({ page }) => {
   const loi: string[] = [];
   page.on('pageerror', (e) => loi.push(String(e)));
@@ -133,7 +123,7 @@ test('bấm vào khoá: sách bay sang màn bìa rồi cất về đúng khe, kh
 
   await page.getByRole('link', { name: /Tủ sách$/ }).or(page.getByRole('button', { name: /Tủ sách$/ })).first().click();
   await expect(page).toHaveURL(/\/bookshelf$/);
-  await page.mouse.move(2, 760); // rời con trỏ khỏi kệ, kẻo cuốn sách nhấc lên vì rê chuột
+  await page.mouse.move(2, 760);
   await expect(bay).toHaveCount(0);
   await expect(cuon).toBeVisible();
   await expect.poll(async () => JSON.stringify(await cuon.boundingBox())).toBe(JSON.stringify(truoc));

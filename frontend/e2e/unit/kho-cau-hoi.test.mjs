@@ -1,8 +1,3 @@
-// KHO CÂU HỎI NHANH: đáp án phải đúng khi CHẠY THẬT, bằng chính Python và SQL mà web dùng.
-//
-// VÌ SAO CÓ CỔNG NÀY. Người học gõ đúng mà bị chấm sai thì họ mất luôn chỗ bắt đầu của mình, và không ai báo lại. Một con
-// số trong `dapAn` gõ nhầm không cổng nào khác thấy được. Câu loại `tinh` không có mã trong đề, nên lời giải tính bằng máy
-// để ở đây (`TINH`), ngoài gói tải về.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -55,7 +50,6 @@ test('chấm theo giá trị chứ không theo cách gõ; sai kiểu hay gặp t
   for (const go of ['3.5', '3,5', ' 3.50 ', '"3.5"', '3.5 phút', '3.5.']) assert.equal(chamCau(c('np16-a'), go).dung, true, go);
   for (const go of ['35', '3', '3 5', '3.5.1', 'ba phẩy rưỡi', '3.5 hay 4', '-3.5']) assert.equal(chamCau(c('np16-a'), go).dung, false, go);
   assert.equal(chamCau(c('np08-a'), '10 hàng').dung, true);
-  /* Câu hỏi "gấp mấy lần" thì người ta gõ cả câu; hai con số thì vẫn phải tự chọn một. */
   for (const go of ['gấp 6 lần', 'cao gấp 6 lần nhé', 'B = 6', '6']) assert.equal(chamCau(c('vz04-b'), go).dung, true, go);
   for (const go of ['gấp 6 hay 7 lần', '6 6', 'gấp sáu lần']) assert.equal(chamCau(c('vz04-b'), go).dung, false, go);
   assert.match(chamCau(c('np08-a'), '-1').vi, /-1/);

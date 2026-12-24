@@ -11,6 +11,14 @@ describe('UserService', () => {
 
   beforeEach(async () => {
     prisma = {
+      survey: {
+        create: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      $transaction: jest.fn((fn: (tx: unknown) => unknown): unknown =>
+        fn(prisma as unknown),
+      ),
       user: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
       userFollow: {
         findUnique: jest.fn(),

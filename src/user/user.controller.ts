@@ -62,6 +62,11 @@ export class UserController {
     return this.userService.getFollowing(targetId);
   }
 
+  @Get('survey')
+  getSurvey(@CurrentUserId() userId: number) {
+    return this.userService.getSurvey(userId);
+  }
+
   @Post('survey')
   @HttpCode(HttpStatus.OK)
   submitSurvey(@CurrentUserId() userId: number, @Body() dto: SurveyDto) {

@@ -11,7 +11,7 @@ import { checkPassword } from 'src/common/security/check-password';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 import { CachedUserService } from 'src/auth/cached-user.service';
 import { ChangePasswordDto, SurveyDto, UpdateProfileDto } from './dto/user.dto';
-import { pickRoadmapTemplate } from './pick-roadmap-template';
+import { hasSurveyed } from './has-surveyed';
 
 @Injectable()
 export class UserService {
@@ -25,11 +25,8 @@ export class UserService {
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
     const { password: _password, ...safe } = user;
-    return {
-      ...safe,
-      needs_questionnaire: !user.questionnaireCompleted,
-      first_login: !user.questionnaireCompleted,
-    };
+    const needs = !(await hasSurveyed(this.prisma, userId));
+    return { ...safe, needs_questionnaire: needs, first_login: needs };
   }
 
   async updateProfile(userId: number, dto: UpdateProfileDto) {
@@ -171,40 +168,33 @@ export class UserService {
   }
 
   async submitSurvey(userId: number, dto: SurveyDto) {
-    const template = pickRoadmapTemplate(dto);
-    const roadmapId = `u${userId}_generated`;
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      const survey = await tx.survey.create({
-        data: { userId, dataJson: dto as unknown as Prisma.InputJsonValue },
+    const skipped = dto.skipped === true;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.survey.create({
+        data: { userId, dataJson: { ...dto } },
       });
-
-      await tx.user.update({
-        where: { id: userId },
-        data: { questionnaireCompleted: true },
-      });
-
-      await tx.roadMap.upsert({
-        where: { id: roadmapId },
-        create: {
-          id: roadmapId,
-          userId,
-          generatedFromSurveyId: survey.id,
-          source: 'generated',
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-          nodesJson: [],
-          edgesJson: [],
-        },
-        update: {
-          generatedFromSurveyId: survey.id,
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-        },
-      });
-
-      return { ok: true, template, roadmap_id: roadmapId };
+      if (!skipped) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { questionnaireCompleted: true },
+        });
+      }
     });
 
     this.cachedUsers.invalidate(userId);
-    return result;
+    return { ok: true, skipped };
+  }
+
+  async getSurvey(userId: number) {
+    const row = await this.prisma.survey.findFirst({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { dataJson: true, createdAt: true },
+    });
+    return {
+      ok: true,
+      survey: row?.dataJson ?? null,
+      created_at: row?.createdAt ?? null,
+    };
   }
 }

@@ -29,6 +29,7 @@ type W = {
 
 function setup(rows: Row[]) {
   const prisma = {
+    survey: { findMany: jest.fn(() => Promise.resolve([])) },
     user: {
       findMany: jest.fn(({ where }: { where: W }) =>
         Promise.resolve(
@@ -140,6 +141,12 @@ describe('register — 409', () => {
 });
 
 describe('upgrade', () => {
+  it('khách nâng cấp chưa có hàng surveys vẫn phải khảo sát (#108)', async () => {
+    const { svc } = setup([guest()]);
+    const out = await svc.upgrade(7, dto({ email: 'a@mail.com' }));
+    expect(out.needs_questionnaire).toBe(true);
+  });
+
   it('giữ nguyên user_id (nên giữ tiến độ/xp), đổi email+hash+tên, thu hồi phiên cũ', async () => {
     const rows = [guest()];
     const { svc, prisma, refresh, cache } = setup(rows);

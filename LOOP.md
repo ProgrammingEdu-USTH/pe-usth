@@ -44,6 +44,15 @@ e2e/unit/worker-csp.test.mjs` · `node scripts/pe-da/check-pyodide.mjs PY02`.
 hay làm đỏ tầng dưới. Lượt đó xanh và không tệp nào đổi sau nó thì dùng luôn kết quả, không
 chạy lại "cho chắc".
 
+**Trước khi mở PR** (PR mở draft sớm thì trước khi chuyển sang Ready for review): một lượt soát độc lập.
+
+- Commit xong, `git fetch origin main`, rồi mở một subagent với ngữ cảnh mới, chỉ đọc. Đưa nó đề bài và `git diff
+  origin/main...HEAD`, không đưa kết luận hay lý lẽ của bạn. Lệnh đó không thấy phần chưa commit: diff rỗng là CHƯA soát.
+- Hỏi: diff có làm đúng đề không, có gì hỏng hay mất không, nó chưa kiểm gì.
+- Kiểm lại từng điều nó nêu bằng mã và bằng lệnh. Đúng thì sửa rồi chạy lại phần đã chạm; sai thì bỏ qua và ghi lý do vào
+  báo cáo. Một lượt là đủ, trừ việc rủi ro ở dưới.
+- Nó không thấy gì cũng không phải là được duyệt. Phiên không mở được subagent thì ghi vào "phần chưa kiểm".
+
 | # | Lệnh | Nói được điều gì |
 |---|---|---|
 | 1 | `npm run typecheck` · `cd frontend && npx tsc --noEmit` | hình dạng dữ liệu còn khớp |
@@ -135,5 +144,7 @@ test".
 ## Mẫu báo cáo
 
 Kết quả từng bậc đã chạy kèm **số thật** · ablate từng mảnh kèm **số ca đỏ** · thứ bạn
-CHỦ Ý không làm kèm lý do · thứ bị chặn kèm lệnh bàn giao · việc khác thấy đáng làm (chỉ
-liệt kê). Thiếu số thật của bậc đã chạy thì báo cáo chưa đọc được.
+CHỦ Ý không làm kèm lý do · **phần chưa kiểm**: thứ chưa đọc, chưa chạy, hoặc đang giả
+định · thứ bị chặn kèm lệnh bàn giao · việc khác thấy đáng làm (chỉ liệt kê). Thiếu
+số thật của bậc đã chạy thì báo cáo chưa đọc được. Không có gì chưa kiểm thì viết đúng câu
+đó, đừng bỏ trống.

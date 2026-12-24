@@ -1,20 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Chạy tracer bằng Python THẬT, trên những chương trình sinh viên thật sự viết.
-
-Vì sao test này không phải jest: tracer là mã Python chạy trong sandbox. Test nó
-bằng mock trong TypeScript là tự lừa mình — đúng cái bẫy đã ghi trong AGENTS.md
-(`quizzes.service.spec.ts` test trên fixture sai hình dạng nên lỗ lộ đáp án sống
-sót qua mọi lần chạy). Ở đây mỗi ca DỰNG ĐÚNG file mà backend sẽ gửi (tracer rút
-gọn + mã nén base64), chạy nó bằng một tiến trình Python riêng, rồi đọc JSON ra
-từ giữa hai mốc — y hệt đường đi thật, chỉ thiếu lớp container.
-
-Chạy (Windows dùng `py`, không dùng `python`):
-    py scripts/tracer/pe_tracer_test.py
-
-Bằng chứng test bắt được lỗi thật (quy ước AGENTS.md: gỡ bản sửa ra, test phải
-trượt) — xem phần cuối file: hạ MAX_STEPS, bỏ phát hiện chu trình, bỏ SIGALRM,
-bỏ lọc theo co_filename, bỏ ghi đè input().
-"""
 import base64
 import io
 import json
@@ -25,9 +9,6 @@ import tempfile
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Hai tầng, không ba: file này nay ở scripts/tracer/, trước ở
-# src/python-runner/tracer/. Để nguyên ".." ba lần thì ROOT trỏ ra ngoài repo và
-# test chết với CalledProcessError ở D:\scripts\pe-tracer-strip.py.
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 TRACER = os.path.join(HERE, "pe_tracer.py")
 STRIP = os.path.join(ROOT, "scripts", "pe-tracer-strip.py")
@@ -35,8 +16,6 @@ STRIP = os.path.join(ROOT, "scripts", "pe-tracer-strip.py")
 BEGIN = "__PE_TRACE_V1_BEGIN__"
 END = "__PE_TRACE_V1_END__"
 
-# Trần của POST /run (MAX_CODE_BYTES trong docker-sandbox.ts). Lặp lại ở đây để
-# test nói được "file dựng ra có vừa trần thật hay không".
 MAX_CODE_BYTES = 20 * 1024
 
 _failures = []
@@ -44,7 +23,6 @@ _ran = 0
 
 
 def strip_source():
-    """Bản rút gọn của tracer — ĐÚNG chuỗi mà backend nhúng và gửi đi."""
     out = subprocess.run(
         [sys.executable, STRIP, TRACER],
         stdout=subprocess.PIPE,
@@ -54,19 +32,15 @@ def strip_source():
     return out.stdout.decode("utf-8")
 
 
-# Dựng giống trace-program.ts: tracer rút gọn + một lời gọi _pe_run với mã người
-# học đã nén. Hai bên phải giữ giống nhau; chỗ nào đổi thì đổi cả hai.
 def build_program(tracer_src, code):
     payload = base64.b64encode(zlib.compress(code.encode("utf-8"), 9)).decode("ascii")
     return tracer_src + '\n_pe_run("' + payload + '")\n'
 
 
 def run_trace(tracer_src, code, timeout=30):
-    """Chạy chương trình đã dựng trong tiến trình riêng, trả (doc, stdout, stderr)."""
     path = os.path.join(tempfile.mkdtemp(prefix="petrace-"), "main.py")
     with io.open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(build_program(tracer_src, code))
-    # -I: bỏ qua PYTHONPATH và thư mục của script, giống môi trường sandbox sạch.
     proc = subprocess.run(
         [sys.executable, "-I", path],
         stdout=subprocess.PIPE,
@@ -108,7 +82,6 @@ def main():
     tracer_src = strip_source()
     print("tracer rút gọn: %d byte" % len(tracer_src.encode("utf-8")))
 
-    # --- 1. Vòng lặp và biến đổi giá trị ------------------------------------
     doc, _, err = run_trace(
         tracer_src,
         "tong = 0\nfor i in range(3):\n    tong = tong + i\nprint(tong)\n",
@@ -128,7 +101,6 @@ def main():
             locals_of(last).get("tong", {}).get("r") == "3",
             json.dumps(locals_of(last)),
         )
-        # "đầu ra tới bước này": bước trước print phải thấy 0 ký tự.
         before_print = [s for s in doc["steps"] if s["line"] == 4 and s["event"] == "line"]
         check(
             "vòng lặp: out=0 trước khi print chạy",
@@ -136,7 +108,6 @@ def main():
             str(before_print[:1]),
         )
 
-    # --- 2. Hàm, call stack, giá trị trả về ---------------------------------
     doc, _, err = run_trace(
         tracer_src,
         "def cong(a, b):\n    return a + b\n\nx = cong(2, 5)\nprint(x)\n",
@@ -165,7 +136,6 @@ def main():
             json.dumps(rets[:1]),
         )
 
-    # --- 3. Đệ quy -----------------------------------------------------------
     doc, _, err = run_trace(
         tracer_src,
         "def gt(n):\n    if n <= 1:\n        return 1\n    return n * gt(n - 1)\n\nprint(gt(5))\n",
@@ -176,7 +146,6 @@ def main():
         deepest = max(len(s["frames"]) for s in doc["steps"])
         check("đệ quy: stack sâu tới 6 (<module> + 5 lần gt)", deepest == 6, str(deepest))
 
-    # --- 4. Trần số bước: chương trình vẫn chạy hết -------------------------
     doc, _, err = run_trace(
         tracer_src,
         "t = 0\nfor i in range(1000000):\n    t += i\nprint('xong', t)\n",
@@ -194,8 +163,6 @@ def main():
             len(doc["steps"]) == doc["limits"]["maxSteps"],
             str(len(doc["steps"])),
         )
-        # Điểm quan trọng: NGỪNG GHI nhưng chương trình vẫn chạy nốt, nên người
-        # học vẫn thấy kết quả thật chứ không phải một ô trống.
         check(
             "trần bước: chương trình vẫn chạy xong và in kết quả",
             doc["stdout"].strip() == "xong 499999500000",
@@ -207,10 +174,8 @@ def main():
             json.dumps(doc["stats"]),
         )
 
-    # --- 5. Vòng lặp vô hạn: báo thức phải kịp in vết -----------------------
     doc, out, err = run_trace(tracer_src, "i = 0\nwhile True:\n    i += 1\n", timeout=60)
     if os.name == "nt":
-        # Windows không có SIGALRM; ở đó vết về theo đường _PEStop trong callback.
         check("vô hạn: có vết (Windows: qua _PEStop)", doc is not None, err[-400:])
     else:
         check("vô hạn: có vết (Linux: qua SIGALRM)", doc is not None, err[-400:])
@@ -222,7 +187,6 @@ def main():
         )
         check("vô hạn: có bước để xem", len(doc["steps"]) > 0, str(len(doc["steps"])))
 
-    # --- 6. Ngoại lệ làm chết chương trình ----------------------------------
     doc, _, err = run_trace(
         tracer_src,
         "def chia(a, b):\n    return a / b\n\nprint('bat dau')\nprint(chia(1, 0))\n",
@@ -256,11 +220,9 @@ def main():
             "ngoại lệ: có bước event=exception",
             any(s["event"] == "exception" for s in doc["steps"]),
         )
-        # Trạng thái CUỐI phải còn đó: đó là lý do người ta mở trực quan hoá.
         last = doc["steps"][-1]
         check("ngoại lệ: bước cuối vẫn có frames", len(last["frames"]) >= 1)
 
-    # --- 7. Lỗi cú pháp ------------------------------------------------------
     doc, _, err = run_trace(tracer_src, "x = 1\nprint('thieu ngoac'\n")
     check("cú pháp: có vết", doc is not None, err[-400:])
     if doc:
@@ -271,7 +233,6 @@ def main():
             json.dumps(doc["error"]),
         )
 
-    # --- 8. Giá trị khó: tự tham chiếu, sâu, khổng lồ, repr ném lỗi ---------
     nasty = (
         "a = [1, 2]\n"
         "a.append(a)\n"
@@ -281,8 +242,6 @@ def main():
         "to = list(range(5000))\n"
         "chuoi = 'x' * 10000\n"
         "sohuge = 10 ** 5000\n"
-        # __slots__ nên không có __dict__: tracer buộc phải gọi repr() — và repr
-        # đó ném lỗi. Không có try quanh repr thì cả vết sập vì MỘT biến.
         "class No:\n"
         "    __slots__ = ()\n"
         "    def __repr__(self):\n"
@@ -354,7 +313,6 @@ def main():
             json.dumps(g.get("math", {})),
         )
 
-    # --- 9. property KHÔNG được chạy khi đọc biến ---------------------------
     doc, _, err = run_trace(
         tracer_src,
         "class Bay:\n"
@@ -367,15 +325,12 @@ def main():
     )
     check("property: có vết", doc is not None, err[-400:])
     if doc:
-        # Dùng getattr để liệt kê thuộc tính là CHẠY mã của người học giữa lúc
-        # đang ghi vết: in thêm ra đầu ra, có thể ném lỗi, có thể chạy mãi.
         check(
             "property: không bị gọi khi tracer đọc biến",
             "PROPERTY DA CHAY" not in doc["stdout"],
             repr(doc["stdout"]),
         )
 
-    # --- 10. input(): nói rõ vì sao không dùng được ------------------------
     doc, _, err = run_trace(tracer_src, "ten = input('Ten ban: ')\nprint(ten)\n")
     check("input: có vết", doc is not None, err[-400:])
     if doc:
@@ -396,7 +351,6 @@ def main():
             repr(doc["stdout"]),
         )
 
-    # --- 11. Tracer không được lộ khung của chính nó -----------------------
     doc, _, err = run_trace(
         tracer_src, "import json\nprint(json.dumps({'a': 1}))\n"
     )
@@ -423,7 +377,6 @@ def main():
             str(lines_of(doc)),
         )
 
-    # --- 12. Mã người học cố tình phá tracer -------------------------------
     doc, out, err = run_trace(
         tracer_src,
         "import sys, os\n"
@@ -438,14 +391,12 @@ def main():
         (out[-200:] + " / " + err[-200:]),
     )
 
-    # --- 13. sys.exit() là cách kết thúc bình thường -----------------------
     doc, _, err = run_trace(tracer_src, "print('truoc')\nimport sys\nsys.exit(0)\nprint('sau')\n")
     check("sys.exit: có vết", doc is not None, err[-400:])
     if doc:
         check("sys.exit: coi là chạy xong", doc["stopReason"] == "done", doc["stopReason"])
         check("sys.exit: giữ đầu ra", doc["stdout"] == "truoc\n", repr(doc["stdout"]))
 
-    # --- 14. In rất nhiều: vết không vượt trần byte ------------------------
     doc, _, err = run_trace(
         tracer_src, "for i in range(200000):\n    print('dong', i)\n", timeout=120
     )
@@ -458,13 +409,6 @@ def main():
             str(len(doc["stdout"])),
         )
 
-    # --- 14b. pandas: DataFrame/Series là BẢNG CHỮ, không phải ruột nội bộ -----
-    # Đo thật (17/11/2026, pandas 3.0): vars(df) trả `_mgr`, `_attrs`, `_flags` — người học bấm "Xem
-    # từng bước" thấy `DataFrame(_mgr=BlockManager(), …)` thay cho bảng bài đang dạy. Runner CI không có
-    # pandas, nên đoạn mã dưới tự định nghĩa lớp GIẢ mang `__module__ = "pandas.core.frame"` với đúng ba
-    # thứ tracer chạm tới (shape, iloc, to_string). Đủ để chứng minh phần của TRACER (nhận lớp theo
-    # module, cắt 6x6, ghi số hàng/cột thật, không mở vars()); độ khớp với pandas THẬT được đo bằng
-    # scripts/tracer/probe-pandas.py trên máy có pandas (xem mô tả commit).
     fake = (
         "class _Hang:\n"
         "    def __init__(self, cells): self.cells = cells\n"
@@ -511,7 +455,6 @@ def main():
             repr(b and b.get("r")),
         )
 
-    # --- 15. Kích thước: file dựng ra phải vừa trần của POST /run ----------
     typical = (
         "def fib(n):\n"
         "    if n < 2:\n"
@@ -527,9 +470,6 @@ def main():
         size < MAX_CODE_BYTES,
         str(size),
     )
-    # Trần thực tế: đo trên MÃ PYTHON THẬT (dùng chính file tracer làm văn bản
-    # đại diện — có chú thích, có chuỗi, nén như code thật), không phải trên
-    # một dòng lặp lại vốn nén tới mức vô nghĩa.
     with io.open(TRACER, encoding="utf-8") as fh:
         real_python = fh.read()
     n = 0
@@ -540,7 +480,6 @@ def main():
     ):
         n += 500
     print("  trần với mã Python thật: ~%d byte mã người học" % n)
-    # Trường hợp XẤU NHẤT: nội dung không nén được (ví dụ một chuỗi base64 dán vào).
     noise = base64.b64encode(os.urandom(12000)).decode("ascii")
     i = 0
     while (

@@ -1,11 +1,5 @@
 name: Issue nhãn mảng
 
-# Đọc trường "Mảng" mà mẫu issue (viec.yml, loi.yml) bắt buộc điền và gắn nhãn area:* tương ứng.
-# Nhờ đó mỗi issue vào đúng cột của mảng mà không ai phải gắn tay.
-#
-# Nội dung issue là dữ liệu KHÔNG TIN CẬY: đi qua `env`, chỉ đọc bằng awk, và nhãn gắn ra chỉ
-# lấy từ một danh sách cố định bên dưới, không bao giờ từ chữ của người viết.
-
 on:
   issues:
     types: [opened]
@@ -25,7 +19,6 @@ jobs:
     steps:
       - name: Gắn nhãn area:*
         run: |
-          # Trường form nằm dưới tiêu đề "### Mảng", giá trị ở dòng không trống kế tiếp.
           MANG=$(printf '%s\n' "$BODY" | tr -d '\r' | awk '
             /^### Mảng[[:space:]]*$/ { found=1; next }
             found && NF { print; exit }

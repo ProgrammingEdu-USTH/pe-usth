@@ -29,7 +29,7 @@ export class SubmitCodeDto {
   @IsString({ message: 'Mã nguồn phải là văn bản' })
   @MinLength(1, { message: 'Mã nguồn không được để trống' })
   @MaxLength(10000, { message: 'Mã nguồn tối đa 10000 ký tự' })
-  // eslint-disable-next-line no-control-regex -- cố ý cấm ký tự NUL
+  // eslint-disable-next-line no-control-regex
   @Matches(/^[^\u0000]*$/, { message: 'Mã nguồn chứa ký tự không hợp lệ' })
   code!: string;
 

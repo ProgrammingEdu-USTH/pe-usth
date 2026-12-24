@@ -8,7 +8,6 @@ import { NUT_THEO_ID, type BaiNut } from '@/lib/lo-trinh/tong';
 import KhungNgan from './KhungNgan';
 import styles from './lo-trinh.module.css';
 
-/** Ngăn chi tiết của một mảnh trong kiểu "project ở giữa": đúng các bài của mảnh, hoặc nói thật là chưa có bài. */
 export default function NganManh({
   duAn,
   manh,

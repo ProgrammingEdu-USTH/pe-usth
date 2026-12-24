@@ -1,11 +1,3 @@
-/* Ô ĐỀ ÔN ở màn tổng kết. Dùng chung bộ biến --edu-* / --st-* với
-   studio-chrome.module.css nên tự đi theo theme sáng/tối.
-
-   CSS module chứ KHÔNG phải `style={{…}}`: AGENTS.md ghi rõ `style-src
-   'unsafe-inline'` còn sống vì 257 chỗ `style={{…}}` trong 40 file React (SSR
-   tuần tự hoá chúng thành thuộc tính `style="…"`). Thêm chỗ thứ 258 là đẩy xa
-   thêm cái ngày bỏ được chỉ thị đó. */
-
 .hop {
   margin-top: 20px;
   padding: 16px 18px;
@@ -27,8 +19,6 @@
 
 .moTa {
   margin: 0;
-  /* 14px: cùng lý do đã ghi ở `.read p` — ô này là chữ người học ĐỌC để quyết
-     định làm hay không, không phải một cái nhãn. */
   font-size: 14px;
   line-height: 1.6;
   color: var(--edu-t2);
@@ -41,7 +31,6 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 999px;
-  /* Cặp nút chính của bảng lofi thay cho gradient brand xanh. */
   background: var(--ds-action);
   color: var(--ds-on-action);
   font-size: 14px;
@@ -55,11 +44,6 @@
 }
 
 .nutPhu {
-  /* SÀN 44px — xem lý lẽ ở `LessonChrome.module.css`. Nút này CHƯA ĐO trên
-     thiết bị: đề ôn chỉ phát khi người học xong ≥ 2 bài (MIN_POOL 5 câu ÷ 3
-     câu/bài). Áp sàn vẫn đúng vì nó là thứ cổng VERIFY được, và mạnh hơn khai
-     một khoản nợ (bài học #159 với `.retry`). Cùng file, `.nut` đã có sàn 44
-     từ trước — đây là khuôn NỬA-ÁP-NỬA-KHÔNG đã gặp ở `LessonChrome` (#156). */
   min-height: 44px;
   margin-top: 10px;
   padding: 8px 14px;
@@ -80,8 +64,6 @@
   font-size: 13px;
   line-height: 1.5;
 }
-
-/* ---- phần làm đề ---- */
 
 .cau {
   margin-top: 16px;
@@ -112,14 +94,10 @@
   gap: 8px;
 }
 
-/* <label> bọc <input type=radio>: bấm vào CHỮ cũng chọn được, và trình đọc màn
-   hình đọc được nhóm. Dùng div + onClick là mất cả hai. */
 .phuongAn {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  /* 44px là SÀN, không phải chiều cao: hàng do số dòng của câu quyết (phương án nhiều dòng vẫn cao
-     hơn), nên `min-height` chỉ nâng đúng trường hợp một dòng — 10+21+10+2 viền = 43px, thiếu 1px. */
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--edu-sidebar-border);
@@ -131,9 +109,6 @@
   cursor: pointer;
 }
 
-/* Guard con trỏ thật: trên màn cảm ứng `:hover` DÍNH LẠI sau cú chạm nên
-   phần tử kẹt ở trạng thái "đang trỏ vào" — đo 10/11/2026. Lý lẽ và số đo
-   đầy đủ ở `.start` trong `components/code-visualizer/CodeVisualizer.module.css`. */
 @media (hover: hover) and (pointer: fine) {
   .phuongAn:hover {
     border-color: var(--edu-t3);
@@ -144,10 +119,6 @@
   border-color: var(--ds-violet);
 }
 
-/* Phương án ĐÚNG và phương án người học CHỌN SAI, sau khi đã chấm.
-   KHÔNG làm mờ phương án còn lại: bài học của `mcq-next-after-wrong` — phần
-   d = 0,49 của Van der Kleij 2015 là LỜI GIẢI THÍCH, làm mờ nó là làm mờ đúng
-   phần duy nhất có tác dụng. */
 .laDung {
   border-color: var(--st-ok-text);
   background: var(--st-ok-bg);
@@ -182,9 +153,6 @@
   color: var(--edu-t3);
 }
 
-/* "Đài thiên văn" (TV-39): đề ôn thuộc khoá đang học nên mang gờ trái màu khoá; thứ bấm được viền bằng
-   --ds-sketch (--edu-sidebar-border trên hộp này chỉ 1,37:1 ngày). `.phuongAn` đứng chung phần tử với
-   `.daChon`/`.laDung`/`.laSai`, và luật có `html[…]` đặc hiệu hơn chúng: thiếu :not là xoá viền trạng thái. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .hop {
   box-shadow: inset 3px 0 0 var(--tv-khoa, var(--tv-brass));
 }

@@ -1,24 +1,3 @@
-/**
- * restore-lesson-content.ts — khôi phục `content_json` của các bài từ file sao lưu mà
- * `update-lesson-content.ts --apply --backup=<file>` đã ghi (DB8).
- *
- * Vì sao: --backup chỉ có ích nếu có đường đọc ngược nó. Không dùng seed (xoá tiến độ)
- * và không viết UPDATE tay (gõ nhầm WHERE là sửa nhầm bài). Script này chỉ chạy đúng một
- * loại câu lệnh, y hệt update-lesson-content.ts:
- *     UPDATE lessons SET content_json = <từ file> WHERE course_id = … AND sort_order = …
- *                                                      AND lesson_code = …
- *
- * AN TOÀN: mặc định CHẠY THỬ (in sha256 hiện tại → sau khôi phục, không ghi); `--apply`
- * ghi trong MỘT transaction, mỗi câu phải trúng đúng 1 hàng (bài đã bị xoá/đổi mã giữa
- * chừng thì huỷ cả lần); KHÔNG đụng lesson_progress, enrollments, courses.
- *
- * Định dạng file (đúng thứ update-lesson-content.ts ghi):
- *   { courseId, lessons: [{ sortOrder, lessonCode, contentJson }] }
- *
- * CHẠY (từ thư mục gốc repo, cần .env có DATABASE_URL):
- *   npx ts-node scripts/restore-lesson-content.ts --from=content-backup.json          # xem trước
- *   npx ts-node scripts/restore-lesson-content.ts --from=content-backup.json --apply
- */
 import 'dotenv/config';
 import { readFileSync } from 'fs';
 import { Prisma, PrismaClient } from '../src/generated/prisma';
@@ -35,7 +14,6 @@ interface BackupLesson {
   contentJson: Prisma.InputJsonValue;
 }
 
-/** Ném lỗi nếu file không đúng hình dạng — đừng ghi gì khi chưa chắc file là gì. */
 function readBackup(file: string): { courseId: string; lessons: BackupLesson[] } {
   const raw = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
   const lessons = raw.lessons;

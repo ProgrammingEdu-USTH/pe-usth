@@ -1,6 +1,5 @@
 'use client';
 
-// S1 · Ngộ nhận: thẻ "nhiều người tưởng… nhưng thật ra…" (tự có vỏ riêng).
 import Misconception from '@/components/lesson-chrome/exercises/Misconception';
 import { toCodeLines } from '@/lib/py-highlight';
 

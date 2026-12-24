@@ -31,7 +31,7 @@ describe('buildDockerArgs: cờ cách ly của container chấm Arena', () => {
   it('không mount thư mục nào; mã người dùng không nằm trên dòng lệnh', () => {
     expect(args).not.toContain('--mount');
     expect(args).not.toContain('-v');
-    expect(args.at(-1)).toBe(DRIVER_PY); // chỉ driver cố định đi qua argv
+    expect(args.at(-1)).toBe(DRIVER_PY);
   });
 
   it('container đo Big O có trọng số CPU thấp (nhường việc chấm)', () => {
@@ -113,7 +113,7 @@ describe('RemoteTransport: máy chấm (arena-runner) không liên lạc đượ
     const s = http.createServer();
     await new Promise<void>((r) => s.listen(0, '127.0.0.1', () => r()));
     const { port } = s.address() as { port: number };
-    await new Promise<void>((r) => s.close(() => r())); // giải phóng cổng → không ai nghe
+    await new Promise<void>((r) => s.close(() => r()));
     await expect(grade(`http://127.0.0.1:${port}`)).rejects.toMatchObject({
       arenaCode: 'GRADER_OFFLINE',
     });

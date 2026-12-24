@@ -1,49 +1,8 @@
-// BẢN ĐỒ TÍNH NĂNG — mỗi tính năng người học thấy được, kèm ĐƯỜNG TỚI nó.
-//
-// VÌ SAO FILE NÀY TỒN TẠI. Hình dạng lỗi thống trị của repo này là *dựng xong
-// mà không có đường tới người dùng*, và nó đã xảy ra **MƯỜI lần**: bộ ghi vết
-// không bài nào tới được · nút "Thử ngay trong IDE" không màn nào mount · 11
-// route quiz chấm ở máy chủ mà frontend gọi 0 lần · renderer `task.io` dựng sẵn
-// mà 0/130 bài phát dữ liệu · trắc nghiệm sai không có đường đi tiếp · … Mỗi
-// lần, bộ kiểm vẫn XANH: test chứng minh code chạy đúng, không chứng minh có ai
-// đi qua nó.
-//
-// `LOOP.md` đã đặt ra đúng câu hỏi — *"Mỗi việc phải trả lời: ai bấm vào nó, ở
-// màn nào"* — nhưng câu hỏi nằm trong một file văn xuôi thì không ai bị chặn
-// khi bỏ qua nó. File này là chỗ GIỮ CÂU TRẢ LỜI, và `check-duong-toi.mjs` là
-// thứ bắt nó phải đúng.
-//
-// LUẬT: một tính năng có `toiThieu: 0` BẮT BUỘC phải khai `chuaCoDuongToi` kèm
-// lý do. Tức "chưa ai đi qua" vẫn được phép tồn tại — nhưng phải NÓI RA, không
-// được im lặng. Đó là toàn bộ giá trị của bộ này: biến một lỗi im lặng thành
-// một dòng khai báo mà người sau đọc được.
-//
-// `dem(ctx)` phải ĐẾM TRÊN DỮ LIỆU THẬT (bản dựng 179 bài), không phải trên một
-// hằng gõ tay — một con số gõ tay là thứ sẽ trôi, đúng bệnh mà AGENTS.md ghi ở
-// mục mốc nền.
-
 import { readFileSync } from 'node:fs';
 
-/**
- * @typedef {object} TinhNang
- * @property {string} id
- * @property {string} ten          Tên người đọc hiểu được.
- * @property {string} thucHien     File:kýHiệu — nơi LUẬT của tính năng sống.
- * @property {string} mount        File nơi người học GẶP nó. '' nếu chưa có.
- * @property {string} manHinh      Màn nào người học đang ở khi thấy nó.
- * @property {string} [duLieu]     Khoá dữ liệu nối phần thực hiện với mount,
- *   dùng khi hai nửa viết bằng HAI ngôn ngữ (build Python → renderer TSX) nên
- *   không bao giờ nhắc tên hàm của nhau.
- * @property {(ctx: object) => number} dem  Đếm chỗ người học thật sự tới được.
- * @property {number} toiThieu     Sàn. 0 thì phải khai `chuaCoDuongToi`.
- * @property {string} [chuaCoDuongToi] Lý do hôm nay chưa ai đi qua.
- */
-
-/** Khối code của mọi màn đọc, phẳng ra. */
 const khoiDoc = (ctx) =>
   ctx.bai.flatMap((l) => (l.content_json.step_1?.read ?? []).flat());
 
-/** @type {TinhNang[]} */
 export const BAN_DO = [
   {
     id: 'cong-du-doan-output',
@@ -168,8 +127,6 @@ export const BAN_DO = [
     mount: 'frontend/src/components/python-studio/screens/ReadScreen.tsx',
     manHinh: 'read',
     duLieu: 'alt',
-    // Đếm hình có alt THẬT, không đếm hình mang chuỗi khuôn — 80/80 từng mang
-    // khuôn, tức con số đó không nói lên gì.
     dem: (ctx) =>
       ctx.bai.reduce(
         (n, l) =>
@@ -209,8 +166,6 @@ export const BAN_DO = [
     mount: 'frontend/src/components/python-studio/StudioLesson.tsx',
     manHinh: 'màn đầu',
     duLieu: 'cauOn',
-    // Nguồn câu hỏi là kho trắc nghiệm của chính khoá — mỗi câu người học trả
-    // lời sai là một ứng viên, nên "số chỗ tới được" là số câu trắc nghiệm.
     dem: (ctx) =>
       ctx.bai.reduce((n, l) => n + (l.content_json.step_2?.mcq?.length ?? 0), 0),
     toiThieu: 400,
@@ -222,14 +177,10 @@ export const BAN_DO = [
     mount: 'frontend/src/components/lesson-chrome/LessonChrome.tsx',
     manHinh: 'thanh trên của mọi màn (từ 861px)',
     duLieu: 'ThemePicker',
-    // Nút nằm ở khung chung `LessonChrome` — mọi bài của khoá dựng nó, nên số
-    // chỗ tới được là số bài. Phần CÓ THỂ hỏng không nằm ở đây mà ở ngưỡng 861px:
-    // dưới ngưỡng đó nút bị ẩn có chủ đích (xem `.themeSlot`).
     dem: (ctx) => ctx.bai.length,
     toiThieu: 170,
   },
 
-  // ---- ĐÃ DỰNG MÀ CHƯA CÓ ĐƯỜNG TỚI — khai ra, không để im lặng -----------
   {
     id: 'nut-thu-ide-man-brief',
     ten: 'Nút "Thử ngay trong IDE" ở màn brief/explain',
@@ -261,24 +212,12 @@ export const BAN_DO = [
       'trong ngày đó nếu sau này có giao diện cho route ấy.',
   },
   {
-    // TÌM RA 09/11/2026 từ việc đo đích bấm, không từ một lượt soát bản đồ:
-    // `.panel summary` được khai là "CHƯA ĐO" ở vòng trước, và phép đo nói nó
-    // KHÔNG CÓ ĐƯỜNG TỚI. Hai khoá cách nhau MỘT CHỮ CÁI, hai gói khác nhau:
-    //   `contract`  (số ít)  — 52/179 bài pe-da: hợp đồng CA CHẤM (mode,
-    //                          inputVariable, resultVariable, returnType);
-    //   `contracts` (số nhiều) — 0/179 pe-da, 44/48 pe-v4: mô tả HÀM cho người
-    //                          đọc, tức thứ renderer này dựng;
-    //   `files`     — 0/179 pe-da, 11/48 pe-v4. KHÁC `dataFiles` (9 bài): gói
-    //                 pe-da cố ý chỉ nhúng TÊN file, không nhúng nội dung.
-    // Tra `contract` rồi đọc ra 52 là kết luận "panel hiện ở 52 bài" — sai.
     id: 'panel-mo-ta-ham-va-file',
     ten: 'Hai panel gập của màn bài tập: Mô tả hàm · File trong thư mục bài',
     thucHien:
       'frontend/src/components/python-studio/screens/SandboxScreen.tsx:contracts',
     mount: 'frontend/src/components/python-studio/screens/SandboxScreen.tsx',
     manHinh: 'sandbox',
-    // Đếm trên bản dựng THẬT, không trả hằng 0: ngày build phát `contracts`
-    // hoặc `files` thì con số lên và chiều hai của luật đỏ ngay.
     dem: (ctx) =>
       ctx.bai.filter(
         (l) => l.content_json.step_4?.contracts || l.content_json.step_4?.files,
@@ -292,13 +231,24 @@ export const BAN_DO = [
       'vẹn vào ngày pe-v4 bật lại, cùng lý do AGENTS.md giữ `scripts/pe-v4/**`.',
   },
   {
-    // Dựng và chạy được, nhưng người học chưa tới được: cổng đợt 2 của "Đài thiên văn" còn đóng.
+    id: 'cup-ky-nang',
+    ten: 'Cúp kỹ năng: đạt lần một có cúp, đạt đề khác sau ít nhất 7 ngày thì lên vàng',
+    thucHien: 'frontend/src/lib/cup.ts:viecCup',
+    mount: 'frontend/src/components/cup/KeCupView.tsx',
+    manHinh: '/cup',
+    dem: () => {
+      const doc = (f) => JSON.parse(readFileSync(new URL(`../src/quizzes/${f}`, import.meta.url), 'utf8'));
+      const coCau = new Set(doc('post-test-bank.json').lessons.map((l) => l.lesson_code));
+      return doc('module-test-units.json').units.filter((p) => p.codes.filter((m) => coCau.has(m)).length >= 8).length;
+    },
+    toiThieu: 5,
+  },
+  {
     id: 'phong-quan-trac',
     ten: 'Phòng quan trắc: trang chủ của giao diện "Đài thiên văn"',
     thucHien: 'frontend/src/components/dai-thien-van/PhongQuanTrac.tsx',
     mount: 'frontend/src/app/dai-thien-van/page.tsx',
     manHinh: '/dai-thien-van',
-    // Đọc đúng hằng số cổng: ngày mở đợt 2, con số lên 1 và chiều hai của luật đòi xoá lời khai dưới đây.
     dem: () =>
       /export const THIEN_VAN_DOT_2: boolean = true;/.test(
         readFileSync(new URL('../frontend/src/lib/giao-dien.ts', import.meta.url), 'utf8'),

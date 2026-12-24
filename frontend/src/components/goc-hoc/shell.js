@@ -1,18 +1,6 @@
-/*
- * Markup TĨNH của cảnh (bộ icon + #app). engine.js làm nó sống.
- *
- * Port từ artifact "Góc học PE". Khác bản gốc ở đúng một chỗ, và đó là chỗ
- * quan trọng nhất: MỌI con số về người học đã bị lấy ra khỏi markup. Bản gốc
- * viết thẳng "Hà Thái Sơn · Lv. 14 · 2.340/3.000 XP", "🔥 12", "23 huy hiệu",
- * "Hạng 37 · Giải Bạc", "Nhiệm vụ hôm nay 1/3 xong" vào HTML — tức mở trang
- * chủ lên là thấy tiến độ của một người không tồn tại, mà không có cách nào
- * biết đó không phải của mình.
- *
- * Nay mỗi chỗ đó là một ô trống mang id, mặc định in dấu "—", và engine điền
- * vào khi (và chỉ khi) có số thật từ server. Xem `apDungSo` trong engine.js và
- * luật ở src/lib/goc-hoc.ts.
- */
-export const SHELL_HTML = /* html */ `
+import { TUYET_MAI } from './tuyet-mai.js';
+
+export const SHELL_HTML = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1 2.5 2 3 0-3 0-6 1-8.5z"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
@@ -39,6 +27,7 @@ export const SHELL_HTML = /* html */ `
   <div id="cam">
     <div id="room">
       <img id="roomImg" src="/goc-hoc/room.webp" alt="Góc học: bàn học trước cửa sổ, có laptop, cốc cà phê, cuốn sổ, điện thoại, bảng ghim lộ trình, lịch treo tường, kệ sách và kệ cúp">
+      ${TUYET_MAI}
       <div id="items"></div>
       <div id="tMul"></div><div id="tDim"></div><div id="tScr"></div>
       <div id="skyWrap" aria-hidden="true"><div id="sgrad"></div><div id="sun"></div><div id="stars"></div><div id="moon"></div><div class="cl" id="clB"></div><div class="cl" id="clR"></div></div>
@@ -47,6 +36,7 @@ export const SHELL_HTML = /* html */ `
         <defs><clipPath id="clipOpen"><rect x="1046" y="160" width="788" height="926"/></clipPath></defs>
         <g clip-path="url(#clipOpen)"><rect x="1040" y="150" width="800" height="950" fill="#27305e" opacity=".22"/><g id="dropG"></g></g>
       </svg>
+      <canvas id="tuyetCua" class="tuyet-lop" aria-hidden="true"></canvas>
       <div id="win" aria-hidden="true"><div class="sash l" id="sashL"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-l-g.webp" alt=""></div><div class="sash r" id="sashR"><div class="tex"></div><img class="gl glowi" data-g="window" data-src="/goc-hoc/items/sash-r-g.webp" alt=""></div></div>
       <img id="swag" src="/goc-hoc/swag.webp" alt="">
       <div id="itemsTop"></div>
@@ -83,8 +73,9 @@ export const SHELL_HTML = /* html */ `
     <div class="pills">
       <div class="pill glass dn" title="Bài đã hoàn thành"><svg class="i"><use href="#i-check"/></svg><span id="pillDone">—</span></div>
       <div class="pill glass xpp" title="Tổng XP"><svg class="i"><use href="#i-bolt"/></svg><span id="pillXp">—</span>&nbsp;XP</div>
-      <div class="pill glass bd" title="Huy hiệu"><svg class="i"><use href="#i-medal"/></svg><span id="pillBadge">—</span></div>
+      <div class="pill glass bd" title="Cúp kỹ năng"><svg class="i"><use href="#i-medal"/></svg><span id="pillBadge">—</span></div>
       <span class="sp"></span>
+      <button class="ib glass" id="nhacBtn" aria-label="Tắt nhạc lofi" hidden><svg class="i"><use href="#i-pause"/></svg></button>
       <button class="ib glass" id="bellBtn" aria-label="Ghi chú trên bàn"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="badge">0</span></button>
       <button class="ib glass" id="demoBtn" aria-label="Tùy chỉnh khung cảnh" aria-expanded="false"><svg class="i"><use href="#i-sliders"/></svg></button>
     </div>
@@ -92,8 +83,10 @@ export const SHELL_HTML = /* html */ `
       <div class="eyebrow" id="heroEyebrow"></div>
       <h2 id="heroTitle">Bắt đầu học</h2>
       <div class="sub" id="heroSub"></div>
+      <div class="vi" id="heroVi" hidden></div>
       <div class="row"><div class="prog"><i id="heroProg"></i></div><span class="pct" id="heroPct">—</span><span class="play"><svg class="i"><use href="#i-play"/></svg></span></div>
     </button>
+    <a class="khac" id="heroKhac" hidden></a>
     <div class="acc" id="accRow"><a class="glass" href="/login">Đăng nhập</a><a class="glass chinh" href="/register">Tạo tài khoản</a></div>
     <nav class="menu" aria-label="Điều hướng">
       <a class="mi glass" href="/lo-trinh" data-go="roadmap"><span class="ic c-map"><svg class="i"><use href="#i-map"/></svg></span><span><b>Lộ trình</b><small id="navRoadmap"></small></span><svg class="i chev"><use href="#i-right"/></svg></a>
@@ -122,9 +115,11 @@ export const SHELL_HTML = /* html */ `
   <div id="calPop" class="glass" hidden>
     <h4 id="calPopT">Lịch tháng</h4>
     <p id="calPopB"></p>
+    <button class="btn ghost" id="calX">Đóng lịch</button>
   </div>
 
   <div id="notePop" class="glass" role="dialog" aria-label="Chi tiết ghi chú">
+    <button class="dx" id="npX" aria-label="Đóng ghi chú">✕</button>
     <div class="k" id="npK"></div><h4 id="npT"></h4><p id="npB"></p>
     <div class="row"><button class="btn" id="npGo"></button><button class="btn ghost" id="npDel">Gỡ ghi chú</button></div>
   </div>
@@ -138,6 +133,7 @@ export const SHELL_HTML = /* html */ `
     <h4>Khung cảnh</h4>
     <button class="tg" id="tWin" aria-pressed="false">Mở cửa sổ<span class="sw"></span></button>
     <button class="tg" id="tRain" aria-pressed="false">Mưa ngoài cửa sổ<span class="sw"></span></button>
+    <button class="tg" id="tTuyet" aria-pressed="false" hidden><span>Tuyết rơi<small>Tắt ở đây là tắt trên cả web</small></span><span class="sw"></span></button>
     <button class="tg" id="tRm" aria-pressed="false">Giảm chuyển động<span class="sw"></span></button>
     <h4>Giao diện</h4>
     <button class="tg" id="tTv" aria-pressed="false"><span>Đài thiên văn<small>Trang chủ, khoá học và bài học</small></span><span class="sw"></span></button>

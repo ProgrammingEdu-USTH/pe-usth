@@ -53,111 +53,31 @@ khi `pe_tracer_test.py` chạy nó bằng một tiến trình riêng. `sys.settr
 không phải `sys.monitoring` — xem GHI CHÚ CHỌN API ở cuối file.
 """
 
-# Tên file giả của mã người học. Hai việc phụ thuộc vào nó:
-#   - lọc sự kiện: chỉ frame có co_filename == tên này mới được ghi;
-#   - traceback: nạp sẵn vào linecache nên lỗi in ra ĐÚNG dòng mã người học,
-#     dù đường dẫn đó không có thật trên đĩa (file thật là /code/main.py và
-#     chứa cả tracer, số dòng lệch hoàn toàn).
 PE_FILENAME = "main.py"
 
-# Mốc bao quanh JSON trên stdout. Có mốc thì dù mã người học có ghi thẳng vào
-# fd 1 (os.write(1, ...)) thì backend vẫn tách được tài liệu ra.
 PE_BEGIN = "__PE_TRACE_V1_BEGIN__"
 PE_END = "__PE_TRACE_V1_END__"
 
 PE_LIMITS = {
-    # 1000 bước đủ cho mọi bài học (vòng lặp 50 vòng, đệ quy 20 tầng). GIỮ
-    # NGUYÊN: Guo (Python Tutor, SIGCSE 2013) chọn 300 và nói thẳng rằng trần đó
-    # là ĐỊNH NGHĨA PHẠM VI của công cụ, không phải lỗi cần lách.
-    #
-    # Đo được 28/10/2026 rằng hạ con số này KHÔNG cứu được ca xấu: `while True:
-    # i += 1` đi qua 4 055 730 sự kiện trong 6,5 giây (tức ~1,6 µs mỗi lượt gọi
-    # callback) mà chỉ 1 000 trong số đó được ghi — hơn bốn triệu lượt còn lại
-    # vẫn phải vào Python rồi quay ra, vì trong Pyodide không có báo thức nên
-    # callback KHÔNG được tắt sau khi chạm trần (xem _stop_tracing). Chi phí trội
-    # của vòng lặp dài nằm ở SỐ SỰ KIỆN, không ở số bước được ghi.
     "maxSteps": 1000,
-    # Vết phải về được qua `postMessage` tới main thread (JSON do worker trả về,
-    # xem trace() trong frontend/public/static/js/ide.worker.js).
-    #
-    # Con số CŨ là 700 KB vì "Node giữ tối đa 1 MB mỗi luồng (MAX_BUFFER trong
-    # docker-sandbox.ts)" — `docker-sandbox.ts` đã bị xoá ngày 25/10/2026 cùng
-    # toàn bộ đường chạy ở máy chủ, nên trần đó mồ côi. Trong trình duyệt KHÔNG
-    # có bức tường 1 MB nào: structured clone không có trần kích thước, và đo
-    # được một tài liệu 697 KB chỉ tốn ~18 ms để qua postMessage + JSON.parse.
-    #
-    # Thứ còn phải trả là THỜI GIAN và BỘ NHỚ, và cả hai đã đo ở 1,5 MB:
-    #   · 215 ms bên trong tracer (ghi bước + đo cỡ từng bước bằng json.dumps),
-    #     cộng ~75 ms cho json.dumps cả tài liệu, structured clone và JSON.parse
-    #     ở main thread = ~290 ms. Đó là 7% của timeBudgetMs dưới đây, và 1,5%
-    #     của hạn 20 giây mà ide-trace.ts áp. Xem thật trên /ide: giao diện báo
-    #     "Ghi vết mất 0.28 s · 223 bước ghi được / 805 bước đã chạy".
-    #   · 4,54 MB heap ở main thread cho một tài liệu 1 533 KB (đo bằng CDP
-    #     Runtime.getHeapUsage sau collectGarbage) — khoảng 3 lần cỡ JSON, và
-    #     nhỏ bên cạnh 30 MB runtime Pyodide vẫn đang nằm đó.
-    # Và nó MUA được thứ 700 KB đang lấy đi: một chương trình tầm thường
-    # (`rows.append({...})` 400 lần) chạm trần byte ở ĐÚNG BƯỚC 150 trong 805 sự
-    # kiện, 1,5 MB cho 223; ma trận 60x60 đi từ bước 350 lên 524 trong 7 445.
-    # Trần BYTE — không phải trần bước — mới là thứ quyết định người học xem được
-    # bao nhiêu, vì mỗi bước chụp lại cả collection nên JSON phình bình phương.
-    # Nâng tiếp thì lợi giảm nhanh (gấp đôi byte chỉ thêm ~50% bước), nên đừng
-    # coi 1,5 MB là bậc thang đầu của một dãy — muốn hơn thì phải sửa CÁCH CHỤP
-    # (maxItems, chụp vi phân), không phải nâng trần.
     "maxBytes": 1536 * 1024,
-    # Trần THỜI GIAN. Phải NHỎ HƠN mọi hạn mà bên ngoài áp, cộng chỗ để tuần tự
-    # hoá và gửi vết đi: tracer chỉ có giá trị khi nó tự dừng TRƯỚC rồi còn kịp
-    # trả về phần đã ghi. Vượt hạn ngoài là `terminate()`, và `terminate()` thì
-    # thông điệp 'result' không bao giờ tới — người học nhận một ô trống.
-    #
-    # Con số CŨ là 6 500 vì "container bị giết ở 10 s". Không còn container nào.
-    # Hạn ngoài hôm nay là 20 s (TIMEOUT_MS trong frontend/src/lib/ide-trace.ts),
-    # nhưng bài học chạy mã trong trần 5 GIÂY — và 6 500 > 5 000 nghĩa là trên
-    # đường đó tracer KHÔNG BAO GIỜ tới được trần của chính mình. 4 000 ms nằm
-    # dưới cả hai, chừa 1 giây cho việc dựng và gửi tài liệu.
-    #
-    # Không mất gì thật: đo 28/10/2026 trong Pyodide 314.0.7
-    # (`node scripts/tracer/do-settrace.mjs`), ca chậm nhất của 8 đoạn mẫu là
-    # 230-290 ms qua nhiều lượt đo — 4 000 ms là hơn 13 lần biên. Mọi chương
-    # trình đủ dài để chạm 4 giây đều đã chạm trần bước hoặc trần byte trong
-    # vài trăm ms đầu.
-    #
-    # ĐÂY LÀ TRẦN MỀM, và chỗ này là chỗ duy nhất nói ra: nó chỉ được kiểm TRONG
-    # callback, nên một lời gọi thư viện dài không bị cắt. Đo được: sau khi chạm
-    # trần bước rồi `time.sleep(8)`, tracer về ở 8 044 ms chứ không ở 4 000 ms.
     "timeBudgetMs": 4000,
-    # Lồng sâu hơn thì thay bằng {"t":"depth"} — người học không đọc nổi 5 tầng
-    # trong một ô biến, và đây là nơi dễ nổ nhất với dữ liệu tự tham chiếu.
     "maxDepth": 4,
     "maxItems": 100,
     "maxDictItems": 50,
     "maxAttrs": 30,
     "maxStringChars": 200,
-    # Đệ quy sâu: giữ frame ngoài cùng + 19 frame trong cùng, phần giữa ghi số
-    # lượng bị bỏ. Không có trần này thì đệ quy 900 tầng nhân 900 bước = nổ JSON.
     "maxFrames": 20,
     "maxLocals": 60,
-    # Đầu ra của chương trình giữ lại bấy nhiêu ký tự mỗi luồng (chỉ để hiển thị
-    # trong panel "đầu ra tới bước này").
     "maxOutputChars": 60000,
 }
 
 
 class _PEStop(BaseException):
-    """Tín hiệu "dừng chương trình" do tracer ném ra từ callback.
-
-    Kế thừa BaseException (không phải Exception) để `except Exception` của người
-    học không nuốt mất nó. `except:` trần vẫn nuốt được — vì thế còn SIGALRM làm
-    lưới cuối.
-    """
+    pass
 
 
 class _PEOut:
-    """Nơi nhận stdout/stderr của chương trình, có trần ký tự.
-
-    Cố ý KHÔNG có `fileno()`: thứ gì hỏi fd thật sẽ không lấy được fd 1 qua đây,
-    nên vết JSON (ghi bằng os.write vào fd đã dup) không bị trộn.
-    """
-
     def __init__(self, cap):
         self.parts = []
         self.n = 0
@@ -207,16 +127,6 @@ class _PEOut:
 
 
 def _pe_run(src_b64):
-    """Chạy mã người học rồi in tài liệu vết ra stdout.
-
-    `src_b64` là base64 của zlib(UTF-8 của mã người học). Vì sao nén, và vì sao
-    GIỮ cách này sau khi backend đi: hồi còn gửi qua `POST /run`, tracer + mã
-    người học phải cùng nằm trong MỘT file dưới 20 KB nên nén là bắt buộc. Nay
-    `ide.worker.js` gọi `_pe_run` trực tiếp và vẫn tự nén trước khi gọi — vì
-    tham số là MỘT chuỗi ASCII thuần, không có ký tự nào cần escape và không có
-    đường nào để mã người học chen vào câu Python đang dựng. Đổi sang truyền
-    thẳng chuỗi là tự mở lại chuyện đó mà chẳng được gì.
-    """
     import base64
     import zlib
     import builtins
@@ -234,50 +144,39 @@ def _pe_run(src_b64):
 
     lim = PE_LIMITS
     t0 = time.monotonic()
-    # Giữ MỘT bản fd 1 thật từ đầu: mã người học có thể gán lại sys.stdout, đóng
-    # nó, hay ghi rác vào fd 1 — vết vẫn ra được đúng chỗ.
     try:
         out_fd = os.dup(1)
     except Exception:
         out_fd = 1
 
-    # Dữ liệu do chính backend sinh ra nên luôn hợp lệ. Sai thì cứ để nổ: backend
-    # không thấy mốc JSON sẽ trả về tài liệu "không dựng được vết" kèm đầu ra thô.
     src = zlib.decompress(base64.b64decode(src_b64)).decode("utf-8", "replace")
 
-    # Traceback đọc dòng mã qua linecache. Entry có mtime = None là quy ước
-    # "đừng kiểm lại trên đĩa" (checkcache bỏ qua), nên bản giả này không bị
-    # thay bằng nội dung file thật /code/main.py (vốn là tracer + mã người học).
     lines = src.splitlines(True)
     linecache.cache[PE_FILENAME] = (len(src), None, lines, PE_FILENAME)
 
     out = _PEOut(lim["maxOutputChars"])
     err = _PEOut(lim["maxOutputChars"])
 
-    # Trạng thái dùng chung giữa callback, handler báo thức và phần kết.
     st = {
-        "steps": [],        # danh sách bước đã ghi
-        "bytes": 0,         # xấp xỉ số byte JSON của phần steps
-        "events": 0,        # tổng số sự kiện ĐÃ THẤY (kể cả sau khi ngừng ghi)
-        "trunc": 0,         # số giá trị bị cắt bớt
-        "stop": None,       # lý do ngừng GHI: step-limit | byte-limit | time-limit
-        "halt": False,      # đã yêu cầu DỪNG CHƯƠNG TRÌNH (hết thời gian)
-        "off": False,       # đã tắt hẳn callback (chỉ khi có báo thức canh giờ)
-        "watchdog": False,  # SIGALRM đặt được chưa (Linux có, Windows không)
+        "steps": [],
+        "bytes": 0,
+        "events": 0,
+        "trunc": 0,
+        "stop": None,
+        "halt": False,
+        "off": False,
+        "watchdog": False,
         "emitted": False,
         "error": None,
     }
 
     def val(o, depth, seen):
-        """Giá trị -> cây JSON an toàn. Không bao giờ ném ra ngoài."""
         try:
             return _pe_value(o, depth, seen, lim, st)
         except BaseException:
-            # repr/__dict__ của người học ném lỗi lạ: đừng để một biến làm sập vết.
             return {"t": "opaque", "cls": "?", "r": "<không đọc được>"}
 
     def snap(frame):
-        """Một frame -> {name, line, locals}."""
         names = []
         is_module = frame.f_code.co_name == "<module>"
         try:
@@ -297,7 +196,6 @@ def _pe_run(src_b64):
         }
 
     def stack(frame):
-        """Call stack: [0] là ngoài cùng (<module>), cuối là frame hiện tại."""
         chain = []
         f = frame
         while f is not None:
@@ -307,8 +205,6 @@ def _pe_run(src_b64):
         chain.reverse()
         elided = 0
         if len(chain) > lim["maxFrames"]:
-            # Giữ frame ngoài cùng (nơi chương trình bắt đầu) + các frame TRONG
-            # CÙNG (nơi đang chạy). Đệ quy sâu thì phần giữa chỉ là lặp lại.
             keep = lim["maxFrames"] - 1
             elided = len(chain) - lim["maxFrames"]
             chain = [chain[0]] + chain[-keep:]
@@ -345,25 +241,6 @@ def _pe_run(src_b64):
         return True
 
     def _stop_tracing():
-        """Ngừng ghi. Tắt hẳn callback CHỈ KHI còn một lưới khác canh thời gian.
-
-        Không có SIGALRM mà lại tắt callback thì `while True: pass` sau bước thứ
-        1000 chạy tới khi lớp ngoài `terminate()` — và lúc đó không còn đường
-        nào trả vết về. Thà chậm còn hơn trả về một ô trống, nên khi không có
-        lưới thì giữ callback để còn đo được giờ.
-
-        TRONG PYODIDE NHÁNH NÀY LUÔN LÀ NHÁNH "KHÔNG CÓ LƯỚI": `signal.setitimer`
-        không tồn tại trên Emscripten, nên `st["watchdog"]` không bao giờ True.
-        Hai hệ quả đã ĐO, không suy diễn (28/10/2026, Pyodide 314.0.7):
-          · sau khi chạm trần bước, callback vẫn được gọi cho MỌI sự kiện còn
-            lại — `while True: i += 1` đi qua 4 055 730 lượt gọi trong 6,5 giây
-            để ghi đúng 1 000 bước. Đó là lý do hạ `maxSteps` không cứu được ca
-            này, và cũng là lý do giữ nó ở 1 000.
-          · trần thời gian thành trần MỀM: `time.sleep(8)` sau trần bước làm
-            tracer về ở 8 044 ms chứ không ở `timeBudgetMs`.
-        Nhánh SIGALRM giữ lại vì `pe_tracer_test.py` chạy file này bằng CPython
-        thật, ở đó lưới đó có thật và có ca test canh nó.
-        """
         if st["watchdog"]:
             st["off"] = True
             sys.settrace(None)
@@ -371,34 +248,20 @@ def _pe_run(src_b64):
         return tracer
 
     def tracer(frame, event, arg):
-        # Callback KHÔNG bao giờ được ném lỗi ra ngoài (trừ _PEStop có chủ ý):
-        # lỗi ở đây làm Python tắt trace và biến thành lỗi của chương trình.
         try:
             if st["halt"]:
-                # Đã ném _PEStop mà vẫn còn được gọi: mã người học nuốt mất nó
-                # (`except:` trần). In vết rồi thoát cứng, đừng chạy vô hạn.
                 _finish_and_exit(st, out, err, lim, out_fd, t0)
             if frame.f_code.co_filename != PE_FILENAME:
-                # Không theo vào thư viện chuẩn hay vào chính tracer: người học
-                # không cần bước qua ruột của json/math, và khung của tracer thì
-                # không bao giờ được xuất hiện trong vết.
                 return None
             st["events"] += 1
             if time.monotonic() - t0 > lim["timeBudgetMs"] / 1000.0:
                 st["stop"] = "time-limit"
                 st["halt"] = True
-                # Ném từ callback: ngoại lệ lan vào chính frame đang chạy nên
-                # vòng lặp vô hạn bị cắt. Python tự tắt trace sau cú ném này.
                 raise _PEStop()
             if st["stop"] is not None:
-                # Đã ngừng ghi nhưng vẫn giữ callback: không có báo thức thì ĐÂY
-                # là chỗ duy nhất còn đo được thời gian (xem _stop_tracing).
                 return None if st["off"] else tracer
             if len(st["steps"]) >= lim["maxSteps"]:
                 st["stop"] = "step-limit"
-                # Chạm trần số bước: NGỪNG GHI nhưng để chương trình chạy nốt,
-                # nên người học vẫn thấy đầu ra đầy đủ và kết quả thật thay vì
-                # một ô trống. UI nói rõ vết dừng ở bước nào.
                 return _stop_tracing()
             if not record(frame, event, arg):
                 return _stop_tracing()
@@ -409,9 +272,6 @@ def _pe_run(src_b64):
             return None
 
     def on_alarm(_sig, _frm):
-        # Lưới cuối: tới đây nghĩa là callback không còn chạy (đã ngừng ghi vì
-        # chạm trần) hoặc mã người học nuốt _PEStop. Container sẽ bị SIGKILL vài
-        # giây nữa — in ngay cái đã có.
         if st["stop"] is None:
             st["stop"] = "time-limit"
         st["halt"] = True
@@ -426,13 +286,6 @@ def _pe_run(src_b64):
             pass
 
     def no_input(prompt=""):
-        # Không có bàn phím ở đâu trên đường này: trong worker Pyodide thì
-        # `input()` thật ném "OSError: [Errno 29] I/O error", còn khi chạy bằng
-        # một tiến trình Python riêng (pe_tracer_test.py) thì stdin đóng và nó
-        # ném EOFError. Giữ LOẠI ngoại lệ bằng với lúc bấm Chạy — `_ide_input`
-        # trong ide.worker.js cũng ném EOFError — nhưng nói rõ vì sao và phải
-        # làm gì. Hai nơi nói khác nhau về cùng một giới hạn thì người học tưởng
-        # là hai lỗi khác.
         if prompt:
             out.write(str(prompt))
         raise EOFError(
@@ -472,11 +325,9 @@ def _pe_run(src_b64):
     except _PEStop:
         pass
     except SystemExit:
-        # sys.exit() là cách kết thúc bình thường, không phải lỗi.
         pass
     except BaseException as e:
         tb = e.__traceback__
-        # Bỏ frame `exec` của chính tracer: traceback phải bắt đầu từ mã người học.
         if tb is not None and tb.tb_frame.f_code.co_filename != PE_FILENAME:
             tb = tb.tb_next
         text = "".join(traceback.format_exception(type(e), e, tb))
@@ -506,7 +357,6 @@ def _pe_run(src_b64):
 
 
 def _pe_doc(st, out, err, lim, t0_elapsed_ms):
-    """Gom tài liệu cuối cùng. `stopReason` là thứ UI dùng để nói thật với người học."""
     if st["error"] is not None:
         reason = "error"
     elif st["stop"] in ("step-limit", "byte-limit", "time-limit"):
@@ -583,13 +433,10 @@ def _finish_and_exit(st, out, err, lim, fd, t0):
     import os
 
     _finish(st, out, err, lim, fd, t0)
-    # os._exit: không chạy atexit, không gọi __del__ của người học, không có cách
-    # nào để mã người học chen vào giữa "đã in vết" và "đã thoát".
     os._exit(0)
 
 
 def _pe_text(o, lim, st):
-    """str(o) an toàn, có trần ký tự."""
     try:
         s = str(o)
     except BaseException:
@@ -602,7 +449,6 @@ def _pe_text(o, lim, st):
 
 
 def _pe_repr(o, lim, st):
-    """repr(o) an toàn, có trần ký tự. repr của người học có thể ném lỗi."""
     try:
         s = repr(o)
     except BaseException:
@@ -616,14 +462,6 @@ def _pe_repr(o, lim, st):
 
 _PE_SEQ = (list, tuple, set, frozenset)
 
-# pandas: DataFrame/Series KHÔNG được mở bằng vars(). Ruột của chúng là `_mgr`, `_attrs`, `_flags`…
-# — đo trên pandas 3.0 ở bước cuối của `df = pd.DataFrame(...)`: vars(df) cho BlockManager rỗng cùng
-# vài cờ nội bộ, tức người học bấm "Xem từng bước" thấy `DataFrame(_mgr=BlockManager(), _attrs={}, …)`
-# thay cho cái bảng mà bài đang dạy (mảng numpy thì đúng vì không có __dict__ nên rơi về repr).
-# Nay hiện đúng thứ notebook hiện — một bảng chữ — nhưng CẮT ở 6 hàng x 6 cột x 14 ký tự mỗi ô: tracer
-# chụp lại MỌI biến ở MỖI bước, nên chi phí phải bó (đo 1,1 ms/lần cho bảng nhỏ, 1,5 ms cho bảng 2623
-# hàng; repr() đủ bảng tốn 2,9 ms và dài vô hạn). Chỉ nhận lớp do chính pandas định nghĩa; lớp con của
-# người học (module khác) vẫn đi đường vars() như mọi đối tượng của họ.
 _PE_PD_ROWS = 6
 _PE_PD_COLS = 6
 _PE_PD_CELL = 14
@@ -644,7 +482,6 @@ def _pe_pandas(o, t, lim, st):
             if n > _PE_PD_ROWS:
                 s += "\n[%d phần tử]" % n
         else:
-            # Index, Timestamp, GroupBy…: repr của chính pandas đã ngắn và đủ ý.
             return {"t": "opaque", "cls": name, "r": _pe_repr(o, lim, st)}
     except _PEStop:
         raise
@@ -657,12 +494,10 @@ def _pe_pandas(o, t, lim, st):
 
 
 def _pe_value(o, depth, seen, lim, st):
-    """Giá trị Python -> cây JSON có trần. Xem hợp đồng ở trace-document.ts."""
     t = type(o)
     if o is None or o is True or o is False:
         return {"t": "prim", "r": repr(o)}
     if t is int or t is float or t is complex:
-        # int có thể khổng lồ (10**100000): repr phải qua trần ký tự.
         return {"t": "prim", "r": _pe_repr(o, lim, st)}
     if t is str:
         cap = lim["maxStringChars"]
@@ -677,7 +512,6 @@ def _pe_value(o, depth, seen, lim, st):
 
     oid = id(o)
     if oid in seen:
-        # a = []; a.append(a) — không có nhánh này là đệ quy vô hạn.
         return {"t": "cycle"}
 
     if t in _PE_SEQ or t is dict:
@@ -708,7 +542,6 @@ def _pe_value(o, depth, seen, lim, st):
                         break
                     items.append(_pe_value(v, depth + 1, seen, lim, st))
         except BaseException:
-            # Iterator của người học ném lỗi giữa đường: giữ phần đã lấy được.
             pass
         node = {"t": kind, "items": items, "n": total}
         if total > len(items):
@@ -717,7 +550,6 @@ def _pe_value(o, depth, seen, lim, st):
         return node
 
     if t is type:
-        # Lớp do người học định nghĩa: hiện tên lớp, không mở __dict__ của nó.
         return {"t": "cls", "name": str(getattr(o, "__name__", "?"))}
     if t.__name__ == "module":
         return {"t": "opaque", "cls": "module", "r": _pe_repr(o, lim, st)}
@@ -730,8 +562,6 @@ def _pe_value(o, depth, seen, lim, st):
             "cls": t.__name__,
         }
 
-    # Đối tượng thường: đọc __dict__ bằng vars(), KHÔNG dùng getattr — property
-    # của người học sẽ chạy mã (và có thể in, ném lỗi, hay chạy mãi) nếu dùng getattr.
     try:
         d = vars(o)
     except BaseException:
@@ -753,45 +583,3 @@ def _pe_value(o, depth, seen, lim, st):
 
     return {"t": "opaque", "cls": t.__name__, "r": _pe_repr(o, lim, st)}
 
-
-# GHI CHÚ CHỌN API: vì sao `sys.settrace` mà không phải `sys.monitoring`
-#
-# `sys.monitoring` (PEP 669, Python 3.12+) nhanh hơn đáng kể vì bật/tắt được theo
-# từng loại sự kiện và theo từng code object. Vẫn chọn `sys.settrace` vì:
-#
-#   1. Thứ cần ở đây là FRAME. Callback của settrace nhận thẳng `frame` nên đọc
-#      được f_locals/f_back/f_lineno — đúng ba thứ dựng nên "biến" và "call
-#      stack". Callback của monitoring chỉ nhận (code, offset), muốn có frame
-#      phải `sys._getframe()` rồi tự lần ngược, dễ sai hơn mà chẳng được gì.
-#   2. settrace có trace function CỤC BỘ theo frame: trả về `tracer` thì frame đó
-#      được theo tiếp, trả về None thì không. Nhờ vậy việc lọc "chỉ theo file mã
-#      người học" là MỘT phép so chuỗi ở sự kiện `call`.
-#   3. Hiệu năng ĐÃ ĐO, và nó không đổi được kết luận. Lý do cũ ở đây là "chi
-#      phí thật của một lượt là tạo container (0,2-0,6 s), không phải callback" —
-#      bỏ container là bỏ cái mẫu số đó, nên lý do cũ vô hiệu và phải đo lại.
-#      Đo 28/10/2026 trong module worker thật (`node scripts/tracer/do-settrace.mjs`):
-#      mã vô hướng/điều khiển luồng chậm hơn 5x-96x khi có trace, mã dữ liệu
-#      (một câu `df.groupby().agg()`, một phép numpy) chỉ 1,1-1,4x vì tracer lọc
-#      theo `co_filename` nên ruột thư viện không sinh sự kiện nào. Hệ số thì
-#      xấu, nhưng SỐ TUYỆT ĐỐI thì không: ca chậm nhất 290 ms, trong khi hạn
-#      ngoài là 20 giây. Hệ số lớn nhất lại KHÔNG đến từ chi phí callback mà từ
-#      việc tuần tự hoá giá trị (ca 96x là một list 400 dict, mỗi bước chụp lại
-#      cả list) — nên "hệ số cao" ở đây không đồng nghĩa với "phải hạ trần bước".
-#      Không có nguồn nào trên thế giới lượng hoá `sys.settrace` dưới
-#      WASM; tham chiếu desktop gần nhất là ~5x (hook Python, benchmark của
-#      coverage.py) nên con số WASM cao hơn đáng kể — nhớ điều đó nếu có ngày
-#      tính sẵn vết tại build cho cả 172 bài.
-#   4. settrace chạy từ 3.8 tới 3.14 với cùng một đoạn mã; đừng buộc trực quan
-#      hoá vào đúng một phiên bản — Pyodide nâng bản là đổi cả Python.
-#
-# Giới hạn đã biết của lựa chọn này (nói thẳng, không che):
-#   - Chỉ theo LUỒNG CHÍNH. Mã dùng threading thì luồng con không có vết (muốn có
-#     thì phải threading.settrace). Vết vẫn ghi phần luồng chính, không sai.
-#   - Mã người học gọi `sys.settrace(None)` thì tracer tắt từ đó; vết vẫn in ra
-#     phần đã ghi. Đây là ranh giới TIN CẬY đã biết: lớp bảo vệ thật nay là
-#     chính WORKER (CSP riêng cho file worker + `delete self.Worker`, xem
-#     ide.worker.js và frontend/next.config.ts), không phải tracer. Container
-#     thì không còn.
-#   - `os._exit()` trong mã người học bỏ qua mọi thứ, kể cả phần in vết. Trong
-#     worker thì `trace()` đã thay `os._exit` bằng một ngoại lệ riêng, nên nó
-#     không giết được runtime — nhưng vết của lượt đó vẫn mất.

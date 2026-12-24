@@ -11,20 +11,8 @@ import {
   withholdSolutionCode,
 } from './lessons.service';
 
-/**
- * Lời giải mẫu của CỬA TỰ KIỂM TRA không được gửi về trình duyệt trước khi học
- * viên tự làm xong.
- *
- * Quy tắc "lời giải chỉ mở sau lần nộp đầu" trước đây chỉ được canh ở FE
- * (StudioLesson.tsx ẩn nút "Hiện lời giải"), còn getLessonContent trả nguyên
- * content_json — xem response của GET /api/courses/:id/lessons/:n/content là
- * có ngay toàn bộ solutionCode. Các test dưới đây fail nếu bỏ phần lọc trong
- * getLessonContent.
- */
-
 const SOLUTION = 'def is_palindrome(text):\n    return text == text[::-1]\n';
 
-/** Những field của `step_4` mà các ca dưới đây thật sự đọc tới. */
 type Step4 = {
   gate?: boolean;
   task?: { body: string };
@@ -42,13 +30,6 @@ type LessonContent = {
   step_4: Step4;
 };
 
-/**
- * `content_json` là `Prisma.JsonValue` — JSON tự do, không chấm thẳng `.step_4`
- * được. Cả file này trước đây giải bằng `: any` ở gần 20 chỗ, và đó đúng là
- * nguồn của 38 lỗi `no-unsafe-member-access`: gõ `solution_code` thay cho
- * `solutionCode` vẫn biên dịch, `toBeUndefined()` vẫn ĐẠT, và lỗ lộ lời giải
- * vẫn còn nguyên. Nay còn MỘT chỗ ép kiểu duy nhất, có tên, có kiểu đích thật.
- */
 function asContent(value: unknown): LessonContent {
   return value as LessonContent;
 }
@@ -100,8 +81,6 @@ describe('withholdSolutionCode / isSelfTestGateLesson', () => {
 
     expect(out.step_4.solutionCode).toBeUndefined();
     expect(out.step_4.solutionWithheld).toBe(true);
-    // Những trường quyết định "có hiện ô soạn mã / màn sandbox hay không"
-    // (StudioLesson.tsx#showEditor, studio-lesson.ts#buildScreens).
     expect(out.step_4.tests).toHaveLength(1);
     expect(out.step_4.task?.body).toBe('de bai');
     expect(out.step_4.starterCode).toBe('# viet code o day');
@@ -124,11 +103,6 @@ describe('withholdSolutionCode / isSelfTestGateLesson', () => {
   });
 });
 
-/**
- * Một hàm Prisma giả. `Promise<unknown>` cho giá trị TRẢ VỀ là đủ: mỗi ca tự
- * `mockResolvedValue()` hình dạng nó cần. Thay cho `prisma: any` cũ — `any` ở đây
- * làm cả `expect(prisma.user.findUnique).not.toHaveBeenCalled()` mất kiểu.
- */
 type AsyncMock<A extends unknown[] = unknown[]> = jest.Mock<
   Promise<unknown>,
   A
@@ -137,10 +111,10 @@ type AsyncMock<A extends unknown[] = unknown[]> = jest.Mock<
 const asyncMock = <A extends unknown[] = unknown[]>(): AsyncMock<A> =>
   jest.fn<Promise<unknown>, A>();
 
-/** Chỉ các bảng mà getLessonContent() gọi tới. */
 type PrismaMock = {
   enrollment: { findUnique: AsyncMock };
   lesson: { findFirst: AsyncMock };
+  lessonProgress: { findFirst: AsyncMock };
   user: { findUnique: AsyncMock };
 };
 
@@ -152,6 +126,7 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     prisma = {
       enrollment: { findUnique: asyncMock() },
       lesson: { findFirst: asyncMock() },
+      lessonProgress: { findFirst: asyncMock().mockResolvedValue(null) },
       user: { findUnique: asyncMock().mockResolvedValue({ role: 'user' }) },
     };
 
@@ -167,20 +142,7 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     service = mod.get(LessonsService);
   });
 
-  /**
-   * Hàng `lesson` như truy vấn THẬT trả về.
-   *
-   * `lessonProgress` nằm TRONG hàng này, không phải một truy vấn riêng: từ
-   * 25/10/2026 `getLessonContent` lấy tiến độ bằng quan hệ
-   * `Lesson.lessonProgress` để bớt một vòng tới DB (đo: 150 ms → 99 ms). Mảng
-   * rỗng = chưa hoàn thành.
-   *
-   * Bẫy mà AGENTS.md đã ghi và đây đúng là một ca của nó: fixture phải giống
-   * hình dạng dữ liệu THẬT. Nếu để `lessonProgress` ra ngoài như truy vấn cũ
-   * thì `completed` luôn false và ca "đã hoàn thành -> được xem lời giải" sẽ
-   * ĐẠT vì lý do sai.
-   */
-  function lessonRow(contentJson: unknown, xong = false) {
+  function lessonRow(contentJson: unknown) {
     return {
       id: 20,
       title: 'B20',
@@ -189,8 +151,11 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
       sortOrder: 20,
       xpReward: 40,
       contentJson,
-      lessonProgress: xong ? [{ lessonId: 20 }] : [],
     };
+  }
+
+  function daXong() {
+    prisma.lessonProgress.findFirst.mockResolvedValue({ lessonId: 20 });
   }
 
   function enrolled() {
@@ -210,14 +175,13 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     expect(asContent(res.lesson.contentJson).step_4.solutionWithheld).toBe(
       true,
     );
-    // Kiểm cả trên payload đã serialize: lời giải không được lọt ra dưới bất
-    // kỳ khoá nào khác trong JSON gửi đi.
     expect(JSON.stringify(res)).not.toContain('is_palindrome');
   });
 
   it('đã hoàn thành bài cửa -> được xem lời giải để đối chiếu', async () => {
     enrolled();
-    prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent(), true));
+    daXong();
+    prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent()));
 
     const res = await service.getLessonContent(1, 'python', 20);
 
@@ -225,7 +189,6 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     expect(asContent(res.lesson.contentJson).step_4.solutionCode).toBe(
       SOLUTION,
     );
-    // Không đi vào nhánh kiểm role -> không tốn thêm vòng gọi DB.
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
@@ -251,7 +214,6 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     expect(asContent(res.lesson.contentJson).step_4.solutionCode).toBe(
       SOLUTION,
     );
-    // Đã biết là admin từ nhánh ghi danh -> không truy vấn role lần thứ hai.
     expect(prisma.user.findUnique).toHaveBeenCalledTimes(1);
   });
 
@@ -268,19 +230,8 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
   });
 
   it('chưa ghi danh và không phải admin -> 403, KHÔNG trả về nội dung', async () => {
-    // Ca này từng khẳng định `prisma.lesson.findFirst` KHÔNG được gọi. Khẳng
-    // định đó hết đúng từ 25/10/2026: truy vấn lesson nay chạy SONG SONG với
-    // truy vấn enrollment để bớt một vòng tới DB (150 ms → 99 ms), nên người
-    // chưa ghi danh cũng làm tốn một truy vấn rồi mới bị 403.
-    //
-    // Tính chất phải giữ KHÔNG đổi, và nó mới là tính chất bảo mật thật: nội
-    // dung không bao giờ RA ngoài. Nên ca này kiểm đúng điều đó — hàm throw và
-    // không trả gì — chứ không kiểm "đã gọi mấy truy vấn", một chi tiết hiệu
-    // năng mà mỗi lần tối ưu lại phải sửa test.
     prisma.enrollment.findUnique.mockResolvedValue(null);
     prisma.user.findUnique.mockResolvedValue({ role: 'user' });
-    // Cố tình cho truy vấn lesson TRẢ VỀ nội dung đầy đủ: nếu hàm lỡ trả nó ra
-    // thì ca này đỏ.
     prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent()));
 
     await expect(service.getLessonContent(2, 'python', 20)).rejects.toThrow(
@@ -289,8 +240,6 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
   });
 
   it('403 rồi thì không có đường nào trả nội dung ra — kiểm bằng giá trị trả về', async () => {
-    // Nửa còn lại của ca trên, viết tách để lời khẳng định không bị lẫn: đổi
-    // `throw` thành `return` ở nhánh 403 là ca này đỏ.
     prisma.enrollment.findUnique.mockResolvedValue(null);
     prisma.user.findUnique.mockResolvedValue({ role: 'user' });
     prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent()));
@@ -304,6 +253,53 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     expect('tra' in kq).toBe(false);
   });
 
+  it('ghi danh, bài và tiến độ được hỏi CÙNG LÚC — một vòng tới DB, không phải hai', async () => {
+    const treo = new Promise<unknown>(() => undefined);
+    prisma.enrollment.findUnique.mockReturnValue(treo);
+    prisma.lesson.findFirst.mockReturnValue(treo);
+    prisma.lessonProgress.findFirst.mockReturnValue(treo);
+
+    void service.getLessonContent(1, 'python', 20);
+    await new Promise((r) => setImmediate(r));
+
+    expect(prisma.enrollment.findUnique).toHaveBeenCalledTimes(1);
+    expect(prisma.lesson.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.lessonProgress.findFirst).toHaveBeenCalledTimes(1);
+    const chon = prisma.lesson.findFirst.mock.calls[0][0] as {
+      select: Record<string, unknown>;
+    };
+    expect(Object.values(chon.select).every((v) => v === true)).toBe(true);
+  });
+
+  it('tiến độ hỏi đúng người, đúng khoá, đúng bài và chỉ nhận bài ĐÃ hoàn thành', async () => {
+    enrolled();
+    prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent()));
+
+    await service.getLessonContent(7, 'python', 20);
+
+    expect(prisma.lessonProgress.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 7,
+          courseId: 'python',
+          status: 'completed',
+          lesson: { courseId: 'python', sortOrder: 20 },
+        },
+      }),
+    );
+  });
+
+  it('response không mang thêm trường nào ngoài ok, lesson, completed', async () => {
+    enrolled();
+    daXong();
+    prisma.lesson.findFirst.mockResolvedValue(lessonRow(normalContent()));
+
+    const res = await service.getLessonContent(1, 'python', 5);
+
+    expect(Object.keys(res).sort()).toEqual(['completed', 'lesson', 'ok']);
+    expect(res.lesson).not.toHaveProperty('lessonProgress');
+  });
+
   it('bài không tồn tại -> 404', async () => {
     enrolled();
     prisma.lesson.findFirst.mockResolvedValue(null);
@@ -313,11 +309,6 @@ describe('LessonsService.getLessonContent — lời giải của cửa tự ki�
     );
   });
 
-  /**
-   * Giới hạn đã biết, cố tình KHÔNG đóng ở đây: bộ chấm chạy trong trình duyệt
-   * (Pyodide) nên `expect` của từng ca kiểm thử BẮT BUỘC phải tới được client.
-   * Test này khoá hiện trạng đó lại để không ai tưởng là đã bịt.
-   */
   it('expect của ca kiểm thử VẪN gửi về client (chấm ở trình duyệt)', async () => {
     enrolled();
     prisma.lesson.findFirst.mockResolvedValue(lessonRow(gateContent()));

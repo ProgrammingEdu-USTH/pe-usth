@@ -1,5 +1,3 @@
-/* Episode 3, written in SQL: the rows the learner's query returns light up in the till's
-   own table; then a question about a table nobody has shown, with no picture. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
@@ -9,7 +7,6 @@ const quote = (v) => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : 
 const table = (name, columns, types, rows) => `CREATE TABLE ${name} (${columns.map((c, i) => `${c} ${types[i]}`).join(', ')});\n`
   + `INSERT INTO ${name} VALUES\n${rows.map((r) => `(${r.map(quote).join(', ')})`).join(',\n')};`;
 
-/* ---------- task 1: which orders drained the drawer ---------- */
 const ORDER_COLS = ['id', 'gio', 'mon', 'gia', 'ma_giam', 'da_tra'];
 const orderTable = (rows) => table('don_hang', ORDER_COLS, ['INTEGER', 'TEXT', 'TEXT', 'INTEGER', 'TEXT', 'INTEGER'], rows.map((r) => ORDER_COLS.map((c) => r[c])));
 const row = (id, gio, mon, gia, ma_giam, da_tra) => ({ id, gio, mon, gia, ma_giam, da_tra });
@@ -22,7 +19,6 @@ const day = (id, rows, label) => {
   return { id, rows, guilty: guilty.map((g) => g[0]), setup: orderTable(rows), want: { columns: ['id'], values: guilty }, label };
 };
 
-/* The till's table; the learner's rows light up one by one. */
 function ledger(host, spec, c) {
   const lines = spec.rows.map((r) => h('div', { class: 'tr', role: 'row', 'data-id': r.id }, ORDER_COLS.map((k) => h('span', { role: 'cell', class: 'c-' + k + (r[k] === null ? ' null' : '') + (k === 'da_tra' && r[k] === 0 ? ' zero' : '') },
     r[k] === null ? 'NULL' : k === 'gia' || k === 'da_tra' ? r[k].toLocaleString('vi-VN') : String(r[k])))));
@@ -33,7 +29,6 @@ function ledger(host, spec, c) {
     event() { return 0; },
     end() {
       if (!c || c.error) return;
-      /* the first column says which orders were returned */
       const picked = new Set(c.got.values.map((v) => Number(v[0])));
       const hits = spec.rows.filter((r) => picked.has(r.id));
       hits.forEach((r, i) => later(calm ? 0 : i * 160, () => {
@@ -74,7 +69,6 @@ const WATCH = {
   ],
 };
 
-/* ---------- task 2: a different table, a different question ---------- */
 const STOCK_COLS = ['id', 'ngay', 'mat_hang', 'so_luong', 'don_gia', 'nguoi_nhap'];
 const FROM = '2026-11-01';
 const SHOWN = [
@@ -100,7 +94,6 @@ const sample = () => h('details', { class: 'solo-data', open: true }, h('summary
   h('div', { class: 'table' }, h('table', { class: 'tries2' }, h('thead', {}, h('tr', {}, STOCK_COLS.map((c) => h('th', {}, c)))),
     h('tbody', {}, SHOWN.map((r) => h('tr', {}, r.map((v) => h('td', {}, String(v)))))))));
 
-/* The reward: the answer drawn as the shelf it describes. */
 function shelf(host, spec, c) {
   const values = c ? c.got.values : [];
   const top = Math.max(1, ...values.map((v) => Number(v[2]) || 0));

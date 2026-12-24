@@ -1,5 +1,3 @@
-// Dịch từ màn Stitch "1. VISUAL — Sơ đồ bộ nhớ Stack & Heap": thẻ trực quan
-// tĩnh, không tương tác.
 import styles from './exercises.module.css';
 
 export interface StackEntry {

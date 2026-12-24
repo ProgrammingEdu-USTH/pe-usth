@@ -1,7 +1,5 @@
 'use client';
 
-// S3 · Lắp ghép khung mã: điền các slot {{slotN}} trong template bằng thẻ ở kho.
-// Game "fill" của khoá có mini-game dùng lại đúng màn này, chỉ đổi tiêu đề.
 import Assemble from '@/components/lesson-chrome/exercises/Assemble';
 
 import c from '../studio-chrome.module.css';
@@ -49,8 +47,6 @@ export default function ScaffoldScreen({
     >
       <Assemble
         filename="main.py"
-        // Màn này không chạy mã nên không có runtime để hỏi phiên bản;
-        // ghi số là tự nhận một con số sẽ cũ đi.
         langTag="Python"
         lines={scaffold.template
           .replace(/\s+$/, '')

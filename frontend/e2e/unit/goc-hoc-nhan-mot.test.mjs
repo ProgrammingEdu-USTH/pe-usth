@@ -1,14 +1,3 @@
-// Mỗi mục bên phải của Góc học sáng đúng MỘT đồ vật và hiện đúng MỘT nhãn.
-//
-// VÌ SAO CÓ CỔNG NÀY. 07/11/2026: mỗi cuốn sách trên kệ là một vùng bấm riêng, nên
-// rê vào "Khoá học" hiện 28 nhãn chồng nhau. 01/12/2026: khoá học đã chuyển sang Tủ
-// sách mới mà sách trong phòng vẫn mang từng bài; laptop vẫn mở màn học cũ; rê vào
-// "Máy tính" và "Quán Mây" thì không vật nào sáng. Nay cả tủ là một đồ vật, laptop
-// là lối vào máy tính, ngôi nhà ngoài cửa sổ là Quán Mây. Cốc cà phê giữ việc của
-// nó (nghỉ 5 phút, kèm nhạc) và nhạc lofi có đồ vật riêng là cái loa trên bệ cửa.
-//
-// CỔNG NÀY CHẠY THẬT danh sách `GROUPS` cùng `setOn`/`lightRoute` bóc khỏi
-// `engine.js`, và đọc mục menu từ `shell.js` — không chép tay hai thứ đó vào đây.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -21,7 +10,6 @@ import { SHELL_HTML } from '../../src/components/goc-hoc/shell.js';
 const GOC = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const JS = readFileSync(join(GOC, 'src', 'components', 'goc-hoc', 'engine.js'), 'utf8');
 
-/** Mã nguồn của `function <ten>(…){…}`, cắt bằng phép đếm ngoặc. */
 function hamTen(src, ten) {
   const i = src.search(new RegExp('function\\s+' + ten + '\\s*\\('));
   if (i < 0) return null;
@@ -34,7 +22,6 @@ function hamTen(src, ten) {
   return null;
 }
 
-/** Đoạn khai báo `const <ten> = …` tới hết dấu kết thúc cho trước. */
 function khaiBao(ten, ket) {
   const i = JS.indexOf(`const ${ten} = `);
   assert.ok(i >= 0, `không thấy \`const ${ten}\` trong engine.js`);
@@ -55,7 +42,6 @@ function el() {
   return o;
 }
 
-/** Cảnh giả dựng từ chính `GROUPS` của engine. */
 function dungCanh() {
   const GROUPS = new Function('MODULES', 'TU_SACH', 'QUAN_MAY', `${khaiBao('GROUPS', '\n];')} return GROUPS;`)(
     new Array(11).fill({}), TU_SACH, QUAN_MAY);
@@ -139,7 +125,6 @@ test('bảng ghim, laptop và ngôi nhà Quán Mây mở đúng trang mà mục 
   assert.deepEqual(TRANG, { roadmap: '/lo-trinh', computer: '/may-tinh', quanmay: '/quan-may?ds=1' });
 });
 
-/** Cỡ ảnh WebP có kênh trong suốt: khối VP8X ghi (rộng − 1) ở byte 24, (cao − 1) ở byte 27. */
 function coAnh(tep) {
   const anh = readFileSync(join(GOC, 'public', 'goc-hoc', 'items', tep));
   assert.equal(anh.toString('ascii', 12, 16), 'VP8X', tep);
@@ -154,7 +139,6 @@ test('viền sáng, biển và vùng bấm khớp cỡ ảnh của tủ sách, Q
     }
     assert.deepEqual(coAnh(tep), [w, h], ten);
   }
-  /* biển có chữ nên vẽ gấp đôi hộp của nó, để phóng vào vẫn nét */
   assert.deepEqual(coAnh('quanmay.webp'), QUAN_MAY.sign.slice(2).map((v) => v * 2));
   const [x, y, w, h] = DATA.meta.speaker;
   assert.deepEqual(coAnh('speaker.webp'), [w, h]);

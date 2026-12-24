@@ -1,7 +1,6 @@
 import { classify, estimateComplexity } from './complexity';
 
 const SIZES = [1000, 2000, 4000, 8000, 16000, 32000, 64000];
-/** Sinh số đo giả: c·f(n) nhân nhiễu ±noise (cố định theo chỉ số để test lặp lại được). */
 const series = (f: (n: number) => number, c: number, noise = 0.08) =>
   SIZES.map((n, i) => c * f(n) * (1 + noise * Math.sin(i * 2.3)));
 const lg = Math.log2;
@@ -11,7 +10,6 @@ describe('classify (thời gian)', () => {
     ['O(1)', () => 1, 0.04],
     ['O(log n)', (n: number) => lg(n), 0.008],
     ['O(n)', (n: number) => n, 0.00005],
-    // n log n thuần ở 1k–64k có độ dốc ~1,08: nằm trong vùng không tách được với O(n)
     ['O(n) / O(n log n)', (n: number) => n * lg(n), 0.00002],
     ['O(n log n)', (n: number) => n * lg(n) ** 2.5, 0.000002],
     ['O(n²)', (n: number) => n * n, 0.0000005],

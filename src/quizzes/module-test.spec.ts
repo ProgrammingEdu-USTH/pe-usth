@@ -13,17 +13,9 @@ import {
   phanCua,
   phanTuNhan,
 } from './module-test';
-import { khoHauKiemCua, khoKiemTraPhanCua } from './post-test';
+import { khoCupCua, khoHauKiemCua, khoKiemTraPhanCua } from './post-test';
 import { QuizzesService } from './quizzes.service';
 
-/**
- * BÀI KIỂM TRA CUỐI PHẦN — ca test.
- *
- * Hai điều quyết định giá trị của nó, và cả hai đều có ca "xoá cơ chế là đỏ":
- *  1. "Đã vững" CHỈ đến từ lượt nộp đã chấm ở máy chủ, đúng ngưỡng 4/5 — không có đường nào ghi trực tiếp.
- *  2. Câu của bài kiểm tra KHÔNG BAO GIỜ nằm trong pool hậu kiểm có trễ (hậu kiểm là phép đo; câu đã hiện đáp án
- *     sau mỗi lần làm lại thì không còn là câu "chưa từng thấy").
- */
 const KHO = JSON.parse(
   readFileSync(join(__dirname, 'post-test-bank.json'), 'utf8'),
 ) as {
@@ -54,15 +46,31 @@ const taoMock = () =>
 
 type Rows = Array<{
   kind: string;
-  reviewQuizResults: Array<{ score: number; total: number }>;
+  createdAt?: Date;
+  reviewQuizResults: Array<{
+    score: number;
+    total: number;
+    submittedAt?: Date;
+  }>;
 }>;
+
+const LUC = new Date('2026-12-01T08:00:00+07:00');
+const coGio = (rows: Rows) =>
+  rows.map((r) => ({
+    ...r,
+    createdAt: r.createdAt ?? LUC,
+    reviewQuizResults: r.reviewQuizResults.map((k) => ({
+      ...k,
+      submittedAt: k.submittedAt ?? LUC,
+    })),
+  }));
 
 function dung(rows: Rows = []) {
   const prisma = {
     quiz: {
       findMany: jest
         .fn<Promise<Rows>, [Record<string, unknown>]>()
-        .mockResolvedValue(rows),
+        .mockResolvedValue(coGio(rows)),
       create: taoMock(),
     },
     lesson: {
@@ -95,7 +103,6 @@ describe('luật đạt', () => {
     expect(diemDat(5)).toBe(4);
     expect(laDat(4, 5)).toBe(true);
     expect(laDat(3, 5)).toBe(false);
-    // 0/0 và 4/4 chỉ có 4 câu: một đề bị cắt cụt không được cho "đã vững"
     expect(laDat(0, 0)).toBe(false);
     expect(laDat(4, 4)).toBe(false);
   });
@@ -117,21 +124,26 @@ describe('danh sách phần', () => {
     expect(phanCua('database', 'py-nen')).toBeNull();
   });
 
-  it('kho chia đúng: câu kiểm tra phần và câu hậu kiểm KHÔNG có câu nào chung, và cộng lại đủ 3 câu mỗi bài', () => {
-    const phan = khoKiemTraPhanCua('python_advanced');
-    const hau = khoHauKiemCua('python_advanced');
-    expect(phan.size).toBe(KHO.lessons.length);
+  it('kho chia đúng: kiểm tra phần 1 câu, hậu kiểm 2 câu mỗi bài, và cả khoá KHÔNG có câu nào chung giữa ba việc', () => {
+    const [phan, cup, hau] = [khoKiemTraPhanCua, khoCupCua, khoHauKiemCua].map(
+      (f) => f('python_advanced'),
+    );
+    const thay = new Set<string>();
+    let tong = 0;
     for (const m of KHO.lessons) {
-      const a = (phan.get(m.lesson_code) ?? []) as Array<{ question: string }>;
-      const b = (hau.get(m.lesson_code) ?? []) as Array<{ question: string }>;
-      expect(a.length).toBe(1);
-      expect(b.length).toBe(m.questions.length - 1);
-      const trungNhau = a.filter((x) =>
-        b.some((y) => y.question === x.question),
-      );
-      expect(trungNhau).toEqual([]);
+      const ma = m.lesson_code;
+      expect(phan.get(ma)).toHaveLength(1);
+      expect(hau.get(ma)).toHaveLength(2);
+      for (const kho of [phan, cup, hau]) {
+        for (const q of (kho.get(ma) ?? []) as Array<{ question: string }>) {
+          thay.add(q.question);
+          tong += 1;
+        }
+      }
     }
+    expect(thay.size).toBe(tong);
     expect(khoKiemTraPhanCua('database').size).toBe(0);
+    expect(khoCupCua('database').size).toBe(0);
   });
 });
 
@@ -200,13 +212,15 @@ describe('getModuleTests', () => {
       best_total: 10,
     });
     expect(u('py-pandas')).toMatchObject({ mastered: false, attempts: 0 });
-    // chỉ đề ĐÃ NỘP và đúng tiền tố mới được xét: bộ lọc nằm ở truy vấn
     expect(prisma.quiz.findMany.mock.calls[0][0]).toMatchObject({
       where: {
         userId: 1,
         courseId: 'python_advanced',
         status: 'submitted',
-        kind: { startsWith: 'module_test:' },
+        OR: [
+          { kind: { startsWith: 'module_test:' } },
+          { kind: { startsWith: 'cup_check:' } },
+        ],
       },
     });
   });
@@ -242,12 +256,10 @@ describe('generateModuleTest', () => {
     const luu = prisma.quiz.create.mock.calls[0][0].data;
     expect(luu.kind).toBe(nhanKiemTraPhan('py-nen'));
     expect(luu.courseId).toBe('python_advanced');
-    // snapshot giữ đáp án để chấm ở máy chủ, và mỗi bài góp tối đa một câu
     expect(luu.questionsJson.every((q) => q.correct !== undefined)).toBe(true);
     expect(new Set(luu.questionsJson.map((q) => q.lessonId)).size).toBe(
       SO_CAU_DE,
     );
-    // không có truy vấn nào về tiến độ học: người chưa học cũng làm được (bài kiểm tra đầu vào)
     expect(Object.keys(prisma)).toEqual(['quiz', 'lesson']);
   });
 
@@ -275,7 +287,6 @@ describe('generateModuleTest', () => {
 
   it('phần nhỏ hơn 10 bài thì đề ngắn hơn nhưng vẫn ≥ ngưỡng, và ngưỡng đạt tính theo cỡ đề thật', async () => {
     const { service } = dung();
-    // dựng một DB thiếu bài: chỉ 6 trong số các bài của py-nen có hàng trong `lessons`
     const prisma = {
       quiz: {
         findMany: jest.fn(),

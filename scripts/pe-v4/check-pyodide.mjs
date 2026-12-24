@@ -1,21 +1,3 @@
-/**
- * Chấm thử khoá Python Advanced (pe-v4) bằng CHÍNH Pyodide 0.27.7 và CHÍNH bộ chấm
- * của trình duyệt (frontend/public/static/js/studio-harness.py), nạp runtime VÀ thư
- * viện từ thư mục tự lưu trữ frontend/public/pyodide/v314.0.7/ — đúng các file
- * trình duyệt sẽ tải, không đi CDN.
- *
- * Cùng ba luật với scripts/pe-v3/check-pyodide.mjs:
- *   1. lời giải mẫu đạt MỌI ca;
- *   2. code khởi tạo trượt ít nhất một ca;
- *   3. mỗi biến thể sai trượt ít nhất một ca.
- * Thêm: đi đúng thứ tự của worker — loadPackage + _studio_preload (import sẵn) TRƯỚC
- * khi đo — rồi in thời gian lần chạy đầu / lần hai của lời giải. Lần chạy nào vượt
- * 5 giây (giới hạn của trình duyệt) là lỗi.
- *
- *   npm i --no-save pyodide@0.27.7
- *   py scripts/pe-v4/build.py            (hoặc --partial khi đang soạn)
- *   node scripts/pe-v4/check-pyodide.mjs [MA,MA...] [--verbose]
- */
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -23,8 +5,6 @@ import { loadPyodide } from 'pyodide';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
-// PYODIDE_DIR: thử bản Pyodide khác trước khi đưa vào repo. Nâng runtime là đổi
-// Python/numpy/pandas dưới chân 427 ca chấm, nên phải đo được thiệt hại trước.
 const RUNTIME =
   process.env.PYODIDE_DIR || join(ROOT, 'frontend', 'public', 'pyodide', 'v314.0.7') + '/';
 const LIMIT_MS = 5000;
@@ -35,19 +15,10 @@ const verbose = args.includes('--verbose');
 const onlyArg = args.find((a) => !a.startsWith('--'));
 const only = onlyArg ? new Set(onlyArg.split(',')) : null;
 
-// Gói runtime này THẬT SỰ tải được. `sqlite3` là wheel riêng ở 0.27.7 nhưng vào
-// stdlib ở 314.0.7, nên loadPackage(['sqlite3']) ở bản mới ném "No known
-// package" và giết cả bộ chấm — lọc trước rồi để `import` tự nói có hay không.
 const coTrongLock = new Set(
   Object.keys(JSON.parse(readFileSync(join(RUNTIME, 'pyodide-lock.json'), 'utf8')).packages),
 );
 
-// CẤM ĐI MẠNG — chỉ được dùng đúng các file trong repo. Giấu thử một wheel đi
-// thì `loadPackage` KHÔNG ném: nó lặng lẽ tải từ cdn.jsdelivr.net rồi báo thành
-// công. Tức bộ chấm này chưa bao giờ chứng minh được các wheel trong
-// frontend/public/pyodide/ dùng được — xoá nhầm một cái vẫn xanh CI. Trình duyệt
-// thì ngược lại: CSP `connect-src 'self'` chặn đường đó, nên cùng một wheel
-// thiếu là hỏng cứng với học viên. Chặn ở đây để hai môi trường nói cùng chuyện.
 const fetchThat = globalThis.fetch;
 globalThis.fetch = (u, ...r) => {
   const dia = String(typeof u === 'string' ? u : (u?.url ?? u));
@@ -57,15 +28,6 @@ globalThis.fetch = (u, ...r) => {
   return fetchThat(u, ...r);
 };
 
-// FILE DỮ LIỆU (`step_4.dataFiles`) — bộ chấm NÀY không nạp được.
-//
-// Cơ chế nạp file của khoá 172 bài (xem scripts/pe-da/check-pyodide.mjs) đọc
-// CSV từ frontend/public/static/da-dulieu/ rồi đưa vào tham số `files` của
-// `_studio_main`. pe-v4 đã đóng băng và không bài nào khai trường đó, nên ở đây
-// KHÔNG thêm nhánh nạp — một nhánh không bài nào dùng là lại dựng một thứ không
-// có đường tới người học, đúng lỗi mà AGENTS.md gọi là "built but unreachable".
-// Thay vào đó: nếu có ngày một bài pe-v4 khai file dữ liệu thì bộ chấm phải NÓI
-// RA, chứ không lặng lẽ chạy rồi đỏ bằng FileNotFoundError ở chỗ khác.
 const khaiDuLieu = qa.filter((l) => (l.dataFiles || []).length).map((l) => l.code);
 if (khaiDuLieu.length) {
   console.error(
@@ -104,7 +66,6 @@ for (const lesson of qa) {
   lessons += 1;
   cases += lesson.tests.length;
 
-  // Như worker: tải gói còn thiếu rồi import sẵn, KHÔNG tính vào thời gian chạy.
   const missing = (lesson.packages || []).filter((p) => coTrongLock.has(p) && !warmed.has(p));
   let loadMs = 0;
   if (missing.length) {

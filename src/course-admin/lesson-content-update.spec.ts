@@ -11,8 +11,6 @@ import {
   type DbLessonRow,
 } from './lesson-content-update';
 
-// Gói THẬT do build_advanced.py dựng — AGENTS.md: fixture không giống dữ liệu thật thì
-// test vô dụng. Đọc lại mỗi ca (structuredClone) để ca nào sửa gói cũng không lây.
 const BUNDLE_PATH = join(
   __dirname,
   '..',
@@ -42,10 +40,6 @@ describe('parseCodesArg', () => {
   });
 });
 
-// Fixture đọc gói THẬT đang được seed (scripts/pe-da/out) chứ không dựng tay:
-// xem bẫy "fixture test không giống dữ liệu thật thì test vô dụng" trong
-// AGENTS.md. Gói cũ pe-v4 vẫn còn trong repo nhưng không còn là thứ nạp vào DB,
-// nên canh nó là canh một bộ bài không ai học.
 describe('selectLessons — trên gói pe-da thật', () => {
   it('chọn đúng 4 bài theo mã, đúng sort_order, không lỗi', () => {
     const { rows, errors } = selectLessons(bundle(), CODES);
@@ -65,10 +59,6 @@ describe('selectLessons — trên gói pe-da thật', () => {
   });
 
   it('từ chối gói bị CẮT NGẮN xuống dưới sàn', () => {
-    // SÀN, không phải con số chính xác. Hằng này từng là 48 rồi 172, và mỗi
-    // lần khoá dài ra mà quên sửa thì `selectLessons` từ chối MỌI gói — hỏng
-    // theo chiều CHẶN HẾT, đắt hơn hẳn thứ nó canh. Cắt bớt thì đỏ; thêm
-    // module thì không.
     const short = bundle();
     short.lessons = short.lessons.slice(0, ADVANCED_LESSON_MIN - 1);
     const { rows, errors } = selectLessons(short, CODES);
@@ -105,7 +95,6 @@ describe('selectLessons — trên gói pe-da thật', () => {
   });
 
   it('từ chối bài không có play (pe-v4) lẫn step_1.read (pe-da)', () => {
-    // Gói dựng dở: nạp vào là bài mở ra trắng trơn mà không lỗi nào được ném.
     const trong = bundle();
     const one = (trong.lessons[0].content_json as Record<string, unknown>)
       .step_1 as Record<string, unknown>;
@@ -128,7 +117,6 @@ describe('planContentUpdates', () => {
     const rows = selected();
     const db = dbFrom(rows).map((r) => ({
       ...r,
-      // jsonb trả khoá theo thứ tự của nó, không theo file — đảo ngược để mô phỏng.
       contentJson: Object.fromEntries(
         Object.entries(r.contentJson as Record<string, unknown>).reverse(),
       ),

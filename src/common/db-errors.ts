@@ -1,14 +1,3 @@
-/**
- * Phân loại lỗi hạ tầng DB tạm thời. Phải so theo THÔNG ĐIỆP vì driver adapter Neon ném Error
- * thường, không phải PrismaClientKnownRequestError có mã lỗi.
- *
- * Tách 3 loại vì mỗi loại cần câu nói và cách xử lý khác nhau (trước đây cả ba đều bị báo
- * "Hệ thống đang quá tải", kể cả khi nguyên nhân là Neon cắt socket idle):
- *  · pool-timeout       — pool đầy, request xếp hàng quá hạn. Thử lại NGAY chỉ xếp hàng thêm.
- *  · connection-dropped — socket đã mở bị cắt giữa chừng (Neon autosuspend / proxy). Thử lại
- *                         một lần thường qua vì pool sẽ mở connection mới.
- *  · unreachable        — không tới được máy chủ DB.
- */
 export type DbErrorKind = 'pool-timeout' | 'connection-dropped' | 'unreachable';
 
 const PATTERNS: Array<[DbErrorKind, string[]]> = [
@@ -29,7 +18,6 @@ export function classifyDbError(e: unknown): DbErrorKind | null {
   return null;
 }
 
-/** Giây khuyến nghị client chờ trước khi thử lại; `unreachable` cần lâu hơn (Neon thức dậy ~10 s). */
 export const RETRY_AFTER_SECONDS: Record<DbErrorKind, number> = {
   'pool-timeout': 3,
   'connection-dropped': 3,

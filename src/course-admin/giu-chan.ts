@@ -1,43 +1,17 @@
-/**
- * GIỮ CHÂN D1 / D7 / D30 — phần THUẦN, không đụng DB, để Jest chấm được mà không cần `DATABASE_URL`.
- *
- * Câu hỏi: người học QUAY LẠI không, và sau bao lâu? Phễu theo bài (`pheu-tien-do.ts`) trả lời "dừng ở
- * bài nào"; con số này trả lời "bỏ đi hay quay lại". Cả hai cùng nguồn — `enrollments` + `lesson_progress`,
- * hai bảng vốn phải có để sản phẩm chạy — nên CHỈ ĐỌC, không cần lớp ghi vết, không cần sự đồng ý
- * (Luật 91/2025: dữ liệu theo dõi hành vi là dữ liệu nhạy cảm; hai bảng này không phải dữ liệu theo dõi).
- *
- * ĐỊNH NGHĨA (khai trước, không chọn sau khi thấy số):
- *   · NGÀY 0 = ngày ghi danh (`enrollments.enrolled_at`, múi giờ UTC+7). Ghi danh xảy ra TỰ ĐỘNG khi mở bài.
- *   · "HOẠT ĐỘNG" = hoàn thành một bài MỚI (`lesson_progress.completed_at`). Chỉ đó là thứ có dấu thời gian.
- *   · MẪU SỐ của mốc N = tài khoản mà ngày thứ N ĐÃ TRỌN QUA (ngày 0 + N < hôm nay). Tài khoản chưa tới
- *     tuổi không bị đếm là "bỏ đi": một người ghi danh hôm qua chưa có cơ hội quay lại ngày thứ 7.
- *   · TỬ SỐ "đúng ngày N" = có hoàn thành bài mới ĐÚNG ngày 0 + N. "Từ ngày N" = có hoàn thành bài mới ở
- *     bất kỳ ngày ≥ 0 + N — rộng hơn, vì người học không nhất thiết quay lại đúng ngày thứ 7.
- *
- * Hàm thuần, cùng khuôn `pheu-tien-do.ts` (và dùng chung luật đặt tên + ngưỡng che ô của nó).
- */
 import { HAU_TO_KHACH, kiemTenChiSo, O_TOI_THIEU } from './pheu-tien-do';
 
 export type HangGhiDanhGC = { userId: number; email: string; ghiDanhLuc: Date };
 export type HangHoanThanhGC = { userId: number; luc: Date };
 
-/** Các mốc báo cáo. Đổi danh sách này là đổi câu hỏi, nên nó là một dòng diff có người đọc. */
 export const MOC_NGAY = [1, 7, 30] as const;
 
 const MS_NGAY = 86_400_000;
-/** Ngày tính theo giờ Việt Nam (UTC+7): người học ở đây, "hôm sau" của họ không phải của UTC. */
 const LECH_VN_MS = 7 * 3_600_000;
 
-/** Số ngày kể từ epoch, theo UTC+7. Hai thời điểm cùng ngày VN cho cùng một số. */
 export function ngayVN(d: Date): number {
   return Math.floor((d.getTime() + LECH_VN_MS) / MS_NGAY);
 }
 
-/**
- * CHỈ SỐ KHAI TRƯỚC. `dungGiuChan` chỉ tính đúng ba thứ này; tên nào cũng phải qua `kiemTenChiSo` (phải
- * nói "tài khoản", cấm "người dùng"/"học viên" — đơn vị thật là TÀI KHOẢN, một người quay lại sau 30 ngày
- * đếm thành hai).
- */
 export const CHI_SO_KHAI_TRUOC_GC = [
   'số tài khoản khách đủ tuổi (đã qua trọn ngày thứ N) làm mẫu số',
   'tỉ lệ tài khoản khách hoàn thành bài mới ĐÚNG ngày thứ N sau ngày ghi danh',
@@ -46,11 +20,8 @@ export const CHI_SO_KHAI_TRUOC_GC = [
 
 export type OGiuChan = {
   moc: number;
-  /** Tài khoản đủ tuổi cho mốc này. */
   mauSo: number;
-  /** Tài khoản CHƯA đủ tuổi (loại khỏi mẫu số, nói ra để người đọc thấy nó không bị lờ đi). */
   chuaDuTuoi: number;
-  /** Mẫu số < `O_TOI_THIEU` ⇒ che mọi con số phía dưới. */
   che: boolean;
   dungNgay: number | null;
   tuNgay: number | null;
@@ -81,10 +52,6 @@ export const GIOI_HAN_GC = [
     'can thiệp. Muốn so trước/sau một thay đổi thì phải chạy hai lần cách nhau và nhớ rằng cohort khác nhau.',
 ];
 
-/**
- * Dựng bảng giữ chân. `bayGio` truyền vào (không đọc đồng hồ ở đây) để ca test cố định được ngày.
- * `chiKhach = true` (mặc định) chỉ giữ email `@guest.local`, cùng luật `dungPheu`.
- */
 export function dungGiuChan(
   ghiDanh: HangGhiDanhGC[],
   hoanThanh: HangHoanThanhGC[],
@@ -97,15 +64,12 @@ export function dungGiuChan(
   }
   const hom = ngayVN(bayGio);
 
-  // Một tài khoản = một mục (khoá chính `enrollments` là (user, course) nên không trùng, nhưng cứ khử).
   const ngay0 = new Map<number, number>();
   for (const g of ghiDanh) {
     if (chiKhach && !g.email.endsWith(HAU_TO_KHACH)) continue;
     if (!ngay0.has(g.userId)) ngay0.set(g.userId, ngayVN(g.ghiDanhLuc));
   }
 
-  // Các NGÀY có hoạt động của từng tài khoản — một tập, không phải số hàng: hai bài hoàn thành cùng ngày
-  // là MỘT ngày hoạt động (đếm hàng sẽ thổi phồng "đúng ngày N").
   const ngayHoatDong = new Map<number, Set<number>>();
   for (const h of hoanThanh) {
     if (!ngay0.has(h.userId)) continue;

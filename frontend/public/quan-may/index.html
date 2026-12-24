@@ -5,13 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quán Mây – Programming EDU</title>
 <meta name="description" content="Học tin học qua chuyện ở một quán nước: mười tập và ba vụ việc tổng hợp, chơi theo thứ tự nào cũng được, quyết định của bạn để lại hậu quả.">
-<!-- Bản thử nghiệm: chưa muốn lên kết quả tìm kiếm. -->
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<!-- Mạng chập chờn làm rơi MỘT tệp là trang trắng, không một lời: các tệp dưới gọi lẫn nhau. Đứng đầu và viết thẳng ở đây
-     để không phụ thuộc chính thứ đang tải hỏng. log.js được bỏ qua: thiếu nó trang vẫn chơi được, và trình chặn quảng cáo hay chặn tên này. -->
 <script>
 (function () {
   var shown = false;
@@ -37,9 +34,9 @@
   }, true);
 })();
 </script>
-<!-- Giao diện đã chọn: đồng bộ, TRƯỚC CSS để không chớp màu; pe-config phải đi trước móc. -->
 <script src="/pe-config.js"></script><script src="/static/js/giao-dien-tinh.js"></script>
 <link rel="stylesheet" href="/quan-may/quan-may.css">
+<link rel="stylesheet" href="/static/tuyet/tuyet.css">
 <link rel="stylesheet" href="/quan-may/quan-may-thien-van.css">
 </head>
 <body>
@@ -64,5 +61,6 @@
 <script src="/quan-may/solo-case-a.js"></script>
 <script src="/quan-may/journey.js"></script>
 <script src="/quan-may/log.js"></script>
+<script src="/static/tuyet/tuyet.js" data-tu="1000" data-tranh="#view" data-mu=".stage, .panel" data-nut=".bar-r"></script>
 </body>
 </html>

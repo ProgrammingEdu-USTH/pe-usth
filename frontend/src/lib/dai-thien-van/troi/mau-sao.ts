@@ -1,9 +1,5 @@
-/**
- * Màu sao theo nhiệt độ. DÙNG CHUNG cho bầu trời sống và ảnh vệt sao của Phiên phơi sáng (TV-44): một luật màu.
- */
 export type Mau = [number, number, number];
 
-/** Màu vật đen xấp xỉ (công thức Tanner Helland). Kênh sáng nhất luôn bằng 1: đỏ ở sao lạnh, xanh ở sao nóng. */
 export function mauNhiet(kelvin: number): Mau {
   const t = kelvin / 100;
   const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
@@ -13,9 +9,6 @@ export function mauNhiet(kelvin: number): Mau {
   return [kenh(r), kenh(g), kenh(b)];
 }
 
-/**
- * Mắt chỉ thấy màu ở sao sáng: bớt bão hoà theo cấp sao, sao mờ gần như trắng. `baoHoa` ép mức riêng (sao của khoá).
- */
 export function mauSao(
   kelvin: number,
   capSao: number,

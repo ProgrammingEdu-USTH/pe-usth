@@ -1,11 +1,3 @@
-// Chip khái niệm (public/quan-may/concepts.js): mỗi bài thực hành ngữ cảnh phải nói thật "việc này tên là gì trong khoá, và nằm ở bài nào".
-//
-// VÌ SAO CÓ CỔNG NÀY. Dữ liệu ở concepts.js chép TAY số bài, mã bài và tên bài của bốn khoá. Giáo trình xếp lại (thêm một bài vào
-// giữa, đổi tên) mà chip vẫn trỏ bài cũ thì người học bị đưa tới một bài khác với điều chip hứa, và không ai thấy. Nên mọi
-// bài được đối chiếu với doc-courses.json / curricula.json, đúng như `lo-trinh-nghe.test.mjs` làm với lộ trình nghề.
-//
-// Phần hành vi (mở/đóng hộp thoại) chạy trên một DOM giả nhỏ: đủ để hỏi "Esc có đóng không, focus có về chip không", không giả vờ là trình duyệt.
-// Phần trình duyệt thật (bố cục, 44px, bottom sheet) đo bằng Playwright, không nằm ở đây.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -25,7 +17,6 @@ const CSS = text('public/quan-may/quan-may.css');
 const CURRICULA = JSON.parse(text('src/lib/curricula.json')).CURRICULA;
 const DOC = JSON.parse(text('src/lib/doc-courses.json'));
 
-/** Mọi bài của mỗi khoá: { ma, no, ten }. Python đánh số theo thứ tự trong cả khoá, đúng như bai-hoc.ts. */
 const GIAO_TRINH = {
   python_advanced: CURRICULA.python_advanced.modules.flatMap((m) => m.lessons).map((dong, i) => {
     const at = dong.indexOf(' · ');
@@ -35,7 +26,6 @@ const GIAO_TRINH = {
 for (const khoa of ['database', 'database_advanced', 'machine_learning'])
   GIAO_TRINH[khoa] = DOC[khoa].modules.flatMap((m) => m.lessons).map((l) => ({ ma: l.code, no: l.no, ten: l.title }));
 
-/** Id các nút trên bản đồ lộ trình. SAO CHÉP từ `frontend/src/lib/lo-trinh/tong.ts` (do nhánh bản đồ tổng tạo); đổi một bên thì sửa bên kia. */
 const NUT = new Set([
   'py-nen', 'py-numpy', 'py-pandas', 'py-truc-quan', 'py-ung-dung', 'py-he-dieu-hanh', 'py-tkinter', 'py-on-tap', 'py-thuc-hanh',
   'ml-co-so', 'ml-hoi-quy', 'ml-phan-loai', 'ml-danh-gia', 'ml-no-ron', 'ml-cay',
@@ -43,9 +33,6 @@ const NUT = new Set([
   'adb-lap-luan', 'adb-thiet-ke', 'adb-ung-dung', 'adb-storage', 'adb-query', 'adb-giao-dich', 'adb-phan-tan', 'adb-postgres', 'adb-du-an',
 ]);
 
-// ---------------------------------------------------------------------------
-// DOM giả: vừa đủ cho el()/chip()/row()/where() và hộp thoại.
-// ---------------------------------------------------------------------------
 class Nut {
   constructor(tag) {
     this.tag = tag; this.nodeType = 1; this.attrs = {}; this.children = []; this.className = ''; this.listeners = {}; this.hidden = false;
@@ -85,9 +72,6 @@ const { K } = load();
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const hrefs = (node) => node.all((n) => n.attrs?.href).map((n) => n.attrs.href);
 
-// ---------------------------------------------------------------------------
-// 1. Dữ liệu khớp giáo trình thật
-// ---------------------------------------------------------------------------
 test('mọi bài chip dẫn tới có thật trong giáo trình, đúng mã, đúng số thứ tự và đúng tên', () => {
   let dem = 0;
   for (const [id, c] of Object.entries(K.DATA.khaiNiem)) {
@@ -124,12 +108,8 @@ test('liên kết sâu tới bài học đếm từ 0, đúng như trang bài h�
   assert.ok(hrefs(K.where('lab')).includes('/lesson/database_advanced?lesson=0'), 'AD01 là bài đầu của Database Advanced');
 });
 
-// ---------------------------------------------------------------------------
-// 2. Phủ: mọi tập, mọi chặng; chỗ không có bài thì nói thật
-// ---------------------------------------------------------------------------
 const QM_FILES = [...INDEX.matchAll(/<script src="\/quan-may\/([\w-]+\.js)"><\/script>/g)].map((m) => m[1]);
 
-/** Số tập và số chặng đọc từ chính các tệp Quán Mây (DOM giả như quan-may.test.mjs), để thêm một tập mà quên khai chip thì đỏ. */
 function quanMay() {
   const stub = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : k === 'querySelectorAll' ? () => [] : stub()), set: () => true, apply: () => stub() });
   const window = { addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: true }) };
@@ -154,7 +134,6 @@ test('mười tập và mọi chặng của ba vụ việc đều có khái ni�
     assert.equal(K.DATA.theo[id].length, n, `${id}: số chặng đổi (${n}) mà bảng khái niệm chưa đổi`);
     for (let i = 0; i < n; i++) assert.ok(K.of(id, i).length >= 1, `${id} chặng ${i + 1} chưa có khái niệm`);
   }
-  // Một tập không có bài của mình phải nói đúng điều đó, không gắn bừa vào bài gần giống.
   for (const id of ['ep1', 'ep4', 'ep5', 'ep10']) {
     for (const c of K.of(id)) assert.deepEqual(plain(K.DATA.khaiNiem[c].bai), [], `${id}: ${c} không được có bài`);
     const ra = K.where(id).textContent;
@@ -175,9 +154,6 @@ test('nút trên bản đồ lộ trình và mục nghề đều có thật; ch�
   assert.ok(Object.values(K.DATA.khaiNiem).some((c) => c.nghe), 'phép quét phải thấy ít nhất một mục nghề');
 });
 
-// ---------------------------------------------------------------------------
-// 3. Không đi đâu ngoài máy, không bị gói sở thích đổi
-// ---------------------------------------------------------------------------
 test('concepts.js không gọi mạng, không lưu gì và không dùng hàm O/T của Quán Mây', () => {
   assert.doesNotMatch(CONCEPTS, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\beval\(|new Function|document\.cookie|localStorage|sessionStorage|innerHTML/);
   assert.doesNotMatch(CONCEPTS.replace(/\/\*[\s\S]*?\*\//g, ''), /\b(?:O|T|A|E|G|R|drink)\(/, 'chữ ở đây phải đứng ngoài kho câu của gói sở thích');
@@ -198,13 +174,9 @@ test('ba gói sở thích không đổi một chữ nào của khái niệm', ()
     QM.lib.S.profile = { interest: id };
     for (const s of chu) assert.equal(QM.themed({ vi: s, en: s }).vi, s, `gói ${id} đổi chữ của khái niệm`);
   }
-  // Và kiểm kê câu của gói (scripts/quan-may-strings.mjs) không được nuốt chữ của tệp này.
   assert.ok(QM_FILES.includes('concepts.js'));
 });
 
-// ---------------------------------------------------------------------------
-// 4. Nối dây: tập, vụ việc, phòng SQL và các lối tới nhau
-// ---------------------------------------------------------------------------
 test('concepts.js được nạp trước mã dùng nó, ở cả Quán Mây lẫn phòng SQL', () => {
   const at = (html, file) => html.indexOf(`<script src="${file}"></script>`);
   assert.ok(at(INDEX, '/quan-may/concepts.js') > 0 && at(INDEX, '/quan-may/concepts.js') < at(INDEX, '/quan-may/quan-may.js'));
@@ -239,7 +211,6 @@ test('phòng SQL: chip nằm CẠNH từng công tắc (không nằm trong nó),
   assert.equal([...LAB_JS.matchAll(/BAI_AD01/g)].length >= 3, true);
   assert.match(LAB_JS, /BAI_AD01 = '\/lesson\/database_advanced\?lesson=0'/);
   assert.match(LAB_JS, /KN\.where\('lab'\)/, 'màn cuối phải có "nằm ở đâu"');
-  // Chip không nằm trong một <button>: nút công tắc được dựng xong rồi mới đặt chip bên cạnh.
   const gat = LAB_JS.slice(LAB_JS.indexOf('const gat = '), LAB_JS.indexOf('chay();', LAB_JS.indexOf('const gat = ')));
   const trongNut = gat.slice(gat.indexOf("const b = h('button'"), gat.indexOf('return h('));
   assert.doesNotMatch(trongNut, /KN\.chip/);
@@ -252,9 +223,6 @@ test('tủ sách Database Advanced có lối vào phòng SQL, và phòng SQL t�
   assert.ok(LAB_HTML.includes('<title>'));
 });
 
-// ---------------------------------------------------------------------------
-// 5. Hành vi của hộp thoại (DOM giả)
-// ---------------------------------------------------------------------------
 test('bấm chip mở đúng nội dung, đưa focus vào tiêu đề, Esc đóng và trả focus về chip', () => {
   const t = load();
   const chip = t.K.chip('cpu-lap-lich');
@@ -340,9 +308,6 @@ test('chip với khái niệm lạ ném lỗi thay vì vẽ một nút chết', 
   assert.throws(() => K.chip('khong-co-khai-niem-nay'), /khái niệm lạ/);
 });
 
-// ---------------------------------------------------------------------------
-// 6. CSS
-// ---------------------------------------------------------------------------
 test('chip: đích bấm 44px trên màn cảm ứng, hover chỉ cho con trỏ thật, bottom sheet dưới 560px, tôn trọng giảm chuyển động', () => {
   const coarse = [...CSS.matchAll(/@media \(pointer: coarse\) \{[\s\S]*?\n\}/g)].map((m) => m[0]).join('\n');
   assert.match(coarse, /\.kn-chip \{ min-height: 44px; \}|, \.kn-chip \{ min-height: 44px; \}/);
@@ -351,7 +316,7 @@ test('chip: đích bấm 44px trên màn cảm ứng, hover chỉ cho con trỏ 
   assert.match(CSS, /\.kn-chip:hover/);
   assert.match(CSS, /\.kn-pop\.kn-sheet \{ position: fixed; inset: auto 0 0 0;/);
   assert.match(CONCEPTS, /max-width: 559\.98px/, 'ngưỡng bottom sheet phải là dưới 560px');
-  const kn = CSS.slice(CSS.indexOf('khái niệm của khoá (concepts.js)'));
+  const kn = CSS.slice(CSS.indexOf('.kn-row { display: flex'));
   assert.match(kn, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.kn-pop \{ animation/);
   assert.doesNotMatch(kn.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/, ''), /animation:/, 'mọi chuyển động phải nằm trong no-preference');
   assert.doesNotMatch(kn, /#[0-9a-fA-F]{3,8}\b/, 'không màu hex mới: dùng token của stylesheet');

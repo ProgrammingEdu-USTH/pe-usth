@@ -1,11 +1,8 @@
-/* Quán Mây: the shop map (any order, with consequences), the guess before an episode,
-   the matching task that closes it, stars, and the shop ledger. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { S, save, persist, $, h, btn, O, T, rich, enter, updateHud, mechIcon, MECH, RULES, FEEDBACK, calm } = QM.lib;
 
-/* Recommended order of the story. Nothing is locked: these only drive suggestions, and the cases. */
 const NEEDS = { ep1: [], ep2: ['ep1'], ep3: ['ep1'], ep4: ['ep2'], ep5: ['ep1'], ep6: ['ep5'], ep7: ['ep3'], ep8: ['ep3', 'ep5'], ep9: ['ep6'], ep10: ['ep2', 'ep3', 'ep8'] };
 
 const G = (vi, en, options, answer, whyVi, whyEn) => ({ q: O(vi, en), options: options.map((o) => O(o[0], o[1])), answer, why: O(whyVi, whyEn) });
@@ -57,7 +54,6 @@ const RECALL = {
 };
 
 const shuffle = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-/* A permutation remembered on the run, so a reload keeps the same layout. */
 function order(run, key, n) {
   const kept = run[key];
   if (!Array.isArray(kept) || kept.length !== n || new Set(kept).size !== n || kept.some((i) => !(i >= 0 && i < n))) run[key] = shuffle(n);
@@ -65,15 +61,13 @@ function order(run, key, n) {
 }
 function slip(id) { S.slips[id] = (Number(S.slips[id]) || 0) + 1; save(); updateHud(true); }
 const mistakes = (id) => Number(S.slips[id]) || 0;
-/* An episode with a coding step gives its third star only for code written alone, without hints. */
 const soloDone = (id) => !!(S.solo[id] && S.solo[id].done);
 const capped = (id, n) => (QM.solo[id] && !(S.solo[id] && S.solo[id].clean) ? Math.min(2, n) : n);
 function rate(id, run) { const n = mistakes(id) + (Number(run.recallMiss) || 0); S.base[id] = n === 0 ? 3 : n <= 2 ? 2 : 1; S.stars[id] = capped(id, S.base[id]); }
-/* Code passed after the episode was finished: the mistakes of that play still count, the cap lifts. */
 function regrade(id) { if (S.done[id] && S.base[id]) S.stars[id] = Math.max(Number(S.stars[id]) || 0, capped(id, S.base[id])); }
 const starText = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
 function starsEl(id) {
-  if (!S.stars[id]) return null; /* finished before stars existed: nothing to claim */
+  if (!S.stars[id]) return null;
   const n = Math.max(1, Math.min(3, Number(S.stars[id]) || 1));
   return h('p', { class: 'stars', 'aria-label': T(O(`${n} trên 3 sao`, `${n} of 3 stars`)) }, h('b', { 'aria-hidden': 'true' }, starText(n)),
     h('span', {}, T(starNote(id, n))));
@@ -81,14 +75,11 @@ function starsEl(id) {
 function starNote(id, n) {
   const alone = QM.solo[id] && S.solo[id];
   if (n === 3) return alone && alone.clean ? O('Không sai lần nào, và tự viết được', 'No wrong turns, and written alone') : O('Không sai lần nào', 'No wrong turns');
-  /* the third star is promised only when writing the code can still give it */
   if (QM.solo[id] && S.base[id] === 3 && !soloDone(id)) return O('Sao thứ ba: tự viết mã mà không xin gợi ý', 'Third star: write the code alone, without hints');
   if (S.base[id] === 3 && alone && !alone.clean) return O('Tự viết được, nhưng có xin gợi ý nên dừng ở hai sao', 'Written alone, but with hints, so two stars');
   return O('Chơi lại chỉ đổi cảnh, sổ quán vẫn nhớ lần sai', 'Replaying resets the scene; the ledger still remembers the mistakes');
 }
 
-/* ---------- the guess before the work ---------- */
-/* only the first guess on an episode says something about the learner; it steers the suggestions */
 function lock(ep, g, ui) {
   if (!(ep.id in S.bets)) { S.bets[ep.id] = ui.run.bet === g.answer; save(); }
   QM.log('X-Predict.Submit', `${ep.id}/guess`, { gate: 'guess', correct: ui.run.bet === g.answer });
@@ -121,7 +112,6 @@ function verdict(ep, run) {
     h('span', {}, `${T(O('Bạn chọn', 'You picked'))}: ${T(g.options[run.bet]).replace(/`/g, '')}. `), h('span', { html: rich(T(g.why)) }));
 }
 
-/* ---------- matching the ideas back closes an episode ---------- */
 function recall(ep, ui, onPass) {
   const pairs = RECALL[ep.id], run = ui.run;
   if (!Array.isArray(run.matched)) run.matched = [];
@@ -159,7 +149,6 @@ function recall(ep, ui, onPass) {
   draw();
 }
 
-/* ---------- what to do next ---------- */
 const ready = (id) => NEEDS[id].every((x) => S.done[x]);
 const caseOpen = (c) => c.needs.every((x) => S.done[x]);
 function suggest(after) {
@@ -180,8 +169,6 @@ const LEDGER = {
   attackedBack: O('Từng định tấn công ngược. Nhà mạng đã nhắc nhở.', 'Striking back was tried once. The provider sent a warning.'),
 };
 
-/* ---------- a week later ---------- */
-/* The opening guess of an episode, asked again seven days after it was finished: what stayed. */
 const WEEK = 7 * 24 * 3600 * 1000;
 const due = (now = Date.now()) => QM.order.filter((id) => S.done[id] && S.doneAt[id] && !(id in S.review) && now - S.doneAt[id] >= WEEK);
 function reviewCard() {
@@ -205,7 +192,6 @@ function reviewCard() {
   return card;
 }
 
-/* ---------- the shop map ---------- */
 const SPOTS = [
   ['ep1', 8.0, 5.4, 1.9, O('Bố trí quán', 'Floor plan')], ['ep2', 3.6, 1.4, 2.45, O('Quầy pha', 'The counter')], ['ep3', 7.3, 1.3, 2.15, O('Két tiền', 'The till')],
   ['ep4', 9.9, 2.2, 2.05, O('Khuyến mãi', 'Promotion')], ['ep5', 10.3, 4.4, 2.15, O('Đặt món', 'Ordering app')], ['ep6', 0.3, 3.0, 2.75, O('Mạng quán', 'Network')],
@@ -216,7 +202,6 @@ const CASE_SPOTS = { 'case-a': [7.3, 1.3, 3.05], 'case-b': [3.6, 1.4, 3.35], 'ca
 function mapSvg() {
   const k = window.QuanMayIso.kit(50), p = k.parts, done = (id) => Boolean(S.done[id]);
   let s = k.room(11, 9) + window.QuanMayIso.sign(k, 1.7, 2.4) + window.QuanMayIso.windowAt(k.onBackWall, 8.2, 1.9) + window.QuanMayIso.windowAt(k.onSideWall, 4.9, 1.9, 70);
-  /* furniture, drawn back to front; the shop visibly improves as stories are finished */
   s += p.router(0, 2.6, 1.35, done('ep6')) + p.shelf(0.05, 5.0);
   s += k.pawn(3.4, 0.85, 0, 'coral', 0, { hair: true }) + (S.flags.twoBaristas ? k.pawn(4.7, 0.85, 0, 'teal', 0.5) : '');
   s += p.counter(2.0, 1.4, 4) + p.espresso(2.25, 1.5, 1.08) + p.register(4.95, 1.55, 1.08);
@@ -228,7 +213,6 @@ function mapSvg() {
   const queue = done('ep2') ? 2 : 5;
   for (let i = 0; i < queue; i++) s += k.pawn(2.6 + i * 0.75, 3.0 + (i % 2) * 0.35, 0, ['blue', 'violet', 'green', 'yellow'][i % 4], i * 0.2, { mood: done('ep2') ? '' : 'cross' });
   if (done('ep8') || done('ep9')) s += p.shield(2.2, 8.6, 1.0);
-  /* the places that can be opened */
   const spot = (href, cls, x, y, z, label, num, title) => {
     const [cx, cy] = k.P(x, y, z);
     return `<a href="#${href}" class="spot ${cls}" aria-label="${title.replace(/"/g, '&quot;')}"><title>${title.replace(/</g, '&lt;')}</title><g class="lab-full">${k.pill(x, y, z, label, cls.includes('done') ? 'good' : cls.includes('case') ? 'bad' : cls.includes('open') ? 'warm' : 'plain')}</g>`

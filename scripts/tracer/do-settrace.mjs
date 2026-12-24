@@ -1,38 +1,3 @@
-/**
- * ĐO hệ số chậm của `sys.settrace` dưới Pyodide — TRONG MODULE WORKER THẬT.
- *
- * VÌ SAO TỒN TẠI: hai hằng `maxBytes`/`timeBudgetMs` trong `scripts/tracer/pe_tracer.py`
- * từng được biện minh bằng hạ tầng đã bị xoá ngày 25/10/2026 (MAX_BUFFER 1 MB của
- * `docker-sandbox.ts`, container bị giết ở 10 s). Hiệu chỉnh lại chúng cần số đo,
- * và KHÔNG có nguồn nào trên thế giới lượng hoá chi phí `sys.settrace` dưới WASM —
- * không bài báo, không benchmark, không issue. Tham chiếu desktop duy nhất là ~5×
- * (hook trace viết bằng Python, benchmark của coverage.py) và 1,19×
- * (`sys.monitoring` tự báo), mà WASM không có JIT-tier như CPython desktop nên hệ
- * số có thể khác hẳn. Nên phép đo phải tự làm — và giữ lại để lần sau khỏi đoán.
- *
- * VÌ SAO KHÔNG ĐO BẰNG NODE: Node chạy Pyodide trên V8 có JIT đầy đủ và không có
- * worker + postMessage + structured clone. Thứ cần biết là giá mà NGƯỜI HỌC trả,
- * nên phép đo phải diễn ra ở đúng chỗ mã của họ chạy: `ide.worker.js` (module
- * worker), tải cùng origin, với `/static/py/pe_tracer.min.py` thật.
- *
- * CÁCH LÀM: dựng một máy chủ tĩnh trên `frontend/public` (nên worker, runtime
- * Pyodide và bản tracer rút gọn đều CÙNG ORIGIN như trên production), mở
- * Chromium bằng Playwright (đã có trong frontend/node_modules), rồi điều khiển
- * `ide.worker.js` bằng đúng ba thông điệp mà giao diện dùng: `warmup`, `run`,
- * `trace`. Mỗi đoạn mẫu chạy nhiều lượt, BỎ LƯỢT ĐẦU (nó gồm chi phí làm nóng:
- * nạp wheel, import pandas/numpy, định nghĩa lại tracer) và báo TRUNG VỊ.
- *
- * Chạy:
- *   node scripts/tracer/do-settrace.mjs
- *   node scripts/tracer/do-settrace.mjs --runs=9 --sample=pandas --headed
- *   node scripts/tracer/do-settrace.mjs --cham            # thêm 3 ca chậm (vòng lặp
- *                                                         # vô hạn, sleep sau trần
- *                                                         # bước) — tốn ~25 giây
- *
- * Số đo ngày 28/10/2026 nằm trong `ghi-chu-local/reports/` và trong chú thích
- * của `PE_LIMITS`. Đo lại sau mỗi lần nâng Pyodide: cả hệ số lẫn trần đều treo
- * vào runtime, không vào mã này.
- */
 import { createRequire } from 'node:module';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -48,15 +13,6 @@ const locTen = /^--sample=(.+)$/.exec(argv.find((a) => a.startsWith('--sample=')
 const coDauDau = argv.includes('--headed');
 const themCham = argv.includes('--cham');
 
-/*
- * Đoạn mẫu chọn theo HAI DÂN SỐ MÃ của khoá 172 bài, vì bằng chứng của dân số
- * này không chuyển sang được dân số kia:
- *   · 82 bài mã vô hướng/điều khiển luồng (PY·SY·CT·GU·EX·RC) — nhiều sự kiện
- *     `line`, `call`, `return`, đúng thứ bộ ghi vết sinh ra để hiện;
- *   · 90 bài mã dữ liệu (NP·PD·VZ·RD) — `df.groupby().agg()` là MỘT bước, một
- *     object mờ, vì tracer lọc theo `co_filename` nên ruột pandas bị bỏ hết.
- * Thiếu nhóm thứ hai thì hệ số đo được sẽ bị thổi lên cho cả khoá.
- */
 const MAU = {
   'a-vong-lap-300': [
     'total = 0',
@@ -97,18 +53,12 @@ const MAU = {
     'b = np.sin(a) + np.cos(a) * 2',
     'print(round(float(b.sum()), 3), b.shape)',
   ].join('\n'),
-  // Vượt TRẦN BƯỚC: 40 005 sự kiện, chỉ 1 000 được ghi. Đo chi phí của 39 005 sự
-  // kiện CÒN LẠI — vì `watchdog` là False trong Pyodide nên callback KHÔNG được
-  // tắt sau khi chạm trần, mỗi sự kiện vẫn phải đi qua một lời gọi Python.
   'f-vuot-tran-buoc': [
     'total = 0',
     'for i in range(20000):',
     '    total += i % 7',
     'print(total)',
   ].join('\n'),
-  // Vượt TRẦN BYTE: 400 dict trong một list, mỗi bước chụp lại cả list nên JSON
-  // phình bình phương. Đây là ca cho thấy trần BYTE mới là trần cắn thật, không
-  // phải trần bước.
   'g-vuot-tran-byte': [
     'rows = []',
     'for i in range(400):',
@@ -126,19 +76,8 @@ const MAU = {
   ].join('\n'),
 };
 
-/*
- * Ca chậm: mỗi ca tốn gần hết trần thời gian, nên chỉ chạy khi có --cham.
- *
- * CHỈ GHI VẾT, không có dãy đối chứng "chạy không trace": `while True` không
- * trace thì không bao giờ trả lời (worker bị chặn, chỉ `terminate()` từ ngoài
- * cắt được), nên một dãy đối chứng ở đây là treo cả phép đo 90 giây rồi chết.
- * Thứ cần biết ở hai ca này không phải hệ số mà là LÝ DO DỪNG và thời điểm dừng.
- */
 const MAU_CHAM = {
   'x-vong-lap-vo-han': 'i = 0\nwhile True:\n    i += 1',
-  // Chạm trần BƯỚC rồi RỜI khỏi main.py: không còn sự kiện nào để callback đo
-  // giờ. Không có SIGALRM trong Pyodide nên không ai cắt được — ca này chứng
-  // minh `timeBudgetMs` chỉ là trần MỀM.
   'y-tran-buoc-roi-ngu': [
     'import time',
     'for i in range(600):',
@@ -162,8 +101,6 @@ const MIME = {
   '.ts': 'application/octet-stream',
 };
 
-// Trang chủ RỖNG, chỉ để worker có một origin để sinh ra từ. Cố ý không nạp
-// Next.js: thứ đang đo là worker, không phải giao diện.
 const TRANG = '<!doctype html><meta charset="utf-8"><title>do-settrace</title><body>';
 
 function dungMayChu() {
@@ -174,7 +111,6 @@ function dungMayChu() {
       res.end(TRANG);
       return;
     }
-    // normalize + chặn `..`: máy chủ này chỉ phục vụ frontend/public.
     const tuongDoi = normalize(duong).replace(/^[\\/]+/, '');
     const tep = join(PUBLIC, tuongDoi);
     if (!tep.startsWith(PUBLIC) || !existsSync(tep) || !statSync(tep).isFile()) {
@@ -190,15 +126,8 @@ function dungMayChu() {
   return new Promise((res) => server.listen(0, '127.0.0.1', () => res(server)));
 }
 
-/*
- * Bộ điều khiển worker, CHẠY TRONG TRANG. Viết thành một chuỗi hàm vì nó phải
- * được `page.evaluate` đưa vào ngữ cảnh trình duyệt — không chia sẻ được biến
- * nào với tiến trình Node này.
- */
 const TRONG_TRANG = async ({ mau, soLuot, chiGhiVet }) => {
   const w = new Worker('/static/js/ide.worker.js', { type: 'module' });
-  // Hướng SỰ KIỆN, không poll: poll 25 ms cộng tới 25 ms rác vào mỗi phép đo,
-  // đủ để dìm hẳn chi phí postMessage của một tài liệu 700 KB (~18 ms).
   const hoi = (msg, ms = 120000) => new Promise((res, rej) => {
     const hen = setTimeout(() => rej(new Error('worker không trả lời trong ' + ms + ' ms')), ms);
     w.onmessage = (e) => {
@@ -217,9 +146,6 @@ const TRONG_TRANG = async ({ mau, soLuot, chiGhiVet }) => {
   const ready = await hoi({ type: 'warmup' });
   if (ready.type !== 'ready') return { loi: 'warmup thất bại: ' + JSON.stringify(ready) };
 
-  // `watchdog` của tracer bật được hay không quyết định hệ số chậm ở vòng lặp
-  // dài: bật thì callback bị TẮT sau khi chạm trần bước, tắt thì nó còn nguyên.
-  // Đo bằng chính runtime, không suy từ tài liệu.
   const probe = await hoi({
     type: 'run',
     code: [
@@ -239,9 +165,6 @@ const TRONG_TRANG = async ({ mau, soLuot, chiGhiVet }) => {
     const vong = [];
     let meta = null;
     let loi = null;
-    // CHẠY TRƯỚC, GHI VẾT SAU — bắt buộc: `trace()` trong ide.worker.js KHÔNG
-    // gọi loadPackage, nên bài pandas/numpy chỉ chạy được nếu một lượt `run`
-    // trước đó đã nạp wheel và import sẵn.
     const luotChay = chiGhiVet.includes(ten) ? 0 : soLuot;
     for (let i = 0; i < luotChay; i++) {
       const r = await hoi({ type: 'run', code }, 90000);
@@ -267,8 +190,6 @@ const TRONG_TRANG = async ({ mau, soLuot, chiGhiVet }) => {
       }
     }
     if (loi) { bang.push({ ten, loi }); continue; }
-    // Bỏ lượt ĐẦU của mỗi dãy: nó gồm chi phí làm nóng (nạp wheel + import ở
-    // dãy `run`, định nghĩa lại tracer ở dãy `trace`).
     const bo = (xs) => (xs.length > 1 ? xs.slice(1) : xs);
     const cMed = chay.length ? med(bo(chay)) : null;
     const vMed = med(bo(vet));

@@ -1,12 +1,18 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
+import { Semaphore } from '../concurrency/semaphore';
 
-const scryptAsync = promisify(scrypt) as (
+const scryptTho = promisify(scrypt) as (
   password: string,
   salt: string,
   keylen: number,
   options: { N: number; r: number; p: number; maxmem: number },
 ) => Promise<Buffer>;
+
+const hangBam = new Semaphore(1, 60_000);
+
+const scryptAsync: typeof scryptTho = (...args) =>
+  hangBam.run(() => scryptTho(...args));
 
 const N = 32768;
 const R = 8;
@@ -14,12 +20,6 @@ const P = 1;
 const KEY_LENGTH = 64;
 const MAX_MEM = 64 * 1024 * 1024;
 
-/**
- * Bản ASYNC là mặc định: scrypt N=32768 tốn ~50-100ms CPU + 32MB RAM mỗi lần —
- * dùng scryptSync sẽ CHẶN event loop, 20 người đăng nhập cùng lúc là toàn bộ
- * request khác (kể cả /health) đứng hình vài giây. crypto.scrypt async chạy
- * trong libuv threadpool nên event loop vẫn phục vụ request khác bình thường.
- */
 export class WerkzeugScryptHasher {
   static async encode(password: string, salt?: string): Promise<string> {
     const usedSalt = salt ?? randomBytes(16).toString('hex');

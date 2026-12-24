@@ -1,8 +1,6 @@
-"""PE Python v3 — Cơ bản, chặng M1–M2 (B01–B10). Nguồn: PDF trang 8–17, 48–57, 91–92."""
 from authoring import T, TX, out, run
 
 LESSONS = [
-    # ------------------------------------------------------------------ B01
     dict(
         code='B01', title='Biến và kết quả', minutes=15,
         goal='Gán giá trị vào biến và in theo thứ tự.',
@@ -86,7 +84,6 @@ print(year)
              ('in tên biến', 'name = "Python"\nyear = 1991\nprint("name")\nprint("year")\n')],
     ),
 
-    # ------------------------------------------------------------------ B02
     dict(
         code='B02', title='Ghép chuỗi', minutes=15,
         goal='Tạo thông báo từ phần cố định và một biến chuỗi.',
@@ -165,7 +162,6 @@ print(message)
              ('mất dấu cách', 'name = "Python"\nmessage = "Language:" + name\nprint(message)\n')],
     ),
 
-    # ------------------------------------------------------------------ B03
     dict(
         code='B03', title='Đảo chuỗi', minutes=15,
         goal='Đảo một chuỗi bằng slicing.',
@@ -244,7 +240,6 @@ print(reversed_text)
              ('hard-code', 'text = "python"\nreversed_text = "nohtyp"\nprint(reversed_text)\n')],
     ),
 
-    # ------------------------------------------------------------------ B04
     dict(
         code='B04', title='So sánh palindrome', minutes=15,
         goal='So sánh chuỗi gốc và chuỗi đảo để tạo giá trị bool.',
@@ -326,7 +321,6 @@ print(result)
              ('hard-code', 'text = "level"\nreversed_text = text[::-1]\nresult = True\nprint(result)\n')],
     ),
 
-    # ------------------------------------------------------------------ B05
     dict(
         code='B05', title='if và else', minutes=15,
         goal='Chọn đúng một thông báo bằng if/else.',
@@ -409,7 +403,6 @@ else:
              ('đảo thông báo', 'result = True\nif result:\n    print("NOT PALINDROME")\nelse:\n    print("PALINDROME")\n')],
     ),
 
-    # ------------------------------------------------------------------ B06
     dict(
         code='B06', title='Duyệt danh sách', minutes=15,
         goal='Duyệt list và xử lý từng phần tử bằng for.',
@@ -479,7 +472,6 @@ for word in words:
         bad=[('in cả list', 'words = ["level", "python", "radar"]\nprint(words)\n')],
     ),
 
-    # ------------------------------------------------------------------ B07
     dict(
         code='B07', title='Lọc bằng vòng lặp', minutes=20,
         goal='Tích luỹ kết quả lọc bằng list mới và append.',
@@ -579,7 +571,6 @@ print(palindromes)
              ('bỏ trùng bằng set', 'words = ["level", "python", "radar", ""]\npalindromes = []\nfor word in set(words):\n    if word != "" and word == word[::-1]:\n        palindromes.append(word)\nprint(palindromes)\n')],
     ),
 
-    # ------------------------------------------------------------------ B08
     dict(
         code='B08', title='Tự viết một hàm', minutes=20,
         goal='Tự định nghĩa hàm đầu tiên và nhận kết quả bằng return.',
@@ -677,7 +668,6 @@ print(result)
              ('strip quá tay', 'def is_empty(text):\n    return text.strip() == ""\n')],
     ),
 
-    # ------------------------------------------------------------------ B09
     dict(
         code='B09', title='Hàm kiểm tra chuỗi', minutes=20,
         goal='Tự viết một hàm kiểm tra palindrome.',
@@ -775,7 +765,6 @@ print(result)
              ('đổi chữ thường', 'def is_palindrome(text):\n    if text == "":\n        return False\n    return text.lower() == text[::-1].lower()\n')],
     ),
 
-    # ------------------------------------------------------------------ B10
     dict(
         code='B10', title='Nối hai hàm', minutes=20,
         goal='Nối hàm kiểm tra với hàm lọc list.',

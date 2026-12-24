@@ -22,16 +22,7 @@ import { SecurityHeadersMiddleware } from 'src/common/middleware/security-header
 @Global()
 @Module({
   imports: [
-    // Cần cho JwtStrategy: xác minh user còn tồn tại qua CachedUserService
-    // (AuthModule export sẵn, không tạo phụ thuộc ngược vì AuthModule
-    // không import lại ApiGatewayModule).
     AuthModule,
-    // Ngưỡng đọc từ config (env) thay vì hardcode — xem src/config/throttle.config.ts.
-    //
-    // storage: BẮT BUỘC dùng FixedWindowThrottlerStorage. Storage mặc định
-    // của @nestjs/throttler tạo 1 setTimeout cho MỖI hit của MỖI tier; với
-    // ttl 1 giờ/1 ngày, timer tích luỹ tới hàng chục triệu và làm sập tiến
-    // trình (đã đo: 20.000 request -> 40.000 timer treo, +20MB heap).
     ThrottlerModule.forRootAsync({
       imports: [ThrottlerStorageModule],
       inject: [ConfigService, FixedWindowThrottlerStorage],
@@ -66,23 +57,13 @@ import { SecurityHeadersMiddleware } from 'src/common/middleware/security-header
     }),
   ],
   providers: [
-    // Provider thường (không phải APP_*): instantiate là tự đăng ký strategy tên
-    // 'jwt' vào passport, để AuthGuard('jwt') tìm thấy.
     JwtStrategy,
-    // 3 middleware đăng ký qua app.use() trong setupApiGateway (KHÔNG dùng
-    // consumer.forRoutes('*') — setGlobalPrefix('api') sẽ đè prefix lên path
-    // middleware thành '/api/*', làm /auth/* và /health MẤT CORS/RequestId).
-    // Khai ở providers để DI khởi tạo (cần ConfigService) rồi setup lấy ra.
     RequestIdMiddleware,
     OverloadProtectionMiddleware,
     SecurityHeadersMiddleware,
     CorsMiddleware,
     { provide: APP_INTERCEPTOR, useClass: RequestLoggerInterceptor },
-    // GET gặp "Connection terminated" (Neon cắt socket idle) thì chạy lại MỘT lần — xem retry-read.interceptor.ts.
     { provide: APP_INTERCEPTOR, useClass: RetryReadInterceptor },
-    // JwtAuthGuard TRƯỚC throttler: throttler cần req.user để đếm quota theo
-    // user thay vì theo IP. Route @Public() (login/register) vẫn đi qua
-    // throttler theo IP như cũ.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: CustomThrottlerGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
@@ -93,8 +74,6 @@ import { SecurityHeadersMiddleware } from 'src/common/middleware/security-header
         whitelist: true,
         forbidNonWhitelisted: true,
         transform: true,
-        // Giữ lại TÊN FIELD bị lỗi trong response (mặc định Nest chỉ trả
-        // mảng message) để frontend tô đỏ đúng ô nhập.
         exceptionFactory: validationExceptionFactory,
       }),
     },

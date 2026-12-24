@@ -1,61 +1,33 @@
 import { DATA, CAL, KEYS, SCODE, TU_SACH, QUAN_MAY } from './scene-data';
 import { lofi } from './lofi';
+import { SO_NGAY_NGHI, bacCup, chuTrang, cupTrong, demCup, henCup, soCup } from '@/lib/cup';
 import { datGiaoDien, docDotTv, docGiaoDien } from '@/lib/giao-dien';
 import { taoGhiChu } from '@/lib/goc-hoc-ghi-chu';
+import { startSnow } from '@/lib/snow/engine';
+import { snowOffered, snowState, snowTired, subscribeSnow, toggleSnow } from '@/lib/snow/state';
 
-/*
- * Góc học PE — động cơ cảnh, port từ artifact cùng tên.
- *
- * Căn phòng là một sân khấu trong toạ độ ẢNH (2752 × 1536) với từng vật cắt
- * rời thành một lớp riêng, bầu trời chạy theo đồng hồ, giấy nhớ dưới cửa sổ là
- * thông báo, và mỗi vật mở ra một màn bằng Web Animations. Gọi
- * `initStudyRoom(host, state)` sau khi markup của SHELL_HTML đã nằm trong
- * `host`; hàm trả về một `dispose()` dọn sạch mọi timer, vòng khung hình và
- * listener.
- *
- * KHÁC BẢN GỐC — và đây là toàn bộ phần đáng đọc lại:
- *  · Bản gốc tự chứa giáo trình (ba khoá bịa) và số của người học (XP, huy
- *    hiệu, hạng, chuỗi ngày — tất cả viết cứng). Nay cả hai đến từ `state`:
- *    `state.content` là giáo trình THẬT đọc từ curricula.json, `state.user` là
- *    số THẬT của người học hoặc `null` ở từng trường. Không trường nào được
- *    phép "đoán": null thì in dấu "—". Xem src/lib/goc-hoc.ts.
- *  · Bỏ hẳn CHUỖI NGÀY (streak). Sản phẩm này đã gỡ chuỗi ngày (commit
- *    330a469, và e2e/unit/dead-routes.test.mjs canh cho nó không mọc lại), nên
- *    cái pill 🔥 12, vòng tròn đỏ 12 ngày trên lịch và ô "12 ngày liên tiếp"
- *    trong hồ sơ đều đi. Lịch tường nay chỉ khoanh HÔM NAY.
- *  · Bỏ hẳn Ổ KHOÁ trên sách. Mọi bài của khoá đều mở được từ trang khoá học,
- *    nên vẽ ổ khoá là nói sai về sản phẩm.
- */
 export function initStudyRoom(host, state) {
 
-/* ---- nội dung và số: giáo trình thật, số thật hoặc trống ---- */
 const CONTENT = state.content;
 const USER = state.user;
-/* Tên hiển thị do người test tự đặt. React giữ localStorage (try/catch ở đó),
-   engine chỉ gọi doc()/ghi() — xem StudyRoom.tsx. */
 const TEN = state.ten || { doc: () => null, ghi: () => {} };
 const MODULES = CONTENT.modules;
 const SO = (v) => (typeof v === 'number' && isFinite(v) ? v.toLocaleString('vi-VN') : '—');
 const DONE_COUNT = MODULES.reduce((s, m) => s + m.lessons.filter((l) => l.state === 'done').length, 0);
 const TOTAL = CONTENT.course.total;
 const PCT = TOTAL ? Math.round((DONE_COUNT / TOTAL) * 100) : 0;
-/* Bài được gợi ý học tiếp (hoặc bài đầu khoá khi chưa biết tiến độ) và học
-   phần của nó — dùng cho nút "Học tiếp", nhãn vật và màn Bài học. */
 const CUR = (() => {
   for (const m of MODULES) for (const l of m.lessons) if (l.state === 'cur') return { m, l };
   const m0 = MODULES[0];
   return m0 && m0.lessons[0] ? { m: m0, l: m0.lessons[0] } : null;
 })();
+const TIEP = state.hoSo?.tiep ?? null;
 const lessonHref = (no) => CONTENT.course.lessonUrl + '?lesson=' + Math.max(0, no - 1);
-/* Ba câu hỏi gợi ý của hộp "Hỏi gợi ý". Chúng là câu hỏi để NGƯỜI HỌC tự trả
-   lời, không phải câu trả lời của một trợ lý — bản gốc cũng vậy, nhưng câu của
-   nó nói về một bài C++ không tồn tại ở đây. */
 const QS = ['Thử kể lại bằng lời: bài vừa đọc giải quyết việc gì, và nếu không có nó thì phải làm thế nào?',
   'Chạy thử đoạn mã trong bài rồi sửa một dòng cho sai hẳn đi — lỗi hiện ra có đúng chỗ bạn vừa sửa không?',
   'Nếu phải giải thích bài này cho một bạn chưa học, bạn sẽ bắt đầu từ câu nào?'];
 
 
-/* ---- lifecycle helpers: everything the engine starts is tracked so it can be torn down ---- */
 let dead = false;
 const offs = [], timers = new Set(), rafs = new Set();
 const on = (target, ev, fn, opts) => { target.addEventListener(ev, fn, opts); offs.push(() => target.removeEventListener(ev, fn, opts)); };
@@ -70,13 +42,13 @@ const $ = (s, r = host) => r.querySelector(s);
 const app = $('#app'), cam = $('#cam'), room = $('#room');
 const EASE = 'cubic-bezier(.22,1,.36,1)';
 let route = null, busy = false, opts = {}, windowOpen = false;
+let dangNhap = false, henDi = null;
 const par = {x:0,y:0,tx:0,ty:0};
 let RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (RM) app.classList.add('rm');
 const NS = 'http://www.w3.org/2000/svg';
 const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
 
-/* ---------- cut-out objects ---------- */
 const isBook = k => /^(book|pb|tb)\d+$/.test(k);
 const KIND = {speaker:'speaker',laptop:'laptop',notebook:'notebook',phone:'phone',mug:'mug',calendar:'calendar',corkboard:'corkboard',
   cupTop:'trophy',cupLow:'trophy',medalTop:'medal',medalLow:'medal',medalHang:'medal'};
@@ -91,9 +63,7 @@ const GROUPS = [
   {g:'speaker', route:'speaker', label:'Loa · Bật nhạc lofi', keys:['speaker']},
   {g:'achievements', route:'achievements', label:'Kệ cúp · Thành tựu', keys:['cupTop','medalTop','medalHang','cupLow','medalLow']},
   {g:'window', route:'window', label:'Cửa sổ · Mở để hóng gió', keys:[], poly:[[[1036,158],[1842,158],[1842,1088],[1036,1088]]]},
-  /* Cả tủ sách là MỘT đồ vật: bấm vào là sang Tủ sách khoá học, nơi mỗi cuốn là một khoá. */
   {g:'courses', route:'courses', label:'Tủ sách · Khoá học', keys:[], poly:TU_SACH.hits},
-  /* Quán Mây là ngôi nhà ngoài cửa sổ: nằm trên vùng bấm của cửa sổ nên bấm vào nhà là vào quán. */
   {g:'quanmay', route:'quanmay', label:'Quán Mây · Ghé quán', keys:[], poly:QUAN_MAY.hits}
 ];
 const itemsEl = $('#items'), glowsEl = $('#glows');
@@ -104,25 +74,20 @@ Object.entries(DATA.meta).forEach(([k,[x,y,w,h]])=>{
   Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',transformOrigin:ORIGIN[k]||'50% 100%'});
   d.innerHTML = `<img src="/goc-hoc/items/${k}.webp" alt="">` + (kind==='trophy' ? `<div class="shine" style="-webkit-mask-image:url(/goc-hoc/items/${k}.webp);mask-image:url(/goc-hoc/items/${k}.webp)"></div>` : '');
   itemsEl.appendChild(d); EL[k] = d;
-  if (kind==='book') return; /* sách là một phần của tủ: tủ sáng chung một viền */
+  if (kind==='book') return;
   const g = document.createElement('div'); g.className = `glowi k-${kind}`; g.dataset.k = k;
   Object.assign(g.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',transformOrigin:ORIGIN[k]||'50% 100%'});
-  /* Ảnh quầng sáng chỉ lộ khi rê/chạm, sau màn mở đầu: `data-src` giữ ~415 KB lại tới lúc đó. */
   g.innerHTML = `<img data-src="/goc-hoc/items/${k}-g.webp" alt="">`; glowsEl.appendChild(g); GEL[k] = g;
 });
-/* Hai vật liền với phòng (không có hình cắt rời) chỉ cần lớp viền sáng. */
 [['courses','bookcase',TU_SACH.box],['quanmay','quanmay',QUAN_MAY.box]].forEach(([nhom,tep,[x,y,w,h]])=>{
   const g = document.createElement('div'); g.className = `glowi k-${tep}`; g.dataset.g = nhom;
   Object.assign(g.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   g.innerHTML = `<img data-src="/goc-hoc/items/${tep}-g.webp" alt="">`; glowsEl.appendChild(g); });
 { const [x,y,w,h] = QUAN_MAY.sign; Object.assign($('#quanSign').style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'}); }
-// laptop screen life lives inside the laptop layer so it lifts with it
-/* the laptop stands in front of the window glass, so it lives above the sash layer and carries its own light tint */
 $('#itemsTop').appendChild(EL.laptop);
 { const [fx,fy,fw,fh] = [910, 810, 1166, 637]; Object.assign($('#front').style,{left:fx+'px',top:fy+'px',width:fw+'px',height:fh+'px'}); }
 EL.laptop.insertAdjacentHTML('beforeend','<i class="tl m"></i><i class="tl d"></i><i class="tl s"></i>');
 EL.laptop.querySelectorAll('.tl').forEach(t=>{ t.style.webkitMaskImage=t.style.maskImage='url(/goc-hoc/items/laptop.webp)'; });
-/* Loa đứng trên bệ cửa, cũng nằm trước kính nên mang lớp ánh sáng riêng như laptop; ba nốt nhạc bay lên khi đang phát. */
 $('#itemsTop').appendChild(EL.speaker);
 EL.speaker.insertAdjacentHTML('beforeend','<i class="tl m"></i><i class="tl d"></i><i class="tl s"></i><b class="not">♪</b><b class="not">♫</b><b class="not">♪</b>');
 EL.speaker.querySelectorAll('.tl').forEach(t=>{ t.style.webkitMaskImage=t.style.maskImage='url(/goc-hoc/items/speaker.webp)'; });
@@ -130,14 +95,6 @@ EL.laptop.insertAdjacentHTML('beforeend','<div id="screenWrap" aria-hidden="true
   + '<div class="mbar"><b></b><i></i><i></i><i></i><em></em></div><div class="mmoon"></div><div class="mcity"></div>'
   + '<div class="mwin"><div class="sbar"><i></i><i></i><i></i><b>bai_hoc.py</b><span>Python</span></div><div class="sed"><div class="sgut" id="sgut"></div><pre id="scode"></pre></div></div>'
   + '<div class="mdock"><i></i><i></i><i></i></div></div></div>');
-/* ---------- lịch tường ----------
- * Các ngày của tháng này, HÔM NAY được khoanh bằng một vòng vẽ tay.
- *
- * Bản gốc khoanh đỏ 12 ngày liên tiếp ("chuỗi học"). Hai lý do bỏ: sản phẩm đã
- * gỡ chuỗi ngày, và kể cả muốn vẽ lại thì cũng KHÔNG CÓ DỮ LIỆU — API chỉ trả
- * một con số `streak`, không trả tập ngày đã học, nên mọi vòng tròn ngoài
- * "hôm nay" đều là bịa. Ô ghi chú trên lịch vì vậy nói tiến độ khoá (số thật)
- * chứ không nói chuỗi. */
 function ringPath(cx,cy,rx,ry){ const k=rx/16, j=ry/10, f=v=>v.toFixed(1);
   return `M${f(cx-16*k)} ${f(cy-2*j)}c${f(6*k)} ${f(-11*j)} ${f(26*k)} ${f(-12*j)} ${f(32*k)} ${f(-1*j)} ${f(5*k)} ${f(10*j)} ${f(-6*k)} ${f(18*j)} ${f(-18*k)} ${f(17*j)} ${f(-11*k)} ${f(-1*j)} ${f(-17*k)} ${f(-8*j)} ${f(-13*k)} ${f(-17*j)}`; }
 function monthCells(){ const now=new Date(), y=now.getFullYear(), m=now.getMonth(), today=now.getDate();
@@ -151,11 +108,7 @@ function calSVG(cells, labels, cw, fs, withIds){
     s += `<text class="cd${c.st?' on':''}" x="${(x-cw*0.36).toFixed(1)}" y="${(y-cw*0.12).toFixed(1)}" font-size="${fs}">${c.d}</text>`;
     if (c.st) s += `<path class="ring ${c.st}" pathLength="100" ${withIds?'id="calPath"':''} d="${ringPath(x,y+cw*0.04,cw*0.42,cw*0.36)}"/>`; });
   return s; }
-/* Thiếu số có hai lý do khác nhau: máy chưa có phiên, hoặc có phiên mà chưa đọc được (máy chủ đang thức
-   dậy, mạng đứt). Mọi câu "thiếu số" chọn theo cờ này. */
 const CO_PHIEN = USER.signedIn;
-/* Chữ trong ô ghi chú dán trên lịch. `lessonsDone === null` nghĩa là CHƯA
-   BIẾT (khách chưa có phiên, hay lượt gọi hỏng) — in "—", không in 0. */
 const CAL_NOTE = USER.lessonsDone == null
   ? { to: '—', nho: CO_PHIEN ? 'chưa đọc được' : 'chưa có phiên học' }
   : { to: `${USER.lessonsDone}/${TOTAL}`, nho: 'bài đã xong' };
@@ -173,7 +126,6 @@ function quadMatrix(w,h,q){
   return `matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${c},${f},0,1)`;
 }
 $('#screenWrap').style.transform = quadMatrix(560,350,[[50.7, 82.5], [344.0, 50.2], [348.8, 214.0], [76.6, 254.9]]);
-/* laptop types the current lesson's code */
 const slen = SCODE.map(l=>l.reduce((a,t)=>a+t[1].length,0));
 const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let sl = 5, sc = 0;
@@ -194,7 +146,6 @@ function typeS(){
 }
 renderS(); setTimeout(typeS, 3400);
 
-/* ---------- hit areas (traced from each cut-out) ---------- */
 const hotHit = $('#hotHit'); const HITEL = [];
 GROUPS.forEach(G=>{
   const kp = G.poly ? G.poly.map(p=>[null,p]) : G.keys.flatMap(k=>DATA.hits[k].map(p=>[k,p])); const polys = kp.map(x=>x[1]);
@@ -205,7 +156,6 @@ GROUPS.forEach(G=>{
   const xs=[],ys=[]; polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1]);}));
   G.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
 });
-// window and bookcase first in DOM so the objects in front of them (medals, laptop) win the hit test
 ['courses','window'].forEach(g=>hotHit.prepend(GROUPS.find(G=>G.g===g).hit));
 
 const FOCUS = {
@@ -215,7 +165,6 @@ const FOCUS = {
 const ROUTES = ['learn','roadmap','courses','practice','achievements','phone'];
 const NAMES = {learn:'Học tiếp',roadmap:'Lộ trình',courses:'Khoá học',practice:'Ôn tập',achievements:'Thành tựu',phone:'Điện thoại'};
 
-/* ---------- ambient ---------- */
 const stars = $('#stars');
 for (let i=0;i<26;i++){ const s=document.createElement('i'); s.className='star'; const x=Math.random()*788, y=10+Math.random()*380; if (x>352&&x<420) continue;
   Object.assign(s.style,{left:x+'px',top:y+'px',animationDelay:(-Math.random()*3.4).toFixed(2)+'s'}); stars.appendChild(s); }
@@ -239,7 +188,6 @@ const bulbG = $('#bulbG');
 const bulbEls = BULBS.map(([x,y])=>{ const b=document.createElement('div'); b.className='bulb'; Object.assign(b.style,{left:x+'px',top:y+'px'});
   const i=document.createElement('i'); i.style.setProperty('--d',(2.5+Math.random()*3).toFixed(2)+'s'); i.style.setProperty('--dl',(-Math.random()*4).toFixed(2)+'s'); b.appendChild(i); bulbG.appendChild(b); return b; });
 
-/* ---------- time of day ---------- */
 const hx = c => [parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
 const mixC = (a,b,t) => { const A=hx(a),B=hx(b); return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`; };
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -258,11 +206,6 @@ function applyTOD(h){
   sg.style.background = `linear-gradient(180deg,${o.sky[0]} 0%,${o.sky[1]} 10%,${o.sky[2]} 41%,${o.sky[3]} 58%,${o.sky[4]} 74%,${o.sky[4]} 100%)`;
   clB.style.background = o.cb; clB.style.opacity = o.ca; clR.style.background = o.cr; clR.style.opacity = o.ra;
   stars.style.opacity = o.star; moon.style.opacity = o.moon; sun.style.opacity = o.sun;
-  // Lớp sao / đèn phố đang trong suốt thì DỪNG hoạt ảnh của chúng (scene.css,
-  // `.khongSao` / `.khongDenPho`): 23 sao vẫn nhấp nháy giữa ban ngày ở opacity
-  // 0, và mỗi hoạt ảnh đang chạy giữ luồng chính dựng khung (đo: riêng nhóm sao
-  // ăn ~40% nhịp trống ở CPU 4×). Qua CLASS chứ không gọi .pause(): pause() từ
-  // JS ghi đè vĩnh viễn animation-play-state, tức làm hỏng luật .rm/.away.
   app.classList.toggle('khongSao', o.star < 0.02); app.classList.toggle('khongDenPho', o.city < 0.02);
   const hh = ((h%24)+24)%24;
   const mp = ((hh>=18?hh-18:hh+6)/12); moon.style.left = (80+mp*560)+'px'; moon.style.top = (230-Math.sin(mp*Math.PI)*170)+'px';
@@ -287,45 +230,27 @@ function setTOD(h, animate){
   const t0 = performance.now(), d = 1600;
   (function f(n){ const t=Math.min(1,(n-t0)/d), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; TOD = from+(to-from)*e; applyTOD(TOD); if (t<1) todAnim=requestAnimationFrame(f); else TOD=((to%24)+24)%24; })(t0);
 }
-/* Sáng nút mốc giờ đang chọn; chỉnh tay hay theo giờ thật thì không mốc nào sáng. */
 const sangMoc = h => host.querySelectorAll('#demo [data-h]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === h)));
 function setReal(v){ realTime = v; $('#tReal').setAttribute('aria-pressed',String(v));
   if (v){ sangMoc(null); setTOD(nowH(), true); } }
 setInterval(()=>{ if (realTime && !todAnim) { TOD = nowH(); applyTOD(TOD); } }, 30000);
 
-/* clouds drift: position follows the clock, plus a slow live drift.
- *
- * TỪNG LÀ một vòng rAF ghi `transform` MỖI KHUNG để mây trôi 3,5 px/giây.
- * Đo trên production (390×844, CPU 4×, đứng yên): vòng này cùng vòng parallax
- * `pl()` ép luồng chính dựng một khung MỖI vsync, và mỗi khung luồng chính lại
- * tính lại style cho cả ~147 phần tử đang chạy hoạt ảnh CSS (đèn, sao, quầng
- * sáng — chúng chạy trên compositor, nhưng khung nào luồng chính dựng thì vẫn
- * phải lấy mẫu chúng). Kết quả: luồng chính bận 99%, 19 khung chính/giây.
- * Nay là MỘT hoạt ảnh WAAPI `transform` lặp vô hạn — compositor tự chạy, luồng
- * chính không phải làm gì. Vị trí theo giờ trong ngày đi vào `currentTime`
- * (một vòng = 648px = đúng chu kỳ lặp của mask mây), tốc độ khi mở cửa sổ đi
- * vào `playbackRate`. */
 const MAY_CHU_KY = 648, MAY_TOC = 3.5, MAY_TOC_MO = 16;
 const MAY_MS = MAY_CHU_KY / MAY_TOC * 1000;
 const mayAnims = [clB, clR].map((el) => el.animate(
   [{ transform: 'translateX(0px)' }, { transform: `translateX(-${MAY_CHU_KY}px)` }],
   { duration: MAY_MS, iterations: Infinity }));
 let mayTOD = TOD;
-/** Dời mây theo phần giờ đã đổi kể từ lần trước (90px mỗi giờ, như bản cũ). */
 function dongBoMay(h){
   const them = ((h - mayTOD) * 90) / MAY_TOC * 1000; mayTOD = h;
   mayAnims.forEach((a) => { a.currentTime = ((((a.currentTime || 0) + them) % MAY_MS) + MAY_MS) % MAY_MS; });
 }
 mayAnims.forEach((a) => { a.currentTime = ((TOD * 90) % MAY_CHU_KY) / MAY_TOC * 1000; if (RM) a.pause(); });
 
-/* ---------- layout ---------- */
 const L = {s:1, ox:0, oy:0, W:0, H:0, mobile:false, ngang:false, sideLeft:0};
 let C = {tx:0, ty:0, k:1};
 function layout(){
   const W = app.clientWidth, H = app.clientHeight; L.W=W; L.H=H; L.mobile = W <= 820;
-  /* ĐIỆN THOẠI XOAY NGANG (thấp ≤ 500px, rộng hơn cao) — port từ `test` c2d3c704. Tấm đáy 52% của bố cục điện thoại
-     đè gần hết phòng (667×375: tấm cao 223px), mà xoay ngang thì bề NGANG mới thừa: dùng bố cục máy tính với cột phải
-     hẹp 260–320px. `L.mobile` giữ nghĩa "≤ 820px"; cột phải của khổ này ở khối landscape cuối scene.css. */
   L.ngang = W > H && H <= 500;
   if (!L.mobile || L.ngang){
     const side = !L.ngang ? Math.min(380, Math.max(320, W*0.23)) : Math.round(Math.min(320, Math.max(260, W*0.4))); document.documentElement.style.setProperty('--side', side+'px');
@@ -374,7 +299,6 @@ function tweenCam(to, dur){
   });
 }
 
-/* ---------- labels ---------- */
 const tagsEl = $('#tags');
 GROUPS.forEach(G=>{ const t=document.createElement('div'); t.className='tag';
   const st = G.state==='done'?'<i>✓ đã học</i>':G.state==='cur'?'<i>đang học</i>':G.state==='lock'?'<i>chưa mở</i>':'';
@@ -384,14 +308,12 @@ function placeUI(){
   GROUPS.forEach(G=>{ const [x,y]=w2s((G.box[0]+G.box[2])/2, G.box[1]); Object.assign(G.tag.style,{left:x+'px',top:y+'px'}); });
   const [px,py] = w2s(1765,1290); Object.assign(rankTag.style,{left:px+'px',top:py+'px'});
   const demo = $('#demo'); demo.style.right = (L.mobile && !L.ngang ? 16 : (L.W - L.sideLeft + 4))+'px'; demo.style.top = (L.ngang ? 12 : 64)+'px';
-  const pop = $('#calPop'); const [cx,cy] = w2s(966,560); pop.style.left = Math.min(cx+22, (peeking?L.W-16:L.sideLeft)-(peeking?312:262))+'px'; pop.style.top = Math.max(12,cy)+'px';
+  const pop = $('#calPop'); const [cx,cy] = w2s(966,560); if (!peeking){ pop.style.left = Math.min(cx+22, L.sideLeft-262)+'px'; pop.style.top = Math.max(12,cy)+'px'; }
   if (notePop.classList.contains('on') && popNote) placeNotePop(popNote);
 }
 
-/* ---------- hover: lift the object, light its outline, link the menu ---------- */
 function setOn(G, on){
   G.keys.forEach(k=>{ EL[k].classList.toggle('on',on); GEL[k].classList.toggle('on',on); });
-  /* Cửa sổ và tủ sách không có hình cắt rời: lớp sáng của chúng mang `data-g`. */
   if (!G.keys.length) host.querySelectorAll(`[data-g="${G.g}"]`).forEach(g=>g.classList.toggle('on',on));
   G.tag.classList.toggle('on', on && !route && !busy);
   if (G.g==='mug' && on){ steamG.classList.add('puff'); setTimeout(()=>steamG.classList.remove('puff'),2400); }
@@ -407,15 +329,12 @@ GROUPS.forEach(G=>{
   const act = (e)=>{ setOn(G,false); activate(G, e && e.target && e.target.dataset ? e.target.dataset.k : null); };
   h.addEventListener('click',act); h.addEventListener('keydown',e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); act(); } });
 });
-/* Mỗi mục bên phải trỏ vào đúng một đồ vật trong phòng. "Học tiếp" trỏ vào tủ
-   sách: bài đang học nằm trong cuốn của khoá ấy. */
 function lightRoute(r, on){
   const G = GROUPS.find(G=>G.route===(r==='learn'?'courses':r));
   if (G) setOn(G,on);
 }
 host.querySelectorAll('[data-go]').forEach(b=>{ const r=b.dataset.go;
   b.addEventListener('pointerenter',()=>lightRoute(r,true)); b.addEventListener('pointerleave',()=>lightRoute(r,false));
-  /* Mục là liên kết thật (Máy tính, Quán Mây) để trình duyệt tự đi, giữ được mở tab mới. */
   if (b.tagName!=='A') b.addEventListener('click',()=>{ lightRoute(r,false); go(r, r==='phone'?{tab:b.dataset.tab||'rank', pick:'phone'} : r==='practice'?{pick:'notebook'}:{}); }); });
 $('#profile').addEventListener('click',()=>go('phone',{tab:'me', pick:'phone'}));
 function activate(G, key){
@@ -424,19 +343,23 @@ function activate(G, key){
   if (G.route==='calendar') return peekCal();
   if (G.route==='mug') return sipMug();
   if (G.route==='speaker') return batNhac(!lofi.playing);
+  if (dangNhap) return;
   const pk = {phone:'phone', practice:'notebook', achievements: key || G.keys[0]}[G.route];
   go(G.route, Object.assign(G.route==='phone'?{tab:'me'}:{}, pk?{pick:pk}:{}));
 }
-/* ---------- toast & calendar ---------- */
 let toastT;
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2600); }
 const calPath = $('#calPath') || document.createElementNS('http://www.w3.org/2000/svg','path'); const calLen = 100;
 calPath.style.strokeDasharray = calLen; calPath.style.strokeDashoffset = calLen;
 function drawCal(){ calPath.animate([{strokeDashoffset:calLen},{strokeDashoffset:0}],{duration:RM?1:900,easing:'ease-in-out',fill:'forwards'}); }
 function openCal(){ const p=$('#calPop'); placeUI(); p.hidden=false; drawCal(); p.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:RM?1:350,easing:EASE}); }
-on(document,'pointerdown',e=>{ const p=$('#calPop'); if (!p.hidden && !p.contains(e.target)){ if (peeking) unpeek(); else p.hidden=true; } });
+on(document,'pointerdown',e=>{ const p=$('#calPop'); if (!p.hidden && !p.contains(e.target)){ if (peeking){ nuotClick(); unpeek(); } else p.hidden=true; } });
+function nuotClick(){
+  const nuot = e=>{ e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener('click', nuot, {capture:true, once:true});
+  ['pointerdown','pointercancel','keydown'].forEach(k=>document.addEventListener(k, ()=>document.removeEventListener('click', nuot, true), {capture:true, once:true}));
+}
 
-/* ---------- window & breeze ---------- */
 let leafTimer = null;
 const GW = GROUPS.find(G=>G.g==='window');
 function toggleWindow(force){
@@ -446,13 +369,14 @@ function toggleWindow(force){
   bulbEls.forEach(b=>b.firstChild.getAnimations().forEach(a=>a.playbackRate = windowOpen?1.7:1));
   mayAnims.forEach((a) => { a.playbackRate = windowOpen ? MAY_TOC_MO / MAY_TOC : 1; });
   clearInterval(leafTimer);
-  if (windowOpen && !RM){ leafTimer = setInterval(spawnLeaf, 650); toast('Đã mở cửa sổ. Gió vào phòng rồi.'); }
+  if (windowOpen && !RM){ leafTimer = setInterval(spawnLeaf, 650); toast(snowState() ? 'Đã mở cửa sổ. Tuyết bay vào phòng rồi.' : 'Đã mở cửa sổ. Gió vào phòng rồi.'); }
 }
 const leafG = $('#leafG');
 function spawnLeaf(){
   if (route || document.hidden) return;
-  const el = document.createElement('div'); el.className='leaf';
-  const pink = Math.random()<.65; el.style.background = pink ? (Math.random()<.5?'#ffc3d4':'#ffd9e3') : (Math.random()<.5?'#9cc58a':'#b9d79a');
+  const tuyet = snowState() === 'roi';
+  const el = document.createElement('div'); el.className = tuyet ? 'bong' : 'leaf';
+  const pink = Math.random()<.65; if (!tuyet) el.style.background = pink ? (Math.random()<.5?'#ffc3d4':'#ffd9e3') : (Math.random()<.5?'#9cc58a':'#b9d79a');
   const x = 1120 + Math.random()*640, y = 220 + Math.random()*560; const dx = (Math.random()<.5?-1:1)*(220+Math.random()*520), dy = 420+Math.random()*420;
   const r0 = Math.random()*360, r1 = r0 + (Math.random()<.5?-1:1)*(240+Math.random()*360), sc = 1.4+Math.random()*1.2, d = 5200+Math.random()*2600;
   leafG.appendChild(el);
@@ -462,7 +386,6 @@ function spawnLeaf(){
     {transform:`translate(${x+dx}px,${y+dy}px) rotate(${r1}deg) scale(${sc*1.1})`,opacity:0}],{duration:d,easing:'ease-in-out'}).finished.then(()=>el.remove());
 }
 
-/* ---------- sticky-note notifications ---------- */
 const SLOTS = [1387,1459,1531,1603], NOTE_TOP = 1152, MAXN = 4;
 const notesEl = $('#notes'), notePop = $('#notePop');
 let notes = [], poolI = 0, popNote = null, popPinned = false, popT;
@@ -502,7 +425,7 @@ function removeNote(n, fromAdd){
 }
 function nextNote(){ if (!GHI_CHU.length) return; addNote(GHI_CHU[poolI++ % GHI_CHU.length]); }
 function placeNotePop(n){
-  const r = n.el.getBoundingClientRect(); const w = 268;
+  const r = n.el.getBoundingClientRect(); const w = notePop.offsetWidth;
   let x = r.left + r.width/2 - w/2; x = Math.max(12, Math.min(x, L.sideLeft - w - 12));
   notePop.style.left = x+'px'; notePop.style.top = Math.max(12, r.top - notePop.offsetHeight - 14)+'px';
 }
@@ -517,16 +440,14 @@ notePop.addEventListener('pointerenter',()=>clearTimeout(popT));
 notePop.addEventListener('pointerleave',()=>{ if (!popPinned) popT=setTimeout(hidePop,220); });
 $('#npGo').addEventListener('click',()=>{ const n=popNote; if (!n) return; hidePop(true); if (n.go) { removeNote(n); go(n.go[0], {...n.go[1]}); } else removeNote(n); });
 $('#npDel').addEventListener('click',()=>{ const n=popNote; if (n) removeNote(n); });
-on(document,'pointerdown',e=>{ if (popPinned && !notePop.contains(e.target) && !e.target.closest('.snote')) hidePop(true); });
+function nuotCham(){ const chan = e=>{ e.stopPropagation(); e.preventDefault(); };
+  document.addEventListener('click', chan, {capture:true, once:true}); setTimeout(()=>document.removeEventListener('click', chan, true), 500); }
+on(document,'pointerdown',e=>{ if (popPinned && !notePop.contains(e.target) && !e.target.closest('.snote')){ hidePop(true); if (L.mobile && e.target.closest('#hotHit')) nuotCham(); } });
+$('#npX').addEventListener('click',()=>hidePop(true));
 $('#bellBtn').addEventListener('click',()=>{ if (!notes.length) return toast('Chưa có ghi chú mới');
   notes.forEach((n,i)=>!RM && n.el.animate([{transform:'none'},{transform:'translateY(-10px) rotate(-4deg)'},{transform:'none'}],{duration:500,delay:i*80,easing:EASE}));
   popPinned = true; showPop(notes[notes.length-1]); });
 
-/* ---------- parallax ---------- */
-/* TỪNG chạy rAF MỖI KHUNG, mãi mãi — kể cả trên điện thoại, nơi parallax tắt
-   (par.tx luôn 0) — và mỗi khung gọi `querySelectorAll('.ui')`. Đó là một nửa
-   lý do luồng chính bận 99% khi trang đứng yên (xem chú thích mây ở trên).
-   Nay vòng chỉ chạy khi con trỏ vừa đổi đích, và TỰ DỪNG khi đã hội tụ. */
 let plId = 0;
 function pl(){ plId = 0;
   par.x += (par.tx-par.x)*0.06; par.y += (par.ty-par.y)*0.06;
@@ -538,30 +459,21 @@ function pl(){ plId = 0;
   if (!xong) plId = requestAnimationFrame(pl); }
 app.addEventListener('pointermove',e=>{ if (RM || L.mobile) return; par.tx = (e.clientX/L.W-.5)*2; par.ty = (e.clientY/L.H-.5)*2;
   if (!plId) plId = requestAnimationFrame(pl); });
-/* Sự kiện hoạt ảnh CSS (~38/giây từ ~147 hoạt ảnh lặp) nổi lên listener gốc
-   của React — đo được ~30 ms/giây luồng chính ở CPU 4× cho những sự kiện
-   không ai nghe. Engine không dùng chúng; chặn ở #app. */
 ['animationstart','animationiteration','animationend'].forEach((t) => app.addEventListener(t, (e) => e.stopPropagation()));
 
 setInterval(()=>{ if (route || busy || RM || document.hidden) return; $('#phoneGlow').classList.add('ping'); rankTag.classList.add('on');
   setTimeout(()=>{ $('#phoneGlow').classList.remove('ping'); rankTag.classList.remove('on'); }, 3200); }, 23000);
 
-/* ---------- counters ---------- */
 const fmt = n => n.toLocaleString('vi-VN');
 function countUp(){ host.querySelectorAll('[data-count]').forEach(el=>{ const end=+el.dataset.count; if (RM){ el.textContent=fmt(end); return; }
   const t0=performance.now(), d=1100; (function f(n){ const t=Math.min(1,(n-t0)/d), e=1-Math.pow(1-t,3); el.textContent=fmt(Math.round(end*e)); if(t<1) requestAnimationFrame(f); })(t0); }); }
 
-/* ---------- intro: the lamp clicks on ---------- */
 const uiEls = () => [$('#profile'), $('#side'), $('#hint')];
 let introAnims = [], introTimer = [], notesStarted = false;
-/* Ảnh quầng sáng không được giành đường truyền với ảnh cảnh lúc mở (đo 390px, quay lại lần hai: ~45 ảnh, >400 KB
-   tải chung lượt đầu): chờ trang tải xong và máy rảnh. Điện thoại cắt hai bên cảnh nên chỉ tải quầng đang TRONG màn;
-   cái ngoài màn tải khi camera lia tới (IntersectionObserver cuối tệp). */
 let quangSan = false;
 const napAnhQuang = (i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); };
 const napTrong = (el) => (el.matches('img[data-src]') ? [el] : el.querySelectorAll('img[data-src]')).forEach(napAnhQuang);
 function napQuang(){
-  /* Hỏi hình học trực tiếp, không dựa lớp `khuat`: observer có thể chưa kịp báo lúc máy rảnh đầu tiên. */
   const trongMan = (el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight; };
   const chay = () => { quangSan = true; host.querySelectorAll('img[data-src]').forEach(i => { if (trongMan(i.parentElement)) napAnhQuang(i); }); };
   const ranh = () => (window.requestIdleCallback ? requestIdleCallback(chay, { timeout: 3000 }) : setTimeout(chay, 1200));
@@ -596,13 +508,16 @@ function runIntro(){
   introTimer.push(setTimeout(countUp,2200));
   introTimer.push(setTimeout(()=>{ drawCal(); finishIntro(); },3100));
 }
+function choDen(){
+  runIntro();
+  introAnims.forEach(a=>a.pause()); introTimer.forEach(clearTimeout); introTimer=[];
+  app.classList.add('intro','cho-den');
+  const dk=$('#dark'); dk.getAnimations().forEach(a=>a.cancel()); dk.style.opacity=.72; dk.style.setProperty('--r','-700px');
+}
+on(window,'pe:bat-den',()=>{ if (!app.classList.contains('cho-den')) return; app.classList.remove('cho-den'); runIntro(); });
 $('#skip').addEventListener('click',()=>{ finishIntro(); countUp(); drawCal(); });
-/* ESC: thoát màn / bỏ qua intro — NHƯNG không khi người học đang GÕ. Panel "Hỏi gợi ý"
- * (`#hintIn`) và ô tên (`#tenIn`) là hai ô gõ của cảnh; Esc trong đó từng gọi `back()` /
- * `finishIntro()` và đá người ta khỏi màn đang nhập dở. Bắt `tagName` chứ không bắt id:
- * ô gõ thứ ba thêm vào sau cũng được che. Phát hiện khi soát nhánh `test` (33834e6). */
 function onEscape(e){
-  if (e.key!=='Escape' || e.defaultPrevented) return;
+  if (e.key!=='Escape' || e.defaultPrevented || app.classList.contains('cho-den')) return;
   const t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
   if (tag==='input' || tag==='textarea' || tag==='select' || (t && t.isContentEditable)) return;
   if (!$('#demo').hidden){ closeDemo(); $('#demoBtn').focus(); return; }
@@ -612,11 +527,6 @@ function onEscape(e){
   else { $('#calPop').hidden=true; hidePop(true); }
 }
 on(window,'keydown',onEscape);
-/* ---------- nội dung các màn ----------
- * Mọi màn dưới đây dựng từ `CONTENT` (giáo trình thật) và `USER` (số thật hoặc
- * null). Chuỗi nào đến từ SERVER (tên người, tên trong bảng xếp hạng, tên huy
- * hiệu) đều đi qua `esc()` trước khi vào innerHTML — chúng là dữ liệu người
- * dùng nhập được, không phải chữ của mình. */
 const page = $('#page');
 
 const modStats = (m) => { const d = m.lessons.filter((l) => l.state === 'done').length, n = m.lessons.length;
@@ -629,20 +539,12 @@ function topBar(r){
   <div class="pill dn" title="Bài đã hoàn thành"><svg class="i"><use href="#i-check"/></svg>${USER.lessonsDone == null ? '—' : USER.lessonsDone + '/' + TOTAL}</div>
   <div class="pill xpp" title="Tổng XP"><svg class="i"><use href="#i-bolt"/></svg>${SO(USER.xp)}</div></div>`;
 }
-/** Khối "chưa có số" dùng chung cho mọi màn cần phiên học. */
 function trong(tieu, cau){
   return `<div class="empty glass"><b>${tieu}</b><p>${cau}</p></div>`;
 }
 
 function body(r){
   if (r==='practice'){
-    /* Luật THẬT của đề ôn chấm ở máy chủ: kho câu ≥ 5 (MIN_POOL, src/quizzes/
-       quizzes.service.ts) mà mỗi bài góp 3 câu, nên phải xong 2 bài mới sinh
-       được đề. Nói trước điều đó thay vì để người học bấm rồi nhận lỗi 400.
-       Đề ôn KHÔNG có trang riêng: nút cũ "Mở trang Ôn tập" dẫn tới `/practice`
-       — trang đã bị gỡ ở 070886a — nên ai đủ 2 bài bấm vào là gặp 404 (đo trên
-       production 04/11). Đề nằm ở màn tổng kết của bài đã xong (ReviewQuiz),
-       nên ở đây NÓI ra chỗ đó, không dựng nút tới một trang không có. */
     const done = USER.lessonsDone;
     const xong = MODULES.flatMap(m=>m.lessons).filter(l=>l.state==='done');
     const moDuoc = done != null && done >= 2;
@@ -651,27 +553,20 @@ function body(r){
       <p class="hw">${done == null ? 'Chưa đọc được tiến độ của bạn, nên chưa biết. Mở một bài học là máy có phiên và chỗ này tự có số.'
         : moDuoc ? `Rồi. Bạn đã xong ${done} bài, đủ để sinh một đề ôn.`
         : `Chưa. Cần xong 2 bài (bạn đang có ${done}) vì mỗi bài chỉ góp 3 câu, mà một đề cần ít nhất 5 câu.`}</p>
-      <p class="hw" style="margin-top:12px">Đề ôn nằm ở màn tổng kết — màn cuối — của bài đã xong, ngay trên nút “Hoàn thành”.</p></div>
+      <p class="hw" style="margin-top:12px">Đề ôn nằm ở màn cuối của bài đã xong, ngay dưới phần tóm tắt. Bấm một bài để mở lại.</p></div>
       <div class="leafp r"><h3>Bài đã xong</h3>
-      ${xong.length ? `<ul class="plist">${xong.slice(-6).reverse().map(l=>`<li><span class="s d"></span><span>${esc(l.title)}<small>Bài ${l.no}${l.code?` · ${esc(l.code)}`:''}</small></span><span class="x">+${l.xp||0}</span></li>`).join('')}</ul>`
+      ${xong.length ? `<ul class="plist">${xong.slice(-6).reverse().map(l=>`<li><a href="${lessonHref(l.no)}"><span class="s d"></span><span>${esc(l.title)}<small>Bài ${l.no}${l.code?` · ${esc(l.code)}`:''}</small></span><span class="x">+${l.xp||0}</span></a></li>`).join('')}</ul>`
         : `<p class="hw">${done == null ? (CO_PHIEN ? 'Chưa đọc được tiến độ của bạn.' : 'Chưa có phiên học trên máy này.') : 'Chưa có bài nào. Xong bài đầu tiên là nó hiện ở đây.'}</p>`}
       </div><div class="flip" id="flip"></div></div></div>`;
   }
 
   if (r==='achievements'){
-    const list = USER.badgeList;
-    let than;
-    if (list == null) than = trong('Chưa đọc được huy hiệu',
-      'Huy hiệu gắn với tài khoản. Mở một bài học để máy có phiên, rồi quay lại đây.');
-    else if (!list.length) than = trong('Danh mục huy hiệu đang trống',
-      'Server trả về danh sách rỗng: chưa có huy hiệu nào được định nghĩa trong hệ thống (bảng danh mục chưa ai ghi vào). Kệ cúp sẽ tự có đồ khi danh mục có dòng đầu tiên.');
-    else {
-      const rows = [];
-      for (let i=0;i<list.length;i+=8) rows.push(list.slice(i,i+8));
-      than = `<div class="trophy" id="trophy">${rows.map(row=>`<div class="plank">${row.map(b=>`<div class="bdg${b.unlocked?'':' soon'}" title="${esc(b.name)}"><div class="med bronze">${esc((b.code||'?').slice(0,4))}</div><span>${esc(b.name)}</span></div>`).join('')}</div>`).join('')}<div class="sweep" id="sweep"></div></div>`;
-    }
-    const mo = list ? list.filter(b=>b.unlocked).length : null;
-    return `<div class="pg"><div class="pghead"><div><h1>Thành tựu</h1><p>${list == null ? (USER.signedIn ? 'chưa đọc được' : 'chưa có phiên học') : `${mo}/${list.length} huy hiệu đã mở`}</p></div></div>${than}</div>`;
+    const list = USER.cups ?? (CO_PHIEN ? null : cupTrong());
+    const o = (c) => `<a class="bdg${c.trang==='chua'?' soon':''}" href="/cup#${c.phan}"><i class="med" data-bac="${bacCup(c)}"></i><b>${esc(c.ten)}</b><span>${chuTrang(c)}</span></a>`;
+    const tang = (cs) => `<div class="plank">${cs.map(o).join('')}</div>`;
+    const than = list ? `<div class="trophy" id="trophy">${tang(list.slice(0,4))}${tang(list.slice(4))}<div class="sweep" id="sweep"></div></div>`
+      : trong('Chưa đọc được cúp', 'Máy chủ chưa trả về cúp của bạn. Cúp đã có vẫn được giữ; tải lại trang sau ít phút.');
+    return `<div class="pg"><div class="pghead"><div><h1>Kệ cúp</h1><p>${USER.cups ? `${demCup(USER.cups)}. ` : ''}Đạt bài kiểm tra cuối phần là có cúp; đạt thêm lần nữa sau ít nhất ${SO_NGAY_NGHI} ngày thì cúp lên vàng.</p></div><a class="btn" href="/cup" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Mở kệ cúp</a></div>${than}</div>`;
   }
 
   if (r==='phone'){
@@ -688,8 +583,9 @@ function body(r){
           ? `<a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng xuất</a>`
           : `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/register" style="display:inline-flex;align-items:center;min-height:44px">Tạo tài khoản</a><a class="btn" href="/login" style="display:inline-flex;align-items:center;min-height:44px">Đăng nhập</a></div><div class="sample" style="padding:8px 0 0">Tạo tài khoản ở đây thì tiến độ đang học được giữ lại.</div>`}</div>
         <div><div class="xpb"><i style="width:${PCT}%"></i></div><div class="xpl"><span>${USER.lessonsDone == null ? '— bài' : `${USER.lessonsDone}/${TOTAL} bài`}</span><span>${esc(CONTENT.course.name)}</span></div></div>
-        <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.badges ? USER.badges.done : '—'}</b><small>huy hiệu</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
-        <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#5b6890">${CUR ? esc(CUR.l.title) : ''}</div></div></div>
+        <div class="stats"><div><b>${SO(USER.xp)}</b><small>tổng XP</small></div><div><b>${USER.lessonsDone == null ? '—' : USER.lessonsDone}</b><small>bài đã xong</small></div><div><b>${USER.cups ? soCup(USER.cups) : '—'}</b><small>cúp</small></div><div><b>${USER.rank ? USER.rank.rank : '—'}</b><small>hạng theo XP</small></div></div>
+        <div class="act"><h5>Khoá đang học</h5><div class="rb" style="display:block"><b style="font-size:15px">${esc(TIEP ? TIEP.phan : CUR ? CUR.m.name : CONTENT.course.name)}</b><div style="margin-top:6px;color:#5b6890">${TIEP ? esc(TIEP.ten) : CUR ? esc(CUR.l.title) : ''}</div></div></div>
+        <div class="act"><h5>Mục tiêu và gợi ý</h5><a class="btn" href="/khao-sat" style="display:inline-flex;align-items:center;min-height:44px">${state.hoSo?.daHoi ? 'Xem và sửa' : 'Trả lời vài câu'}</a></div>
         <div class="sample">Những ô ghi "—" là số chưa đọc được, không phải số 0.</div>
       </div></div>
       <div class="pv" id="pvRank" ${t!=='rank'?'hidden':''}>
@@ -718,11 +614,7 @@ function wirePage(r, fresh){
     if (inp && nut){
       const luu = ()=>{ const v = inp.value.trim().slice(0,24); TEN.ghi(v);
         toast(v ? `Đã lưu tên hiển thị: ${v}` : 'Đã bỏ tên hiển thị');
-        /* Vẽ lại đúng màn đang mở để dòng của mình đổi tên ngay, không phải
-           đợi lần mở sau. */
         const cur = page.querySelector('.stagearea'); if (cur){ cur.innerHTML = body('phone'); wirePage('phone', false); }
-        /* và cả khung ngoài: tên trên ảnh đại diện phải đổi NGAY, không đợi lần
-           mở sau — người vừa đặt tên sẽ đi tìm xem nó hiện ở đâu. */
         apDungSo(); };
       nut.addEventListener('click', luu);
       inp.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); luu(); } });
@@ -730,31 +622,24 @@ function wirePage(r, fresh){
   }
 }
 
-/* ---------- transitions ---------- */
 const blurHole = $('#blurHole'), blurFull = $('#blurFull'), scrim = $('#scrim');
 function anim(el,k,o){ return el.animate(k,{fill:'forwards',easing:EASE,...o}).finished; }
 function setHole(r){ const f=FOCUS[r]; const cx=(f[0]+f[2])/2, cy=(f[1]+f[3])/2, rx=(f[2]-f[0])*0.9+60, ry=(f[3]-f[1])*0.9+60;
   const m = `radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px, transparent 55%, #000 100%)`; blurHole.style.webkitMaskImage = m; blurHole.style.maskImage = m; }
-function uiOut(){ const d = RM?1:380;
+function uiOut(){ const d = RM?1:380; app.classList.add('an-cot');
   return Promise.all([anim($('#side'),[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(40px)'}],{duration:d}),
     anim($('#profile'),[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-16px)'}],{duration:d}),
     anim($('#hint'),[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(16px)'}],{duration:d}),
     anim(tagsEl,[{opacity:1},{opacity:0}],{duration:d*0.6})]); }
-function uiIn(){ const d = RM?1:700; [$('#side'),$('#profile'),$('#hint')].forEach((el,i)=>anim(el,[{opacity:0,transform:i===0?'translateX(30px)':i===1?'translateY(-12px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:d,delay:RM?0:i*90}));
+function uiIn(){ const d = RM?1:700; app.classList.remove('an-cot'); [$('#side'),$('#profile'),$('#hint')].forEach((el,i)=>anim(el,[{opacity:0,transform:i===0?'translateX(30px)':i===1?'translateY(-12px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:d,delay:RM?0:i*90}));
   anim(tagsEl,[{opacity:0},{opacity:1}],{duration:d,delay:RM?0:300}); }
-/* "Khoá học" là Tủ sách (/bookshelf), không còn màn kệ riêng trong phòng. Cả hai
-   đường mở màn (`go` từ phòng, `sibling` từ tab bên trong một màn) đi qua đây.
-   Mở bằng `#courses` thì THAY mục history, nếu không nút Back quay lại đúng chỗ
-   vừa chuyển đi và bị đẩy tiếp. */
 function veTuSach(){
   if (location.hash === '#courses') location.replace('/bookshelf'); else location.assign('/bookshelf');
 }
-/* "Học tiếp" mở thẳng bài đang gợi ý ở trang bài học. */
 function vaoBai(){
-  const url = CUR ? lessonHref(CUR.l.no) : CONTENT.course.lessonUrl;
+  const url = TIEP ? TIEP.href : CUR ? lessonHref(CUR.l.no) : CONTENT.course.lessonUrl;
   if (location.hash === '#learn') location.replace(url); else location.assign(url);
 }
-/* Lộ trình, Máy tính và Quán Mây là trang riêng: lia máy quay tới đồ vật rồi mới chuyển trang. */
 const TRANG = { roadmap: '/lo-trinh', computer: '/may-tinh', quanmay: '/quan-may?ds=1' };
 async function sangTrang(r){
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true;
@@ -762,14 +647,14 @@ async function sangTrang(r){
   uiOut(); await tweenCam(focusCam(r), RM?0:700);
   if (!dead) location.assign(TRANG[r]);
 }
-/* Bấm Back từ trang vừa mở, trình duyệt có thể trả lại đúng cảnh đang phóng to: đưa phòng về như cũ. */
 on(window,'pageshow',e=>{ if (!e.persisted || !busy || route) return;
   setCam({tx:0,ty:0,k:1}); uiIn(); app.classList.remove('away'); busy = false; });
 async function go(r, o={}){
+  henDi = null;
   if (r==='courses') return veTuSach();
   if (r==='learn') return vaoBai();
-  /* Dấu trang cũ `#roadmap`: thay mục history rồi đi, không thì nút Back đẩy người ta quay lại đây mãi. */
   if (r==='roadmap' && location.hash === '#roadmap') return location.replace(TRANG.roadmap);
+  if (dangNhap){ henDi = [r,o]; return; }
   if (TRANG[r]) return sangTrang(r);
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; route = r; opts = o; ghiHash(r);
   closeDemo(); $('#calPop').hidden = true; app.classList.add('away'); clearHover(); hidePop(true); HITEL.forEach(h=>h.setAttribute('tabindex','-1')); notesEl.style.pointerEvents='none';
@@ -831,7 +716,10 @@ async function reveal(r, fresh){
   page.classList.add('live'); wirePage(r, fresh);
   const top = $('#topbar'); if (fresh) anim(top,[{opacity:0,transform:'translateY(-12px)'},{opacity:1,transform:'none'}],{duration:RM?1:600,delay:RM?0:250}); else top.style.opacity=1;
   const sa = page.querySelector('.stagearea');
-  if (RM){ await anim(sa,[{opacity:0},{opacity:1}],{duration:200}); return; }
+  if (RM){
+    const flip = $('#flip'); if (flip) flip.style.display = 'none';
+    PK.clone?.remove(); PK.clone = null;
+    await anim(sa,[{opacity:0},{opacity:1}],{duration:200}); return; }
   const head = sa.querySelector('.pghead'); if (head) anim(head,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:600,delay:450});
   if (opts.pick && PK.clone){
     await pickHandoff(r, sa);
@@ -853,10 +741,6 @@ async function reveal(r, fresh){
     sa.querySelectorAll('.leafp .hw li, .plist li').forEach((li,i)=>li.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:450,delay:i*60,easing:EASE,fill:'backwards'}));
   } else if (r==='achievements'){
     const tr = $('#trophy');
-    /* Không có kệ để vẽ: màn Thành tựu đang là khối 'chưa có số' (chưa đọc được
-       huy hiệu, hay danh mục rỗng). Bản gốc không bao giờ gặp cảnh này vì nó có
-       sẵn 24 huy hiệu viết cứng — ở đây thiếu phép kiểm là một TypeError ngay
-       giữa hoạt ảnh và cả màn đứng im. */
     if (!tr){ await anim(sa,[{opacity:0},{opacity:1}],{duration:RM?1:400}); return; }
     await anim(tr,[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:600});
     const tw = tr.getBoundingClientRect(); const sweepDur = 1300;
@@ -879,14 +763,12 @@ async function conceal(r){
   await anim(sa,[{opacity:1,transform:'none'},{opacity:0,transform:`translate(${f.cx-box.left-box.width/2}px,${f.cy-box.top-box.height/2}px) scale(.25)`}],{duration:520,easing:'cubic-bezier(.6,0,.4,1)'});
 }
 
-/* ---------- hint ---------- */
 let qi = 0;
 $('#hintForm').addEventListener('submit',e=>{ e.preventDefault(); const r=$('#reply'); r.hidden=false;
   r.innerHTML = `<b>Gợi ý</b><br>${QS[qi++%QS.length]}`; $('#hintIn').value='';
   r.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:RM?1:450,easing:EASE}); });
 
 
-/* ---------- pick up (light objects) ---------- */
 const heldEl = $('#held');
 const HELD_IMG = {mug:'mug', cupTop:'cupTop', cupLow:'cupLow', medalTop:'medalTop', medalLow:'medalTop', medalHang:'medalHang'};
 const PK = {clone:null, k:null, extra:[]};
@@ -904,7 +786,6 @@ function pickStart(k){
   return PK.clone.animate([{transform:'none', filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'},{transform:LIFT, filter:'drop-shadow(0 18px 14px rgba(10,5,20,.45))'}],
     {duration:320, easing:EASE, fill:'forwards'}).finished;
 }
-/* clone flies into a page element; the element grows out of it */
 async function flyInto(target, rot, dur=950){
   const cl = PK.clone; if (!cl){ return; }
   const s = cl.getBoundingClientRect(), t = target.getBoundingClientRect();
@@ -918,7 +799,6 @@ async function flyInto(target, rot, dur=950){
     {duration:dur, easing:EASE, fill:'backwards'});
   await Promise.all([a1.finished, a2.finished]); target.style.transformOrigin = prevO;
 }
-/* page element shrinks back into the object, which then lands in its spot */
 async function flyBack(target, rot, dur=800){
   const k = PK.k; const home = itemRect(k, {tx:0,ty:0,k:1});
   const cl = makeClone(k, {tx:0,ty:0,k:1}); PK.clone?.remove(); PK.clone = cl;
@@ -963,12 +843,10 @@ async function pickConceal(r){
     await flyBack(im, ''); return;
   }
 }
-/* the mug is picked up for a sip, then put back. The break comes with the lofi music
-   and a reminder after the five minutes its label promises. */
 let henNghi;
 async function sipMug(){
-  if (busy || route || app.classList.contains('intro')) return; busy = true;
-  batNhac(true); /* phải gọi ngay trong cú bấm, trước mọi `await` */
+  if (busy || route || app.classList.contains('intro')) return; busy = dangNhap = true;
+  batNhac(true);
   clearTimeout(henNghi); henNghi = setTimeout(()=>toast('Hết 5 phút nghỉ. Học tiếp nhé!'), 5*60*1000);
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo();
   await pickStart('mug');
@@ -984,21 +862,23 @@ async function sipMug(){
   toast(lofi.playing ? 'Nghỉ 5 phút nhé. Nhạc lofi đang phát.' : 'Nghỉ 5 phút nhé.');
   anim(blurFull,[{opacity:.85},{opacity:0}],{duration:RM?1:700, delay:RM?0:200}); anim(scrim,[{opacity:.55},{opacity:0}],{duration:RM?1:700, delay:RM?0:200});
   if (RM){ pickEnd(); } else { await flyBack(im, 'rotateX(25deg)', 700); pickEnd(); }
-  app.classList.remove('away'); busy = false;
+  app.classList.remove('away'); busy = dangNhap = false;
+  if (henDi && !dead){ const di = henDi; henDi = null; go(...di); }
 }
 
-/* ---------- zoom in (wall / bulky objects): the calendar ---------- */
 function bigCal(){
-  const h = Math.min(L.H*0.8, 660), w = h*CAL.src.w/CAL.src.h; const d = document.createElement('div'); d.className='pcal';
-  Object.assign(d.style,{left:Math.max(16, L.W*0.44 - w/2 - 150)+'px', top:(L.H/2 - h/2)+'px', width:w+'px', height:h+'px'});
+  const doc = L.mobile && !L.ngang, tiLe = CAL.src.w/CAL.src.h;
+  const h = doc ? Math.min((L.W-32)/tiLe, L.H-210) : Math.min(L.H*0.8, 660), w = h*tiLe; const d = document.createElement('div'); d.className='pcal';
+  Object.assign(d.style,{left:(doc ? (L.W-w)/2 : Math.max(16, L.W*0.44 - w/2 - 150))+'px', top:(doc ? 16 : L.H/2 - h/2)+'px', width:w+'px', height:h+'px'});
   const p0 = CAL.src.pic.slice(0,2), p1 = CAL.src.pic.slice(2); const sx = w/CAL.src.w;
   d.innerHTML = `<img src="/goc-hoc/items/page/calendar.webp" alt=""><svg viewBox="0 0 ${CAL.src.w} ${CAL.src.h}">${calSVG(CAL.src.cells, CAL.src.labels, CAL.src.cw, CAL.src.cw*0.3, false)}</svg>
     <div class="bnote" style="left:${(p0[0]+(p1[0]-p0[0])*0.2)*sx}px;top:${(p0[1]+(p1[1]-p0[1])*0.22)*sx}px;width:${(p1[0]-p0[0])*0.6*sx}px;height:${(p1[1]-p0[1])*0.56*sx}px"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg><div><b>${CAL_NOTE.to}</b><small>${CAL_NOTE.nho}</small></div></div>`;
   heldEl.appendChild(d); return d;
 }
-let peeking = false;
+let peeking = false, lichCoMuc = false;
 async function peekCal(){
   if (busy || route || peeking || app.classList.contains('intro')) return; busy = true; peeking = true;
+  lichCoMuc = location.hash !== '#calendar'; ghiHash('calendar');
   app.classList.add('away'); clearHover(); hidePop(true); closeDemo(); room.style.translate='0px 0px';
   uiOut(); setHole('calendar');
   anim(blurHole,[{opacity:0},{opacity:1}],{duration:RM?1:900});
@@ -1009,12 +889,16 @@ async function peekCal(){
   await big.animate([{transform:`translate(${r.x-t.left}px,${r.y-t.top}px) scale(${r.w/t.width})`, transformOrigin:'0 0'},{transform:'translateY(-14px) rotate(-1.5deg)', transformOrigin:'0 0', offset:.7},{transform:'none', transformOrigin:'0 0'}],{duration:RM?1:850, easing:EASE, fill:'backwards'}).finished;
   big.querySelectorAll('.ring').forEach((p,i)=>p.animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:RM?1:380, delay:RM?0:i*90, easing:'ease-out', fill:'backwards'}));
   const pop = $('#calPop'); pop.classList.add('peek'); pop.hidden = false;
-  const bt = big.getBoundingClientRect(); pop.style.left = Math.min(bt.right+20, L.W-320)+'px'; pop.style.top = (bt.top+bt.height*0.42)+'px';
+  const bt = big.getBoundingClientRect(), doc = L.mobile && !L.ngang;
+  pop.style.left = (doc ? 16 : Math.min(bt.right+20, L.W-pop.offsetWidth-16))+'px'; pop.style.top = (doc ? bt.bottom+12 : bt.top+bt.height*0.42)+'px';
   pop.animate([{opacity:0, transform:'translateX(-14px) scale(.96)'},{opacity:1, transform:'none'}],{duration:RM?1:450, delay:RM?0:500, easing:EASE, fill:'backwards'});
   busy = false;
 }
 async function unpeek(){
   if (!peeking || busy) return; busy = true; const pop = $('#calPop');
+  if (location.hash === '#calendar'){
+    if (lichCoMuc) history.back(); else history.replaceState(null, '', location.pathname + location.search);
+  }
   await pop.animate([{opacity:1},{opacity:0}],{duration:RM?1:200}).finished; pop.hidden = true; pop.classList.remove('peek');
   const big = heldEl.querySelector('.pcal');
   anim(blurFull,[{opacity:1},{opacity:0}],{duration:RM?1:500}); anim(scrim,[{opacity:.6},{opacity:0}],{duration:RM?1:500});
@@ -1026,7 +910,8 @@ async function unpeek(){
   uiIn(); app.classList.remove('away'); placeUI(); peeking = false; busy = false;
 }
 
-/* ---------- scene settings ---------- */
+$('#calX').addEventListener('click', unpeek);
+
 const demo = $('#demo'), demoBtn = $('#demoBtn');
 function closeDemo(){ demo.hidden = true; demoBtn.setAttribute('aria-expanded','false'); }
 demoBtn.addEventListener('click',e=>{ e.stopPropagation(); demo.hidden = !demo.hidden; demoBtn.setAttribute('aria-expanded', String(!demo.hidden)); placeUI(); });
@@ -1037,19 +922,36 @@ $('#tod').addEventListener('input',e=>{ if (realTime) setReal(false); sangMoc(nu
 demo.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{ setReal(false); sangMoc(+b.dataset.h); setTOD(+b.dataset.h, true); }));
 $('#tReal').addEventListener('click',()=>setReal(!realTime));
 $('#tWin').addEventListener('click',()=>toggleWindow());
-tog($('#tRain'), v=>app.classList.toggle('rain',v));
-const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); });
-// Giao diện của BÀI HỌC (không phải của cảnh này): chỉ ghi lựa chọn, bài học và trang khoá
-// học đọc nó khi mở. Nguồn sự thật là `lib/giao-dien.ts` — cùng nơi script trước-paint đọc.
+tog($('#tRain'), v=>{ app.classList.toggle('rain',v); nghiTuyet(); });
+const tRm = $('#tRm'); tRm.setAttribute('aria-pressed',String(RM)); tog(tRm, v=>{ RM=v; app.classList.toggle('rm',v); if (v) clearInterval(leafTimer); nghiTuyet(); });
 const tTv = $('#tTv'); tTv.setAttribute('aria-pressed',String(docGiaoDien()==='thien-van')); tog(tTv, v=>{ datGiaoDien(v?'thien-van':'lofi'); if (v && docDotTv()) location.assign('/'); });
 $('#tIntro').addEventListener('click',()=>{ closeDemo(); runIntro(); });
-/* ---------- nhạc lofi: loa trên bệ cửa và nút ở cột phải cùng điều khiển một bản ---------- */
+let tuyet = null, tuyetTan = null;
+const tTuyet = $('#tTuyet'), tuyetCua = $('#tuyetCua');
+function nghiTuyet(){ if (tuyet) tuyet.rest(RM || app.classList.contains('away') || app.classList.contains('rain')); }
+function tanXong(){ if (tuyetTan){ window.clearTimeout(tuyetTan.hen); tuyetTan.may.stop(); tuyetTan = null; } }
+function xepTuyet(){
+  const roi = snowState() === 'roi';
+  tTuyet.hidden = !snowOffered(); tTuyet.setAttribute('aria-pressed', String(roi));
+  tuyetCua.toggleAttribute('data-roi', roi);
+  if (roi && !tuyet){
+    tanXong();
+    tuyet = startSnow(tuyetCua, snowTired, { size: 1.15/L.s, amount: 6.5, wind: 16,
+      measure: () => ({ w: 788, h: 926, density: L.s * Math.min(window.devicePixelRatio || 1, 1.5) }) });
+    nghiTuyet();
+  } else if (!roi && tuyet){ tuyetTan = { may: tuyet, hen: window.setTimeout(tanXong, 650) }; tuyet = null; }
+}
+tTuyet.addEventListener('click', toggleSnow);
+{ const soi = new MutationObserver(nghiTuyet); soi.observe(app, { attributes:true, attributeFilter:['class'] }); offs.push(()=>soi.disconnect()); }
+offs.push(()=>{ tanXong(); if (tuyet) tuyet.stop(); });
+
 const LOA = GROUPS.find(G=>G.g==='speaker');
 function veNhac(){
   const dang = lofi.playing;
   $('#music').classList.toggle('playing', dang); app.classList.toggle('coNhac', dang);
   $('#musicBtn').innerHTML = `<svg class="i"><use href="#i-${dang?'pause':'play'}"/></svg>`;
   $('#musicBtn').setAttribute('aria-label', dang?'Tắt nhạc lofi':'Phát nhạc lofi');
+  $('#nhacBtn').hidden = !dang;
   $('#musicTxt').textContent = dang ? 'Nhạc lofi · đang phát' : 'Nhạc lofi · đang tắt';
   LOA.label = dang ? 'Loa · Tắt nhạc lofi' : 'Loa · Bật nhạc lofi'; LOA.tag.textContent = LOA.label; LOA.hit.setAttribute('aria-label', LOA.label);
 }
@@ -1059,17 +961,13 @@ function batNhac(bat){
   veNhac();
 }
 $('#musicBtn').addEventListener('click',()=>batNhac(!lofi.playing));
+$('#nhacBtn').addEventListener('click',()=>batNhac(false));
 $('#music').addEventListener('pointerenter',()=>lightRoute('speaker',true));
 $('#music').addEventListener('pointerleave',()=>lightRoute('speaker',false));
 veNhac();
 on(document,'visibilitychange',()=>app.classList.toggle('away', document.hidden || !!route));
 
 
-/* ---------- điền số vào khung ----------
- * Markup của SHELL_HTML để trống mọi chỗ có số. Hàm này là chỗ DUY NHẤT điền
- * vào, nên muốn biết "con số kia ở đâu ra" thì chỉ phải đọc một hàm.
- * Luật: `null` ⇒ in "—" và nói rõ "chưa có phiên học"; không bao giờ in 0 thay
- * cho một số chưa đọc được. */
 function apDungSo(){
   const T = (id, txt) => { const e = $('#'+id); if (e) e.textContent = txt; };
   const ten = TEN.doc();
@@ -1081,28 +979,31 @@ function apDungSo(){
   const ring = $('#avaRing'); if (ring) ring.setAttribute('stroke-dasharray', `${(PCT/100*150.8).toFixed(1)} 150.8`);
   T('pillDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL}`);
   T('pillXp', SO(USER.xp));
-  T('pillBadge', USER.badges ? String(USER.badges.done) : '—');
-  /* Hàng đăng nhập: người đã có tài khoản thật thì ẩn (họ đăng xuất trong hồ sơ). */
+  T('pillBadge', USER.cups ? String(soCup(USER.cups)) : '—');
+  app.classList.toggle('moi', CO_PHIEN ? USER.lessonsDone === 0 : true);
   const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
-  /* Thẻ hồ sơ góc trái trên: CHỈ tài khoản thật. Phiên khách (@guest.local, tự tạo khi mở bài học) cũng là
-     "có phiên", nên trước đây thẻ in "Khách DB8F · 0 XP · đã xong 0/179 bài" như một hồ sơ thật cho người
-     chưa đăng nhập (chủ dự án báo 02/12/2026). Người chưa đăng nhập đã có hàng Đăng nhập / Tạo tài khoản. */
   const prof = $('#profile'); if (prof) prof.hidden = USER.taiKhoan !== 'that';
 
-  T('heroEyebrow', CUR ? CUR.m.name : CONTENT.course.name);
-  T('heroTitle', USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');
-  T('heroSub', CUR ? `Bài ${CUR.l.no}/${TOTAL} · ${CUR.l.title}` : '');
-  T('heroPct', USER.lessonsDone == null ? '—' : PCT + '%');
-  const hp = $('#heroProg'); if (hp) hp.style.width = (USER.lessonsDone == null ? 0 : PCT) + '%';
+  const pct = TIEP ? Math.round((TIEP.xong / TIEP.tong) * 100) : USER.lessonsDone == null ? null : PCT;
+  T('heroEyebrow', TIEP ? TIEP.phan : CUR ? CUR.m.name : CONTENT.course.name);
+  T('heroTitle', TIEP ? TIEP.nhan : USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');
+  T('heroSub', TIEP ? TIEP.ten : CUR ? `Bài ${CUR.l.no}/${TOTAL} · ${CUR.l.title}` : '');
+  T('heroPct', pct == null ? '—' : pct + '%');
+  const hp = $('#heroProg'); if (hp) hp.style.width = (pct ?? 0) + '%';
+  const vi = $('#heroVi'); if (vi && TIEP) { vi.textContent = TIEP.lyDo; vi.hidden = false; if (TIEP.vi.length) vi.dataset.vi = TIEP.vi.join(' '); }
+  const khac = $('#heroKhac');
+  if (khac) {
+    khac.href = TIEP?.ke ? TIEP.ke.href : '/khao-sat';
+    khac.textContent = TIEP?.ke ? `Học tiếp: ${TIEP.ke.ten}` : state.hoSo?.daHoi ? 'Mục tiêu và gợi ý của bạn'
+      : USER.lessonsDone ? 'Chọn mục tiêu học: vài câu ngắn' : 'Nên bắt đầu từ đâu? Trả lời vài câu';
+    khac.hidden = false;
+  }
 
   T('navRoadmap', 'Học theo nghề: Backend');
   T('navCourses', 'Tủ sách: Python · SQL · Machine Learning');
   T('navPractice', USER.lessonsDone == null ? 'Câu hỏi lấy từ bài đã xong' : `Kho câu từ ${USER.lessonsDone} bài đã xong`);
-  // "Chưa có phiên" KHÁC "có phiên mà đọc hỏng": người mở trang lần đầu từng
-  // thấy "chưa đọc được" ở hai ô này — đọc ra là trang hỏng, trong khi máy chủ
-  // chưa hề được hỏi (laySo() trả sớm khi không có phiên).
   const chuaDoc = USER.signedIn ? 'chưa đọc được' : 'chưa có phiên học';
-  T('navAchv', USER.badges ? `${USER.badges.done}/${USER.badges.total} huy hiệu` : chuaDoc);
+  T('navAchv', USER.cups ? demCup(USER.cups) : chuaDoc);
   T('navRank', USER.rank ? `Hạng ${USER.rank.rank} theo XP` : chuaDoc);
 
   T('courseDone', USER.lessonsDone == null ? '—' : `${USER.lessonsDone}/${TOTAL} bài`);
@@ -1111,48 +1012,31 @@ function apDungSo(){
     ? (CO_PHIEN ? 'Chưa đọc được tiến độ: máy chủ có thể đang thức dậy. Tải lại sau ít giây.' : 'Chưa có phiên học trên máy này, nên chưa có tiến độ. Mở một bài là có.')
     : `Đang ở học phần ${CUR ? CUR.m.short : '—'}.`);
   T('courseName', CONTENT.course.name);
-  T('courseSub', CUR ? `Bài tiếp theo: ${CUR.l.title}` : '');
+  T('courseSub', CUR && !TIEP ? `Bài tiếp theo: ${CUR.l.title}` : '');
   const cl = $('#courseLink'); if (cl) cl.href = '/bookshelf/python';
-  // Link góp ý: chỉ hiện khi trang (server) đưa xuống một địa chỉ đã qua
-  // feedbackHref(). Không có thì GIỮ `hidden` — đặt biến môi trường rỗng là
-  // cố ý tắt nút, không được rơi về một địa chỉ đoán.
   const fb = $('#fbLink'); if (fb && state.feedback) { fb.href = state.feedback; fb.hidden = false; }
 
   T('calPopT', new Date().toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' }));
-  /* Lịch chỉ khoanh hôm nay: API trả đúng một con số `streak`, không trả tập
-     ngày đã học, nên không vẽ được ngày nào khác mà không bịa. */
+  const hen = henCup(USER.cups);
   T('calPopB', USER.lessonsDone == null
     ? (CO_PHIEN ? 'Chưa đọc được tiến độ, nên lịch chỉ khoanh hôm nay.' : 'Chưa có phiên học, nên lịch chỉ khoanh hôm nay.')
-    : `Đã xong ${USER.lessonsDone}/${TOTAL} bài. Lịch chỉ khoanh hôm nay — hệ thống chưa lưu ngày học của từng bài.`);
+    : `Đã xong ${USER.lessonsDone}/${TOTAL} bài. Lịch chỉ khoanh hôm nay — hệ thống chưa lưu ngày học của từng bài.${hen ? ' ' + hen : ''}`);
   if (rankTag) rankTag.textContent = USER.rank ? `Hạng ${USER.rank.rank} theo XP` : CO_PHIEN ? 'Xếp hạng · chưa đọc được' : 'Xếp hạng · chưa có phiên';
 }
 
-/* ---------- giấy nhớ: dựng từ số THẬT ----------
- * Luật sinh ở lib/goc-hoc-ghi-chu.ts: phiếu quan sát của Đài thiên văn dùng đúng các mẩu này. */
-const GHI_CHU = taoGhiChu({ user: USER, cur: CUR, total: TOTAL, pct: PCT, tenKhoa: CONTENT.course.name });
+const GHI_CHU = taoGhiChu({ user: USER, cur: TIEP ? null : CUR, total: TOTAL, pct: PCT, tenKhoa: CONTENT.course.name });
 
-/* ---------- boot ---------- */
 TOD = nowH(); applyTOD(TOD);
 apDungSo();
 GHI_CHU.slice(0, 2).forEach(n => addNote(n, false)); poolI = Math.min(2, GHI_CHU.length);
 on(window,'resize', layout);
 layout();
-/* Điện thoại cắt hai bên cảnh: đo 28/11/2026 ở 390px, 93/127 hoạt ảnh đang chạy nằm NGOÀI màn (đèn dây, quầng sáng,
-   sao) mà luồng chính vẫn tính lại style cho chúng mỗi khung. Tạm dừng cái ngoài màn; camera lia tới thì observer tự
-   cho chạy lại. */
 if (window.IntersectionObserver){
   const ngoaiMan = new IntersectionObserver(ds => ds.forEach(d => { d.target.classList.toggle('khuat', !d.isIntersecting); if (d.isIntersecting && quangSan) napTrong(d.target); }));
   host.querySelectorAll('.bulb i, .glowi, .star').forEach(el => ngoaiMan.observe(el));
   offs.push(() => ngoaiMan.disconnect());
 }
 
-/* ---------- đường dẫn: #learn, #courses… ----------
- * Bản gốc ĐỌC `location.hash` lúc mở trang nhưng không bao giờ GHI, nên mở một
- * màn không đổi URL và nút Back của trình duyệt rời luôn khỏi trang. Đây là
- * thứ người đi test kêu đầu tiên. Nay mỗi lần mở/đóng màn là một mục history,
- * và `hashchange` lái cảnh theo URL.
- * `pushState` KHÔNG bắn `hashchange`, nên không có vòng lặp: chỉ Back/Forward
- * của trình duyệt mới gọi `laiTheoHash`. */
 const hashRoute = () => { const h = location.hash.replace(/^#/, ''); return ROUTES.includes(h) ? h : null; };
 function ghiHash(r){
   const want = r ? '#' + r : '';
@@ -1163,11 +1047,9 @@ function ghiHash(r){
 let hashThu = 0;
 function laiTheoHash(){
   if (dead) return;
-  /* Đang giữa một lượt chuyển màn thì go/sibling TỰ BỎ lượt gọi (cả hai mở đầu
-     bằng `if (busy) return`), nên nếu không thử lại thì URL đổi mà cảnh đứng
-     yên — bấm Back hai lần nhanh là thấy. Thử lại tối đa ~4 giây rồi thôi. */
   if (busy){ if (hashThu++ < 12) setTimeout(laiTheoHash, 350); return; }
   hashThu = 0;
+  if (peeking){ if (location.hash !== '#calendar') unpeek().then(laiTheoHash); return; }
   const h = hashRoute();
   if (h && h !== route){ if (route) sibling(h); else go(h); }
   else if (!h && route) back();
@@ -1175,18 +1057,13 @@ function laiTheoHash(){
 on(window,'hashchange', laiTheoHash);
 
 const img = $('#roomImg');
-/* `dead` phải kiểm ở đây: StrictMode mount → unmount → mount, và `load` của
-   room.webp (2 752 px, có cache hay không là chuyện của trình duyệt) hoàn toàn
-   có thể bắn SAU cleanup của lần mount đầu. Không kiểm thì lần mount chết vẫn
-   chạy `layout()` + `runIntro()` trên DOM đã bị xoá. */
 const start = () => {
   if (dead) return;
   layout();
+  offs.push(subscribeSnow(xepTuyet)); xepTuyet();
   const h = hashRoute();
   if (h){ finishIntro(); countUp(); drawCal(); go(h); }
-  /* Dựng LẠI vì số thật về sau mốc chờ (StudyRoom.tsx, lib/goc-hoc-cho-so.ts):
-     người học đã xem màn mở đầu — có khi nó còn đang chạy dở — nên vào thẳng
-     trạng thái cuối, không bật đèn lần hai. */
+  else if (document.documentElement.getAttribute('data-chao')==='toi') choDen();
   else if (state.boQuaMoDau){ finishIntro(); countUp(); drawCal(); }
   else runIntro();
 };

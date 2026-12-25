@@ -1,0 +1,340 @@
+.phim {
+  display: grid;
+  gap: 14px;
+  color: var(--edu-t1);
+}
+@media (min-width: 1000px) {
+  .phim {
+    grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+}
+.san {
+  position: relative;
+  min-width: 0;
+  border: 2px solid #1b0f16;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #4a3040;
+}
+.canh {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+}
+.canh :is(img, video, canvas) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.canh video[hidden] {
+  display: none;
+}
+.cho {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(27 15 22 / 0.82);
+  color: #ffe6c2;
+  font-size: 14px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.tua {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px 0 4px;
+  background: #2b1a1c;
+}
+.tua input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: #e2a35f;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.nutTua {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: #ffe6c2;
+  font-size: 14px;
+  cursor: pointer;
+}
+.nutTua:focus-visible,
+.tua input:focus-visible {
+  outline: 2px solid #ffd9a0;
+  outline-offset: -4px;
+}
+.ben {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.moc {
+  display: flex;
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.moc button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.moc button::before {
+  content: '';
+  position: absolute;
+  inset: 19px 13px;
+  border-radius: 6px;
+  background: var(--edu-t3);
+  opacity: 0.35;
+}
+.moc button[data-qua]::before {
+  opacity: 0.8;
+}
+.moc button[aria-current]::before {
+  inset: 18px 7px;
+  background: var(--ds-action);
+  opacity: 1;
+}
+.moc button:disabled {
+  cursor: default;
+}
+.ten {
+  margin: 0;
+  font-family: var(--edu-font-display);
+  font-size: 24px;
+  line-height: 1.25;
+}
+.cacLoi {
+  display: grid;
+  gap: 6px;
+}
+.loi {
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-height: 3.2em;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.loi strong {
+  display: block;
+  font-size: 14px;
+  color: #2f7a66;
+}
+.loi[data-ai='Nhanh'] strong {
+  color: #7a4fa3;
+}
+.dap {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 4px solid #c98a4b;
+  background: rgb(201 138 75 / 0.14);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ma {
+  display: grid;
+  margin: 0;
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: var(--st-code-bg);
+  color: var(--st-syn-plain);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+.ma code {
+  padding: 3px 10px;
+  border-left: 3px solid transparent;
+  font: inherit;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+.ma code[data-sang] {
+  border-left-color: #ffc97e;
+  background: rgb(255 201 126 / 0.13);
+  opacity: 1;
+}
+.ma mark {
+  border-radius: 4px;
+  background: rgb(255 201 126 / 0.28);
+  color: inherit;
+}
+.hoi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hoi legend {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.hoi button {
+  min-height: 52px;
+  padding: 6px;
+  border: 2px solid var(--edu-t2);
+  border-radius: 10px;
+  background: var(--edu-panel-bg-solid);
+  color: var(--edu-t1);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hoi button:focus-visible,
+.moc button:focus-visible {
+  outline: 3px solid var(--ds-action);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hoi button:hover {
+    border-color: var(--ds-action);
+  }
+}
+.bonDem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.bonDem .loi {
+  font-size: 17px;
+}
+.cacDem {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cacDem li {
+  display: grid;
+  justify-items: center;
+  padding: 6px 2px;
+  border: 2px solid var(--edu-card-line);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+.cacDem strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 19px;
+  text-overflow: ellipsis;
+}
+.cacDem em {
+  font-size: 13px;
+  font-style: normal;
+}
+.cacDem li[data-ket='khop'] {
+  border-color: var(--st-ok-text);
+  background: var(--st-ok-bg);
+  color: var(--st-ok-text);
+}
+.cacDem li[data-ket='lech'] {
+  border-color: var(--st-err-text);
+  background: var(--st-err-bg);
+  color: var(--st-err-text);
+}
+@media (max-width: 999.98px) {
+  .bonDem:not([data-da-chay]) > :is(.san, .loi) {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .bonDem > .san {
+    width: 100%;
+    max-width: max(300px, calc((100vh - 600px) * 1.5));
+  }
+}
+@media (max-width: 999.98px) and (max-height: 500px) {
+  .phim,
+  .bonDem[data-da-chay] {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 10px 16px;
+    align-items: start;
+  }
+  .bonDem > .san {
+    grid-row: 1 / span 3;
+  }
+  .phim .moc,
+  .phim .ten {
+    display: none;
+  }
+  .phim .loi {
+    padding-right: 36px;
+  }
+  .loi,
+  .bonDem .loi {
+    min-height: 0;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 560px) {
+  .phim {
+    gap: 6px;
+  }
+  .ben {
+    gap: 6px;
+  }
+  .moc {
+    display: none;
+  }
+  .ten {
+    display: none;
+  }
+  .loi {
+    min-height: 0;
+    font-size: 16.5px;
+    line-height: 1.45;
+  }
+  .phim .loi strong {
+    display: inline;
+    margin-right: 6px;
+  }
+  .ma {
+    padding: 3px 5px;
+  }
+  .ma code {
+    padding: 1px 8px;
+  }
+  .hoi legend {
+    margin-bottom: 2px;
+    font-size: 16px;
+  }
+  .hoi button {
+    min-height: 44px;
+  }
+  .hoi {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ma code {
+    transition: none;
+  }
+}

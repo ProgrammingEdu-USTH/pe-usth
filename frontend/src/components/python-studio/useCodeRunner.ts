@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ghiBamDung, ghiLuotChay } from '@/lib/learning-events';
+import { phimCua } from '@/lib/phim';
 import {
+  firstUnfinished,
   manChanNopBai,
   parsonsCode,
   type LessonDraft,
@@ -205,6 +207,7 @@ export function useLessonRun({
       if (submit && passedAll(data)) {
         markDone('s4-sandbox');
         if (scored) setCelebrate((n) => n + 1);
+        if (phimCua(lesson) && firstUnfinished(screens, draft)) return;
         void saveCompletion();
         const recapAt = screens.findIndex((x) => x.kind === 'recap');
         if (recapAt >= 0) goTo(recapAt + 1);

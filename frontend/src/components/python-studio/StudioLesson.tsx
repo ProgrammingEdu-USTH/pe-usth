@@ -21,6 +21,8 @@ import { ketQuaLaCu } from '@/lib/run-freshness';
 import { isStaticCourse, STATIC_COURSES } from '@/lib/static-courses';
 import { datLaiCauOn, layCauOn, themCauSai, xoaCauOn, type CauOn } from '@/lib/spaced-review';
 
+import { phimCua } from '@/lib/phim';
+
 import ConsentBanner from './ConsentBanner';
 import ConsentLine from './ConsentLine';
 import OnGianCach from './OnGianCach';
@@ -159,6 +161,7 @@ export default function StudioLesson({
     };
   }, [loading, lesson, screens.length]);
   const play = lesson?.play;
+  const phim = phimCua(lesson);
   const boss = Boolean(play?.boss);
   const game = lesson ? gameOf(lesson, scr) : undefined;
   const score = d.score ?? EMPTY_SCORE;
@@ -237,7 +240,7 @@ export default function StudioLesson({
         ? (runVerdicts[scr.key] ?? null)
         : screenVerdict(lesson, scr, d)
       : null;
-  const hints = lesson?.step_4?.hints ?? [];
+  const hints = phim?.goiY ?? lesson?.step_4?.hints ?? [];
   const gate = Boolean(lesson?.step_4?.gate);
 
   const hasNextLesson = totalLessons > 0 && lessonNo < totalLessons;
@@ -313,8 +316,11 @@ export default function StudioLesson({
       return;
     }
     if (action === 'retry') return setCheckedKey('');
+    if (action === 'canhSau') return update({ phim: { ...d.phim, canh: (d.phim?.canh ?? 0) + 1 } });
     if (scr && markDoneOnNext(scr, verdict)) markDone(scr.key);
     goTo(d.step + 1);
+    if (phim && !completed && !busy && screens[d.step]?.kind === 'recap' && d.done['s4-sandbox'] && !firstUnfinished(screens, d))
+      void complete();
   }
 
   function leave() {
@@ -370,7 +376,7 @@ export default function StudioLesson({
         seekMax={gioiHanXemLai(screens.length, d.step, reached, completed)}
         doneSteps={screens.map((x) => completed || Boolean(d.done[x.key]))}
         mocPhan={nhomMan(screens).map((g) => g.tu)}
-        wide={scr?.kind === 'theory' || scr?.kind === 'read'}
+        wide={scr?.kind === 'theory' || scr?.kind === 'read' || scr?.kind === 'phim' || (Boolean(phim) && scr?.kind === 'sandbox')}
         secondaryLabel={
           phu
             ? phu.label
@@ -543,6 +549,7 @@ export default function StudioLesson({
           runtimeStatus={runtimeStatus}
           result={result}
           resultStale={resultStale}
+          ranCode={lessonRun.ranCode}
           onRun={() => run(false)}
           chayThu={chayThu}
           onStop={cancelRun}

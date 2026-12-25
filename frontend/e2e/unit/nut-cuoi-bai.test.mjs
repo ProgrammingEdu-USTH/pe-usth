@@ -13,6 +13,7 @@ async function napCta() {
   });
   const ma = outputText
     .replace("'@/lib/studio-lesson'", `'${goc('src/lib/studio-lesson.ts').href}'`)
+    .replace("'@/lib/phim'", `'${goc('src/lib/phim/index.ts').href}'`)
     .replace("'./screens/chrome'", "'data:text/javascript,export const eyebrowOf=(s)=>({label:s.kind})'");
   return import(`data:text/javascript;base64,${Buffer.from(ma).toString('base64')}`);
 }

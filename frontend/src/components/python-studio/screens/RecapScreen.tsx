@@ -98,7 +98,7 @@ export default function RecapScreen({
     );
   }
 
-  const readSlices = lesson.step_1?.read?.length ?? 0;
+  const readSlices = screens.filter((x) => x.kind === 'read').length;
   const practice = lesson.step_2?.practice?.length ?? 0;
   const reading = readSlices > 0;
   const quizStat =

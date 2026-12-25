@@ -26,6 +26,7 @@
 *.ogg   binary
 *.wav   binary
 *.mp4   binary
+*.webm  binary
 *.sqlite binary
 *.db    binary
 

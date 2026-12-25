@@ -94,8 +94,10 @@
   text-align: center;
 }
 
-.content {
+.content,
+.beside {
   margin-top: 20px;
+  min-width: 0;
 }
 
 .hintToggle {

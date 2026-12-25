@@ -84,7 +84,7 @@ const DUONG_BOC = {
   'step_2.mcq[].options[].detail': [
     '../lesson-chrome/exercises/Mcq.tsx', '{withInlineCode(opt.sub)}'],
   'step_2.mcq[].explanation': ['screens/chrome.tsx', 'paragraphs(verdict.explain)'],
-  'step_4.task.body': ['screens/SandboxScreen.tsx', 'paragraphs(four?.task?.body)'],
+  'step_4.task.body': ['screens/SandboxScreen.tsx', 'paragraphs(phim?.de.than || four?.task?.body)'],
   'step_4.hints[].body': ['screens/SandboxScreen.tsx', 'paragraphs(h.body)'],
 };
 

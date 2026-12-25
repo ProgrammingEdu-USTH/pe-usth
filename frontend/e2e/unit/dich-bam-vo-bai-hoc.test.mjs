@@ -38,6 +38,7 @@ const TEP = [
   'src/components/thu-hong/thu-hong.module.css',
   'src/components/du-an/the-goi-y.module.css',
   'src/components/cup/cup.module.css',
+  'src/components/phim/phim.module.css',
 ];
 
 const TEP_NGOAI_TAM = {

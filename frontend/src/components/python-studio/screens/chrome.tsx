@@ -65,6 +65,7 @@ export function eyebrowOf(
   che?: 'graded' | 'procedure' | 'free',
 ): { icon: React.ReactNode; label: string } {
   const map: Record<string, { icon: React.ReactNode; label: string }> = {
+    phim: { icon: ICON.play, label: 'Phim ngắn' },
     brief: { icon: ICON.book, label: 'Tổng quan bài' },
     read: { icon: ICON.book, label: 'Bài đọc' },
     practice: { icon: ICON.bulb, label: 'Luyện tập' },

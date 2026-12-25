@@ -10,6 +10,7 @@ export interface ShellBProps {
   metaLabel?: string;
   title: React.ReactNode;
   description?: React.ReactNode;
+  beside?: React.ReactNode;
   centered?: boolean;
   layout?: 'split' | 'flow';
   children?: React.ReactNode;
@@ -24,6 +25,7 @@ export default function ShellB({
   metaLabel,
   title,
   description,
+  beside,
   centered,
   layout,
   children,
@@ -56,6 +58,8 @@ export default function ShellB({
           {description}
         </p>
       )}
+
+      {beside && <div className={styles.beside}>{beside}</div>}
 
       {children && (
         <div className={styles.content} data-gh-body="">

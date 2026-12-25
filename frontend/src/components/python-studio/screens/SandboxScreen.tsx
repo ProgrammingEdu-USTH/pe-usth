@@ -7,10 +7,12 @@ import { ConsoleLine } from '@/components/lesson-chrome/exercises/Console';
 import HintSheet from '@/components/lesson-chrome/exercises/HintSheet';
 import SandboxEditor from '@/components/lesson-chrome/exercises/SandboxEditor';
 import ShellB from '@/components/lesson-chrome/ShellB';
+import BonDem from '@/components/phim/BonDem';
 import { keoVaoMan } from '@/lib/keo-vao-man';
 import { ghiSuKien, ghiSuaMa } from '@/lib/learning-events';
 import { giaiThichLoi } from '@/lib/loi-python';
 import { catMa, layMaCu } from '@/lib/ma-cu';
+import { phimCua } from '@/lib/phim';
 import { isStaticCourse } from '@/lib/static-courses';
 import { toCodeLines } from '@/lib/py-highlight';
 
@@ -29,6 +31,7 @@ type Props = Pick<
   | 'update'
   | 'result'
   | 'resultStale'
+  | 'ranCode'
   | 'running'
   | 'runtimeStatus'
   | 'onRun'
@@ -73,6 +76,7 @@ export default function SandboxScreen({
   update,
   result,
   resultStale,
+  ranCode,
   running,
   runtimeStatus,
   onRun,
@@ -82,18 +86,19 @@ export default function SandboxScreen({
   hint,
   procedure: procedureUi,
 }: Props) {
+  const phim = phimCua(lesson);
   const four = lesson.step_4;
   const khungMaRef = useRef<HTMLDivElement>(null);
   const mode = sandboxMode(lesson);
   const eyebrow = eyebrowOf(scr, mode);
-  const io = four?.task?.io ?? [];
-  const hints = four?.hints ?? [];
+  const io = phim ? [] : (four?.task?.io ?? []);
+  const hints = phim?.goiY ?? four?.hints ?? [];
   const procedure = four?.procedure ?? [];
   const files = four?.files ?? [];
   const contracts = four?.contracts ?? [];
   const gate = Boolean(four?.gate);
   const boss = Boolean(lesson.play?.boss);
-  const maDangViet = [four?.starterCode, four?.solutionCode].some((m) => m?.trim() === draft.code.trim())
+  const maDangViet = [phim?.maDau, four?.starterCode, four?.solutionCode].some((m) => m?.trim() === draft.code.trim())
     ? ''
     : draft.code.trim();
   const maCuaToi = Array.isArray(draft.maCuaToi) ? draft.maCuaToi : [];
@@ -103,8 +108,9 @@ export default function SandboxScreen({
       eyebrowIcon={eyebrow.icon}
       eyebrowLabel={eyebrow.label}
       metaLabel={metaLabel}
-      title={four?.task?.title || 'Thử thách độc lập'}
-      description={paragraphs(four?.task?.body)}
+      title={phim?.de.ten || four?.task?.title || 'Thử thách độc lập'}
+      description={paragraphs(phim?.de.than || four?.task?.body)}
+      beside={phim && <BonDem lesson={lesson} result={result} code={ranCode ?? draft.code} tuViet={!draft.solutionUsed} running={running} />}
       layout="split"
     >
       {four?.env && <div className={`${c.note} ${c.noteWarn}`}>{four.env}</div>}
@@ -208,6 +214,7 @@ export default function SandboxScreen({
           }}
           running={running}
           onRun={onRun}
+          coCuon={!phim}
           onStop={onStop}
           onShowSolution={
             four?.solutionCode && (!gate || draft.submitted)

@@ -1,0 +1,16 @@
+{
+  "name": "phim-bai-1",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "goi": "esbuild goi.mjs --bundle --minify --format=iife --global-name=L --outfile=goi.js"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.7.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.6.2"
+  }
+}

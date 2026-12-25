@@ -21,6 +21,8 @@ import SelfExplainScreen from './SelfExplainScreen';
 import TheoryScreen from './TheoryScreen';
 import TraceScreen from './TraceScreen';
 import type { LessonScreenProps } from './props';
+import PhimScreen from '@/components/phim/PhimScreen';
+import { phimCua } from '@/lib/phim';
 
 export type { LessonScreenProps };
 
@@ -28,6 +30,10 @@ export default function LessonScreenView(props: LessonScreenProps) {
   const { lesson, scr, game } = props;
 
   switch (scr.kind) {
+    case 'phim': {
+      const phim = phimCua(lesson);
+      return phim ? <PhimScreen phim={phim} draft={props.draft} update={props.update} /> : null;
+    }
     case 'brief':
       return lesson.step_1?.brief ? (
         <LessonBrief {...lesson.step_1.brief} tryCode={ideCodeChoDeBai(lesson) ?? undefined} />

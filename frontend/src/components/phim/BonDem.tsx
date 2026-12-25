@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { RunResult } from '@/components/python-studio/runner/types';
 import { keoVaoMan } from '@/lib/keo-vao-man';
 import { giaiThichLoi } from '@/lib/loi-python';
 import { demCua, ketCacDem, nhanXet } from '@/lib/phim';
-import { GIAY_DEM, khungCho, khungDem } from '@/lib/phim/khung';
+import { doanCua, veCho, veDem } from '@/lib/phim/chu-dem';
+import { DOAN_DEM, GIAY_DEM, NHANH_DEM } from '@/lib/phim/nhip';
 import type { StudioLesson } from '@/lib/studio-lesson';
 
 import SanKhau from './SanKhau';
@@ -38,6 +39,12 @@ export default function BonDem({
   const cuoiKhop = ket.dem.length === cac.length && ket.dem.every((d) => d.khop);
   const loiPython = lan.ket?.error ?? ket.hong;
 
+  const hong = Boolean(lan.ket) && !chieu;
+  const phu = useCallback(
+    (x: CanvasRenderingContext2D, rong: number, t: number) => (chieu ? veDem(x, rong, t, chieu) : veCho(x, rong, hong)),
+    [chieu, hong],
+  );
+
   const goc = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!lan.ket) return;
@@ -62,13 +69,13 @@ export default function BonDem({
     <div ref={goc} className={styles.bonDem} data-da-chay={lan.ket ? '' : undefined}>
       <SanKhau
         khoa={chieu ? `${lan.so}:${Math.min(lan.dem, ket.dem.length - 1)}` : `cho${lan.so}`}
-        giay={chieu ? GIAY_DEM[lan.dem ? 1 : 0] : 0.4}
+        tep={chieu ? doanCua(chieu) : DOAN_DEM[0]}
+        giay={GIAY_DEM}
+        ke={DOAN_DEM}
+        toc={lan.dem ? NHANH_DEM : 1}
+        dungHinh={!chieu}
         nhan={loi}
-        tinh={(p, bo) =>
-          chieu
-            ? khungDem(p, chieu, bo)
-            : khungCho(bo, Boolean(lan.ket))
-        }
+        phu={phu}
         onHet={() => {
           if (chieu) setLan((x) => (x.dem < ket.dem.length ? { ...x, dem: x.dem + 1 } : x));
         }}

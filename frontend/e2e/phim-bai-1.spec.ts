@@ -148,13 +148,119 @@ test.describe('phim bài 1', () => {
     await expect(oMa(page)).toHaveValue('revenue = cups', { timeout: 30_000 });
   });
 
-  test('giảm chuyển động: cảnh hiện ngay khung cuối, không tự chạy', async ({ page }) => {
+  test('giảm chuyển động: cảnh hiện ngay khung cuối, không tự chạy, nộp bài vẫn thấy đủ kết quả', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await mo(page);
     await expect(thanhTua(page)).toHaveValue('1000');
-    await expect(page.locator('[data-vat="coc20"]')).toBeVisible();
+    const canh = page.locator('[data-cach="anh"]');
+    await expect(canh.locator('img[src$="mo-man-cuoi.webp"]')).toBeVisible();
+    await expect(canh.locator('img[src$="mo-man-dau.webp"]')).toBeHidden();
+    await expect(page.locator('video')).toHaveCount(0);
     await expect(page.getByText(/Buổi sáng bán 12 cốc/)).toBeVisible();
     await expect(page.getByText(/Cả ngày mình bán được mấy cốc/)).toBeVisible();
+    await page.getByRole('button', { name: 'Bỏ qua phim' }).click();
+    await nut(page).click();
+    await expect(page.getByText(/^Đêm 1: bán 21 cốc/).or(page.getByText(/chưa nhắc tới hộp cups/))).toBeVisible({ timeout: 90_000 });
+    await expect(dem(page).locator('[data-ket="lech"]')).toHaveText(/8 cốc.*315.*cần 120/, { timeout: 3_000 });
+    await expect(page.getByText(/chưa nhắc tới hộp cups/)).toBeVisible();
+    await expect(page.locator('video')).toHaveCount(0);
+  });
+
+  test('máy không cho video tự phát: phim chờ bấm, phần chấm bài vẫn tự đi hết', async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+    });
+    await mo(page);
+    await expect(page.getByRole('button', { name: 'Xem lại cảnh này' })).toBeVisible();
+    await page.getByRole('button', { name: 'Bỏ qua phim' }).click();
+    await nut(page).click();
+    await expect(page.getByText(/^Đêm 1: bán 21 cốc/)).toBeVisible({ timeout: 90_000 });
+    await expect(dem(page).locator('[data-ket="lech"]')).toHaveText(/8 cốc.*315.*cần 120/, { timeout: 15_000 });
+  });
+
+  test('một cảnh tải hỏng thì chỉ cảnh đó dùng ảnh', async ({ page }) => {
+    let hong = 0;
+    await page.route(/\/quan-may\/phim\/cong\.(webm|mp4)$/, (r) => {
+      hong++;
+      return r.abort();
+    });
+    await mo(page);
+    await expect.poll(() => hong, { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    await nut(page).click();
+    await expect(page.getByRole('region', { name: 'Phim: Dồn hai khay làm một' })).toBeVisible();
+    await expect(page.locator('[data-cach="anh"]')).toBeVisible({ timeout: 2_000 });
+    await nut(page).click();
+    await expect(page.locator('[data-cach="phim"] video').first()).toBeVisible({ timeout: 2_000 });
+  });
+
+  test('mạng chậm đi giữa cảnh: phim đang xem không bị cắt', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g' } }));
+    await mo(page);
+    await expect(page.locator('[data-cach="phim"]')).toBeVisible();
+    await page.evaluate(() => Object.assign((navigator as unknown as { connection: object }).connection, { effectiveType: '3g' }));
+    await page.getByRole('button', { name: 'Dừng cảnh' }).click();
+    await expect(page.getByRole('button', { name: 'Xem lại cảnh này' })).toBeVisible();
+    await expect(page.locator('[data-cach="phim"]')).toBeVisible();
+    expect(Number(await thanhTua(page).inputValue())).toBeLessThan(1000);
+  });
+
+  test('kéo nhanh tới cuối: hình dừng đúng ở cuối cảnh', async ({ page }) => {
+    await mo(page);
+    const hinh = page.locator('[data-cach="phim"] video').first();
+    await expect.poll(() => hinh.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2);
+    await page.getByRole('button', { name: 'Dừng cảnh' }).click();
+    await thanhTua(page).evaluate((o: HTMLInputElement) => {
+      const dat = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      for (const x of ['300', '500', '1000']) {
+        dat.call(o, x);
+        o.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    await expect(thanhTua(page)).toHaveValue('1000');
+    await expect.poll(() => hinh.evaluate((v: HTMLVideoElement) => v.duration - v.currentTime), { timeout: 5_000 }).toBeLessThan(0.1);
+  });
+
+  test('video không tải được: phim vẫn kể bằng ảnh, số của người học vẫn hiện lên cảnh chấm bài', async ({ page }) => {
+    await page.route(/\/quan-may\/phim\/.*\.(webm|mp4)$/, (r) => r.abort());
+    await mo(page);
+    await expect(page.locator('[data-cach="anh"]')).toBeVisible();
+    await expect(page.getByText(/Cả ngày mình bán được mấy cốc/)).toBeVisible({ timeout: 15_000 });
+    await expect(thanhTua(page)).toHaveValue('1000', { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Bỏ qua phim' }).click();
+    await nut(page).click();
+    await expect(dem(page).locator('[data-ket="lech"]')).toHaveText(/8 cốc.*315.*cần 120/, { timeout: 90_000 });
+    const net = () =>
+      page.locator('[data-cach] canvas').evaluate((c: HTMLCanvasElement) => {
+        const x = c.getContext('2d')!;
+        const co = (tu: readonly [number, number, number, number]) => {
+          const d = x.getImageData(...tu).data;
+          let n = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] > 220 && d[i + 1] > 140 && d[i + 2] < 190) n++;
+          return n;
+        };
+        return co([760, 250, 230, 130]);
+      });
+    await expect.poll(net).toBeGreaterThan(300);
+  });
+
+  test('tiết kiệm dữ liệu: không tự tải video, bấm xem thì mới tải', async ({ page }) => {
+    const xin: string[] = [];
+    page.on('request', (r) => {
+      if (/\/quan-may\/phim\/.*\.(webm|mp4)$/.test(r.url())) xin.push(r.url());
+    });
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+    await mo(page);
+    await expect(page.locator('[data-cach="anh"]')).toBeVisible();
+    await expect(page.getByText(/Cả ngày mình bán được mấy cốc/)).toBeVisible();
+    await thanhTua(page).press('Home');
+    await expect(page.locator('[data-cach] img[src$="mo-man-dau.webp"]')).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(xin).toEqual([]);
+    await page.getByRole('button', { name: 'Xem lại cảnh này' }).click();
+    await expect(page.locator('[data-cach="phim"] video')).toHaveCount(1);
+    await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
+    expect(new Set(xin.map((x) => x.split('/').at(-1)))).toEqual(new Set(['mo-man.webm']));
   });
 
   test('nháp của bản bài cũ: mở lại đúng ô viết mã, giữ mã đã viết, nộp là xong bài', async ({ page }) => {

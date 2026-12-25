@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { withInlineCode } from '@/lib/inline-code';
 import { keoVaoMan } from '@/lib/keo-vao-man';
-import { khung } from '@/lib/phim/khung';
 import type { Phim } from '@/lib/phim';
+import { DOAN_DEM } from '@/lib/phim/nhip';
 import type { Canh } from '@/lib/phim/py01';
 import { highlightPython as highlight } from '@/lib/py-highlight';
 import type { LessonDraft } from '@/lib/studio-lesson';
 
-import SanKhau from './SanKhau';
+import SanKhau, { useDungYen } from './SanKhau';
 import styles from './phim.module.css';
 
 const taiLuc = <T extends { tu: number }>(ds: readonly T[], p: number): number => {
@@ -19,13 +19,6 @@ const taiLuc = <T extends { tu: number }>(ds: readonly T[], p: number): number =
     if (p >= x.tu) i = n;
   });
   return i;
-};
-
-const IT_DONG = '(prefers-reduced-motion: reduce)';
-const nghe = (doi: () => void) => {
-  const m = window.matchMedia(IT_DONG);
-  m.addEventListener('change', doi);
-  return () => m.removeEventListener('change', doi);
 };
 
 function DongMa({ ma, chu, sang }: { ma: string; chu?: string; sang: boolean }) {
@@ -63,7 +56,7 @@ export default function PhimScreen({
     keoVaoMan(sanRef.current, { tuDau: true, canThay: 480 });
   }, [at]);
 
-  const itDong = useSyncExternalStore(nghe, () => window.matchMedia(IT_DONG).matches, () => false);
+  const itDong = useDungYen();
   const loi = itDong ? canh.loi : [canh.loi[now.loi] ?? canh.loi[0]];
   const sang = canh.sang[now.sang];
   const doiCanh = (n: number) => update({ phim: { ...draft.phim, canh: n } });
@@ -72,11 +65,11 @@ export default function PhimScreen({
     <section ref={sanRef} className={styles.phim} aria-label={`Phim: ${canh.ten}`}>
       <SanKhau
         khoa={canh.id}
+        tep={canh.id}
         giay={canh.giay}
-        loi={canh.loi}
+        ke={[phim.canh[at + 1]?.id ?? DOAN_DEM[0]]}
         onLui={at > 0 ? () => doiCanh(at - 1) : undefined}
         nhan={canh.loi.map((x) => x.cau.replaceAll('`', '')).join(' ')}
-        tinh={(p, bo) => khung(canh.id, p, bo)}
         onP={(p) => {
           const l = Math.max(0, taiLuc(canh.loi, p));
           const s = taiLuc(canh.sang, p);

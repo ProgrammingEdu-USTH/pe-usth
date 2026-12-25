@@ -148,7 +148,7 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
-      ...["/goc-hoc/items/:path*", "/goc-hoc/:name.webp", "/tu-sach/:name.webp", "/lo-trinh/:name.webp", "/static/tuyet/:name.webp"].map((source) => ({
+      ...["/goc-hoc/items/:path*", "/goc-hoc/:name.webp", "/tu-sach/:name.webp", "/lo-trinh/:name.webp", "/static/tuyet/:name.webp", "/quan-may/phim/:ten"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),

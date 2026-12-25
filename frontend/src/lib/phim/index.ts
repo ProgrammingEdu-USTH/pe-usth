@@ -1,5 +1,6 @@
 import type { LessonDraft, LessonScreen, StudioLesson } from '../studio-lesson.ts';
-import { GIA, type Dem } from './khung.ts';
+import type { Dem } from './chu-dem.ts';
+import { GIA } from './nhip.ts';
 import { PY01 } from './py01.ts';
 
 export type Phim = typeof PY01;

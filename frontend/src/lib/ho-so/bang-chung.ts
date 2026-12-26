@@ -1,5 +1,6 @@
 import CAN_HOC from '../lo-trinh/can-hoc-truoc.json' with { type: 'json' };
 import type { KhoaTong } from '../lo-trinh/tong.ts';
+import { bangChungNamBuoc } from '../du-an/nam-buoc-tien-do.ts';
 import { bangChungDuAn } from '../du-an/nho-tien-do.ts';
 import { TIEN_TO_NHAP } from '../nhap-bai.ts';
 import { LOCAL_LEARNER } from '../static-courses.ts';
@@ -60,7 +61,7 @@ function tuDauTruong(chu: Chu, kho: Kho): BangChung[] {
 
 export type DocBangChung = (chu: Chu, kho: Kho) => BangChung[];
 
-export const NGUON: readonly DocBangChung[] = [tuBaiHoc, tuHoiNhanh, tuDauTruong, bangChungDuAn];
+export const NGUON: readonly DocBangChung[] = [tuBaiHoc, tuHoiNhanh, tuDauTruong, bangChungDuAn, bangChungNamBuoc];
 
 export function docBangChung(chu: Chu, kho: Kho | null, nguon: readonly DocBangChung[] = NGUON): BangChung[] {
   if (!kho) return [];

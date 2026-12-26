@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type CSSProperties } from 'react';
 
+import { DU_AN_NAM_BUOC } from '@/lib/du-an/nam-buoc';
 import { docTienDoLam } from '@/lib/du-an/tien-do';
 import { DU_AN, KHUNG, TAM, xepVong, type DuAn, type Manh } from '@/lib/lo-trinh/du-an';
 import { tienDoNut, type BaiNut } from '@/lib/lo-trinh/tong';
@@ -110,6 +111,10 @@ export default function DuAnView({
             </span>
           </Link>
         )}
+        <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href={`/du-an/${DU_AN_NAM_BUOC.id}`}>
+          <b>Dự án làm cùng AI</b>
+          <span>{DU_AN_NAM_BUOC.ten} Năm bước: hiểu, lập kế hoạch, giao việc cho AI, kiểm chứng rồi tự bảo vệ kết luận. Khoảng {DU_AN_NAM_BUOC.phut} phút, không cần tài khoản.</span>
+        </Link>
         <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/bat-loi-ai">
           <b>Bắt lỗi AI</b>
           <span>Mười đoạn mã viết theo kiểu trợ lý AI, đoạn đúng đoạn sai. Tìm ca làm nó sai rồi sửa lại. Khoảng 15 phút, không cần tài khoản.</span>

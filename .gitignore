@@ -56,3 +56,6 @@ reports/
 # sinh ở máy từng người, không theo dõi.
 /frontend/e2e/doi-chung.spec.ts-snapshots/
 /frontend/public/__fx/
+
+# Chỉ mục codegraph, dựng lại được bằng `node scripts/codegraph.mjs init` (docs/codegraph.md)
+/.codegraph/

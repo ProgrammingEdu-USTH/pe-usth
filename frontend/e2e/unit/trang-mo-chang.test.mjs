@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { PYTHON_SLIPS, ROW, isNumeric, layRows, slipFor } from '../../src/components/bookshelf/stage-slips.ts';
+import { buildSpreads, pageSize } from '../../src/components/bookshelf/book-pages.ts';
+import { PYTHON_SLIPS, ROW, codeParts, isNumeric, layRows, slipFor } from '../../src/components/bookshelf/stage-slips.ts';
 
 const GOC = fileURLToPath(new URL('../../', import.meta.url));
 const json = (p) => JSON.parse(readFileSync(`${GOC}${p}`, 'utf8'));
 const ma = (tieuDe) => tieuDe.match(/^[A-Z]+\d+/)?.[0] ?? '';
-const CHANG = json('src/lib/curricula.json').CURRICULA.python_advanced.modules.map((m) => ({ lessons: m.lessons.map((l) => ({ code: ma(l) })) }));
+const CHANG = json('src/lib/curricula.json').CURRICULA.python_advanced.modules.map((m) => ({ lessons: m.lessons.map((l) => ({ code: ma(l), title: l })) }));
 const phieu = (bai) => PYTHON_SLIPS.find((s) => s.lesson === bai);
 
 const DUNG = {
@@ -88,9 +89,43 @@ test('hàng nào cũng có chỗ đi: không hàng nào vào hai kết quả, k�
     const { room, tall, results, goes } = layRows(s);
     assert.ok(tall >= ROW && results[0] >= 0 && results.at(-1) + tall <= room, s.lesson);
     results.slice(1).forEach((y, i) => assert.ok(y - results[i] >= tall, s.lesson));
-    s.rows.forEach((r, i) => assert.equal(goes[i] === null, !tu.includes(r.id), `${s.lesson} ${r.id}`));
+    s.rows.forEach((r, i) => {
+      const dich = s.results.findIndex((k) => k.from.includes(r.id));
+      assert.equal(goes[i]?.to ?? -1, dich, `${s.lesson} ${r.id}`);
+      if (goes[i]) assert.ok(goes[i].y >= 0 && goes[i].y + ROW <= room, `${s.lesson} ${r.id} trượt ra ngoài bảng`);
+    });
   }
   const vz = phieu('VZ04').results;
   for (const r of vz) assert.ok(Math.abs(r.bar - Number(r.cells[1]) / 63) < 1e-9, 'cột vẽ sai tỉ lệ');
   assert.deepEqual([isNumeric(['19.005', '8']), isNumeric(['12, 9'])], [true, false]);
+});
+
+test('phiếu nào cũng có tình huống ngắn và hai bước, mỗi bước chỉ đúng một chỗ trong dòng mã mà không làm đổi dòng mã', () => {
+  for (const s of PYTHON_SLIPS) {
+    assert.ok(s.story.length >= 40 && s.story.length <= 110, `${s.lesson}: tình huống dài ${s.story.length} chữ`);
+    const khuc = codeParts(s);
+    assert.equal(khuc.map((k) => k.text).join(''), s.code, s.lesson);
+    assert.deepEqual(khuc.filter((k) => k.step).map((k) => k.step).sort(), [1, 2], s.lesson);
+    for (const { mark, say } of s.steps) {
+      assert.equal(s.code.split(mark).length, 2, `${s.lesson}: "${mark}" phải có đúng một lần`);
+      assert.ok(say.length <= 48 && say.endsWith('.'), `${s.lesson}: "${say}"`);
+    }
+  }
+});
+
+test('trang mở chặng có phiếu thì để trọn cho cảnh và câu hỏi, danh sách bài bắt đầu ở trang sau', () => {
+  const trang = buildSpreads(CHANG, pageSize(1536, 674)).slice(1);
+  for (const [i, c] of CHANG.entries()) {
+    const [mo, sau] = trang.filter((t) => t.stageIdx === i);
+    assert.deepEqual([mo.left, mo.right], [[], []], `chặng ${i + 1}`);
+    assert.equal(sau.left[0], c.lessons[0], `chặng ${i + 1}`);
+  }
+});
+
+test('cảnh mở chặng không mang dấu mà giao diện "Đài thiên văn" dùng để giấu ảnh vẽ của Tủ sách', () => {
+  const theme = readFileSync(new URL('../../public/static/css/bookshelf-thien-van.css', import.meta.url), 'utf8');
+  const canh = readFileSync(new URL('../../src/components/bookshelf/StageScene.tsx', import.meta.url), 'utf8');
+  const cuaTheme = new Set([...theme.matchAll(/\[(data-[a-z-]+)/g)].map((m) => m[1]));
+  assert.ok(cuaTheme.has('data-canh'));
+  assert.deepEqual([...canh.matchAll(/\b(data-[a-z-]+)=/g)].map((m) => m[1]).filter((d) => cuaTheme.has(d)), []);
 });

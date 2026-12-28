@@ -287,26 +287,28 @@ html[data-tuyet] #tuyetMai{opacity:1}
 .ib:hover{background:var(--glass-hi)}
 .pills .sp{flex:1}
 
-.hero{position:relative;display:block;width:100%;text-align:left;padding:18px 18px 16px;border-radius:22px;overflow:hidden;
-  background:linear-gradient(135deg,rgba(255,201,122,.30),rgba(255,157,184,.22) 55%,rgba(154,216,255,.16));border:1px solid rgba(255,220,180,.32)}
-.hero::before{content:"";position:absolute;left:-20%;top:-60%;width:60%;height:220%;rotate:24deg;background:linear-gradient(90deg,transparent,rgba(255,240,220,.22),transparent);pointer-events:none;transition:translate .9s var(--ease)}
-.hero:hover::before,.hero.hl::before{translate:220% 0}
-.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--amber);text-transform:uppercase}
-.hero h2{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.05;margin:4px 0 2px;text-wrap:balance}
-.hero .sub{color:var(--faint);font-size:13px}
-.hero .vi{margin-top:6px;font-size:13px;line-height:1.45}
+.hero{--giay:#fbf1da;--muc:#2a1e16;--nhat:#6a5240;--nhan:#a33a2b;--vach:#e6d3ab;--mai:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 27'%3E%3Cg stroke='%233a2418' stroke-width='2.5'%3E%3Cpath fill='%23c9503f' d='M0 1.25h28V16a14 9.5 0 0 1-28 0z'/%3E%3Cpath fill='%23fff6e0' d='M28 1.25h28V16a14 9.5 0 0 1-28 0z'/%3E%3C/g%3E%3C/svg%3E");
+  position:relative;display:block;width:100%;text-align:left;padding:32px 18px 14px;border:2px solid var(--muc);border-radius:7px 7px 14px 14px;overflow:hidden;background:var(--giay);color:var(--muc);box-shadow:0 12px 28px rgba(6,4,14,.42)}
+.hero::before{content:"";position:absolute;inset:-2px -2px auto;height:23px;background:var(--mai) 0 0/auto 100% round}
+.eyebrow{font-size:13px;font-weight:600;line-height:1.35;color:var(--nhan,var(--amber))}
+.hero h2{font-family:var(--f-display);font-weight:700;font-size:22px;line-height:1.22;margin:2px 0 0;text-wrap:balance}
+.hero .vi{margin-top:6px;font-size:13.5px;line-height:1.45;color:var(--nhat)}
 .hero .vi[hidden],.khac[hidden]{display:none}
-.hero .row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.hero .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
 .khac{flex-shrink:0;display:flex;align-items:center;min-height:44px;margin:-6px 0;padding:0 6px;color:inherit;font-size:14px;line-height:1.35;text-underline-offset:4px}
 .prog{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.14);overflow:hidden}
 .prog i{display:block;height:100%;width:44%;border-radius:7px;background:linear-gradient(90deg,var(--amber),var(--sakura))}
-.chia{flex:1;min-width:0;display:flex;align-items:center;gap:2px;height:16px}
-.chia i{flex:1;min-width:0;height:7px;border-radius:2px;background:rgba(255,255,255,.2)}
-.chia i[data-xong]{background:var(--amber)}
-.chia i[data-day]{height:15px;box-shadow:inset 0 0 0 1.5px var(--amber)}
-.hero .pct{white-space:nowrap;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
-.play{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:#3a1d14;box-shadow:0 6px 18px rgba(255,170,90,.4);flex:none}
-.play svg{fill:currentColor;stroke:none;width:18px;height:18px;margin-left:3px}
+.chia{display:flex;align-items:end;gap:3px;height:20px;margin-top:10px}
+.chia i{flex:1;min-width:0;height:11px;border-radius:2.5px;background:var(--vach)}
+.chia i[data-xong]{background:#d99a2b}
+.chia i[data-day]{height:20px;background:var(--nhan)}
+.hero .pct{white-space:nowrap;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--nhat)}
+.play{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 20px 0 16px;border:2px solid var(--muc);border-radius:10px;background:var(--amber);color:#2a1e16;font-weight:700;font-size:16px;transition:background .2s}
+.play svg{fill:currentColor;stroke:none;width:16px;height:16px}
+@media (hover: hover) and (pointer: fine){
+  .hero:hover .play{background:#ffdc9c}
+}
+.hero.hl .play{background:#ffdc9c}
 
 .acc{display:flex;gap:8px;flex-shrink:0}
 .acc[hidden]{display:none}
@@ -317,8 +319,6 @@ html[data-tuyet] #tuyetMai{opacity:1}
 }
 .moi .pill.dn,.moi .pill.xpp,.moi .pill.bd,.moi #badge,.moi .hero .chia,.moi .hero .pct,.moi .today>:not(.fb),
 .moi .mi[data-go="practice"],.moi .mi[data-go="achievements"],.moi .mi[data-go="phone"]{display:none}
-.moi .hero{padding-right:84px}
-.moi .hero .row{position:absolute;right:18px;bottom:0;top:0;margin:0}
 .moi #calNote{display:none}
 .moi .today{padding:0 4px;background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-chao] :is(#side,#hint,#profile,#skip,#tags){visibility:hidden}
@@ -581,7 +581,7 @@ a.mi{color:inherit;text-decoration:none;box-sizing:border-box}
   #profile{top:calc(10px + env(safe-area-inset-top,0px));padding:6px 12px 6px 6px}
   .ava,.ava svg{width:40px;height:40px}.ava span{inset:5px;font-size:16px}
   .pname{font-size:15px}.xpbar{width:90px}
-  .hero{padding:12px 14px}.hero h2{font-size:22px}.hero .row{margin-top:8px}
+  .hero{padding:28px 14px 10px}.hero h2{font-size:18px}.hero .row,.chia{margin-top:7px}
   .menu{flex-direction:row;flex-wrap:wrap;gap:8px}
   .mi{flex:none;width:auto;padding:8px 12px}.mi small,.mi .chev{display:none}
   .mi .ic{width:30px;height:30px}.mi b{font-size:15px}

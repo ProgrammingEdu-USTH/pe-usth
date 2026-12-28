@@ -4,6 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { COVERED_MS, MELT, PULL_MS, moveBox } from '../../src/components/bookshelf/book-motion.ts';
+import { PYTHON_SLIPS, scenePath } from '../../src/components/bookshelf/stage-slips.ts';
 import { buildSpreads, findSpread, pageSize } from '../../src/components/bookshelf/book-pages.ts';
 import { FRAME, PRINTED_STAGES, coverArt } from '../../src/components/bookshelf/cover-art.ts';
 import { splitLessonTitle } from '../../src/lib/goc-hoc.ts';
@@ -76,7 +77,8 @@ test('ảnh của Tủ sách: đủ tệp, đúng tỉ lệ khung mà CSS đặt
     ),
   );
   const sach = slugs.flatMap((s) => [`sach-${s}.webp`, `sach-${s}-640.webp`, `sach-${s}-420.webp`]);
-  const can = [...canh.map(([ten]) => ten), ...sach, ...slugs.flatMap((s) => [`mo-${s}.webp`, `mu-${s}.webp`]), 'ban.webp', 'ban-900.webp', 'bong.webp'].sort();
+  const chuyen = PYTHON_SLIPS.flatMap((s) => ['truoc', 'sau'].flatMap((luc) => [720, 1180].map((co) => [scenePath(s, luc, co).replace('/tu-sach/', ''), co])));
+  const can = [...canh.map(([ten]) => ten), ...chuyen.map(([ten]) => ten), ...sach, ...slugs.flatMap((s) => [`mo-${s}.webp`, `mu-${s}.webp`]), 'ban.webp', 'ban-900.webp', 'bong.webp'].sort();
   assert.deepEqual(readdirSync(`${GOC}public/tu-sach`).sort(), can, 'thừa tệp là tải lên cho không ai xem, thiếu là ảnh vỡ');
   const O = { name: ['ke', 'bia'], shape: ['mt', 'dt'], christmas: ['', '-noel'], layer: ['xa', 'gan'], size: ['', '-1600'], slug: slugs, 'course.slug': slugs, courseSlug: slugs };
   const bung = (mau) => {
@@ -90,11 +92,16 @@ test('ảnh của Tủ sách: đủ tệp, đúng tỉ lệ khung mà CSS đặt
     .filter((f) => f.endsWith('.tsx'))
     .flatMap((f) => [...doc(`src/components/bookshelf/${f}`).matchAll(/\/tu-sach\/((?:\$\{[^}]+\}|[^\s`"')$])+\.webp)/g)].flatMap((m) => bung(m[1])))
     .filter((ten) => !/-dt.*-1600/.test(ten));
-  assert.deepEqual([...new Set(goi)].sort(), can, 'tệp trang gọi và tệp có trong public/ phải là một danh sách');
+  assert.deepEqual([...new Set([...goi, ...chuyen.map(([ten]) => ten)])].sort(), can, 'tệp trang gọi và tệp có trong public/ phải là một danh sách');
   assert.doesNotMatch(doc('src/components/bookshelf/SceneImage.tsx'), /'dt', layer, christmas, /, 'khổ dọc không có cỡ 1600');
   for (const [ten, { rong, cao }] of canh) {
     const { w, h } = khoAnh(ten);
     assert.ok(Math.abs(w / h - rong / cao) < 0.004, `${ten} ${w}×${h}: lệch khung ${rong}×${cao} thì sách đứng ngoài kệ`);
+  }
+  for (const [ten, co] of chuyen) {
+    const { w, h, byte } = khoAnh(ten);
+    assert.deepEqual([w, h], [co, Math.round(co * 0.86)], ten);
+    assert.ok(byte <= (co === 720 ? 42 : 80) * 1024, `${ten} nặng ${Math.round(byte / 1024)} KB`);
   }
   for (const ten of sach) {
     const { w, h } = khoAnh(ten);

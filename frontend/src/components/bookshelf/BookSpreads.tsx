@@ -4,13 +4,15 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState, useSyncExtern
 import Link from 'next/link';
 
 import { BookLid } from './BookLid';
-import type { BookshelfCourse, BookshelfLessonItem } from './bookshelf-catalog';
+import type { BookshelfCourse, BookshelfLessonItem, BookshelfStage } from './bookshelf-catalog';
 import { buildSpreads, findSpread, pageSize, type Spread } from './book-pages';
 import { CoverDrawing } from './CoverDrawing';
 import { LessonRow, lessonState } from './LessonRow';
 import type { OpenBookProps } from './OpenBook';
+import { StageScene } from './StageScene';
 import { StageSlip } from './StageSlip';
 import { slipFor } from './stage-slips';
+import { useSlipPlay } from './useSlipPlay';
 import styles from './book.module.css';
 
 const onResize = (f: () => void) => {
@@ -44,6 +46,7 @@ export function BookSpreads({
   const [hinged] = useState(turning === 'open');
   const [anchor, setAnchor] = useState({ stageIdx: initialStageIdx, lessonNo: initialLessonNo });
   const [flip, setFlip] = useState<{ low: number; high: number; back: boolean; id: number } | null>(null);
+  const { stepOf, press } = useSlipPlay();
   const headRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(focusOnOpen);
 
@@ -84,6 +87,9 @@ export function BookSpreads({
     return () => window.removeEventListener('keydown', onKey);
   }, [at]);
 
+  const slipOn = (s: Spread) => (s.kind === 'stage' && s.part === 0 ? slipFor(course.stages[s.stageIdx]) : null);
+  const bodyClass = (s: Spread) => `${styles.pageBody} ${slipOn(s) ? styles.scenePage : ''}`;
+
   const lessonList = (lessons: BookshelfLessonItem[]) => (
     <ol className={styles.lessons}>
       {lessons.map((l) => (
@@ -98,8 +104,33 @@ export function BookSpreads({
     return (
       <p className={styles.running}>
         {stage.shortTitle} · {stage.subtitle}
-        {s.part > 0 && ' (tiếp)'}
+        {s.part > (slipFor(stage) ? 1 : 0) && ' (tiếp)'}
       </p>
+    );
+  };
+
+  const doneIn = (stage: BookshelfStage) => stage.lessons.filter((l) => done.has(l.no)).length;
+
+  const stageHeading = (stage: BookshelfStage, live: boolean) => (
+    <>
+      <p className={styles.numeral}>Chặng {stage.stageNumber}</p>
+      <h2 ref={live ? headRef : undefined} tabIndex={-1} className={styles.stageName}>
+        {stage.subtitle}
+      </h2>
+      <p className={styles.meta}>
+        {stage.lessons.length} bài
+        {stage.estimatedHoursLabel && `, ${stage.estimatedHoursLabel.replace('~', 'khoảng ')}`}
+        {doneIn(stage) > 0 && `, đã xong ${doneIn(stage)}`}
+      </p>
+    </>
+  );
+
+  const startLink = (stage: BookshelfStage) => {
+    const next = stage.lessons.find((l) => !done.has(l.no)) ?? stage.lessons[0];
+    return (
+      <Link href={`${course.lessonBaseHref}?lesson=${next.index}`} className={styles.cta}>
+        {doneIn(stage) === stage.lessons.length ? 'Học lại từ' : 'Học'} bài {next.no}
+      </Link>
     );
   };
 
@@ -126,58 +157,40 @@ export function BookSpreads({
       );
     }
     const stage = course.stages[s.stageIdx];
-    const doneHere = stage.lessons.filter((l) => done.has(l.no)).length;
-    const next = stage.lessons.find((l) => !done.has(l.no)) ?? stage.lessons[0];
-    const slip = slipFor(stage);
-    const plate = (
-      <CoverDrawing
-        className={slip ? styles.introPlate : styles.plate}
-        slug={course.slug}
-        stageCount={course.stageCount}
-        doneStages={doneStages}
-        spotlight={s.stageIdx}
-      />
-    );
-    const heading = (
-      <>
-        <p className={styles.numeral}>Chặng {stage.stageNumber}</p>
-        <h2 ref={live ? headRef : undefined} tabIndex={-1} className={styles.stageName}>
-          {stage.subtitle}
-        </h2>
-        <p className={styles.meta}>
-          {stage.lessons.length} bài
-          {stage.estimatedHoursLabel && `, ${stage.estimatedHoursLabel.replace('~', 'khoảng ')}`}
-          {doneHere > 0 && `, đã xong ${doneHere}`}
-        </p>
-      </>
-    );
-    const start = next && (
-      <Link href={`${course.lessonBaseHref}?lesson=${next.index}`} className={styles.cta}>
-        {doneHere === stage.lessons.length ? 'Học lại từ' : 'Học'} bài {next.no}
-      </Link>
-    );
-    if (slip) {
-      return (
-        <div className={styles.asking}>
-          <div className={styles.askingTop}>
-            <div>{heading}</div>
-            {plate}
-          </div>
-          <StageSlip key={s.stageIdx} slip={slip} stage={stage} />
-          {start}
-        </div>
-      );
-    }
+    const slip = slipOn(s);
+    if (slip) return <StageScene key={s.stageIdx} slip={slip} step={stepOf(s.stageIdx)} sizes="546px" />;
     return (
       <div className={styles.opening}>
-        {plate}
-        {heading}
-        {start}
+        <CoverDrawing
+          className={styles.plate}
+          slug={course.slug}
+          stageCount={course.stageCount}
+          doneStages={doneStages}
+          spotlight={s.stageIdx}
+        />
+        {stageHeading(stage, live)}
+        {startLink(stage)}
       </div>
     );
   };
 
-  const rightPage = (s: Spread) => {
+  const rightPage = (s: Spread, live = false) => {
+    const slip = slipOn(s);
+    if (s.kind === 'stage' && slip) {
+      const stage = course.stages[s.stageIdx];
+      return (
+        <div className={styles.asking}>
+          <div>{stageHeading(stage, live)}</div>
+          <StageSlip slip={slip} stage={stage} step={stepOf(s.stageIdx)} onPress={() => press(s.stageIdx)} />
+          <div className={styles.askingEnd}>
+            {startLink(stage)}
+            <button type="button" className={styles.toList} onClick={() => go(spreads.indexOf(s) + 1)}>
+              Xem {stage.lessons.length} bài
+            </button>
+          </div>
+        </div>
+      );
+    }
     if (s.kind === 'stage') {
       return (
         <>
@@ -242,10 +255,10 @@ export function BookSpreads({
       />
 
       <section className={`${styles.page} ${styles.pageLeft}`} aria-label="Trang trái">
-        <div className={styles.pageBody}>{leftPage(low, low === here)}</div>
+        <div className={bodyClass(low)}>{leftPage(low, low === here)}</div>
       </section>
       <section className={`${styles.page} ${styles.pageRight}`} aria-label="Trang phải">
-        <div className={styles.pageBody}>{rightPage(high)}</div>
+        <div className={styles.pageBody}>{rightPage(high, high === here)}</div>
       </section>
 
       <div className={styles.foot} data-hien-sau="">
@@ -273,7 +286,7 @@ export function BookSpreads({
             <div className={styles.pageBody}>{rightPage(low)}</div>
           </div>
           <div className={`${styles.face} ${styles.faceBack} ${styles.pageLeft}`}>
-            <div className={styles.pageBody}>{leftPage(high, false)}</div>
+            <div className={bodyClass(high)}>{leftPage(high, false)}</div>
           </div>
         </div>
       )}
@@ -282,7 +295,7 @@ export function BookSpreads({
         <BookLid course={course} doneStages={doneStages}>
           <div className={`${styles.case} ${styles.caseLeft}`} style={{ '--anh-mo': `url(/tu-sach/mo-${course.slug}.webp)` } as CSSProperties} />
           <div className={`${styles.page} ${styles.lidPage}`}>
-            <div className={styles.pageBody}>{leftPage(here, false)}</div>
+            <div className={bodyClass(here)}>{leftPage(here, false)}</div>
           </div>
         </BookLid>
       )}

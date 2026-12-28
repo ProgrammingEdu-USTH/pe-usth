@@ -81,10 +81,10 @@ export const SHELL_HTML = `
     </div>
     <button class="hero" data-go="learn">
       <div class="eyebrow" id="heroEyebrow"></div>
-      <h2 id="heroTitle">Bắt đầu học</h2>
-      <div class="sub" id="heroSub"></div>
+      <h2 id="heroSub"></h2>
       <div class="vi" id="heroVi" hidden></div>
-      <div class="row"><div class="chia" id="heroChia"></div><span class="pct" id="heroPct">—</span><span class="play"><svg class="i"><use href="#i-play"/></svg></span></div>
+      <div class="chia" id="heroChia"></div>
+      <div class="row"><span class="play"><svg class="i"><use href="#i-play"/></svg><span id="heroTitle">Bắt đầu học</span></span><span class="pct" id="heroPct">—</span></div>
     </button>
     <a class="khac" id="heroKhac" hidden></a>
     <div class="acc" id="accRow"><a class="glass" href="/login">Đăng nhập</a><a class="glass chinh" href="/register">Tạo tài khoản</a></div>

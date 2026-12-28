@@ -8,5 +8,15 @@ tai_phong() {
 }
 tai_phong Gloock Gloock
 tai_phong Yeseva+One YesevaOne
-node --experimental-strip-types ve.mjs "$@"
-"${PY:-python3}" webp.py ra ../../frontend/public/tu-sach
+tai_phong Be+Vietnam+Pro:wght@600 BeVietnamPro
+tai_phong JetBrains+Mono:wght@700 JetBrainsMono
+
+ra=../../frontend/public/tu-sach
+if [ "${1:-}" != chuyen ]; then
+  node --experimental-strip-types ve.mjs "$@"
+  "${PY:-python3}" webp.py ra "$ra"
+fi
+if [ $# = 0 ] || [ "$1" = chuyen ]; then
+  node --experimental-strip-types chuyen/chup.mjs "${@:2}"
+  "${PY:-python3}" chuyen/webp.py chuyen/ra "$ra"
+fi

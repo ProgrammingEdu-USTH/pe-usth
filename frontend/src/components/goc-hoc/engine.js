@@ -1030,8 +1030,8 @@ function apDungSo(){
   const chang = TIEP ? TIEP.chang : CUR ? CUR.m.lessons.map((l) => ({ xong: l.state === 'done', day: l === CUR.l })) : [];
   T('heroEyebrow', TIEP ? TIEP.phan : CUR ? CUR.m.name : CONTENT.course.name);
   T('heroTitle', TIEP ? TIEP.nhan : USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');
-  T('heroSub', TIEP ? TIEP.ten : CUR ? `Bài ${CUR.l.no}/${TOTAL} · ${CUR.l.title}` : '');
-  T('heroPct', !chang.length || (!TIEP && USER.lessonsDone == null) ? '—' : `${chang.filter((b) => b.xong).length}/${chang.length} bài`);
+  T('heroSub', TIEP ? TIEP.ten : CUR ? CUR.l.title : CONTENT.course.name);
+  T('heroPct', !chang.length || (!TIEP && USER.lessonsDone == null) ? '—' : `Xong ${chang.filter((b) => b.xong).length}/${chang.length} bài`);
   $('#heroChia')?.replaceChildren(...chang.map((b) => {
     const o = document.createElement('i');
     o.toggleAttribute('data-xong', b.xong);

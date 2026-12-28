@@ -30,6 +30,7 @@ const TEP = [
   'src/components/man-chao/man-chao.module.css',
   'src/components/bookshelf/cover-stage.module.css',
   'src/components/bookshelf/book.module.css',
+  'src/components/bookshelf/stage-slip.module.css',
   'src/components/bookshelf/shell.module.css',
   'src/components/code-input/code-input.module.css',
   'src/components/snow/snow.css',

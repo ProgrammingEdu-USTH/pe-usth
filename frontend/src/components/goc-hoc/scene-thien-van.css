@@ -37,8 +37,14 @@ html[data-theme="thien-van"]:has([data-tv-surface=""]) .play {
   box-shadow: 0 6px 18px rgba(201, 166, 70, .4);
 }
 html[data-theme="thien-van"]:has([data-tv-surface=""]) .hero {
+  --muc: rgba(221, 190, 120, .36);
+  --nhat: var(--faint);
+  --nhan: var(--amber);
+  --vach: rgba(255, 255, 255, .2);
+  --mai: none;
+  padding-top: 18px;
   background: linear-gradient(135deg, rgba(201, 166, 70, .30), rgba(138, 109, 30, .22) 55%, rgba(157, 188, 255, .12));
-  border-color: rgba(221, 190, 120, .36);
+  color: inherit;
 }
 html[data-theme="thien-van"]:has([data-tv-surface=""]) .prog i {
   background: linear-gradient(90deg, var(--amber), #C9A646);

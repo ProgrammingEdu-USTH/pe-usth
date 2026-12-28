@@ -95,6 +95,7 @@ for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }],
     await page.goto('/');
     const vao = page.locator('.hero');
     await expect(vao.locator('#heroVi')).toHaveText(lyDo);
+    await expect(vao.locator('#heroChia i[data-day]')).toHaveCount(1);
     await khongTran(page);
     await page.waitForTimeout(600);
     expect(goi, 'khách làm khảo sát mà có lượt gọi máy chủ').toEqual([]);

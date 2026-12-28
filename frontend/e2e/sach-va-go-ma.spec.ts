@@ -65,10 +65,69 @@ for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1024, 600], [1440, 90
     await expect(page.getByRole('heading', { name: 'Mục lục' })).toBeVisible();
     expect(await tranNgang(page), 'mục lục').toBeLessThanOrEqual(0);
     await page.goto('/bookshelf/python?step=lessons&stage=2', { waitUntil: 'load' });
+    await expect(page.getByRole('region', { name: 'Thử một dòng mã của chặng 2' })).toBeVisible();
+    expect(await tranNgang(page), 'trang mở chặng').toBeLessThanOrEqual(0);
+    const sangDanhSach = page.getByRole('button', { name: /^Xem \d+ bài$/ });
+    if (await sangDanhSach.isVisible()) await sangDanhSach.click();
     await expect(page.locator('a[data-state]').first()).toBeVisible();
     expect(await tranNgang(page), 'danh sách bài').toBeLessThanOrEqual(0);
   });
 }
+
+for (const [w, h, cham] of [[390, 664, true], [1536, 674, false], [1366, 650, false], [1024, 600, false]] as const) {
+  test(`mở một chặng ${w}×${h}: thấy câu hỏi và nút Chạy, bấm thì bảng đổi thành kết quả ngay trong màn`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: cham, hasTouch: cham, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const loi: string[] = [];
+    page.on('pageerror', (e) => loi.push(String(e)));
+    for (const chang of [3, 4, 11]) {
+      await page.goto(`/bookshelf/python?step=lessons&stage=${chang}`, { waitUntil: 'load' });
+      const the = page.getByRole('region', { name: `Thử một dòng mã của chặng ${chang}` });
+      const chay = the.getByRole('button', { name: 'Chạy' });
+      await expect(chay).toBeVisible();
+      if (cham) await chay.scrollIntoViewIfNeeded();
+      else await expect(page.getByRole('link', { name: /^Học bài \d+$/ })).toBeInViewport({ ratio: 1 });
+      await expect(chay).toBeInViewport({ ratio: 1 });
+      await expect(the.getByText('Đoán trước, rồi bấm Chạy.')).toBeInViewport({ ratio: 1 });
+      const truoc = await the.getByRole('row').allInnerTexts();
+      await chay.click();
+      await expect(the.getByText(/Bài \d+ dạy cách này\./)).toBeInViewport({ ratio: 1 });
+      expect(await the.getByRole('row').allInnerTexts()).not.toEqual(truoc);
+      expect(await tranNgang(page)).toBeLessThanOrEqual(0);
+      expect(await the.getByRole('cell').evaluateAll((os) => os.filter((o) => o.scrollWidth > o.clientWidth).map((o) => o.textContent)), 'ô bị cắt chữ').toEqual([]);
+      await the.getByRole('button', { name: 'Làm lại' }).click();
+      expect(await the.getByRole('row').allInnerTexts()).toEqual(truoc);
+    }
+    expect(loi).toEqual([]);
+    await context.close();
+  });
+}
+
+test('bấm Chạy: từng bước nói việc đang làm và sáng đúng khúc mã, xong thì cảnh đổi; bấm giữa chừng là xem luôn', async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 674 });
+  await page.goto('/bookshelf/python?step=lessons&stage=3', { waitUntil: 'load' });
+  const the = page.getByRole('region', { name: 'Thử một dòng mã của chặng 3' });
+  const canh = page.locator('[data-tranh]');
+  const mo = () => canh.locator('img').last().evaluate((o) => getComputedStyle(o).opacity);
+  await expect(canh.locator('img')).toHaveCount(2);
+  expect(await canh.locator('img').evaluateAll((os) => Promise.all(os.map(async (o) => { const a = o as HTMLImageElement; await a.decode(); return a.naturalWidth > 0; })))).toEqual([true, true]);
+  expect(await mo()).toBe('0');
+  await the.getByRole('button', { name: 'Chạy', exact: true }).click();
+  await expect(the.locator('code [data-lit]')).toHaveText('groupby("mon")');
+  await expect(the.getByText('Tìm các dòng có cùng tên món.')).toBeVisible();
+  await expect(the.locator('code [data-lit]')).toHaveText('["coc"].sum()');
+  await expect(the.getByText('Trà đào, 5 cốc.')).toBeVisible();
+  await expect.poll(mo).toBe('1');
+  await the.getByRole('button', { name: 'Làm lại' }).click();
+  await the.getByRole('button', { name: 'Chạy', exact: true }).click();
+  await the.getByRole('button', { name: 'Xem luôn' }).click();
+  await expect(the.getByRole('button', { name: 'Làm lại' })).toBeVisible({ timeout: 500 });
+
+  await page.getByRole('button', { name: 'Xem 32 bài' }).click();
+  await expect(page.getByRole('link', { name: /Series: một cột dữ liệu có nhãn/ })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('ArrowLeft');
+  await expect(the.getByRole('button', { name: 'Làm lại' })).toBeVisible();
+});
 
 test('sách trên máy tính: lật trang bằng phím mũi tên và nhãn chặng, địa chỉ đi theo, Quay lại thì về bìa', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 650 });

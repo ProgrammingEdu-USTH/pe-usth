@@ -489,6 +489,68 @@
   margin-top: 18px;
 }
 
+.pageLeft .scenePage,
+.lidPage .scenePage {
+  inset: 16px 22px 54px;
+  overflow: hidden;
+}
+
+.asking {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 0;
+}
+
+.asking > * {
+  flex: none;
+}
+
+.asking > section {
+  width: auto;
+  max-width: 542px;
+  margin: 0 9px;
+}
+
+.asking .stageName {
+  max-width: none;
+}
+
+.asking .numeral,
+.asking .cta {
+  margin-top: 0;
+}
+
+.asking .meta {
+  margin-top: 6px;
+}
+
+.askingEnd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.toList {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--bs-paper-border);
+  border-radius: 10px;
+  background: none;
+  color: var(--bs-primary-text);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toList:focus-visible {
+  outline: 3px solid var(--bs-primary-text);
+  outline-offset: 3px;
+}
+
 .runningHead {
   flex: none;
   margin: 0 0 8px;
@@ -576,6 +638,7 @@
 @media (hover: hover) and (pointer: fine) {
   .lesson:hover,
   .tocRow:hover,
+  .toList:hover,
   .turn:hover {
     background: var(--bs-paper-card);
   }
@@ -624,6 +687,38 @@
   }
   .introPlate {
     width: 124px;
+  }
+}
+
+@media (max-height: 760px) {
+  .asking {
+    gap: 9px;
+  }
+  .asking .cta,
+  .toList {
+    min-height: 44px;
+  }
+  .asking .stageName {
+    font-size: 22px;
+  }
+}
+
+@media (max-height: 700px) {
+  .asking .meta {
+    display: none;
+  }
+}
+
+@media (max-height: 640px) {
+  .asking {
+    gap: 5px;
+  }
+  .asking .numeral {
+    display: none;
+  }
+  .asking .stageName {
+    font-size: 18px;
+    line-height: 1.2;
   }
 }
 
@@ -822,6 +917,19 @@
 .stageBtn[aria-expanded='true'] .chevron {
   margin-top: 5px;
   transform: rotate(225deg);
+}
+
+.slipWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  padding: 2px 9px 18px;
+}
+
+.slipWrap > figure {
+  width: 100%;
+  max-width: 580px;
 }
 
 .stages .lessons {

@@ -8,6 +8,10 @@ import { Outcomes } from './BookSpreads';
 import { CoverDrawing } from './CoverDrawing';
 import { LessonRow, lessonState } from './LessonRow';
 import type { OpenBookProps } from './OpenBook';
+import { StageScene } from './StageScene';
+import { StageSlip } from './StageSlip';
+import { slipFor } from './stage-slips';
+import { useSlipPlay } from './useSlipPlay';
 import styles from './book.module.css';
 
 export function BookScroll({
@@ -24,6 +28,7 @@ export function BookScroll({
   const doneStages = course.stages.flatMap((s, i) => (s.lessons.every((l) => done.has(l.no)) ? [i] : []));
   const currentStage = course.stages.findIndex((s) => s.lessons.some((l) => l.no === currentLessonNo));
   const [hinged] = useState(turning === 'open');
+  const { stepOf, press } = useSlipPlay();
   const [picked, setPicked] = useState<number | null>(initialStageIdx);
   const open = picked ?? Math.max(0, currentStage);
 
@@ -78,10 +83,12 @@ export function BookScroll({
             const isOpen = open === i;
             const doneHere = stage.lessons.filter((l) => done.has(l.no)).length;
             const all = doneHere === stage.lessons.length;
+            const slip = isOpen ? slipFor(stage) : null;
             return (
               <li key={stage.stageNumber} data-open={isOpen ? '' : undefined}>
                 <h4
                   className={styles.stageHead}
+                  data-thanh-tren={isOpen ? '' : undefined}
                   ref={(el) => {
                     stageRefs.current[i] = el;
                   }}
@@ -111,6 +118,12 @@ export function BookScroll({
                     <span className={styles.chevron} aria-hidden="true" />
                   </button>
                 </h4>
+                {slip && (
+                  <div className={styles.slipWrap}>
+                    <StageScene slip={slip} step={stepOf(i)} sizes="(max-width: 720px) calc(100vw - 42px), 680px" />
+                    <StageSlip slip={slip} stage={stage} step={stepOf(i)} onPress={() => press(i)} />
+                  </div>
+                )}
                 {isOpen && (
                   <ol className={styles.lessons}>
                     {stage.lessons.map((l) => (
@@ -131,7 +144,7 @@ export function BookScroll({
       </div>
 
       {directLessonHref && next && (
-        <div className={styles.dock}>
+        <div className={styles.dock} data-thanh-duoi="">
           <Link href={directLessonHref} className={styles.dockCta}>
             <strong>{currentLessonNo === null ? 'Vào bài 1' : `Học tiếp bài ${currentLessonNo}`}</strong>
             <span>{next.title}</span>

@@ -1,4 +1,5 @@
 import type { BookshelfLessonItem, BookshelfStage } from './bookshelf-catalog';
+import { slipFor } from './stage-slips.ts';
 
 export type IntroSpread = { kind: 'intro' };
 export type StageSpread = {
@@ -36,9 +37,14 @@ function takePage(lessons: BookshelfLessonItem[], from: number, { rows, chars }:
 
 export function buildSpreads(stages: Pick<BookshelfStage, 'lessons'>[], size: PageSize): Spread[] {
   const spreads: Spread[] = [{ kind: 'intro' }];
-  stages.forEach(({ lessons }, stageIdx) => {
+  stages.forEach((stage, stageIdx) => {
+    const { lessons } = stage;
     let at = 0;
     let part = 0;
+    if (slipFor(stage)) {
+      spreads.push({ kind: 'stage', stageIdx, part, left: [], right: [] });
+      part = 1;
+    }
     do {
       const left = part === 0 ? [] : takePage(lessons, at, size);
       at += left.length;

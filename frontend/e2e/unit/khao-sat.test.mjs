@@ -116,6 +116,17 @@ test('Góc học: chưa có mục tiêu và chưa vướng gì thì giữ thứ 
   assert.ok(vuong.ke && vuong.ke.href !== vuong.href, 'không ai bị giữ lại ở một bài');
 });
 
+test('ô "Học tiếp" vẽ mỗi bài của chặng một vạch: đúng một vạch là bài đang mời, và bài đã xong mà cần ôn vẫn tính là đã xong', () => {
+  const moi = baiKeCua(hoSo(KS));
+  assert.deepEqual([moi.chang.length, moi.chang.filter((x) => x.xong).length, moi.chang.findIndex((x) => x.day)], [veDuong(hoSo(KS)).phan[0].bai.length, 0, 0]);
+  const h = vuaHoc(KS, [[4, 'PY04']]);
+  const bai = Object.fromEntries(['PY01', 'PY02', 'PY03', 'PY04'].map((m) => [`python_advanced:${m}`, { dung: 0, sai: 0, lanDau: null, ...h.bai[`python_advanced:${m}`], xong: true }]));
+  assert.equal(veDuong({ ...h, bai }).phan[0].bai[3].o, 'can-on');
+  const vuong = baiKeCua({ ...h, bai });
+  assert.deepEqual(vuong.chang.flatMap((x, i) => (x.day ? [i] : [])), [3]);
+  assert.equal(vuong.chang.filter((x) => x.xong).length, 4);
+});
+
 test('gợi ý ngoài bài học khớp concepts.js, liên quan tới đường đang đi, và chỉ thứ làm được ngay', () => {
   const nguon = readFileSync(new URL('../../public/quan-may/concepts.js', import.meta.url), 'utf8');
   const chinh = readFileSync(new URL('../../public/quan-may/quan-may.js', import.meta.url), 'utf8');

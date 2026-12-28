@@ -84,7 +84,7 @@ export const SHELL_HTML = `
       <h2 id="heroTitle">Bắt đầu học</h2>
       <div class="sub" id="heroSub"></div>
       <div class="vi" id="heroVi" hidden></div>
-      <div class="row"><div class="prog"><i id="heroProg"></i></div><span class="pct" id="heroPct">—</span><span class="play"><svg class="i"><use href="#i-play"/></svg></span></div>
+      <div class="row"><div class="chia" id="heroChia"></div><span class="pct" id="heroPct">—</span><span class="play"><svg class="i"><use href="#i-play"/></svg></span></div>
     </button>
     <a class="khac" id="heroKhac" hidden></a>
     <div class="acc" id="accRow"><a class="glass" href="/login">Đăng nhập</a><a class="glass chinh" href="/register">Tạo tài khoản</a></div>

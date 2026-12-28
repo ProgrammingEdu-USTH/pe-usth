@@ -300,7 +300,11 @@ html[data-tuyet] #tuyetMai{opacity:1}
 .khac{flex-shrink:0;display:flex;align-items:center;min-height:44px;margin:-6px 0;padding:0 6px;color:inherit;font-size:14px;line-height:1.35;text-underline-offset:4px}
 .prog{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.14);overflow:hidden}
 .prog i{display:block;height:100%;width:44%;border-radius:7px;background:linear-gradient(90deg,var(--amber),var(--sakura))}
-.hero .pct{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.chia{flex:1;min-width:0;display:flex;align-items:center;gap:2px;height:16px}
+.chia i{flex:1;min-width:0;height:7px;border-radius:2px;background:rgba(255,255,255,.2)}
+.chia i[data-xong]{background:var(--amber)}
+.chia i[data-day]{height:15px;box-shadow:inset 0 0 0 1.5px var(--amber)}
+.hero .pct{white-space:nowrap;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .play{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:#3a1d14;box-shadow:0 6px 18px rgba(255,170,90,.4);flex:none}
 .play svg{fill:currentColor;stroke:none;width:18px;height:18px;margin-left:3px}
 
@@ -311,7 +315,7 @@ html[data-tuyet] #tuyetMai{opacity:1}
 @media (hover: hover) and (pointer: fine){
   .acc a:hover{filter:brightness(1.1)}
 }
-.moi .pill.dn,.moi .pill.xpp,.moi .pill.bd,.moi #badge,.moi .hero .prog,.moi .hero .pct,.moi .today>:not(.fb),
+.moi .pill.dn,.moi .pill.xpp,.moi .pill.bd,.moi #badge,.moi .hero .chia,.moi .hero .pct,.moi .today>:not(.fb),
 .moi .mi[data-go="practice"],.moi .mi[data-go="achievements"],.moi .mi[data-go="phone"]{display:none}
 .moi .hero{padding-right:84px}
 .moi .hero .row{position:absolute;right:18px;bottom:0;top:0;margin:0}

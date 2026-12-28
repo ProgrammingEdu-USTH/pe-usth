@@ -1027,12 +1027,17 @@ function apDungSo(){
   const acc = $('#accRow'); if (acc) acc.hidden = USER.taiKhoan === 'that';
   const prof = $('#profile'); if (prof) prof.hidden = USER.taiKhoan !== 'that';
 
-  const pct = TIEP ? Math.round((TIEP.xong / TIEP.tong) * 100) : USER.lessonsDone == null ? null : PCT;
+  const chang = TIEP ? TIEP.chang : CUR ? CUR.m.lessons.map((l) => ({ xong: l.state === 'done', day: l === CUR.l })) : [];
   T('heroEyebrow', TIEP ? TIEP.phan : CUR ? CUR.m.name : CONTENT.course.name);
   T('heroTitle', TIEP ? TIEP.nhan : USER.lessonsDone ? 'Học tiếp' : 'Bắt đầu học');
   T('heroSub', TIEP ? TIEP.ten : CUR ? `Bài ${CUR.l.no}/${TOTAL} · ${CUR.l.title}` : '');
-  T('heroPct', pct == null ? '—' : pct + '%');
-  const hp = $('#heroProg'); if (hp) hp.style.width = (pct ?? 0) + '%';
+  T('heroPct', !chang.length || (!TIEP && USER.lessonsDone == null) ? '—' : `${chang.filter((b) => b.xong).length}/${chang.length} bài`);
+  $('#heroChia')?.replaceChildren(...chang.map((b) => {
+    const o = document.createElement('i');
+    o.toggleAttribute('data-xong', b.xong);
+    o.toggleAttribute('data-day', b.day);
+    return o;
+  }));
   const vi = $('#heroVi'); if (vi && TIEP) { vi.textContent = TIEP.lyDo; vi.hidden = false; if (TIEP.vi.length) vi.dataset.vi = TIEP.vi.join(' '); }
   const khac = $('#heroKhac');
   if (khac) {

@@ -489,6 +489,35 @@
   margin-top: 18px;
 }
 
+.asking {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 0;
+}
+
+.asking > * {
+  flex: none;
+}
+
+.askingTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  width: 100%;
+}
+
+.asking .stageName {
+  max-width: none;
+}
+
+.asking .numeral,
+.asking .cta {
+  margin-top: 0;
+}
+
 .runningHead {
   flex: none;
   margin: 0 0 8px;
@@ -624,6 +653,50 @@
   }
   .introPlate {
     width: 124px;
+  }
+}
+
+@media (max-height: 760px), (max-width: 1240px) {
+  .asking {
+    gap: 9px;
+  }
+  .asking .cta {
+    min-height: 44px;
+  }
+  .asking .introPlate {
+    width: 88px;
+  }
+  .asking .stageName {
+    font-size: 22px;
+  }
+}
+
+@media (max-height: 670px) {
+  .asking {
+    position: relative;
+  }
+  .asking .askingTop {
+    display: block;
+    box-sizing: border-box;
+    padding-right: 136px;
+  }
+  .asking .introPlate {
+    display: none;
+  }
+  .asking .cta {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0 14px;
+  }
+}
+
+@media (max-height: 620px) {
+  .asking .stageName {
+    font-size: 18px;
+  }
+  .asking .meta {
+    display: none;
   }
 }
 
@@ -822,6 +895,12 @@
 .stageBtn[aria-expanded='true'] .chevron {
   margin-top: 5px;
   transform: rotate(225deg);
+}
+
+.slipWrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 12px;
 }
 
 .stages .lessons {

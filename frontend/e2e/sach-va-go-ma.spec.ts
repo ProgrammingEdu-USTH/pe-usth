@@ -70,6 +70,35 @@ for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1024, 600], [1440, 90
   });
 }
 
+for (const [w, h, cham] of [[390, 664, true], [1536, 674, false], [1366, 650, false], [1024, 600, false]] as const) {
+  test(`mở một chặng ${w}×${h}: thấy câu hỏi và nút Chạy, bấm thì bảng đổi thành kết quả ngay trong màn`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: cham, hasTouch: cham, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const loi: string[] = [];
+    page.on('pageerror', (e) => loi.push(String(e)));
+    for (const chang of [3, 4, 11]) {
+      await page.goto(`/bookshelf/python?step=lessons&stage=${chang}`, { waitUntil: 'load' });
+      const the = page.getByRole('region', { name: `Thử một dòng mã của chặng ${chang}` });
+      const chay = the.getByRole('button', { name: 'Chạy' });
+      await expect(chay).toBeVisible();
+      if (cham) await chay.scrollIntoViewIfNeeded();
+      else await expect(page.getByRole('link', { name: /^Học bài \d+$/ })).toBeInViewport({ ratio: 1 });
+      await expect(chay).toBeInViewport({ ratio: 1 });
+      await expect(the.getByText('Đoán trước, rồi bấm Chạy.')).toBeInViewport({ ratio: 1 });
+      const truoc = await the.getByRole('row').allInnerTexts();
+      await chay.click();
+      await expect(the.getByText(/Bài \d+ dạy cách này\./)).toBeInViewport({ ratio: 1 });
+      expect(await the.getByRole('row').allInnerTexts()).not.toEqual(truoc);
+      expect(await tranNgang(page)).toBeLessThanOrEqual(0);
+      expect(await the.getByRole('cell').evaluateAll((os) => os.filter((o) => o.scrollWidth > o.clientWidth).map((o) => o.textContent)), 'ô bị cắt chữ').toEqual([]);
+      await the.getByRole('button', { name: 'Làm lại' }).click();
+      expect(await the.getByRole('row').allInnerTexts()).toEqual(truoc);
+    }
+    expect(loi).toEqual([]);
+    await context.close();
+  });
+}
+
 test('sách trên máy tính: lật trang bằng phím mũi tên và nhãn chặng, địa chỉ đi theo, Quay lại thì về bìa', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 650 });
   await page.goto('/bookshelf/python', { waitUntil: 'load' });

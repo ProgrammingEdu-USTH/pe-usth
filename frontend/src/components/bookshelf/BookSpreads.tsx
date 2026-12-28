@@ -9,6 +9,8 @@ import { buildSpreads, findSpread, pageSize, type Spread } from './book-pages';
 import { CoverDrawing } from './CoverDrawing';
 import { LessonRow, lessonState } from './LessonRow';
 import type { OpenBookProps } from './OpenBook';
+import { StageSlip } from './StageSlip';
+import { slipFor } from './stage-slips';
 import styles from './book.module.css';
 
 const onResize = (f: () => void) => {
@@ -126,15 +128,18 @@ export function BookSpreads({
     const stage = course.stages[s.stageIdx];
     const doneHere = stage.lessons.filter((l) => done.has(l.no)).length;
     const next = stage.lessons.find((l) => !done.has(l.no)) ?? stage.lessons[0];
-    return (
-      <div className={styles.opening}>
-        <CoverDrawing
-          className={styles.plate}
-          slug={course.slug}
-          stageCount={course.stageCount}
-          doneStages={doneStages}
-          spotlight={s.stageIdx}
-        />
+    const slip = slipFor(stage);
+    const plate = (
+      <CoverDrawing
+        className={slip ? styles.introPlate : styles.plate}
+        slug={course.slug}
+        stageCount={course.stageCount}
+        doneStages={doneStages}
+        spotlight={s.stageIdx}
+      />
+    );
+    const heading = (
+      <>
         <p className={styles.numeral}>Chặng {stage.stageNumber}</p>
         <h2 ref={live ? headRef : undefined} tabIndex={-1} className={styles.stageName}>
           {stage.subtitle}
@@ -144,11 +149,30 @@ export function BookSpreads({
           {stage.estimatedHoursLabel && `, ${stage.estimatedHoursLabel.replace('~', 'khoảng ')}`}
           {doneHere > 0 && `, đã xong ${doneHere}`}
         </p>
-        {next && (
-          <Link href={`${course.lessonBaseHref}?lesson=${next.index}`} className={styles.cta}>
-            {doneHere === stage.lessons.length ? 'Học lại từ' : 'Học'} bài {next.no}
-          </Link>
-        )}
+      </>
+    );
+    const start = next && (
+      <Link href={`${course.lessonBaseHref}?lesson=${next.index}`} className={styles.cta}>
+        {doneHere === stage.lessons.length ? 'Học lại từ' : 'Học'} bài {next.no}
+      </Link>
+    );
+    if (slip) {
+      return (
+        <div className={styles.asking}>
+          <div className={styles.askingTop}>
+            <div>{heading}</div>
+            {plate}
+          </div>
+          <StageSlip key={s.stageIdx} slip={slip} stage={stage} />
+          {start}
+        </div>
+      );
+    }
+    return (
+      <div className={styles.opening}>
+        {plate}
+        {heading}
+        {start}
       </div>
     );
   };

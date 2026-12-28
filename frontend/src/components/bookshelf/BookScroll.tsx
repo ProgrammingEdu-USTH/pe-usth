@@ -8,6 +8,8 @@ import { Outcomes } from './BookSpreads';
 import { CoverDrawing } from './CoverDrawing';
 import { LessonRow, lessonState } from './LessonRow';
 import type { OpenBookProps } from './OpenBook';
+import { StageSlip } from './StageSlip';
+import { slipFor } from './stage-slips';
 import styles from './book.module.css';
 
 export function BookScroll({
@@ -78,6 +80,7 @@ export function BookScroll({
             const isOpen = open === i;
             const doneHere = stage.lessons.filter((l) => done.has(l.no)).length;
             const all = doneHere === stage.lessons.length;
+            const slip = isOpen ? slipFor(stage) : null;
             return (
               <li key={stage.stageNumber} data-open={isOpen ? '' : undefined}>
                 <h4
@@ -111,6 +114,11 @@ export function BookScroll({
                     <span className={styles.chevron} aria-hidden="true" />
                   </button>
                 </h4>
+                {slip && (
+                  <div className={styles.slipWrap}>
+                    <StageSlip slip={slip} stage={stage} />
+                  </div>
+                )}
                 {isOpen && (
                   <ol className={styles.lessons}>
                     {stage.lessons.map((l) => (

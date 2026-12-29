@@ -1,27 +1,3 @@
-/**
- * Unit test cho logic thuần của bộ xem từng bước — frontend/src/lib/trace.ts.
- *
- * Vì sao phải có: ba hàm ở đây quyết định người học ĐỌC ĐƯỢC GÌ.
- *  - `stopNotice` là chỗ duy nhất nói ra "vết đã bị cắt". Im lặng ở đây nghĩa
- *    là người học thấy vết dừng ở bước 1000 và tưởng chương trình mình dừng ở
- *    đó — kết luận sai hoàn toàn về chương trình của chính họ.
- *  - `formatValue` phải giữ lại dấu hiệu "đã cắt bớt": `[1, 2, 3]` thay cho một
- *    list 5000 phần tử là một lời nói sai, không phải một bản rút gọn.
- *  - `outputAt` là thứ làm cho panel đầu ra khớp với bước đang xem.
- *
- * Fixture dưới đây là đầu ra THẬT của src/python-runner/tracer/pe_tracer.py
- * (chạy `py src/python-runner/tracer/pe_tracer_test.py` để xem), không phải
- * hình dạng tự bịa — đúng cái bẫy đã ghi trong AGENTS.md.
- *
- * Bằng chứng bộ test này bắt được lỗi thật (gỡ bản sửa ra, test phải trượt):
- *  - stopNotice trả null cho 'step-limit' (im lặng khi cắt vết) → 2 ca trượt.
- *  - formatValue bỏ nhánh `more` (không nói list bị cắt) → 2 ca trượt.
- *  - formatValue bỏ nhánh 'cycle' (dữ liệu tự tham chiếu) → 1 ca trượt.
- *  - outputAt luôn trả doc.stdout (đầu ra không theo bước) → 2 ca trượt.
- *  - changedNames so cả khi khác độ sâu stack → 1 ca trượt.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -37,11 +13,6 @@ import {
   stopNotice,
 } from '../../src/lib/trace.ts';
 
-// CỐ Ý KHÔNG khớp `PE_LIMITS` thật (nay là timeBudgetMs 4000): câu cảnh báo
-// "hết thời gian" phải lấy số TỪ `doc.limits`, nên một fixture mang con số khác
-// là thứ duy nhất chứng minh được điều đó. Fixture trùng hằng thật thì một bản
-// `stopNotice` ghi cứng "4 giây" cũng ĐẠT. Trần đang chạy nằm ở
-// `scripts/tracer/pe_tracer.py`; `tracer-limits.test.mjs` canh con số đó.
 const LIMITS = {
   maxSteps: 1000,
   maxStringChars: 200,
@@ -50,7 +21,6 @@ const LIMITS = {
   timeBudgetMs: 6500,
 };
 
-/** Một bước: [tên biến, giá trị] giữ thứ tự, frames từ ngoài vào trong. */
 function step(over = {}) {
   return {
     i: 0,
@@ -87,7 +57,6 @@ test('chạm trần số bước: nói ra con số VÀ nói là chương trình 
   const n = stopNotice(doc({ stopReason: 'step-limit' }));
   assert.equal(n.kind, 'warn');
   assert.match(n.text, /1000 bước/);
-  // Phần quan trọng nhất: đầu ra bên dưới là đầy đủ, chỉ vết dừng sớm.
   assert.match(n.text, /VẪN chạy/);
 });
 
@@ -284,30 +253,10 @@ test('nextIndex: không bao giờ ra ngoài mảng', () => {
   assert.equal(nextIndex(2, 3, 'next'), 2);
   assert.equal(nextIndex(1, 3, 'first'), 0);
   assert.equal(nextIndex(1, 3, 'last'), 2);
-  // Vết rỗng: mọi phím bấm vẫn phải cho ra một chỉ số hợp lệ.
   assert.equal(nextIndex(0, 0, 'next'), 0);
   assert.equal(nextIndex(0, 0, 'last'), 0);
 });
 
-/* ───────── Chuyển động: quyết định "hiện hiệu ứng nào" ─────────
- *
- * Vì sao phần này cũng phải có test: ba hàm dưới đây là chỗ DUY NHẤT quyết
- * định người học thấy được "vừa có cái gì thay đổi". Chúng nằm trong trace.ts
- * đúng vì `node --test` không bóc được JSX — logic để trong .tsx là logic
- * không ai kiểm được.
- *
- * Bằng chứng bộ test này bắt được lỗi thật (gỡ bản sửa ra, test phải trượt):
- *  - stepMotion phân loại theo `event` thay vì theo ĐỘ SÂU stack → 1 ca trượt.
- *  - stepMotion bỏ trần MOTION_MAX_MS (nhảy xa thì phải chờ) → 1 ca trượt.
- *  - stepMotion bỏ phần rút theo `paceMs` (hiệu ứng chồng lên nhau khi bấm
- *    nhanh) → 1 ca trượt.
- *  - stepMotion bỏ `reduced` (không tôn trọng prefers-reduced-motion) → 1 ca trượt.
- *  - stackDelta tính độ sâu bằng frames.length, bỏ framesElided → 1 ca trượt.
- *  - stackDelta so bằng tên hàm thay vì độ sâu (đệ quy) → 2 ca trượt.
- *  - outputDelta coi mọi đầu ra là "vừa in" (không so với bước trước) → 2 ca trượt.
- */
-
-/** Một khung: tên hàm, dòng đang đứng, biến cục bộ. */
 function frame(name, line, locals = []) {
   return { name, line, locals };
 }
@@ -326,8 +275,6 @@ test('stepMotion: vòng lặp quay đầu là nhảy XA — vẽ khác, đi lâu
   assert.equal(back.kind, 'back');
   assert.equal(back.travel, true);
   assert.ok(back.durationMs > near.durationMs, `${back.durationMs} vs ${near.durationMs}`);
-  // Nhảy xa trong cùng hàm (if/else, break) cũng là "travel" nhưng không phải
-  // quay đầu — hai thứ này người học đọc ra khác nhau.
   assert.equal(stepMotion(step({ line: 3 }), step({ line: 12 })).kind, 'jump');
 });
 
@@ -341,9 +288,6 @@ test('stepMotion: vào hàm / về hàm gọi tính theo ĐỘ SÂU stack, khôn
   assert.equal(stepMotion(caller, inside).kind, 'call');
   assert.equal(stepMotion(inside, caller).kind, 'return');
 
-  // Bẫy thật: sự kiện 'return' còn ĐỨNG TRONG hàm bị gọi (độ sâu CHƯA giảm) —
-  // việc về hàm gọi xảy ra ở bước sau. Lấy theo event thì hiệu ứng "bật khung
-  // ra" chạy sớm một bước, tức là sai chỗ người học đang nhìn.
   const returning = step({
     line: 3,
     event: 'return',
@@ -377,11 +321,8 @@ test('stepMotion: nhảy 500 dòng vẫn không bắt người dùng chờ', () 
 });
 
 test('stepMotion: bấm nhanh thì hiệu ứng rút lại, không chồng lên bước sau', () => {
-  // Giữ phím →: hai bước cách nhau ~40 ms. Hiệu ứng 200 ms sẽ xếp hàng sau con
-  // trỏ và người học thấy giật.
   const fast = stepMotion(step({ line: 2 }), step({ line: 20 }), { paceMs: 40 });
   assert.ok(fast.durationMs <= 60, `${fast.durationMs}ms`);
-  // Nhịp tự chạy: ngược lại, phải đủ chỗ cho hiệu ứng chạy xong trước bước sau.
   const auto = stepMotion(step({ line: 2 }), step({ line: 20 }), {
     paceMs: AUTOPLAY_INTERVAL_MS,
   });
@@ -404,8 +345,6 @@ test('stackDelta: trả về thì BẬT RA khung vừa rời (lấy được t�
   const next = step({ frames: [frame('<module>', 9)] });
   const d = stackDelta(prev, next);
   assert.deepEqual(d.pushed, []);
-  // Khung này không còn trong bước hiện tại — không lấy từ prev thì không vẽ
-  // được cú bật ra, mà đó là nửa quan trọng của chữ "stack".
   assert.deepEqual(d.popped.map((f) => f.name), ['cong']);
   assert.equal(d.popped[0].line, 3);
 });
@@ -422,15 +361,11 @@ test('stackDelta: đệ quy cùng tên hàm vẫn đếm đúng khung vào/ra', 
   const d2 = step({
     frames: [frame('<module>', 9), frame('giaithua', 4), frame('giaithua', 4)],
   });
-  // Cùng tên, cùng dòng — so bằng tên thì ra "không có gì đổi", trong khi đây
-  // đúng là chỗ người học cần thấy stack dày thêm.
   assert.equal(stackDelta(d1, d2).pushed.length, 1);
   assert.equal(stackDelta(d2, d1).popped.length, 1);
 });
 
 test('stackDelta: đệ quy sâu bị cắt khung ở giữa thì tính theo ĐỘ SÂU THẬT', () => {
-  // framesElided: tracer chỉ gửi về vài khung đầu/cuối. Đếm bằng frames.length
-  // thì stack dày thêm 1 mà vẫn ra "không đổi".
   const prev = step({ frames: [frame('<module>', 9), frame('dem', 4)], framesElided: 30 });
   const next = step({ frames: [frame('<module>', 9), frame('dem', 4)], framesElided: 31 });
   const d = stackDelta(prev, next);
@@ -445,7 +380,6 @@ test('outputDelta: tách phần VỪA in ra khỏi phần đã thấy ở bướ
   });
   assert.deepEqual(outputDelta(d, 1), { seen: '', fresh: '0\n' });
   assert.deepEqual(outputDelta(d, 2), { seen: '0\n', fresh: '1\n' });
-  // Bước đầu: không có bước trước để so, nên không có gì "vừa in".
   assert.deepEqual(outputDelta(d, 0), { seen: '', fresh: '' });
 });
 

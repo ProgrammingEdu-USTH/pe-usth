@@ -30,7 +30,6 @@ interface GeminiResponse {
 export class ChatbotService {
   private readonly logger = new Logger(ChatbotService.name);
 
-  /** Số lượt đã gọi Google trong ngày (UTC). Một tiến trình, nên đếm trong bộ nhớ là đủ làm phanh. */
   private spent = { day: '', calls: 0 };
 
   constructor(
@@ -61,16 +60,11 @@ export class ChatbotService {
       if (dto.image.length > MAX_IMAGE_BASE64) {
         throw new BadRequestException('Ảnh quá lớn, hãy dùng ảnh dưới 500KB');
       }
-      // Chuỗi base64 hỏng sẽ bị Google trả 400 kèm nội dung khó hiểu —
-      // chặn tại đây cho thông báo rõ ràng.
       if (!/^[A-Za-z0-9+/]+={0,2}$/.test(dto.image)) {
         throw new BadRequestException('Dữ liệu ảnh không hợp lệ');
       }
     }
 
-    // Chưa cấu hình key: 503 để frontend hiện "trợ lý tạm nghỉ" thay vì báo
-    // lỗi chung chung. App vẫn boot bình thường khi thiếu key (xem
-    // env.validation.ts) — chatbot chỉ là tính năng phụ.
     if (!this.enabled) {
       throw new ServiceUnavailableException(
         'Trợ lý AI chưa được cấu hình. Vui lòng liên hệ quản trị viên.',
@@ -120,8 +114,6 @@ export class ChatbotService {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            // Key đi trong header, KHÔNG nhét vào query string: URL bị ghi vào
-            // access log / proxy log là key rò ra ngoài.
             'x-goog-api-key': this.config.apiKey,
           },
           body: JSON.stringify(body),
@@ -139,8 +131,6 @@ export class ChatbotService {
     const data = (await res.json().catch(() => null)) as GeminiResponse | null;
 
     if (!res.ok) {
-      // Log chi tiết ở server; client chỉ nhận thông báo chung — thông điệp lỗi
-      // của Google có thể lộ model/quota/cấu hình nội bộ.
       this.logger.error(
         `Gemini HTTP ${res.status}: ${data?.error?.message ?? 'không rõ'}`,
       );
@@ -161,8 +151,6 @@ export class ChatbotService {
       };
     }
 
-    // Gemini trả nhiều part khi câu trả lời dài — bản legacy chỉ lấy parts[0]
-    // nên câu trả lời dài bị cụt. Ghép hết lại.
     const reply =
       data?.candidates?.[0]?.content?.parts
         ?.map((p) => p.text ?? '')

@@ -1,16 +1,5 @@
 name: PR meta
 
-# Tự gắn hai trường PR hay bị bỏ trống: assignee = tác giả, label theo tiền tố tiêu đề
-# (fix* -> bug, docs* -> documentation, còn lại -> enhancement).
-#
-# Chỉ điền khi TRỐNG, không bao giờ ghi đè thứ người đã gắn. Quyết định theo trạng thái
-# HIỆN TẠI của PR, đọc ngay trước khi ghi. Không đọc được thì không ghi.
-# Cổng này cố ý không đỏ khi gắn lỗi: nó chỉ giúp, không chặn.
-#
-# Dùng `pull_request` (không phải `pull_request_target`), không checkout mã, tiêu đề
-# và tên tác giả đi qua `env`, không nội suy thẳng vào lệnh shell.
-# Bản gốc: ANSER-Logistics/ANSER_AI_Logistics (.github/workflows/pr-meta.yml).
-
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]
@@ -23,7 +12,6 @@ permissions:
 jobs:
   gan-meta:
     runs-on: ubuntu-latest
-    # PR từ fork không có quyền ghi: bỏ qua thay vì đỏ.
     if: github.event.pull_request.head.repo.full_name == github.repository
     env:
       GH_TOKEN: ${{ github.token }}
@@ -33,7 +21,6 @@ jobs:
     steps:
       - name: Gắn assignee và label khi còn trống
         run: |
-          # Đọc trạng thái hiện tại. Không đọc được thì KHÔNG ghi gì (tránh ghi theo dữ liệu cũ).
           if ! HIEN_TAI=$(gh api "repos/$REPO/issues/$PR" --jq '"\(.assignees|length) \(.labels|length)"') \
              || ! TITLE=$(gh api "repos/$REPO/issues/$PR" --jq .title); then
             echo "::warning::Không đọc được trạng thái PR, bỏ qua."

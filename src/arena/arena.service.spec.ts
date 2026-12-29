@@ -1,8 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/require-await, @typescript-eslint/no-unnecessary-type-assertion -- Prisma giả trong test */
-/**
- * Test service với Prisma GIẢ trong bộ nhớ (không DB). Fake chỉ hỗ trợ các
- * truy vấn mà ArenaService dùng.
- */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/require-await, @typescript-eslint/no-unnecessary-type-assertion */
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import {
   ArenaGraderService,
@@ -174,7 +170,6 @@ class Table {
 }
 
 class FakePrisma {
-  // 1–3: tài khoản thật (mật khẩu hash, Google). 4: khách — định dạng của AuthService.guest.
   users: Row[] = [
     {
       id: 1,
@@ -321,14 +316,12 @@ describe('ArenaService (Prisma giả)', () => {
     }
     throw new Error('mong đợi lỗi nhưng không có');
   };
-  /** Lùi mọi mốc thời gian của trận để giả lập đã quá hạn. */
   const expire = (id: number) => {
     const m = db.arenaMatch.rows.find((r) => r.id === id)!;
     m.deadlineAt = new Date(Date.now() - 60_000);
     m.startedAt = new Date(Date.now() - 700_000);
   };
 
-  /** Cho `userId` một bài graded passed>=1 và lùi startedAt để forfeit được tính điểm. */
   const armForfeit = (id: number, userId: number) => {
     db.arenaMatch.rows.find((r) => r.id === id)!.startedAt = new Date(
       Date.now() - 120_000,
@@ -354,7 +347,7 @@ describe('ArenaService (Prisma giả)', () => {
       expect(r.match.problem).toBeNull();
       expect(r.match.opponent).toBeNull();
       expect(r.match.role).toBe('host');
-      expect(db.raw.length).toBeGreaterThan(0); // đã lấy khoá tư vấn
+      expect(db.raw.length).toBeGreaterThan(0);
     });
 
     it('tạo phòng chỉ khoá theo người chơi; trùng mã (P2002) thì thử lại mã khác', async () => {
@@ -376,7 +369,6 @@ describe('ArenaService (Prisma giả)', () => {
       const r = await svc.createRoom(1);
       expect(r.match.status).toBe('waiting');
       expect(clashes).toBe(2);
-      // khoá theo user (727004, userId), không phải khoá toàn cục 727001
       expect(JSON.stringify(db.raw)).toContain('727004');
       expect(JSON.stringify(db.raw)).not.toContain('727001');
     });
@@ -518,7 +510,6 @@ describe('ArenaService (Prisma giả)', () => {
         expect((err as ArenaHttpError).getStatus()).toBe(403);
       }
       expect(db.arenaMatch.rows.length).toBe(before);
-      // phòng của người thật vẫn chờ, chưa bị khách chiếm chỗ
       expect(
         db.arenaMatch.rows.find((r) => r.id === room.match.id)!.status,
       ).toBe('waiting');
@@ -612,7 +603,6 @@ describe('ArenaService (Prisma giả)', () => {
       expect(db.users.find((u) => u.id === 2)!.xp).toBe(50);
       expect(db.users.find((u) => u.id === 1)!.xp).toBe(10);
       expect(db.userDailyXpLog.rows).toHaveLength(2);
-      // gọi thêm lần nữa không cộng lần hai
       await svc.getMatch(1, id);
       await svc.getCurrent(1);
       expect(rat(2).rating).toBe(1016);
@@ -693,7 +683,6 @@ describe('ArenaService (Prisma giả)', () => {
       );
       const m = await svc.getMatch(1, id);
       expect(m.match.status).toBe('active');
-      // quá thời gian chờ chấm -> chốt
       db.arenaSubmission.rows[0].createdAt = new Date(
         Date.now() - PENDING_GRACE_MS - 20_000,
       );
@@ -735,7 +724,7 @@ describe('ArenaService (Prisma giả)', () => {
       const row = db.arenaMatch.rows.find((x) => x.id === id)!;
       expect([row.hostXp, row.guestXp, row.hostRatingDelta]).toEqual([0, 0, 0]);
 
-      const id2 = await startMatch(); // không bài nào, đã đủ 60 s
+      const id2 = await startMatch();
       db.arenaMatch.rows.find((x) => x.id === id2)!.startedAt = new Date(
         Date.now() - 120_000,
       );
@@ -793,13 +782,13 @@ describe('ArenaService (Prisma giả)', () => {
     it('cả hai đã chốt → trận kết thúc, phân định (judged): đúng nhiều test hơn thắng', async () => {
       const id = await startMatch();
       grader.grade.mockResolvedValueOnce(perfect(10));
-      await svc.submit(2, id, 'def solve(nums): return 0'); // khách đúng hết → chốt
+      await svc.submit(2, id, 'def solve(nums): return 0');
       grader.grade.mockResolvedValueOnce({ ...perfect(10), passed: 6 });
-      await svc.submit(1, id, 'def solve(nums): return 1'); // chủ 6/10, chưa chốt
+      await svc.submit(1, id, 'def solve(nums): return 1');
       expect(db.arenaMatch.rows.find((x) => x.id === id)!.status).toBe(
         'active',
       );
-      const r = await svc.finalize(1, id); // chủ bấm Chốt bài
+      const r = await svc.finalize(1, id);
       expect(r.match.status).toBe('finished');
       expect(r.match.result).toMatchObject({
         winnerId: 2,
@@ -830,8 +819,8 @@ describe('ArenaService (Prisma giả)', () => {
       grader.grade.mockResolvedValue({ ...perfect(10), probeEligible: true });
       grader.measure = jest
         .fn()
-        .mockResolvedValueOnce(cx('O(n²)', 5)) // bài của chủ (nộp trước) — đo ngay khi chủ chốt
-        .mockResolvedValueOnce(cx('O(n)', 3)); // bài của khách (nộp sau)
+        .mockResolvedValueOnce(cx('O(n²)', 5))
+        .mockResolvedValueOnce(cx('O(n)', 3));
       await svc.submit(1, id, 'def solve(nums): return 0');
       for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
       const r = await svc.submit(2, id, 'def solve(nums): return 0');
@@ -918,7 +907,6 @@ describe('ArenaService (Prisma giả)', () => {
 
     it('BE-2: trận bị chốt xen giữa kiểm tra và chèn bài -> 409, không chấm', async () => {
       const id = await startMatch();
-      // Giả lập finish() chen vào ngay trước giao dịch chèn bài.
       const orig = db.$transaction.bind(db);
       let first = true;
       db.$transaction = async (fn: any) => {
@@ -939,8 +927,6 @@ describe('ArenaService (Prisma giả)', () => {
       const id = await startMatch();
       const orig = db.$transaction.bind(db);
       db.$transaction = async (fn: any) => {
-        // Lùi hẳn một phút: service so MỐC NHẬN bài với hạn, mốc đó có trước
-        // giao dịch, nên "trễ 1 ms" chỉ đỏ đúng khi cả hai rơi cùng một mili-giây.
         db.arenaMatch.rows.find((r) => r.id === id)!.deadlineAt = new Date(
           Date.now() - 60_000,
         );
@@ -1087,7 +1073,6 @@ describe('ArenaService (Prisma giả)', () => {
         spaceComplexity: 'O(1)',
         metrics,
       });
-      // Khi nộp chỉ đánh dấu "đủ điều kiện đo"; trận chưa kết thúc nên CHƯA đo.
       await new Promise((r) => setImmediate(r));
       expect(db.arenaSubmission.rows[0].detail).toMatchObject({
         probeEligible: true,
@@ -1111,17 +1096,16 @@ describe('ArenaService (Prisma giả)', () => {
       };
       grader.grade.mockResolvedValue({ ...perfect(10), probeEligible: true });
       grader.measure = jest.fn().mockResolvedValue(complexity);
-      await svc.submit(1, id, 'def solve(nums): return 0'); // đúng hết → tự chốt → đo ngay
+      await svc.submit(1, id, 'def solve(nums): return 0');
       for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
       expect(db.arenaMatch.rows.find((r) => r.id === id)!.status).toBe(
         'active',
-      ); // còn chờ đối thủ
+      );
       expect(grader.measure).toHaveBeenCalledTimes(1);
       expect(db.arenaSubmission.rows[0].detail).toMatchObject({
         complexity,
         complexityStatus: 'done',
       });
-      // Đã đo thì không đo lại
       await svc.measureMatch(id);
       expect(grader.measure).toHaveBeenCalledTimes(1);
     });
@@ -1228,7 +1212,7 @@ describe('ArenaService (Prisma giả)', () => {
       seen.push(await svc.listSubmissions(1, id));
       seen.push(await svc.listSubmissions(2, id));
       expire(id);
-      seen.push(await svc.getMatch(2, id)); // finished
+      seen.push(await svc.getMatch(2, id));
       seen.push(await svc.history(2));
       seen.push(await svc.history(1));
       seen.push(await svc.leaderboard(1));
@@ -1249,7 +1233,6 @@ describe('ArenaService (Prisma giả)', () => {
         for (const s of secrets) expect(text).not.toContain(s);
         expect(text).not.toContain('OPP_SECRET_MARKER');
       }
-      // người chơi 2 không bao giờ thấy mã của 1
       const asTwo = JSON.stringify([seen[2], seen[3], seen[5], seen[6]]);
       expect(asTwo).not.toContain('OPP_SECRET_MARKER');
     });
@@ -1301,7 +1284,7 @@ describe('ArenaService (Prisma giả)', () => {
     it('getMe báo graderReady theo bộ chấm, để giao diện khoá nút đấu code online', async () => {
       grader.isReady.mockReturnValue(false);
       expect((await svc.getMe(1)).graderReady).toBe(false);
-      await finishedFor('host'); // người đã có hồ sơ cũng đi qua nhánh trả về thứ hai
+      await finishedFor('host');
       expect((await svc.getMe(1)).graderReady).toBe(false);
       grader.isReady.mockReturnValue(true);
       expect((await svc.getMe(1)).graderReady).toBe(true);

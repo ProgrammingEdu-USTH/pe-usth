@@ -1,10 +1,3 @@
-/**
- * Cách ly giữa các bài trong container ấm dùng lại (SandboxPool) — chạy Docker THẬT, cần image
- * pe-3d-arena-sandbox (bỏ qua khi không có hoặc thiếu ARENA_DOCKER_TESTS=1).
- *
- * Harness thử nghiệm ở đây CỐ Ý không chặn gì (import os/subprocess…) để giả lập kẻ đã thoát được harness
- * thật: lớp còn lại phải là container + tiến trình giám sát.
- */
 import { execFileSync } from 'child_process';
 import { buildDockerArgs, DEFAULT_SANDBOX_IMAGE } from './docker-sandbox';
 import { SandboxPool } from './sandbox-pool';
@@ -12,9 +5,6 @@ import { ArenaGraderService } from '../arena-grader.service';
 import { getProblem } from '../problems';
 import { DockerTransport } from './transports';
 
-// pe-usth: CHỈ chạy khi ARENA_DOCKER_TESTS=1. Mặc định của PE-3d là chạy-nếu-có-Docker, và một lượt
-// `npx jest` trên máy dev có Docker đã tự dựng container ấm pe-3d-arena-sandbox (30/11/2026) — repo này
-// chấm ở arena-runner trên Azure (ARENA_GRADER_SANDBOX=remote), không dùng Docker cục bộ.
 let dockerOk = process.env.ARENA_DOCKER_TESTS === '1';
 if (dockerOk) {
   try {
@@ -58,7 +48,6 @@ function runOne(
 }
 const report = (r: { msgs: Record<string, unknown>[] }) => {
   const res = r.msgs.find((m) => m.type === 'result');
-  // pe-usth: ép kiểu ở MỘT chỗ — lint của repo cấm truy cập trường trên giá trị `any` (JSON.parse).
   return (res ? JSON.parse(String(res.json)) : r.msgs) as Record<
     string,
     unknown
@@ -123,12 +112,12 @@ maybe(
           "    REPORT['rootfs'] = type(e).__name__",
         ].join('\n'),
       );
-      expect(pool.stats().created).toBe(1); // đúng là cùng một container
+      expect(pool.stats().created).toBe(1);
       expect(report(b)).toEqual({
         uid: 1000,
         tmp: [],
         shm: [],
-        procs: 2, // chỉ giám sát viên (PID 1) và chính bài này — `sleep` của bài trước đã bị giết
+        procs: 2,
         pid1_env: 'PermissionError',
         kill1: 'PermissionError',
         rootfs: 'OSError',
@@ -187,10 +176,9 @@ maybe('ArenaGraderService + container ấm (Docker thật)', () => {
         good,
       ]) {
         await g.grade(code, p);
-        await new Promise((r) => setTimeout(r, 300)); // chờ giám sát viên dọn xong, báo _end
+        await new Promise((r) => setTimeout(r, 300));
       }
       expect(t.stats()).toMatchObject({ created: 1, killed: 0, alive: 1 });
-      // Còn bài treo thì phải giết container (và pool tự bù)
       const r = await g.grade(
         ['def solve(nums):', '    while True:', '        pass', ''].join('\n'),
         p,

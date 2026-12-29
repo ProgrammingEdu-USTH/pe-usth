@@ -1,11 +1,3 @@
-// Bảng đáp án cho tài khoản admin.
-//
-// Tách khỏi StudioLesson.tsx vì nó là hàm thuần dài ~170 dòng và chỉ phục vụ
-// một việc: cho người biên soạn đối chiếu nội dung màn đang mở, kèm phần
-// `fill` để điền sẵn bản nháp mà đi nhanh qua bài khi kiểm tra 40 bài.
-//
-// Không có bí mật nào bị lộ thêm ở đây: bài vốn chấm ở TRÌNH DUYỆT nên cả
-// `content_json` (gồm đáp án) đã được gửi cho mọi học viên — xem AGENTS.md.
 import {
   correctIndex,
   laCaDuLieu,
@@ -33,10 +25,6 @@ export type AnswerKey = {
   fill?: Partial<LessonDraft>;
 };
 
-/** Đáp án của màn đang mở, chỉ dựng cho tài khoản admin. `fill` là phần bản
- *  nháp điền sẵn đáp án để admin đi nhanh qua bài khi kiểm tra nội dung.
- *  Bài vốn chấm ở trình duyệt (content_json gửi nguyên cho học viên) nên
- *  bảng này không lộ thêm dữ liệu nào. */
 export function answerKeyFor({ lesson, scr, game, draft }: AnswerKeyContext): {
   rows: { label: string; value: string }[];
   code?: string;
@@ -82,8 +70,6 @@ export function answerKeyFor({ lesson, scr, game, draft }: AnswerKeyContext): {
     const selfExplain = lesson.step_2?.selfExplain;
     const rubric = selfExplain?.rubric ?? [];
     if (!rubric.length) {
-      // Bài v3 có lời giải thích mẫu (mức 2/2). Bài v2 thì không: placeholder
-      // chính là mô tả mức điểm tối đa của ngân hàng đề, dùng tạm để đối chiếu.
       const sample = selfExplain?.sample
         ? selfExplain.sample
         : selfExplain?.placeholder
@@ -192,14 +178,6 @@ export function answerKeyFor({ lesson, scr, game, draft }: AnswerKeyContext): {
     const solution = lesson.step_4?.solutionCode;
     if (!solution && !tests.length) return null;
     return {
-      // Ca kiểm tra stdout của bài PE là cả một chuỗi exec(...) — in ra chỉ
-      // gây rối, lời giải mẫu bên dưới đã đủ để đối chiếu.
-      // Hai dạng ca chấm hiện khác nhau ở đây, và cố ý:
-      //   · dạng BIỂU THỨC in `call → expect` (đọc được: `f(3) → 9`);
-      //   · dạng DỮ LIỆU in `input → expected` qua JSON, vì `input` có thể là
-      //     cả một dict nhiều khoá chứ không phải một lời gọi gọn.
-      // Ca stdout của bài PE là một chuỗi exec(...) dài — in ra chỉ gây rối,
-      // lời giải mẫu bên dưới đã đủ để đối chiếu.
       rows: tests
         .map((t) => {
           if (laCaDuLieu(t)) {

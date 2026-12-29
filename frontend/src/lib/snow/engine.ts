@@ -1,41 +1,22 @@
-/**
- * Tuyết rơi trên một thẻ canvas, dùng chung cho mọi màn. Ba lớp xa gần: hạt xa nhỏ và chậm, hạt gần to, mờ và ít.
- * Không thư viện. Trang tĩnh dùng bản gỡ kiểu của chính tệp này (`scripts/tuyet/gop.mjs`), nên đừng viết cú pháp TypeScript
- * nào không gỡ được bằng cách xoá chữ (enum, tham số `private`…).
- *
- * Tuyết đi cùng máy quay: lúc rút sách, hạt càng gần càng dạt nhanh ra ngoài (`zoom`), và lớp tuyết trên cạnh cuốn sách bung
- * ra thành bụi (`burst`). Máy yếu thì tự bớt hạt rồi tự nghỉ, vì cú bấm mượt quan trọng hơn tuyết.
- */
-
 type Flake = { x: number; y: number; z: number; r: number; v: number; sway: number; phase: number; spin: number; kind: number };
 type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number };
 type Rect = { left: number; top: number; right: number; bottom: number };
 
 export type Snow = {
-  /** Dạt tuyết theo cú phóng của máy quay: `scale` lần quanh (x, y) trong `ms`. */
   zoom: (x: number, y: number, scale: number, ms: number) => void;
   burst: (x: number, y: number, width: number, count: number) => void;
-  /** Những ô che hạt xa (bìa sách), để tuyết rơi cả SAU sách chứ không chỉ trước. */
   hideBehind: (rects: Rect[]) => void;
-  /** Những ô chữ: tuyết tan trước khi chạm tới, vì một hạt trắng cạnh chữ trông y như dấu phẩy. */
   keepOff: (rects: Rect[]) => void;
-  /** Mặt kệ dưới cùng: tuyết tan ở đó, phần chữ bên dưới không có hạt nào đi qua. */
   settleAt: (y: number) => void;
-  /** Nghỉ tạm (người học đang gõ, cửa sổ phòng bị che): giữ nguyên hạt, thôi tính và thôi vẽ. */
   rest: (on: boolean) => void;
   stop: () => void;
 };
 
 export type SnowOptions = {
-  /** Khung tuyết rơi, và số điểm ảnh cho mỗi đơn vị của khung. Mặc định là cả cửa sổ. */
   measure?: () => { w: number; h: number; density: number };
-  /** 'giay': nền sáng. Hạt trắng trên giấy kem thì không ai thấy, nên hạt có viền xanh nhạt và nhiều bông sáu cánh hơn. */
   tone?: 'toi' | 'giay';
-  /** Nhân số hạt. */
   amount?: number;
-  /** Nhân cỡ hạt và tốc độ, cho khung được phóng to thu nhỏ bằng transform. */
   size?: number;
-  /** Gió ngang, đơn vị khung mỗi giây cho hạt gần nhất. */
   wind?: number;
 };
 
@@ -52,7 +33,6 @@ function sprite(draw: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement 
   return c;
 }
 
-/** Bông mềm: tâm đặc, rìa tan. `core` càng nhỏ càng giống hạt ngoài tiêu cự. */
 const soft = (core: number, alpha: number) =>
   sprite((g) => {
     const f = g.createRadialGradient(0, 0, 0, 0, 0, SIZE);
@@ -63,7 +43,6 @@ const soft = (core: number, alpha: number) =>
     g.fillRect(-SIZE, -SIZE, SIZE * 2, SIZE * 2);
   });
 
-/** Hạt cho nền sáng: lõi trắng, bóng xanh lệch xuống dưới. Viền đều quanh hạt thì trông như bong bóng xà phòng. */
 const shaded = (alpha: number) =>
   sprite((g) => {
     const f = g.createRadialGradient(-9, -11, 2, 0, 0, SIZE);
@@ -75,7 +54,6 @@ const shaded = (alpha: number) =>
     g.fillRect(-SIZE, -SIZE, SIZE * 2, SIZE * 2);
   });
 
-/** Hạt gần, ngoài tiêu cự, cho nền sáng: một đốm xanh nhạt không có lõi trắng. */
 const haze = () =>
   sprite((g) => {
     const f = g.createRadialGradient(0, 0, 0, 0, 0, SIZE);
@@ -86,7 +64,6 @@ const haze = () =>
     g.fillRect(-SIZE, -SIZE, SIZE * 2, SIZE * 2);
   });
 
-/** Bông sáu cánh, cho vài hạt gần đủ to để thấy hình. */
 const crystal = (color: string) =>
   sprite((g) => {
     g.strokeStyle = color;
@@ -110,7 +87,6 @@ export function flakeCount(width: number, height: number, coarse: boolean): numb
   return Math.round(Math.min(coarse ? 64 : 120, (width * height) / (coarse ? 5400 : 9400)));
 }
 
-/** Tỉ lệ đường đi của cú phóng ở thời điểm t (0..1): gần đúng EASE_CAMERA, đủ để tuyết và máy quay cùng nhịp. */
 const ease = (t: number) => 1 - (1 - t) ** 3.4 * (1 + 2.1 * t);
 
 export function startSnow(canvas: HTMLCanvasElement, onTired: () => void, options: SnowOptions = {}): Snow {
@@ -121,16 +97,13 @@ export function startSnow(canvas: HTMLCanvasElement, onTired: () => void, option
   const measure =
     options.measure ??
     (() => ({
-      // Không tính thanh cuộn: tính cả nó thì khung vẽ bị ép hẹp lại 15px và mọi hạt lệch sang trái.
       w: document.documentElement.clientWidth,
       h: window.innerHeight,
-      // Hạt vốn mờ rìa nên vẽ ở mật độ 1 trên điện thoại không ai thấy khác, mà số điểm phải tô ít đi chín lần.
       density: coarse ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),
     }));
   const art = paper
     ? [shaded(0.85), shaded(1), haze(), crystal('rgba(118, 146, 196, 0.95)')]
     : [soft(0.34, 0.9), soft(0.5, 1), soft(0.12, 0.62), crystal('rgba(255, 255, 255, 0.95)')];
-  // 30 hình/giây trên điện thoại (tuyết rơi chậm, mắt không thấy khác, máy đỡ nóng); màn 144 Hz thì vẽ cách một khung.
   const beat = coarse ? 30 : 11;
   let density = 1;
   let still = false;
@@ -150,7 +123,6 @@ export function startSnow(canvas: HTMLCanvasElement, onTired: () => void, option
   let dead = false;
 
   const make = (anywhere: boolean): Flake => {
-    // z: 0 xa, 1 gần
     const u = Math.random();
     const z = u < 0.46 ? rand(0, 0.3) : u < 0.9 ? rand(0.35, 0.68) : rand(0.82, 1);
     const kind = z < 0.32 ? 0 : z < 0.7 ? (Math.random() < (paper ? 0.4 : 0.1) ? 3 : 1) : 2;
@@ -171,7 +143,6 @@ export function startSnow(canvas: HTMLCanvasElement, onTired: () => void, option
 
   const resize = () => {
     const now = measure();
-    // Đổi cỡ canvas là xoá trắng nó; thanh địa chỉ điện thoại co giãn bắn `resize` liên tục nên chỉ đổi khi khác thật.
     if (canvas.width !== Math.round(now.w * now.density) || canvas.height !== Math.round(now.h * now.density)) {
       canvas.width = Math.round(now.w * now.density);
       canvas.height = Math.round(now.h * now.density);
@@ -184,7 +155,6 @@ export function startSnow(canvas: HTMLCanvasElement, onTired: () => void, option
     while (flakes.length < want) flakes.push(make(true));
   };
 
-  /** 1 ở ngoài xa ô chữ, giảm dần về 0 trong 26px sát mép ô. */
   const clear = (x: number, y: number) => {
     let a = 1;
     for (const q of quiet) {
@@ -199,7 +169,6 @@ export function startSnow(canvas: HTMLCanvasElement, onTired: () => void, option
     frame = requestAnimationFrame(draw);
     const gap = last ? now - last : 16;
     last = now;
-    // Trung bình trượt: quá 25 ms mỗi khung (dưới 40 hình/giây) suốt một giây rưỡi thì bớt nửa số hạt, lần nữa thì nghỉ.
     if (gap < 250) slow += (gap - slow) * 0.05;
     seen += 1;
     if (seen > 90 && slow > 25) {

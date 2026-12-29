@@ -58,7 +58,9 @@ app từ chối khởi động nếu thiếu biến bắt buộc.
 | `JWT_ACCESS_SECRET`, `JWT_ACCESS_EXPIRES`, `JWT_REFRESH_EXPIRES` | Ký access token; hạn access/refresh (vd `30m`, `8h`) |
 | `FRONTEND_URL`, `ALLOWED_ORIGINS` | Redirect sau OAuth; danh sách origin được CORS |
 | `REFRESH_COOKIE_SAMESITE` | `lax` (mặc định) khi frontend và backend **cùng site**; `none` khi khác site (bắt buộc HTTPS) |
-| `TRUST_PROXY_HOPS` | Số reverse proxy phía trước, để rate limit lấy đúng IP người dùng |
+| `TRUST_PROXY_HOPS` | Số reverse proxy phía trước, để rate limit lấy đúng IP người dùng. Trên Render phải đo: [docs/HAN-MUC-VA-PROXY.md](docs/HAN-MUC-VA-PROXY.md) |
+| `THROTTLE_LOGIN_LIMIT`, `THROTTLE_REGISTER_LIMIT`, `THROTTLE_GUEST_LIMIT` | Hạn mức theo IP trước khi có phiên; cả lớp chung Wi-Fi chung một hạn mức — cùng tài liệu trên |
+| `HEALTH_PROXY_PROBE` | `true` bật `GET /health/proxy` trong lúc đo số hop; mặc định tắt (404) |
 | `GOOGLE_*`, `FACEBOOK_*` | OAuth (không bắt buộc) |
 | `GEMINI_API_KEY` | Trợ lý AI và nhập bài học bằng AI (không bắt buộc) |
 

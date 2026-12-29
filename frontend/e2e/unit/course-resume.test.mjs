@@ -1,12 +1,3 @@
-/**
- * ĐÓNG BÀI RỒI QUAY LẠI DANH SÁCH: phải trở về đúng chỗ vừa học.
- *
- * Người thử ngày 27/10: bấm × để thoát bài thì bị thả xuống đầu khoá và phải tự tìm lại. Đường về nay là quyển
- * sách trên Tủ sách (trang khoá `/courses/*` cũ đã xoá ngày 26/11). Chỗ hỏng im lặng là lệch một đơn vị:
- * `lessonNo` đếm từ 1, `?lesson=` của sách đếm từ 0.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,9 +21,6 @@ test('logo ở SiteHeader: chữ nhìn thấy khớp phần đầu của aria-la
   const tsx = doc(join(FE, 'src', 'components', 'SiteHeader.tsx')).replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   const m = /<a className=\{styles\.brand\}[^>]*aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(tsx);
   assert.ok(m, 'không tìm thấy liên kết logo');
-  // JSX bỏ MỌI khoảng trắng có xuống dòng giữa các phần tử — chỉ `{' '}` mới thành dấu cách thật.
-  // (Bản đầu của phép tính này gộp `\s+` thành một dấu cách nên nó TỰ THÊM khoảng trắng mà JSX
-  // không thêm — ablate bỏ `{' '}` cho 0 đỏ.)
   const hienRa = m[2]
     .replace(/\{' '\}/g, '\u0001')
     .replace(/\s*\n\s*/g, '')

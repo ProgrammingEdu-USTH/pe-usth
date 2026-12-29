@@ -1,12 +1,3 @@
-/**
- * QUYỂN SÁCH VẼ LẠI (22/12/2026): tranh bìa và cách chia trang.
- *
- * Tranh bìa là một phép đếm: số mảnh bằng số chặng, mảnh nào xong thì dát vàng. Sai số mảnh là bìa nói sai tiến độ mà
- * nhìn không ra. Bìa là ảnh vẽ sẵn còn chỗ đứng của sách là CSS: hai bên đọc chung scene-layout.json, và các ca dưới đây
- * canh chỗ nối. Chia trang cũng vậy: rơi một bài giữa hai cặp trang thì người học không bao giờ biết bài đó có thật.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -21,11 +12,9 @@ import { moiRule } from './_css-rule.mjs';
 const GOC = fileURLToPath(new URL('../../', import.meta.url));
 const doc = (p) => readFileSync(`${GOC}${p}`, 'utf8').replace(/\r\n/g, '\n');
 const json = (p) => JSON.parse(doc(p));
-/** KB cho cả màn kệ: cảnh nền và bốn cuốn sách. */
 const TRAN_DIEN_THOAI = 280;
 const TRAN_MAY_TINH = 420;
 
-/** Bốn khoá THẬT, đúng hai nguồn mà bookshelf-catalog.ts đọc: danh sách chặng, mỗi chặng là danh sách bài. */
 const KHOA = (() => {
   const python = json('src/lib/curricula.json').CURRICULA.python_advanced.modules;
   const tinh = json('src/lib/doc-courses.json');
@@ -46,13 +35,11 @@ const KHOA = (() => {
 
 test('tranh bìa: số mảnh luôn bằng số chặng, mảnh nào cũng có nét, và mọi nét nằm trong viền nhũ', () => {
   for (const slug of Object.keys(KHOA)) {
-    // Từ 1 tới 14 chặng: trang trong vẽ tranh theo số chặng thật, giáo trình đổi thì không ai phải vẽ lại.
     for (let n = 1; n <= 14; n += 1) {
       const { pieces } = coverArt(slug, n);
       assert.equal(pieces.length, n, `${slug} ${n} chặng`);
       pieces.forEach((net, i) => assert.ok(net.length > 0, `${slug} ${n} chặng: mảnh ${i + 1} trống`));
       for (const { d, w = 0 } of pieces.flat()) {
-        // Chỉ M, L, C mang toạ độ tuyệt đối; cung `a` là chấm tròn nhỏ quanh điểm M của nó.
         const diem = [...d.matchAll(/[MLC]([^MLCaz]+)/g)].flatMap((m) => [...m[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)]);
         assert.ok(diem.length > 0, `${slug}: không bóc được toạ độ của ${d.slice(0, 40)}`);
         for (const [, x, y] of diem) {
@@ -65,12 +52,9 @@ test('tranh bìa: số mảnh luôn bằng số chặng, mảnh nào cũng có n
 });
 
 test('ảnh bìa in đúng số chặng hiện có: giáo trình thêm chặng thì phải vẽ lại bìa', () => {
-  // Lớp dát vàng tắt khi hai số lệch nhau (khoanh sai mảnh còn tệ hơn không khoanh), nên lệch là tiến độ biến mất khỏi bìa.
   assert.deepEqual(PRINTED_STAGES, Object.fromEntries(Object.entries(KHOA).map(([slug, chang]) => [slug, chang.length])));
 });
 
-// ── ảnh vẽ sẵn ──────────────────────────────────────────────────────────────
-/** Bề rộng và bề cao đọc từ đầu tệp WebP. */
 const khoAnh = (ten) => {
   const b = readFileSync(`${GOC}public/tu-sach/${ten}`);
   const kieu = b.toString('latin1', 12, 16);
@@ -82,7 +66,6 @@ const LAYOUT = json('src/components/bookshelf/scene-layout.json');
 
 test('ảnh của Tủ sách: đủ tệp, đúng tỉ lệ khung mà CSS đặt chữ và sách theo, và nhẹ', () => {
   const slugs = Object.keys(KHOA);
-  // Mỗi cảnh: hai khổ, hai mùa, hai lớp; khổ ngang thêm cỡ 1600.
   const canh = ['ke', 'bia'].flatMap((ten) =>
     ['mt', 'dt'].flatMap((kho) =>
       ['', '-noel'].flatMap((mua) =>
@@ -95,7 +78,6 @@ test('ảnh của Tủ sách: đủ tệp, đúng tỉ lệ khung mà CSS đặt
   const sach = slugs.flatMap((s) => [`sach-${s}.webp`, `sach-${s}-640.webp`, `sach-${s}-420.webp`]);
   const can = [...canh.map(([ten]) => ten), ...sach, ...slugs.flatMap((s) => [`mo-${s}.webp`, `mu-${s}.webp`]), 'ban.webp', 'ban-900.webp', 'bong.webp'].sort();
   assert.deepEqual(readdirSync(`${GOC}public/tu-sach`).sort(), can, 'thừa tệp là tải lên cho không ai xem, thiếu là ảnh vỡ');
-  // Tên tệp mà trang gọi: gõ sai một chữ là ô sách trống, và không ca nào khác thấy.
   const O = { name: ['ke', 'bia'], shape: ['mt', 'dt'], christmas: ['', '-noel'], layer: ['xa', 'gan'], size: ['', '-1600'], slug: slugs, 'course.slug': slugs, courseSlug: slugs };
   const bung = (mau) => {
     const m = /\$\{([^}]+)\}/.exec(mau);
@@ -119,8 +101,6 @@ test('ảnh của Tủ sách: đủ tệp, đúng tỉ lệ khung mà CSS đặt
     assert.ok(Math.abs(w / h - 750 / 1000) < 0.004, `${ten} ${w}×${h}: .photo và lớp dát vàng chờ khung 750×1000`);
   }
   for (const s of slugs) assert.equal(khoAnh(`mu-${s}.webp`).w / khoAnh(`mu-${s}.webp`).h, 750 / 170, `mu-${s}: .cap chờ dải 750×170`);
-  // Trần cho cả màn kệ mùa Giáng Sinh (bản nặng nhất), vì đó là thứ người học trả bằng dung lượng: chỉ được hạ. Tính theo tệp
-  // mà điện thoại mật độ 3 và laptop mật độ 2 tự chọn từ `srcSet`; màn thưa hơn tải nhẹ hơn.
   const nang = (ds) => ds.reduce((t, ten) => t + khoAnh(ten).byte, 0) / 1024;
   const chung = ['bong.webp', ...slugs.map((s) => `mu-${s}.webp`)];
   const dienThoai = nang(['ke-dt-noel-xa.webp', 'ke-dt-noel-gan.webp', 'sach-python-640.webp', ...slugs.slice(1).map((s) => `sach-${s}-420.webp`), ...chung]);
@@ -128,14 +108,11 @@ test('ảnh của Tủ sách: đủ tệp, đúng tỉ lệ khung mà CSS đặt
   assert.ok(dienThoai <= TRAN_DIEN_THOAI, `kệ trên điện thoại nặng ${Math.round(dienThoai)} KB`);
   assert.ok(mayTinh <= TRAN_MAY_TINH, `kệ trên máy tính nặng ${Math.round(mayTinh)} KB`);
   assert.match(doc('next.config.ts'), /"\/tu-sach\/:name\.webp"/, 'thiếu Cache-Control: mỗi lần vào Tủ sách hỏi lại từng ảnh');
-  // Ảnh tải sẵn cho cú bấm (khoảng 340 KB trên điện thoại) không được trừ vào dung lượng của người đang tiết kiệm.
   assert.match(doc('src/components/bookshelf/BookCoverArt.tsx'), /if \(!mangYeu\(\)\) slugs\.forEach/);
   assert.match(doc('src/components/bookshelf/BookStage.tsx'), /if \(mangYeu\(\)\) return;\s*const t = window\.setTimeout\(\(\) => setSceneWanted\(true\)/);
 });
 
-// ── chuyển động ─────────────────────────────────────────────────────────────
 test('tối đa 2.5D: không phối cảnh ở bất cứ đâu của Tủ sách', () => {
-  // Chủ dự án đã bác bản có phối cảnh ("3D quá", 22/12/2026). `rotateY` thì được: không có phối cảnh, nó chỉ là co hẹp phẳng.
   const tep = readdirSync(`${GOC}src/components/bookshelf`).filter((f) => /\.(css|tsx?)$/.test(f));
   assert.ok(tep.length >= 25);
   for (const f of tep) {
@@ -151,7 +128,6 @@ test('rút và cất sách: không lúc nào hở nền, và trang đổi khi c�
     for (let t = 0; t <= 1; t += 0.01) {
       const moi = tan(m.near, t);
       const cu = tan(m.old, t);
-      // Ván kệ cũ và ván kệ mới trùng nhau: hai lớp cùng nhạt thì mép ván mờ đi giữa đường rồi đậm lại.
       const kin = 1 - (veKe ? moi * (1 - cu) : (1 - moi) * cu);
       assert.ok(kin >= 0.9, `${chieu} ở ${Math.round(t * 100)}%: ván kệ chỉ còn đậm ${kin.toFixed(2)}`);
     }
@@ -159,7 +135,6 @@ test('rút và cất sách: không lúc nào hở nền, và trang đổi khi c�
   assert.ok(COVERED_MS >= PULL_MS * MELT.pull.far[1] - 1, 'đổi trang lúc cảnh mới còn trong thì người học thấy trang cũ biến mất');
   assert.ok(COVERED_MS < PULL_MS - 200, 'đổi trang quá muộn thì cuốn sách đáp xuống mà chữ chưa có');
   const [o, dich] = [{ left: 100, top: 50, width: 362, height: 500 }, { left: 300, top: 20, width: 181, height: 250 }];
-  // Gốc ở góc trái dưới: 300 - 100, và (20 + 250) - (50 + 500).
   assert.equal(moveBox(o, dich), 'translate(200.00px, -280.00px) scale(0.50000)');
 });
 
@@ -170,7 +145,6 @@ test('chỗ đứng của sách: trong cảnh, trên kệ, không cuốn nào đ
     for (const ds of tang.values()) {
       ds.sort((a, b) => a.x - b.x);
       ds.forEach((s, i) => {
-        // Ruột giấy và bìa sau thò ra bên phải mặt bìa 79 đơn vị trên khung 651.
         const phai = s.x + (s.w * (651 + 79)) / 651;
         const tuong = ds[i + 1]?.x ?? (k.le ? k.rong - 2 * k.le : k.rong);
         assert.ok(phai <= tuong, `cảnh ${kho}: cuốn ở x=${s.x} chạm vật kế bên (${Math.round(phai)} > ${tuong})`);
@@ -179,7 +153,6 @@ test('chỗ đứng của sách: trong cảnh, trên kệ, không cuốn nào đ
   }
 });
 
-/** Đủ cho các điều kiện của Tủ sách: `min/max-width`, `max-height` và `orientation`, dấu phẩy là "hoặc". */
 const khopMan = (dieuKien, w, h) =>
   dieuKien.split(',').some((ve) =>
     [...ve.matchAll(/\(([^)]+)\)/g)].every(([, x]) => {
@@ -198,7 +171,6 @@ test('ảnh cảnh và chỗ đứng của sách đổi khổ cùng lúc, và s�
   const bia = moiRule(doc('src/components/bookshelf/cover-stage.module.css'));
   const bay = moiRule(doc('src/components/bookshelf/book-stage.module.css'));
   const canh = Object.fromEntries([...doc('src/components/bookshelf/SceneImage.tsx').matchAll(/^  (ke|bia): '([^']+)'/gm)].map((m) => [m[1], m[2]]));
-  /** Giá trị thắng của một biến ở một khổ màn (các rule này không đè nhau về đặc hiệu, chỉ theo thứ tự). */
   const tinh = (luat, sel, bien, w, h) => {
     const khop = (media) => luat.filter((r) => r.media === media && r.sels.includes(sel)).flatMap((r) => [...r.than.matchAll(new RegExp(`${bien}: ([^;]+);`, 'g'))].map((m) => m[1]));
     const media = [...new Set(luat.map((r) => r.media))].filter((m) => m && /width/.test(m) && khopMan(m, w, h));
@@ -206,7 +178,6 @@ test('ảnh cảnh và chỗ đứng của sách đổi khổ cùng lúc, và s�
   };
   for (const [w, h] of MAN) {
     const o = `${w}×${h}`;
-    // `--canh-w` là bề rộng cảnh mà CSS tin là đang hiện: 1600 cảnh ngang, 700 cảnh dọc.
     assert.equal(khopMan(canh.ke, w, h) ? '1600' : '700', tinh(ke, '.cabinet', '--canh-w', w, h), `kệ ở ${o}: ảnh một đằng, sách một nẻo`);
     assert.equal(khopMan(canh.bia, w, h) ? '1600' : '700', tinh(bia, '.stage', '--canh-w', w, h), `màn bìa ở ${o}: ảnh một đằng, sách một nẻo`);
     for (const bien of ['--u', '--x', '--w', '--van']) {
@@ -215,7 +186,6 @@ test('ảnh cảnh và chỗ đứng của sách đổi khổ cùng lúc, và s�
       if (dap || bien === '--u') assert.equal(dap, dung, `${o}: ${bien} của ô đáp khác màn bìa, sách sẽ nhảy lúc đổi trang`);
     }
   }
-  // Cùng biến mà khác công thức thì vẫn đáp trượt. `--cao` của .stage là bề cao mặt bìa, .fly viết thẳng ra.
   const lay = (luat, sel, prop) => new RegExp(`(?:^|\\s)${prop}: ([^;]+);`).exec(luat.find((r) => r.media === null && r.sels.includes(sel)).than)[1];
   const cao = lay(bia, '.stage', '--cao').replace(/^calc\((.*)\)$/, '$1');
   for (const prop of ['top', 'left', 'width']) {
@@ -223,7 +193,6 @@ test('ảnh cảnh và chỗ đứng của sách đổi khổ cùng lúc, và s�
   }
 });
 
-// Các khổ màn thật, từ laptop thấp nhất còn mở hai trang tới màn hình rời.
 const KHO = [[1024, 600], [1024, 768], [1280, 633], [1366, 650], [1440, 900], [1920, 1080], [2560, 1440]];
 
 test('chia trang: khoá nào, khổ nào cũng đủ mọi bài, đúng thứ tự, không bài nào lặp', () => {
@@ -234,9 +203,7 @@ test('chia trang: khoá nào, khổ nào cũng đủ mọi bài, đúng thứ t�
       assert.equal(trang[0].kind, 'intro');
       const thay = trang.slice(1).flatMap((t) => [...t.left, ...t.right].map((l) => l.no));
       assert.deepEqual(thay, goc, `${slug} ở ${w}×${h}`);
-      // Trang trái của cặp mở chặng là lời giới thiệu: để bài vào đó là bài bị che.
       for (const t of trang.slice(1)) if (t.part === 0) assert.deepEqual(t.left, [], `${slug} ở ${w}×${h}`);
-      // Rời một bài rồi mở lại sách thì đúng trang có bài đó.
       chang.forEach((c, i) => {
         for (const l of c.lessons) {
           const t = trang[findSpread(trang, i, l.no)];
@@ -261,7 +228,6 @@ test('chia trang: số trừ đi trong pageSize khớp kích thước thật ở
   assert.equal(dong, 44);
   const [tren, , duoi] = lay('.pageBody', 'inset');
   const [trenThap, , duoiThap] = lay('.pageBody', 'inset', 'max-height: 760px');
-  // 112 và 92: khoảng chừa trên dưới cuốn sách (`height` của .book). 37: dòng tên chặng ở đầu trang.
   for (const [h, le, chua] of [[850, tren + duoi, 112], [894, tren + duoi, 112], [650, trenThap + duoiThap, 92], [744, trenThap + duoiThap, 92]]) {
     assert.equal(pageSize(1366, h).rows, Math.floor((h - chua - le - 37) / dong), `màn cao ${h}px`);
   }
@@ -269,7 +235,6 @@ test('chia trang: số trừ đi trong pageSize khớp kích thước thật ở
   assert.match(doc('src/components/bookshelf/book.module.css'), /height: calc\(100dvh - 92px\);/);
 });
 
-// ── màu ─────────────────────────────────────────────────────────────────────
 const sang = (hex) => {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));

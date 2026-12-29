@@ -1,18 +1,3 @@
-/**
- * pe-v4: chấm thử các mini-game CHẠY CODE của khoá Python Advanced (48 bài) bằng
- * CHÍNH Pyodide 314.0.7 + thư viện tự lưu trữ trong frontend/public/pyodide/v314.0.7/
- * và CHÍNH bộ chấm của trình duyệt (studio-harness.py). Bài có step_4.packages được
- * tải + import sẵn trước, như worker làm:
- *
- *   parsons  ghép đúng thứ tự (đầu cố định + các dòng + đuôi cố định, đúng cách
- *            StudioLesson ghép) phải đạt MỌI ca; ghép theo thứ tự xáo trộn ban đầu
- *            phải trượt — nếu không, bấm bừa cũng qua.
- *   debug    code sai đưa vào editor phải trượt ít nhất một ca (còn gì để sửa).
- *
- *   npm i --no-save pyodide@0.27.7
- *   py scripts/pe-v4/build_advanced.py
- *   node scripts/pe-v4/check-advanced.mjs [MA,MA...]
- */
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -26,18 +11,9 @@ const onlyArg = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const only = onlyArg ? new Set(onlyArg.split(',')) : null;
 
 const RUNTIME = join(ROOT, 'frontend', 'public', 'pyodide', 'v314.0.7') + '/';
-// Gói runtime này THẬT SỰ tải được. `sqlite3` là wheel riêng ở Pyodide 0.27.7
-// nhưng vào stdlib ở 314, nên loadPackage(['sqlite3']) ném "No known package" và
-// giết cả bộ chấm ngay bài đầu — lọc trước, để `import` tự nói có hay không.
 const coTrongLock = new Set(
   Object.keys(JSON.parse(readFileSync(join(RUNTIME, 'pyodide-lock.json'), 'utf8')).packages),
 );
-// CẤM ĐI MẠNG — chỉ được dùng đúng các file trong repo. Giấu thử một wheel đi
-// thì `loadPackage` KHÔNG ném: nó lặng lẽ tải từ cdn.jsdelivr.net rồi báo thành
-// công. Tức bộ chấm này chưa bao giờ chứng minh được các wheel trong
-// frontend/public/pyodide/ dùng được — xoá nhầm một cái vẫn xanh CI. Trình duyệt
-// thì ngược lại: CSP `connect-src 'self'` chặn đường đó, nên cùng một wheel
-// thiếu là hỏng cứng với học viên. Chặn ở đây để hai môi trường nói cùng chuyện.
 const fetchThat = globalThis.fetch;
 globalThis.fetch = (u, ...r) => {
   const dia = String(typeof u === 'string' ? u : (u?.url ?? u));
@@ -47,10 +23,6 @@ globalThis.fetch = (u, ...r) => {
   return fetchThat(u, ...r);
 };
 
-// FILE DỮ LIỆU (`step_4.dataFiles`) — bộ chấm NÀY không nạp được. Cùng lý lẽ
-// với scripts/pe-v4/check-pyodide.mjs: pe-v4 đã đóng băng, nên chỗ đúng để nói
-// điều đó là một câu lỗi rõ ràng chứ không phải một nhánh không ai gọi. Ở đây
-// đọc được TẬN content_json, nên luật chạm đúng thứ sẽ vào DB.
 const khaiDuLieu = (bundle.lessons || [])
   .filter((b) => ((b.content_json?.step_4 || {}).dataFiles || []).length)
   .map((b) => b.lesson_code);
@@ -68,7 +40,6 @@ const grade = py.globals.get('_studio_main');
 const preload = py.globals.get('_studio_preload');
 const warmed = new Set();
 
-/** Đúng cách frontend ghép (frontend/src/lib/studio-lesson.ts#parsonsCode). */
 function parsonsCode(game, ids) {
   const byId = new Map(game.lines.map((l) => [l.id, l.text]));
   const body = ids.map((id) => byId.get(id)).join('\n');

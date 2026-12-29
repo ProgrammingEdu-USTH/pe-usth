@@ -1,5 +1,3 @@
-/* ══ BÌA ĐANG LẬT ══ Chỗ đứng của khớp bìa do màn dùng nó khai (.book hoặc .sheet ở book.module.css). */
-
 .hinge {
   position: absolute;
   z-index: 3;
@@ -17,7 +15,6 @@
   inset: 0;
 }
 
-/* Bìa ở màn trước có tỉ lệ 651:900; --keo là tỉ lệ kéo ngang để nó vừa khổ trang, book-motion.ts tính. */
 .fit {
   --cover: 100%;
   position: absolute;
@@ -51,12 +48,10 @@
   transform: rotateY(180deg);
 }
 
-/* Điện thoại: mặt trong của bìa là tờ giấy lót trống. */
 .blank {
   background: var(--bs-paper);
 }
 
-/* Ảnh sách có vài điểm trong suốt ở mép trái, nới ra cho tấm bìa kín tới tận gáy. */
 .crop {
   position: absolute;
   inset: 0;

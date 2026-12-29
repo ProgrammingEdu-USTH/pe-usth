@@ -1,6 +1,5 @@
 'use client';
 
-// Game · Đúng hay sai: mỗi phát biểu chọn Đúng/Sai rồi bấm Kiểm tra.
 import TrueFalse from '@/components/lesson-chrome/exercises/TrueFalse';
 
 import c from '../../studio-chrome.module.css';

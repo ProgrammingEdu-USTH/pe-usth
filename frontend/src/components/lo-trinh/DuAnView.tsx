@@ -7,7 +7,13 @@ import { docTienDoLam } from '@/lib/du-an/tien-do';
 import { DU_AN, KHUNG, TAM, xepVong, type DuAn, type Manh } from '@/lib/lo-trinh/du-an';
 import { tienDoNut, type BaiNut } from '@/lib/lo-trinh/tong';
 
+import { NetVe, type HinhNen } from './NenBanDo';
 import styles from './lo-trinh.module.css';
+
+const NEN: ReadonlyArray<readonly [HinhNen, number, number, number]> = [
+  ['nui', 60, 132, 1], ['cay', 120, 140, 0.8], ['may', 850, 56, 1], ['cay', 1060, 80, 1], ['cay', 1092, 94, 0.7], ['song', 1090, 300, 0.9],
+  ['cay', 50, 640, 1], ['cay', 82, 655, 0.7], ['nui', 160, 645, 1.1], ['song', 590, 640, 1], ['laBan', 1080, 640, 1.2], ['cay', 960, 660, 0.8],
+];
 
 function Sach() {
   return (
@@ -18,7 +24,6 @@ function Sach() {
   );
 }
 
-/** Khoá của bài trong tập `daHoc`; `baiManh` lấy theo `duAn/mảnh`. */
 export const khoaManh = (duAn: string, manh: string) => `${duAn}/${manh}`;
 
 type TrangThaiManh = 'chua' | 'dang' | 'xong' | 'khong';
@@ -28,7 +33,6 @@ function trangThai(m: Manh, bai: BaiNut[], daHoc: ReadonlySet<string>): { tt: Tr
   return { tt: t.trangThai, xong: t.xong, tong: t.tong };
 }
 
-/** Kiểu "project ở giữa": chọn một sản phẩm, xung quanh là các mảnh kiến thức cần để làm ra nó. */
 export default function DuAnView({
   duAn,
   baiManh,
@@ -44,7 +48,6 @@ export default function DuAnView({
   onChon: (id: string) => void;
   onMoManh: (manhId: string) => void;
 }) {
-  /* Tiến độ mini project (lưu trên máy): đọc sau khung hình đầu vì máy chủ không thấy `localStorage`. */
   const [soChangXong, setSoChangXong] = useState(0);
   const lam = duAn.lam;
   useEffect(() => {
@@ -95,20 +98,35 @@ export default function DuAnView({
           </button>
         ))}
       </div>
-      <p className={styles.moTaDuAn}>{duAn.moTa}</p>
-      {lam && (
-        <Link className={styles.lamDuAn} href={`/du-an/${lam.id}`}>
-          <b>
-            {soChangXong === 0 ? 'Làm mini project này' : soChangXong >= lam.chang.length ? 'Mini project đã xong ✓ · xem lại' : `Tiếp tục mini project · ${soChangXong}/${lam.chang.length} chặng`}
-          </b>
-          <span>
-            {lam.chang.length} chặng nối nhau, viết Python ngay trong trình duyệt, chấm tự động. Bài tự kiểm, không cộng XP.
-          </span>
+      <div className={styles.hangDuAn}>
+        <p className={styles.moTaDuAn}>{duAn.moTa}</p>
+        {lam && (
+          <Link className={styles.lamDuAn} href={`/du-an/${lam.id}`}>
+            <b>
+              {soChangXong === 0 ? 'Làm mini project này' : soChangXong >= lam.chang.length ? 'Mini project đã xong ✓ · xem lại' : `Tiếp tục mini project · ${soChangXong}/${lam.chang.length} chặng`}
+            </b>
+            <span>
+              {lam.chang.length} chặng nối nhau, viết Python ngay trong trình duyệt, chấm tự động. Bài tự kiểm, không cộng XP.
+            </span>
+          </Link>
+        )}
+        <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/bat-loi-ai">
+          <b>Bắt lỗi AI</b>
+          <span>Mười đoạn mã viết theo kiểu trợ lý AI, đoạn đúng đoạn sai. Tìm ca làm nó sai rồi sửa lại. Khoảng 15 phút, không cần tài khoản.</span>
         </Link>
-      )}
+        <Link className={`${styles.lamDuAn} ${styles.lamPhu}`} href="/thu-90-giay">
+          <b>Thử 90 giây</b>
+          <span>Chạy một đoạn mã sai của học viên mẫu, xem ba phần của web đổi gợi ý theo, rồi sửa lại. Không cần tài khoản.</span>
+        </Link>
+      </div>
 
       <div className={styles.banDoDuAn} style={{ aspectRatio: `${KHUNG.rong} / ${KHUNG.cao}` }}>
         <svg viewBox={`0 0 ${KHUNG.rong} ${KHUNG.cao}`} aria-hidden="true">
+          <g className={styles.net}>
+            {NEN.map(([hinh, x, y, co]) => (
+              <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${co})`}><NetVe hinh={hinh} /></g>
+            ))}
+          </g>
           {duAn.manh.map((m, i) => (
             <path
               key={m.id}
@@ -139,7 +157,6 @@ export default function DuAnView({
         </ul>
       </div>
 
-      {/* Điện thoại và máy tính bảng: tâm rồi từng mảnh theo thứ tự */}
       <div className={styles.danhSachDuAn}>
         <div className={styles.tamDoc}>
           <b>{duAn.ten}</b>

@@ -22,8 +22,6 @@ describe('planCourseLessonCount', () => {
   });
 
   it('không tính bài lưu trữ hay sort_order không mở được vì caller chỉ truyền bài hoạt động', () => {
-    // DB query phải dùng ACTIVE_LESSON_SORT_ORDER; hàm này chỉ nhận tập đã lọc
-    // để luật tính không vô tình kéo bài 0/1000 vào mẫu số tiến độ.
     const plan = planCourseLessonCount([row('python', 2, [1, 2])]);
 
     expect(plan.updates).toEqual([]);

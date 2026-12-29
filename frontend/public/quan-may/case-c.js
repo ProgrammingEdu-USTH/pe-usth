@@ -1,12 +1,9 @@
-/* Case C: strangers on the shop network. Subnetting by hand, ordered firewall rules,
-   reading a log, and writing a detection rule that still works on a week it never saw. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { S, h, btn, O, T } = QM.lib;
 const { head, sortable } = QM.caseKit;
 
-/* ---------- stage 1: four subnets inside one /24 ---------- */
 const SEGMENTS = [['guest', O('Wifi khách', 'Guest wifi'), 50], ['camera', O('Camera', 'Cameras'), 12], ['staff', O('Nhân viên', 'Staff'), 6], ['till', O('Máy quầy', 'Till'), 2]];
 function subnet(base, prefix) {
   const b = Number(base), p = Number(prefix);
@@ -31,7 +28,6 @@ const PROBLEMS = {
   outside: O('Tràn khỏi 192.168.10.0/24', 'Spills out of 192.168.10.0/24'), small: O('Không đủ chỗ cho số máy', 'Not enough room for the hosts'), overlap: O('Đè lên mạng con khác', 'Overlaps another subnet'),
 };
 
-/* ---------- stage 2: first matching rule wins ---------- */
 const RULES = {
   web: { src: 'guest', dst: '*', port: 443, text: 'guest → any : 443' },
   guestTill: { src: 'guest', dst: 'till', port: '*', text: 'guest → till : any' },
@@ -47,11 +43,9 @@ const PACKETS = [
   P('camera', 'internet', 443, false, O('camera tự gửi hình ra ngoài', 'a camera sending video out')), P('till', 'bank', 443, true, O('thanh toán', 'a payment')), P('unknown', 'till', 443, false, O('máy lạ', 'an unknown machine')),
 ];
 const match = (r, p) => (r.src === '*' || r.src === p.src) && (r.dst === '*' || r.dst === p.dst) && (r.port === '*' || r.port === p.port);
-/* order: rule ids; allow: id -> boolean; anything unmatched is dropped */
 function firewall(order, allow, p) { const id = order.find((r) => match(RULES[r], p)); return id ? { rule: id, allowed: Boolean(allow[id]) } : { rule: null, allowed: false }; }
 const firewallOk = (order, allow) => PACKETS.every((p) => firewall(order, allow, p).allowed === p.allow);
 
-/* ---------- stage 3: which lines of the log are an attack? ---------- */
 const L = (t, src, text, bad) => ({ t, src, text, bad });
 function logLines(shared, hidden) {
   const lines = [
@@ -72,15 +66,12 @@ function grade(lines, marked) {
   return { precision, recall, ok: precision >= 0.9 && recall >= 0.9 };
 }
 
-/* ---------- stage 4: a rule that survives a new week ---------- */
 const FIELDS = { fails: O('số lần đăng nhập sai', 'failed logins'), users: O('số tài khoản bị thử', 'usernames tried'), night: O('hoạt động ban đêm (0/1)', 'active at night (0/1)'), after: O('vào được sau khi sai (0/1)', 'got in after failing (0/1)') };
-/* one row per source address and night */
 const row = (bad, fails, users, night, after) => ({ bad, fails, users, night, after });
 const TRAIN = [
   row(1, 40, 1, 1, 0), row(1, 33, 2, 1, 0), row(1, 55, 1, 0, 1), row(1, 31, 3, 1, 0), row(1, 7, 7, 1, 0), row(1, 18, 1, 1, 1), row(1, 9, 8, 0, 0), row(1, 36, 2, 1, 0),
   row(0, 2, 1, 1, 1), row(0, 1, 1, 0, 1), row(0, 4, 1, 0, 1), row(0, 3, 2, 1, 0), row(0, 6, 1, 0, 1), row(0, 0, 1, 1, 0), row(0, 8, 1, 0, 1), row(0, 5, 2, 0, 1), row(0, 2, 1, 1, 0), row(0, 1, 2, 0, 0),
 ];
-/* next week the attackers are slower and quieter */
 const TEST = [
   row(1, 14, 1, 1, 0), row(1, 22, 2, 1, 1), row(1, 6, 6, 1, 0), row(1, 12, 1, 0, 0), row(1, 8, 5, 0, 0), row(1, 5, 4, 1, 0), row(1, 19, 1, 1, 0), row(1, 41, 1, 1, 0), row(1, 16, 3, 0, 1), row(1, 7, 7, 1, 0),
   row(0, 2, 1, 0, 1), row(0, 9, 1, 0, 1), row(0, 3, 2, 1, 1), row(0, 1, 1, 1, 0), row(0, 7, 1, 0, 1), row(0, 4, 3, 0, 1), row(0, 0, 1, 1, 0), row(0, 5, 1, 1, 0), row(0, 11, 2, 0, 1), row(0, 2, 2, 0, 0), row(0, 6, 1, 1, 1),

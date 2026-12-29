@@ -1,6 +1,3 @@
-/* ══ SÁCH MỞ ══ Hai trang giấy trên bìa vải (màn rộng) và một tờ giấy cuộn (điện thoại). Bìa vải, xấp giấy và chỗ trang
-   cong xuống gáy là một ảnh vẽ tay (scripts/tu-sach); chữ thì đọc như một trang in. Màu chỉ lấy từ --bs-*. */
-
 .sr {
   position: absolute;
   width: 1px;
@@ -10,10 +7,8 @@
   white-space: nowrap;
 }
 
-/* ── 1. Hai trang ────────────────────────────────────────────── */
 .book {
   position: relative;
-  /* chừa 52px mỗi bên, cộng lề 24px của khung trang: nhãn chặng thò ra tối đa 69px */
   width: min(1180px, 100% - 104px);
   height: min(780px, 100dvh - 112px);
   margin: auto;
@@ -29,15 +24,11 @@
   }
 }
 
-/* Ảnh 1600×800: mép vải và mép giấy chiếm 40px hai bên, 28px trên dưới; phần giữa giãn theo cỡ sách. Trang giấy trong ảnh
-   vì thế trùng đúng hộp .book. */
 .case {
   position: absolute;
   inset: -20px -29px;
   border: 0 solid transparent;
   border-width: 26px 36px;
-  /* Lớp lót: cùng tấm ảnh kéo giãn cả khung. Ở màn 125% các mảnh của border-image lệch nhau nửa điểm ảnh, không có lớp
-     này thì hở ra bốn sợi chỉ tối chạy ngang trang giấy. */
   background: var(--anh-mo) center / 100% 100% no-repeat border-box;
   border-image-source: var(--anh-mo);
   border-image-slice: 36 48 fill;
@@ -61,7 +52,6 @@
   left: 50%;
 }
 
-/* Tờ đang lật là trang rời, phải tự có giấy. */
 .face.pageLeft {
   background: linear-gradient(270deg, var(--bs-paper-spine) 0, transparent 9%), var(--bs-paper);
 }
@@ -130,8 +120,6 @@
   outline-offset: -2px;
 }
 
-/* ── bìa đang lật (BookLid.tsx): nửa trái của sách chưa có thật, tấm bìa mang nó tới ── */
-/* Đã vào màn bằng bìa lật thì thôi hoạt ảnh vào màn thường. */
 .book.still,
 .sheet.still {
   animation: none;
@@ -155,7 +143,6 @@
   inset: -20px -29px -20px 50%;
 }
 
-/* Mặt trong của bìa là nửa trái của cùng cuốn sách mở: ảnh rộng gấp đôi tấm bìa, chỉ lộ nửa đầu. */
 .caseLeft {
   inset: 0 auto 0 0;
   width: 200%;
@@ -167,7 +154,6 @@
   width: auto;
 }
 
-/* ── tờ đang lật ── */
 .leaf {
   position: absolute;
   top: 0;
@@ -176,8 +162,6 @@
   width: 50%;
   transform-style: preserve-3d;
   transform-origin: left center;
-  /* Lật phẳng, không phối cảnh: tờ giấy hẹp dần rồi mở sang bên kia, mép ngoài hơi nhấc lên giữa đường. `rotate` và
-     `transform` là hai thuộc tính riêng nên mỗi cái một đường cong, không bị khựng ở mốc 50%. */
   animation:
     latToi 0.6s cubic-bezier(0.42, 0.04, 0.16, 1) forwards,
     nhacMep 0.6s ease-in-out;
@@ -237,7 +221,6 @@
   }
 }
 
-/* ── nhãn chặng ở mép phải, như khía ngón tay của từ điển ── */
 .tabs {
   position: absolute;
   top: 12px;
@@ -250,8 +233,6 @@
 
 .tabs button {
   flex: 1 1 0;
-  /* Màn cảm ứng: 14 nhãn (Database) × 44px vừa đúng cuốn sách thấp nhất được mở hai trang, xem WIDE ở OpenBook.tsx.
-     Khe giữa hai nhãn là viền trong suốt chứ không phải `gap`, để cả dải không có chỗ nào bấm trượt. */
   min-height: 44px;
   max-height: 54px;
   width: 44px;
@@ -267,7 +248,6 @@
   transition: width 0.16s ease;
 }
 
-/* Chuột trỏ được đích nhỏ hơn ngón tay: màn thấp thì nhãn co lại cho cả dải vừa cuốn sách. */
 @media (pointer: fine) {
   .tabs button {
     min-height: 24px;
@@ -289,7 +269,6 @@
   outline-offset: 1px;
 }
 
-/* ── trang giới thiệu ── */
 .intro {
   display: flex;
   flex-direction: column;
@@ -389,7 +368,6 @@
   color: var(--bs-paper-mute);
 }
 
-/* ── mục lục ── */
 .tocHead {
   margin: 0 0 10px;
   font-family: 'Literata', Georgia, serif;
@@ -462,7 +440,6 @@
   outline-offset: -2px;
 }
 
-/* ── trang mở chặng ── */
 .opening {
   display: flex;
   flex: 1;
@@ -473,7 +450,6 @@
   text-align: center;
 }
 
-/* Tranh bìa in thành một bản khắc giữa trang; chỉ mảnh của chặng này giữ màu đậm. */
 .plate {
   flex: 0 1 380px;
   width: auto;
@@ -513,7 +489,6 @@
   margin-top: 18px;
 }
 
-/* ── danh sách bài ── */
 .runningHead {
   flex: none;
   margin: 0 0 8px;
@@ -612,7 +587,6 @@
   }
 }
 
-/* Laptop 1366×768 trừ thanh trình duyệt còn khoảng 650px: thu lề và cỡ chữ lớn để mục lục 11 chặng vẫn vừa một trang. */
 @media (max-height: 760px) {
   .book {
     height: calc(100dvh - 92px);
@@ -653,7 +627,6 @@
   }
 }
 
-/* Chuột không cần hàng 44px: khoá 13 chặng thì các hàng tự co lại cho vừa một trang thay vì cắt mất chặng cuối. */
 @media (pointer: fine) {
   .toc {
     display: flex;
@@ -671,7 +644,6 @@
   }
 }
 
-/* ── 2. Một trang cuộn (điện thoại, máy tính bảng dọc) ───────── */
 .sheet {
   width: 100%;
   max-width: 720px;
@@ -684,7 +656,6 @@
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
 
-/* Bìa vải viền ba mép, rồi hai đường mép giấy: vẫn là cuốn sách vừa bấm vào, nhìn từ trên xuống. */
 .sheet.turning {
   position: relative;
 }
@@ -779,7 +750,6 @@
   scroll-margin-top: 0;
 }
 
-/* Tên chặng dính ở mép trên khi cuộn trong danh sách dài (chặng 3 có 32 bài). */
 .stages > li[data-open] .stageHead {
   position: sticky;
   top: 0;
@@ -872,7 +842,6 @@
   font-size: 16px;
 }
 
-/* Nút học tiếp luôn trong tầm ngón cái. */
 .dock {
   position: sticky;
   bottom: 0;

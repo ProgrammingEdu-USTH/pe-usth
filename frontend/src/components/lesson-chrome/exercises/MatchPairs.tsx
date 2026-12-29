@@ -1,6 +1,3 @@
-// Dịch từ màn Stitch "2. MATCH — Ghép nối cặp giá trị". Bản gốc kéo dây nối
-// giữa 2 cột; ở đây đơn giản hoá thành "bấm chọn 2 đầu": bấm 1 mục cột trái
-// rồi bấm mục cột phải để ghép cặp — bỏ vẽ đường SVG cong theo con trỏ.
 import styles from './exercises.module.css';
 
 export interface MatchItem {
@@ -11,7 +8,6 @@ export interface MatchItem {
 export interface MatchPairsProps {
   left: MatchItem[];
   right: MatchItem[];
-  /** id bên trái → id bên phải đã ghép đúng vị trí. */
   matched: Record<string, string>;
   pendingLeft: string | null;
   onPickLeft: (id: string) => void;
@@ -42,9 +38,6 @@ export default function MatchPairs({ left, right, matched, pendingLeft, onPickLe
                 key={item.id}
                 type="button"
                 disabled={isMatched}
-                // Đầu trái đang chờ ghép chỉ khác ở viền tím: trạng thái chọn
-                // phải lộ ra ngoài màu. (Không đặt aria-label — bộ e2e tìm nút
-                // theo đúng chữ trong `content`.)
                 aria-pressed={isPending}
                 onClick={() => onPickLeft(item.id)}
                 className={styles.optionCard}
@@ -83,8 +76,6 @@ export default function MatchPairs({ left, right, matched, pendingLeft, onPickLe
           })}
         </div>
       </div>
-      {/* Ghép đúng một cặp thì hai mục chỉ đổi sang nền xanh rồi tắt — số cặp
-          đã ghép là chỗ duy nhất báo "vừa ăn một cặp", nên để nó tự đọc lên. */}
       <div style={{ fontSize: 12, color: 'var(--edu-t3)', marginTop: 10 }} role="status">
         Đã ghép {Object.keys(matched).length}/{left.length} cặp
       </div>

@@ -50,14 +50,10 @@ import { MeModule } from './me/me.module';
     RoadmapModule,
     CourseAdminModule,
     ChatbotModule,
-    // Arena (port từ PE-3d): đấu code 1v1 chấm ở arena-runner + Đoán output. Route /api/arena/*.
     ArenaModule,
     ArenaQuizModule,
     MeModule,
   ],
   controllers: [HealthController],
 })
-// Middleware (RequestId/SecurityHeaders/Cors) do ApiGatewayModule đăng ký DUY NHẤT
-// một lần — trước đây AppModule đăng ký lặp làm mọi request chạy CORS 2 lần và
-// preflight OPTIONS bị xử lý trên response đã end.
 export class AppModule {}

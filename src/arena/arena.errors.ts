@@ -17,12 +17,10 @@ export type ArenaErrorCode =
   | 'PLAYER_DONE'
   | 'NO_SUBMISSION'
   | 'LOGIN_REQUIRED'
-  // Arena · Đoán output (src/arena-quiz)
   | 'QUESTION_CLOSED'
   | 'ALREADY_ANSWERED'
   | 'INVALID_CHOICE';
 
-/** Lỗi Arena: body { statusCode, message, code } theo contracts/openapi.yaml. */
 export class ArenaHttpError extends HttpException {
   constructor(
     status: HttpStatus,

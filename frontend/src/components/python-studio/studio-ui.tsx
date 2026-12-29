@@ -1,16 +1,9 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
-// Shared presentational pieces for the two Studio renderers: PythonStudio (the
-// hand-built List & Mutability lesson) and StudioLesson (anything imported from
-// a document). Both paint with studio.module.css, so they stay identical.
 import { Fragment, type ReactNode } from 'react';
 import s from './studio.module.css';
 
-/**
- * Figma exported one SVG per icon per screen, so an icon is addressed by the
- * screen it came from plus its index (see public/static/python-studio/).
- */
 export function Icon({
   step = 1,
   n = '',
@@ -36,7 +29,6 @@ export const STEP_NAMES = [
   'S4: Sandbox IDE',
 ];
 
-/** S3's "Stepper Status indicator" frame: S1-S4 progress at a glance. */
 export function Stepper({
   current,
   names = STEP_NAMES,
@@ -86,7 +78,6 @@ export function Card({
   return <section className={`${s.card} ${className}`}>{children}</section>;
 }
 
-/** Numbered code block with the lightweight Python highlighting the design uses. */
 export function Code({ code, active = -1 }: { code: string; active?: number }) {
   return (
     <div className={s.codeLines}>

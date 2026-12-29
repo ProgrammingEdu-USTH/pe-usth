@@ -10,7 +10,6 @@ import KhungNgan from './KhungNgan';
 import KiemTraPhan from './KiemTraPhan';
 import styles from './lo-trinh.module.css';
 
-/** Trang tủ sách của từng khoá (xem bookshelf-catalog.ts). */
 const TRANG_KHOA: Record<KhoaTong, string> = {
   python_advanced: '/bookshelf/python',
   database: '/bookshelf/sql',
@@ -46,7 +45,6 @@ function Nhom({ ten, ghiChu, ids, tien, onMo }: { ten: string; ghiChu?: string; 
   );
 }
 
-/** Ngăn chi tiết của một nút trên bản đồ toàn khoá: làm được gì, học trước/song song/tiếp theo, bài và thực hành. */
 export default function NganNut({
   nut,
   bai,
@@ -64,7 +62,6 @@ export default function NganNut({
   daHoc: ReadonlySet<string>;
   tien: Readonly<Record<string, TienDoNut>>;
   goiY: ReadonlySet<string>;
-  /** Trạng thái "đã vững" của phần này (chỉ khoá Python có). */
   vung: VungNut | undefined;
   coPhien: boolean | null;
   onNopKiemTra: () => void;

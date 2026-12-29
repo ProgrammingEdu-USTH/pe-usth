@@ -1,16 +1,3 @@
-/**
- * Chấm thử các mini-game CHẠY CODE của khoá Python Advanced bằng CHÍNH Pyodide
- * 0.27.7 và CHÍNH bộ chấm của trình duyệt (studio-harness.py):
- *
- *   parsons  ghép đúng thứ tự (đầu cố định + các dòng + đuôi cố định, đúng cách
- *            StudioLesson ghép) phải đạt MỌI ca; ghép theo thứ tự xáo trộn ban đầu
- *            phải trượt — nếu không, bấm bừa cũng qua.
- *   debug    code sai đưa vào editor phải trượt ít nhất một ca (còn gì để sửa).
- *
- *   npm i --no-save pyodide@0.27.7
- *   python scripts/pe-v3/build_advanced.py
- *   node scripts/pe-v3/check-advanced.mjs
- */
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -25,7 +12,6 @@ const py = await loadPyodide();
 await py.runPythonAsync(harness);
 const grade = py.globals.get('_studio_main');
 
-/** Đúng cách frontend ghép (frontend/src/lib/studio-lesson.ts#parsonsCode). */
 function parsonsCode(game, ids) {
   const byId = new Map(game.lines.map((l) => [l.id, l.text]));
   const body = ids.map((id) => byId.get(id)).join('\n');

@@ -1,6 +1,3 @@
-// Khung console dùng chung cho các màn có chạy thử (Fill-blank, Sandbox,
-// Debug, Repl). Không thực thi Python — chỉ hiển thị các dòng output được
-// truyền vào, đổ ra lần lượt cho giống cảm giác chương trình đang in.
 import styles from './exercises.module.css';
 
 export interface ConsoleLine {
@@ -12,7 +9,6 @@ export interface ConsoleProps {
   title?: string;
   meta?: string;
   running?: boolean;
-  /** null = chưa chạy lần nào. */
   lines: ConsoleLine[] | null;
   placeholder?: string;
 }
@@ -41,10 +37,6 @@ export default function Console({
         </span>
         <span role="status">{running ? 'đang chạy…' : meta || (lines ? `${lines.length} dòng` : 'sẵn sàng')}</span>
       </div>
-      {/* Output chạy xong mới xuất hiện: không có vùng sống thì người dùng trình
-          đọc màn hình bấm "Chạy" rồi ngồi im, chẳng biết đã có kết quả.
-          role="log" (không phải "status") vì các dòng được THÊM VÀO, chỉ dòng
-          mới cần đọc chứ không đọc lại cả khung. */}
       <div className={styles.consoleBody} role="log" aria-live="polite" aria-relevant="additions text">
         {running && <div className={styles.consoleRowMuted}>⟳ Đang biên dịch và thực thi…</div>}
         {!running && !lines && (

@@ -56,9 +56,6 @@ describe('log lỗi 5xx không rò thông tin cá nhân', () => {
     expect(logged).not.toContain('nguoi@dung.vn');
   });
 
-  // CHỈ canh phần URL. Bản gốc (tester/test) còn đòi message/stack của Prisma không chứa giá trị tham số,
-  // nhưng bộ lọc ở đây vẫn ghi message nguyên văn (xem chú thích trong prisma-exception.filter.ts) nên
-  // ca đó chưa thể đúng; khi quyết định che message thì thêm lại.
   it('PrismaExceptionFilter che query của URL trong dòng log', () => {
     const err = new Prisma.PrismaClientKnownRequestError(
       'không có gì nhạy cảm',

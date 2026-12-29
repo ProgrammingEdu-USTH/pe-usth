@@ -1,6 +1,3 @@
-/* Episode 2, written in code: the shop asks the learner's function who to serve next, and
-   the shift plays out exactly as it answers; then a round-robin queue on a different machine,
-   written from an empty body. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
@@ -13,8 +10,6 @@ const NAMES = {
 const SMALL = 9, PARTY = 20, SWITCH = 0.5;
 const job = (id, burst, arrive) => ({ id, burst, arrive });
 
-/* The same rules as the scheduler of the episode: arrivals join at the back, an unfinished
-   order goes behind them, and changing to another order costs half a minute. */
 const SHIFT = `
 def _make(c):
     def play(fn, log, result):
@@ -87,11 +82,9 @@ function lateness(c) {
   return O(`đơn tiệc xong ở phút **${minutes(c.sim.finish.P)}** (hạn ${PARTY}′)`, `the party order finished at minute **${minutes(c.sim.finish.P)}** (limit ${PARTY}′)`);
 }
 
-/* The episode's own counter and timeline, driven by the recorded run. */
 function shift(host, spec, c) {
   const orders = spec.jobs.map((j) => ({ ...j, name: NAMES[j.id], party: j.id === 'P' }));
   const raw = (c && c.sim) || { slices: [], start: {}, finish: {}, turn: {}, end: 0 };
-  /* an order never reached is simply not started and not finished */
   const sim = { slices: raw.slices, turn: raw.turn, end: raw.end, start: {}, finish: {} };
   orders.forEach((o) => { sim.start[o.id] = o.id in raw.start ? raw.start[o.id] : Infinity; sim.finish[o.id] = o.id in raw.finish ? raw.finish[o.id] : Infinity; });
   const screen = { stage: h('div', { class: 'solo-shift' }), run: { level: 0 } };
@@ -143,7 +136,6 @@ const WATCH = {
   why: lateness,
   lose(c) {
     if (c.error) return lateness(c) || O('Chương trình dừng giữa chừng. Dòng được tô là chỗ nó vấp.', 'The program stopped midway. The marked line is where it tripped.');
-    /* the inner sentence is told in the learner's world before it is put inside this one */
     const late = QM.themed(lateness(c));
     return O(`Chưa kịp: ${late.vi}. Ai đang giữ máy trong lúc người đó đợi?`, `Too slow: ${late.en}. Who holds the machine while that guest waits?`);
   },
@@ -197,7 +189,6 @@ const ALONE = {
   ],
 };
 
-/* The reward: the sample schedule, drawn one turn at a time. */
 function printer(host, spec) {
   const jobs = spec.jobs.map(([name, need]) => job(name, need, 0));
   const sim = QM.simulate(jobs, 'rr', spec.q, 0);

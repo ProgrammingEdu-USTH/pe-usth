@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 
+import { baiDuAn } from '@/lib/du-an/bai-du-an';
+
 import IdeClient from './IdeClient';
 
 export const metadata: Metadata = {
@@ -8,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function IdePage() {
-  return <IdeClient />;
+  return <IdeClient bai={baiDuAn()} />;
 }

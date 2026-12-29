@@ -11,7 +11,7 @@ import { checkPassword } from 'src/common/security/check-password';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 import { CachedUserService } from 'src/auth/cached-user.service';
 import { ChangePasswordDto, SurveyDto, UpdateProfileDto } from './dto/user.dto';
-import { pickRoadmapTemplate } from './pick-roadmap-template';
+import { hasSurveyed } from './has-surveyed';
 
 @Injectable()
 export class UserService {
@@ -20,30 +20,19 @@ export class UserService {
     private readonly cachedUsers: CachedUserService,
   ) {}
 
-  // ---------- Task 66 ----------
   async getProfile(userId: number) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
-    // Loại bỏ password khỏi response — không bao giờ trả hash ra ngoài.
     const { password: _password, ...safe } = user;
-    return {
-      ...safe,
-      needs_questionnaire: !user.questionnaireCompleted,
-      first_login: !user.questionnaireCompleted,
-    };
+    const needs = !(await hasSurveyed(this.prisma, userId));
+    return { ...safe, needs_questionnaire: needs, first_login: needs };
   }
 
-  // ---------- Task 67 ----------
   async updateProfile(userId: number, dto: UpdateProfileDto) {
-    // Chuẩn hoá giống AuthService: cột email @unique là case-sensitive, không
-    // lowercase thì 'Victim@Gmail.com' lách được kiểm tra trùng.
     if (dto.email !== undefined) {
       dto = { ...dto, email: dto.email?.trim().toLowerCase() };
     }
-    // Tài khoản khách được tạo không cần xác minh gì. Cho nó tự nhận một email là mở đường chiếm tài khoản:
-    // kẻ xấu gắn email nạn nhân vào phiên khách của mình rồi chờ nạn nhân đăng nhập Google. Khách muốn có email
-    // thì đi đường nâng cấp (POST /auth/upgrade), đường đó đặt cả mật khẩu.
     if (dto.email || dto.phone) {
       const me = await this.prisma.user.findUnique({
         where: { id: userId },
@@ -55,8 +44,6 @@ export class UserService {
         );
       }
     }
-    // Chỉ chặn khi email/phone thuộc về NGƯỜI KHÁC — loại trừ chính mình,
-    // nếu không user submit lại chính email của mình cũng bị 400.
     if (dto.email) {
       const taken = await this.prisma.user.findFirst({
         where: { email: dto.email, id: { not: userId } },
@@ -93,25 +80,16 @@ export class UserService {
     return { ok: true, user: safe };
   }
 
-  // ---------- Task 68 ----------
   async changePassword(userId: number, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
-    // checkPassword tự nhận diện scrypt:/pbkdf2:.
     if (!(await checkPassword(user.password, dto.current))) {
       throw new UnauthorizedException('Mật khẩu hiện tại không đúng');
     }
 
     const hashed = await WerkzeugScryptHasher.encode(dto.new);
 
-    // Đổi mật khẩu PHẢI thu hồi mọi phiên đăng nhập cũ.
-    //
-    // Trước đây chỉ ghi mật khẩu mới, còn refresh token cũ vẫn dùng được tới 8
-    // giờ. Kịch bản thật: token của nạn nhân bị lộ (máy dùng chung, XSS), nạn
-    // nhân phát hiện và đổi mật khẩu — nhưng kẻ tấn công vẫn tiếp tục gọi
-    // /auth/refresh để tự gia hạn vô thời hạn. Đổi mật khẩu khi đó thành thao
-    // tác vô nghĩa về mặt an ninh.
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
@@ -127,12 +105,10 @@ export class UserService {
 
     return {
       ok: true,
-      // Báo cho client biết các phiên khác đã bị đăng xuất để hiển thị thông báo.
       sessions_revoked: true,
     };
   }
 
-  // ---------- Task 69 ----------
   async followUser(followerId: number, followeeId: number) {
     if (followerId === followeeId) {
       throw new BadRequestException('Không thể tự theo dõi chính mình');
@@ -144,7 +120,6 @@ export class UserService {
     });
     if (!target) throw new NotFoundException('Không tìm thấy người dùng');
 
-    // Đã follow rồi thì bỏ qua (ON CONFLICT DO NOTHING), không ném lỗi.
     const existed = await this.prisma.userFollow.findUnique({
       where: { followerId_followeeId: { followerId, followeeId } },
     });
@@ -155,7 +130,6 @@ export class UserService {
     return { ok: true };
   }
 
-  // ---------- Task 70 ----------
   async unfollowUser(followerId: number, followeeId: number) {
     await this.prisma.userFollow.deleteMany({
       where: { followerId, followeeId },
@@ -163,7 +137,6 @@ export class UserService {
     return { ok: true };
   }
 
-  // ---------- Task 71 ----------
   async getFollowing(userId: number) {
     const rows = await this.prisma.userFollow.findMany({
       where: { followerId: userId },
@@ -194,45 +167,34 @@ export class UserService {
     };
   }
 
-  // ---------- Task 73-74 ----------
   async submitSurvey(userId: number, dto: SurveyDto) {
-    const template = pickRoadmapTemplate(dto);
-    // ID cố định theo user -> gọi lại nhiều lần chỉ update, không sinh bản trùng.
-    const roadmapId = `u${userId}_generated`;
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      // Bước 1: lưu survey + đánh dấu đã hoàn thành khảo sát.
-      const survey = await tx.survey.create({
-        data: { userId, dataJson: dto as unknown as Prisma.InputJsonValue },
+    const skipped = dto.skipped === true;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.survey.create({
+        data: { userId, dataJson: { ...dto } },
       });
-
-      await tx.user.update({
-        where: { id: userId },
-        data: { questionnaireCompleted: true },
-      });
-
-      // Bước 2: sinh roadmap cá nhân từ template (idempotent).
-      await tx.roadMap.upsert({
-        where: { id: roadmapId },
-        create: {
-          id: roadmapId,
-          userId,
-          generatedFromSurveyId: survey.id,
-          source: 'generated',
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-          nodesJson: [],
-          edgesJson: [],
-        },
-        update: {
-          generatedFromSurveyId: survey.id,
-          title: template ? `Lộ trình ${template}` : 'Lộ trình cá nhân',
-        },
-      });
-
-      return { ok: true, template, roadmap_id: roadmapId };
+      if (!skipped) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { questionnaireCompleted: true },
+        });
+      }
     });
 
     this.cachedUsers.invalidate(userId);
-    return result;
+    return { ok: true, skipped };
+  }
+
+  async getSurvey(userId: number) {
+    const row = await this.prisma.survey.findFirst({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { dataJson: true, createdAt: true },
+    });
+    return {
+      ok: true,
+      survey: row?.dataJson ?? null,
+      created_at: row?.createdAt ?? null,
+    };
   }
 }

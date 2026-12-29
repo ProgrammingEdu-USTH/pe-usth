@@ -1,9 +1,3 @@
-// Chấm bài SQL của bài thử AD01 (public/lab-sql). Chạy sql.js THẬT trong node, không giả.
-//
-// Test này khoá hai tính chất mà một cổng chấm SQL dễ mất:
-//  1. ĐÚNG KHÔNG PHỤ THUỘC CÁCH VIẾT: CTE, truy vấn con, bí danh khác đều đạt.
-//  2. SAI BỊ BẮT, kể cả cách sai chỉ "đúng tình cờ" trên dữ liệu mẫu (SUM(DISTINCT)) — đó là lý do
-//     đề có bộ dữ liệu thử thêm. Gỡ bộ đó ra thì ca SUM(DISTINCT) phải đỏ (xem ablate trong mô tả commit).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -33,7 +27,6 @@ test('câu SAI của đề (JOIN hai bảng con) trượt, và phản hồi ch�
   const r = cham(AD01.SAI);
   assert.equal(r.dat, false);
   assert.match(r.phanHoi, /SAI|hàng|giá trị/);
-  // Trên dữ liệu của quán nó ra 200 ở đơn 101: số hàng đúng (3) nhưng giá trị sai.
   const chinh = r.theoBo.find((x) => !x.an);
   assert.equal(chinh.dat, false);
   assert.deepEqual(chinh.nhan.values[0], [101, 200, 200]);
@@ -101,10 +94,6 @@ function DAP_AN_COALESCE() {
   return AD01.DAP_AN.replace('l.total AS line_total', 'COALESCE(l.total,0) AS line_total').replace('m.total AS paid_total', 'COALESCE(m.total,0) AS paid_total');
 }
 
-// ---------------------------------------------------------------------------
-// Trang dùng lại CSS và bộ vẽ của Quán Mây (không sao chép). Phụ thuộc đó phải bị canh:
-// đổi tên một lớp hay bỏ một hàm ở Quán Mây sẽ làm trang này hỏng ÂM THẦM (mất kiểu, hoặc ném lỗi khi vẽ cảnh).
-// ---------------------------------------------------------------------------
 import { readFileSync } from 'node:fs';
 const doc = (...p) => readFileSync(join(DIR, '..', ...p), 'utf8');
 
@@ -114,9 +103,7 @@ test('mọi lớp CSS của Quán Mây mà trang dùng vẫn còn trong quan-may
   const dung = new Set();
   for (const m of js.matchAll(/class:\s*'([^']+)'/g)) m[1].split(/\s+/).forEach((c) => dung.add(c));
   for (const m of js.matchAll(/btn\([^)]*?,\s*'([^']*)'/g)) m[1].split(/\s+/).filter(Boolean).forEach((c) => dung.add(c));
-  // Lớp do chính lab-sql.css định nghĩa thì không cần có ở Quán Mây.
   const rieng = doc('lab-sql', 'lab-sql.css');
-  // 'who-linh' và 'ketqua' là móc chọn phần tử (test/CSS có thể bám vào), không có kiểu riêng.
   const MOC = new Set(['btn', 'who-linh', 'ketqua']);
   const coKieu = (c, nguon) => nguon.includes('.' + c) && new RegExp('\\.' + c.replace(/-/g, '\\-') + '(?![\\w-])').test(nguon);
   const thieu = [...dung].filter((c) => !MOC.has(c) && !coKieu(c, css) && !coKieu(c, rieng));
@@ -132,8 +119,7 @@ test('mọi hàm vẽ của QuanMayIso mà trang gọi vẫn được iso.js xu�
   const parts = [...(/const parts = \{([\s\S]*?)\n  \};\n  return \{ u, P/.exec(iso)[1].matchAll(/^    (\w+)[:(]/gm))].map((m) => m[1]);
   const goi = (re, nguon = js) => [...new Set([...nguon.matchAll(re)].map((m) => m[1]))];
   const iso1 = goi(/ISO\.(\w+)/g);
-  const k = goi(/\bk\.(\w+)\(/g).filter((x) => x !== 'parts' && !(x in String.prototype)); // `k` ở chỗ khác là một chuỗi (k.startsWith)
-  // `p` còn là tên của một mục trong hàng đợi worker (p.ok/p.no) — chỉ quét phần SAU dòng `const p = k.parts`.
+  const k = goi(/\bk\.(\w+)\(/g).filter((x) => x !== 'parts' && !(x in String.prototype));
   const p = goi(/\bp\.(\w+)\(/g, js.slice(js.indexOf('const p = k.parts')));
   assert.ok(iso1.length >= 3 && k.length >= 5 && p.length >= 2, `phép quét phải thấy lời gọi: ISO ${iso1}, k ${k}, p ${p}`);
   assert.deepEqual(iso1.filter((x) => !xuat.includes(x)), [], 'QuanMayIso không xuất');
@@ -141,10 +127,6 @@ test('mọi hàm vẽ của QuanMayIso mà trang gọi vẫn được iso.js xu�
   assert.deepEqual(p.filter((x) => !parts.includes(x)), [], 'parts không có');
 });
 
-// ---------------------------------------------------------------------------
-// Ba núm vặn của bước "Thử": câu SQL SINH RA phải đúng với điều màn hình hứa. Chạy sql.js thật cho cả tám tổ hợp.
-// Nếu bộ sinh sai, người học vặn núm và thấy kết quả không khớp lời Linh nói, mà không có lỗi nào báo.
-// ---------------------------------------------------------------------------
 const chayQuan = (sql) => {
   const db = new SQL.Database();
   try { db.exec(AD01.QUAN); const r = db.exec(sql); return r.length ? r[r.length - 1].values : []; } finally { db.close(); }
@@ -183,22 +165,17 @@ test('bước Đoán gõ số, KHÔNG có phương án chọn (phản hồi: ch�
   assert.equal(AD01.doan.tong, 200);
 });
 
-// ---------------------------------------------------------------------------
-// "Tòa nhà truy vấn" và sổ báo cáo của chủ quán: hai thứ này nói bằng SỐ, nên số phải đến từ SQL chứ không phải tính tay.
-// ---------------------------------------------------------------------------
 test('tòa nhà: số hàng qua ba tầng là 3·4·6 khi chưa gom, 3·3·4 khi gom dòng hàng, 3·3·3 khi gom cả hai', () => {
   const tang = (k) => AD01.xayCau(k).tang.map((q) => chayQuan(q)[0][0]);
   assert.deepEqual(tang(tohop(false, false, true)), [3, 4, 6]);
   assert.deepEqual(tang(tohop(true, false, true)), [3, 3, 4]);
   assert.deepEqual(tang(tohop(true, true, true)), [3, 3, 3]);
-  // JOIN thường làm tầng sau CO LẠI: đơn 104 rơi khỏi tòa nhà (đúng điều lời Linh nói về LEFT JOIN).
   assert.deepEqual(tang(tohop(true, true, false)), [3, 2, 2]);
 });
 
 test('sổ báo cáo: "két thật" 150 đúng bằng tổng tiền khách trả của các đơn đã thanh toán trong dữ liệu của quán', () => {
   const t = chayQuan("SELECT SUM(m.amount) FROM payments m JOIN purchases p ON p.id = m.order_id WHERE p.status = 'paid'")[0][0];
   assert.equal(AD01.KET_THAT, t);
-  // và câu SAI khiến báo cáo nói 250 thay vì 150: đó là điều chủ quán bị lừa.
   const hang = chayQuan(AD01.SAI);
   assert.equal(hang.reduce((a, r) => a + (r[1] || 0), 0), 250);
 });
@@ -213,9 +190,6 @@ test('ngày mai: bộ dữ liệu ẩn có đủ hai ca mà người học sẽ 
   } finally { db.close(); }
 });
 
-// ---------------------------------------------------------------------------
-// Ngữ cảnh người học NHÌN THẤY (ba bảng ở màn "Vụ việc") và thông báo lỗi tiếng Việt.
-// ---------------------------------------------------------------------------
 test('ba bảng hiện cho người học (HIEN_THI) khớp từng ô với dữ liệu mà SQL thật chạy trên đó', () => {
   const db = new SQL.Database();
   try {
@@ -239,7 +213,6 @@ test('lỗi SQL được dịch ra tiếng Việt có chỉ dẫn, với lỗi t
   assert.match(AD01.viLoi(loi('SELECT zzz FROM purchases')), /Không có cột «zzz»/);
   assert.match(AD01.viLoi(loi('SELECT id FROM purchases p JOIN payments m ON p.id = m.order_id')), /nhiều bảng/);
   assert.match(AD01.viLoi(loi('SELEC 1')), /kiểm tra dấu phẩy/);
-  // phản hồi của bộ chấm bọc lỗi trong câu có khuôn cố định: dịch phần lỗi, giữ phần còn lại.
   assert.match(AD01.viPhanHoi(cham('SELECT * FROM nope').phanHoi), /^SQL báo lỗi: Không có bảng «nope»/);
   assert.equal(AD01.viPhanHoi('Số hàng sai.'), 'Số hàng sai.');
 });

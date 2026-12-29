@@ -1,18 +1,3 @@
-/**
- * Kiểm chính BỘ ĐO ĐỘ HIỆU QUẢ trong frontend/public/static/js/studio-harness.py,
- * bằng CHÍNH Pyodide của trình duyệt.
- *
- * Vì sao cần một bộ kiểm riêng: 427 ca của pe-v4 và 406 đoạn của pe-da chỉ kiểm
- * ĐÚNG/SAI. Một lỗi làm số mũ luôn ra ≈ 1 sẽ đi qua tất cả chúng mà không đỏ một
- * dòng nào — và hậu quả là bộ chấm KHEN đúng cái bài học muốn chữa. Đó không
- * phải giả thuyết: bản thiết kế vòng 2 tính phí trên `sys.monitoring.CALL` một
- * mình, và đo được rằng cấu hình ấy cho vòng lặp lồng O(n²) số mũ 0,992, tức
- * "hiệu quả". Ca `O(n^2) qua toán tử ==` dưới đây canh đúng chỗ đó: gỡ nguồn
- * đếm thứ hai (bọc kiểu `Probe`) ra là nó đỏ.
- *
- *   npm i --no-save pyodide@314.0.7
- *   node scripts/check-perf.mjs [--verbose]
- */
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -27,13 +12,9 @@ const verbose = process.argv.includes('--verbose');
 const CHAM = JSON.stringify([{ name: 'f([1,2,2,3])', call: 'f([1,2,2,3])', expect: '[2]' }]);
 const PERF = JSON.stringify({ call: 'f(_perf_data)', base: 100 });
 
-/** Mỗi ca: lời giải ĐÚNG (đạt ca chấm) + phán quyết hiệu quả mong đợi. */
 const CA = [
   {
     ten: 'O(n^2) qua toán tử ==',
-    // Ca QUAN TRỌNG NHẤT. `==` và `in` là TOÁN TỬ nên `sys.monitoring.CALL`
-    // không bắn; chỉ bộ đếm bên trong `Probe.__eq__` thấy chúng. Gỡ `Probe` ra
-    // thì ca này lật thành 'efficient' — đó là lỗi bộ kiểm này sinh ra để bắt.
     code:
       'def f(nums):\n' +
       '    out = []\n' +
@@ -46,8 +27,6 @@ const CA = [
   },
   {
     ten: 'O(n^2) qua nums.count()',
-    // Đường còn lại: lời gọi C quét cả container. `CALL` thấy, `Probe` không.
-    // Hai ca này cộng lại chứng minh CẢ HAI nguồn đếm đều cần thiết.
     code:
       'def f(nums):\n' +
       '    out = []\n' +
@@ -72,9 +51,6 @@ const CA = [
   },
   {
     ten: 'O(n) viết dài dòng cùng bậc',
-    // Cùng bậc nhưng viết rườm rà hơn: PHẢI cùng hạng với bản trên. Nếu không,
-    // bộ chấm đang thưởng cho việc viết ngắn — đúng cái CodinGame bị cộng đồng
-    // của chính nó phê là dạy viết code khó bảo trì.
     code:
       'def f(nums):\n' +
       '    da_gap = set()\n' +
@@ -91,7 +67,6 @@ const CA = [
   },
 ];
 
-/** Ca mà bộ đo PHẢI im lặng thay vì đoán bừa. */
 const CA_IM_LANG = [
   {
     ten: 'lời giải bị đánh trượt → không đo',
@@ -148,10 +123,6 @@ for (const ca of CA_IM_LANG) {
   }
 }
 
-// TẤT ĐỊNH: cùng code, cùng dữ liệu, chạy lại phải ra ĐÚNG cùng con số. Một học
-// viên nộp cùng một code hai lần mà nhận hai phán quyết khác nhau thì mất lòng
-// tin vào cả hệ thống nhanh hơn bất cứ lỗi nào. Chạy lần hai cũng đồng thời
-// kiểm tool id đã được nhả trong `finally` — runtime được giữ giữa các lần chạy.
 const lan1 = chay(CA[0].code, CHAM, PERF).perf;
 const lan2 = chay(CA[0].code, CHAM, PERF).perf;
 if (JSON.stringify(lan1) !== JSON.stringify(lan2)) {
@@ -160,8 +131,6 @@ if (JSON.stringify(lan1) !== JSON.stringify(lan2)) {
   console.log(`  ✓ chạy lại ra cùng số: ${JSON.stringify(lan1.counts)}`);
 }
 
-// Bài NumPy/pandas: `elem: "none"` vì np.asarray nuốt mất lớp bọc (đo được:
-// dtype int32, phần tử không còn là Probe). Chỉ cần nó không nổ và không nói bừa.
 const vector = chay(
   'def f(nums):\n    return sorted({x for x in nums if nums.count(x) > 1})\n',
   CHAM,

@@ -1,7 +1,5 @@
 'use client';
 
-// Game · Ghép code ▶: bấm từng dòng theo đúng thứ tự, trong kho có dòng bẫy.
-// Ghép xong thì CHẠY THẬT với các ca kiểm thử của bài, đạt hết mới tính đúng.
 import Console from '@/components/lesson-chrome/exercises/Console';
 import Parsons from '@/components/lesson-chrome/exercises/Parsons';
 

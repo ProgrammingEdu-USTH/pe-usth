@@ -25,7 +25,7 @@ before(async () => {
   chay = (ma) => {
     ra = '';
     const g = py.toPy({});
-    py.runPython(ma, { globals: g });
+    py.runPython(ma, { globals: g, filename: 'main.py' });
     g.destroy();
     return ra;
   };
@@ -119,6 +119,13 @@ test('mã không chạy được: nói tên lỗi và số dòng, không coi là
   assert.ok(thieu.loai === 'loi' && thieu.ke.includes(HAM));
   const cu = cham(`def ${HAM}(hoa_don, so_dem, chi_phi)\n    return 1`);
   assert.deepEqual([cu.loai, cu.dong], ['loi', 1]);
+  const DAU_HAM = `def ${HAM}(hoa_don, so_dem, chi_phi):`;
+  for (const [ma, dong] of [
+    [`${DAU_HAM}\n    return (1`, 2],
+    [`${DAU_HAM}\n    a = 1\n      b = 2\n    return 1`, 3],
+    [`${DAU_HAM}\n    a = 1\n    b = 2\n    c = 3\n    d = 4\n    e = 5\n    if a = 1:\n        pass\n    return 1`, 7],
+    [`x = 1\nprint(khong_co)\n${DAU_HAM}\n    return 1`, 2],
+  ]) assert.equal(cham(ma).dong, dong, ma);
   const hong = cham(`def ${HAM}(hoa_don, so_dem, chi_phi):\n    return tongg`);
   assert.ok(hong.lech && hong.lech.ra === null && hong.lech.chu.includes('NameError'));
   assert.equal(docCham('không có gì'), null);

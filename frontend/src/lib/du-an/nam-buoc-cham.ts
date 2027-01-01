@@ -2,6 +2,7 @@ import { BANG_LOI } from '../loi-python.ts';
 import { CHI_CA, CHI_PHI, CUOI_TUAN, DEM, HAM, HAM_DOI, KHO_CA, MA_DUNG, SO_BAN, donCua, maDoi, type Ca, type HoaDon } from './nam-buoc.ts';
 
 const DAU = '@@NAM-BUOC@@';
+const TEP_BAI_NOP = '<bai-nop>';
 
 export type KetQuaCa = { ra: number | null; chu: string; on: boolean };
 export type PhanVi = { hoaDon: HoaDon[]; soDem: number; chiPhi: number; can: number; ra: number | null; chu: string };
@@ -15,7 +16,7 @@ export const MA_DUNG_DOI = HAM_CUOI_TUAN;
 const HARNESS = `import json as _j, random as _r, itertools as _i
 def _nap(ma, ham):
     kg = {}
-    exec(compile(ma, "main.py", "exec"), kg)
+    exec(compile(ma, "${TEP_BAI_NOP}", "exec"), kg)
     if not callable(kg.get(ham)):
         raise NameError("thieu-ham")
     return kg[ham]
@@ -23,7 +24,7 @@ def _dong(e):
     d = getattr(e, "lineno", None) if isinstance(e, SyntaxError) else None
     t = e.__traceback__
     while t:
-        if t.tb_frame.f_code.co_filename == "main.py":
+        if t.tb_frame.f_code.co_filename == "${TEP_BAI_NOP}":
             d = t.tb_lineno
         t = t.tb_next
     return d

@@ -1,0 +1,53 @@
+{
+  "loai": "pe-ho-so-du-an",
+  "v": 1,
+  "duAn": {
+    "id": "mo-them-mot-gio",
+    "ten": "Quán có nên mở thêm một giờ?",
+    "phienBan": 1
+  },
+  "luc": "2026-12-27T03:00:00.000Z",
+  "baiNop": {
+    "steps": {
+      "problem": "phần problem viết đủ dài để được tính",
+      "plan": "phần plan viết đủ dài để được tính",
+      "aiUse": "phần aiUse viết đủ dài để được tính",
+      "verification": "phần verification viết đủ dài để được tính"
+    },
+    "answer": "Chỉ nên mở thêm giờ từ thứ Sáu tới Chủ nhật.\n\nphần answer viết đủ dài để được tính",
+    "code": "def lai_moi_dem(hoa_don, so_dem, chi_phi):\n    tong = 0\n    for h in hoa_don:\n        if h[\"huy\"]:\n            continue\n        if h[\"gio\"] < 2200:\n            continue\n        tong = tong + h[\"tien\"] - h[\"von\"]\n    return tong / so_dem - chi_phi\n\n\ndef lai_cuoi_tuan(hoa_don, so_dem, chi_phi):\n    tong = 0\n    for h in hoa_don:\n        if h[\"dem\"] not in (\"T6\", \"T7\", \"CN\"):\n            continue\n        if h[\"huy\"]:\n            continue\n        if h[\"gio\"] < 2200:\n            continue\n        tong = tong + h[\"tien\"] - h[\"von\"]\n    return tong / so_dem - chi_phi",
+    "aiUsed": false
+  },
+  "mayKiem": [
+    {
+      "tieuChi": "hieu",
+      "viec": "Tự tính tay lãi của một đêm",
+      "ketQua": "dat"
+    },
+    {
+      "tieuChi": "ke-hoach",
+      "viec": "Đặt 2 ca thử có đáp số tự tính, trước khi có mã; các ca này làm lộ 5 kiểu tính sai",
+      "ketQua": "dat"
+    },
+    {
+      "tieuChi": "san-pham",
+      "viec": "Mã cho kết quả đúng ở mọi đầu vào máy đã thử, sau 1 lần chưa đúng",
+      "ketQua": "dat"
+    },
+    {
+      "tieuChi": "kiem-chung",
+      "viec": "Mã trợ lý đưa bị sai; mã nộp khớp với mọi ca thử tự đặt",
+      "ketQua": "dat"
+    },
+    {
+      "tieuChi": "trach-nhiem",
+      "viec": "Tính lại con số khi bỏ đêm không có khách",
+      "ketQua": "dat"
+    },
+    {
+      "tieuChi": "trach-nhiem",
+      "viec": "Tự sửa mã theo yêu cầu mới, không có gợi ý",
+      "ketQua": "dat"
+    }
+  ]
+}

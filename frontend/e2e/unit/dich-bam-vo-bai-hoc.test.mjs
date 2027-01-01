@@ -27,6 +27,7 @@ const TEP = [
   'src/components/lo-trinh/lo-trinh.module.css',
   'src/components/lo-trinh/cua-ban.module.css',
   'src/components/du-an/du-an.module.css',
+  'src/components/du-an/nam-buoc.module.css',
   'src/components/man-chao/man-chao.module.css',
   'src/components/bookshelf/cover-stage.module.css',
   'src/components/bookshelf/book.module.css',

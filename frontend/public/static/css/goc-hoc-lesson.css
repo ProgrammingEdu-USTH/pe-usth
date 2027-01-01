@@ -1,9 +1,3 @@
-/* Da "sách mở trong Góc học" cho màn bài học.
- *
- * Chỉ đổi cách vẽ: mọi màn, nút và cách chấm giữ nguyên. Ai chọn giao diện
- * "Đài thiên văn" thì không rule nào ở đây áp dụng. Bảng màu đi qua đúng các
- * token --ds-* / --edu-* mà màn bài học đã dùng.
- */
 html:not([data-theme="thien-van"]) [data-gh-page],
 html:not([data-theme="thien-van"]) body.dark [data-gh-page] {
   --ds-page: #f3ead7;
@@ -44,8 +38,6 @@ html:not([data-theme="thien-van"]) body.dark [data-gh-page] {
   --edu-code-inline-bg: var(--ds-tint);
   color: var(--ds-ink);
 }
-/* Ban đêm trang giấy chỉ dịu đi chứ không đảo màu: sách vẫn là sách, mực vẫn
- * là mực, bớt chói trên nền phòng tối. */
 html:not([data-theme="thien-van"]) body.dark [data-gh-page] {
   --ds-page: #ddcfae;
   --ds-card: #e8dcbf;
@@ -107,7 +99,6 @@ html:not([data-theme="thien-van"]) [data-gh-bar] {
   color: var(--ds-ink);
 }
 
-/* Rãnh thanh cuộn được chừa sẵn lấy nền của trang, nên trang cũng phải tối. */
 html:not([data-theme="thien-van"]):has([data-gh-room]),
 html:not([data-theme="thien-van"]) body:has([data-gh-room]) {
   background: #171019;
@@ -123,8 +114,6 @@ html:not([data-theme="thien-van"]) [data-gh-bar] {
   backdrop-filter: blur(10px);
 }
 
-/* Tuyết rơi sau hai thanh thì kính mờ phải tính lại mỗi khung hình: máy không có GPU rớt còn 20-38 khung/giây cho tới
- * khi tuyết tự tắt. Nền thanh đã đục 90% nên bỏ kính không ai thấy khác. */
 html[data-tuyet="roi"]:not([data-theme="thien-van"]) [data-gh-bar] {
   backdrop-filter: none;
 }
@@ -135,8 +124,6 @@ html:not([data-theme="thien-van"]) [data-gh-spread] {
   box-sizing: border-box;
 }
 
-/* Cuốn sách: giấy trong bìa da, một dải đánh dấu trang. Ở màn hẹp nó là MỘT
- * trang; từ 1000px nó mở ra hai trang (khối @media bên dưới). */
 html:not([data-theme="thien-van"]) [data-gh-spread] > [data-gh-page] {
   position: relative;
   box-sizing: border-box;
@@ -164,12 +151,10 @@ html:not([data-theme="thien-van"]) [data-gh-spread="wide"] > [data-gh-page] {
   max-width: var(--st-col-wide);
 }
 
-/* Chữ bắt đầu từ đầu trang như sách in, không treo giữa trang. */
 html:not([data-theme="thien-van"]) [data-gh-page] > div {
   align-content: start;
 }
 
-/* Thẻ trong trang không vẽ thêm một hộp nữa: nó chính là trang giấy. */
 html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-card] {
   background: transparent;
   border-color: transparent;
@@ -180,7 +165,6 @@ html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-card] {
   padding-right: 8px;
 }
 
-/* Số trang ở chân sách. Trang đơn chỉ có một số. */
 [data-gh-folio] {
   display: none;
 }
@@ -208,7 +192,6 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
     padding-right: 24px;
   }
 
-  /* Gáy sách ở giữa: bóng đổ vào hai phía và một đường khâu. */
   html:not([data-theme="thien-van"]) [data-gh-spread] > [data-gh-page] {
     max-width: 1320px;
     padding: 24px 40px 52px;
@@ -227,7 +210,6 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
       var(--ds-page);
   }
 
-  /* Dải đánh dấu nằm trong lề phải, không đè lên chữ. */
   html:not([data-theme="thien-van"]) [data-gh-spread] > [data-gh-page]::after {
     right: 10px;
   }
@@ -242,12 +224,10 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
     display: block;
   }
 
-  /* Dải báo phía trên thẻ nằm gọn trong trang trái, không vắt qua gáy. */
   html:not([data-theme="thien-van"]) [data-gh-page] > div > [role="status"] {
     max-width: calc(50% - 48px);
   }
 
-  /* "split": trang trái là đề, trang phải là chỗ làm. */
   html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-card][data-gh-layout="split"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -274,7 +254,6 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
     align-self: start;
   }
 
-  /* "flow": chữ chảy từ trang trái sang trang phải. */
   html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-card][data-gh-layout="flow"],
   html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-flow-card] {
     column-count: 2;
@@ -293,7 +272,6 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
     break-inside: avoid;
   }
 
-  /* Đoạn văn được ngắt sang trang bên, miễn là không để lại dòng mồ côi. */
   html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-flow] > p {
     break-inside: auto;
     orphans: 3;
@@ -305,8 +283,6 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
     break-after: avoid;
   }
 
-  /* Cặp trang cố định (tổng kết, ngộ nhận): phần đánh dấu `data-gh-right` sang
-     trang phải, phần còn lại xếp ở trang trái. */
   html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-pair] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -336,7 +312,6 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
   }
 }
 
-/* Lật trang: tờ mới trượt vào từ mép phải. */
 @media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
   html:not([data-theme="thien-van"]) [data-gh-page] > div {
     animation: gh-lat-trang 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
@@ -369,14 +344,11 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
     display: none;
   }
 
-  /* Màn tổng kết và ngộ nhận không có thẻ ShellB nên không có lề của thẻ: chữ dính mép giấy. */
   html:not([data-theme="thien-van"]) [data-gh-page] [data-gh-pair] {
     padding: 14px 10px 0;
   }
 }
 
-/* Điện thoại nằm ngang (cao 375px): lề trang trí đẩy câu đầu tiên xuống y = 227, chỉ còn 83px chữ bài trên thanh dưới.
-   LessonChrome.module.css có hạ lề ở khổ này nhưng hai luật [data-gh-spread] ở trên đặc hiệu hơn nên nó không ăn. */
 @media (orientation: landscape) and (max-height: 500px) {
   html:not([data-theme="thien-van"]) [data-gh-spread] {
     padding-top: 6px;
@@ -393,8 +365,6 @@ html:not([data-theme="thien-van"]) [data-gh-folio="phai"] {
   }
 }
 
-/* Bí danh --st-* thế var() tại nơi khai (xem studio-tokens.css), nên bề mặt đổi
-   bảng --ds-* phải khai lại chúng. */
 html:not([data-theme="thien-van"]) :is([data-gh-bar], [data-gh-page]),
 html:not([data-theme="thien-van"]) body.dark [data-gh-page] {
   --st-ok-bg: var(--ds-ochre-tint);

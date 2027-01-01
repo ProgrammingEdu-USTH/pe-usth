@@ -1,28 +1,3 @@
-/**
- * seed-python-advanced.ts — tạo khoá `python_advanced` (Python Advanced): 40 bài
- * PE v3 dạng studio-lesson/v2 có mini-game (ghép code chạy thật, săn lỗi, nối
- * cặp, theo dõi biến, Boss chặng).
- *
- * NGUỒN: scripts/pe-v3/out-advanced/lessons.json, sinh bởi
- *   python scripts/pe-v3/build_advanced.py
- *   node scripts/pe-v3/check-advanced.mjs     (bắt buộc đạt trước khi seed)
- *
- * AN TOÀN:
- *  · Mặc định CHẠY THỬ, không ghi gì. Thêm --apply mới thực sự ghi.
- *  · Chỉ THÊM/CẬP NHẬT dữ liệu của khoá python_advanced — không đụng khoá
- *    python hay bất kỳ khoá nào khác, không xoá dòng nào.
- *  · Khoá mới sao chép thông tin hiển thị (giảng viên, ngôn ngữ, màu, cấp độ)
- *    từ khoá `python`; mặc định is_published = false (chỉ admin thấy). Thêm
- *    --publish để hiện cho mọi học viên.
- *  · Mọi bài đi qua validateStudioLesson() (kể cả khối play) trước; còn lỗi
- *    thì KHÔNG ghi bài nào. Ghi theo (course_id, lesson_code) trong MỘT
- *    transaction: chạy lại là cập nhật, không nhân bản.
- *
- * CHẠY (từ thư mục gốc repo, cần .env có DATABASE_URL):
- *   npx ts-node scripts/seed-python-advanced.ts                    # xem trước
- *   npx ts-node scripts/seed-python-advanced.ts --apply            # ghi, chưa công khai
- *   npx ts-node scripts/seed-python-advanced.ts --apply --publish  # ghi và công khai
- */
 import 'dotenv/config';
 import { readFileSync } from 'fs';
 import { join } from 'path';

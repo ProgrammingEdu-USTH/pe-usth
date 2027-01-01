@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/require-await -- Prisma giả trong test */
-/** Ghép trận Đoán kết quả theo bài cả hai đã học. Prisma giả chỉ biết các truy vấn mà `queue` và `getMatch` dùng. */
 import { ArenaQuizService } from './arena-quiz.service';
 import { baiCuaCau, getQuizItem, QUIZ_BANK } from './quiz-logic';
 
@@ -95,7 +94,6 @@ describe('ghép trận Đoán kết quả theo bài cả hai đã học', () => 
     hoc.set(1, new Set(BAI.slice(0, 1)));
     hoc.set(2, new Set(BAI)).set(3, new Set(BAI));
     expect((await svc.queue(1)).match.outsideCount).toBeNull();
-    // Người 1 rời hàng đợi một lát để người 3 mở phòng riêng của mình
     tran[0].status = 'nghi';
     await svc.queue(3);
     tran[0].status = 'waiting';

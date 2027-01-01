@@ -2,10 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { mepKhuat, type MepKhuat } from '@/lib/mep-khuat';
 
-/**
- * Khung cuộn ngang của bảng trong bài đọc. Điện thoại ẩn thanh cuộn khi không vuốt, nên một bảng bị cắt đúng ở vạch kẻ
- * trông như đã hết cột. Khung này báo cho CSS biết còn cột khuất ở phía nào, và nói bằng chữ khi còn cột bên phải.
- */
 export default function BangCuon({
   className,
   nhacClass,
@@ -17,7 +13,6 @@ export default function BangCuon({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [khuat, setKhuat] = useState<MepKhuat>();
-  // Đã vuốt một lần thì người học biết rồi, câu nhắc đứng lại chỉ choán chỗ.
   const [daVuot, setDaVuot] = useState(false);
   useEffect(() => {
     const khung = ref.current;

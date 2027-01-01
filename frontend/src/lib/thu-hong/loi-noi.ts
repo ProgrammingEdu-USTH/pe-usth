@@ -1,19 +1,9 @@
-/**
- * Lời nói của "Thử cho hỏng". Bộ thử (pe_thu.py) chỉ trả dữ liệu; mọi câu người học đọc nằm ở đây.
- *
- * Hai luật cho cả tệp:
- *  · Máy không biết người viết MUỐN gì, nên chỉ nói điều nó thấy, rồi hỏi. Không câu nào nói "mã của bạn sai" hay "mã đúng".
- *  · Câu ngắn, chữ của sinh viên năm nhất: không "counterexample", "property", "assert".
- *
- * Chữ trong dấu ` là mã, giao diện dựng bằng `withInlineCode`.
- */
 import { BANG_LOI } from '../loi-python.ts';
 import type { CauHoi, DauVao, GiaDinh, KetQuaLuot, KetQuaThu, MaGiaDinh, PhatHien, ThuXong } from './kieu.ts';
 
 const ma = (chu: string) => (chu.includes('`') ? chu : `\`${chu}\``);
 const gon = (chu: string, dai = 90) => (chu.length > dai ? `${chu.slice(0, dai - 1)}…` : chu);
 
-/** Đầu vào viết thành chữ đọc được: lời gọi hàm, biến đã đổi, hoặc các dòng gõ cho input(). */
 export function tenDauVao({ goi, vao }: { goi: string | null; vao: DauVao[] }): string {
   if (goi) return gon(goi);
   if (vao[0]?.ten == null) return vao.length ? vao.map((v) => v.gt || '(để trống)').join(', rồi ') : '(không gõ gì)';
@@ -21,17 +11,14 @@ export function tenDauVao({ goi, vao }: { goi: string | null; vao: DauVao[] }): 
   return (doi.length ? doi : vao).map((v) => `${v.ten} = ${gon(v.gt, 60)}`).join(', ');
 }
 
-/** "`f(0)`" · "khi `so_ban = 0`" · "khi gõ `0`". */
 function luc(p: { goi: string | null; vao: DauVao[] }): string {
   if (p.goi) return ma(tenDauVao(p));
   return `${p.vao[0]?.ten == null ? 'Khi gõ' : 'Khi'} ${ma(tenDauVao(p))}`;
 }
 
-/** Như trên nhưng làm chủ ngữ: "`so_ban = 0` làm chương trình báo lỗi", không phải "Khi so_ban = 0 làm…". */
 const chuNgu = (p: { goi: string | null; vao: DauVao[] }) =>
   p.goi || p.vao[0]?.ten != null ? ma(tenDauVao(p)) : `Gõ ${ma(tenDauVao(p))}`;
 
-/** Kết quả một lượt, gọn trong một dòng. */
 export function ketQua(r: KetQuaLuot): string {
   if (r.loai === 'loi') return `lỗi ${r.tenLoi}`;
   if (r.loai === 'lau') return r.tenLoi === 'in' ? 'in mãi không dừng' : r.tenLoi === 'bo-nho' ? 'hết bộ nhớ' : 'chạy mãi không xong';
@@ -54,13 +41,9 @@ const GIA_DINH: Record<MaGiaDinh, (ten: string) => string> = {
 export const nhanGiaDinh = (g: GiaDinh) => GIA_DINH[g.dieu](ma(g.ten));
 
 export type LoiNoi = {
-  /** Điều máy thấy, một câu. */
   tieuDe: string;
-  /** Vì sao, và nhìn vào đâu. */
   ke: string;
-  /** Câu hỏi cho người học, vì chỉ họ biết đầu vào này có thật không hay kết quả này có đúng ý không. */
   hoi: string;
-  /** Hai cách trả lời: sửa mã, hoặc nói "không phải lỗi". */
   sua: string;
   bo: string;
 };
@@ -117,7 +100,6 @@ export function noiPhatHien(p: PhatHien, dich: ThuXong['dich']): LoiNoi {
     case 'vi-du':
       return {
         tieuDe: `${dauVao} chưa ra điều bạn nói`,
-        // Người học gõ chữ không kèm nháy, nên phía mã cũng bỏ nháy: "Bạn nói Bạc, mã ra Đồng".
         ke: `Bạn nói ${ma(gon(bocNhay(p.mong ?? ''), 60))}, mã ra ${ma(bocNhay(ketQua(p.ra)) || "''")}.${chiKhacCachViet(p.mong ?? '', p.ra) ? ' Hai bên chỉ khác nhau ở chữ hoa hoặc dấu cách.' : ''}`,
         hoi: 'Bên nào đúng ý bạn?',
         sua: dong ? `Mình đúng, để mình sửa dòng ${dong}` : 'Mình đúng, để mình sửa mã',
@@ -127,7 +109,6 @@ export function noiPhatHien(p: PhatHien, dich: ThuXong['dich']): LoiNoi {
 }
 
 const bocNhay = (chu: string) => chu.trim().replace(/^(["'])(.*)\1$/, '$2');
-/** Gõ "đạt" trong khi mã trả "Đạt": phải nói rõ là khác ở đâu, kẻo người học đọc hai chữ giống hệt nhau mà không hiểu máy bắt lỗi gì. */
 export const chiKhacCachViet = (go: string, r: KetQuaLuot) => {
   if (r.loai !== 'ra' || r.trong) return false;
   const [x, y] = [bocNhay(go), bocNhay(r.gt)];
@@ -135,7 +116,6 @@ export const chiKhacCachViet = (go: string, r: KetQuaLuot) => {
   return x !== y && rut(x) === rut(y);
 };
 
-/** Dấu cách ở đầu, ở cuối hay đi liền hai cái thì mắt không thấy, mà lại chính là thứ đáng hỏi. */
 function dauCachKhuat(args: string): string {
   const chuoi = [...args.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1] ?? m[2]);
   const o = [
@@ -147,7 +127,6 @@ function dauCachKhuat(args: string): string {
 }
 
 export type LoiHoi = { cau: string; chuY: string; goiY: string };
-/** Câu hỏi về một đầu vào. Không để lộ mã ra gì: người học phải nói trước. */
 export function noiCauHoi(h: CauHoi): LoiHoi {
   const dauVao = tenDauVao(h);
   const cau = h.goi
@@ -163,7 +142,6 @@ const KIEU_KQ: [RegExp, string][] = [
   [/^\(/, 'một bộ giá trị, ví dụ `(1, 2)`'],
   [/^\{/, 'giá trị đặt trong ngoặc nhọn, ví dụ `{1, 2}`'],
 ];
-/** Máy không đọc được câu trả lời. Nói mã đang trả về LOẠI gì chứ không nói giá trị. */
 export function noiChuaHieu(h: CauHoi): string {
   const gt = h.ra.loai === 'ra' ? h.ra.gt : '';
   const kieu = KIEU_KQ.find(([re]) => re.test(gt))?.[1];
@@ -179,16 +157,12 @@ export const noiKhongChac = (h: CauHoi) => ({
 const SO_HAM = (kq: { dich: ThuXong['dich']; ten: string | null }) =>
   kq.dich === 'ham' ? `gọi ${ma(`${kq.ten}()`)}` : kq.dich === 'bien' ? 'đổi các giá trị ở đầu chương trình' : 'gõ thử vào chương trình';
 
-/** Số lượt chạy tới cùng. Lượt bị chính người viết chặn bằng `raise` không cho biết thêm gì về kết quả nên không tính vào. */
 const soChay = (kq: ThuXong) => kq.soLuot - kq.tuChoi;
 
-/** Câu mở đầu: máy vừa làm gì. */
 export const noiDaLam = (kq: ThuXong) => `Máy vừa tự ${SO_HAM(kq)} ${kq.soLuot} lần, mỗi lần một đầu vào.`;
-/** Trước câu hỏi đầu tiên: vì sao lại hỏi. */
 export const noiTruocKhiHoi = (kq: ThuXong) =>
   `Máy vừa tự ${SO_HAM(kq)} ${kq.soLuot} lần và chưa thấy lỗi nào. Còn kết quả có đúng ý hay không thì chỉ bạn biết.`;
 
-/** Không thấy gì thì nói đúng mức: chưa thấy, không phải "mã đúng". */
 export function noiSach(kq: ThuXong, daKhop: number): { tieuDe: string; ke: string } {
   const thu = soChay(kq) < 30 ? `Máy mới chạy được ${soChay(kq)} đầu vào` : `Máy đã chạy ${soChay(kq)} đầu vào`;
   if (daKhop)
@@ -202,7 +176,6 @@ export function noiSach(kq: ThuXong, daKhop: number): { tieuDe: string; ke: stri
   };
 }
 
-/** Những lúc chưa thử được: nói vì sao và làm gì tiếp. */
 export function noiChuaThu(kq: Exclude<KetQuaThu, { loai: 'xong' | 'doi' }>): { tieuDe: string; ke: string; dong?: number | null } {
   switch (kq.loai) {
     case 'cu-phap':
@@ -260,10 +233,8 @@ export function noiChuaThu(kq: Exclude<KetQuaThu, { loai: 'xong' | 'doi' }>): { 
   }
 }
 
-/** Đầu vào từng hỏng, sau khi người học sửa mã. */
 export const noiKiemLai = (cu: { dauVao: string }, on: boolean, ra: KetQuaLuot) =>
   `${ma(cu.dauVao)} ${on ? 'giờ' : 'vẫn'} ${ra.loai === 'ra' && !(ra.trong && ra.in.trim()) ? `ra ${ma(ketQua(ra))}` : ketQua(ra)}`;
 
-/** Mã này có gì để thử không? Dò thô bằng chữ, chỉ để quyết định có mời người học thử hay không. */
 export const coGiDeThu = (nguon: string) =>
   /^\s*def\s+\w+\s*\(\s*\w/m.test(nguon) || /\binput\s*\(/.test(nguon) || /^[a-z_]\w*\s*=\s*(-?\d|["'[({])/m.test(nguon);

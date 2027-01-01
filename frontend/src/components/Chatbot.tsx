@@ -1,14 +1,11 @@
 'use client';
 
-// Port chatbot.html (Jinja partial include ở 6 trang) — markup 1:1.
-// Logic nằm nguyên trong chatbot.js (legacy); handler gọi global.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const W = () => window as any;
 
 export default function Chatbot() {
   return (
     <>
-      {/* Floating Chat Button */}
       <button id="chatbot-toggle" className="chatbot-floating-btn" aria-label="Mở trợ lý AI">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className="chatbot-btn-icon">
           <path d="M12 1L13.8 9.2L22 11L13.8 12.8L12 21L10.2 12.8L2 11L10.2 9.2L12 1Z" />
@@ -20,7 +17,6 @@ export default function Chatbot() {
         </div>
       </button>
 
-      {/* Chat Window */}
       <div id="chatbot-window" className="chatbot-window chatbot-hidden">
         <div className="chatbot-header">
           <div className="chatbot-header-left">
@@ -52,8 +48,6 @@ export default function Chatbot() {
 
         <div id="chatbot-image-preview" className="chatbot-image-preview chatbot-hidden">
           <div className="chatbot-preview-item">
-            {/* Không đặt src="" — React cảnh báo (browser có thể tải lại cả trang);
-                chatbot.js sẽ gán .src khi user đính kèm ảnh */}
             <img id="chatbot-preview-img" alt="Preview" />
             <button className="chatbot-preview-remove" onClick={() => W().removeChatbotImage()} aria-label="Xóa hình ảnh">
               <i className="fas fa-trash"></i>

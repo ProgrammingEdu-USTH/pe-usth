@@ -1,39 +1,13 @@
 name: Sao lưu DB hằng ngày
 
-# Issue #141. Mỗi đêm: pg_dump DB production, THỬ KHÔI PHỤC vào một Postgres dùng một lần ngay trên máy
-# chạy, mã hoá bằng age, rồi giữ làm artifact N ngày. Toàn bộ logic ở scripts/sao-luu/sao-luu.sh;
-# workflow chỉ dựng chỗ chạy và cất kết quả.
-#
-# Vì sao cần: Neon gói Free chỉ giữ khoảng 6 giờ lịch sử. Lỗi phát hiện sau nửa ngày là mất dữ liệu.
-#
-# Repo này CÔNG KHAI: log và artifact ai cũng xem được. Vì thế
-#   - chuỗi kết nối chỉ đến từ secret của environment `sao-luu-db`, host bị che khỏi log;
-#   - script không in hàng dữ liệu nào, chỉ in số bảng và kích thước;
-#   - artifact chỉ có tệp .age (mã hoá cho khoá công khai trong biến SAO_LUU_AGE_RECIPIENTS); không có
-#     khoá bí mật thì tệp vô dụng.
-#
-# Mặc định TẮT lịch: chạy theo giờ chỉ khi biến repo SAO_LUU_BAT = 1. Chạy tay (workflow_dispatch) luôn
-# được, để người có quyền thử lần đầu trước khi bật. Cài đặt cần người có quyền làm: xem PR #141 và
-# runbook trong repo riêng tư tai-lieu.
-#
-# Biến (Settings -> Secrets and variables -> Actions):
-#   secret của environment `sao-luu-db`:
-#     SAO_LUU_DATABASE_URL     chuỗi kết nối Neon, host KHÔNG có "-pooler", nên là role chỉ đọc
-#   biến repo (không bí mật):
-#     SAO_LUU_BAT              "1" để bật lịch hằng đêm
-#     SAO_LUU_AGE_RECIPIENTS   khoá công khai age (age1...), cách nhau bằng dấu cách
-#     SAO_LUU_PG_MAJOR         major version Postgres của Neon production; mặc định 17
-#     SAO_LUU_GIU_NGAY         số ngày giữ mỗi bản; mặc định 14 (tối đa 90)
-
 on:
   schedule:
-    # 19:00 UTC = 02:00 giờ Việt Nam, lúc ít người học nhất. GitHub có thể trễ lịch vài chục phút.
     - cron: '0 19 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
-  issues: write   # chỉ để mở/bình luận issue khi sao lưu thất bại
+  issues: write
 
 concurrency:
   group: sao-luu-db
@@ -41,7 +15,6 @@ concurrency:
 
 jobs:
   sao-luu:
-    # Chặn fork chạy lịch, và chặn lịch khi chưa ai bật.
     if: >-
       github.repository == 'ProgrammingEdu-USTH/pe-usth' &&
       (github.event_name == 'workflow_dispatch' || vars.SAO_LUU_BAT == '1')
@@ -51,7 +24,6 @@ jobs:
     env:
       PG_MAJOR: ${{ vars.SAO_LUU_PG_MAJOR || '17' }}
     services:
-      # DB tạm để thử khôi phục: trống, chỉ sống trong lượt chạy này, không nối ra ngoài.
       db-tam:
         image: postgres:${{ vars.SAO_LUU_PG_MAJOR || '17' }}
         env:
@@ -107,7 +79,7 @@ jobs:
           path: ${{ runner.temp }}/sao-luu/
           if-no-files-found: error
           retention-days: ${{ vars.SAO_LUU_GIU_NGAY || 14 }}
-          compression-level: 0   # tệp age đã nén và mã hoá, nén nữa chỉ tốn thời gian
+          compression-level: 0
 
       - name: Tóm tắt
         run: |
@@ -117,8 +89,6 @@ jobs:
             echo "- Đã thử khôi phục vào Postgres $PG_MAJOR trống: đạt"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Sao lưu hỏng mà không ai biết thì cũng như không có sao lưu. Mở một issue (hoặc bình luận vào issue
-      # đang mở) chỉ chứa đường dẫn lượt chạy, không chứa dữ liệu hay câu lỗi.
       - name: Báo khi thất bại
         if: failure()
         env:

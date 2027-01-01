@@ -1,6 +1,3 @@
-/* Thẻ gợi ý một dự án. Đứng ở hai nơi có hai bảng màu: khung kết quả của /ide và tờ giấy của trang dự án. Nên chữ, viền theo
-   màu chữ của chỗ đứng, còn nút đổi theo `[data-lo-trinh]`. Đừng viết `var(--lt-stop, …)`: tệp token của tờ giấy khai ở :root và
-   còn nằm lại sau khi chuyển trang, nên nút ở /ide sẽ đổi màu tuỳ người học vừa đi từ đâu tới. */
 .the { --nut: var(--ds-action); --chu-nut: var(--ds-on-action); --vien-nut: transparent; --vien-do: var(--ds-violet); margin: 16px 0 0; padding: 14px 16px 8px; border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent); border-radius: 14px; font-size: 15px; line-height: 1.55; }
 :global([data-lo-trinh]) .the { --nut: var(--lt-stop); --chu-nut: var(--lt-ink); --vien-nut: var(--lt-ink-line); --vien-do: var(--lt-open); }
 .the p { margin: 0 0 8px; }
@@ -21,7 +18,6 @@
   border-radius: 12px;
   cursor: pointer;
 }
-/* Hai lớp: `a:hover` của edu-theme.css thắng một lớp, và chữ nút thành xanh trên nền xanh. */
 .the .chinh { color: var(--chu-nut); background: var(--nut); border: 1.5px solid var(--vien-nut); }
 .phu { color: inherit; background: transparent; border: 1.5px solid color-mix(in srgb, currentColor 34%, transparent); }
 .hoc { font-size: 14px; }

@@ -1,11 +1,8 @@
-// Dịch từ màn Stitch "5. SPOT-ERROR — Tìm dòng mã lỗi": nhấn vào dòng nghi
-// chứa lỗi; dòng được chọn hiện khung tím + nhãn mô tả lỗi.
 import styles from './exercises.module.css';
 
 export interface SpotErrorLine {
   num: number;
   content: React.ReactNode;
-  /** Chỉ dòng đúng mới có nhãn lỗi — hiện ra khi người dùng chọn dòng này. */
   errorLabel?: string;
 }
 
@@ -14,7 +11,6 @@ export interface SpotErrorProps {
   lines: SpotErrorLine[];
   selected: number | null;
   onSelect: (num: number) => void;
-  /** Dòng chứa lỗi thật — chỉ dùng để tô màu SAU khi bấm "Kiểm tra". */
   correctLine?: number;
   checked?: boolean;
 }
@@ -47,9 +43,6 @@ export default function SpotError({ filename, lines, selected, onSelect, correct
               type="button"
               onClick={() => onSelect(line.num)}
               disabled={checked}
-              // Dòng đang chọn chỉ khác ở khung tím — trạng thái chọn phải lộ
-              // ra ngoài màu. (Không đặt aria-label: bộ e2e tìm dòng theo đúng
-              // chữ của câu lệnh.)
               aria-pressed={isSelected}
               className={styles.codeLine}
               style={{

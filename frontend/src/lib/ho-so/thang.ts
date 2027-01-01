@@ -1,26 +1,13 @@
-/**
- * HỎI VÀI CÂU: chọn câu hỏi kế tiếp, và đọc các câu đã trả lời thành "đã cho thấy tới đâu". Hàm thuần.
- *
- * Cách hỏi: đi từ dưới lên theo từng mảng, đúng thì lên mốc sau, vấp thì dừng mảng đó. Ba vòng thử trên người học giả lập
- * (docs/ho-so-nguoi-hoc.md) cho thấy để mô hình chọn câu không hơn cách này, nên ở đây không có mô hình nào.
- *
- * Trả lời đúng KHÔNG xoá bài nào khỏi lộ trình. Cũng trong thử nghiệm đó, người trả lời đúng một câu của một phần vẫn còn
- * quá nửa số bài của phần chưa vững. Câu trả lời chỉ đổi CHỖ BẮT ĐẦU, và người học bỏ được nó bằng một nút.
- */
 import { bao, BAI_MOC, docDoThi, ghepLoTrinh, type ViecDaLam } from '../lo-trinh/ghep.ts';
 import type { BaiRef, HoSo, KhaoSat } from './kieu.ts';
 
 export type MangHoi = 'python' | 'numpy' | 'pandas' | 'bieu-do' | 'sql' | 'hoc-may';
-/** Một mốc của thang: bài mà hai câu hỏi của mốc kiểm tra, kèm tên người học đọc hiểu được khi chưa học bài đó. */
 export type Moc = { ma: string; ten: string };
 export type Thang = {
   id: MangHoi;
   ten: string;
-  /** Lời khai ở khảo sát mở mảng này ra hỏi. null: chỉ hỏi khi người học muốn hỏi tiếp. */
   khai: ViecDaLam | null;
-  /** Mốc cao nhất ứng với lời khai. Hỏi tiếp thì đi quá mốc này. */
   toi: string | null;
-  /** Mảng phải qua trước: vấp ở Python thì không hỏi pandas. */
   sau: MangHoi | null;
   moc: readonly Moc[];
 };
@@ -59,13 +46,8 @@ export const MOC_THEO_MA: Readonly<Record<string, { thang: Thang; moc: Moc }>> =
   THANG.flatMap((t) => t.moc.map((m) => [m.ma, { thang: t, moc: m }])),
 );
 
-/** Một câu đã trả lời. `dung: null` là bấm "Mình chưa học phần này". */
 export type TraLoi = { id: string; ma: string; dung: boolean | null; luc: number };
 
-/**
- * Trạng thái một mốc: `cho-cau-hai` là sai một câu, còn một câu cùng phần để thử lại. Gõ nhầm một lần không nên kéo người
- * học lùi hai chục bài, nên mỗi mốc có đúng một lần thử lại.
- */
 export type TrangThaiMoc = 'chua-hoi' | 'dung' | 'dung-lan-hai' | 'cho-cau-hai' | 'vap';
 
 export function trangThaiMoc(ma: string, tra: readonly TraLoi[]): TrangThaiMoc {
@@ -78,7 +60,6 @@ export function trangThaiMoc(ma: string, tra: readonly TraLoi[]): TrangThaiMoc {
 
 const daQua = (s: TrangThaiMoc) => s === 'dung' || s === 'dung-lan-hai';
 
-/** Các mảng còn mốc nằm trên đường học, xếp theo thứ tự gặp trên đường đó. */
 export function thangTrenDuong(duong: readonly string[]): Thang[] {
   const cho = new Map(duong.map((ma, i) => [ma, i]));
   return THANG.map((t) => ({ ...t, moc: t.moc.filter((m) => cho.has(m.ma)) }))
@@ -86,11 +67,8 @@ export function thangTrenDuong(duong: readonly string[]): Thang[] {
     .sort((a, b) => cho.get(a.moc[0].ma)! - cho.get(b.moc[0].ma)!);
 }
 
-export type HoiCau = { thang: Thang; moc: Moc; /** 0 là câu đầu của mốc, 1 là câu thử lại. */ lan: 0 | 1 };
+export type HoiCau = { thang: Thang; moc: Moc; lan: 0 | 1 };
 
-/**
- * Câu nên hỏi kế tiếp, null là hết. `hoiTiep`: người học bấm "Hỏi tiếp", nên đi quá mốc đã khai và mở cả mảng chưa khai.
- */
 export function cauKe({ khai, duong, tra, hoiTiep = false }: {
   khai: readonly string[];
   duong: readonly string[];
@@ -99,13 +77,11 @@ export function cauKe({ khai, duong, tra, hoiTiep = false }: {
 }): HoiCau | null {
   const cac = thangTrenDuong(duong);
   const nenCua = (t: Thang) => cac.find((x) => x.id === t.sau);
-  /* Mốc mà lời khai chỉ tới. Mảng không có lời khai thì tính cả thang. */
   const mocKhai = (t: Thang) => t.moc.slice(0, t.moc.findIndex((m) => m.ma === t.toi) + 1 || t.moc.length);
   const nenOn = (t: Thang): boolean => {
     const nen = nenCua(t);
     return !nen || (mocKhai(nen).every((m) => daQua(trangThaiMoc(m.ma, tra))) && nenOn(nen));
   };
-  /* Mảng nền đứng ngay trước mảng dựa vào nó, kể cả khi người học chỉ khai mảng sau. */
   const thu: Thang[] = [];
   const them = (t: Thang | undefined) => {
     if (!t || thu.includes(t)) return;
@@ -125,7 +101,6 @@ export function cauKe({ khai, duong, tra, hoiTiep = false }: {
   return null;
 }
 
-/** Kết quả từng mốc đã hỏi, đọc lại từ bằng chứng trong hồ sơ. */
 export type MocDaHoi = { thang: Thang; moc: Moc; dat: boolean; coSai: boolean };
 
 export function mocDaHoi(hoSo: HoSo): MocDaHoi[] {
@@ -136,15 +111,10 @@ export function mocDaHoi(hoSo: HoSo): MocDaHoi[] {
   }));
 }
 
-/** Mã các bài mà câu trả lời đúng đã phủ tới: bài của mốc đạt và mọi bài đứng trước nó. */
 export function baiDaChoThay(hoSo: HoSo): Set<string> {
   return bao(mocDaHoi(hoSo).filter((m) => m.dat).map((m) => m.moc.ma));
 }
 
-/**
- * Bài người học khai đã biết mà câu trả lời CHƯA bác bỏ. Khai biết pandas rồi vấp ngay ở phần chuỗi thì lời khai về mọi
- * bài sau chỗ vấp không còn dùng được.
- */
 export function baiConKhai(hoSo: HoSo): Set<string> {
   const hoi = mocDaHoi(hoSo);
   const vap = hoi.filter((m) => !m.dat).map((m) => m.thang.id);
@@ -159,7 +129,6 @@ const DO_THI = docDoThi();
 export const baiRef = (ma: string): BaiRef => ({ khoa: DO_THI.get(ma)!.khoa, ma });
 export const canTrucTiep = (ma: string): string[] => DO_THI.get(ma)?.can ?? [];
 
-/** Cả con đường tới mục tiêu, từ bài đầu tiên, không bỏ bài nào. */
 export function duongHoc(khaoSat: Pick<KhaoSat, 'career_target' | 'areas'> | null) {
   const lt = ghepLoTrinh({ mucTieu: khaoSat?.career_target, mang: khaoSat?.areas });
   return { bai: lt.nhom.flatMap((n) => n.bai), khuon: lt.khuon, duPhong: lt.duPhong };

@@ -1,29 +1,14 @@
-"""Chuẩn hoá thuật ngữ trong chữ SINH VIÊN đọc (đề, giải thích, tên ca kiểm thử…).
-
-Nội dung soạn từ PDF đề PE và ghi chú của người viết bộ chấm nên lẫn từ nghề kiểm thử
-("fixture", "ca biên", "stdout", "hard-code", "validation"…) và tham chiếu nội bộ
-("hợp đồng v3", "format v3"). build.py gọi polish() trên content_json trước khi ghi ra:
-chỉ chạm vào chuỗi văn xuôi, KHÔNG đụng code, ca chấm (call/expect), lời giải, khung
-lắp ghép hay file cấp sẵn.
-
-Thuật ngữ Python chuẩn (list, object, method, thread, append, join…) được GIỮ NGUYÊN:
-sinh viên cần học đúng tên gọi đó.
-"""
 from __future__ import annotations
 
 import re
 
-# Khoá chứa code hoặc dữ liệu máy đọc — không bao giờ sửa.
 CODE_KEYS = {
     'code', 'source', 'solutionCode', 'starterCode', 'template', 'call', 'expect',
     'content', 'sig', 'answer', 'filename', 'schema', 'kind', 'parser', 'importedAt',
     'eyebrow', 'version', 'placeholder_code',
 }
 
-# (mẫu, thay bằng) — áp theo thứ tự: cụm cụ thể trước, từ đơn lẻ sau. Chuỗi thay
-# bằng là CHỮ NGUYÊN VĂN (\r, \n giữ đúng hai ký tự); muốn dùng nhóm thì truyền hàm.
 RULES: list[tuple[str, object]] = [
-    # --- ca kiểm thử
     (r'nêu một ca biên của bài', 'nêu một trường hợp đặc biệt của bài (ví dụ dữ liệu rỗng)'),
     (r'\bca biên\b', 'trường hợp đặc biệt'),
     (r'\bFixture công khai\b', 'Dữ liệu mẫu của đề'),
@@ -33,7 +18,6 @@ RULES: list[tuple[str, object]] = [
     (r'\bca công khai\b', 'ví dụ trong đề'),
     (r'\bCa riêng\b', 'Ca ẩn'),
     (r'\bca riêng\b', 'ca ẩn'),
-    # --- stdout / output
     (r'\s*\(stdout rỗng\)', ''),
     (r'stdout = nội dung \+ một xuống dòng', 'in ra: nội dung + một dòng mới'),
     (r'stdout thêm một xuống dòng do print', 'khi in có thêm một dòng mới do print'),
@@ -53,7 +37,6 @@ RULES: list[tuple[str, object]] = [
     (r'đẩy output trước', 'đẩy dòng in ra màn hình trước'),
     (r'không tự flush output', 'không tự đẩy các dòng in còn đệm ra màn hình'),
     (r'(?<![\w.])output(?![\w(])', 'phần in ra'),
-    # --- từ tiếng Anh của người viết đề
     (r'\bhard-code\b', 'viết cứng'),
     (r'Validation và join kiểm hai điều', 'Kiểm tra đầu vào và join bảo đảm hai điều'),
     (r'Validation n và join kiểm hai điều', 'Kiểm tra n và join bảo đảm hai điều'),
@@ -65,7 +48,6 @@ RULES: list[tuple[str, object]] = [
     (r'\bhelper\b', 'hàm phụ'),
     (r'\bCheckpoint\b', 'Mốc'),
     (r'\bcheckpoint\b', 'mốc'),
-    # open(..., mode) giữ nguyên trong code; văn xuôi gọi là "chế độ mở file".
     (r'(?<![\w.=])mode(?![\w=])', 'chế độ'),
     (r'(?<![\w.=])Mode(?![\w=])', 'Chế độ'),
     (r'cả CR lẫn LF', r'cả \r lẫn \n'),
@@ -84,7 +66,6 @@ RULES: list[tuple[str, object]] = [
     (r'\bđúng format\b', 'đúng định dạng'),
     (r'\bformat\b(?!\()', 'định dạng'),
     (r'\bFormat\b(?!\()', 'Định dạng'),
-    # --- tham chiếu nội bộ tới bản đề "v3"
     (r'theo hợp đồng v3', 'theo yêu cầu của đề'),
     (r'Theo hợp đồng v3', 'Theo yêu cầu của đề'),
     (r'định dạng v3', 'định dạng của đề'),
@@ -95,7 +76,6 @@ RULES: list[tuple[str, object]] = [
     (r'Hợp đồng của (\w+)', lambda m: f'Yêu cầu của {m.group(1)}'),
     (r'Ngược hợp đồng', 'Ngược yêu cầu của đề'),
     (r'\bhợp đồng\b', 'yêu cầu'),
-    # --- "điều phối"
     (r'phần điều phối', 'phần chương trình chính'),
     (r'lệnh điều phối', 'lệnh chính'),
     (r'Vòng lặp điều phối', 'Vòng lặp chính'),
@@ -106,7 +86,6 @@ COMPILED = [(re.compile(p), r if callable(r) else (lambda m, lit=r: lit)) for p,
 
 
 def looks_like_code(text: str) -> bool:
-    """Chuỗi nhiều dòng có thụt lề hoặc mở đầu bằng từ khoá Python: coi là code."""
     return bool(re.search(r'\n {2,}\S', text)) or bool(re.match(r'\s*(def|class|import|from|for|if|with)\b', text))
 
 
@@ -119,7 +98,6 @@ def polish_text(text: str) -> str:
 
 
 def polish(node, key: str = '', in_scaffold: bool = False):
-    """Trả bản sao đã chuẩn hoá. Trong scaffold chỉ sửa lời giải thích bẫy (trap)."""
     if isinstance(node, dict):
         out = {}
         for k, v in node.items():

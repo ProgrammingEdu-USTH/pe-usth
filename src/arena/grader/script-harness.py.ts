@@ -1,19 +1,3 @@
-/**
- * Harness "chạy cả chương trình" cho Bàn thí nghiệm (/ide) — chạy trong CÙNG container sandbox với bài
- * chấm Arena (docker-driver.py.ts), đi qua CÙNG giao thức: `_arena_define(code)` rồi một lượt
- * `_arena_call(args)` với args = [stdin]. Kết quả trả trong trường `json` của thông điệp `result`:
- *   { stdout, stderr, exitCode, timedOut, outputTruncated, missingModule? }
- *
- * Khác harness chấm bài (harness.py.ts): KHÔNG có danh sách trắng import hay builtins. Bàn thí nghiệm là
- * Python tự do; ranh giới bảo mật là CONTAINER (không mạng, ổ chỉ đọc, uid 1000, giới hạn RAM/tiến trình,
- * container ấm dọn sạch mọi tiến trình và /tmp sau mỗi bài — xem docker-driver.py.ts), không phải harness.
- *
- * Image sandbox chỉ có Python chuẩn (không numpy/pandas/matplotlib). Mã import một module không có thì
- * KHÔNG chạy, trả `missingModule` để trang /ide chạy lại trong trình duyệt (Pyodide có các gói đó).
- *
- * Chọn harness theo `job.kind` ở phía runner/pool; runner không bao giờ nhận harness từ ngoài.
- * KHÔNG dùng dấu backtick hoặc "${" trong chuỗi này.
- */
 export const SCRIPT_HARNESS_PY = String.raw`
 import sys, io, ast, json, time, signal, traceback, builtins
 import importlib.util as _ilu
@@ -103,7 +87,7 @@ def _arena_call(args_json):
     out, err = _Cap(), _Cap()
     old = (sys.stdin, sys.stdout, sys.stderr)
     sys.stdin, sys.stdout, sys.stderr = io.StringIO(stdin), out, err
-    hen_gio = hasattr(signal, 'setitimer')  # luôn có trong container Linux; thiếu trên Windows (chỉ khi chạy test)
+    hen_gio = hasattr(signal, 'setitimer')
     if hen_gio:
         signal.signal(signal.SIGALRM, _alarm)
         signal.setitimer(signal.ITIMER_REAL, _TIME_LIMIT_S)

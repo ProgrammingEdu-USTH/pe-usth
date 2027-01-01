@@ -1,4 +1,3 @@
-/* Khung trang từng khoá: một hàng trên cùng rồi tới cuốn sách. */
 .wrap {
   position: relative;
   min-height: 100vh;
@@ -12,7 +11,6 @@
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
 
-/* Như ở kệ sách: nền phòng mờ chỉ còn cho "Đài thiên văn". */
 .wrap > [data-nen-phong] {
   display: none;
 }
@@ -75,7 +73,6 @@
   text-align: center;
 }
 
-/* Màn bìa: cảnh kệ sách bắt đầu từ mép trên của trang, hàng nút nằm đè lên tường gỗ. */
 .wrapCover .top {
   position: absolute;
   inset: 0 0 auto;
@@ -87,7 +84,6 @@
   padding: 0;
 }
 
-/* Nút lùi và nút tuyết hiện dần: lúc trang này thay vào, cuốn sách còn đang bay tới. */
 .wrapCover .top {
   animation: hienDan 0.32s ease-out both;
 }
@@ -122,12 +118,10 @@
   }
 }
 
-/* Khổ rộng đã có tên khoá lớn cạnh cuốn sách. */
 .wrapCover .title {
   visibility: hidden;
 }
 
-/* Khung của cuốn sách đang mở. Nằm trên màn bìa trong lúc bìa đang lật (màn bìa lúc đó đứng yên phía sau). */
 .openWrap {
   position: relative;
   z-index: 1;
@@ -151,7 +145,6 @@
   flex-direction: column;
 }
 
-/* Màn thấp: khớp chiều cao thu gọn của .book, để trang không cuộn thêm vài px vô nghĩa. */
 @media (max-height: 760px) {
   .main {
     padding-bottom: 18px;
@@ -159,7 +152,6 @@
 }
 
 @media (max-width: 1023.98px) {
-  /* Cột thứ ba tự sinh, chỉ khi có nút tuyết: hết mùa thì tên khoá lại sát mép phải. */
   .top {
     grid-template-columns: auto minmax(0, 1fr);
     grid-auto-flow: column;
@@ -182,13 +174,11 @@
   .main {
     padding: 10px max(14px, env(safe-area-inset-right, 0px)) 20px max(14px, env(safe-area-inset-left, 0px));
   }
-  /* Tờ giấy của sách mở chạm đáy màn: chừa lề dưới là hở một dải nền phòng dưới nút học tiếp. */
   .main:has([data-trang-giay]) {
     padding-bottom: 0;
   }
 }
 
-/* Điện thoại xoay ngang ở màn bìa: tên đã in to trên sách, còn chỗ này là dây thông treo tường. */
 @media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {
   .wrapCover .title {
     visibility: hidden;

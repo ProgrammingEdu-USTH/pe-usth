@@ -1,7 +1,6 @@
 import * as crypto from 'crypto';
 import { WerkzeugScryptHasher } from './werkzeug-scrypt-hasher';
 
-// Bọc scrypt THẬT để đếm số lượt đang chạy cùng lúc; kết quả băm giữ nguyên.
 const dem = { dang: 0, dinh: 0 };
 jest.mock('crypto', () => {
   const that = jest.requireActual<typeof crypto>('crypto');
@@ -27,7 +26,7 @@ jest.mock('crypto', () => {
 describe('WerkzeugScryptHasher', () => {
   it('cả lớp đăng nhập và đăng ký cùng lúc: mỗi lúc chỉ băm MỘT mật khẩu, kết quả vẫn đúng', async () => {
     const luu = await WerkzeugScryptHasher.encode('mat-khau');
-    expect(luu).toMatch(/^scrypt:32768:8:1\$/); // Django cũ còn đọc định dạng này
+    expect(luu).toMatch(/^scrypt:32768:8:1\$/);
     dem.dinh = 0;
     const kq = await Promise.all([
       WerkzeugScryptHasher.verify('mat-khau', luu),

@@ -1,11 +1,6 @@
 import { challenge } from './online-challenges';
 import { buildHidden, type ArenaProblem } from './types';
 
-/**
- * Đề chỉ cần vòng lặp, điều kiện, list, chuỗi và hàm (tới bài 16 của khoá Python). Kho cũ có 5 đề dễ, nên hai người mới
- * học xong bài hàm gặp nhau vài trận là hết đề. Hàm tham chiếu viết bằng TypeScript để sinh `expected`; lời giải Python ở
- * scripts/arena/online.json, dùng để biết đề cần những bài nào và để chấm thử (arena-grader.spec.ts).
- */
 const day = (n: number, f: (i: number) => number) =>
   Array.from({ length: n }, (_, i) => f(i));
 

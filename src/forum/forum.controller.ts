@@ -14,8 +14,6 @@ import {
 import { Throttle, seconds } from '@nestjs/throttler';
 import { ThrottleMessage } from 'src/common/decorators/throttle-message.decorator';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-// import type: JwtPayload là interface, dùng trong signature có decorator nên
-// isolatedModules + emitDecoratorMetadata bắt buộc import dạng type-only.
 import type { JwtPayload } from 'src/common/guards/jwt-auth/jwt.strategy';
 import { ForumService } from './forum.service';
 import {
@@ -26,14 +24,6 @@ import {
   UpdatePostDto,
 } from './dto/forum.dto';
 
-/**
- * Chuẩn hoá tham số ?page= từ query string.
- *
- * Number('abc') = NaN; NaN đi vào phép tính skip khiến Prisma nhận skip: NaN và
- * ném lỗi -> người dùng gõ nhầm URL là nhận 500. Số thập phân hay số âm cũng
- * không hợp lệ. Quy về số nguyên >= 1, và chặn trần để ?page=99999999 không
- * biến thành OFFSET khổng lồ bắt Postgres quét bảng vô ích.
- */
 function parsePage(raw?: string): number {
   const n = Number(raw);
   if (!Number.isFinite(n)) return 1;
@@ -48,7 +38,6 @@ export class ForumController {
     return u?.role === 'admin';
   }
 
-  // ---------- Task 183 ----------
   @Get('posts')
   list(
     @CurrentUser() user: JwtPayload,
@@ -65,14 +54,6 @@ export class ForumController {
     });
   }
 
-  // ---------- Task 184 ----------
-  //
-  // Hạn mức RIÊNG cho việc ghi (đè tier 'ip_hour' chỉ cho route này): trước đây
-  // tạo bài chỉ chịu quota chung 1 000 lượt/giờ của cả hệ thống, nên một tài
-  // khoản — kể cả tài khoản khách tạo tự động — đăng được cả nghìn bài một giờ.
-  // CustomThrottlerGuard đếm theo `user:<id>` khi đã đăng nhập, nên cả phòng máy
-  // chung một NAT KHÔNG chia nhau quota này. Ngưỡng đọc thẳng process.env vì
-  // @Throttle chạy lúc nạp class (xem env.validation.ts).
   @Post('posts')
   @HttpCode(HttpStatus.OK)
   @Throttle({
@@ -86,7 +67,6 @@ export class ForumController {
     return this.forum.createPost(user.sub, dto);
   }
 
-  // ---------- Task 185 ----------
   @Get('posts/:id')
   detail(
     @CurrentUser() user: JwtPayload,
@@ -95,7 +75,6 @@ export class ForumController {
     return this.forum.getPostDetail(user.sub, id);
   }
 
-  // ---------- Task 186 ----------
   @Put('posts/:id')
   update(
     @CurrentUser() user: JwtPayload,
@@ -105,7 +84,6 @@ export class ForumController {
     return this.forum.updatePost(user.sub, this.isAdmin(user), id, dto);
   }
 
-  // ---------- Task 187 ----------
   @Delete('posts/:id')
   @HttpCode(HttpStatus.OK)
   remove(
@@ -115,7 +93,6 @@ export class ForumController {
     return this.forum.deletePost(user.sub, this.isAdmin(user), id);
   }
 
-  // ---------- Task 188 ----------
   @Post('posts/:id/react')
   @HttpCode(HttpStatus.OK)
   reactPost(
@@ -130,7 +107,6 @@ export class ForumController {
     );
   }
 
-  // ---------- Task 189 ----------
   @Get('posts/:id/comments')
   comments(
     @CurrentUser() user: JwtPayload,
@@ -140,8 +116,6 @@ export class ForumController {
     return this.forum.listComments(user.sub, id, parsePage(page));
   }
 
-  // ---------- Task 190 ----------
-  // Cao hơn tạo bài vì một cuộc trao đổi thật cần nhiều lượt trả lời liên tiếp.
   @Post('posts/:id/comments')
   @HttpCode(HttpStatus.OK)
   @Throttle({
@@ -161,7 +135,6 @@ export class ForumController {
     return this.forum.createComment(user.sub, id, dto);
   }
 
-  // ---------- Task 191 ----------
   @Post('comments/:id/react')
   @HttpCode(HttpStatus.OK)
   reactComment(
@@ -176,7 +149,6 @@ export class ForumController {
     );
   }
 
-  // ---------- Task 192 ----------
   @Put('comments/:id')
   editComment(
     @CurrentUser() user: JwtPayload,
@@ -191,7 +163,6 @@ export class ForumController {
     );
   }
 
-  // ---------- Task 193 ----------
   @Delete('comments/:id')
   @HttpCode(HttpStatus.OK)
   removeComment(

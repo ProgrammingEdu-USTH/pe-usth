@@ -16,10 +16,7 @@ interface RankRow {
 export class LeaderboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ---------- Task 153-154 ----------
   async fetchTopWeekly(userId: number) {
-    // Tuần bắt đầu từ THỨ HAI (ISO week) — date_trunc('week') của Postgres
-    // đã dùng thứ 2 làm mốc, khớp yêu cầu spec.
     const rows = await this.prisma.$queryRaw<
       Array<RankRow & { is_me: boolean }>
     >(
@@ -50,22 +47,10 @@ export class LeaderboardService {
     return this.buildResponse(rows, userId);
   }
 
-  // ---------- Task 155-156 ----------
   async fetchTopBy(userId: number, orderCol: string) {
-    // Whitelist BẮT BUỘC: giá trị này ghép thẳng vào SQL, không tham số hoá được
-    // tên cột -> nhận input tự do sẽ thành lỗ hổng SQL injection.
     const col = orderCol === 'streak' ? 'streak' : 'xp';
     const column = col === 'streak' ? Prisma.sql`u.streak` : Prisma.sql`u.xp`;
 
-    // Tách làm 2 truy vấn RẺ thay vì một window function quét toàn bảng.
-    //
-    // Bản cũ chạy RANK() OVER (ORDER BY xp DESC) trên TOÀN BỘ bảng users rồi mới
-    // lọc top N — Postgres buộc phải sắp xếp toàn bộ người dùng ở mọi lần gọi,
-    // không dùng được index và không có LIMIT. Với 10.000 người dùng và bảng xếp
-    // hạng được mở thường xuyên, đây là truy vấn nặng nhất hệ thống.
-    //
-    // Cách mới: (1) lấy top N bằng ORDER BY ... LIMIT (dùng được index);
-    // (2) tính hạng của riêng người đang xem bằng một phép COUNT.
     const [top, meRows] = await Promise.all([
       this.prisma.$queryRaw<Array<RankRow>>(
         Prisma.sql`
@@ -93,8 +78,6 @@ export class LeaderboardService {
       is_me: r.id === userId,
     }));
 
-    // Người đang xem không nằm trong top -> nối thêm vào cuối để FE vẫn hiện
-    // được hạng của họ (giữ nguyên hành vi cũ).
     if (meRows.length && !rows.some((r) => r.id === userId)) {
       rows.push({ ...meRows[0], is_me: true });
     }
@@ -102,7 +85,6 @@ export class LeaderboardService {
     return this.buildResponse(rows, userId);
   }
 
-  // ---------- Task 157 ----------
   async buildFriends(userId: number) {
     const follows = await this.prisma.userFollow.findMany({
       where: { followerId: userId },
@@ -116,8 +98,6 @@ export class LeaderboardService {
       select: { id: true, name: true, xp: true, streak: true },
     });
 
-    // Gộp bản thân vào danh sách bạn bè rồi mới xếp hạng — nếu không, user
-    // không thấy mình đứng đâu so với người mình theo dõi.
     const merged = [...follows.map((f) => f.followee), ...(me ? [me] : [])];
     merged.sort((a, b) => b.xp - a.xp);
 
@@ -139,7 +119,6 @@ export class LeaderboardService {
     };
   }
 
-  // ---------- Task 160 ----------
   async getLeaderboard(userId: number, type?: string) {
     if (type === 'friends') return this.buildFriends(userId);
     if (type === 'streak') return this.fetchTopBy(userId, 'streak');

@@ -1,5 +1,4 @@
-/* DỰ ÁN NHỎ (/du-an/<id>): bốn bước trên một tờ giấy hẹp. Giấy, nút và màu lấy từ du-an.module.css và lo-trinh-tokens.css. */
-.hep.hep { max-width: 760px; } /* lặp lớp để thắng `.giay` của tệp dùng chung, thứ tự hai tệp trong gói thì không chắc */
+.hep.hep { max-width: 760px; }
 
 .dau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
 .dau h1 { margin: 0; font-size: 15px; font-weight: 700; color: var(--lt-ink-soft); }
@@ -14,7 +13,7 @@
   font-weight: 400;
   line-height: 1.1;
 }
-.buoc:focus { outline: none; } /* nhận focus từ mã để trình đọc màn hình đọc, không phải đích bấm */
+.buoc:focus { outline: none; }
 .buoc small { font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif); font-size: 13px; font-weight: 700; color: var(--lt-accent-ink); }
 
 .ke { margin: 0 0 12px; font-size: 16px; line-height: 1.6; }

@@ -1,9 +1,3 @@
-/**
- * ĐỌC HỒ SƠ NGƯỜI HỌC. `docHoSo()` chạy đồng bộ, không gọi mạng, không ném lỗi, chưa có gì thì trả hồ sơ trống.
- *
- * Bài đã xong của khoá Python và "đã vững" nằm ở máy chủ, nên chỉ có sau khi `napMayChu()` chạy một lần. Màn React dùng
- * `useHoSo()` (components/ho-so/useHoSo.ts) là có đủ.
- */
 import { apiFetch, asList, findEnrollment } from '../api.ts';
 import { hasStoredSession } from '../course-progress.ts';
 import { docVung } from '../lo-trinh/vung.ts';
@@ -15,14 +9,12 @@ import { docHoiNhanh } from './hoi-nhanh.ts';
 import { chuTuToken, docKhaoSat, docKhaoSatLuu, khoMay, nhanTuMayChu, type Chu, type Kho } from './kho.ts';
 import { HO_SO_TRONG, khoaBai, lanTheoBai, maConVuong, type BangChung, type HoSo, type KhaoSat, type TrangThaiBai } from './kieu.ts';
 
-/** Phần của hồ sơ nằm ở máy chủ. `khaoSat` là null khi máy chủ chưa có câu trả lời nào. */
-export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number; /** Máy chủ đã có `GET /api/survey`, nên biết chắc là chưa trả lời chứ không phải chưa đọc được. */ coKhaoSat: boolean };
+export type TuMayChu = { chu: number | null; xongPython: number[]; phanVung: string[]; khaoSat: KhaoSat | null; daHoi: boolean; lucKhaoSat: number; coKhaoSat: boolean };
 
 let nho: TuMayChu | null = null;
 
 const CHUA_DOC: TuMayChu = { chu: null, xongPython: [], phanVung: [], khaoSat: null, daHoi: false, lucKhaoSat: 0, coKhaoSat: false };
 
-/** Phần máy chủ đang có trong tay: `napMayChu()` đã đọc, hoặc Góc học vừa đọc cho màn của nó. */
 export function phanMayChu(): TuMayChu | null {
   const g = nho ? null : tongQuanGanNhat();
   return g ? { ...CHUA_DOC, chu: chuTuToken(g.access)?.id ?? null, ...tuTongQuan(g.data) } : nho;
@@ -49,10 +41,6 @@ function tuTongQuan(g: Record<string, unknown>): Pick<TuMayChu, 'xongPython' | '
 
 export type KhaoSatMayChu = Pick<TuMayChu, 'chu' | 'khaoSat' | 'daHoi' | 'lucKhaoSat' | 'coKhaoSat'>;
 
-/**
- * Hỏi máy chủ câu trả lời khảo sát, rồi chép về máy. Máy chưa có phiên thì không gọi gì. Phiên hết hạn hoặc đổi tài khoản
- * trong lúc chờ thì trả null: câu trả lời đang cầm là của người khác.
- */
 export async function docKhaoSatMayChu(): Promise<KhaoSatMayChu | null> {
   const phien = phienTrongMay();
   if (!hasStoredSession(phien)) return null;
@@ -73,13 +61,11 @@ export async function docKhaoSatMayChu(): Promise<KhaoSatMayChu | null> {
   return ra;
 }
 
-/** Đọc phần ở máy chủ. Máy chưa có phiên thì không gọi gì: trang công khai không được tự sinh tài khoản khách. */
 export async function napMayChu(): Promise<TuMayChu | null> {
   if (!hasStoredSession(phienTrongMay())) return (nho = null);
   const [gop, ks] = await Promise.all([doc('/api/me/overview'), docKhaoSatMayChu()]);
   let g = (gop.data ?? {}) as Record<string, unknown>;
   if (gop.status === 404) {
-    /* Backend trên production còn bản chưa có route gộp: đi hai đường cũ. */
     const [cu, kt] = await Promise.all([doc('/api/enrolled'), doc('/api/courses/python_advanced/module-tests')]);
     g = { enrolled: asList(cu.data, 'enrolled'), mastered_units: { python_advanced: Object.entries(docVung(kt.data) ?? {}).filter(([, v]) => v.daVung).map(([id]) => id) } };
   }
@@ -99,12 +85,9 @@ function gopBai(bangChung: readonly BangChung[], xong: Iterable<readonly [KhoaTo
   return ra;
 }
 
-/** Ghép từ nguyên liệu đưa vào, để test không cần trình duyệt. Màn nào cũng gọi `docHoSo()`. */
 export function ghepHoSo({ chu, kho, mayChu }: { chu: Chu; kho: Kho | null; mayChu: TuMayChu | null }): HoSo {
-  /* Phần máy chủ đọc cho tài khoản này không được dùng cho tài khoản khác vừa đăng nhập ở cùng tab. */
   const mc = mayChu && mayChu.chu === (chu?.id ?? null) ? mayChu : null;
   const may = docKhaoSatLuu(chu, kho);
-  /* Bản mới hơn thắng: sửa trên máy mà máy chủ chưa nhận kịp thì vẫn thấy thứ vừa chọn, sửa ở máy khác thì máy này theo. */
   const tuMay = may.daHoi && may.luc >= (mc?.lucKhaoSat ?? 0);
   const xong: [KhoaTong, string][] = [];
   const themXong = (khoa: KhoaTong, so: readonly number[]) => {

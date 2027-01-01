@@ -1,8 +1,5 @@
 'use client';
 
-// Màn cuối · Tổng kết: XP, thống kê và nút đi tiếp. Hai bản khác nhau: khoá có
-// mini-game đếm điểm/combo/"đúng ngay lần đầu", khoá thường đếm câu đúng và ca
-// kiểm thử đạt.
 import Recap from '@/components/lesson-chrome/exercises/Recap';
 import { withoutRichMarks } from '@/lib/rich-tokens';
 import { isStaticCourse } from '@/lib/static-courses';
@@ -51,20 +48,6 @@ export default function RecapScreen({
   const done = graded.filter((x) => draft.done[x.key]).length;
   const firstTry = graded.filter((x) => score.firstTry[x.key] === true).length;
 
-  /**
-   * ĐƯỜNG TỚI HỆ THỐNG QUIZ CHẤM Ở MÁY CHỦ, và đây là chỗ duy nhất có nó.
-   *
-   * Chỉ dựng khi bài đã được GHI NHẬN HOÀN THÀNH, vì `buildQuestionPool` ở máy
-   * chủ chỉ gom câu từ bài `lesson_progress.status = 'completed'` — hỏi trước
-   * lúc đó là đếm thiếu đúng bài họ vừa học xong, nên ô sẽ nói "còn thiếu 1
-   * bài" ngay sau khi người ta học xong bài thứ hai.
-   *
-   * Dựng cho CẢ HAI nhánh dưới (khoá có mini-game và khoá bài đọc): nhánh
-   * `play` hôm nay không có khoá nào xuất bản, nhưng để sót nó là dựng lại đúng
-   * cái bẫy "có nút mà không màn nào mount" của `TryItButton`.
-   */
-  //
-  // Khoá tĩnh không có đề chấm ở máy chủ, không có XP, và không gửi điểm đi đâu.
   const local = isStaticCourse(courseId);
   const quiz = completed ? <ReviewQuiz courseId={courseId} /> : undefined;
   const deOn = local ? undefined : quiz;
@@ -115,34 +98,14 @@ export default function RecapScreen({
     );
   }
 
-  // Bài ĐỌC (step_1.read, khoá 172 bài): không ca chấm, không màn nào được
-  // chấm, nên hai ô "Câu đã làm đúng 0/0" và "Ca kiểm thử đạt 0/0" của bản
-  // thường chỉ là hai con số rỗng — mà đặt cạnh chữ "hoàn thành" thì chúng còn
-  // trông như vừa trượt hết. Khoá này đếm thứ đếm được: số màn đọc và số câu
-  // luyện tập. Lý do "không có ca chấm" cũng khác bài quy trình, nên câu mô tả
-  // không được dùng chung — xem sandboxMode().
   const readSlices = lesson.step_1?.read?.length ?? 0;
   const practice = lesson.step_2?.practice?.length ?? 0;
   const reading = readSlices > 0;
-  // Ô TRẮC NGHIỆM của khoá bài đọc, và nó phải nói THẬT.
-  //
-  // Khoá 172 bài có 3 câu trắc nghiệm được chấm mỗi bài, mà ba ô của nhánh này
-  // ("Phần đã đọc", "Câu luyện tập", "Màn đã học") không ô nào nói tới chúng —
-  // tức màn tổng kết im lặng về đúng phần duy nhất có đo lường. Nay câu trắc
-  // nghiệm thay ô "Màn đã học" (ô ít nghĩa nhất: nó chỉ đếm lại thanh tiến độ).
-  //
-  // Đếm bằng `firstTry === true`, KHÔNG bằng `draft.done`: `done` là "đã làm
-  // đúng ở lần nào đó", nên sau khi bấm "Chọn lại" rồi chọn phương án vừa đọc
-  // được trong lời giải thích, nó lại về 3/3 — đúng cái mẹo mà người thử nói
-  // ra. `firstTry` khoá kết quả ở lần chấm ĐẦU, nên con số này là con số duy
-  // nhất ở đây còn đo được gì.
   const quizStat =
     graded.length > 0
       ? { icon: '🎯', value: `${firstTry}/${graded.length}`, label: 'Trắc nghiệm đúng lần đầu' }
       : { icon: '📚', value: `${screens.length - 1}`, label: 'Màn đã học' };
 
-  // Đạt rồi mà chưa ghi nhận (đang lưu, hoặc lượt lưu hỏng) thì đừng bảo đi nộp lần nữa: nút cuối bài lúc đó là "Lưu lại
-  // kết quả" (xem cta.ts).
   const daDat = screens.some((x) => x.kind === 'sandbox' && draft.done[x.key]);
 
   return (
@@ -167,10 +130,6 @@ export default function RecapScreen({
             : sandboxMode(lesson) === 'procedure'
               ? 'Bài này thực hành trên máy lab nên không có ca chấm tự động. Xác nhận khi bạn đã làm xong.'
               : 'Bài đọc — không có ca chấm nào. Xác nhận khi bạn đã đọc hết và thử lại ví dụ.') +
-        // Nói ra luật tính điểm, vì nó vừa đổi: trả lời sai một câu trắc
-        // nghiệm KHÔNG còn chặn đường đi tiếp, nhưng cũng không chọn lại được
-        // để lấy lại điểm. Im lặng về chuyện đó thì con số XP thấp hơn trông
-        // như lỗi.
         (graded.length && !local
           ? ` Điểm bài tính theo số câu trắc nghiệm đúng ngay lần trả lời đầu (${firstTry}/${graded.length}) — trả lời sai vẫn đi tiếp được.`
           : '') +
@@ -191,8 +150,6 @@ export default function RecapScreen({
               { icon: '🎯', value: `${done}/${graded.length || 0}`, label: 'Câu đã làm đúng' },
               {
                 icon: '🧪',
-                // Kết quả chạy không lưu qua lần tải trang; bài có test chỉ hoàn thành
-                // được qua lượt nộp đạt hết ca, nên đã hoàn thành = đạt đủ.
                 value: `${result ? result.tests.filter((t) => t.passed).length : completed ? tests.length : 0}/${tests.length}`,
                 label: 'Ca kiểm thử đạt',
               },
@@ -202,8 +159,6 @@ export default function RecapScreen({
       facts={[
         lesson.step_1?.context?.body,
         ...(lesson.step_1?.explain ?? []).map((row) => row.body),
-        // Bài đọc không có `explain`/`context`: lấy ý chính từ phần đọc, thay
-        // vì để ô "Ghi nhớ" trống trơn.
         ...keyIdeas(lesson.step_1?.read ?? []).map(withoutRichMarks),
         lesson.step_1?.misconception?.body
           ? `Tránh ngộ nhận: ${lesson.step_1.misconception.body}`
@@ -216,13 +171,6 @@ export default function RecapScreen({
       finishDisabled={finishDisabled}
       soSao={screens.length - 1}
       extra={deOn}
-      // CỔNG HỒI TƯỞNG — xem `LessonDraft.recall`. Chỉ khoá bài ĐỌC truyền nó;
-      // `Recap` dùng chung cho mọi loại bài nên prop này tuỳ chọn.
-      //
-      // Bài ĐÃ HOÀN THÀNH thì không hỏi lại: người quay lại ôn đã đi qua bước
-      // này một lần, và bắt họ viết lại để xem chính thứ họ đang muốn xem là
-      // ma sát không mua thêm gì — cùng lý lẽ đã quyết cho `readGuess` (màn đọc
-      // đi qua lại nhiều lần thì không bắt đoán lại).
       hoiTruoc={
         completed
           ? undefined

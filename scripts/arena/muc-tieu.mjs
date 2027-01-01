@@ -1,9 +1,3 @@
-// ĐỀ NÀO GẦN VỚI MỤC TIÊU NÀO. Khi người chơi đã đủ bài cho hai, ba đề của CÙNG một bài, câu "bạn học để làm gì" trong khảo sát quyết
-// định đề nào mời trước. Nó không bao giờ đưa ra đề của bài chưa học và không đứng trước một lần làm sai (chon-de.js).
-//
-// Mỗi dòng: mã đề -> { mục tiêu: [mã bài về sau, câu nói phép tính của đề gặp lại ở bài đó ra sao] }. Chỉ ghi khi phép tính của đề
-// THẬT SỰ có mặt trong bài kia; không tìm được thì bỏ trống và thứ tự như cũ. dung.mjs kiểm mã bài có thật;
-// arena-luyen.test.mjs kiểm bài đó nằm trong lộ trình của đúng mục tiêu ấy.
 export const MUC_TIEU_DE = {
   'PY01-phi-giao': {
     ai: ['ML04', 'số ly nhân giá rồi cộng một số cố định là cùng dạng với công thức đường thẳng của hồi quy tuyến tính'],

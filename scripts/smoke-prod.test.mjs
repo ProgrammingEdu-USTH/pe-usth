@@ -1,5 +1,3 @@
-// Kiểm `smoke-prod.mjs` bằng fetch GIẢ: không ca nào chạm mạng hay production.
-// Chạy: node --test scripts/smoke-prod.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chaySmoke, cungSha, docShaTrang } from './smoke-prod.mjs';
@@ -16,7 +14,6 @@ function traLoi(status, body, headers = {}) {
   };
 }
 
-/** Production "khoẻ": trang chủ mang pe-build, /health và /health/ready đều ổn. */
 function khoe(sua = {}) {
   const tuyen = {
     [FE]: () => traLoi(200, `<html><head><meta name="pe-build" content="${sua.feSha ?? '6ef8c74'}" /></head></html>`),
@@ -28,8 +25,6 @@ function khoe(sua = {}) {
   const goi = [];
   const fetchImpl = async (url, init) => {
     goi.push({ url, method: init?.method });
-    // Như fetch thật: header có ký tự > 255 thì ném. Thiếu dòng này, user-agent
-    // tiếng Việt qua cả 11 ca rồi hỏng ở lần chạy production đầu tiên.
     new Headers(init?.headers);
     const f = tuyen[url];
     if (!f) throw new Error(`url lạ ${url}`);
@@ -133,7 +128,6 @@ test('backend báo SHA: lệch thì đỏ; --doi-backend-sha mà chưa có SHA t
   assert.equal(doi.thoat, 1);
 });
 
-// T-06: backend thật trả khoá `sha` (40 ký tự từ RENDER_GIT_COMMIT) hoặc `sha: null`.
 test('T-06: khoá `sha` của /health được đọc; `sha: null` là chưa đo, không đỏ', async () => {
   const dung = await chay(khoe({ health: { status: 200, message: 'ok', db: 'up', sha: SHA } }));
   assert.equal(ket(dung, 'SHA bản dựng backend'), 'dat');

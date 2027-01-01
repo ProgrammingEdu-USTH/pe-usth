@@ -2,7 +2,6 @@ import { useId } from 'react';
 
 import { ART, coverArt, type Mark } from './cover-art';
 
-/** Viền kép khoét góc, cùng kiểu với viền nhũ trên bìa. */
 const FRAME_BOX = { left: ART.left - 28, top: ART.top - 28, right: ART.right + 28, bottom: ART.bottom + 28 };
 const frame = (o: number, r: number) => {
   const [l, t, rr, b] = [FRAME_BOX.left + o, FRAME_BOX.top + o, FRAME_BOX.right - o, FRAME_BOX.bottom - o];
@@ -23,19 +22,15 @@ const draw = (marks: Mark[], ink: string, ground: string) =>
 export interface CoverDrawingProps {
   slug: string;
   stageCount: number;
-  /** Chỉ số (từ 0) của các chặng đã xong. */
   doneStages?: number[];
-  /** Chặng cần chỉ ra ở trang mở chặng; các mảnh khác lùi xuống. */
   spotlight?: number;
   className?: string;
 }
 
-/** Tranh của khoá in trong trang giấy ("bạn đang ở mảnh này"). Trang trí: mọi thông tin đều có bằng chữ cạnh đó. */
 export function CoverDrawing({ slug, stageCount, doneStages = [], spotlight, className }: CoverDrawingProps) {
   const done = new Set(doneStages);
   const ink = (i: number) => {
     const colour = done.has(i) ? 'var(--bs-foil-deep)' : 'var(--bs-primary-text)';
-    // Pha ĐẶC với màu giấy, không dùng opacity: nét chồng nhau mà trong suốt thì chỗ chồng đậm lên thành vệt.
     return spotlight === undefined || spotlight === i ? colour : `color-mix(in srgb, ${colour} 26%, var(--bs-paper))`;
   };
   return (
@@ -51,7 +46,6 @@ export function CoverDrawing({ slug, stageCount, doneStages = [], spotlight, cla
   );
 }
 
-/** Lớp nhũ vàng đè lên tranh bìa, chỉ lộ ra ở mảnh của chặng đã xong; viền mực của ảnh bên dưới vẫn còn nguyên. */
 export function GoldPieces({
   slug,
   stageCount,

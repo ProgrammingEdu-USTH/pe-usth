@@ -1,10 +1,3 @@
-// Đăng nhập / đăng ký / đăng xuất trên trình duyệt THẬT, API giả bằng page.route — không cần backend hay DB.
-//
-// Canh những thứ mà unit test (lõi `auth-session.ts`) không thấy được:
-//  · trang CÔNG KHAI mở ra KHÔNG gọi một lời nào tới API (bot quét web rơi vào đây; `apiFetch` gặp 401 là tự tạo khách);
-//  · luồng thật: điền form → đúng request → lưu phiên → về trang chủ;
-//  · khách bấm Đăng ký thì request đi `/api/auth/upgrade` KÈM Bearer của khách (giữ tiến độ), không phải `/auth/register`;
-//  · người đã đăng nhập vào `/login` thấy nút Đăng xuất chứ không thấy form, và bấm thì phiên ở máy bị xoá.
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
@@ -17,7 +10,6 @@ const THAT = token('nguoi@dung.vn');
 
 type Goi = { method: string; path: string; auth: string | null; body: unknown };
 
-/** Giả API; `traLoi` quyết định phản hồi riêng cho /auth/*, còn lại trả 200 rỗng để trang chủ dựng được. */
 async function giaApi(page: Page, traLoi: (path: string, method: string) => { status: number; body: unknown }) {
   const goi: Goi[] = [];
   const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
@@ -40,7 +32,6 @@ async function giaApi(page: Page, traLoi: (path: string, method: string) => { st
       auth: await req.headerValue('authorization'),
       body: req.method() === 'POST' ? req.postDataJSON() : null,
     });
-    // Gateway thật không phục vụ /auth/upgrade ở gốc (chỉ /api/auth/upgrade): giả đúng như vậy, không thì spec xanh trong khi production 404.
     const r = path === '/auth/upgrade'
       ? { status: 404, body: {} }
       : /^[/](api[/])?auth[/]/.test(path)
@@ -51,7 +42,6 @@ async function giaApi(page: Page, traLoi: (path: string, method: string) => { st
   return goi;
 }
 
-// `main` chứ không `page`: Next tự thêm một `role="alert"` (bộ thông báo chuyển trang) nên getByRole('alert') trên cả trang trúng hai phần tử.
 const luuTru = (page: Page) => page.evaluate(() => localStorage.getItem('pe_access'));
 const coPhien = (page: Page, access: string) => page.addInitScript((a) => localStorage.setItem('pe_access', a), access);
 
@@ -77,13 +67,9 @@ test('mở /login và /register KHÔNG gọi API; ô nhập đủ nhãn và đ�
       expect(cao, `"${ten}" ở ${path} thấp hơn 44px`).toBeGreaterThanOrEqual(44);
     }
   }
-  // Chỉ được phép MỘT loại lời gọi: hỏi máy chủ đang bật gì, không token (không tạo khách).
   expect(goi.filter((g) => g.path !== '/api/auth/providers'), 'trang công khai mở ra mà đã gọi API khác').toEqual([]);
   expect(goi.every((g) => g.method === 'GET' && g.auth === null)).toBe(true);
 
-  // Lối vào ở hồ sơ Góc học cũng là đích bấm (đo 34px trên production 28/11/2026). `offsetHeight`, không phải
-  // getBoundingClientRect: cảnh đang có hoạt ảnh vào màn. Mở bằng `#phone` chứ không bấm: cú bấm rơi vào màn
-  // mở đầu thì engine bỏ qua và ca đỏ oan.
   await page.goto('/#phone', { waitUntil: 'networkidle' });
   for (const path of ['/register', '/login']) {
     const lk = page.locator(`.act a[href="${path}"]`);
@@ -93,13 +79,11 @@ test('mở /login và /register KHÔNG gọi API; ô nhập đủ nhãn và đ�
   }
 });
 
-// 22/12/2026: máy chủ vừa thức dậy mất khoảng 47 giây, mà nút chỉ ghi "Đang gửi…" nên người ta tưởng hỏng và tải lại.
 test('chờ đăng nhập quá 6 giây thì nói đang chờ gì; nhanh thì không, và có kết quả thì câu đó tự mất', async ({ page }) => {
   await page.clock.install();
   await giaApi(page, () => ({ status: 401, body: { error: 'Sai mật khẩu' } }));
   let tha!: () => void;
   const giu = new Promise<void>((r) => (tha = r));
-  // Đăng ký SAU giaApi nên thắng nó: giữ lại lượt đăng nhập, rồi mới trả cho giaApi xử lý.
   await page.route(`${API}/auth/login`, async (route) => {
     await giu;
     return route.fallback();
@@ -119,8 +103,6 @@ test('chờ đăng nhập quá 6 giây thì nói đang chờ gì; nhanh thì kh�
   await expect(cauCho).toBeHidden();
 });
 
-// 30/11/2026: người dùng không tìm thấy đăng nhập — lối vào chỉ nằm trong hồ sơ. Trang chủ phải HIỆN hai nút ngay,
-// không cần bấm hay cuộn (máy tính và điện thoại); tài khoản thật thì ẩn.
 test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần bấm; đã đăng nhập thì ẩn', async ({ page }) => {
   await giaApi(page, () => ({ status: 200, body: { ok: true } }));
   for (const [width, height] of [
@@ -141,8 +123,6 @@ test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần b
   await expect(page.locator('#accRow')).toBeHidden({ timeout: 10_000 });
 });
 
-// 02/12/2026 (chủ dự án báo): phiên KHÁCH cũng là "có phiên", nên thẻ hồ sơ góc trái trên từng in
-// "Khách DB8F · 0 XP · đã xong 0/179 bài" như một hồ sơ thật cho người chưa đăng nhập.
 test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: chưa có phiên và phiên khách đều ẩn', async ({ browser }) => {
   for (const [ten, access, hien] of [
     ['chưa có phiên', null, false],
@@ -155,7 +135,6 @@ test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: ch
     await page.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
     if (access) await coPhien(page, access);
     await page.goto('/');
-    // Chờ engine áp số xong: hàng Đăng nhập là thứ cùng hàm đó đặt (ẩn với tài khoản thật).
     await expect(page.locator('#side')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#accRow'))[hien ? 'toBeHidden' : 'toBeVisible']({ timeout: 10_000 });
     if (hien) await expect(page.locator('#profile'), ten).toBeVisible();
@@ -164,8 +143,6 @@ test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: ch
   }
 });
 
-// 02/12/2026 (chủ dự án quyết): /ide chạy trên máy chấm Azure CHỈ với tài khoản thật; khách chạy trong trình duyệt
-// và không gọi mạng; máy chủ lỗi thì chạy lại trong trình duyệt và nói vì sao.
 test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi máy chủ; máy chủ lỗi thì chạy trong trình duyệt', async ({ browser }) => {
   test.setTimeout(180_000);
   for (const [ten, access, mayChu] of [
@@ -176,7 +153,6 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
     const context = await browser.newContext();
     const page = await context.newPage();
     await giaApi(page, () => ({ status: 200, body: { ok: true } }));
-    // Route này đăng ký SAU giaApi nên thắng nó (Playwright khớp route mới nhất trước): đếm ở ĐÂY.
     let goiMayChu = 0;
     const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
     await page.route(`${API}/api/python/run`, (route) => {
@@ -201,8 +177,6 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
       await expect(page.getByText('từ máy chủ')).toBeVisible({ timeout: 15_000 });
       await expect(page.getByText(/Chạy trên máy chủ · Python 3\.12/)).toBeVisible();
     } else {
-      // Pyodide trong trình duyệt in đúng câu của mã mặc định. Tìm TRONG ô Kết quả: khung xem trước mã lúc Monaco
-      // còn tải cũng là <pre> chứa câu này, khớp nhầm nó thì dòng thông báo bên dưới chỉ được chờ 5 giây.
       await expect(page.getByRole('region', { name: 'Kết quả' }).getByText('Mỗi bạn trả 30000.0 đồng')).toBeVisible({ timeout: 120_000 });
       await expect(page.getByText(/Chạy trên máy chủ/)).toHaveCount(0);
       if (ten === 'khách') expect(goiMayChu, 'khách không được gọi máy chủ').toBe(0);
@@ -237,8 +211,6 @@ test('đăng nhập ĐÚNG: gửi một định danh ở field email, lưu phiê
   expect(await luuTru(page)).toBe(THAT);
 });
 
-// 30/11/2026: giao diện thẻ cửa của nhánh test — hai tab trên cùng một form, không có dòng ghi chú tài khoản khách
-// (người dùng yêu cầu bỏ). Tab và nút gửi cùng chữ "Đăng nhập" nên nút gửi tìm bằng `form button[type=submit]`.
 test('đổi tab giữ nguyên thứ đã gõ và đổi địa chỉ; khách không thấy dòng "tài khoản khách"; nút mắt hiện mật khẩu', async ({ page }) => {
   await coPhien(page, KHACH);
   const goi = await giaApi(page, () => ({ status: 500, body: {} }));
@@ -305,7 +277,6 @@ test('người ĐÃ đăng nhập vào /login: thấy Đăng xuất (không có 
   expect(await luuTru(page)).toBeNull();
 });
 
-// ── 01/12/2026: "Ghi nhớ phiên học", "Quên mật khẩu?", Google/Facebook (chỉ hiện khi máy chủ báo bật) ──
 const BAT_HET = { ok: true, google: true, facebook: true, ghiNho: true, quenMatKhau: true };
 const giaCong = (page: Page, khac: (path: string) => { status: number; body: unknown } = () => ({ status: 200, body: { ok: true } })) =>
   giaApi(page, (path) => (path === '/api/auth/providers' ? { status: 200, body: BAT_HET } : khac(path)));
@@ -384,9 +355,6 @@ test('đăng nhập mạng xã hội hỏng: câu theo mã, KHÔNG hiện chữ 
   expect(await luuTru(page)).toBeNull();
 });
 
-// ── Giao diện "Đài thiên văn" của bốn màn này (đợt 2, #60) ──
-// Đã chọn theme là chưa đủ: cổng phải mở (hằng số bật hoặc máy có cookie xem trước). Đo giá trị TÍNH RA trên
-// trình duyệt, vì `auth-thien-van.test.mjs` chỉ đọc CSS tĩnh.
 const BON_MAN = ['/login', '/register', '/reset-password#token=5.999.abc', '/auth/callback#error=oauth_failed'];
 const chonDai = (page: Page) => page.addInitScript(() => localStorage.setItem('pe-giao-dien', 'thien-van'));
 const nenCua = (page: Page) => page.locator('main').evaluate((el) => getComputedStyle(el).backgroundImage);
@@ -432,7 +400,6 @@ test('Đài thiên văn MỞ (cookie xem trước): bốn màn đổi cảnh, gi
       await expect(page.locator('html'), o).toHaveAttribute('data-tv-dot', '2');
       await expect(page.locator('main'), o).toHaveAttribute('data-tv-surface', '2');
       expect(await nenCua(page), o).toContain('phong-mo.webp');
-      // tờ giấy lấy token của theme (--ds-card ban ngày), không phải thẻ trắng của lofi
       expect(await page.locator('main > div').evaluate((el) => getComputedStyle(el).backgroundColor), o).toBe('rgb(251, 245, 227)');
       for (const el of await page.locator('main input:not([type=checkbox])').all()) {
         const [px, h] = await el.evaluate((e: HTMLElement) => [parseFloat(getComputedStyle(e).fontSize), e.offsetHeight]);
@@ -451,7 +418,7 @@ test('Đài thiên văn MỞ (cookie xem trước): bốn màn đổi cảnh, gi
     const tieuDe = page.getByRole('heading', { level: 1 });
     await expect(tieuDe).toHaveAccessibleName('Mở cửa Đài thiên văn');
     expect(await tieuDe.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('EB Garamond');
-    await expect(page.locator('form button[type=submit]')).toHaveText('Đăng nhập', { useInnerText: true }); // hết hình 🔑
+    await expect(page.locator('form button[type=submit]')).toHaveText('Đăng nhập', { useInnerText: true });
     const mat = page.getByRole('button', { name: /mật khẩu$/ });
     await expect(mat).toHaveText('Hiện', { useInnerText: true });
     await mat.click();
@@ -468,6 +435,5 @@ test('Đài thiên văn MỞ (cookie xem trước): bốn màn đổi cảnh, gi
     day.push(await page.locator('form button[type=submit]').evaluate((e: HTMLElement) => e.getBoundingClientRect().bottom));
     await context.close();
   }
-  // Đo trên Windows: hai bản bằng nhau. Chừa 6px vì lofi dùng phông của hệ điều hành còn đài tự mang phông.
   expect(day[1], `đáy nút gửi: lofi ${day[0]}, đài ${day[1]}`).toBeLessThanOrEqual(day[0] + 6);
 });

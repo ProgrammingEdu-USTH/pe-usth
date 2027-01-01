@@ -1,5 +1,3 @@
-// Thanh tiến trình lúc tải Python (#11): bảng byte phải khớp tệp thật, mạng yếu thì không tự tải,
-// và bộ đếm trong worker đếm đúng mà không đổi header (đổi là `instantiateStreaming` từ chối wasm).
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
@@ -51,7 +49,7 @@ test('worker đếm byte của Pyodide, chỉ báo khi được xin, trả nguy�
   demTai('/pyodide/');
   const tai = async (url) => {
     const res = await gia.fetch(url);
-    assert.equal(res, goc); // phản hồi dựng lại mất `url`, Chrome thôi lưu mã wasm đã biên dịch
+    assert.equal(res, goc);
     assert.equal((await res.arrayBuffer()).byteLength, 100);
     await new Promise((ok) => setTimeout(ok, 10));
   };

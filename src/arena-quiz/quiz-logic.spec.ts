@@ -75,11 +75,10 @@ describe('pickQuestions theo bài cả hai đã học', () => {
       }
       const ngoai = qs.filter((q) => q.outside).length;
       expect(ngoai).toBe(Math.max(0, QUESTIONS_PER_MATCH - soCauChung([a, b])));
-      // câu trong bài đứng trước, câu ngoài bài dồn về cuối
       expect(qs.slice(0, qs.length - ngoai).some((q) => q.outside)).toBe(false);
       if (!ngoai) du++;
     }
-    expect(du).toBeGreaterThan(50); // phép thử có đi qua cả hai nhánh
+    expect(du).toBeGreaterThan(50);
     expect(du).toBeLessThan(200);
   });
 

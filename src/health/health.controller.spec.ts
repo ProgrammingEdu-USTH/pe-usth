@@ -14,7 +14,6 @@ describe('HealthController', () => {
   });
 
   beforeEach(async () => {
-    // Máy chạy test không được rò SHA của chính nó vào kết quả.
     delete process.env.RENDER_GIT_COMMIT;
     delete process.env.GIT_COMMIT_SHA;
     prisma = { $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]) };
@@ -65,10 +64,6 @@ describe('HealthController', () => {
     expect(prisma.$queryRaw).toHaveBeenCalled();
   });
 
-  // Đây là thay đổi hành vi CÓ CHỦ ĐÍCH so với bản cũ (trước đây ném lỗi).
-  // /health đóng vai trò liveness probe: DB chết KHÔNG có nghĩa tiến trình chết.
-  // Nếu trả lỗi, trình điều phối sẽ restart service giữa lúc DB đang trục trặc
-  // -> đá văng toàn bộ người đang dùng và biến sự cố tạm thời thành toàn phần.
   it('VẪN trả 200 khi database lỗi, nhưng báo rõ db=down (không làm sập liveness probe)', async () => {
     prisma.$queryRaw.mockRejectedValue(new Error('DB down'));
 
@@ -85,8 +80,6 @@ describe('HealthController', () => {
     await controller.check();
     await controller.check();
 
-    // Không cache thì mỗi lượt kiểm tra tốn ~237ms round-trip tới Neon và
-    // chiếm một connection trong pool — chính health check sẽ làm nghẽn hệ thống.
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
@@ -109,16 +102,6 @@ describe('HealthController', () => {
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * Vì sao có nhóm ca này: ngày 14/10/2026 mật khẩu Neon không còn đúng. DB
-   * chết, `/auth/guest` trả 500, mọi route nghiệp vụ hỏng — nhưng `/health`
-   * vẫn trả HTTP 200 (đúng thiết kế, xem ca ở trên), nên Render vẫn báo
-   * "healthy" và KHÔNG có tín hiệu tự động nào phát ra. Giám sát đọc mã HTTP,
-   * không đọc body. Sự cố im lặng cho tới khi có người tự mở trang.
-   *
-   * `/health/ready` là chỗ trả 503 để giám sát ngoài bắt được, mà không đụng
-   * tới liveness probe của Render.
-   */
   describe('GET /health/ready — readiness cho giám sát ngoài', () => {
     const resGia = () => {
       const r = {
@@ -140,7 +123,6 @@ describe('HealthController', () => {
       expect(res.status).toHaveBeenCalledWith(200);
     });
 
-    // CA BẮT LỖI CHÍNH: đổi 503 thành 200 ở health.controller.ts thì ca này trượt.
     it('DB chết: trả 503 — KHÁC /health, vốn vẫn 200', async () => {
       prisma.$queryRaw.mockRejectedValue(
         new Error('28P01 password authentication failed'),
@@ -166,8 +148,6 @@ describe('HealthController', () => {
       expect(ready.status).toBe(503);
     });
 
-    // Thông điệp lỗi của Prisma/pg mang tên vai trò và tên host. Nó phải nằm
-    // trong log máy chủ, không phải trong phản hồi công khai.
     it('KHÔNG trả thông điệp lỗi gốc ra ngoài', async () => {
       prisma.$queryRaw.mockRejectedValue(
         new Error('password authentication failed for user "neondb_owner"'),
@@ -178,8 +158,6 @@ describe('HealthController', () => {
     });
   });
 
-  // Lỗi adapter Neon hay có message RỖNG: log "Health check DB thất bại: " trống
-  // trơn nên không phân biệt được sai mật khẩu / sai host / hết hạn mức.
   it('log nêu nguyên nhân kể cả khi message rỗng (name, code, cause)', async () => {
     const goc = Object.assign(new Error('ENOTFOUND host'), {
       code: 'ENOTFOUND',
@@ -199,11 +177,6 @@ describe('HealthController', () => {
     expect(describeDbError('chuỗi')).toBe('chuỗi');
   });
 
-  /**
-   * T-06: smoke test sau phát hành (scripts/smoke-prod.mjs) đọc khoá `sha` để
-   * biết Render đang chạy commit nào. Trước đây /health không trả SHA nên phép
-   * so ấy luôn "CHƯA ĐO ĐƯỢC".
-   */
   describe('SHA bản dựng (T-06)', () => {
     const dung = async () => {
       const module = await Test.createTestingModule({
@@ -234,20 +207,17 @@ describe('HealthController', () => {
       expect(docBuildSha({ RENDER_GIT_COMMIT: '  def5678\n' })).toBe('def5678');
     });
 
-    // Endpoint công khai: giá trị lạ trong biến môi trường (dán nhầm, kể cả
-    // một chuỗi kết nối) không bao giờ được phản chiếu ra ngoài.
     it('docBuildSha: giá trị không phải 7–40 hex thì KHÔNG trả ra', () => {
       for (const v of [
         'postgres://u:matkhau@host/db',
-        'abc12', // quá ngắn
-        'a'.repeat(41), // quá dài
+        'abc12',
+        'a'.repeat(41),
         'main',
         'g123456',
         '',
       ]) {
         expect(docBuildSha({ RENDER_GIT_COMMIT: v })).toBeNull();
       }
-      // Render đặt giá trị lạ thì vẫn rơi về biến dự phòng hợp lệ.
       expect(
         docBuildSha({ RENDER_GIT_COMMIT: 'main', GIT_COMMIT_SHA: 'abc1234' }),
       ).toBe('abc1234');

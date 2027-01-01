@@ -25,7 +25,6 @@ export default function KetQuaView({ hoSo, hoi, duong, tenBai, noiLuu, onSua, on
   hoSo: HoSo;
   hoi: HoiNhanh;
   duong: Duong;
-  /** Bảng tên bài nạp sau khi trang đã vẽ; chưa về thì null. */
   tenBai: typeof import('@/lib/ho-so/ten-bai') | null;
   noiLuu: NoiLuu;
   onSua: (b: BuocHoi) => void;

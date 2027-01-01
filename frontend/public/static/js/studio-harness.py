@@ -134,51 +134,44 @@ from contextlib import redirect_stderr, redirect_stdout
 WORK_ROOT = '/tmp/studio'
 PARENT_PID = 4000
 CHILD_BASE = 4001
-SUB_BASE = 5000    # PID của process con mô phỏng (subprocess, multiprocessing, pool)
-FORK_COST = 0.2   # giây ảo cộng vào đồng hồ mỗi lần fork
-WAIT_COST = 0.5   # giây ảo mỗi lần parent chờ một child
+SUB_BASE = 5000
+FORK_COST = 0.2
+WAIT_COST = 0.5
 MAX_DEPTH = 6
 MAX_CHILDREN = 32
 CPU_COUNT = 4
-CHILD_TIME_CAP = 600.0    # giây ảo tối đa một process con "chạy" trước khi coi là chạy mãi
-RUN_SLEEP_CAP = 3600.0    # tổng giây ảo time.sleep() của một lần chạy
-AFTER_CAP = 200           # số lệnh after() tối đa mainloop() xả trong một lần chạy
+CHILD_TIME_CAP = 600.0
+RUN_SLEEP_CAP = 3600.0
+AFTER_CAP = 200
 FAKE_EXECUTABLE = '/usr/bin/python3'
 SIGTERM, SIGKILL = 15, 9
 
 
 class _Abort(BaseException):
-    """Dừng một lần chạy mô phỏng vì vi phạm (vd. child fork thêm)."""
+    pass
 
 
 class _Deadlock(_Abort):
-    """Một lệnh chờ không bao giờ được đáp trong mô phỏng chạy lần lượt."""
+    pass
 
 
 class _Cut(BaseException):
-    """Process con bị cắt vì vượt timeout của cha (đồng hồ ảo)."""
+    pass
 
 
 class _Exit(BaseException):
-    """os._exit() trong mô phỏng — kết thúc process hiện tại ngay."""
-
     def __init__(self, code):
         super().__init__(code)
         self.code = code
 
 
 class StudioSetupError(Exception):
-    """Ca chấm không dựng được vì mã học viên lệch khung đề (đổi tên biến…)."""
+    pass
 
 
 class Expr(str):
-    """Giá trị thay vào phép gán dưới dạng BIỂU THỨC Python, không phải literal.
+    pass
 
-    `_studio.run(vars={'language': _studio.expr('ProgrammingLanguage("C", 1972, [])')})`
-    """
-
-
-# ---------------------------------------------------------------- trạng thái
 
 _ORIG = sys.modules.get('__studio_orig__')
 if _ORIG is None:
@@ -199,12 +192,12 @@ class _Clock:
     offset = 0.0
 
 
-_STACK = []          # Ctx đang chạy, lồng nhau khi mô phỏng child
+_STACK = []
 _RUN_SEQ = [0]
 _SUPPORT_MODULES = set()
-_PIDS = [SUB_BASE]   # PID cấp cho process con mô phỏng — đặt lại mỗi lần chạy chương trình
-_MP_SEQ = [0]        # số thứ tự Process-N
-_TK_FALLBACK = [None]   # TkState của lần chạy chính — callback gọi từ ca chấm ghi vào đây
+_PIDS = [SUB_BASE]
+_MP_SEQ = [0]
+_TK_FALLBACK = [None]
 _LOOSE_TK = [None]
 
 
@@ -218,13 +211,11 @@ def _next_pid():
 
 
 class Ctx:
-    """Trạng thái của MỘT process mô phỏng (một lần chạy chương trình)."""
-
     def __init__(self, depth=0, plan=None, memo=None, options=None, can_fork=True, kind='program'):
         self.depth = depth
-        self.plan = plan            # lời gọi fork thứ mấy thì thành child
+        self.plan = plan
         self.role = 'parent'
-        self.kind = kind            # program | call | subprocess | process
+        self.kind = kind
         self.pid = PARENT_PID
         self.ppid = None
         self.memo = {} if memo is None else memo
@@ -232,27 +223,25 @@ class Ctx:
         self.can_fork = can_fork
         self.fork_calls = 0
         self.children = []
-        self.reaped = set()         # PID child mà CHÍNH process này đã chờ
+        self.reaped = set()
         self.waited = []
-        self.timeline = []          # (loại, dữ liệu, vị trí trong out)
+        self.timeline = []
         self.threads = []
         self.out = io.StringIO()
-        # stdin riêng của process mô phỏng này, đọc lại từ dòng đầu.
         self.stdin = _new_stdin()
-        self.mark = 0              # child: vị trí out lúc tách khỏi parent
+        self.mark = 0
         self.exit_code = None
         self.violation = None
         self.current_thread = None
         self.clock_first_fork = None
         self.clock_last_wait = None
         self.threads_before_fork = None
-        # pe-v4
-        self.deadline = None        # process con: đồng hồ ảo vượt mốc này thì bị cắt (_Cut)
+        self.deadline = None
         self.slept = 0.0
         self.subprocess_calls = []
         self.open_popens = []
         self.processes = []
-        self.process_obj = None     # SimProcess đang chạy trong ctx này (multiprocessing)
+        self.process_obj = None
         self.pools = []
         self.timers = []
         self.tk = None
@@ -273,8 +262,6 @@ class Ctx:
         return self.tk
 
 
-# ---------------------------------------------------------------- đồng hồ
-
 def _time():
     return _ORIG.time() + _Clock.offset
 
@@ -288,18 +275,15 @@ def _monotonic():
 
 
 def _advance(secs):
-    """Đồng hồ ảo trôi `secs` giây (không chờ thật)."""
     if secs > 0:
         _Clock.offset += secs
 
 
 def _advance_to(moment):
-    """Đồng hồ (theo _time()) trôi tới `moment` nếu còn ở trước nó."""
     _advance(moment - _time())
 
 
 def _sleep(secs):
-    # Kiểm kiểu giống time.sleep thật để lỗi của học viên vẫn hiện như trên máy.
     if isinstance(secs, bool) or not isinstance(secs, (int, float)):
         raise TypeError("'%s' object cannot be interpreted as an integer" % type(secs).__name__)
     if secs < 0:
@@ -309,7 +293,6 @@ def _sleep(secs):
     if ctx is None:
         return
     if ctx.deadline is not None and _Clock.offset > ctx.deadline:
-        # Process con vượt timeout của cha: dừng NGAY tại lần sleep này, như bị kill.
         _Clock.offset = ctx.deadline
         raise _Cut()
     root = next((c for c in reversed(_STACK) if c.kind == 'program'), ctx)
@@ -321,28 +304,14 @@ def _sleep(secs):
         _run_due_timers(ctx, _time())
 
 
-# ---------------------------------------------------------------- stdin cấp sẵn
-
-# Các dòng stdin của CẢ bài (client gửi kèm lần chạy). `_JOB['stdin']` ghi đè
-# khi một ca chấm muốn chạy lại chương trình với bộ input khác
-# (`_studio.run(stdin=[...])`).
 _STDIN = {'lines': [], 'loose': None}
 
 
 def _stdin_text(lines):
-    # Client gửi MẢNG DÒNG, không phải một chuỗi: tự thêm '\n' và bỏ ký tự
-    # xuống dòng lẫn trong dòng để '\r\n' của Windows không dính vào giá trị
-    # input() trả về.
     return ''.join(str(line).rstrip('\r\n') + '\n' for line in lines)
 
 
 def _new_stdin():
-    """Luồng stdin RIÊNG cho một lần chạy.
-
-    Mỗi lần chạy (kể cả lần chạy lại để mô phỏng fork, và mỗi `_studio.run`)
-    đọc stdin từ đầu — giống như chạy lại `python main.py < input.txt`, chứ
-    không phải chia nhau một con trỏ đọc duy nhất.
-    """
     lines = _JOB.get('stdin')
     if lines is None:
         lines = _STDIN['lines']
@@ -350,8 +319,6 @@ def _new_stdin():
 
 
 def _loose_stdin():
-    # Ca chấm gọi input() TRỰC TIẾP trong `call`/`expect` thì không có lần chạy
-    # nào bọc ngoài; cấp một luồng dùng chung cho cả bài để nó vẫn đọc được.
     if _STDIN['loose'] is None:
         _STDIN['loose'] = io.StringIO(_stdin_text(_STDIN['lines']))
     return _STDIN['loose']
@@ -360,28 +327,15 @@ def _loose_stdin():
 def _input(prompt=''):
     ctx = _ctx()
     stream = ctx.stdin if ctx is not None else _loose_stdin()
-    # Prompt ra stdout TRƯỚC khi đọc — và vẫn ra cả khi sắp EOFError — để
-    # console hiện đúng thứ tự "Nhập tên: Hoa" như terminal thật. Ghi qua
-    # sys.stdout (đang bị redirect_stdout trỏ vào ctx.out) chứ không qua
-    # print() để không tự thêm '\n'.
     sys.stdout.write(str(prompt))
     line = stream.readline()
     if line == '':
-        # Đúng hành vi CPython khi stdin cạn. Cố ý KHÔNG trả '' hay treo máy:
-        # trả '' thì chương trình sai âm thầm, còn treo thì worker bị
-        # terminate() sau 5 giây và học viên không hiểu vì sao.
-        #
-        # Nhưng "EOFError: EOF when reading a line" thì người mới học không đọc
-        # được. Đếm lại ở đây để _notes() thêm một dòng giải thích BẰNG LỜI —
-        # giữ nguyên ngoại lệ thật (traceback phải đúng), chỉ nói thêm.
         _STDIN['eof'] = _STDIN.get('eof', 0) + 1
         raise EOFError('EOF when reading a line')
     return line[:-1] if line.endswith('\n') else line
 
 
 class _redirect_stdin:
-    """contextlib không có redirect_stdin, tự làm cho gọn."""
-
     def __init__(self, stream):
         self._stream = stream
         self._saved = None
@@ -396,8 +350,6 @@ class _redirect_stdin:
         return False
 
 
-# ---------------------------------------------------------------- khoá / đồng bộ (đơn luồng)
-
 _WAIT_HELP = ('Studio chạy thread/process LẦN LƯỢT (target chạy hết ngay khi start()), nên không còn ai '
               'đáp lệnh chờ này. Hãy start producer TRƯỚC consumer, gửi giá trị kết thúc (sentinel), '
               'hoặc dùng timeout=. Chạy trên máy thật để thấy thread song song.')
@@ -408,8 +360,6 @@ def _deadlock(what):
 
 
 class SimLock:
-    """threading.Lock đơn luồng: lấy khoá đang bị giữ = không ai nhả được nữa."""
-
     def __init__(self):
         self._locked = False
 
@@ -494,8 +444,6 @@ class SimRLock:
 
 
 class SimCondition:
-    """threading.Condition đơn luồng — kéo theo Event, Semaphore, Barrier, queue.Queue."""
-
     def __init__(self, lock=None):
         self._lock = SimRLock() if lock is None else lock
         self.acquire = self._lock.acquire
@@ -535,9 +483,6 @@ class SimCondition:
 
 
 def _queue_put(self, item, block=True, timeout=None):
-    # Queue có maxsize đầy: trên máy thật producer chờ consumer nhả chỗ. Ở đây
-    # consumer không chạy song song được, nên cho vượt maxsize thay vì treo —
-    # thứ tự lấy ra (FIFO) vẫn y như thật.
     if block and self.maxsize > 0 and _STACK and self._qsize() >= self.maxsize:
         with self.mutex:
             self._put(item)
@@ -546,8 +491,6 @@ def _queue_put(self, item, block=True, timeout=None):
         return
     return _ORIG.queue_put(self, item, block, timeout)
 
-
-# ---------------------------------------------------------------- thread mô phỏng
 
 class _MainThreadStub:
     name = 'MainThread'
@@ -564,28 +507,13 @@ class _MainThreadStub:
 
 _MAIN_THREAD = _MainThreadStub()
 _THREAD_IDS = [100]
-# Thread được start NGAY trong biểu thức ca chấm (không có lần chạy nào bọc ngoài):
-# current_thread() bên trong target vẫn phải trả về chính thread đó.
 _LOOSE_THREAD = [None]
 
 
 class SimThread:
-    """Thay threading.Thread: target chạy NGAY khi start(), ghi lại vòng đời.
-
-    Trình duyệt không có thread thật, nên thứ được chấm là HỢP ĐỒNG: tạo
-    Thread với target là hàm (không gọi sẵn), start mỗi worker đúng một lần,
-    start hết trước khi join, join đủ.
-
-    Đồng hồ (pe-v4): thread có đồng hồ riêng bắt đầu từ lúc start(); sleep
-    trong thread chỉ đẩy đồng hồ của nó, join() kéo đồng hồ chính tới lúc
-    thread xong — nên nhiều thread cùng chờ I/O đo ra thời gian song song.
-    """
-
     def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None):
         ctx = _ctx()
         self._target = target
-        # Giữ NGUYÊN như threading.Thread: args=n (thiếu dấu phẩy) chỉ hỏng khi
-        # thread chạy, đúng như học viên sẽ gặp trên máy thật.
         self._args = args
         self._kwargs = {} if kwargs is None else kwargs
         self.index = len(ctx.threads) if ctx else 0
@@ -600,8 +528,6 @@ class SimThread:
         self.error = None
         self._end = None
         self.pid = ctx.pid if ctx else PARENT_PID
-        # Lớp con tự viết run() thì không cần target: coi như "callable" để bộ chấm
-        # và ghi chú console không báo nhầm "target=None".
         self.target_callable = callable(target) or type(self).run is not SimThread.run
         self.target_name = getattr(target, '__name__', None) if target is not None else None
         if ctx is not None:
@@ -609,8 +535,6 @@ class SimThread:
             ctx.log('thread', self.index)
 
     def start(self):
-        # Lớp con quên super().__init__(): CPython báo đúng câu này, đừng để lộ
-        # AttributeError của bản mô phỏng.
         if '_target' not in self.__dict__:
             raise RuntimeError('thread.__init__() not called')
         if self.started:
@@ -635,7 +559,7 @@ class SimThread:
             self.run()
         except (_Exit, _Abort, _Cut):
             raise
-        except BaseException as exc:  # thread lỗi không làm sập thread chính
+        except BaseException as exc:
             self.error = exc
             print('Exception in thread %s:' % self.name, file=sys.stderr)
             print(_format_exc(exc), file=sys.stderr, end='')
@@ -646,8 +570,6 @@ class SimThread:
             else:
                 _LOOSE_THREAD[0] = prev
             self.finished = True
-            # Đồng hồ riêng của thread dừng ở đây; thread chính quay về lúc start()
-            # (cộng thời gian CPU thật đã trôi — GIL bắt thread chạy nối tiếp).
             self._end = _time()
             _Clock.offset = clock
 
@@ -699,9 +621,6 @@ class SimThread:
 
 
 class SimTimer(SimThread):
-    """threading.Timer: hàm chạy khi đồng hồ ảo tới hạn (sleep/join của thread chính,
-    hoặc lúc chương trình kết thúc), trừ khi đã cancel()."""
-
     def __init__(self, interval, function, args=None, kwargs=None):
         super().__init__(target=function, args=args if args is not None else (), kwargs=kwargs)
         self.interval = interval
@@ -737,7 +656,6 @@ class SimTimer(SimThread):
         try:
             self._launch(ctx)
         finally:
-            # _launch đã trả đồng hồ về `inner`; thread chính không chờ timer.
             _Clock.offset = clock + (_Clock.offset - inner)
 
 
@@ -766,10 +684,7 @@ def _active_threads():
     return [_MAIN_THREAD] + alive
 
 
-# ---------------------------------------------------------------- pool / executor (thread và process)
-
 def _copy_for_child(value, memo):
-    """Bản sao "như pickle" để process con không đụng bộ nhớ của cha."""
     if isinstance(value, (types.ModuleType, type, types.FunctionType, types.BuiltinFunctionType,
                           Ctx, Studio, Result)):
         return value
@@ -789,12 +704,6 @@ def _rebind(fn, globs):
 
 
 def _isolate(target, args, kwargs):
-    """(hàm, args, kwargs) chạy trên BẢN SAO biến toàn cục của chương trình học viên.
-
-    Process thật nhận một bản sao bộ nhớ (fork) hoặc chạy lại module (spawn):
-    `counter += 1` trong con không làm đổi `counter` của cha. Queue, Value,
-    Manager… của bộ mô phỏng tự trả CHÍNH NÓ khi bị sao chép nên vẫn dùng chung.
-    """
     memo = {}
     fn, bound = target, None
     if isinstance(target, types.MethodType):
@@ -817,8 +726,6 @@ def _isolate(target, args, kwargs):
 
 
 class _PoolThread:
-    """threading.current_thread() bên trong một việc của ThreadPoolExecutor."""
-
     def __init__(self, name, ident):
         self.name = name
         self.ident = self.native_id = ident
@@ -832,8 +739,6 @@ class _PoolThread:
 
 
 class _Workers:
-    """Lịch chạy của một pool: việc rơi vào worker rảnh sớm nhất (đồng hồ ảo)."""
-
     def __init__(self, kind, workers, processes, prefix):
         ctx = _ctx()
         self.kind = kind
@@ -847,7 +752,6 @@ class _Workers:
             ctx.pools.append(self.record)
 
     def run(self, fn, args, kwargs):
-        """Chạy MỘT việc ngay bây giờ; trả (ok, giá trị/ngoại lệ, thời điểm xong)."""
         parent = _ctx()
         now = _time()
         k = min(range(self.workers), key=lambda i: (self.free[i] or now))
@@ -885,25 +789,22 @@ class _Workers:
                 parent.current_thread = prev_thread
             end = _time()
             real = _ORIG.perf_counter() - real0
-            # Process song song cả CPU: cha không phải chờ phần CPU thật đó.
             _Clock.offset = clock - (real if self.processes else 0.0)
         self.free[k] = end
         if self.processes:
-            value = _copy_for_child(value, {})   # kết quả đi qua pickle về cha
+            value = _copy_for_child(value, {})
         return ok, value, end
 
 
 try:
     import concurrent.futures as _cf
-    import concurrent.futures.thread  # noqa: F401  (để còn thay được lớp gốc)
+    import concurrent.futures.thread  # noqa: F401
 except Exception:  # pragma: no cover
     _cf = None
 
 
 if _cf is not None:
     class SimFuture(_cf.Future):
-        """Future đã có kết quả từ lúc submit; result() kéo đồng hồ tới lúc việc xong."""
-
         _end = 0.0
         _seq = 0
 
@@ -1005,15 +906,13 @@ if _cf is not None:
         return _cf._base.DoneAndNotDoneFutures(done, set(items) - done)
 
 
-# ---------------------------------------------------------------- process mô phỏng
-
 class ChildRecord:
     def __init__(self, k):
         self.k = k
         self.pid = CHILD_BASE + k
         self.exit_code = None
-        self.exited = False         # thoát bằng os._exit / sys.exit
-        self.leaked = False         # chạy hết chương trình mà không _exit
+        self.exited = False
+        self.leaked = False
         self.error = None
         self.violation = None
         self.forced = False
@@ -1021,7 +920,6 @@ class ChildRecord:
         self.threads = []
         self.timeline = []
 
-    # Cùng bộ câu hỏi với Result để ca chấm viết gọn.
     @property
     def thread_count(self):
         return len(self.threads)
@@ -1056,7 +954,6 @@ def _fork():
         ctx.role = 'child'
         ctx.pid = CHILD_BASE + k
         ctx.mark = ctx.pos()
-        # Process con mới sinh: chưa có thread nào, chưa có con nào để chờ.
         ctx.threads = []
         ctx.timeline = []
         ctx.children = []
@@ -1073,7 +970,6 @@ def _fork():
     ctx.children.append(rec)
     _Clock.offset += FORK_COST
     ctx.log('fork', rec.pid)
-    # Child coi như chạy xong ngay sau khi tách ra: output của nó xen vào đây.
     ctx.out.write(rec.stdout)
     return rec.pid
 
@@ -1160,12 +1056,7 @@ def _getppid():
     return PARENT_PID if ctx and ctx.role == 'child' else 1
 
 
-# ---------------------------------------------------------------- subprocess mô phỏng
-
 class _TimedText(io.StringIO):
-    """stdout/stderr của process con, nhớ đồng hồ ảo lúc ghi từng đoạn — để cắt
-    đúng phần đã in khi con bị kill giữa chừng (timeout, terminate)."""
-
     def __init__(self):
         super().__init__()
         self.marks = []
@@ -1198,8 +1089,6 @@ def _is_python(prog):
 
 
 class _Command:
-    """Lệnh đã phân tích: chạy Python (-c / file / -m / stdin), echo, hay không có."""
-
     def __init__(self, args, shell=False, executable=None):
         if isinstance(args, (str, bytes, os.PathLike)):
             words = shlex.split(os.fsdecode(args))
@@ -1221,7 +1110,7 @@ class _Command:
         self.script = None
         self.module = None
         self.argv = []
-        self.error = None          # (returncode, stderr) khi Python từ chối dòng lệnh
+        self.error = None
         base = self.prog.replace('\\', '/').rsplit('/', 1)[-1]
         if _is_python(self.prog):
             self.kind = 'python'
@@ -1267,7 +1156,7 @@ class _Command:
             self.script = w
             self.argv = rest[i:]
             return
-        self.argv = ['']    # không có chương trình: python đọc code từ stdin
+        self.argv = ['']
 
     def describe(self):
         return ' '.join(self.words)
@@ -1280,9 +1169,9 @@ class _ChildRun:
         self.out = _TimedText()
         self.err = _TimedText()
         self.vstart = 0.0
-        self.vdur = 0.0          # giây ảo con đã chạy
-        self.real = 0.0          # giây CPU thật con đã chạy
-        self.finished = True     # False = bị cắt (timeout) hoặc chạy mãi quá CHILD_TIME_CAP
+        self.vdur = 0.0
+        self.real = 0.0
+        self.finished = True
         self.merged = False
 
 
@@ -1301,7 +1190,6 @@ def _child_traceback(exc, names):
 
 
 def _spawn(cmd, stdin_text, cwd=None, env=None, timeout=None, merge=False):
-    """Chạy chương trình con NGAY (đồng bộ). Trả _ChildRun; đồng hồ ảo được trả về như cũ."""
     parent = _ctx()
     run = _ChildRun()
     run.pid = _next_pid()
@@ -1431,7 +1319,6 @@ def _as_mode(value, text_mode):
 
 
 def _input_text(data, text_mode):
-    """input= của run()/communicate() -> chuỗi stdin cho con (kiểm kiểu như CPython)."""
     if data is None:
         return ''
     if text_mode:
@@ -1444,7 +1331,6 @@ def _input_text(data, text_mode):
 
 
 def _stdin_source(stdin):
-    """Nguồn stdin của con: None = dùng chung stdin của cha."""
     if stdin is None:
         ctx = _ctx()
         return ctx.stdin if ctx is not None else _loose_stdin()
@@ -1460,7 +1346,6 @@ def _stdin_source(stdin):
 
 
 def _emit(target, text, text_mode, is_err):
-    """Đưa output của con tới nơi cha chỉ định (thừa kế / DEVNULL / file)."""
     if not text or target in (subprocess.PIPE, subprocess.DEVNULL):
         return
     if target is None or target == subprocess.STDOUT:
@@ -1574,8 +1459,6 @@ def _os_system(command):
 
 
 class _PipeReader:
-    """Popen.stdout / Popen.stderr khi là PIPE. Đọc tới EOF = chờ con kết thúc."""
-
     def __init__(self, proc, which, text_mode):
         self._proc = proc
         self._which = which
@@ -1634,8 +1517,6 @@ class _PipeReader:
 
 
 class _PipeWriter:
-    """Popen.stdin khi là PIPE: gom dữ liệu, đóng lại thì con mới chạy."""
-
     def __init__(self, proc, text_mode):
         self._proc = proc
         self._text = text_mode
@@ -1678,15 +1559,6 @@ class _PipeWriter:
 
 
 class SimPopen:
-    """subprocess.Popen mô phỏng.
-
-    Con chạy ngay lúc tạo (hoặc lúc stdin PIPE được đóng / communicate()), xong
-    xuôi trong một lần, nhưng thời điểm nó "kết thúc" theo đồng hồ ảo được giữ
-    lại: poll() trả None cho tới khi đồng hồ của cha vượt mốc đó, wait()/
-    communicate() kéo đồng hồ tới mốc, terminate()/kill() cắt output tại lúc gọi.
-    communicate(timeout=) hết hạn KHÔNG giết con — giống CPython.
-    """
-
     def __init__(self, args, bufsize=-1, executable=None, stdin=None, stdout=None, stderr=None,
                  preexec_fn=None, close_fds=True, shell=False, cwd=None, env=None, universal_newlines=None,
                  startupinfo=None, creationflags=0, restore_signals=True, start_new_session=False,
@@ -1718,7 +1590,6 @@ class SimPopen:
         if stdin != subprocess.PIPE:
             self._launch(_stdin_source(stdin))
 
-    # ---- bên trong
     def _launch(self, stdin_text):
         if self._launched:
             return
@@ -1727,7 +1598,6 @@ class SimPopen:
         self._start_T = _time()
         clock = _Clock.offset
         run = _spawn(self._cmd, stdin_text, self._cwd, self._env, None, self._merge)
-        # Popen không chặn: cha không đứng chờ con chạy, kể cả phần CPU thật.
         _Clock.offset = clock - run.real
         self._run = run
         self.pid = run.pid
@@ -1744,7 +1614,6 @@ class SimPopen:
         return stream.upto(self._cut) if self._cut is not None else stream.getvalue()
 
     def _settle(self):
-        """Con đã kết thúc (theo đồng hồ của cha): chốt returncode, xả output thừa kế."""
         if self.returncode is not None:
             return
         if self._kill_code is not None:
@@ -1785,7 +1654,6 @@ class SimPopen:
     def _finish_for_read(self):
         self._wait_until_end(None, 'Đọc stdout/stderr tới hết')
 
-    # ---- API
     def poll(self):
         if not self._launched or self.returncode is not None:
             return self.returncode
@@ -1850,7 +1718,6 @@ class SimPopen:
 
 
 def _flush_popens(ctx):
-    """Hết chương trình: con chưa ai chờ vẫn in ra (nó chạy song song với cha)."""
     for proc in list(ctx.open_popens):
         if proc._launched and proc._run is not None and not proc._flushed:
             proc._flushed = True
@@ -1858,8 +1725,6 @@ def _flush_popens(ctx):
             if not proc._merge:
                 _emit(proc._targets[1], proc._stream_text('stderr'), proc.text_mode, True)
 
-
-# ---------------------------------------------------------------- multiprocessing (module giả)
 
 class _ProcessInfo:
     def __init__(self, name, pid):
@@ -1875,21 +1740,17 @@ class _ProcessInfo:
 
 
 class _Shared:
-    """Đối tượng DÙNG CHUNG giữa các process: sao chép (deepcopy) trả lại chính nó."""
-
     def __deepcopy__(self, memo):
         return self
 
     def __copy__(self):
         return self
 
-    def __reduce_ex__(self, protocol):  # pickle trong con cũng giữ nguyên tham chiếu
+    def __reduce_ex__(self, protocol):
         raise TypeError('đối tượng multiprocessing mô phỏng không pickle được')
 
 
 class SimProcess:
-    """multiprocessing.Process: target chạy ngay khi start() trên bản sao bộ nhớ."""
-
     def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None):
         ctx = _ctx()
         _MP_SEQ[0] += 1
@@ -1942,7 +1803,7 @@ class SimProcess:
         child.pid = self._pid
         child.ppid = parent.pid if parent else PARENT_PID
         child.out = parent.out if parent else io.StringIO()
-        child.stdin = io.StringIO('')      # stdin của process con là /dev/null
+        child.stdin = io.StringIO('')
         child.process_obj = self
         mark = child.pos()
         start = _time()
@@ -1975,7 +1836,6 @@ class SimProcess:
             _STACK.pop()
             real = _ORIG.perf_counter() - real0
             self._end = start + real + (_Clock.offset - clock)
-            # Cha không chờ con (kể cả CPU thật): process chạy song song.
             _Clock.offset = clock - real
         self._code = code
         self.threads = child.threads
@@ -2033,8 +1893,6 @@ class SimProcess:
 
 
 class SimMPQueue(_Shared):
-    """multiprocessing.Queue: dữ liệu đi qua "pickle" (bản sao), dùng chung giữa các process."""
-
     def __init__(self, maxsize=0, *, ctx=None):
         self._items = []
         self.maxsize = maxsize
@@ -2355,8 +2213,6 @@ _MP_TIMEOUT.__name__ = 'TimeoutError'
 
 
 class SimPool:
-    """multiprocessing.Pool / pool.ThreadPool: việc chạy ngay, xếp lịch trên `processes` worker."""
-
     _isolate = True
     _kind = 'Pool'
 
@@ -2504,24 +2360,20 @@ def _build_multiprocessing():
             'multiprocessing.managers': managers, 'multiprocessing.queues': queues}
 
 
-# ---------------------------------------------------------------- tkinter (module giả)
-
 class TclError(Exception):
     pass
 
 
 class _TkState:
-    """Mọi thứ tkinter mô phỏng của một lần chạy — ca chấm đọc qua `_studio.tk`."""
-
     def __init__(self):
-        self.objects = []          # cửa sổ + widget theo thứ tự tạo
-        self.messages = []         # (loại, tiêu đề, nội dung) của messagebox / hộp thoại
-        self.answers = []          # câu trả lời cấp sẵn cho askyesno/askstring/askopenfilename…
+        self.objects = []
+        self.messages = []
+        self.answers = []
         self.mainloop_called = False
         self.mainloop_count = 0
         self.root = None
         self.clipboard = ''
-        self._after = []           # [hạn, số thứ tự, id, hàm, args]
+        self._after = []
         self._after_seq = 0
         self._quit = False
         self._var_seq = 0
@@ -2583,11 +2435,9 @@ class _TkState:
         except BaseException as exc:
             if not report:
                 raise
-            # Đúng nếp Tk: lỗi trong callback in ra rồi vòng lặp sự kiện chạy tiếp.
             sys.stderr.write('Exception in Tkinter callback\n' + _format_exc(exc))
 
     def run_after(self, n=None):
-        """Chạy tối đa n lệnh after() đang chờ (theo hạn); trả số lệnh đã chạy."""
         limit = AFTER_CAP if n is None else n
         ran = 0
         while self._after and ran < limit:
@@ -2672,7 +2522,6 @@ class _TkEvent:
 
 
 def _tk_index(value, size, default=None):
-    """Chỉ số kiểu Tk ('end', 0, '3') của Entry/Listbox -> số nguyên."""
     if value is None:
         return default
     if isinstance(value, int):
@@ -2687,8 +2536,6 @@ def _tk_index(value, size, default=None):
 
 
 class _Misc:
-    """Gốc của mọi widget/cửa sổ mô phỏng."""
-
     _defaults = {}
     _ttk = False
 
@@ -2717,13 +2564,11 @@ class _Misc:
 
     @property
     def text(self):
-        """Chữ ĐANG HIỂN THỊ: giá trị textvariable nếu có, nếu không là option text."""
         var = self._options.get('textvariable')
         if isinstance(var, _Variable):
             return str(var._value)
         return str(self._options.get('text', ''))
 
-    # ---- option
     def configure(self, cnf=None, **kw):
         if cnf is None and not kw:
             return {k: (k, v) for k, v in self._options.items()}
@@ -2754,7 +2599,6 @@ class _Misc:
     def keys(self):
         return list(self._options)
 
-    # ---- sự kiện
     def bind(self, sequence=None, func=None, add=None):
         if sequence is None:
             return tuple(self._bindings)
@@ -2786,10 +2630,9 @@ class _Misc:
                 if func(event) == 'break':
                     return
 
-    # ---- after / vòng lặp sự kiện
     def after(self, ms, func=None, *args):
         if func is None:
-            _advance(ms / 1000.0)   # after(ms) không có hàm = ngủ ms
+            _advance(ms / 1000.0)
             return None
         return self._state._schedule(ms, func, args)
 
@@ -2820,7 +2663,6 @@ class _Misc:
         if self is self._state.root:
             self._state._quit = True
 
-    # ---- quản lý hình học
     def _manage(self, kind, cnf, kw):
         opts = {_opt(k): v for k, v in dict(cnf or {}, **kw).items()}
         master = opts.pop('in', None) or self.master
@@ -2919,7 +2761,6 @@ class _Misc:
 
     pack_propagate = grid_propagate
 
-    # ---- winfo & linh tinh
     def winfo_children(self):
         return [c for c in self.children.values() if not c.destroyed]
 
@@ -3017,8 +2858,6 @@ class _Misc:
 
 
 class _Wm(_Misc):
-    """Phần "cửa sổ" của Tk/Toplevel: title, geometry, protocol…"""
-
     def _wm_setup(self):
         self._title = 'tk'
         self._geometry = '200x200+0+0'
@@ -3072,7 +2911,6 @@ class _Wm(_Misc):
         self._wm_state = 'iconic'
 
     def close(self):
-        """Người dùng bấm nút X: gọi handler WM_DELETE_WINDOW nếu có, không thì destroy()."""
         handler = self._protocols.get('WM_DELETE_WINDOW')
         if handler:
             return handler()
@@ -3153,7 +2991,6 @@ class Button(_BaseWidget):
     _defaults = {'state': 'normal'}
 
     def invoke(self):
-        """Bấm nút (như người dùng click). Nút disabled thì không làm gì."""
         if _disabled(self):
             return ''
         return _call_command(self)
@@ -3264,7 +3101,6 @@ class Entry(_BaseWidget):
             self._put_text(text[:i] + text[j:])
 
     def fill(self, text):
-        """(chỉ có trong mô phỏng) Người dùng xoá ô rồi gõ `text`."""
         self.delete(0, 'end')
         self.insert(0, text)
         return self
@@ -3407,7 +3243,6 @@ class Listbox(_BaseWidget):
         return self._index(index, after=True)
 
     def select(self, index):
-        """(chỉ có trong mô phỏng) Người dùng click dòng `index`: chọn + phát <<ListboxSelect>>."""
         if self._options.get('selectmode') in ('browse', 'single'):
             self._selected = set()
         self.selection_set(index)
@@ -3474,7 +3309,6 @@ class Text(_BaseWidget):
             self._text = self._text[:i] + self._text[j:]
 
     def fill(self, text):
-        """(chỉ có trong mô phỏng) Xoá hết rồi gõ `text`."""
         self.delete('1.0', 'end')
         self.insert('1.0', text)
         return self
@@ -3833,8 +3667,6 @@ class BooleanVar(_Variable):
         raise TclError('expected boolean value but got "%s"' % value)
 
 
-# ---- ttk
-
 class _TtkMixin:
     _ttk = True
 
@@ -3890,7 +3722,6 @@ class _TtkCombobox(_TtkMixin, Entry):
         self.set(values[int(newindex)])
 
     def choose(self, value):
-        """(chỉ có trong mô phỏng) Người dùng chọn `value` trong danh sách: set + <<ComboboxSelected>>."""
         self.set(value)
         self.event_generate('<<ComboboxSelected>>')
         return self
@@ -4102,8 +3933,6 @@ class _TtkStyle:
     element_create = theme_create = theme_settings = _Misc._noop
 
 
-# ---- messagebox & hộp thoại
-
 def _dialog_state(options):
     parent = options.get('parent')
     return parent._state if isinstance(parent, _Misc) else _tk_state()
@@ -4262,8 +4091,6 @@ def _build_tkinter():
             'tkinter.font': font, 'tkinter.scrolledtext': st}
 
 
-# ---------------------------------------------------------------- module giả + móc import
-
 _FAKE_BUILDERS = {'tkinter': _build_tkinter, 'multiprocessing': _build_multiprocessing}
 _FAKE_PACKAGES = {'tkinter', 'multiprocessing'}
 _FAKE_CACHE = {}
@@ -4295,11 +4122,6 @@ class _HookedLoader:
 
 
 class _StudioFinder:
-    """sys.meta_path: cấp tkinter/multiprocessing GIẢ, và móc vào matplotlib khi nó được import.
-
-    Module giả chỉ dựng khi học viên import — bài không dùng thì không tốn gì.
-    """
-
     def find_spec(self, fullname, path=None, target=None):
         top = fullname.split('.')[0]
         if top in _FAKE_BUILDERS and _fake_module(fullname) is not None:
@@ -4326,8 +4148,6 @@ class _StudioFinder:
 
 _FINDER = _StudioFinder()
 
-
-# ---- matplotlib
 
 def _plt_show(*args, **kwargs):
     ctx = _ctx()
@@ -4359,8 +4179,6 @@ def _hook_figure(module):
     original_save = fig_cls.savefig
 
     def savefig(self, fname, *args, **kwargs):
-        # Ghi lại CHÍNH figure được lưu: plt.close() rồi plt.savefig() lưu một
-        # figure mới tinh, trống trơn — chỉ nhìn "file có tồn tại" thì không bắt được.
         ctx = _ctx()
         if ctx is not None:
             name = os.fspath(fname) if isinstance(fname, (str, os.PathLike)) else '<buffer>'
@@ -4368,13 +4186,6 @@ def _hook_figure(module):
                               'empty': not any(ax.has_data() for ax in self.axes)})
         return original_save(self, fname, *args, **kwargs)
 
-    # Phơi bản GỐC ra ngoài closure cho `_anh_figure` dùng.
-    #
-    # PHÒNG XA, không phải điều kiện sống — đã đo: lúc `_anh_figure` chạy thì
-    # `_ctx()` đã là None (ngăn xếp pop xong khi lần chạy kết thúc), nên bản móc
-    # cũng không ghi gì vào `ctx.saved`. Giữ đường này vì nếu sau có ai dời việc
-    # xuất ảnh vào TRONG một lần chạy thì bản móc sẽ ghi thêm một dòng "đã lưu
-    # hình" cho bài mà người học chưa lưu gì — và ca chấm đọc đúng danh sách đó.
     savefig._studio_original = original_save
     fig_cls.savefig = savefig
 
@@ -4388,7 +4199,6 @@ _POST_IMPORT.update({'matplotlib': _hook_matplotlib, 'matplotlib.figure': _hook_
 
 
 def _chart(fig):
-    """Tóm tắt một Figure để ca chấm so sánh gọn (không so ảnh)."""
     axes = []
     for ax in fig.axes:
         legend = ax.get_legend()
@@ -4405,53 +4215,27 @@ def _chart(fig):
     return {'suptitle': sup.get_text() if sup is not None else '', 'axes': axes}
 
 
-# Trần cho ảnh gửi về trình duyệt. Một hình 6x3,5 inch ở dpi 96 nặng ~40-80 KB,
-# nên sáu hình vẫn dưới 1,5 MB — đủ rộng cho mọi bài, mà vẫn chặn được một vòng
-# lặp vẽ 200 hình làm phình thông điệp postMessage tới mức treo tab.
 _ANH_TOI_DA = 6
 _ANH_BYTE_MOI_HINH = 600_000
 _ANH_BYTE_TONG = 1_500_000
 
 
 def _anh_figure(figures):
-    """PNG (base64) của những Figure mà chương trình người học dựng ra.
-
-    VÌ SAO: trước bản này, chạy một bài biểu đồ chỉ nhận lại MỘT DÒNG CHỮ
-    "[matplotlib] 3 Figure được tạo". Hình trên màn đọc là PNG người soạn giáo
-    trình xuất sẵn, không phải kết quả của người học — nên sửa một dòng code rồi
-    chạy lại thì không thấy gì đổi. Với một khoá Data Analyst có 26+ bài biểu đồ
-    thì đó là mất gần hết giá trị của việc tự chạy.
-
-    Gọi sau ca chấm cũng được: `_run_program` mở đầu bằng `_reset_pyplot()`
-    (`plt.close('all')`), nhưng `main.figures` giữ tham chiếu TRỰC TIẾP tới
-    Figure và `savefig` vẫn chạy trên một Figure đã close — đã đo. Vẫn gọi ngay
-    sau lần chạy chính cho gần chỗ sinh ra nó.
-    """
     if not figures:
         return []
     anh = []
     tong = 0
-    # Nuốt cảnh báo và mọi thứ in ra: harness cố ý gộp stderr vào stdout để
-    # console học viên hiện cả hai, nên một MatplotlibDeprecationWarning do
-    # CHÍNH bước xuất ảnh sinh ra sẽ chen vào KẾT QUẢ BỊ CHẤM của họ.
     with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             for fig in figures[:_ANH_TOI_DA]:
                 try:
-                    # Hình trống thì bỏ: dựng ra một ô xám không giúp ai, mà
-                    # `plt.subplots()` ở dòng đầu bài nào cũng có.
                     if not fig.axes or not any(ax.has_data() for ax in fig.axes):
                         continue
                     buf = io.BytesIO()
                     goc = getattr(type(fig).savefig, '_studio_original', None)
                     if goc is None:
                         goc = type(fig).savefig
-                    # dpi 96: giữ ảnh nhẹ. LÝ DO CŨ GHI Ở ĐÂY LÀ SAI và đã
-                    # xoá — nó viết "cho figsize nguyên, tránh tự sinh cảnh
-                    # báo kích thước điểm ảnh là số thực". Đo lại: dpi 96/100/
-                    # 120/130 và figsize (6,3)/(6,3.5) đều cho ĐÚNG 36 cảnh
-                    # báo. dpi không liên quan; xem bộ lọc ở `_install()`.
                     goc(fig, buf, format='png', dpi=96, bbox_inches='tight')
                     data = buf.getvalue()
                     if len(data) > _ANH_BYTE_MOI_HINH:
@@ -4461,8 +4245,6 @@ def _anh_figure(figures):
                     tong += len(data)
                     anh.append(base64.b64encode(data).decode('ascii'))
                 except BaseException:
-                    # Không xuất được hình thì thôi. Bước này KHÔNG bao giờ được
-                    # làm một lời giải đúng trông như sai.
                     continue
     return anh
 
@@ -4476,11 +4258,7 @@ def _reset_pyplot():
             pass
 
 
-# ---------------------------------------------------------------- cài đặt
-
 def _install():
-    # input() thay toàn cục giống os.fork/threading.Thread bên dưới: namespace
-    # của học viên dùng chính module builtins nên không chèn riêng được.
     builtins.input = _input
     time.time = _time
     time.perf_counter = _perf_counter
@@ -4501,8 +4279,6 @@ def _install():
     threading._time = _monotonic
     queue.Queue.put = _queue_put
     os.fork = _fork
-    # Có os.fork thì module random (numpy/pandas nạp nó) gọi os.register_at_fork —
-    # CPython trên Windows không có hàm này, nên chấm thử lúc dựng bài sẽ nổ.
     if not hasattr(os, 'register_at_fork'):
         os.register_at_fork = lambda **kwargs: None
     os.waitpid = _waitpid
@@ -4530,34 +4306,13 @@ def _install():
         _cf.as_completed = _as_completed
         _cf.wait = _cf_wait
         sys.modules['concurrent.futures.thread'].ThreadPoolExecutor = SimThreadPoolExecutor
-    # Backend không cần màn hình; đặt trước khi matplotlib được import.
     os.environ['MPLBACKEND'] = 'Agg'
-    # ── MỘT cảnh báo của RUỘT matplotlib, và chỉ một ────────────────────
-    # `redirect_stderr(ctx.out)` là CỐ Ý: console của học viên phải hiện cảnh
-    # báo thư viện, vì phần lớn chúng nói về code họ vừa viết. Cái này thì
-    # KHÔNG: nó đến từ khâu raster hoá của backend Agg trong matplotlib 3.10,
-    # và không có dòng nào của người học gây ra nó.
-    # ĐÃ ĐO (Pyodide 314.0.7, cùng runtime trong repo), và phép đo bác đúng
-    # cái lý do từng được viết ngay dưới đây:
-    #   · figsize=(6,3.5)/dpi=130 · (6,3.5)/100 · (6,3)/130 · (6,3)/100 ·
-    #     (6,3.5)/120  →  ĐỀU 36 cảnh báo. figsize và dpi KHÔNG đổi một con số;
-    #   · chỉ vẽ, không render → 0 · `canvas.draw()` → 24 · `savefig` PNG → 24 ·
-    #     `savefig` SVG → 0. Thủ phạm là khâu RASTER HOÁ, không phải kích thước.
-    # Nên `dpi=96` ở `_anh_figure` KHÔNG hề tránh được nó, và AGENTS.md từng
-    # giao việc này cho NGƯỜI SOẠN GIÁO TRÌNH — một việc họ không làm được.
-    # Lọc theo ĐÚNG thông điệp, không theo category: `MatplotlibDeprecationWarning`
-    # còn mang cả những cảnh báo về API mà bài HỌC gọi sai, và nuốt chúng là
-    # giấu đi thứ người học cần đọc. Đã đo: với bộ lọc này, đường xuất hình đi
-    # từ 24 cảnh báo xuống 0, còn một `RuntimeWarning` do người học tự ném thì
-    # VẪN hiện.
     warnings.filterwarnings(
         'ignore',
         message=r'The [xy] parameter as float was deprecated',
     )
     if _FINDER not in sys.meta_path:
         sys.meta_path.insert(0, _FINDER)
-        # CPython (lúc dựng bài) có tkinter/multiprocessing thật: bỏ bản đã nạp
-        # để lần import sau đi qua bản mô phỏng như trong trình duyệt.
         for name in list(sys.modules):
             if name.split('.')[0] in _FAKE_BUILDERS and sys.modules[name] is not _fake_module(name):
                 del sys.modules[name]
@@ -4567,13 +4322,10 @@ def _install():
             hook(module)
 
 
-# ---------------------------------------------------------------- chạy chương trình
-
 _JOB = {}
 
 
 def _override(tree, values):
-    """Thay vế phải của phép gán CẤP NGOÀI CÙNG đầu tiên cho mỗi tên."""
     left = dict(values)
     for node in tree.body:
         target = None
@@ -4624,8 +4376,6 @@ def _format_exc(exc):
 
 
 def _finish_run(ctx):
-    """Cuối chương trình: timer chưa tới hạn vẫn chạy (Python chờ thread không-daemon),
-    output của Popen chưa ai chờ vẫn hiện."""
     if ctx.timers:
         _run_due_timers(ctx)
     if ctx.open_popens:
@@ -4633,19 +4383,6 @@ def _finish_run(ctx):
 
 
 def _execute(ctx, source, files, vars=None, entry=None, setup=None, inject=None):
-    """Chạy cả chương trình trong một thư mục mới. Trả dict kết quả thô.
-
-    `inject` khác `vars` và khác `setup`, cả ba đều cần:
-
-    * `vars` thay VẾ PHẢI của một dòng gán cấp ngoài cùng đã có trong mã học
-      viên (`year = 1991` -> `year = 2026`). Dùng được vì bài pe-v3 tự khai dữ
-      liệu đề trong code.
-    * `setup` chạy SAU mã học viên, nên không đặt được dữ liệu vào trước.
-    * `inject` đặt sẵn tên vào namespace TRƯỚC khi mã chạy. Đây là hợp đồng
-      `mode: "script"` của gói practice: đề cấp `raw`, học viên chỉ viết phần
-      xử lý và gán vào `total` — trong mã họ KHÔNG có dòng gán `raw` nào để
-      `vars` thay. Thiếu cách này thì 12 bài script không chấm được.
-    """
     outcome = {'exit': None, 'error': None, 'exc': None, 'value': None, 'ns': None, 'dir': None}
     path = _prepare_dir(files)
     outcome['dir'] = path
@@ -4654,7 +4391,6 @@ def _execute(ctx, source, files, vars=None, entry=None, setup=None, inject=None)
     try:
         os.chdir(path)
         _purge_support()
-        # Để traceback hiện được dòng code của học viên.
         linecache.cache['main.py'] = (len(source), None, source.splitlines(True), 'main.py')
         try:
             tree = ast.parse(source, 'main.py')
@@ -4667,8 +4403,6 @@ def _execute(ctx, source, files, vars=None, entry=None, setup=None, inject=None)
             return outcome
         ns = {'__name__': '__main__' if entry is None else 'solution', '__builtins__': builtins}
         if inject:
-            # copy.deepcopy như worker.py của gói: ca chấm sau không được nhận
-            # dữ liệu mà mã học viên đã sửa tại chỗ ở ca trước.
             ns.update({k: copy.deepcopy(v) for k, v in inject.items()})
         outcome['ns'] = ns
         with redirect_stdout(ctx.out), redirect_stderr(ctx.out), _redirect_stdin(ctx.stdin):
@@ -4704,8 +4438,6 @@ def _execute(ctx, source, files, vars=None, entry=None, setup=None, inject=None)
 
 
 class Result:
-    """Kết quả một lần chạy (cả chương trình hoặc một lời gọi hàm)."""
-
     def __init__(self, ctx, outcome):
         self._ctx = ctx
         self.stdout = ctx.out.getvalue()
@@ -4730,7 +4462,6 @@ class Result:
         self.elapsed = _time() - ctx.started_at
 
     def file(self, name):
-        """Nội dung file sau khi chạy (None nếu file không tồn tại)."""
         try:
             with open(os.path.join(self.dir, name), encoding='utf-8', newline='') as fh:
                 return fh.read()
@@ -4738,13 +4469,9 @@ class Result:
             return None
 
     def exists(self, name):
-        """File (kể cả file nhị phân như ảnh .png) có được tạo ra không."""
         return os.path.exists(os.path.join(self.dir, name))
 
     def var(self, name):
-        # Đề PE yêu cầu lưu kết quả vào biến có tên cố định (message, lines…).
-        # Thiếu biến thì nói thẳng lý do — "nhận None" khiến người học tưởng
-        # logic sai trong khi chỉ đặt tên khác.
         if name not in self.ns:
             raise StudioSetupError(
                 'Không thấy biến `%s` sau khi chạy. Đề yêu cầu lưu kết quả vào biến tên `%s` '
@@ -4796,8 +4523,6 @@ class Result:
 
     @property
     def reaped_all(self):
-        # Chưa tạo child nào thì "đã chờ hết" là đúng một cách vô nghĩa — khung
-        # trống không được qua ca này.
         return bool(self.children) and all(c.pid in self._ctx.reaped for c in self.children)
 
     @property
@@ -4819,7 +4544,6 @@ class Result:
         return self._ctx.threads_before_fork or 0
 
     def after_waits(self, text):
-        """`text` được parent in SAU khi đã chờ xong child cuối cùng."""
         waits = [row[2] for row in self.timeline if row[0] == 'wait']
         if not waits:
             return False
@@ -4827,14 +4551,11 @@ class Result:
 
     @property
     def measured_lifecycle(self):
-        """Giá trị trả về có bao trùm đoạn từ trước fork đầu tới sau lần chờ cuối."""
         start, end = self._ctx.clock_first_fork, self._ctx.clock_last_wait
         if not isinstance(self.value, (int, float)) or isinstance(self.value, bool):
             return False
         if start is None or end is None:
             return False
-        # Đo từ trước vòng fork tới sau lần chờ cuối thì phải >= khoảng ảo này;
-        # bắt đầu đo sau fork hoặc dừng đo trước waitpid sẽ hụt FORK_COST/WAIT_COST.
         return self.value >= (end - start) - 1e-6
 
     def __repr__(self):
@@ -4850,11 +4571,7 @@ def _starts_before_joins(timeline):
     return bool(starts) and bool(joins) and max(starts) < min(joins)
 
 
-# ---------------------------------------------------------------- API cho ca chấm
-
 class Studio:
-    """Đối tượng `_studio` trong namespace của học viên — ca chấm gọi qua đây."""
-
     def __init__(self, source, files, main_dir):
         self.source = source
         self.files = files
@@ -4863,18 +4580,12 @@ class Studio:
 
     def run(self, vars=None, files=None, entry=None, setup=None, fail_fork_at=None, child_exit=None,
             stdin=None, inject=None):
-        """Chạy lại CẢ chương trình (thư mục mới), có thể thay dữ liệu đề cấp.
-
-        `stdin=['Hoa', '20']` cho ca chấm đổi bộ input như đang đổi `vars` —
-        bỏ trống thì dùng lại stdin client gửi cho cả bài.
-        """
         merged = dict(self.files)
         merged.update(files or {})
         options = {'fail_fork_at': fail_fork_at, 'child_exit': child_exit or {}}
         return _run_program(self.source, merged, vars, entry, setup, options, stdin, inject)
 
     def call(self, fn, *args, **kwargs):
-        """Gọi một hàm, ghi lại stdout/lỗi/thread phát sinh trong lời gọi."""
         ctx = Ctx(can_fork=False, kind='call')
         outcome = {'exit': None, 'error': None, 'exc': None, 'value': None, 'ns': None,
                    'dir': self._main_dir}
@@ -4906,7 +4617,6 @@ class Studio:
         return Expr(text)
 
     def check(self, code):
-        """Chạy một khối lệnh (assert...) trên bản sao namespace; đạt thì True."""
         scope = dict(self.main.ns) if self.main else {}
         old = os.getcwd()
         try:
@@ -4919,7 +4629,6 @@ class Studio:
         return True
 
     def write(self, name, content):
-        """Tạo file fixture trong thư mục của lần chạy chính, trả lại tên file."""
         with open(os.path.join(self._main_dir, name), 'w', encoding='utf-8', newline='') as fh:
             fh.write(content)
         return name
@@ -4961,9 +4670,6 @@ def _run_program(source, files, vars=None, entry=None, setup=None, options=None,
     saved_pids, saved_mp = _PIDS[0], _MP_SEQ[0]
     _PIDS[0], _MP_SEQ[0] = SUB_BASE, 0
     _reset_pyplot()
-    # Ctx đọc _JOB['stdin'] trong __init__ nên phải dựng SAU khi _JOB đã cập
-    # nhật; _simulate_child cũng dựng Ctx trong lúc _JOB còn là job này, nhờ
-    # vậy child chạy lại nhận đúng bộ input đó từ dòng đầu.
     ctx = Ctx(options=options or {})
     try:
         outcome = _execute(ctx, source, files, vars, entry, setup, inject)
@@ -4971,18 +4677,12 @@ def _run_program(source, files, vars=None, entry=None, setup=None, options=None,
         _JOB.clear()
         _JOB.update(saved_job)
         _PIDS[0], _MP_SEQ[0] = saved_pids, saved_mp
-        # Đồng hồ ảo chỉ có nghĩa TRONG một lần chạy; giữ nguyên offset để
-        # time.time() không chạy lùi giữa hai lần chạy liền nhau.
         _Clock.offset = max(_Clock.offset, saved_clock)
     return Result(ctx, outcome)
 
 
 def _notes(result):
-    """Mấy dòng tóm tắt mô phỏng, hiện mờ dưới console của học viên."""
     notes = []
-    # input() không có gì để đọc. Người mới gõ input() trong ô chạy tự do sẽ
-    # nhận "EOFError: EOF when reading a line" — đúng nhưng vô nghĩa với họ.
-    # Nói thẳng ra là ở đây không gõ được từ bàn phím, kèm cách làm thay.
     if _STDIN.get('eof'):
         notes.append('[nhập liệu] Ô này không nhập được từ bàn phím, nên input() '
                      'báo EOFError. Gán sẵn giá trị để thử: ten = "Hoa" thay cho '
@@ -5028,100 +4728,45 @@ def _notes(result):
     return notes
 
 
-# ---------------------------------------------------------------- điểm vào
-
 _PRELOAD = {'numpy': ('numpy',), 'pandas': ('pandas',), 'matplotlib': ('matplotlib', 'matplotlib.pyplot'),
             'sqlite3': ('sqlite3',),
-            # Không có dòng này thì wheel tzdata rớt mạng vẫn bị coi là đã tải: ZoneInfo hỏng tới khi tải lại trang.
             'tzdata': ('tzdata',)}
 
 
 def _studio_preload(packages_json='[]'):
-    """Import sẵn thư viện của bài (sau khi worker đã tải gói), TRƯỚC khi bấm đồng hồ 5 giây.
-
-    `import pandas` / `import matplotlib.pyplot` tốn 1–3 giây trong Pyodide — tính vào
-    giới hạn 5 giây thì bài đúng cũng có thể bị cắt. Runtime được giữ giữa các lần
-    chạy nên chỉ tốn một lần. _install() đi trước để matplotlib nạp với backend Agg
-    và móc ghi Figure.
-    """
     _install()
     errors = []
     for name in json.loads(packages_json or '[]'):
         for module in _PRELOAD.get(name, ()):
             try:
                 importlib.import_module(module)
-            except Exception as exc:  # thiếu gói: để lần chạy thật báo lỗi cho học viên
+            except Exception as exc:
                 errors.append('%s: %s' % (module, exc))
     return json.dumps(errors)
 
 
-# ---------------------------------------------------------------------------
-# ĐO ĐỘ HIỆU QUẢ (step_4.perf) — chạy SAU khi mọi ca chấm đã đạt.
-#
-# Vì sao có: hai lời giải cùng ĐÚNG vẫn có thể cách nhau một bậc độ phức tạp, và
-# bài học muốn chỉ ra điều đó. Vì sao không dùng đồng hồ: đo trong WASM lệch tới
-# 2,07 lần trên cùng một đoạn code và còn phán SAI BẬC; `performance.now()` lại
-# bị làm thô về ~100 µs vì trang không cross-origin isolated. Một học viên nộp
-# đúng cùng một code hai lần mà nhận hai phán quyết khác nhau thì mất lòng tin
-# vào cả hệ thống nhanh hơn bất cứ lỗi nào. Nên đo bằng ĐẾM, tất định tuyệt đối.
-#
-# HAI NGUỒN ĐẾM, KHÔNG PHẢI MỘT. Đây là chỗ dễ hiểu sai nhất:
-# `sys.monitoring.CALL` KHÔNG bắn cho dunder gọi qua TOÁN TỬ. Đo trong chính
-# Pyodide 314.0.7: vòng lặp lồng kinh điển sinh sự kiện cho enumerate/len/range/
-# append/sorted và KHÔNG MỘT sự kiện nào cho `Probe.__eq__` (qua `==`) hay
-# `list.__contains__` (qua `in`) — trong khi bộ đếm bên trong Probe thấy 65 phép
-# so sánh. Số mũ theo CALL là 0,99 ("hiệu quả"); theo Probe là 1,97. Ai cài bảng
-# phí trên CALL mà bỏ Probe sẽ dựng một bộ chấm KHEN đúng cái bài học muốn chữa,
-# không ngoại lệ nào được ném, không log nào đỏ.
-#
-# ĐIỂM MÙ đã biết — bài rơi vào đây thì ĐỪNG khai `perf`:
-#  · ghép chuỗi (`s += x`, `''.join(parts)` trong vòng lặp): `+=` là toán tử nên
-#    CALL mù; `join` thì `arg0` là DẤU NGĂN chứ không phải danh sách (đo được),
-#    nên không có cách nào thấy được khối lượng thật;
-#  · dịch phần tử bằng toán tử (`out = [x] + out`): cùng lý do;
-#  · `set`/`dict` trên dữ liệu đối kháng: chi phí thăm dò nằm ngoài tầm cả hai
-#    nguồn (đo được: va chạm slot mà khác hash KHÔNG sinh một phép __eq__ nào);
-#  · bài NumPy/pandas: `np.asarray([Probe(1)])` cho dtype int32 và phần tử KHÔNG
-#    còn là Probe (đo được) — dùng `elem: "none"` cho nhóm này.
 _PERF_TOOL = 3
-_PERF_TRAN = 2_000_000   # trần: vượt là dừng sớm, trả 'unknown', không treo 5 giây
-_PERF_SAN = 200          # sàn áp cho MẪU SỐ, kiểm TRƯỚC khi chia
+_PERF_TRAN = 2_000_000
+_PERF_SAN = 200
 
 
 class _PerfBoHoc(Exception):
-    """Vượt trần gas. Chỉ được bắt trong pha đo, không bao giờ thành 'ca trượt'."""
+    pass
 
 
-# Hình dạng độ phức tạp lấy từ docs.python.org/3.14/builtins/time-complexity.html,
-# trừ ba dòng dưới đây lấy từ CPython Objects/listobject.c (trang tài liệu không
-# liệt kê chúng, mà chúng lại là lý do bảng phí tồn tại):
-#  · list_count_impl quét HẾT list, không thoát sớm  -> len là đúng;
-#  · list_index_impl và list_remove_impl THOÁT SỚM ở phần tử khớp đầu tiên,
-#    nên len là tính THỪA. Giữ len vì hằng số không đổi số mũ, và vì bù lại cho
-#    phần `PyObject_RichCompareBool` trả 1 ngay khi hai toán hạng là một object
-#    (tức Probe không đếm được phép so sánh ấy).
 _PHI_THEO_LEN = frozenset({
     'count', 'index', 'remove', 'copy', 'reverse', 'sum', 'min', 'max',
     'sorted', 'set', 'list', 'tuple', 'dict', 'any', 'all', 'enumerate',
 })
-# n·log n — dùng bit_length() chứ không math.log2: số nguyên, không có số thực,
-# và nó là chặn TRÊN, tức sai về phía đắt (hướng lệch có chủ ý).
 _PHI_THEO_NLOGN = frozenset({'sort'})
-# Phí phẳng vì KHỐI LƯỢNG THẬT NẰM Ở ĐỐI SỐ, mà callback chỉ thấy arg0 = chính
-# instance (đo được: `a.extend(b)` -> arg0 là `a`; `'-'.join(p)` -> arg0 là `'-'`).
-# Tính len(arg0) ở đây là tính SAI CHIỀU, nên tính phẳng và ghi nhận điểm mù.
 _PHI_PHANG_DU_LA_QUET = frozenset({'extend', 'update', 'join'})
 
 
 def _perf_do_mot_lan(ham, ns, bien_dem):
-    """Chạy `ham()` một lần, trả (số đơn vị, lỗi nếu có)."""
     mon = sys.monitoring
     tong = [0]
 
     def cb(code, offset, callable_, arg0):
-        # Chỉ tính code của HỌC VIÊN. _run_program compile với tên 'main.py'
-        # (dòng ~4550), còn ca chấm eval ra '<string>' — nên phép lọc này không
-        # nuốt nhầm chi phí của chính bộ chấm.
         if code.co_filename != 'main.py':
             return
         ten = getattr(callable_, '__name__', '')
@@ -5141,9 +4786,6 @@ def _perf_do_mot_lan(ham, ns, bien_dem):
         if tong[0] > _PERF_TRAN:
             raise _PerfBoHoc('vượt trần %d đơn vị' % _PERF_TRAN)
 
-    # Tool id là tài nguyên TOÀN CỤC và KHÔNG tự dọn: đo được rằng sau khi bỏ dở,
-    # get_tool(3) vẫn trả về tên cũ và get_events(3) vẫn là CALL. Runtime lại
-    # được giữ giữa các lần chạy, nên thiếu `finally` là lần sau ValueError.
     if mon.get_tool(_PERF_TOOL) is not None:
         return None, 'tool id %d đang có người dùng' % _PERF_TOOL
     mon.use_tool_id(_PERF_TOOL, 'pe-perf')
@@ -5165,8 +4807,6 @@ def _perf_do_mot_lan(ham, ns, bien_dem):
 
 
 class _PerfDem:
-    """Nguồn đếm thứ hai: phép so sánh/băm mà CALL không bao giờ thấy."""
-
     def __init__(self):
         self.n = 0
 
@@ -5177,8 +4817,6 @@ class _PerfDem:
 
 
 class _PerfKhong:
-    """Dùng cho bài NumPy/pandas: bọc kiểu bị nuốt mất nên đừng bọc."""
-
     def lay(self):
         return 0
 
@@ -5219,13 +4857,6 @@ def _perf_lam_probe(dem):
 
 
 def _perf_sinh(n, boc, mode):
-    """Dữ liệu chấm: CHỈ số nguyên.
-
-    Chuỗi bị random hoá hash mỗi lần nạp trang nên số đếm đổi giữa hai phiên —
-    tất định là điều kiện biên của cả phương pháp, không phải chi tiết. Và tránh
-    bước nhảy luỹ thừa 2: không phải vì lời giải `set` bị oan (đo rồi, không bị)
-    mà vì chi phí thăm dò nằm ngoài tầm cả hai nguồn đếm, tức có thể KHEN NHẦM.
-    """
     buoc = 7 if mode != 'trung' else 3
     tho = [(i * buoc + 11) % (n * 2 + 7) for i in range(n)]
     return [boc(v) for v in tho] if boc is not None else tho
@@ -5242,7 +4873,6 @@ def _perf_hang(p):
 
 
 def _perf_chay(ns, perf):
-    """Trả dict kết quả đo, hoặc {'verdict': 'unknown', 'reason': …}."""
     import math
 
     goi = perf.get('call')
@@ -5267,9 +4897,6 @@ def _perf_chay(ns, perf):
         so_dem.append(c)
 
     cn, _c2n, c4n = so_dem
-    # Sàn áp cho MẪU SỐ và kiểm TRƯỚC khi chia. Thiếu phép kiểm này thì một lời
-    # giải mà bộ đếm mù (cn = c4n = 2) ra p = 0 và bị đọc thành "hằng số, rất
-    # hiệu quả" — tức khen một lời giải có thể đang là bậc hai.
     if cn < _PERF_SAN:
         if cn == c4n:
             return {'verdict': 'efficient', 'counts': so_dem,
@@ -5280,54 +4907,15 @@ def _perf_chay(ns, perf):
     return {'verdict': _perf_hang(p), 'counts': so_dem, 'p': round(p, 3)}
 
 
-# --------------------------------------------------------------- hợp đồng DỮ LIỆU
-#
-# Hai hợp đồng ca chấm cùng tồn tại, và chúng KHÔNG thay nhau được:
-#
-#   * biểu thức (pe-v4) — {name, call, expect}: hai chuỗi được eval trong
-#     namespace của học viên rồi so bằng `==`. Cần thế vì ca chấm pe-v4 phải
-#     gọi được `_studio.run(...)`, dựng fixture, đọc timeline thread/process.
-#     427 ca đang dựa vào nó.
-#   * dữ liệu (gói practice) — {name, input, expected}: giá trị JSON thuần, mỗi
-#     ca chạy LẠI chương trình trên một namespace mới. 419 ca của 138 bài tự
-#     làm dùng hợp đồng này.
-#
-# Vì sao không quy hết về `==` như hợp đồng cũ: ĐÃ ĐO, 65/389 ca trượt oan, và
-# cả 65 ca đều vì đúng hai chuyện máy móc.
-#
-#   1. JSON KHÔNG CÓ TUPLE. `solve` trả (8, 3), `expected` trong gói là [8, 3]
-#      — và (8, 3) == [8, 3] là False. 8 ca ở NP07/PY11/RD01.
-#   2. SO SÁNH MẢNG NUMPY RA MẢNG. np.array([1,2]) == [1,2] trả
-#      array([True, True]), rồi bool() của nó ném "truth value of an array with
-#      more than one element is ambiguous". 19 ca ở 8 bài NP*. Đây là lỗi KHÔNG
-#      giống lỗi: học viên viết đúng, nhận về ValueError của numpy.
-#
-# Nên hai hàm dưới là bản chép ngữ nghĩa từ practice/worker.py của gói —
-# `expected` của 419 ca được VIẾT theo chúng, nghĩ ra cách chuẩn hoá khác là tự
-# tạo lệch. Giữ cả những nhánh trông như dư (NAType, không-hữu-hạn): bỏ đi là
-# một lớp bài pandas lặng lẽ trượt.
-
-
 def _chuan_gia_tri(value, _sau=0):
-    """Hạ một giá trị Python về dạng JSON đối chiếu được (= normalize của gói).
-
-    `_sau` chặn đệ quy vô hạn: dữ liệu tự tham chiếu (a = []; a.append(a)) làm
-    hàm này chạy mãi. Gói không cần chặn vì nó chạy trong process riêng có thể
-    giết; ở đây nó chạy TRONG worker của học viên, treo là treo cả bài.
-    """
     if _sau > 24:
         raise TypeError('Dữ liệu lồng quá sâu để đối chiếu.')
     if value is None or isinstance(value, (str, bool, int)):
         return value
-    # pandas.NA / pandas.NaT: so sánh chúng với bất cứ gì cũng ra NA, nên phải
-    # hạ về None TRƯỚC. Kiểm bằng TÊN KIỂU, không `import pandas` — harness
-    # phải nạp được cả khi bài không dùng pandas.
     if (type(value).__name__ in ('NAType', 'NaTType')
             and type(value).__module__.startswith('pandas')):
         return None
     if isinstance(value, float):
-        # nan != nan, và inf không đi qua JSON. Cả hai về None để phép so dưới
-        # còn nói được điều gì.
         return value if math.isfinite(value) else None
     if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
         return value.isoformat()
@@ -5335,9 +4923,6 @@ def _chuan_gia_tri(value, _sau=0):
         return {str(k): _chuan_gia_tri(v, _sau + 1) for k, v in value.items()}
     if isinstance(value, (tuple, list)):
         return [_chuan_gia_tri(v, _sau + 1) for v in value]
-    # ndarray, Series, DataFrame, numpy scalar — theo ĐÚNG thứ tự này:
-    # `.tolist()` trước `.item()` vì numpy scalar có CẢ HAI, mà `.item()` của
-    # mảng nhiều phần tử thì ném.
     if hasattr(value, 'tolist'):
         return _chuan_gia_tri(value.tolist(), _sau + 1)
     if hasattr(value, 'item'):
@@ -5347,16 +4932,7 @@ def _chuan_gia_tri(value, _sau=0):
 
 
 def _bang_du_lieu(actual, expected):
-    """So hai giá trị đã chuẩn hoá (= equal của gói).
-
-    Số so bằng math.isclose(rel_tol=1e-6, abs_tol=1e-6), KHÔNG bằng `==`:
-    0.1 + 0.2 ra 0.30000000000000004 và bài dạy tính tiền sẽ trượt vì nhị phân,
-    không vì học viên. `abs_tol` cần thêm vì `rel_tol` một mình không so được
-    gì với 0.
-    """
     if isinstance(expected, bool):
-        # bool TRƯỚC int: trong Python True == 1, nên bài hỏi True mà trả 1 sẽ
-        # "đạt" nếu để nhánh số bắt trước.
         return isinstance(actual, bool) and actual == expected
     if isinstance(expected, (int, float)):
         return (isinstance(actual, (int, float)) and not isinstance(actual, bool)
@@ -5365,19 +4941,12 @@ def _bang_du_lieu(actual, expected):
         return (isinstance(actual, list) and len(actual) == len(expected)
                 and all(_bang_du_lieu(a, b) for a, b in zip(actual, expected)))
     if isinstance(expected, dict):
-        # set(actual) == set(expected): THỪA khoá cũng là sai, không chỉ thiếu.
         return (isinstance(actual, dict) and set(actual) == set(expected)
                 and all(_bang_du_lieu(actual[k], v) for k, v in expected.items()))
     return type(actual) == type(expected) and actual == expected
 
 
 def _kiem_kieu_tra(value, required):
-    """`returnType` của gói: ghim KIỂU trả về, kiểm TRƯỚC khi chuẩn hoá.
-
-    Chỉ 3 ca dùng (tuple x1, numpy.ndarray x2) nhưng chúng là 3 ca duy nhất
-    dạy "dựng đúng cấu trúc dữ liệu", mà chuẩn hoá thì xoá sạch khác biệt đó:
-    [1, 2] và np.array([1, 2]) sau _chuan_gia_tri là một.
-    """
     if not required:
         return
     ten = type(value).__name__
@@ -5392,12 +4961,6 @@ def _kiem_kieu_tra(value, required):
 
 
 def _chay_ca_du_lieu(studio, case, hop_dong):
-    """Chạy MỘT ca chấm theo hợp đồng dữ liệu. Trả (passed, detail).
-
-    Chạy lại cả chương trình cho từng ca — giống worker.py của gói, và đó là
-    chủ đích: hợp đồng này nói "với đầu vào này thì kết quả là gì", nên trạng
-    thái cấp module mà ca trước để lại không được dính sang ca sau.
-    """
     mode = hop_dong.get('mode') or 'function'
     du_lieu = case.get('input')
     if mode == 'script':
@@ -5434,14 +4997,10 @@ def _chay_ca_du_lieu(studio, case, hop_dong):
 
 def _studio_main(source, cases_json, files_json, stdin_json='[]',
                  perf_json='null', contract_json='null'):
-    # stdin_json và perf_json có mặc định để check-pyodide.mjs (và mọi chỗ gọi
-    # cũ) vẫn gọi được bằng 3 tham số.
     _install()
     os.makedirs(WORK_ROOT, exist_ok=True)
     _STDIN['lines'] = json.loads(stdin_json or '[]') or []
     _STDIN['loose'] = None
-    # Runtime được GIỮ LẠI giữa các lần chạy, nên bộ đếm EOF phải đặt lại ở đây;
-    # quên thì lần chạy sau vẫn hiện dòng giải thích của lần trước.
     _STDIN['eof'] = 0
     _TK_FALLBACK[0] = None
     _LOOSE_TK[0] = None
@@ -5451,22 +5010,10 @@ def _studio_main(source, cases_json, files_json, stdin_json='[]',
     _SUPPORT_MODULES.clear()
     _SUPPORT_MODULES.update(name[:-3] for name in files if name.endswith('.py'))
     cases = json.loads(cases_json or '[]')
-    # Hợp đồng DỮ LIỆU của bài (mode/inputVariable/resultVariable/
-    # returnType) — dùng chung cho mọi ca của bài đó, nên gửi MỘT lần
-    # thay vì nhắc lại trong từng ca.
     hop_dong = json.loads(contract_json or 'null') or None
     results = []
     error = None
 
-    # Lần chạy CHÍNH cũng cần dữ liệu đề khi hợp đồng là `script`.
-    #
-    # Đo được: thiếu chỗ này thì 12/12 bài script trượt với
-    # "NameError: name 'raw' is not defined" và KHÔNG ca nào kịp chạy — vòng
-    # chấm nằm sau `if error is None`, nên một NameError ở lần chạy chính giết
-    # cả bài. Mà đó cũng đúng là điều học viên thấy khi bấm Chạy: mã của họ đọc
-    # `raw` do đề cấp, không phải biến họ tự gán.
-    #
-    # Lấy đầu vào của ca ĐẦU TIÊN, vì đó là bộ dữ liệu bài dùng làm ví dụ.
     tiem_chinh = None
     if hop_dong and (hop_dong.get('mode') == 'script') and cases:
         ten_vao = hop_dong.get('inputVariable') or 'data'
@@ -5483,7 +5030,6 @@ def _studio_main(source, cases_json, files_json, stdin_json='[]',
     if error is None:
         studio = Studio(source, files, main.dir)
         studio.main = main
-        # Callback (nút bấm, messagebox…) chạy từ ca chấm ghi vào trạng thái Tk của lần chạy chính.
         _TK_FALLBACK[0] = main.tk if main._ctx.tk is not None else None
         ns = main.ns
         ns['_studio'] = studio
@@ -5494,10 +5040,6 @@ def _studio_main(source, cases_json, files_json, stdin_json='[]',
                 os.chdir(main.dir)
                 sink = io.StringIO()
                 with redirect_stdout(sink), redirect_stderr(sink), _redirect_stdin(_loose_stdin()):
-                    # Phân nhánh theo TRƯỜNG CÓ MẶT, không theo một cờ riêng:
-                    # ca pe-v4 luôn có `call`, ca gói practice luôn có `input`/
-                    # `expected`. Một cờ riêng là thứ thứ hai phải khớp, và nó
-                    # sẽ lệch — kiểu ca thì đọc ngay ra từ chính dữ liệu.
                     if 'call' in case:
                         actual = eval(case['call'], ns)
                         expected = eval(case['expect'], ns)
@@ -5518,30 +5060,15 @@ def _studio_main(source, cases_json, files_json, stdin_json='[]',
             finally:
                 os.chdir(old)
 
-    # Pha ĐO ĐỘ HIỆU QUẢ — NẰM NGOÀI vòng ca chấm, và đó là chuyện sống còn:
-    # vòng trên kết thúc bằng `except BaseException` ghi {'passed': False}, nên
-    # một ngoại lệ của pha đo (vượt trần gas chẳng hạn) rơi vào đó sẽ hiện ra
-    # thành "ca kiểm tra trượt" GẮN TÊN CA CỦA HỌC VIÊN, trên một lời giải
-    # ĐÚNG. Đo được: ngoại lệ ném từ callback của sys.monitoring nổi lên qua
-    # đúng frame main.py của học viên, nên rủi ro ấy có thật.
-    #
-    # `results` phải KHÁC RỖNG: `all([])` là True, nên thiếu phép kiểm này thì
-    # mọi bài không có ca chấm nào cũng lọt vào pha đo rồi cố eval một
-    # `perf.call` không tồn tại.
     perf_kq = None
     perf = json.loads(perf_json or 'null')
     if perf and error is None and results and all(r['passed'] for r in results):
         old = os.getcwd()
         try:
             os.chdir(main.dir)
-            # Sink riêng: harness cố ý gộp stderr vào stdout để console học viên
-            # hiện cả hai, nên bất cứ thứ gì pha đo in ra sẽ thành KẾT QUẢ BỊ
-            # CHẤM của họ.
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 perf_kq = _perf_chay(main.ns, perf)
         except BaseException as exc:
-            # Mọi lỗi của pha đo chỉ được biến thành 'unknown'. Pha này không
-            # bao giờ được làm một lời giải đúng trông như sai.
             perf_kq = {'verdict': 'unknown',
                        'reason': '%s: %s' % (type(exc).__name__, exc)}
         finally:

@@ -10,13 +10,9 @@ import './snow.css';
 import { useSnow } from './use-snow';
 
 type Props = Pick<SnowOptions, 'amount' | 'size'> & {
-  /** 'trang': trang có chế độ sáng/tối, hạt đổi theo lớp `dark` của <body>. */
   tone?: SnowOptions['tone'] | 'trang';
-  /** Khung cha chỉ gồm ảnh nền và lớp phủ: tuyết đứng trên cả hai thay vì ngay trên nền. */
   above?: boolean;
-  /** Bề ngang nhỏ nhất để có tuyết rơi. Màn mà chữ phủ kín điện thoại thì ở đó chỉ còn tuyết đọng. */
   from?: number;
-  /** Những phần tử có chữ nằm thẳng trên nền: hạt tuyết tan trước khi chạm tới. */
   avoid?: string;
 };
 
@@ -30,7 +26,6 @@ const onPageTone = (tell: () => void) => {
   return () => watch.disconnect();
 };
 
-/** Tuyết rơi phủ cửa sổ, đứng ngay trên nền của khung cha: nội dung che tuyết chứ không phải ngược lại. */
 export default function SnowLayer({ tone, amount, size, above, from = 0, avoid }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const melt = useRef<(() => void) | null>(null);
@@ -56,7 +51,6 @@ export default function SnowLayer({ tone, amount, size, above, from = 0, avoid }
       queued ||= requestAnimationFrame(look);
     };
     ask();
-    // Chữ đổi chỗ sau khi phông về, sau khi cuộn và khi đổi cỡ cửa sổ.
     const settle = window.setTimeout(ask, 1200);
     window.addEventListener('scroll', ask, { passive: true });
     window.addEventListener('resize', ask);
@@ -68,7 +62,6 @@ export default function SnowLayer({ tone, amount, size, above, from = 0, avoid }
       window.removeEventListener('scroll', ask);
       window.removeEventListener('resize', ask);
       untype();
-      // Canvas mờ dần bằng CSS trong 0,6 giây rồi máy tuyết mới nghỉ; bật lại sớm hơn thì nghỉ ngay để không có hai máy.
       const t = window.setTimeout(snow.stop, 650);
       melt.current = () => {
         window.clearTimeout(t);

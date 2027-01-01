@@ -1,12 +1,3 @@
-/**
- * Ước lượng Big O từ số đo thật: thời gian chạy solve() và bộ nhớ Python cấp phát đỉnh (tracemalloc)
- * ở các cỡ n tăng gấp đôi (src/arena/problems/probes.ts, đo trong sandbox — grader/docker-driver.py.ts).
- *
- * Cách làm: với mỗi mô hình f(n) ∈ {1, log n, √n, n, n log n, n², n³, 2ⁿ}, tìm hằng số c khớp nhất trong
- * thang log (log t ≈ log c + log f(n)) rồi chọn mô hình có sai số nhỏ nhất; hai mô hình sát nhau thì ưu
- * tiên mô hình ĐƠN GIẢN hơn (tránh gán O(n log n) cho O(n) vì nhiễu). Điểm ở n nhỏ có chi phí cố định
- * che lấp nên chỉ dùng các điểm trên ngưỡng nhiễu. Đây là ƯỚC LƯỢNG thực nghiệm, kèm mức tin cậy.
- */
 export interface ProbePoint {
   n: number;
   ms?: number;
@@ -15,22 +6,17 @@ export interface ProbePoint {
 }
 
 export interface ComplexityGuess {
-  /** vd "O(n log n)" */
   label: string;
-  /** Hạng để so sánh: nhỏ hơn là tốt hơn. */
   rank: number;
-  /** Độ dốc log–log (số mũ thực nghiệm). */
   exponent: number;
   confidence: 'cao' | 'vừa' | 'thấp';
 }
 
 export interface ComplexityEstimate {
-  /** n nghĩa là gì (vd "n = độ dài danh sách"). */
   sizeLabel: string;
   time: ComplexityGuess | null;
   space: ComplexityGuess | null;
   points: ProbePoint[];
-  /** Dừng trước cỡ lớn nhất vì một lần chạy quá chậm hoặc lỗi. */
   stoppedEarly: boolean;
 }
 
@@ -40,9 +26,7 @@ interface Model {
   logf: (n: number) => number;
 }
 
-/** Nhãn khi số đo quá nhỏ để tách O(1) và O(log n). */
 export const SUBLINEAR = 'O(1) / O(log n)';
-/** Nhãn khi không tách được O(n) với O(n log n) ở các cỡ n đo được. */
 export const LINEARITHMIC = 'O(n) / O(n log n)';
 const MODELS: Model[] = [
   { label: 'O(1)', rank: 0, logf: () => 0 },
@@ -60,7 +44,7 @@ const MODELS: Model[] = [
   },
   { label: 'O(n²)', rank: 5, logf: (n) => 2 * Math.log(n) },
   { label: 'O(n³)', rank: 6, logf: (n) => 3 * Math.log(n) },
-  { label: 'O(2ⁿ) hoặc tệ hơn', rank: 7, logf: () => 0 }, // xử lý riêng: tăng nhanh hơn mọi đa thức
+  { label: 'O(2ⁿ) hoặc tệ hơn', rank: 7, logf: () => 0 },
 ];
 export const COMPLEXITY_RANK: Readonly<Record<string, number>> = {
   ...Object.fromEntries(MODELS.map((m) => [m.label, m.rank])),
@@ -81,17 +65,12 @@ function slope(xs: number[], ys: number[]): number {
   return den > 0 ? num / den : 0;
 }
 
-/** Sai số RMS (thang log) khi khớp y ≈ log c + logf(n) với c tốt nhất. */
 function fitError(ns: number[], logy: number[], m: Model): number {
   const r = logy.map((y, i) => y - m.logf(ns[i]));
   const mean = r.reduce((a, b) => a + b, 0) / r.length;
   return Math.sqrt(r.reduce((a, b) => a + (b - mean) ** 2, 0) / r.length);
 }
 
-/**
- * Chọn mô hình cho một chuỗi số đo (thời gian hoặc bộ nhớ).
- * `floor`: dưới mức này coi như nhiễu/hằng số. `stoppedEarly`: lần đo cuối quá chậm nên dừng.
- */
 export function classify(
   ns: number[],
   values: number[],
@@ -99,12 +78,8 @@ export function classify(
 ): ComplexityGuess | null {
   if (ns.length < 2) return null;
   const pts = ns.map((n, i) => ({ n, v: values[i] })).filter((p) => p.v > 0);
-  // Big O là hành vi khi n LỚN: ở n nhỏ chi phí khởi động, cache, cấp phát làm tỉ lệ méo (đo thật: bảng băm
-  // 250→500 tăng ×3, hai vòng lặp ×8,5). Chỉ khớp trên tối đa 4 cỡ lớn nhất đo được.
   let above = pts.filter((p) => p.v >= opts.floor);
 
-  // Tăng nhanh hơn mọi đa thức: độ dốc đoạn cuối rất lớn (vd mỗi lần gấp đôi n, thời gian ×30).
-  // Xét trước tiên — hàm mũ thường chỉ kịp có 2 điểm trên ngưỡng nhiễu trước khi bộ đo dừng.
   if (above.length >= 2) {
     const tail = above.slice(-2);
     const tailSlope =
@@ -122,8 +97,6 @@ export function classify(
     }
   }
 
-  // Bỏ điểm "khởi động" ở đầu: đoạn đầu dốc lệch > 0,5 so với đoạn kế tiếp (đo thật: hai vòng lặp
-  // 250→500 dốc 3,1 rồi 2,4 → 2,2 → tiến về 2). Kiểm tra hàm mũ đã chạy ở trên nên không bỏ nhầm đường cong mũ.
   const seg = (a: { n: number; v: number }, b: { n: number; v: number }) =>
     Math.log(b.v / a.v) / Math.log(b.n / a.n);
   while (
@@ -140,7 +113,6 @@ export function classify(
         )
       : 0;
 
-  // Chỉ 2 điểm trên ngưỡng (vd lời giải chậm, bộ đo dừng sớm): suy theo độ dốc, tin cậy thấp.
   if (above.length === 2) {
     const k = exponent;
     const m =
@@ -159,7 +131,6 @@ export function classify(
     };
   }
 
-  // Toàn dưới ngưỡng nhiễu (mỗi lần gọi ~1 µs): không phân biệt nổi O(1) với O(log n) — nói thật như vậy.
   if (above.length < 3) {
     return {
       label: SUBLINEAR,
@@ -176,14 +147,11 @@ export function classify(
   );
   const scored = candidates.map((m) => ({ m, err: fitError(xs, ly, m) }));
   const best = scored.reduce((a, b) => (b.err < a.err ? b : a));
-  // Ưu tiên mô hình đơn giản hơn nếu sai số chỉ hơn ≤ 15% (n với n log n rất sát nhau ở n ~ 10⁴).
   const pick =
     scored
       .filter((s) => s.m.rank < best.m.rank && s.err <= best.err * 1.15 + 0.02)
       .sort((a, b) => a.m.rank - b.m.rank)[0] ?? best;
   const err = pick.err;
-  // O(n) và O(n log n) chỉ khác ~10 % ở n ≤ 32 000 — ngang nhiễu do cache (đo thật: bảng băm O(n) dốc
-  // 1,08–1,09, sắp xếp O(n log n) dốc 1,09–1,14). Trong vùng chồng nhau thì nói thật là không tách được.
   if (
     (pick.m.rank === 3 || pick.m.rank === 4) &&
     exponent >= 1.05 &&
@@ -205,7 +173,6 @@ export function classify(
   };
 }
 
-/** Ngưỡng nhiễu: thời gian < 0,02 ms là chi phí gọi hàm; bộ nhớ < 2 KB là đối tượng tạm. */
 const TIME_FLOOR_MS = 0.02;
 const SPACE_FLOOR_BYTES = 2048;
 

@@ -1,11 +1,3 @@
-/**
- * `input()` ở /ide: chương trình dừng ở câu hỏi chưa có trả lời, trang hiện ô để gõ, rồi chạy lại với các câu đã gõ.
- *
- * Chạy đúng BOC_PYTHON mà ide.worker.js gửi cho Python, bằng Pyodide THẬT của trang. Trước 23/12/2026 input() ở /ide luôn báo
- * EOFError, mà "Tên của bạn là gì?" là chương trình thứ hai của mọi người mới học.
- *
- * ABLATE 23/12/2026: bỏ hạt ngẫu nhiên, bỏ hiện lại chữ đã gõ, bỏ settrace, bỏ fsync, bỏ nhánh hết câu trả lời: mỗi phép đỏ 1 tới 3 ca.
- */
 import assert from 'node:assert/strict';
 import { test, before } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +46,6 @@ test('`except:` trần quanh input() không biến câu hỏi thành vòng lặp
     const ba = await chay(ma, go('abc', '5'));
     assert.deepEqual([ba.cho, ba.out.trimEnd().split('\n').at(-1)], [false, '5']);
   }
-  // Sau một lượt chờ, lượt chạy khác không còn bị móc theo dõi dòng.
   assert.equal(py.runPython('import sys; sys.gettrace() is None'), true);
 });
 

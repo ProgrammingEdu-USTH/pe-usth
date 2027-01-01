@@ -1,7 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   HỒ SƠ NGƯỜI HỌC (/khao-sat): vài câu khảo sát, vài câu hỏi ngắn, chỗ bắt đầu kèm lý do.
-   Cùng tờ giấy với mini project và Bắt lỗi AI. Chỉ var(--lt-*) và rgba.
-   ══════════════════════════════════════════════════════════════════════ */
 .trang {
   position: relative;
   z-index: 2;
@@ -12,7 +8,6 @@
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
 
-/* Đứng NGOÀI `.giay` vì `.giay` có `filter`: xem du-an.module.css. */
 .mepGiay {
   position: relative;
   z-index: 1;
@@ -64,7 +59,7 @@
 }
 
 .than h2:focus {
-  outline: none; /* nhận focus từ mã để trình đọc màn hình đọc câu mới, không phải đích bấm */
+  outline: none;
 }
 
 .than h2 small {
@@ -107,7 +102,6 @@
   text-underline-offset: 3px;
 }
 
-/* ── Các lựa chọn ── */
 .chon {
   display: grid;
   gap: 8px;
@@ -232,7 +226,6 @@
   outline-offset: 2px;
 }
 
-/* ── Câu hỏi ngắn ── */
 .traLoi {
   margin-top: 14px;
 }
@@ -260,7 +253,7 @@
   background: var(--lt-paper-hi);
   color: var(--lt-ink);
   font-family: var(--f-mono, ui-monospace, Menlo, Consolas, monospace);
-  font-size: 16px; /* dưới 16px thì iOS tự phóng trang khi chạm vào ô */
+  font-size: 16px;
 }
 
 .dung,
@@ -325,7 +318,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Màn kết quả ── */
 .tuan,
 .them {
   margin: 0;
@@ -366,7 +358,6 @@
   cursor: pointer;
 }
 
-/* `display: flex` làm mất mũi tên gập có sẵn của trình duyệt. */
 .biet summary::after {
   content: '+';
   margin-left: auto;
@@ -413,7 +404,6 @@
   color: var(--lt-ink-soft);
 }
 
-/* ── Con đường ── */
 .duong {
   padding: 16px 18px;
   border: 2px solid var(--lt-ink-line);

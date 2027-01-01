@@ -1,10 +1,3 @@
-"""Chạy lại mọi câu Tkinter của kho lên vàng bằng TKINTER THẬT, so từng chữ với đáp án và phương án sai đã commit.
-
-    xvfb-run -a python scripts/cup/kiem-tk-that.py
-
-Vì sao: lúc dựng kho, các câu này chạy bằng `tk_gia.py` do nhóm viết. Bản đó hiểu sai Tk ở đâu thì câu dạy sai ở đó. Thoát 1 khi có
-chỗ lệch hoặc kho không có câu Tkinter nào, 2 khi máy không có Tk.
-"""
 import json
 import os
 import re
@@ -26,14 +19,10 @@ with open(os.path.join(DAY, '..', '..', 'src', 'quizzes', 'cup-bank.json'), enco
     KHO = json.load(f)['lessons']
 CAU_TK = [k for k in khuon.KHUON if re.match(r'GU\d', k['ma'])]
 chay_goc = khuon._chay
-da_chay = {}   # mã có hẹn giờ -> kết quả bằng Tk thật
+da_chay = {}
 
 
 def chay_truoc():
-    """Mã có hẹn giờ ngồi chờ vài giây mỗi lượt, nên chạy trước các đoạn đó song song, mỗi đoạn một tiến trình Tk thật.
-
-    `tk_gia.py` ở đây chỉ để biết sẽ có những đoạn mã nào; đoạn nào nó đoán sót thì `chay` tự chạy bằng Tk thật.
-    """
     ds = []
 
     def ghi(ma):
@@ -61,7 +50,7 @@ def chay(ma):
         return da_chay[ma]
     try:
         return chay_goc(ma)
-    finally:   # mỗi đoạn mã mở một cửa sổ chính mà không đóng: dọn đi, không thì vài trăm cửa sổ cùng sống
+    finally:
         goc, tkinter._default_root = tkinter._default_root, None
         if goc:
             goc.destroy()
@@ -72,7 +61,6 @@ khuon._chay = chay
 lech, dem = [], 0
 for k in CAU_TK:
     kho = KHO.get(k['ma'], [])
-    # Dựng lại cả bộ bằng Tk thật: đáp án, phương án sai lẫn thứ tự đều phải ra y như bản đã commit.
     for i, (that, c) in enumerate(zip(khuon.sinh(k, len(kho)), kho)):
         dem += 1
         if that != c:

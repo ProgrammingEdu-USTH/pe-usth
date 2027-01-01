@@ -1,29 +1,8 @@
-/* Khái niệm cốt lõi của khoá học nằm sau mỗi bài thực hành ngữ cảnh (tập Quán Mây, vụ việc, phòng SQL AD01).
- *
- * VÌ SAO CÓ TỆP NÀY: người học làm xong một tập mà không biết "việc mình vừa làm" tên là gì và nằm ở đâu trong khoá. Tên khái niệm
- * chỉ hiện ở màn Đúc kết. Tệp này gắn mỗi tập và mỗi chặng của vụ việc với khái niệm của khoá, và cho mỗi khái niệm một chip bấm được:
- * mở ra giải thích ngắn, các bài CỦA CHÚNG TA dạy nó, và vị trí trên bản đồ lộ trình.
- *
- * KHÔNG ĐI QUA T()/O(): chữ ở đây là thuật ngữ của KHOÁ nên CỐ ĐỊNH, gói sở thích (themes.js) không được đổi. Vì thế tệp này
- * không gọi hàm O/T nào và `scripts/quan-may-strings.mjs` không kiểm kê nó. Chữ ở đây chỉ có tiếng Việt, kể cả khi giao diện Quán Mây
- * đang ở tiếng Anh: tên bài học của khoá vốn là tiếng Việt.
- *
- * TỆP TỰ CHỨA: không module, không gọi mạng, không lưu gì. Phòng SQL (/lab-sql/ad01.html) KHÔNG nạp quan-may.js nên tệp này tự dựng DOM
- * bằng hàm riêng, và ở đây không có gì phụ thuộc quan-may.js.
- *
- * SỐ BÀI: `no` là thứ tự bài trong CẢ khoá (đếm từ 1), liên kết sâu là /lesson/<khoa>?lesson=<no-1>. `ma` và `ten` chép từ
- * doc-courses.json (database, database_advanced, machine_learning) và curricula.json (python_advanced). Test khai-niem.test.mjs đối chiếu
- * từng bài với hai tệp đó: đổi tên hay dịch số bài là đỏ.
- *
- * `nut` là id một nút trên bản đồ lộ trình (/lo-trinh#<nut>), `nghe` là id một mục trong MUC của lộ trình nghề Backend
- * (/lo-trinh/backend#<nghe>). Cả hai có thể thiếu.
- */
 (function () {
   'use strict';
 
   const KHOA = { python_advanced: 'Python', database: 'Database', database_advanced: 'Database Advanced', machine_learning: 'Machine Learning' };
 
-  /* [khoá, mã, số bài trong cả khoá, tên bài] */
   const BAI = {
     CT03: ['python_advanced', 'CT03', 134, 'Scheduler, PCB và các hàng đợi'],
     CT04: ['python_advanced', 'CT04', 135, 'FCFS và SJF: thứ tự đến khác độ dài việc'],
@@ -48,7 +27,6 @@
   const kn = (term, nghia, maBai, nut, nghe) => ({ term, nghia, bai: bai(...maBai), nut: nut || null, ...(nghe ? { nghe } : {}) });
 
   const KHAI_NIEM = {
-    /* ---- có bài của chúng ta ---- */
     'cpu-lap-lich': kn('Lập lịch CPU',
       'Hệ điều hành quyết định tiến trình nào được dùng CPU, theo thứ tự nào và trong bao lâu. Việc ngắn đứng trước (SJF) giảm thời gian chờ trung bình; việc dài đứng đầu hàng làm cả hàng chờ theo (hiệu ứng convoy); Round Robin chia lượt cho phản hồi nhanh, nhưng mỗi lần đổi lượt tốn một lần chuyển ngữ cảnh.',
       ['CT03', 'CT04', 'CT06'], 'py-he-dieu-hanh'),
@@ -83,7 +61,6 @@
       'Luật vừa khít dữ liệu tuần này chưa chắc đúng với tuần sau. Sai số thấp trên dữ liệu đã thấy mà cao trên dữ liệu mới là dấu hiệu quá khớp (overfitting).',
       ['ML17'], 'ml-danh-gia'),
 
-    /* ---- phòng thực hành SQL AD01 ---- */
     'lab-join': kn('JOIN và số hàng của kết quả',
       'JOIN ghép các bảng theo mã đơn. Nối hai bảng con vào cùng một bảng cha thì các hàng nhân với nhau: đơn 101 có 2 dòng hàng và 2 lần thanh toán nên ra 4 hàng, và tổng tiền bị cộng lặp.',
       ['AD01', 'S08'], 'adb-lap-luan', 'join'),
@@ -100,7 +77,6 @@
       'WITH đặt tên cho một truy vấn con để dùng như một bảng tạm. Ở đây mỗi nhánh (dòng hàng, thanh toán) được gom về một hàng cho mỗi đơn trong một CTE, rồi mới LEFT JOIN vào bảng đơn.',
       ['AD01', 'S16'], 'adb-lap-luan'),
 
-    /* ---- chưa có bài trên Programming EDU: nói thật, không gắn bừa vào bài gần giống ---- */
     'web-flexbox': kn('Bố cục Flexbox (CSS)',
       'Flexbox xếp các phần tử theo một trục chính và một trục phụ: justify-content chia chỗ theo trục chính, align-items căn theo trục phụ, flex-direction xoay hai trục.', []),
     'xac-suat-hang-doi': kn('Hàng đợi M/M/1',
@@ -127,7 +103,6 @@
       'Gói tin được xử theo luật khớp đầu tiên, nên thứ tự luật quyết định kết quả. Gói không khớp luật nào bị bỏ.', []),
   };
 
-  /* Tập và chặng nào dùng khái niệm nào. Vụ việc: mỗi phần tử là một chặng. */
   const THEO = {
     ep1: ['web-flexbox'],
     ep2: ['cpu-lap-lich'],
@@ -148,8 +123,6 @@
   const DATA = { khoa: KHOA, khaiNiem: KHAI_NIEM, theo: THEO };
   const KHONG_CO_BAI = 'Chưa có bài trên Programming EDU.';
 
-  /* Danh sách id khái niệm của một tập (`ep2`), một chặng (`case-a`, chặng 0-based) hay phòng SQL (`lab`).
-     Vụ việc không có `chang` hợp lệ (màn hồ sơ -1, màn kết vụ) thì trả hợp của mọi chặng. */
   function of(key, chang) {
     const m = THEO[key];
     if (!m) return [];
@@ -158,7 +131,6 @@
     return stage ? stage.slice() : [...new Set(m.flat())];
   }
 
-  /* ---------- DOM ---------- */
   function el(tag, props, ...kids) {
     const node = document.createElement(tag);
     Object.entries(props || {}).forEach(([k, v]) => {
@@ -173,11 +145,9 @@
 
   const lessonHref = (b) => `/lesson/${b.khoa}?lesson=${b.no - 1}`;
   const lessonText = (b) => `Bài ${b.no} · ${b.ten}`;
-  /* Người học đang làm dở một bài ở trang không lưu tiến độ (phòng SQL) thì mở bài học ở tab mới; Quán Mây tự nhớ nên mở cùng tab. */
   const api = { DATA, of, chip, row, where, close, tabMoi: false };
   function linkAttrs() { return api.tabMoi ? { target: '_blank', rel: 'noopener' } : {}; }
 
-  /* Một đường liên kết tới bài học, dùng chung cho hộp thoại và khối "nằm ở đâu". */
   function lessonLink(b) {
     return el('a', { class: 'kn-bai-link', href: lessonHref(b), ...linkAttrs() },
       el('span', {}, lessonText(b)), el('small', {}, `${KHOA[b.khoa]} · ${b.ma}${api.tabMoi ? ' · mở tab mới' : ''}`));
@@ -189,7 +159,6 @@
     ].filter(Boolean);
   }
 
-  /* ---------- hộp thoại dùng chung ---------- */
   let pop = null, title = null, body = null, opener = null, wired = false;
 
   function build() {
@@ -226,9 +195,7 @@
     pop.style.top = (below || !above ? r.bottom + 8 : r.top - 8 - h) + window.scrollY + 'px';
   }
 
-  /* Tiêu đề có tabindex=-1 (nhận focus bằng mã, không nằm trong thứ tự Tab) nên "đầu" và "cuối" vòng Tab là liên kết đầu và nút Đóng. */
   function tabbables() { return [...pop.querySelectorAll('a[href], button:not([disabled])')]; }
-  /* Tab quay vòng trong hộp thoại: hộp nằm cuối trang nên nếu không giữ thì Tab đi mất khỏi nó. */
   function trap(e) {
     if (e.key !== 'Tab') return;
     const list = tabbables();
@@ -241,7 +208,6 @@
     if (!pop || pop.hidden || pop.contains(e.target) || (opener && opener.contains(e.target))) return;
     const back = opener;
     close(false);
-    /* Bấm vào chỗ không nhận focus thì trả focus về chip; bấm vào ô nhập hay nút khác thì để nó giữ focus của nó. */
     setTimeout(() => { if (back && back.isConnected && (!document.activeElement || document.activeElement === document.body)) back.focus(); }, 0);
   }
 
@@ -264,7 +230,6 @@
     title.focus();
   }
 
-  /* `trave` = false: đóng mà không đưa focus về chip (đổi màn, đổi hash, bấm ra ngoài). */
   function close(trave) {
     if (!pop || pop.hidden) return;
     const back = opener;
@@ -272,7 +237,6 @@
     if (back) back.setAttribute('aria-expanded', 'false');
     opener = null;
     if (trave === false) return;
-    /* Chip có thể đã bị vẽ lại (ô lọc của tập 3 dựng lại mỗi lần đổi): tìm chip cùng khái niệm đang có trên trang. */
     const live = back && back.isConnected ? back : document.querySelector(`.kn-chip[data-kn="${pop.dataset.kn}"]`);
     if (live) live.focus();
   }
@@ -282,7 +246,6 @@
     else open(chipEl, id);
   }
 
-  /* Chip: một nút bấm mở hộp thoại. KHÔNG bao giờ đặt trong một nút khác. `opts.kw` = kiểu chữ mã (WHERE, GROUP BY). */
   function chip(id, label, opts) {
     const c = KHAI_NIEM[id];
     if (!c) throw new Error('khái niệm lạ: ' + id);
@@ -290,14 +253,12 @@
       type: 'button', class: 'kn-chip' + (opts && opts.kw ? ' kn-kw' : ''), 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-kn': id,
     }, label || c.term);
     b.addEventListener('click', () => toggle(b, id));
-    /* Chip vẽ lại khi hộp thoại của chính nó đang mở (ô lọc tập 3): chip mới nhận vai chip đang mở. */
     if (pop && !pop.hidden && pop.dataset.kn === id) {
       Promise.resolve().then(() => { if (pop && !pop.hidden && b.isConnected && opener && opener !== b && !opener.isConnected) { opener = b; b.setAttribute('aria-expanded', 'true'); } });
     }
     return b;
   }
 
-  /* Hàng "Khái niệm đang dùng" nằm dưới sân chơi. Ngoài vùng `stage` nên không bị mất khi chặng vẽ lại. */
   function row(key, chang) {
     const ids = of(key, chang);
     const node = el('div', { class: 'kn-row', role: 'group', 'aria-label': 'Khái niệm đang dùng', 'data-kn-row': key }, el('b', { class: 'kn-lab' }, 'Khái niệm đang dùng'));
@@ -305,7 +266,6 @@
     return node;
   }
 
-  /* Khối "Khái niệm này nằm ở đâu" cho màn Đúc kết: liệt kê thẳng các bài, không cần mở hộp thoại. */
   function where(key, chang) {
     const node = el('section', { class: 'kn-where', 'aria-label': 'Khái niệm này nằm ở đâu' }, el('h3', {}, 'Khái niệm này nằm ở đâu'));
     of(key, chang).forEach((id) => {

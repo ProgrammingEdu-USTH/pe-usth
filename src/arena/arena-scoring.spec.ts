@@ -421,14 +421,12 @@ describe('judgeBest: phân định khi cả hai đã chốt bài', () => {
     const m = (totalRunMs: number, testCount: number, total = 9) => ({
       metrics: { totalRunMs, peakPythonBytes: 4096, testCount, total },
     });
-    // cùng 8/9 test, cùng Big O, không có điểm đo chung: bài đo đủ 9 test chậm hơn hẳn → vẫn so được
     expect(
       judgeBest(
         sub(8, 1, { ...cx(O_N, O_1, []), ...m(5, 9) }),
         sub(8, 2, { ...cx(O_N, O_1, []), ...m(50, 9) }),
       ),
     ).toMatchObject({ cmp: 1, decidedBy: 'runtime' });
-    // bài B hết giờ 1 test nên tổng thời gian thiếu phần đó → không đem so, xét tiếp tiêu chí sau
     expect(
       judgeBest(
         sub(8, 1, { ...cx(O_N, O_1, []), ...m(50, 9) }),

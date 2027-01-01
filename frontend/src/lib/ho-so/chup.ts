@@ -1,10 +1,3 @@
-/**
- * BẢN CHỤP hồ sơ cho TRANG TĨNH (Quán Mây, phòng SQL, Đấu trường trong máy tính Góc học): các trang đó không nạp được
- * TypeScript của app, nên đọc một khoá JSON. App ghi lại bản chụp khi mở trang và lúc rời trang (components/ho-so/GhiBanChup.tsx);
- * trang tĩnh CHỈ ĐỌC.
- *
- * Không có bản chụp, sai phiên bản hay JSON hỏng thì trang tĩnh chạy theo luật mặc định của nó.
- */
 import { docHoSo, phanMayChu } from './doc.ts';
 import { hoSoDeGoiY } from './goi-y.ts';
 import { khoMay, type Kho } from './kho.ts';
@@ -16,12 +9,9 @@ export type BanChup = {
   luc: number;
   khaoSat: KhaoSat | null;
   daHoi: boolean;
-  /** Bài đã học xong. */
   xong: BaiRef[];
-  /** Bài từng làm sai nhiều hơn đúng ở lần đầu. */
   sai: BaiRef[];
   phanVung: string[];
-  /** Các lần làm chưa đúng gần đây nhất, để trang tĩnh nói được đúng lần nào khiến nó đổi. Tối đa `NHIEU_NHAT`. */
   lanSai: BangChung[];
   goiY: GoiY[];
 };
@@ -29,7 +19,7 @@ export type BanChup = {
 const NHIEU_NHAT = 40;
 
 export function dungBanChup(hoSoDu: HoSo, goiY: GoiY[], luc: number): BanChup {
-  const hoSo = hoSoDeGoiY(hoSoDu); // đã tắt gợi ý thì trang tĩnh cũng không được thấy khảo sát hay kết quả làm bài
+  const hoSo = hoSoDeGoiY(hoSoDu);
   const loc = (chon: (k: keyof HoSo['bai']) => boolean): BaiRef[] =>
     (Object.keys(hoSo.bai) as (keyof HoSo['bai'])[]).filter(chon).map((k) => {
       const at = k.indexOf(':');
@@ -51,13 +41,6 @@ function docBanChup(kho: Kho): BanChup | null {
   }
 }
 
-/**
- * Chụp lại hồ sơ từ những gì đang có trong tab, không gọi mạng.
- *
- * Bài đã xong của khoá Python và phần đã vững nằm ở máy chủ, nhiều trang không đọc chúng. Trang nào chưa đọc thì giữ như bản
- * chụp trước: học xong rồi không thành chưa học. Đổi tài khoản thì bản chụp cũ đã bị xoá (api.ts), nên không lẫn người.
- * Chưa có gì để chụp thì không ghi khoá nào vào máy người chỉ ghé xem.
- */
 export function ghiBanChup(goiY: GoiY[] = [], kho: Kho | null = khoMay(), luc = Date.now()): void {
   if (!kho) return;
   try {
@@ -72,6 +55,5 @@ export function ghiBanChup(goiY: GoiY[] = [], kho: Kho | null = khoMay(), luc = 
     if (moi.daHoi || moi.xong.length || moi.lanSai.length || moi.phanVung.length || Object.keys(hoSo.bai).length) kho.setItem(KHOA_CHUP, JSON.stringify(moi));
     else kho.removeItem(KHOA_CHUP);
   } catch {
-    /* hết chỗ hoặc bị chặn: trang tĩnh dùng luật mặc định */
   }
 }

@@ -1,9 +1,3 @@
-/**
- * Đoạn mã mở sẵn để thử. Xếp từ dễ tới khó cho người mới: mỗi đoạn chạy được ngay và có một chỗ đáng sửa.
- *
- * Trước 22/12/2026 danh sách này là các bài thử giới hạn của sandbox ("Ăn RAM", "In vô hạn"), viết cho người dựng trang.
- * Hai đoạn cuối giữ lại phần có ích cho người học: thử nút Dừng, và đọc một thông báo lỗi.
- */
 export type IdeExample = { id: string; label: string; code: string };
 
 const lines = (...rows: string[]) => `${rows.join('\n')}\n`;

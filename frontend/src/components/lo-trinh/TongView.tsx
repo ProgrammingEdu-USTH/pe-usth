@@ -5,29 +5,38 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 
 import type { BookshelfCourse } from '@/components/bookshelf/bookshelf-catalog';
 import { useBookshelfProgress } from '@/components/bookshelf/useBookshelfProgress';
+import { useHoSo } from '@/components/ho-so/useHoSo';
 import { LofiRoomTopBar } from '@/components/ui';
+import { napMayChu } from '@/lib/ho-so/doc';
 import { taoDoThi } from '@/lib/lo-trinh/do-thi';
 import { DU_AN, DU_AN_THEO_ID } from '@/lib/lo-trinh/du-an';
+import type { CayBai } from '@/lib/lo-trinh/ke-hoach';
 import {
   NUT, NUT_THEO_ID, SAP_CO, TEN_KHOA, goiYHocTiep, tienDoNut, type BaiNut, type KhoaTong, type NutTong,
 } from '@/lib/lo-trinh/tong';
 import { readDone } from '@/lib/static-courses';
 
+import CuaBanView from './CuaBanView';
 import DuAnView, { khoaManh } from './DuAnView';
 import NganManh from './NganManh';
 import { useVung } from './useVung';
 import NganNut from './NganNut';
+import { NetVe, type HinhNen } from './NenBanDo';
 import SnowCap from '@/components/snow/SnowCap';
+import rieng from './cua-ban.module.css';
 import styles from './lo-trinh.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
 
 const DO_THI = taoDoThi(NUT, SAP_CO);
+const NEN_TONG: ReadonlyArray<readonly [HinhNen, number, number, number]> = [
+  ['may', 480, 1010, 1.2], ['laBan', 590, 1190, 2.1], ['cay', 700, 1040, 1.3], ['cay', 742, 1062, 0.9], ['nui', 470, 1400, 1.7], ['cay', 560, 1412, 1.2],
+  ['song', 700, 1370, 1.4], ['may', 90, 1390, 1.2], ['nui', 250, 1480, 1.9], ['nui', 150, 1500, 1.3], ['cay', 60, 1510, 1.3], ['cay', 345, 1505, 1],
+  ['song', 460, 1560, 1.4], ['cay', 690, 1540, 1.4], ['cay', 735, 1560, 1], ['song', 110, 1650, 1.4], ['cay', 270, 1660, 1.3], ['cay', 312, 1682, 0.9],
+  ['may', 600, 1660, 1.2], ['nui', 480, 1720, 1.4],
+];
 const KHOA_THU_TU: KhoaTong[] = ['python_advanced', 'machine_learning', 'database', 'database_advanced'];
 const HOC_TINH = ['database', 'database_advanced', 'machine_learning'] as const;
-/** Chỉ cần `courseId` và số bài để đọc tiến độ khoá Python (xem useBookshelfProgress). */
 const PYTHON = { courseId: 'python_advanced', lessonCount: 179 } as BookshelfCourse;
-const NGHE_SAP_CO = ['Data Analyst', 'AI Engineer', 'DevOps'];
 
 function Sach() {
   return (
@@ -50,45 +59,65 @@ function ChuThich({ className }: { className: string }) {
   );
 }
 
-type Kieu = 'ban-do' | 'du-an';
+type Kieu = 'cua-ban' | 'ban-do' | 'du-an';
+const TEN_KIEU: Record<Kieu, { nut: string; tieuDe: string }> = {
+  'cua-ban': { nut: 'Của bạn', tieuDe: 'Lộ trình của bạn' },
+  'ban-do': { nut: 'Toàn khoá', tieuDe: 'Bản đồ toàn khoá' },
+  'du-an': { nut: 'Project ở giữa', tieuDe: 'Làm ra một sản phẩm' },
+};
 
-/** Địa chỉ giữ kiểu đang xem để chia sẻ được: `?kieu=du-an&da=<project>`; kiểu bản đồ là mặc định nên không cần tham số. */
 function ghiUrl(kieu: Kieu, daId: string, hash = '') {
-  const q = kieu === 'du-an' ? `?kieu=du-an&da=${daId}` : '';
+  const q = kieu === 'du-an' ? `?kieu=du-an&da=${daId}` : kieu === 'ban-do' ? '?kieu=ban-do' : '';
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${q}${hash}`);
 }
 
 export default function TongView({
   bai,
   baiManh,
+  cay,
   idBackend,
   gopY,
 }: {
   bai: Record<string, BaiNut[]>;
-  /** Bài của từng mảnh, theo `project/mảnh`. */
   baiManh: Record<string, BaiNut[]>;
+  cay: CayBai;
   idBackend: string[];
-  /** Địa chỉ form góp ý của nhóm; null khi chưa đặt. */
   gopY: string | null;
 }) {
   const [mo, setMo] = useState<string | null>(null);
-  const [kieu, setKieu] = useState<Kieu>('ban-do');
+  const [kieu, setKieu] = useState<Kieu>('cua-ban');
   const [daId, setDaId] = useState(DU_AN[0].id);
   const [moManh, setMoManh] = useState<string | null>(null);
   const [daHocTinh, setDaHocTinh] = useState<string[]>([]);
+  const { hoSo, sanSang, docLai } = useHoSo();
   const python = useBookshelfProgress(PYTHON);
   const { vung, coPhien, lamMoi } = useVung();
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
-    const id = window.requestAnimationFrame(() => {
+    const doc = () => {
       setDaHocTinh(HOC_TINH.flatMap((khoa) => readDone(khoa).map((no) => `${khoa}:${no}`)));
+      docLai();
+    };
+    const id = window.requestAnimationFrame(doc);
+    const songLai = (e: PageTransitionEvent) => {
+      doc();
+      if (e.persisted) void napMayChu().then(doc);
+    };
+    window.addEventListener('pageshow', songLai);
+    return () => {
+      window.cancelAnimationFrame(id);
+      window.removeEventListener('pageshow', songLai);
+    };
+  }, [docLai]);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
       const q = new URLSearchParams(window.location.search);
-      if (q.get('kieu') === 'du-an') setKieu('du-an');
+      const k = q.get('kieu');
+      if (k === 'du-an' || k === 'ban-do') setKieu(k);
       const da = q.get('da');
       if (da && DU_AN_THEO_ID[da]) setDaId(da);
       const ma = decodeURIComponent(window.location.hash.slice(1));
-      /* Liên kết cũ tới một mục của bản đồ nghề Backend: chuyển sang trang của nó. */
       if (idBackend.includes(ma)) window.location.replace(`/lo-trinh/backend#${ma}`);
       else if (NUT_THEO_ID[ma]) {
         setKieu('ban-do');
@@ -179,131 +208,131 @@ export default function TongView({
   const canTruoc = (n: NutTong) => [...n.can, ...(n.nen ?? [])].map((id) => NUT_THEO_ID[id].ten);
 
   return (
-    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <LofiRoomTopBar activeTab="roadmap" lessonsDone={python.source === 'api' ? python.completedNos.length : null} totalLessons={PYTHON.lessonCount} />
       <main className={styles.trang}>
-        <div className={`${styles.mepGiay} ${styles.mepRong}`}><SnowCap inset={26} /></div>
-        <div className={`${styles.giay} ${styles.giayRong}`}>
-          <header className={styles.dauGiay}>
-            <h1>{kieu === 'ban-do' ? 'Bản đồ học Programming EDU' : 'Học để làm ra một sản phẩm'}</h1>
-            <p>
-              {kieu === 'ban-do'
-                ? 'Mỗi ô là một phần của khoá. Học theo đường nối, hoặc chọn nhánh bạn cần: sau pandas có hai nhánh chạy song song, Machine Learning cần NumPy, Database nâng cao nối tiếp khoá Database. Mọi bài đều mở sẵn; đường nối chỉ là thứ tự nên học.'
-                : 'Chọn một sản phẩm muốn làm. Mỗi mảnh xung quanh là kiến thức cần để làm ra nó; bấm vào một mảnh để học đúng các bài đó. Mọi bài đều mở sẵn.'}
-            </p>
-            <div className={styles.doiKieu}>
-              <div className={styles.baNutKieu} role="group" aria-label="Chọn cách xem lộ trình">
-                <button type="button" aria-pressed={kieu === 'ban-do'} onClick={() => chonKieu('ban-do')}>Bản đồ toàn khoá</button>
-                <button type="button" aria-pressed={kieu === 'du-an'} onClick={() => chonKieu('du-an')}>Project ở giữa</button>
-              </div>
-              {gopY && (
-                <a className={styles.mauGiay} href={gopY} target="_blank" rel="noreferrer">
-                  Bạn thấy kiểu nào dễ hiểu hơn? Góp ý <span aria-hidden="true">↗</span>
-                </a>
-              )}
-            </div>
-            <div className={styles.tienDo}>
-              <span className={styles.phanTram}>{tongBai ? Math.round((100 * daXongBai) / tongBai) : 0}%</span>
-              <span>
-                {daXongBai}/{tongBai} bài đã học · {nutXong}/{NUT.length} phần đã xong · {dangHoc} đang học{daVung > 0 ? ` · ${daVung} phần đã vững` : ''}
-              </span>
-              <span className={styles.thanh} aria-hidden="true">
-                <b style={{ width: `${tongBai ? (100 * daXongBai) / tongBai : 0}%` }} />
-              </span>
-            </div>
-            <p className={styles.ghiChu}>Tiến độ tính theo các bài bạn đã học thật, không có nút tự đánh dấu.</p>
-            {ds.length > 0 && (
-              <div className={styles.goiYHang}>
-                <b>Gợi ý học tiếp</b>
-                <ul>
-                  {ds.slice(0, 5).map((n) => (
-                    <li key={n.id}>
-                      <button type="button" className={styles.chipNut} onClick={() => moNut(n.id)}>
-                        {n.ten} <small>· {TEN_KHOA[n.khoa]}</small>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className={styles.ngheHang}>
-              <Link className={styles.ngheLien} href="/lo-trinh/backend">
-                <b>Lộ trình theo nghề: Backend Developer</b>
-                <span>Từng kỹ năng, bài học của mình và tài liệu miễn phí →</span>
-              </Link>
-              <ul aria-label="Nghề chưa có lộ trình">
-                {NGHE_SAP_CO.map((ten) => (
-                  <li key={ten}>
-                    {ten} <small>Sắp có</small>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </header>
-
-          {kieu === 'du-an' && (
-            <DuAnView duAn={duAn} baiManh={baiManh} daHoc={daHoc} mo={moManh} onChon={chonDuAn} onMoManh={(id) => { setMo(null); setMoManh(id); }} />
-          )}
-
-          {/* Bản đồ cho màn rộng */}
-          <div hidden={kieu !== 'ban-do'} className={styles.banDoTong} style={{ aspectRatio: `${DO_THI.rong} / ${DO_THI.cao}` }}>
-            <svg viewBox={`0 0 ${DO_THI.rong} ${DO_THI.cao}`} aria-hidden="true">
-              {DO_THI.khung.map((k) => (
-                <g key={k.khoa}>
-                  <rect className={styles.khungKhoa} x={k.x} y={k.y} width={k.w} height={k.h} rx="18" />
-                  <text className={`${styles.tenKhoaTong} ${k.tieuDe === 'phai' ? styles.tenKhoaPhai : ''}`} x={k.tieuDe === 'phai' ? k.x + k.w - 18 : k.x + 18} y={k.y + 30}>
-                    {TEN_KHOA[k.khoa]}
-                  </text>
-                </g>
-              ))}
-              <rect className={`${styles.khungKhoa} ${styles.khungSapCo}`} x={DO_THI.khungSapCo.x} y={DO_THI.khungSapCo.y} width={DO_THI.khungSapCo.w} height={DO_THI.khungSapCo.h} rx="18" />
-              <text className={styles.tenKhoaTong} x={DO_THI.khungSapCo.x + 18} y={DO_THI.khungSapCo.y + 30}>Sắp có</text>
-              {DO_THI.canh.map((c) => (
-                <g key={`${c.tu}>${c.den}`} data-canh={`${c.tu}>${c.den}`}>
-                  <path className={`${c.loai === 'can' ? styles.canhCan : styles.canhNen} ${c.sangKhoa ? styles.canhKhoa : ''}`} d={c.d} />
-                  <path className={`${styles.muiTen} ${c.sangKhoa ? styles.muiKhoa : ''}`} d={`M${c.mui[0]} ${c.mui[1]} l-7 -11 h14z`} />
-                </g>
-              ))}
-            </svg>
-            <ChuThich className={styles.chuThichTong} />
-            {NUT.map((n) => nut(n, true))}
-            {DO_THI.sapCo.map((s) => (
-              <div
-                key={s.id}
-                className={styles.nutSapCo}
-                style={{ left: `${(s.x / DO_THI.rong) * 100}%`, top: `${(s.y / DO_THI.cao) * 100}%`, width: `${(s.w / DO_THI.rong) * 100}%`, height: `${(s.h / DO_THI.cao) * 100}%` }}
-              >
-                <i className={`${styles.nhanNut} ${styles.nhanSap}`}>Sắp có</i>
-                <span className={styles.tenNutTong}>{SAP_CO.find((x) => x.id === s.id)!.ten}</span>
-              </div>
+        <div className={`${styles.mepGiay} ${rieng.mepBang}`}><SnowCap inset={16} /></div>
+        <div className={`${rieng.bang} ${kieu === 'cua-ban' ? rieng.bangCuaBan : ''}`}>
+          <h1 className={rieng.tenBang}>{TEN_KIEU[kieu].tieuDe}</h1>
+          <div className={`${styles.baNutKieu} ${rieng.kieuXem}`} role="group" aria-label="Chọn cách xem lộ trình">
+            {(Object.keys(TEN_KIEU) as Kieu[]).map((k) => (
+              <button key={k} type="button" aria-pressed={kieu === k} onClick={() => chonKieu(k)}>{TEN_KIEU[k].nut}</button>
             ))}
           </div>
 
-          {/* Điện thoại và máy tính bảng: cùng nội dung, xếp dọc theo khoá */}
-          <div hidden={kieu !== 'ban-do'} className={styles.danhSachTong}>
-            <ChuThich className={styles.chuThichDoc} />
-            {KHOA_THU_TU.map((khoa) => (
-              <section key={khoa} className={styles.khoaDoc} aria-label={TEN_KHOA[khoa]}>
-                <h2>{TEN_KHOA[khoa]}</h2>
-                <ol>
-                  {theoKhoa(khoa).map((n) => (
-                    <li key={n.id}>
-                      {nut(n, false)}
-                      {canTruoc(n).length > 0 && <p className={styles.canTruoc}>Cần trước: {canTruoc(n).join(', ')}</p>}
-                    </li>
+          {kieu === 'cua-ban' && <CuaBanView cay={cay} hs={hoSo} sanSang={sanSang} />}
+
+          <div hidden={kieu === 'cua-ban'} className={`${styles.giay} ${styles.giayRong} ${rieng.giayGhim}`}>
+            <header className={styles.dauGiay}>
+              <p>
+                {kieu === 'ban-do'
+                  ? 'Học theo đường nối, hoặc chọn nhánh bạn cần. Bài nào cũng mở sẵn.'
+                  : 'Chọn một sản phẩm muốn làm, rồi bấm vào từng mảnh để học đúng các bài của nó. Bài nào cũng mở sẵn.'}
+              </p>
+              <div className={styles.gonTien}>
+                <div className={styles.tienDo} title="Tính theo các bài bạn đã học thật, không có nút tự đánh dấu.">
+                  <span className={styles.phanTram}>{tongBai ? Math.round((100 * daXongBai) / tongBai) : 0}%</span>
+                  <span>
+                    {daXongBai}/{tongBai} bài đã học · {nutXong}/{NUT.length} phần đã xong{dangHoc > 0 ? ` · ${dangHoc} đang học` : ''}{daVung > 0 ? ` · ${daVung} phần đã vững` : ''}
+                  </span>
+                  <span className={styles.thanh} aria-hidden="true">
+                    <b style={{ width: `${tongBai ? (100 * daXongBai) / tongBai : 0}%` }} />
+                  </span>
+                </div>
+                {ds.length > 0 && (
+                  <div className={styles.goiYHang}>
+                    <b>Học tiếp</b>
+                    <ul aria-label="Các phần nên học tiếp">
+                      {ds.slice(0, 3).map((n) => (
+                        <li key={n.id}>
+                          <button type="button" className={styles.chipNut} onClick={() => moNut(n.id)}>
+                            {n.ten} <small>· {TEN_KHOA[n.khoa]}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </header>
+
+            {kieu === 'du-an' && (
+              <DuAnView duAn={duAn} baiManh={baiManh} daHoc={daHoc} mo={moManh} onChon={chonDuAn} onMoManh={(id) => { setMo(null); setMoManh(id); }} />
+            )}
+
+            <div hidden={kieu !== 'ban-do'} className={styles.banDoTong} style={{ aspectRatio: `${DO_THI.rong} / ${DO_THI.cao}` }}>
+              <svg viewBox={`0 0 ${DO_THI.rong} ${DO_THI.cao}`} aria-hidden="true">
+                <g className={styles.net}>
+                  {NEN_TONG.map(([hinh, x, y, co]) => (
+                    <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${co})`}><NetVe hinh={hinh} /></g>
                   ))}
-                </ol>
-              </section>
-            ))}
-            <section className={styles.khoaDoc} aria-label="Sắp có">
-              <h2>Sắp có</h2>
-              <ul className={styles.sapCoDoc}>
-                {SAP_CO.map((s) => (
-                  <li key={s.id}>{s.ten}</li>
+                </g>
+                {DO_THI.khung.map((k) => (
+                  <g key={k.khoa}>
+                    <rect className={styles.khungKhoa} x={k.x} y={k.y} width={k.w} height={k.h} rx="18" />
+                    <text className={`${styles.tenKhoaTong} ${k.tieuDe === 'phai' ? styles.tenKhoaPhai : ''}`} x={k.tieuDe === 'phai' ? k.x + k.w - 18 : k.x + 18} y={k.y + 30}>
+                      {TEN_KHOA[k.khoa]}
+                    </text>
+                  </g>
                 ))}
-              </ul>
-            </section>
+                <rect className={`${styles.khungKhoa} ${styles.khungSapCo}`} x={DO_THI.khungSapCo.x} y={DO_THI.khungSapCo.y} width={DO_THI.khungSapCo.w} height={DO_THI.khungSapCo.h} rx="18" />
+                <text className={styles.tenKhoaTong} x={DO_THI.khungSapCo.x + 18} y={DO_THI.khungSapCo.y + 30}>Sắp có</text>
+                {DO_THI.canh.map((c) => (
+                  <g key={`${c.tu}>${c.den}`} data-canh={`${c.tu}>${c.den}`}>
+                    <path className={`${c.loai === 'can' ? styles.canhCan : styles.canhNen} ${c.sangKhoa ? styles.canhKhoa : ''}`} d={c.d} />
+                    <path className={`${styles.muiTen} ${c.sangKhoa ? styles.muiKhoa : ''}`} d={`M${c.mui[0]} ${c.mui[1]} l-7 -11 h14z`} />
+                  </g>
+                ))}
+              </svg>
+              <ChuThich className={styles.chuThichTong} />
+              {NUT.map((n) => nut(n, true))}
+              {DO_THI.sapCo.map((s) => (
+                <div
+                  key={s.id}
+                  className={styles.nutSapCo}
+                  style={{ left: `${(s.x / DO_THI.rong) * 100}%`, top: `${(s.y / DO_THI.cao) * 100}%`, width: `${(s.w / DO_THI.rong) * 100}%`, height: `${(s.h / DO_THI.cao) * 100}%` }}
+                >
+                  <i className={`${styles.nhanNut} ${styles.nhanSap}`}>Sắp có</i>
+                  <span className={styles.tenNutTong}>{SAP_CO.find((x) => x.id === s.id)!.ten}</span>
+                </div>
+              ))}
+            </div>
+
+            <div hidden={kieu !== 'ban-do'} className={styles.danhSachTong}>
+              <ChuThich className={styles.chuThichDoc} />
+              {KHOA_THU_TU.map((khoa) => (
+                <section key={khoa} className={styles.khoaDoc} aria-label={TEN_KHOA[khoa]}>
+                  <h2>{TEN_KHOA[khoa]}</h2>
+                  <ol>
+                    {theoKhoa(khoa).map((n) => (
+                      <li key={n.id}>
+                        {nut(n, false)}
+                        {canTruoc(n).length > 0 && <p className={styles.canTruoc}>Cần trước: {canTruoc(n).join(', ')}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              ))}
+              <section className={styles.khoaDoc} aria-label="Sắp có">
+                <h2>Sắp có</h2>
+                <ul className={styles.sapCoDoc}>
+                  {SAP_CO.map((s) => (
+                    <li key={s.id}>{s.ten}</li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </div>
+          <div className={`${styles.chanTrang} ${rieng.chanBang}`}>
+            <Link className={styles.ngheLien} href="/lo-trinh/backend">
+              <b>Lộ trình theo nghề: Backend Developer</b>
+              <span>Từng kỹ năng, bài học của mình và tài liệu miễn phí →</span>
+            </Link>
+            {gopY && (
+              <a className={styles.mauGiay} href={gopY} target="_blank" rel="noreferrer">
+                Bạn thấy kiểu nào dễ hiểu hơn? Góp ý <span aria-hidden="true">↗</span>
+              </a>
+            )}
           </div>
         </div>
       </main>

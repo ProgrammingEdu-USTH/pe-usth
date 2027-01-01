@@ -1,11 +1,3 @@
-/**
- * GÕ MÃ TRÊN ĐIỆN THOẠI (22/12/2026): thụt dòng tự động, hàng phím ký hiệu, và ô gõ thường thay cho Monaco.
- *
- * Bàn phím điện thoại không có phím Tab. Trước bản này, thân một `if` là bốn dấu cách gõ tay ở từng dòng, và /ide bắt
- * chờ Monaco (thư viện tự ghi là không hỗ trợ trình duyệt di động).
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -22,14 +14,14 @@ test('xuống dòng: mở khối thì thụt vào, rời khối thì lùi ra, c�
     ['x = 1', 0],
     ['if x > 0:', 4],
     ['if x > 0:   ', 4],
-    ['if x % 2 == 0:  # số chẵn', 4], // chú thích cuối dòng vẫn là mở khối
-    ['# lưu ý:', 0], // cả dòng là chú thích thì không
+    ['if x % 2 == 0:  # số chẵn', 4],
+    ['# lưu ý:', 0],
     ['for i in range(3):\n    print(i)', 4],
     ['for i in range(3):\n    if i:', 8],
     ['def f(n):\n    return n', 0],
     ['while True:\n    if x:\n        break', 4],
-    ['return', 0], // đang ở mép trái thì không lùi được nữa
-    ['def f():\n    returned = 1', 4], // `returned` không phải `return`
+    ['return', 0],
+    ['def f():\n    returned = 1', 4],
     ['d = {"a": 1}', 0],
     ['', 0],
   ]) {
@@ -41,10 +33,10 @@ test('Backspace: ngay sau phần thụt thì xoá về bậc trước, giữa ch
   for (const [truoc, xoa] of [
     ['if x:\n    ', 4],
     ['if x:\n        ', 4],
-    ['if x:\n      ', 2], // lệch bậc thì về bậc gần nhất
+    ['if x:\n      ', 2],
     ['if x:\n    a', 1],
-    ['a    ', 1], // dấu cách cuối dòng có chữ không phải phần thụt
-    ['if x:\n', 1], // đầu dòng: nối với dòng trên như thường
+    ['a    ', 1],
+    ['if x:\n', 1],
     ['', 1],
   ]) {
     assert.equal(backspaceSize(truoc), xoa, JSON.stringify(truoc));
@@ -66,7 +58,6 @@ test('bài tập trong bài học và /ide dùng chung một cách gõ; phím k�
   const field = doc('src/components/code-input/CodeField.tsx');
   assert.match(field, /useCodeTyping\(fieldRef\)/);
   assert.match(field, /<CodeKeys target=\{fieldRef\} \/>/);
-  // Bấm phím ký hiệu mà ô mã mất tiêu điểm thì bàn phím ảo sập xuống sau mỗi lần bấm.
   assert.match(doc('src/components/code-input/CodeKeys.tsx'), /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/);
   const luat = moiRule(doc('src/components/code-input/code-input.module.css'));
   assert.match(luat.find((r) => r.media === null && r.sels.includes('.keys')).than, /display: none;/);

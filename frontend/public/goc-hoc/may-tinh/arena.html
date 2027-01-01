@@ -2,14 +2,9 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Đấu trường · Góc học</title>
 <link rel="icon" href="data:,">
-<!-- Để lớp tuyết biết đang ở "Đài thiên văn" mà nghỉ; Đấu trường chưa có CSS nào đọc thuộc tính này. -->
 <script src="/pe-config.js"></script><script src="/static/js/giao-dien-tinh.js"></script>
 <link rel="stylesheet" href="/static/tuyet/tuyet.css">
 <style>
-/* Trang Đấu trường đứng riêng, phủ kín cửa sổ trình duyệt (giống PE-3d: màn laptop phóng ra thành trang).
-   Trong Góc học, trang /may-tinh (ArenaOverlay) nhúng trang này vào lớp phủ position:fixed; mở thẳng URL thì nó là cả trang.
-   Bố cục Arena theo @container của .arena-host (arena-base.css), nên ở đây chỉ cần cho .arena-host một
-   chiều cao xác định: thanh trên + vùng cuộn chiếm phần còn lại. */
 :root{color-scheme:dark;--ink:#fff6ee;--mute:#cdbfd6;--line:rgba(255,236,220,.14);--line-hi:rgba(255,236,220,.3);--amber:#ffc97a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -38,6 +33,5 @@ body{background:#0d0b13 radial-gradient(120% 80% at 70% -10%,#3a2452 0%,#1b1328 
 <main class="stage" id="arStage"></main>
 <div class="toastS" id="toastS" hidden role="status"></div>
 <script type="module" src="arena-page.js"></script>
-<!-- Đang đua giờ thì không cho tuyết rơi (data-tu lớn hơn mọi màn): chỉ có tuyết đọng ở sảnh. -->
 <script src="/static/tuyet/tuyet.js" data-tu="99999" data-mu=".ar-lobby" data-nut=".top"></script>
 </body></html>

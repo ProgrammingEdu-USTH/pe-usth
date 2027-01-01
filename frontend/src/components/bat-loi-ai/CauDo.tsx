@@ -10,7 +10,6 @@ import css from './bat-loi-ai.module.css';
 import OVao from './OVao';
 import TheVu from './TheVu';
 
-/** Một câu đo: chọn "dùng được" hay "có lỗi". Không báo đúng sai ở đây, vì báo thì câu sau không còn là câu đo nữa. */
 export default function CauDo({ vu, cuoi, onXong }: { vu: VuViec; cuoi: boolean; onXong: (t: CauTraLoi) => void }) {
   const [chon, setChon] = useState<'dung' | 'sai' | null>(null);
   const [tho, setTho] = useState(nhuGo(vu.viDu[0].vao));

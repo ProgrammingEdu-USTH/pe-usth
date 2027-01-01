@@ -1,19 +1,3 @@
-/**
- * Chấm thử bước "Viết mã" của Quán Mây bằng CHÍNH Pyodide và sql.js, đúng chương trình và đúng worker mà
- * trang dùng.
- *
- * Mỗi bài phải qua:
- *  · lời giải mẫu đạt mọi ca;
- *  · khung code đưa cho người học trượt;
- *  · mọi lời giải sai "làm cho có" ở dưới đều trượt, đúng vì cái lý do ghi cạnh nó;
- *  · bậc xem hình ghi được vết (dòng chạy, vị trí đã đọc) để cảnh diễn lại;
- *  · vòng lặp vô hạn và lỗi cú pháp trả về thông báo, không làm hỏng bộ chấm.
- *
- * Lời giải mẫu CỐ Ý nằm ở đây chứ không trong public/: thứ gì ở public/ người học mở DevTools là thấy.
- *
- *   npm i --no-save pyodide@314.0.7
- *   node scripts/check-quan-may-solo.mjs [--verbose]
- */
 import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
@@ -26,8 +10,6 @@ const PAGE = join(ROOT, 'frontend', 'public', 'quan-may');
 const RUNTIME = process.env.PYODIDE_DIR || join(ROOT, 'frontend', 'public', 'pyodide', 'v314.0.7') + '/';
 const verbose = process.argv.includes('--verbose');
 
-/* Nạp MỌI script của trang như trang nạp, với một DOM giả không làm gì: đề bài lấy dữ liệu từ luật của tập
-   (vd lịch chia lượt của tập 2), nên nạp riêng solo*.js là đo một thứ khác thứ người học chạy. */
 const stub = () => new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => '' : key === 'querySelectorAll' ? () => [] : stub()), set: () => true, apply: () => stub() });
 const window = { addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: true }) };
 const context = {
@@ -51,7 +33,6 @@ const lower = (cond, start = 'len(prices)', tail = 'return lo') => body([
   `        if ${cond}:`, '            lo = mid + 1', '        else:', '            hi = mid', `    ${tail}`,
 ]);
 
-/** [tên, mã, lý do trượt mong đợi] — lý do là `kind` của lỗi, 'wrong' (sai kết quả) hay 'reads' (xem quá nhiều). */
 const brew = (index, minutes, extra = []) => body(['def next_turn(queue, minute):', ...extra, `    index = ${index}`, `    return index, ${minutes}`]);
 const printer = (lines) => body(['def round_robin(jobs, q):', '    queue = list(jobs)', '    clock, done = 0, {}', '    while queue:', ...lines, '    return done']);
 const turn = (take, run, rest) => printer([`        name, left = queue.pop(${take})`, `        run = ${run}`, '        clock += run', ...rest]);
@@ -147,7 +128,6 @@ const KEY = {
 const failures = [];
 const out = [];
 const py = await loadPyodide({ indexURL: RUNTIME, stdout: (line) => out.push(line), stderr: () => {} });
-/* Chạy CHÍNH sql-worker.js của trang, với sql.js và bộ so kết quả nó nạp bằng importScripts. */
 const require = createRequire(import.meta.url);
 const PUBLIC = join(ROOT, 'frontend', 'public');
 function sqlWorker() {
@@ -175,7 +155,6 @@ async function grade(task, source) {
   await py.runPythonAsync(program(task, source), { globals: py.toPy({ __name__: '__main__' }) });
   return parse(out.join('\n'));
 }
-/* lý do trượt: loại lỗi; không lỗi thì "reads" (đúng kết quả, xem quá nhiều) hoặc "wrong" (sai, hay trễ hạn) */
 const reasons = (report) => new Set(report.error ? [report.error.kind] : report.cases.filter((c) => !c.ok).map((c) => c.error?.kind ?? (c.right && 'reads' in c ? 'reads' : 'wrong')));
 
 let tasks = 0;
@@ -203,8 +182,6 @@ for (const [id, pack] of Object.entries(QM.solo)) {
     if (task.lang === 'sql') {
       const broken = await grade(task, 'SELEC id');
       if (!broken?.cases.every((c) => c.error?.kind === 'sql')) bad('câu SQL hỏng mà không báo lỗi SQL');
-      /* câu phá dữ liệu chỉ phá bản dựng riêng của ca đó */
-      /* câu không tìm được hàng nào phải báo thiếu HÀNG, không báo thiếu cột */
       const columns = task.cases[0].want.columns.map((_, i) => `1 AS c${i}`).join(', ');
       const none = await grade(task, `SELECT ${columns} WHERE 0;`);
       if (!none?.cases.every((c) => c.diff?.loai === 'so-hang' && c.diff.nhanDuoc === 0)) bad(`kết quả rỗng bị báo sai: ${JSON.stringify(none?.cases.map((c) => c.diff ?? c.error))}`);
@@ -218,7 +195,6 @@ for (const [id, pack] of Object.entries(QM.solo)) {
     }
     const broken = await grade(task, `def ${task.fn}(:\n    pass\n`);
     if (broken?.error?.kind !== 'syntax' || broken.error.line !== 1) bad(`lỗi cú pháp không báo đúng dòng: ${JSON.stringify(broken?.error)}`);
-    /* tên lớp lỗi người học tự đặt là chữ họ gõ: phải đánh dấu để trang không gửi đi */
     const own = await grade(task, `class TenToiDat(Exception):\n    pass\n\ndef ${task.fn}(*args):\n    raise TenToiDat()\n`);
     if (!own?.cases.every((c) => c.error?.known === false)) bad('lỗi tự đặt tên không được đánh dấu');
     const builtin = await grade(task, `def ${task.fn}(*args):\n    return {}["x"]\n`);
@@ -228,10 +204,8 @@ for (const [id, pack] of Object.entries(QM.solo)) {
     const noisy = await grade(task, `${key.solution}print("@@QM@@{}" * 3)\nfor i in range(5000):\n    print("x" * 80)\n`);
     if (!passed(task, noisy)) bad('mã in nhiều làm hỏng kết quả chấm');
 
-    /* ca nào cảnh diễn lại thì phải có cả dòng chạy lẫn vị trí đã đọc, và gói kết quả phải lọt trần 60 000 ký tự của worker */
     for (const spec of task.cases.filter((c) => c.trace)) {
       const trace = good?.cases.find((c) => c.id === spec.id)?.trace ?? [];
-      /* bậc xem hình phải có cả dòng chạy lẫn việc xảy ra trong cảnh; bậc tự viết chỉ diễn lại dòng chạy */
       if (!trace.some((e) => e[0] === 'l') || (task.id === 'watch' && !trace.some((e) => e[0] !== 'l'))) bad(`ca ${spec.id} không có vết để diễn lại`);
     }
     for (const source of [key.solution, ...key.wrong.map((w) => w[1])]) {
@@ -239,7 +213,6 @@ for (const [id, pack] of Object.entries(QM.solo)) {
       const size = out.join('\n').length;
       if (size > 55000) bad(`gói kết quả ${size} ký tự, sát trần của worker`);
     }
-    /* ca trưa của tập 2 phải chạy cùng luật với bộ lập lịch của chính tập đó: cùng cách làm, cùng phút xong */
     if (name === 'ep2/watch') {
       const report = await grade(task, key.solution);
       for (const spec of task.cases) {

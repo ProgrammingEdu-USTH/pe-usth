@@ -88,16 +88,14 @@ describe('đề Arena', () => {
       PROBLEMS.map((p) => p.id).sort(),
     );
     for (const can of Object.values(CAN_BAI)) {
-      expect(can).toContain('PY16'); // mọi đề đều viết một hàm
+      expect(can).toContain('PY16');
       expect(can.every((ma) => /^PY(0[1-9]|1[0-8])$/.test(ma))).toBe(true);
     }
-    // Đề trung bình đòi hết phần Python nền, dù lời giải dùng ít bài hơn
     expect(canBaiCua({ id: 'max-subarray', difficulty: 'medium' })).toContain(
       'PY18',
     );
   });
 
-  // Bộ chấm Pyodide không có trên CI, nên cả kho được chạy thêm bằng Python của máy: test ẩn nào sai thì đỏ ở đây.
   it('lời giải bằng kiến thức trong bài đạt mọi test của mọi đề', () => {
     const giai = JSON.parse(
       readFileSync(

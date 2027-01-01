@@ -8,9 +8,6 @@ import type { Gzip } from 'node:zlib';
 import request from 'supertest';
 import { setupHttpApp } from './http-app.setup';
 
-// Ghi lại mọi luồng gzip mà compression tạo ra. Phải qua jest.mock chứ không
-// spyOn được: thuộc tính của module lõi 'zlib' là chỉ đọc. compression gọi
-// `require('zlib')` nên đi qua registry của jest và nhận bản bọc này.
 const mockGzipStreams: Gzip[] = [];
 jest.mock('zlib', () => {
   const actual = jest.requireActual<typeof import('zlib')>('zlib');
@@ -24,13 +21,6 @@ jest.mock('zlib', () => {
   };
 });
 
-/**
- * Vì sao có file này: `x-powered-by: Express` lộ ra mọi response trên
- * production (đo 14/10/2026) và compression 1.8.1 rò bộ nhớ zlib khi client
- * ngắt giữa chừng (GHSA-vc2v-76pw-4v95). Cả hai nằm trong main.ts — chỗ không
- * test nào chạy tới. Nay cấu hình nằm trong setupHttpApp và được dựng lại ở đây
- * trên một app Nest thật, giống cách các spec dựng app Nest thật.
- */
 @Controller()
 class DemoController {
   @Get('ping')
@@ -38,13 +28,11 @@ class DemoController {
     return { ok: true };
   }
 
-  // Đủ lớn để vượt ngưỡng 1 KB của compression → response bị nén.
   @Get('big')
   big() {
     return { data: 'x'.repeat(8000) };
   }
 
-  // Ghi một nửa rồi KHÔNG kết thúc: mô phỏng response dài mà client bỏ dở.
   @Get('stream')
   stream(@Res() res: Response) {
     res.setHeader('Content-Type', 'text/plain');
@@ -90,8 +78,6 @@ describe('setupHttpApp — không lộ X-Powered-By', () => {
   });
 
   it('đối chứng: app KHÔNG qua setupHttpApp thì Express có gắn header', async () => {
-    // Ca này chứng minh hai ca trên đo được thật: nếu Express/Nest tự bỏ header
-    // từ một bản nào đó, ca này trượt và ta biết hai ca trên đã thành vô nghĩa.
     const raw = await makeApp(false);
     try {
       const res = await request(server(raw)).get('/ping').expect(200);
@@ -141,8 +127,6 @@ describe('setupHttpApp — compression huỷ luồng zlib khi client ngắt (GHS
       app.getHttpServer() as http.Server
     ).address() as AddressInfo;
 
-    // Chờ theo ĐIỀU KIỆN (đã nhận header → huỷ; server thấy 'close'), không
-    // ngủ cố định — xem bẫy đồng hồ trong AGENTS.md.
     const serverClosed = new Promise<void>((resolve) => {
       (app.getHttpServer() as http.Server).on('request', (_req, res) =>
         res.on('close', () => setImmediate(resolve)),
@@ -169,7 +153,6 @@ describe('setupHttpApp — compression huỷ luồng zlib khi client ngắt (GHS
     await serverClosed;
 
     expect(mockGzipStreams).toHaveLength(1);
-    // 1.8.1: luồng vẫn sống sau khi response đóng → bộ nhớ native zlib bị giữ.
     expect(mockGzipStreams[0].destroyed).toBe(true);
   });
 });

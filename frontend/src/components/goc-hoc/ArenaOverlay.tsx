@@ -1,16 +1,5 @@
 'use client';
 
-/* Đấu trường mở RA NGOÀI màn máy tính (giống PE-3d: màn laptop sáng lên rồi phóng ra thành trang).
- *
- * Trước đây Arena là một cửa sổ trong máy tính macOS (iframe /goc-hoc/may-tinh/): đề + ô soạn mã + bảng
- * xếp hạng bị nhốt trong khung màn hình laptop, người dùng báo là chật. Nay máy tính báo 'pe-mac:arena'
- * bằng postMessage, và trang này phủ /goc-hoc/may-tinh/arena.html lên TOÀN cửa sổ trình duyệt. Nút
- * "‹ Máy tính" (hoặc Esc) trong trang Arena báo 'pe-arena:close' để thu về.
- *
- * Iframe máy tính vẫn nằm nguyên bên dưới, nên cửa sổ đang mở trong đó (Sổ Học, Bàn thí nghiệm) giữ
- * trạng thái. Lớp phủ dựng bằng portal vào <body>: tổ tiên của màn laptop có transform, position:fixed
- * bên trong nó sẽ bị giam trong khung đó.
- */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './arena-overlay.module.css';
@@ -18,7 +7,6 @@ import styles from './arena-overlay.module.css';
 const ARENA_URL = '/goc-hoc/may-tinh/arena.html';
 
 type Props = {
-  /** Khung màn hình laptop: hoạt ảnh phóng ra / thu về đi từ hình chữ nhật này. */
   originRef: React.RefObject<HTMLElement | null>;
 };
 
@@ -26,10 +14,8 @@ function giamChuyenDong(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** arena-page.js treo hàm này: đang trong trận thì nó báo "bấm lần nữa" và trả false ở lần đầu. */
 type CuaSoArena = Window & { peRoiDuoc?: () => boolean };
 
-/** Biến đổi đưa lớp phủ (kín viewport, gốc 0 0) về đúng hình chữ nhật của màn laptop. */
 function veManLaptop(origin: HTMLElement | null): string | null {
   const r = origin?.getBoundingClientRect();
   if (!r || !r.width || !r.height) return null;
@@ -41,7 +27,6 @@ export default function ArenaOverlay({ originRef }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const closingRef = useRef(false);
-  // Mở Đấu trường thêm một mục lịch sử, để nút Back của điện thoại đóng lớp phủ thay vì rời /may-tinh.
   const coMucRef = useRef(false);
 
   const thuVe = useCallback(async () => {
@@ -60,11 +45,9 @@ export default function ArenaOverlay({ originRef }: Props) {
     }
     closingRef.current = false;
     setOpen(false);
-    // trả tiêu điểm về máy tính để phím tắt / Tab đi tiếp từ đó
     originRef.current?.querySelector('iframe')?.focus();
   }, [originRef]);
 
-  // Mọi cách đóng (nút "‹ Máy tính", Esc, Back) đi chung một đường: lùi lịch sử, rồi popstate thu lớp phủ về.
   const close = useCallback(() => {
     if (coMucRef.current) window.history.back();
     else void thuVe();
@@ -78,7 +61,6 @@ export default function ArenaOverlay({ originRef }: Props) {
       try {
         giu = Boolean(w?.peRoiDuoc && !w.peRoiDuoc());
       } catch {
-        // Mất mạng thì khung là trang lỗi của trình duyệt, khác origin nên đọc là ném. Không có trận nào để giữ.
       }
       if (giu) {
         window.history.pushState(null, '');
@@ -107,7 +89,6 @@ export default function ArenaOverlay({ originRef }: Props) {
     return () => window.removeEventListener('message', onMsg);
   }, [close]);
 
-  // Mở: phóng ra từ màn laptop. useLayoutEffect để khung đầu tiên đã ở vị trí màn laptop, không nháy kín màn.
   useLayoutEffect(() => {
     if (!open) return;
     const box = boxRef.current;
@@ -119,7 +100,6 @@ export default function ArenaOverlay({ originRef }: Props) {
       });
     }
     frameRef.current?.focus();
-    // trang bên dưới không cuộn theo khi vuốt trong Arena
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -127,7 +107,6 @@ export default function ArenaOverlay({ originRef }: Props) {
     };
   }, [open, originRef]);
 
-  // Esc khi tiêu điểm còn ở trang cha (trong iframe Arena thì arena-page.js tự xử lý)
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

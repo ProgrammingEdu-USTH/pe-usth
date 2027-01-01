@@ -15,11 +15,9 @@ import {
   type ProbePoint,
 } from './complexity';
 
-/** Đo Big O: mỗi cỡ n tối đa PROBE_STEP_MS, cả lượt đo tối đa PROBE_TOTAL_MS (rồi dùng các điểm đã có). */
 export const PROBE_STEP_MS = 3_000;
 export const PROBE_TOTAL_MS = 8_000;
 
-/** Token tuỳ chọn để test/module tự đưa transport; không có thì đọc ARENA_GRADER_SANDBOX. */
 export const GRADER_TRANSPORT = Symbol('GRADER_TRANSPORT');
 
 export const LOAD_TIMEOUT_MS = 15_000;
@@ -44,18 +42,14 @@ export interface GradeResult {
   publicResults: PublicResult[];
   hiddenPassed: number;
   hiddenTotal: number;
-  /** Số đo trên các test chạy xong (đúng hay sai đều tính). testCount < total: có test hết giờ/lỗi. */
   metrics?: {
     totalRunMs: number;
     peakPythonBytes: number;
     testCount: number;
     total: number;
   };
-  /** Big O do máy đo (chỉ khi không có đáp án sai và chấm bằng sandbox Docker). */
   complexity?: ComplexityEstimate;
-  /** Mọi test không đạt đều do quá giờ (không có đáp án sai). Chỉ dùng nội bộ, không lưu. */
   onlyTimeouts?: boolean;
-  /** Nên đo Big O bài này (ArenaService gọi measure() ở nền). */
   probeEligible?: boolean;
 }
 
@@ -84,7 +78,6 @@ type WorkerEnd =
   | { kind: 'totalTimeout' }
   | { kind: 'crash' };
 
-/** So sánh sâu nghiêm ngặt giữa hai giá trị JSON (kiểu phải khớp: true ≠ 1). */
 export function jsonEqual(a: unknown, b: unknown): boolean {
   if (a === null || b === null) return a === b;
   if (typeof a !== typeof b) return false;
@@ -114,11 +107,6 @@ function cut(s: string | undefined): string | undefined {
   return s === undefined ? undefined : s.slice(0, MAX_TEXT);
 }
 
-/**
- * Chấm bài trong worker_threads + Pyodide. Mỗi lần chấm một worker mới; parent
- * đếm giờ và terminate(). `expected` KHÔNG BAO GIỜ được đưa vào worker.
- * Bán đồng thời: tối đa ARENA_GRADER_CONCURRENCY (mặc định 1), hàng đợi ≤ 6.
- */
 @Injectable()
 export class ArenaGraderService {
   private active = 0;
@@ -138,17 +126,11 @@ export class ArenaGraderService {
     );
   }
 
-  /** Số bài chấm cùng lúc (1–64). Chế độ remote: số request đang mở tới arena-runner. */
   private concurrency(): number {
     const n = Number(process.env.ARENA_GRADER_CONCURRENCY ?? 1);
     return Number.isInteger(n) && n >= 1 && n <= 64 ? n : 1;
   }
 
-  /**
-   * Số bài được xếp hàng (mặc định MAX_QUEUE = 6, tối đa 1000; ARENA_GRADER_QUEUE). Dù hàng dài bao
-   * nhiêu, mỗi bài chỉ chờ tối đa MAX_QUEUE × TOTAL_TIMEOUT_MS rồi nhận GRADER_BUSY — nên
-   * PENDING_GRACE_MS (tính theo MAX_QUEUE) vẫn là trần thời gian một bài nằm ở trạng thái đang chấm.
-   */
   private queueMax(): number {
     const n = Number(process.env.ARENA_GRADER_QUEUE ?? MAX_QUEUE);
     return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : MAX_QUEUE;
@@ -162,16 +144,10 @@ export class ArenaGraderService {
     );
   }
 
-  /**
-   * Bộ chấm có nhận bài được không (bật + transport dùng được). Khác assertAvailable: không tính chuyện
-   * hàng đợi đầy, vì "đang bận" là tạm thời còn "chưa cấu hình" thì không. Giao diện dùng để khoá đúng
-   * các nút đấu code online thay vì để người chơi ghép xong mới nhận 503.
-   */
   isReady(): boolean {
     return this.isEnabled() && !this.transport.unavailableReason();
   }
 
-  /** Kiểm tra nhanh trước khi nhận bài (không giữ chỗ). */
   assertAvailable(): void {
     if (!this.isEnabled()) {
       throw new ArenaHttpError(
@@ -180,9 +156,6 @@ export class ArenaGraderService {
         'Hệ thống chấm bài đang tạm tắt',
       );
     }
-    // Bộ chấm chưa dùng được (vd mặc định pyodide mà máy không có gói pyodide, hoặc thiếu URL/secret runner):
-    // từ chối TRƯỚC khi ghi bài nộp. Nếu để run() trả status 'error' thì bài vẫn bị tính một lượt và khởi
-    // động giãn cách 10 giây — người chơi bấm lại vài lần là mất hết 10 lượt dù chưa bài nào được chấm.
     const why = this.transport.unavailableReason();
     if (why) {
       throw new ArenaHttpError(
@@ -222,8 +195,7 @@ export class ArenaGraderService {
 
   private release(): void {
     const next = this.waiters.shift();
-    if (next)
-      next(); // chuyển nguyên suất cho người chờ
+    if (next) next();
     else this.active--;
   }
 
@@ -231,9 +203,6 @@ export class ArenaGraderService {
     await this.acquire();
     try {
       const result = await this.run(code, problem);
-      // Đáng đo Big O khi bài ĐÚNG mọi test nó chạy kịp: đúng hết, hoặc chỉ trượt vì quá giờ (O(n²), đệ
-      // quy thuần… — chính những bài này mới cần biết vì sao chậm). Việc đo do measure() làm khi trận kết
-      // thúc (ArenaService.measureMatch), không giữ chỗ chấm.
       result.probeEligible =
         !!getProbe(problem.id) &&
         this.complexityEnabled() &&
@@ -249,11 +218,6 @@ export class ArenaGraderService {
   private probesInFlight = 0;
   private readonly probeWaiters: Array<() => void> = [];
 
-  /**
-   * Đo Big O một bài (ArenaService gọi khi TRẬN KẾT THÚC, cho bài tốt nhất của mỗi bên). Tối đa
-   * ARENA_COMPLEXITY_CONCURRENCY lượt đo cùng lúc mỗi backend (mặc định 4); 'skipped' khi arena-runner hết
-   * chỗ (người gọi thử lại sau).
-   */
   async measure(
     code: string,
     problem: ArenaProblem,
@@ -274,13 +238,11 @@ export class ArenaGraderService {
       return null;
     } finally {
       const next = this.probeWaiters.shift();
-      if (next)
-        next(); // chuyển nguyên suất đo
+      if (next) next();
       else this.probesInFlight--;
     }
   }
 
-  /** Máy đo Big O: cần chấm bằng sandbox Docker (driver Python có vòng đo); tắt bằng ARENA_COMPLEXITY=0. */
   private complexityEnabled(): boolean {
     return (
       this.transport.kind !== 'pyodide' &&
@@ -288,7 +250,6 @@ export class ArenaGraderService {
     );
   }
 
-  /** Chạy solve() với đầu vào lớn dần trong sandbox (probes.ts), rồi ước lượng Big O thời gian/bộ nhớ. */
   private measureComplexity(
     code: string,
     probe: ProblemProbe,
@@ -298,7 +259,7 @@ export class ArenaGraderService {
       let settled = false;
       let busy = false;
       let step: NodeJS.Timeout | undefined;
-      // eslint-disable-next-line prefer-const -- `let` CỐ Ý: callback của transport có thể chạy NGAY trong lúc start() (vd lỗi kết nối tức thì); với `const` đó là ReferenceError (TDZ), với `let` thì là undefined và `?.` bỏ qua.
+      // eslint-disable-next-line prefer-const
       let handle: { stop: () => void; done?: () => void } | undefined;
       const finish = (normal: boolean) => {
         if (settled) return;
@@ -306,7 +267,7 @@ export class ArenaGraderService {
         clearTimeout(step);
         clearTimeout(total);
         if (normal && handle?.done) handle.done();
-        else handle?.stop(); // quá giờ giữa chừng: giết sandbox, dùng các điểm đã đo
+        else handle?.stop();
         resolve(
           busy && !points.length
             ? 'busy'
@@ -390,7 +351,7 @@ export class ArenaGraderService {
     while (next < total) {
       const calls = tests
         .slice(next)
-        .map((t, i) => ({ index: next + i, args: t.args })); // chỉ args
+        .map((t, i) => ({ index: next + i, args: t.args }));
       const end = await this.runWorker({
         code,
         calls,
@@ -403,9 +364,7 @@ export class ArenaGraderService {
       });
 
       if (end.kind === 'done') break;
-      // arena-runner hết chỗ (đã chờ trong hàng của nó): không chấm, không tính lượt nộp.
       if (end.kind === 'busy') throw this.busy();
-      // Không liên lạc được máy chấm (vd máy nhà chạy arena-runner đang tắt): không chấm, không tính lượt.
       if (end.kind === 'offline') {
         throw new ArenaHttpError(
           HttpStatus.SERVICE_UNAVAILABLE,
@@ -415,7 +374,6 @@ export class ArenaGraderService {
       }
       if (end.kind === 'rejected') return base('rejected', end.message);
       if (firstRun && next === 0) {
-        // Chưa chấm được test nào: lỗi ở pha nạp/khai báo.
         if (end.kind === 'defineError') return base('error', end.message);
         if (end.kind === 'defineTimeout') {
           return base('error', 'Quá thời gian khi chạy mã khai báo');
@@ -426,7 +384,6 @@ export class ArenaGraderService {
       }
       firstRun = false;
       if (end.kind === 'defineError' || end.kind === 'defineTimeout') {
-        // Dựng lại worker (lần sau) mà mã khai báo lỗi/quá giờ: các test còn lại sai.
         for (let i = next; i < total; i++)
           results[i] = { ok: false, error: 'TIMEOUT' };
         break;
@@ -441,7 +398,6 @@ export class ArenaGraderService {
           results[i] = { ok: false, error: 'CRASH' };
         break;
       }
-      // callTimeout | crash: test đang chạy hỏng, dựng worker mới cho phần còn lại.
       results[next] = {
         ok: false,
         error: end.kind === 'callTimeout' ? 'TIMEOUT' : 'CRASH',
@@ -461,7 +417,7 @@ export class ArenaGraderService {
     const publicResults: PublicResult[] = [];
     tests.forEach((t, i) => {
       const r = results[i] ?? { ok: false, error: 'TIMEOUT' };
-      if (!(r.ok === false && r.error === 'TIMEOUT')) wrong++; // tạm đếm mọi kết quả không phải quá giờ
+      if (!(r.ok === false && r.error === 'TIMEOUT')) wrong++;
       let good = false;
       if (r.ok && typeof r.json === 'string') {
         try {
@@ -486,8 +442,6 @@ export class ArenaGraderService {
       }
     });
 
-    // Số đo trên mọi test chạy xong — kể cả trả sai — để người chơi luôn thấy bài mình tốn bao nhiêu.
-    // Test hết giờ / lỗi không có số đo → testCount < total; phân định thắng thua chỉ dùng số đo đủ bộ.
     const metrics = { totalRunMs: 0, peakPythonBytes: 0, testCount: 0, total };
     for (const r of results) {
       if (!isMeasurement(r?.elapsedMs) || !isMeasurement(r?.peakPythonBytes))
@@ -529,7 +483,6 @@ export class ArenaGraderService {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
-        // Kết thúc bình thường thì để sandbox tự hoàn tất (container ấm còn dọn dẹp); còn lại thì giết.
         const normal =
           end.kind === 'done' ||
           end.kind === 'rejected' ||
@@ -609,7 +562,7 @@ export class ArenaGraderService {
             break;
         }
       };
-      // eslint-disable-next-line prefer-const -- `let` CỐ Ý: callback của transport có thể chạy NGAY trong lúc start() (vd lỗi kết nối tức thì); với `const` đó là ReferenceError (TDZ), với `let` thì là undefined và `?.` bỏ qua.
+      // eslint-disable-next-line prefer-const
       let handle: { stop: () => void; done?: () => void } | undefined;
       handle = this.transport.start(
         { code: opts.code, calls: opts.calls },
@@ -635,7 +588,7 @@ export class ArenaGraderService {
           },
         },
       );
-      if (settled) handle.stop(); // transport báo lỗi đồng bộ ngay trong start()
+      if (settled) handle.stop();
     });
   }
 }

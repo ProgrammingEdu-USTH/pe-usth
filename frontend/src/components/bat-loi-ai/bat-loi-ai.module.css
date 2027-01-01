@@ -1,7 +1,3 @@
-/* ══════════════════════════════════════════════════════════════════════
-   BẮT LỖI AI (/bat-loi-ai): đọc mã AI viết, tìm ca làm nó sai, sửa lại.
-   Cùng tờ giấy với mini project; khung mã dùng token của bài học. Chỉ var(--lt-*), var(--ds-code-*) và rgba.
-   ══════════════════════════════════════════════════════════════════════ */
 .trang {
   position: relative;
   z-index: 2;
@@ -12,7 +8,6 @@
   font-family: var(--f-body, 'Be Vietnam Pro', system-ui, sans-serif);
 }
 
-/* Đứng NGOÀI `.giay` vì `.giay` có `filter`: xem du-an.module.css. */
 .mepGiay {
   position: relative;
   z-index: 1;
@@ -89,7 +84,7 @@
 }
 
 .than h2:focus {
-  outline: none; /* nhận focus từ mã để trình đọc màn hình đọc câu mới, không phải đích bấm */
+  outline: none;
 }
 
 .than h2 small {
@@ -153,7 +148,6 @@
   color: var(--lt-accent-ink);
 }
 
-/* ── Màn mở đầu và các màn nghỉ ── */
 .mo {
   max-width: 660px;
 }
@@ -241,7 +235,6 @@
   display: block;
 }
 
-/* ── Bên trái là câu trả lời của AI, bên phải là việc của người học ── */
 .hai {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
@@ -404,7 +397,7 @@
   background: var(--lt-paper-hi);
   color: var(--lt-ink);
   font-family: var(--f-mono, ui-monospace, Menlo, Consolas, monospace);
-  font-size: 16px; /* dưới 16px thì iOS tự phóng trang khi chạm vào ô */
+  font-size: 16px;
 }
 
 .oDan {
@@ -507,7 +500,6 @@
   margin-top: 12px;
 }
 
-/* ── Vụ luyện ── */
 .so,
 .soXong {
   flex: none;
@@ -629,7 +621,6 @@
   color: inherit;
 }
 
-/* ── Phiếu ── */
 .than p.ketLuan {
   max-width: 660px;
   font-size: 18px;
@@ -750,7 +741,6 @@
   cursor: pointer;
 }
 
-/* `display: flex` làm mất mũi tên gập có sẵn của trình duyệt: không có dấu này thì dòng trông như một tiêu đề trống. */
 .cau summary::after,
 .gap summary::after {
   content: '+';
@@ -775,7 +765,6 @@
   line-height: 1.65;
 }
 
-/* ── Bảng của người tổ chức ── */
 .nhanAn {
   position: absolute;
   width: 1px;
@@ -935,7 +924,6 @@
     padding-left: 4px;
   }
 
-  /* Bảng ba cột không vừa 360px: mỗi hàng thành một khối, tên cột đứng trước giá trị. */
   .bang thead {
     display: none;
   }

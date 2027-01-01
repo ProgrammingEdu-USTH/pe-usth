@@ -1,43 +1,21 @@
-/**
- * DỰ ÁN NHỎ của Bàn thí nghiệm: mỗi dự án hai hàm. Hàm đầu có sẵn và sai một chỗ, người học tìm ra đầu vào làm nó sai rồi
- * sửa. Hàm thứ hai để trống cho người học viết. Cả hai được so với bản mẫu trên hàng trăm đầu vào bằng "Thử cho hỏng".
- *
- * Bản mẫu là nơi DUY NHẤT khai luật của đề, kể cả đầu vào nào hợp lệ: ngoài phạm vi thì nó `raise ValueError`, và bộ thử tự
- * bỏ qua đầu vào đó. Câu trong `raise` là câu người học đọc khi gõ số ngoài phạm vi.
- *
- * `neo` là những ca lần nào cũng chạy. Đầu vào còn lại do bộ thử tự nghĩ ra từ mã đang có, nên không được dựa vào nó để chắc
- * rằng ví dụ trong đề đã được thử.
- *
- * Đổi đề, bản mẫu hay mã có sẵn thì tăng `phienBan`: bản lưu dở của người học bị bỏ thay vì chấm theo đề mới.
- */
 export type OGo = {
   nhan: string;
-  /** Giá trị điền sẵn, luôn là một đầu vào mà mã có sẵn làm ĐÚNG. */
   san: string;
-  /** `so`: số nguyên. `tran`: các tỉ số cách nhau bằng dấu phẩy, `2-1, 0-0`. */
   kieu: 'so' | 'tran';
 };
 
-/** `[đối số viết thành một list Python, kết quả viết bằng repr của Python]` */
 export type CaNeo = readonly [vao: string, ra: string];
 
 export type HamDuAn = {
   ten: string;
-  /** Việc của hàm, một câu. */
   viec: string;
-  /** Luật của đề, mỗi luật một dòng. */
   luat: readonly string[];
-  /** Mã đặt sẵn vào ô soạn: bản sai một chỗ, hoặc dòng `def` cùng chỗ trống. */
   coSan: string;
   mau: string;
-  /** Một cách viết dễ đọc, chỉ dùng thứ đã học. Người học mở được sau khi đã xem hết gợi ý. */
   cachViet: string;
-  /** Bài học dạy đúng thứ dễ hỏng nhất ở hàm này. Chỉ MỘT bài: kết quả được ghi vào hồ sơ cho bài đó, ghi lan ra là nói oan. */
   bai: string;
   neo: readonly CaNeo[];
-  /** Lời gọi nối vào cuối mã trước khi thử, để bộ thử biết kiểu và cỡ của từng đối số. */
   goi: readonly string[];
-  /** Mở lần lượt. Câu cuối gần như chỉ ra dòng cần viết. */
   goiY: readonly string[];
 };
 
@@ -47,15 +25,11 @@ export type DuAnNho = {
   phienBan: number;
   soThich: 'music' | 'cafe' | 'football' | 'game';
   phut: number;
-  /** Trên thẻ gợi ý: xong thì có gì trong tay. */
   sanPham: string;
-  /** Chặng 1: chuyện gì đang hỏng, và người học phải tìm cái gì. */
   chuyen: string;
   o: readonly OGo[];
-  /** Bài cần học trước để sửa và viết được, theo thứ tự giáo trình. Bước tìm chỗ hỏng thì không cần bài nào. */
   can: readonly string[];
   ham: readonly [HamDuAn, HamDuAn];
-  /** Chương trình dùng cả hai hàm, mở ở /ide khi xong. */
   chuongTrinh: string;
 };
 
@@ -364,6 +338,5 @@ while True:
 print("Bạn đoán trúng ở lượt", so_luot(so_giau, cac_lan))`,
 };
 
-/** Thứ tự này là thứ tự mặc định khi chưa biết gì về người học. */
 export const DU_AN_NHO: readonly DuAnNho[] = [DONG_HO, CHIA_TIEN, DIEM_MUA_GIAI, NONG_LANH];
 export const duAnNho = (id: string): DuAnNho | null => DU_AN_NHO.find((d) => d.id === id) ?? null;

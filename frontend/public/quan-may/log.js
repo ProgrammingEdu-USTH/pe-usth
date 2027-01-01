@@ -1,8 +1,3 @@
-/* Quán Mây: what the shop records about learning, and only with consent.
-   Nothing is sent unless this browser already holds a site session AND the server says this
-   account agreed (the same consent, wording and 90-day limit as the lessons). This page never
-   creates an account. No code, no typed text, no name, year or goal is ever sent: only which
-   job was open, in which story, and whether answers and runs were right. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
@@ -10,7 +5,6 @@ const { h, btn, O, T } = QM.lib;
 
 const COURSE = 'quan_may';
 const BATCH = 20, MOST = 50, EVERY = 10000;
-/* the words the consent record refers to: kept identical to frontend/src/lib/log-consent.ts */
 const CONSENT = {
   tieuDe: 'Cho phép ghi lại quá trình học của bạn?',
   thu: [
@@ -39,14 +33,11 @@ const origin = () => String(window.__PE_API_ORIGIN || '');
 let granted = false, stopped = false, queue = [], timer = 0, refreshing = null;
 const opened = new Set();
 
-/* One request with the session the visitor already has. A refused token is refreshed once; if
-   that fails the page stops recording and leaves the session alone. */
 async function call(path, options = {}) {
   const send = (access) => fetch(origin() + path, { ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), Authorization: `Bearer ${access}` } });
   const used = token();
   let res = await send(used);
   if (res.status !== 401) return res;
-  /* another tab may have refreshed meanwhile: use its token before asking for one */
   let next = token();
   if (!next || next === used) next = await refresh();
   if (!next) { stopped = true; return res; }
@@ -60,7 +51,7 @@ function refresh() {
       .then(async (res) => {
         const access = res.ok ? (await res.json()).access : null;
         if (typeof access !== 'string' || !access) return null;
-        try { localStorage.setItem('pe_access', access); } catch { /* private window */ }
+        try { localStorage.setItem('pe_access', access); } catch { }
         return access;
       })
       .catch(() => null)
@@ -86,10 +77,8 @@ function record(kind, screenKey, payload = {}) {
   if (queue.length >= BATCH) flush();
   else if (!timer) timer = setTimeout(flush, EVERY);
 }
-/* every screen once per change; every job once per visit */
 let lastScreen = '';
 QM.log = (kind, screenKey, payload) => {
-  /* nothing counts as seen before consent: the screen on show is said again once it arrives */
   if (!granted || stopped) return;
   if (kind === 'X-Screen.View') {
     const job = screenKey.split('/')[0];
@@ -100,12 +89,7 @@ QM.log = (kind, screenKey, payload) => {
   record(kind, screenKey, payload);
 };
 
-/* ---------- consent ---------- */
-/* The question comes up by itself once per browser. The cookie holds the version of the wording that was
-   shown, never the answer: the answer is on the server, and no answer still means nothing is recorded.
-   Same cookie as the lessons (frontend/src/lib/da-hoi-dong-y.ts). */
 function firstTime(version) {
-  /* an older server names no version: ask the old way, every visit */
   if (typeof version !== 'string' || !version) return true;
   const mark = `pe_da_hoi=${encodeURIComponent(version)}`;
   if (String(document.cookie || '').split(';').some((c) => c.trim() === mark)) return false;
@@ -122,7 +106,6 @@ function learned(state) {
   if (granted && !before) { lastScreen = ''; opened.clear(); QM.seen(); }
   drawNote();
 }
-/* one quiet line under every screen: on or off, and the way to change it later */
 function drawNote() {
   if (note) note.remove();
   note = null;
@@ -134,7 +117,6 @@ function drawNote() {
   document.querySelector('#app').append(note);
   if (box) document.querySelector('#app').append(box.el);
 }
-/* the line is redrawn, so the keyboard is handed back to it by hand */
 function shut(state) {
   const back = box && box.inline;
   if (box) box.el.remove();
@@ -142,14 +124,12 @@ function shut(state) {
   if (state) learned(state); else drawNote();
   if (back && note) note.querySelector('button').focus();
 }
-/* inline: the visitor opened it from the line, so it sits under that line instead of over the page */
 function ask(inline) {
   const say = h('p', { class: 'consent-say', role: 'status' });
   const decide = (yes) => {
     if (say.dataset.busy) return;
     say.dataset.busy = '1';
     say.textContent = '';
-    /* "no" takes effect here at once, whatever the network does */
     if (!yes) { granted = false; queue = []; }
     call('/api/events/consent', { method: 'POST', body: JSON.stringify({ granted: yes }) })
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
@@ -157,14 +137,12 @@ function ask(inline) {
       .catch(() => {
         delete say.dataset.busy;
         say.textContent = T(O('Chưa lưu được lựa chọn của bạn. Hãy thử lại sau ít phút.', 'Your choice was not saved. Please try again in a few minutes.'));
-        /* they did answer: do not leave the box stuck over the page. Opened from the line, the line closes it. */
         if (!inline && !el.dataset.closable) {
           el.dataset.closable = '1';
           row.prepend(h('button', { type: 'button', class: 'consent-close', onclick: () => shut() }, T(O('Đóng lại', 'Close'))));
         }
       });
   };
-  /* two equal buttons, "no" first: agreeing must not be the easier press (same rule as ConsentBanner.tsx) */
   const row = h('div', { class: 'row' }, btn(T(O('Không', 'No')), () => decide(false)), btn(T(O('Đồng ý', 'Agree')), () => decide(true)));
   const el = h('section', { class: 'consent' + (inline ? ' inline' : ''), role: 'dialog', tabindex: '-1', 'aria-label': CONSENT.tieuDe, lang: 'vi' },
     h('div', { class: 'consent-body' },
@@ -189,7 +167,7 @@ async function start() {
     const state = await res.json();
     learned(state);
     if (!granted && state.shouldAsk === true && firstTime(state.version)) ask(false);
-  } catch { /* no network: record nothing */ }
+  } catch { }
 }
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });

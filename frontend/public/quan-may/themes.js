@@ -1,7 +1,3 @@
-/* Quán Mây: interest packs and the three-question intake.
-   A pack re-tells the same tasks inside another world. It replaces text only, keyed on the
-   original Vietnamese sentence (theme-*.js); rules, numbers, code and graders stay, so every
-   learner does the same work. scripts/quan-may-strings.mjs lists the sentences. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
@@ -20,10 +16,8 @@ const allowed = (key, value) => CHOICES.find((c) => c.key === key).options.some(
 if (!S.profile || typeof S.profile !== 'object') S.profile = null;
 if (!S.bets || typeof S.bets !== 'object') S.bets = {};
 
-/* ---------- packs ---------- */
 const PACKS = {};
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/* "Tìm đơn #{} trong 31 đơn" matches the sentence whatever number was put in */
 const matcher = (template) => new RegExp('^' + template.split('{}').map(escapeRe).join('([\\s\\S]*?)') + '$');
 const fill = (template, values) => template.replace(/\{(\d)\}/g, (_, i) => values[Number(i)] ?? '');
 
@@ -37,17 +31,14 @@ QM.addTheme = (id, pack) => {
 };
 QM.packs = PACKS;
 
-/* ?goi=music shows a pack without saving anything: for demos and for sharing a link */
 let demo = null;
-try { const asked = new URLSearchParams(window.location && window.location.search || '').get('goi'); if (asked && allowed('interest', asked)) demo = asked; } catch { /* no URL to read */ }
-/* What the learner already told the site's survey (/khao-sat), read from the snapshot the app writes and never written here
-   (docs/ho-so-nguoi-hoc.md). What they pick inside the shop always wins. */
+try { const asked = new URLSearchParams(window.location && window.location.search || '').get('goi'); if (asked && allowed('interest', asked)) demo = asked; } catch { }
 const GOAL = { 'du-lieu': 'data', database: 'data', ai: 'ai' };
 QM.hoSo = {};
 try {
   const c = JSON.parse(localStorage.getItem('pe-ho-so-chup-v1') || 'null');
   if (c && c.v === 1 && c.khaoSat && typeof c.khaoSat === 'object') QM.hoSo = { interest: c.khaoSat.interest, year: c.khaoSat.year, goal: GOAL[c.khaoSat.career_target] };
-} catch { /* missing, broken or blocked: use the defaults */ }
+} catch { }
 QM.who = () => {
   const own = S.profile && !S.profile.skipped ? S.profile : {};
   const take = (key) => [own[key], QM.hoSo[key]].find((v) => allowed(key, v));
@@ -57,7 +48,6 @@ QM.interest = () => QM.who().interest;
 
 QM.themed = (o) => {
   const pack = PACKS[QM.interest()];
-  /* `plain` marks a sentence that belongs to a part no pack re-tells */
   if (!pack || !o || o.plain || typeof o.vi !== 'string') return o;
   const hit = pack.exact.get(o.vi);
   if (hit) return hit;
@@ -70,7 +60,6 @@ QM.themed = (o) => {
   return o;
 };
 
-/* ---------- which job to suggest first ---------- */
 const AREA = { ep1: 'web', ep2: 'systems', ep3: 'data', ep4: 'systems', ep5: 'web', ep6: 'systems', ep7: 'data', ep8: 'web', ep9: 'data', ep10: 'job' };
 const ROUTES = {
   web: ['ep1', 'ep5', 'ep8', 'ep3', 'ep6', 'ep7', 'ep2', 'ep4', 'ep9', 'ep10'],
@@ -78,7 +67,6 @@ const ROUTES = {
   ai: ['ep1', 'ep3', 'ep9', 'ep7', 'ep4', 'ep2', 'ep5', 'ep6', 'ep8', 'ep10'],
   systems: ['ep1', 'ep2', 'ep6', 'ep4', 'ep3', 'ep7', 'ep5', 'ep8', 'ep9', 'ep10'],
 };
-/* Areas where an opening guess was wrong come first, then the order that serves the internship goal. */
 QM.rank = (ids) => {
   const route = ROUTES[QM.who().goal] || QM.order;
   const wrong = {};
@@ -87,7 +75,6 @@ QM.rank = (ids) => {
 };
 QM.areaOf = (id) => AREA[id];
 
-/* ---------- the intake ---------- */
 let editing = false;
 function intake() {
   const now = QM.who(), picked = { interest: now.interest, year: now.year || '2', goal: now.goal || 'web' };
@@ -106,7 +93,6 @@ function intake() {
       btn(T(O('Để sau', 'Later')), () => close(S.profile || { interest: 'cafe', skipped: true }), 'ghost')));
 }
 const nameOf = (key, value) => { const found = CHOICES.find((c) => c.key === key).options.find(([v]) => v === value); return found ? T(found[1]) : ''; };
-/* On the map: the questions until they are answered or put off, afterwards one line to change them. */
 QM.profileCard = () => {
   if (demo) return null;
   if (!S.profile || editing) return intake();

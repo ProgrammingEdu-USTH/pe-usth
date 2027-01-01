@@ -1,4 +1,3 @@
-/* SINH bởi scripts/tuyet/gop.mjs từ frontend/src/lib/snow và scripts/tuyet/trang-tinh.js. Đừng sửa ở đây: sửa nguồn rồi chạy lại. */
 (() => {
 function isChristmasSeason(now      )          {
   const vn = new Date(now.getTime() + 7 * 3600_000);

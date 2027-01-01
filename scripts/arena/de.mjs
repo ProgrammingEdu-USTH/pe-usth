@@ -1,14 +1,3 @@
-// ĐỀ CỦA ĐẤU TRƯỜNG. Người soạn viết đề, lời giải và khuôn đầu vào; phần còn lại do dung.mjs tính bằng cách CHẠY mã:
-// kết quả của ví dụ, bài thử, bản sai, đầu vào nhỏ nhất làm bản sai lộ ra, và đề cần tới những bài nào.
-//
-//   bai    bài mà đề cho luyện: lời giải phải dùng ít nhất một thứ bài đó dạy, và không dùng gì của bài sau nó
-//   ra     tên biến phải gán kết quả (kiểu chương trình); không có `ra` thì đề đòi hàm solve (từ PY16)
-//          Gọi đúng tên mà bài học gọi: chuỗi, list, tuple, dictionary, set.
-//   viDu   đầu vào của ba ví dụ. Đừng để ví dụ chạm đúng mốc: người chơi gặp mốc đó ở bài thử rồi được chỉ ra
-//   loi    lỗi tự nhiên mà phép đổi tự động không sinh được; `giang` là câu giải thích, `on` là bài nên xem lại. `chiGiang`: chỉ để
-//          giải thích khi người chơi tự mắc, không cài vào chế độ Bắt lỗi (vì tìm ra nó cần kiến thức của bài sau)
-//
-// Đề phải khác bài tập trong bài học: đây là chỗ dùng lại kiến thức, không phải làm lại đúng bài cũ.
 const nguyen = (ten, tu, den, nghia) => ({ ten, kieu: 'nguyen', tu, den, nghia });
 const ds = (ten, cua, dai, nghia) => ({ ten, kieu: 'ds', cua, dai, nghia });
 const so = (tu, den) => ({ kieu: 'nguyen', tu, den });
@@ -17,7 +6,6 @@ const MON = ['trà', 'nước', 'bánh', 'cà phê'];
 const tenNguoi = { kieu: 'chu', tap: TEN, khop: '^.{1,20}$', yeuCau: 'phải có từ 1 tới 20 ký tự' };
 
 export const DE = [
-  /* ---------------------------------------------------------------- PY01 */
   {
     ma: 'PY01-ca-ngay', bai: 'PY01', ten: 'Doanh thu cả ngày',
     de: 'Quán bán được `sang` cốc buổi sáng và `chieu` cốc buổi chiều. Mỗi cốc giá 20 nghìn đồng.\nTính số tiền thu được cả ngày, đơn vị nghìn đồng.',
@@ -39,7 +27,6 @@ export const DE = [
       { code: 'gia_moi = gia + 5\ntong = so_ly * gia_moi', on: 'PY01', giang: 'Phí giao bị cộng vào từng ly. Đề nói cả đơn chỉ trả một lần.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY04 */
   {
     ma: 'PY04-cong-gia', bai: 'PY04', ten: 'Cộng hai mức giá',
     de: 'Máy quét đọc giá tiền ra dạng chuỗi, ví dụ "12" hoặc "12.5", đơn vị nghìn đồng.\nTính tổng hai giá, kết quả là một con số.',
@@ -62,7 +49,6 @@ export const DE = [
       { code: 'tong_phut = int(gio) * 60', on: 'PY04', giang: 'Đã đổi giờ ra phút nhưng quên cộng số phút lẻ.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY05 */
   {
     ma: 'PY05-banh-le', bai: 'PY05', ten: 'Bánh không đủ hộp',
     de: 'Bếp nướng `so_banh` cái bánh, xếp đầy từng hộp 6 cái.\nSau khi xếp hết các hộp đầy, còn lẻ bao nhiêu cái?',
@@ -89,7 +75,6 @@ export const DE = [
     giai: 'phai_tra = so_ly * (gia - giam)',
     loi: [],
   },
-  /* ---------------------------------------------------------------- PY06 */
   {
     ma: 'PY06-gach-chan', bai: 'PY06', ten: 'Gạch chân tiêu đề',
     de: 'Hóa đơn in tiêu đề, rồi một dòng gạch ngang dài đúng bằng tiêu đề.\nTạo dòng gạch đó từ dấu `-`. Tiêu đề "Menu" thì dòng gạch là "----".',
@@ -123,7 +108,6 @@ export const DE = [
       { code: 'khop = len(lan_1) == len(lan_2)', on: 'PY06', giang: 'Mã này chỉ so độ dài. Hai mật khẩu khác nhau mà dài bằng nhau vẫn được tính là khớp.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY07 */
   {
     ma: 'PY07-che-so', bai: 'PY07', ten: 'Che số điện thoại',
     de: 'Màn gọi khách chỉ hiện ba dấu sao rồi tới 3 chữ số cuối, ví dụ "0912345678" thành "***678".\nSố điện thoại có từ 9 tới 11 chữ số.',
@@ -144,7 +128,6 @@ export const DE = [
       { code: 'ky_hieu = ten[0] + ten[4]', on: 'PY07', giang: 'Vị trí 4 chỉ là ký tự cuối khi tên có đúng 5 ký tự. `[-1]` luôn là ký tự cuối.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY08 */
   {
     ma: 'PY08-email', bai: 'PY08', ten: 'Làm sạch email',
     de: 'Người dùng gõ email, có khi thừa dấu cách ở hai đầu, có khi lẫn chữ hoa.\nBỏ dấu cách ở hai đầu và đổi hết sang chữ thường.',
@@ -175,7 +158,6 @@ export const DE = [
       { code: 'nhan = f"{mon}: {kg}"', on: 'PY08', giang: 'Không có `:.2f` thì 1.5 in ra là "1.5", chỉ có một chữ số sau dấu chấm. Nhãn cần đủ hai: "1.50".' },
     ],
   },
-  /* ---------------------------------------------------------------- PY09 */
   {
     ma: 'PY09-gia-ve', bai: 'PY09', ten: 'Giá vé theo tuổi',
     de: 'Khu vui chơi tính vé theo tuổi, đơn vị nghìn đồng:\n• dưới 6 tuổi: 0\n• từ 6 tới 17 tuổi: 30\n• từ 18 tuổi: 50',
@@ -202,7 +184,6 @@ export const DE = [
       { code: 'an_toan = do >= 2 or do <= 8', on: 'PY09', giang: 'Với `or`, số nào cũng thỏa ít nhất một vế nên lúc nào cũng ra True. Cần cả hai vế cùng đúng.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY10 */
   {
     ma: 'PY10-hang-doi', bai: 'PY10', ten: 'Hàng đợi gọi món',
     de: 'Danh sách (list) `hang` là tên người đang xếp hàng. Khách `moi` vào cuối hàng, sau đó người đứng đầu được phục vụ và rời hàng.\nHàng còn lại những ai? Hàng ban đầu có thể trống.',
@@ -224,7 +205,6 @@ export const DE = [
       { code: 'cao_nhat = diem[-1]', on: 'PY10', giang: 'Mã lấy điểm đứng cuối, chỉ đúng khi danh sách đã xếp từ thấp tới cao. Còn thiếu `diem.sort()`.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY11 */
   {
     ma: 'PY11-hoa-don', bai: 'PY11', ten: 'Đọc một dòng hóa đơn',
     de: 'Biến `don` là một bộ (tuple) gồm ba số theo đúng thứ tự: số ly, giá một ly, phí giao của cả đơn.\nTính số tiền khách trả.',
@@ -246,7 +226,6 @@ export const DE = [
       { code: 'sang, chieu = ca\nsang = chieu\nchieu = sang\nca_moi = (sang, chieu)', on: 'PY11', giang: '`sang` bị ghi đè trước khi được dùng, nên tên ca sáng ban đầu không còn nữa.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY12 */
   {
     ma: 'PY12-gia-mon', bai: 'PY12', ten: 'Tra giá món',
     de: 'Dictionary `bang_gia` cho biết giá từng món. Khách hỏi món `mon`.\nLấy giá của món đó. Món không có trong bảng thì kết quả là 0.',
@@ -265,7 +244,6 @@ export const DE = [
       { code: 'kho[mon] = them\nkho_moi = kho', on: 'PY12', giang: 'Gán thẳng `them` là xóa mất số còn trong kho. Phải lấy số cũ ra rồi cộng thêm.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY13 */
   {
     ma: 'PY13-vang-mat', bai: 'PY13', ten: 'Ai vắng mặt',
     de: 'Danh sách (list) `lop` có tên cả lớp, `co_mat` có tên các bạn đã điểm danh. Có thể có bạn lớp khác điểm danh nhầm, hoặc một bạn điểm danh hai lần.\nTạo list các bạn trong lớp mà vắng, xếp theo bảng chữ cái, mỗi bạn một lần.',
@@ -284,7 +262,6 @@ export const DE = [
     giai: 'so_khach = len(set(ghe))',
     loi: [],
   },
-  /* ---------------------------------------------------------------- PY14 */
   {
     ma: 'PY14-di-tre', bai: 'PY14', ten: 'Đếm người đi trễ',
     de: 'Danh sách (list) `den` ghi số phút mỗi người tới sau giờ mở cửa.\nTới sau hơn 15 phút là trễ. Đếm số người trễ.',
@@ -315,7 +292,6 @@ export const DE = [
       { code: 'tong = 0\nfor so_ly, gia in don:\n    tong += gia', on: 'PY14', giang: 'Mỗi dòng mới cộng giá của một ly, quên nhân với số ly.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY15 */
   {
     ma: 'PY15-dong-cua', bai: 'PY15', ten: 'Đếm tới lúc đóng cửa',
     de: 'Danh sách (list) `don` ghi số ly của từng đơn. Số 0 là lúc quán đóng cửa, mọi số sau nó không tính.\nTính tổng số ly bán trước khi đóng cửa.',
@@ -334,7 +310,6 @@ export const DE = [
       { code: 'so_ngay = (muc_tieu - dang_co) // moi_ngay + 1', on: 'PY15', giang: 'Khi chia hết, `//` rồi cộng 1 là thừa một ngày. Khi tiền đã đủ từ trước, công thức có thể ra số âm, trong khi phải là 0.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY16 */
   {
     ma: 'PY16-trung-binh', bai: 'PY16', ten: 'Bỏ điểm thấp nhất',
     de: 'Viết hàm `solve(diem)` nhận danh sách (list) điểm, bỏ đi một điểm thấp nhất rồi trả về trung bình các điểm còn lại.\nDanh sách có ít hơn 2 điểm thì trả về 0.',
@@ -366,7 +341,6 @@ export const DE = [
       { code: 'def solve(hang, ten):\n    for i in range(len(hang)):\n        if hang[i] == ten:\n            return i\n        else:\n            return -1\n    return -1', on: 'PY16', giang: '`return` kết thúc hàm ngay. Người đầu tiên không khớp là hàm đã trả -1, chưa kịp xem những người sau.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY17 */
   {
     ma: 'PY17-phi-giao', bai: 'PY17', ten: 'Phí giao từng đơn',
     de: 'Viết hàm `solve(don)` nhận danh sách (list) tiền của các đơn, trả về tổng số tiền phải thu.\nĐơn từ 200 nghìn trở lên được miễn phí giao, đơn nhỏ hơn cộng thêm 15 nghìn.\nNên tách phần tính phí thành một hàm riêng cho dễ đọc. Máy chỉ chấm kết quả.',
@@ -377,7 +351,6 @@ export const DE = [
       { code: 'def solve(don):\n    def phi_giao(tien):\n        if tien >= 200:\n            return 0\n        return 15\n\n    tong = 0\n    for tien in don:\n        tong += tien\n    return tong + phi_giao(tong)', on: 'PY17', giang: 'Phí được tính một lần trên tổng tiền. Đề đòi xét phí cho từng đơn.' },
     ],
   },
-  /* ---------------------------------------------------------------- PY18 */
   {
     ma: 'PY18-tong-o', bai: 'PY18', ten: 'Cộng các ô hợp lệ',
     de: 'Viết hàm `solve(o_nhap)` nhận danh sách (list) các chuỗi mà nhân viên gõ, trả về tổng các ô là số nguyên.\nÔ nào không đổi được sang số nguyên thì bỏ qua, các ô sau vẫn phải tính.',

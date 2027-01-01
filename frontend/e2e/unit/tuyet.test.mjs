@@ -1,7 +1,3 @@
-/**
- * Tuyết mùa lễ của cả web. Ba điều phải đúng mãi: hết mùa thì không còn gì; người học tắt được và được nhớ; bản chép cho
- * trang tĩnh (public/static/tuyet) không lệch mã của trang React.
- */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

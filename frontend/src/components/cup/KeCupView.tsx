@@ -20,15 +20,12 @@ const nghe = (goi: () => void) => {
   return () => window.removeEventListener('hashchange', goi);
 };
 
-/** Kệ cúp, và màn riêng của từng cúp ở `#<phần>` để nút quay lại của trình duyệt dùng được. */
 export default function KeCupView({ bai }: { bai: Record<string, BaiNut[]> }) {
   const { vung, cup, coPhien, lamMoi } = useVung();
   const { hoSo, sanSang } = useHoSo();
   const dauTrang = useRef<HTMLHeadingElement>(null);
   const phan = useSyncExternalStore(nghe, () => window.location.hash.slice(1), () => '');
 
-  /* Chưa có phiên thì chắc chắn chưa có cúp nào, nên vẽ kệ trống mà không hỏi máy chủ. Có phiên mà không đọc được thì KHÔNG vẽ
-     kệ trống: người đang có ba cúp sẽ tưởng mình mất cả ba. */
   const ke = cup ?? (coPhien === false ? cupTrong() : null);
   const dangMo = ke?.find((c) => c.phan === phan) ?? null;
   const idMo = dangMo?.phan ?? '';
@@ -145,8 +142,6 @@ function MotCup({ cup, bai, vung, coPhien, onNop, vuong, dauTrang }: {
   vuong: ReturnType<typeof baiVuong>;
   dauTrang: React.RefObject<HTMLHeadingElement | null>;
 }) {
-  /* Nộp xong thì trạng thái cúp đổi ngay ở máy chủ. Khối đề phải ở lại tới khi người học rời màn, không thì điểm và lời giải thích
-     vừa hiện ra đã mất. */
   const [vuaNop, setVuaNop] = useState<1 | 2 | null>(null);
   const nopLan = (lan: 1 | 2) => () => {
     setVuaNop(lan);

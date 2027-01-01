@@ -1,12 +1,8 @@
-// Dịch từ màn Stitch "4. ASSEMBLE — Lắp ráp mã nguồn". Cùng cơ chế "cầm rồi
-// thả" như Classify: bấm token trong kho để cầm lên, rồi bấm vào ô trống
-// trong code để điền — thay cho kéo-thả tự do.
 import styles from './exercises.module.css';
 
 export interface AssembleLine {
   num: number;
   before: React.ReactNode;
-  /** Có ô trống trên dòng này thì đặt slotId; dòng thường thì bỏ trống. */
   slotId?: string;
   after?: React.ReactNode;
 }
@@ -49,8 +45,6 @@ export default function Assemble({
                 {line.slotId && (
                   <button
                     type="button"
-                    // Chưa cầm token thì ô trống không nhận được gì: bỏ khỏi
-                    // thứ tự Tab thay vì để một nút bấm không ra kết quả.
                     disabled={!heldToken}
                     onClick={() => heldToken && onFillSlot(line.slotId!)}
                     style={{
@@ -77,7 +71,6 @@ export default function Assemble({
         </div>
       </div>
       <div style={{ background: 'var(--edu-card-bg)', borderRadius: 12, padding: 14, marginTop: 12 }}>
-        {/* Giống Classify: "đang cầm X" là phản hồi duy nhất của thao tác. */}
         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--edu-t2)', marginBottom: 8 }} role="status">
           KHO TỪ KHOÁ {heldToken ? `— đang cầm "${heldToken}"` : '(bấm để cầm lên)'}
         </div>

@@ -22,32 +22,23 @@ import css from './ho-so.module.css';
 import KetQuaView from './KetQuaView';
 import { useHoSo } from './useHoSo';
 
-/* Kho câu hỏi khoảng 34 KB và chỉ người có gì để hỏi mới cần. */
 const napHoi = () => import('./HoiNhanhView');
 const HoiNhanhView = dynamic(napHoi, { ssr: false, loading: () => <p role="status">Đang mở câu hỏi…</p> });
 
 const chuHienTai = () => chuTuToken(accessDangLuu());
 const cungNgan = (a: Chu, b: Chu) => (a?.that ? a.id : 0) === (b?.that ? b.id : 0);
 
-/** Đi bằng thẻ <a> thường, không phải Link: CSS của Góc học khoá cuộn cả trang và ở lại khi bấm Quay lại (xem ManChao). */
 const GOC_HOC = '/';
 
-/** Chạm hai lần liền tay thì cú thứ hai rơi vào câu sau, chỗ người học chưa kịp đọc. */
 const KHOA_BAM_MS = 350;
 
-/** Đã đi qua đây thì trang chủ không coi là người mới nữa: họ đang có chỗ bắt đầu riêng, không cần màn chào. */
-const nhoDaChao = () => { try { localStorage.setItem(KHOA_DA_CHAO, '1'); } catch { /* kho bị chặn thì màn chào hiện lại, không mất gì */ } };
+const nhoDaChao = () => { try { localStorage.setItem(KHOA_DA_CHAO, '1'); } catch { } };
 
-/**
- * /khao-sat: vài câu về mục tiêu, vài câu hỏi ngắn nếu người học nói đã biết gì, rồi chỗ bắt đầu kèm lý do. Trả lời câu nào
- * lưu câu đó, bỏ dở lúc nào cũng được. Chạy hết trên máy; tài khoản thật thì gửi thêm một bản lên máy chủ khi xong.
- */
 export default function KhaoSatView() {
   const { hoSo, sanSang, docLai } = useHoSo();
   const [cho, setCho] = useState<Cho | null>(null);
   const [mo, setMo] = useState(false);
   const [khoaBam, setKhoaBam] = useState(false);
-  /** Trang đang làm việc cho ai. Phiên hết giữa chừng thì đừng lặng lẽ ghi tiếp vào ngăn của khách. */
   const [chuTrang, setChuTrang] = useState<Chu>(null);
   const [khongLuu, setKhongLuu] = useState(false);
   const [tenBai, setTenBai] = useState<typeof import('@/lib/ho-so/ten-bai') | null>(null);
@@ -55,7 +46,6 @@ export default function KhaoSatView() {
   const daLui = useRef(0);
 
   const ks = hoSo.khaoSat ?? KHAO_SAT_TRONG;
-  /* Địa chỉ chưa nói ở câu nào: ai trả lời rồi, kể cả ở máy khác, thì thấy kết quả chứ không bị hỏi lại từ đầu. */
   const { buoc, sua } = cho ?? { buoc: (hoSo.khaoSat ? 'ket-qua' : 'muc-tieu') as Buoc, sua: false };
 
   useEffect(() => {
@@ -84,10 +74,8 @@ export default function KhaoSatView() {
     return () => window.clearTimeout(id);
   }, [khoaBam]);
 
-  /* Câu trả lời ngắn đọc lại từ máy mỗi khi hồ sơ đổi: thẻ khác vừa trả lời thêm, hay tài khoản vừa đổi. */
   const hoi = useMemo<HoiNhanh | null>(() => (mo && hoSo ? docHoiNhanh(chuHienTai()) : null), [mo, hoSo]);
 
-  /* Đổi câu mà để nguyên chỗ cuộn thì trên điện thoại trông như nút hỏng: đưa đầu câu mới vào màn. */
   const choCu = useRef('');
   const khoa = hoi ? buoc : '';
   useEffect(() => {
@@ -109,12 +97,10 @@ export default function KhaoSatView() {
   const di = (toi: Buoc, dangSua = false) => {
     if (toi === 'da-lam' || toi === 'hoi') void napHoi();
     if (toi === 'ket-qua') {
-      /* Bỏ qua mọi câu cũng là một câu trả lời: đừng tự mở khảo sát lần nữa. */
       if (!hoSo.daHoi && !docKhaoSatLuu(chuHienTai()).daHoi) ghi(null);
       void guiKhaoSat(phanMayChu()).then(docLai);
     }
     const moi = { buoc: toi, sua: dangSua };
-    /* Mục đầu trong lịch sử chưa mang tên câu, nên Quay lại về đó sẽ ra màn kết quả thay vì câu vừa rời. */
     if (!window.location.hash) window.history.replaceState(null, '', chuCho({ buoc, sua }));
     setKhoaBam(true);
     window.history.pushState(null, '', chuCho(moi));
@@ -224,8 +210,6 @@ export default function KhaoSatView() {
                   window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
                 }}
                 onXoa={() => {
-                  /* Tài khoản thật thì phải để lại dấu "đã hỏi, không có câu trả lời", nếu không bản cũ ở máy chủ lại hiện ra. */
-                  /* Khách đã tắt gợi ý cũng vậy: xoá câu trả lời không phải là bật gợi ý lại. */
                   if (chu?.that || hoSo.tatGoiY) ghiKhaoSat(null, chu);
                   else xoaKhaoSat(chu);
                   xoaHoiNhanh(chu);

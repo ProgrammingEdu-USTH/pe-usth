@@ -1,6 +1,5 @@
 'use client';
 
-// S2 · Phân loại thao tác: nhặt thẻ ở kho rồi bỏ vào đúng nhóm.
 import Classify from '@/components/lesson-chrome/exercises/Classify';
 
 import c from '../studio-chrome.module.css';

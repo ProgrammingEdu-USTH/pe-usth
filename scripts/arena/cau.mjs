@@ -1,8 +1,3 @@
-// CÂU "ĐOÁN KẾT QUẢ": đọc một đoạn mã, chọn thứ nó in ra.
-//
-// Đáp án đúng và ba đáp án nhiễu đều do CHẠY mã mà có. Mỗi đáp án nhiễu là kết quả của một đoạn mã khác, tức một cách hiểu
-// nhầm cụ thể: `nham` là [mã theo cách hiểu nhầm, câu nói cho người vừa chọn nó]. dung.mjs lấy thêm từ các phép đổi tự động
-// khi `nham` chưa đủ ba. Câu nói bắt đầu bằng điều người chơi vừa nghĩ, rồi nói Python làm gì.
 export const CAU = [
   { ma: 'q01-chu-hay-so', bai: 'PY01', code: 'cups = 8\nprint("cups")', nham: [
     ['print(8)', 'Chữ trong ngoặc kép được in y nguyên. Muốn in giá trị thì viết `print(cups)`.'],

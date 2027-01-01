@@ -1,35 +1,9 @@
-/**
- * "Xem từng bước" ở /ide phải NẠP GÓI như "Chạy" — lỗi đã đo ngày 17/11/2026.
- *
- * ── Lỗi ───────────────────────────────────────────────────────────────────────────────
- * `ide.worker.js` nạp gói (`packagesFor` + `loadPackage` + import làm nóng) chỉ trong `run()`. Đường
- * `trace()` chạy tracer thẳng, nên mở /ide bằng nút "Thử ngay trong IDE" ở một bài pandas rồi bấm "Xem
- * từng bước" cho: dừng ở dòng 1, 4 bước ghi được, `ModuleNotFoundError: No module named 'pandas'`. Bấm
- * "Chạy" một lần (worker nạp pandas) rồi ghi vết lại thì 7 bước, đủ biến — đã tái hiện trong Chrome
- * trên dev server, cả hai chiều.
- *
- * Vì sao không bộ kiểm nào bắt được: `do-settrace.mjs` đo hệ số chậm bằng chuỗi warmup → run → trace
- * (BỎ lượt đầu), tức worker đã có pandas lúc ghi vết; và mọi ca test của /ide chạy logic thuần, không
- * chạy worker. Nút "Xem từng bước" lại đứng TRƯỚC nút "Chạy" trên thanh công cụ, và 411 khối code của
- * khoá có nút "Thử ngay trong IDE" — phần lớn import pandas/numpy/matplotlib: đường đầu tiên của người
- * học tới bước-từng-dòng hỏng đúng ở thư viện mà khoá này dạy.
- *
- * ── Cổng ──────────────────────────────────────────────────────────────────────────────
- * Hai nửa, và nửa nào thiếu thì nửa kia đứng một mình không chứng minh gì:
- *   1. CẤU TRÚC: `run()` và `trace()` đều gọi `napGoi(py, code)`, và `trace()` gọi nó TRƯỚC khi chạy tracer;
- *   2. HÀNH VI: `packagesFor` (chạy thật, trích từ chính tệp worker) nhận ra pandas/numpy/matplotlib trong
- *      mã bài — nếu nó trả rỗng thì `napGoi` có gọi cũng không nạp gì.
- *
- * Ablate: bỏ lời gọi ở `trace()` → ca 1 đỏ; `run()` tự chép lại khối nạp (không dùng `napGoi`) → ca 2 đỏ;
- * `packagesFor` thôi nhận pandas → ca 3 đỏ.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const NGUON = readFileSync(new URL('../../public/static/js/ide.worker.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-/** Thân của `async function <ten>(...) { … }` — đếm ngoặc, bỏ qua chú thích dòng và khối. */
 function than(ten) {
   const i = NGUON.indexOf(`async function ${ten}(`);
   assert.ok(i >= 0, `không tìm thấy async function ${ten}`);
@@ -67,13 +41,6 @@ test('khối nạp gói chỉ còn MỘT bản (không `loadPackage` nào ngoài
   assert.equal((boChuThich(than('napGoi')).match(/loadPackage\(/g) ?? []).length, 1);
 });
 
-/*
- * ── Lỗi thứ HAI cùng luồng, tìm thấy khi kiểm lỗi trên (17/11/2026) ─────────────────────────────
- * Bấm "Tôi tin đoạn mã này — cho chạy" (tin VÀ chạy) rồi "Xem từng bước" ngay: hai yêu cầu chạy CHỒNG
- * trong cùng một Pyodide; `result` của "Chạy" (không có `trace`) bị bên ghi vết nhận nhầm →
- * `doc.stats` undefined → TypeError ở <CodeVisualizer> → màn "Trang này vừa gặp lỗi". Tái hiện được
- * trong Chrome. Sửa: worker xử lý TUẦN TỰ và gắn `loai` vào kết quả/lỗi; mỗi phía nhận chỉ lấy đúng loại.
- */
 const doc = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const RUNNER = doc('../../src/lib/ide-runner.ts');
 const TRACE = doc('../../src/lib/ide-trace.ts');

@@ -12,18 +12,11 @@ import { CachedUserService } from './cached-user.service';
 import { MailService } from './mail.service';
 import { RefreshTokenService } from './refresh-token.service';
 
-/**
- * Quên mật khẩu KHÔNG cần bảng mới (DB dùng chung với bản Django, migration chỉ được thêm):
- * token = `userId.hạn.chữ_ký`, chữ ký HMAC bao cả HASH MẬT KHẨU HIỆN TẠI. Đổi mật khẩu xong thì hash đổi, token
- * cũ tự hỏng — tức dùng được đúng một lần; hết hạn sau 30 phút.
- */
 export const RESET_TTL_MS = 30 * 60_000;
-/** Mỗi tài khoản tối đa một thư trong khoảng này — chặn bắn thư vào hộp người khác (cộng với throttle theo IP). */
 export const RESET_COOLDOWN_MS = 2 * 60_000;
 export const RESET_INVALID =
   'Liên kết đặt lại không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.';
 
-/** Email giữ chỗ (khách, đăng ký bằng số điện thoại, OAuth không có email) — không có hộp thư nào để gửi. */
 const EMAIL_GIA = /@(guest|phone|oauth)\.local$/;
 
 @Injectable()
@@ -39,10 +32,6 @@ export class PasswordResetService {
     private readonly cachedUsers: CachedUserService,
   ) {}
 
-  /**
-   * Luôn trả về như nhau dù email có tài khoản hay không (không lộ ai đã đăng ký). Thư gửi KHÔNG chờ: chờ thì thời
-   * gian phản hồi cũng nói ra điều đó.
-   */
   async request(rawEmail: string, now = Date.now()): Promise<void> {
     if (!this.mail.enabled) {
       throw new ServiceUnavailableException(
@@ -59,7 +48,6 @@ export class PasswordResetService {
 
     const token = this.sign(user.id, now + RESET_TTL_MS, user.password);
     const base = this.config.getOrThrow<string>('app.frontendUrl');
-    // Token đi trong fragment (#): không lên máy chủ web, không vào access log.
     const link = `${base.replace(/\/$/, '')}/reset-password#token=${token}`;
     void this.mail
       .send(
@@ -90,7 +78,6 @@ export class PasswordResetService {
     if (!user || a.length !== b.length || !timingSafeEqual(a, b)) {
       throw new BadRequestException(RESET_INVALID);
     }
-    // Compare-and-set trên hash cũ: hai lượt cùng token chỉ một lượt thắng.
     const res = await this.prisma.user.updateMany({
       where: { id: userId, password: user.password },
       data: { password: await WerkzeugScryptHasher.encode(password) },

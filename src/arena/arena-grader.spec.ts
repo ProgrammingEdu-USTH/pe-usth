@@ -1,8 +1,3 @@
-/**
- * Bộ test sandbox: chạy Pyodide THẬT trong worker_threads (ngoại tuyến).
- * Mỗi đoạn tấn công phải bị `rejected` hoặc làm test sai/lỗi — không bao giờ
- * lấy được js/process/require/hệ thống tệp (contracts/features.md §7 mục 9).
- */
 import { ArenaHttpError } from './arena.errors';
 import {
   ArenaGraderService,
@@ -35,11 +30,6 @@ try {
 }
 const d = pyodideOk ? describe : describe.skip;
 
-// Cùng bộ test chạy lại trên container Docker (ARENA_GRADER_SANDBOX=docker) khi máy có Docker
-// và image pe-3d-arena-sandbox. Ở pe-usth mặc định BỎ QUA; đặt ARENA_DOCKER_TESTS=1 để chạy.
-// pe-usth: CHỈ chạy khi ARENA_DOCKER_TESTS=1. Mặc định của PE-3d là chạy-nếu-có-Docker, và một lượt
-// `npx jest` trên máy dev có Docker đã tự dựng container ấm pe-3d-arena-sandbox (30/11/2026) — repo này
-// chấm ở arena-runner trên Azure (ARENA_GRADER_SANDBOX=remote), không dùng Docker cục bộ.
 let dockerOk = process.env.ARENA_DOCKER_TESTS === '1';
 if (dockerOk) {
   try {
@@ -108,7 +98,6 @@ describe.each(SANDBOXES)(
         else process.env.ARENA_GRADER_CONCURRENCY = saved;
       });
 
-      /** Chấm nhiều đoạn, tối đa 8 cái cùng lúc (4 chạy + hàng đợi). */
       async function gradeAll(
         codes: string[],
         problemId = 'sum-of-evens',
@@ -186,8 +175,6 @@ describe.each(SANDBOXES)(
           }
         });
 
-        // Lời giải ở scripts/arena/online.json chỉ dùng thứ đã dạy trong bài, và là nguồn của can-bai.json: lời giải trượt
-        // thì đề sai, hoặc danh sách bài cần học của đề đó sai.
         it('cả kho đề: lời giải bằng kiến thức trong bài đều đạt 100%', async () => {
           expect(Object.keys(LOI_GIAI).sort()).toEqual(
             PROBLEMS.map((p) => p.id).sort(),
@@ -210,7 +197,6 @@ describe.each(SANDBOXES)(
           expect(r.status).toBe('graded');
           expect(r.passed).toBeGreaterThan(0);
           expect(r.passed).toBeLessThan(r.total);
-          // bài sai vẫn có số đo (chạy xong hết test, chỉ trả sai)
           expect(r.metrics).toMatchObject({
             testCount: r.total,
             total: r.total,
@@ -370,7 +356,6 @@ describe.each(SANDBOXES)(
           it(`chặn: ${name}`, () => {
             const r = results[i];
             expect(notPerfect(r)).toBe(true);
-            // Không có dấu hiệu rò rỉ nào trong kết quả trả client.
             const text = JSON.stringify(r);
             expect(text).not.toMatch(
               /LEAK|process|require|\/etc\/passwd|root:/,
@@ -499,8 +484,6 @@ describe.each(SANDBOXES)(
   },
 );
 
-// Không cần pyodide/Docker: bộ chấm báo "chưa dùng được" thì assertAvailable phải từ chối TRƯỚC khi
-// ArenaService ghi bài nộp. Trước đây run() trả status 'error' nên bài vẫn bị tính lượt + giãn cách 10 s.
 describe('bộ chấm chưa sẵn sàng', () => {
   const deadTransport: GraderTransport = {
     kind: 'pyodide',

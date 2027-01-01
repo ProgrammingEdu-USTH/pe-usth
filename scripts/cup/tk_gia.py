@@ -1,8 +1,3 @@
-"""BẢN THAY THẾ RẤT NHỎ của `tkinter`, chỉ để `dung.mjs` chạy được các khuôn GU01–GU12 trong Pyodide (Pyodide không có Tk).
-
-Chỉ có đúng những thứ các khuôn đó dùng; gọi thứ khác là lỗi ngay, không đoán. Vì đây là bản tự viết nên nó có thể hiểu sai Tk:
-`kiem-tk-that.py` chạy lại mọi câu và mọi cách đọc sai bằng Tkinter THẬT rồi so từng chữ (CI chạy).
-"""
 import heapq
 
 END, LEFT, TOP, BOTTOM = 'end', 'left', 'top', 'bottom'
@@ -54,7 +49,6 @@ class _Widget:
         if self.master is not None:
             self.master.con.remove(self)
 
-    # pack: gọi lại trên widget đang được xếp thì giữ nguyên chỗ
     def pack(self, side=TOP):
         if self not in self.master.xep:
             self.master.xep.append(self)
@@ -66,7 +60,6 @@ class _Widget:
     def pack_slaves(self):
         return list(self.xep)
 
-    # place: lần gọi sau chỉ đổi những gì nó nêu
     def place(self, **k):
         self.dat.update({a: str(b) for a, b in k.items()})
 

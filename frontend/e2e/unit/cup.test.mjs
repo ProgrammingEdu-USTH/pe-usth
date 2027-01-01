@@ -1,12 +1,3 @@
-/**
- * CÚP KỸ NĂNG ở trình duyệt (`lib/cup.ts`, `/cup`, kệ trong Góc học). Luật cấp cúp có ca riêng ở máy chủ
- * (`src/quizzes/cup.spec.ts`); ở đây canh ba chỗ giao diện nói sai được mà không ai thấy:
- *  · máy chủ không trả cúp (bản cũ, đang lỗi) mà màn vẽ kệ trống: người đang có cúp tưởng mình mất cúp;
- *  · việc tiếp theo gợi ý một thứ chưa làm được hôm nay, hoặc nêu lý do không có thật;
- *  · trang công khai gọi máy chủ khi máy chưa có phiên: mỗi bot một tài khoản khách.
- *
- * ABLATION (số ca đỏ) ghi trong commit.
- */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -45,7 +36,6 @@ test('đạt lần một là có cúp, lần hai mới lên vàng: đếm, hình
   assert.equal(demCup(ds), '3/4 cúp, 1 cúp vàng');
   assert.equal(demCup(ds.slice(1)), '2/3 cúp', 'chưa có cúp vàng nào thì không nhắc số 0');
   assert.deepEqual(cups(mc('py-nen', 'open')).map(bacCup), ['cup'], 'ngày của lần một đọc hỏng thì cúp vẫn còn');
-  /* Hai màn vẽ cúp đều phải có đủ hai hình: thiếu tệp hay sai tên thì cúp vàng là một ô trống mà không ai thấy lỗi. */
   for (const css of ['src/components/cup/cup.module.css', 'src/components/goc-hoc/scene.css']) {
     const anh = doc(css).match(/data-bac='?vang'?\]::after\s*\{\s*background-image:\s*url\('?([^')]+)/)?.[1];
     assert.ok(anh && existsSync(new URL(`../../public${anh}`, import.meta.url)), `${css}: ${anh}`);
@@ -102,7 +92,6 @@ test('một lần viết mã chưa chạy đúng đổi được việc tiếp t
   assert.deepEqual(viecCup(ds, BAI, khac), viecCup(ds, BAI, hoSo()));
   assert.equal(viecCup(ds, BAI, hoSo({ bangChung: [lan], tatGoiY: true })), null, 'người học đã tắt gợi ý');
 
-  /* Đang chờ ngày làm lần hai mà vướng mã ở chính phần đó: đứng trước phần chưa làm, nhưng sau lần hai đang mở của phần khác. */
   const cho = mc('py-numpy', 'waiting', { opens_on: `${new Date().getFullYear()}-12-30`, first: L1 });
   const c = viecCup(cups(mc('py-nen', 'none'), cho), BAI, hoSo({ bangChung: [lan] }));
   assert.deepEqual([c.cup.phan, c.href, c.vi], ['py-numpy', bai.href, [khoaBangChung(lan)]]);

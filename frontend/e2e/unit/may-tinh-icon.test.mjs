@@ -1,11 +1,3 @@
-/**
- * MÁY TÍNH GÓC HỌC: app nào cũng phải có HÌNH.
- *
- * VÌ SAO FILE NÀY TỒN TẠI: `main` bỏ Arena giả (eaeb9d8) và xoá luôn `ICON.arena`; commit Arena thật của nhánh
- * `test` (f481e60) lại coi hình đó còn nguyên, nên git ghép không báo xung đột. `renderIcons()` nối thẳng
- * `${ICON[k]}` vào HTML, thiếu hình thì ra chữ "undefined" ở biểu tượng trên màn và ở Dock (chủ dự án báo
- * 02/12/2026). Ca dưới đọc `mac.js` và đòi mọi khoá của `APPS` có trong `ICON`.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

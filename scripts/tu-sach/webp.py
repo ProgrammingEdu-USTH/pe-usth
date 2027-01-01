@@ -1,4 +1,3 @@
-"""Đổi PNG vừa vẽ sang WebP đúng cỡ trang web gọi, và vẽ bóng của sách. Dùng: python3 webp.py <thư mục PNG> <thư mục ra>"""
 import sys
 from pathlib import Path
 
@@ -35,7 +34,6 @@ for tep in sorted(VAO.glob("*.png")):
         if "-mt" in ten:
             luu(co(im, 1600, 900), f"{ten}-1600", 68, 60)
 
-# Bóng của sách lên tường và mặt ván: khung 1000×1040 quanh mặt bìa 651×900 đặt ở (60, 60), trùng `.shadow` ở cover.module.css.
 x, y, w, h = 60, 60, 651, 900
 bong = Image.new("L", (1000, 1040), 0)
 ve = ImageDraw.Draw(bong)

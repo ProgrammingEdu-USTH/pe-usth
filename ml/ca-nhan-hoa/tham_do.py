@@ -1,9 +1,3 @@
-"""THĂM DÒ sau vòng 3, để chọn cách hỏi của web. Không phải phép thử chốt trước: cả 14 quần thể đều đã mở.
-
-    python3 ml/ca-nhan-hoa/tham_do.py     # khoảng hai phút, ghi ket-qua/tham-do.md
-
-A. Trả lời đúng ở một phần thì nắm được bao nhiêu bài của phần đó? B. Hỏi theo thứ tự nào thì hiểu người học nhanh nhất?
-"""
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
@@ -32,7 +26,6 @@ def nguoi(ten, lech, dt):
 
 
 def ca_phan(ten, dt):
-    """{kiểu kiểm: tỉ lệ bài CHƯA nắm trong các phần đã qua}. Câu hỏi trải đều trong phần, luôn có bài cuối."""
     q, _ = nguoi(ten, 5000, dt)
     rng = np.random.default_rng(1)
     doan, truot = (rng.uniform(*k, q.nhom.max() + 1)[q.nhom] for k in KHOANG["ma"])
@@ -55,7 +48,6 @@ def ca_phan(ten, dt):
 
 
 def thu_tu(ten, cach):
-    """Brier trên mọi bài của lộ trình sau 5 câu, cùng một cách đoán (luật chỉnh mức), theo từng cách chọn câu hỏi."""
     dt = cach[0].dt
     goc, h = nguoi(ten, 7000, dt)
     muc, kiem, mh = cach[2], cach[3], cach[-1]

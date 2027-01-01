@@ -1,10 +1,3 @@
-/* Tuyết mùa lễ, dùng chung cho mọi màn. Mọi luật đứng sau `data-tuyet` của <html> (lib/snow/state.ts), nên hết mùa hoặc
- * người học đã tắt thì không còn gì. Trang tĩnh nạp bản chép của tệp này (scripts/tuyet/gop.mjs), đừng dùng CSS module.
- *
- * Tuyết luôn ở SAU nội dung: một hạt trắng nằm trên chữ tiếng Việt trông y như dấu của chữ. */
-
-/* Lớp tuyết đứng ngay trên NỀN của khung cha: `isolation` biến cha thành một chồng lớp riêng, `z-index: -1` đặt canvas
- * giữa nền và mọi thứ còn lại của chồng đó, kể cả chữ không có `position`. */
 :has(> .tuyet-lop) {
   isolation: isolate;
 }
@@ -18,7 +11,6 @@
   transition: opacity 0.6s ease;
   pointer-events: none;
 }
-/* Cha chỉ gồm ảnh nền và lớp phủ tối: tuyết đứng trên cả hai. */
 .tuyet-lop[data-tren] {
   z-index: 0;
 }
@@ -26,7 +18,6 @@
   opacity: 1;
 }
 
-/* Tuyết đọng trên mép trên của một tấm thẻ. Thẻ phải `position: relative`; `--mu-cao` là phần tuyết nhô lên khỏi mép. */
 .tuyet-mu {
   --mu-cao: 26px;
   position: absolute;
@@ -35,7 +26,6 @@
   left: calc(var(--mu-lui, 0px) - var(--mu-vien, 0px));
   right: calc(var(--mu-lui, 0px) - var(--mu-vien, 0px));
   height: calc(var(--mu-cao) * 1.86);
-  /* Bo hình bầu dục ở bốn góc: tuyết thoải dần ra hai đầu thay vì bị cắt thẳng. */
   border-radius: 64px 64px 44px 44px / calc(var(--mu-cao) * 1.1) calc(var(--mu-cao) * 1.1) calc(var(--mu-cao) * 0.7) calc(var(--mu-cao) * 0.7);
   background: url(/static/tuyet/mu.webp) var(--mu-lech, 0px) 0 / auto 100% repeat-x;
   opacity: 0;
@@ -49,7 +39,6 @@ html[data-tuyet] .tuyet-mu {
   transition: transform 3.6s cubic-bezier(0.2, 0.7, 0.3, 1) 0.3s, opacity 0.9s ease 0.3s;
 }
 
-/* Nút tắt/bật: tuyết là thứ chuyển động không ngừng nên màn nào có tuyết rơi cũng phải có chỗ dừng nó. */
 .tuyet-nut {
   display: inline-flex;
   flex: none;
@@ -72,7 +61,6 @@ html[data-tuyet] .tuyet-mu {
   stroke-width: 1.7;
   stroke-linecap: round;
 }
-/* Đang tắt: bông tuyết mờ đi và có một gạch chéo. */
 .tuyet-nut .gach {
   opacity: 0;
 }
@@ -92,7 +80,6 @@ html[data-tuyet] .tuyet-mu {
   }
 }
 
-/* Nền sáng: nút giấy, mực nâu. 'trang' là trang có chế độ sáng/tối, đọc lớp của <body>. */
 .tuyet-nut[data-nen='giay'],
 body:not(.dark) .tuyet-nut[data-nen='trang'] {
   --tuyet-vien: rgba(74, 52, 38, 0.28);
@@ -101,12 +88,10 @@ body:not(.dark) .tuyet-nut[data-nen='trang'] {
   --tuyet-muc: #4a3426;
 }
 
-/* Quán Mây và phòng SQL xếp thẻ sát nhau: lớp tuyết mỏng hơn để không chạm dòng chữ đầu thẻ. */
 #view .tuyet-mu {
   --mu-cao: 15px;
 }
 
-/* Thanh trên của trang tĩnh chật sẵn: có chuột thì nút nhỏ lại để không đẩy cả thanh xuống dòng. */
 @media (hover: hover) and (pointer: fine) {
   #bar .tuyet-nut {
     width: 32px;
@@ -115,7 +100,6 @@ body:not(.dark) .tuyet-nut[data-nen='trang'] {
   }
 }
 
-/* Nút đứng một mình ở góc màn (trang không có thanh trên). */
 .tuyet-nut[data-goc] {
   position: fixed;
   z-index: 40;
@@ -123,7 +107,6 @@ body:not(.dark) .tuyet-nut[data-nen='trang'] {
   right: calc(14px + env(safe-area-inset-right, 0px));
 }
 
-/* Kính mờ phải tính lại mỗi khung khi có tuyết chạy phía sau; thẻ gần như đục thì bỏ nó đi không ai thấy khác. */
 html[data-tuyet='roi'] [data-tuyet-bot-kinh] {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

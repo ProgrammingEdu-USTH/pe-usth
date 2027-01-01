@@ -1,0 +1,7 @@
+{
+  "exclude": [
+    "frontend/public/monaco/",
+    "frontend/public/pyodide/",
+    "**/vendor/**"
+  ]
+}

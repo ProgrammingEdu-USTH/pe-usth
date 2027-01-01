@@ -9,21 +9,8 @@ import { StreakService, toStudyDate } from 'src/common/streak/streak.service';
 import { AchievementsService } from 'src/achievements/achievements.service';
 import { TX_OPTIONS } from 'src/common/prisma-tx.options';
 
-/**
- * Bài ôn tập mở khoá theo SỐ BÀI ĐÃ HỌC TRONG NGÀY, đếm lại từ 0 mỗi ngày mới.
- *
- * Từng thử đếm CỘNG DỒN không mất đi (mọi bài đã học từ trước tới nay) —
- * nhưng vậy thì ai cũng chỉ cần vượt mốc 5 bài MỘT LẦN DUY NHẤT trong đời là
- * mở khoá vĩnh viễn, thẻ mất luôn ý nghĩa nhắc học mỗi ngày. Đếm lại theo
- * NGÀY HỌC (múi giờ nghiệp vụ, cùng mốc `toStudyDate()` dùng cho chuỗi ngày
- * và cờ "đã ôn hôm nay") thì mỗi ngày phải học đủ 5 bài mới mở khoá hôm đó.
- */
 const REVIEW_QUIZ_LESSONS_REQUIRED = 5;
 
-/**
- * Task 138 — parse chuỗi '12.5h' -> số giờ, clamp 0..500.
- * Export riêng để test được mà không cần dựng cả service.
- */
 export function parseTimeSpent(value: unknown): number {
   if (typeof value === 'number') return clamp(value);
   if (typeof value !== 'string') return 0;
@@ -49,9 +36,7 @@ export class StatsService {
     private readonly achievements: AchievementsService,
   ) {}
 
-  // ---------- Task 136-137 ----------
   async getStats(userId: number) {
-    // Bước 1: gộp về ít roundtrip nhất — user + toàn bộ enrollment trong 1 lần.
     const [user, enrollments] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
@@ -70,7 +55,6 @@ export class StatsService {
     ]);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
-    // Bước 2: tính dẫn xuất.
     const avgProgress = enrollments.length
       ? Math.round(
           enrollments.reduce((s, e) => s + e.progress, 0) / enrollments.length,
@@ -96,7 +80,6 @@ export class StatsService {
     };
   }
 
-  // ---------- Task 139 ----------
   async getXpByCourse(userId: number) {
     const rows = await this.prisma.lessonProgress.groupBy({
       by: ['courseId'],
@@ -113,12 +96,10 @@ export class StatsService {
     };
   }
 
-  // ---------- Task 140-142 ----------
   async completeMission(
     userId: number,
     body: { course_id: string; condition?: string; action?: string },
   ) {
-    // Bước 1: mission phải khớp ĐÚNG (user, course, điều kiện, đang bật).
     const mission = await this.prisma.mission.findUnique({
       where: { userId_courseId: { userId, courseId: body.course_id } },
     });
@@ -137,19 +118,12 @@ export class StatsService {
     const xpGain = mission.xpReward ?? 0;
 
     const result = await this.prisma.$transaction(async (tx) => {
-      // CHIẾM nhiệm vụ một cách NGUYÊN TỬ trước khi cộng bất kỳ phần thưởng nào.
-      //
-      // Kiểm tra isActive ở trên nằm NGOÀI transaction và lệnh tắt isActive
-      // trước đây là ghi vô điều kiện, nên hai request song song đều đọc thấy
-      // "đang hoạt động" rồi CẢ HAI cùng cộng XP + gems. Ở đây điều kiện
-      // isActive:true nằm ngay trong lệnh UPDATE: Postgres đánh giá lại điều
-      // kiện sau khi khoá dòng nên đúng một request nhận count=1.
       const claimed = await tx.mission.updateMany({
         where: { userId, courseId: body.course_id, isActive: true },
         data: { isActive: false },
       });
       if (claimed.count === 0) {
-        return null; // request khác đã nhận thưởng nhiệm vụ này
+        return null;
       }
 
       const user = await tx.user.findUnique({
@@ -158,7 +132,6 @@ export class StatsService {
       });
 
       const today = new Date();
-      // Bước 2: dùng CHUNG StreakService với completeLesson (Sheet 3).
       const newStreak = this.streak.computeNewStreak(
         user?.lastStudyDate,
         user?.streak ?? 0,
@@ -175,7 +148,6 @@ export class StatsService {
         },
       });
 
-      // Bước 3: log XP theo ngày + trao achievement trong cùng transaction.
       const logDate = toStudyDate(today);
       const existing = await tx.userDailyXpLog.findFirst({
         where: { userId, logDate },
@@ -198,14 +170,10 @@ export class StatsService {
       };
     }, TX_OPTIONS);
 
-    // Request thua cuộc trong tranh chấp: nhiệm vụ đã được người khác (chính là
-    // request song song của cùng user) nhận thưởng.
     if (!result) {
       throw new NotFoundException('Không tìm thấy nhiệm vụ đang hoạt động');
     }
 
-    // Trao thành tích SAU commit — tránh giữ connection của pool thêm 5-7 vòng
-    // gọi DB trong khi transaction đang mở (xem giải thích ở LessonsService).
     let awarded: unknown[] = [];
     try {
       awarded = await this.achievements.checkAndAwardAchievements(userId);
@@ -218,16 +186,12 @@ export class StatsService {
     return { ok: true, ...result, new_achievements: awarded };
   }
 
-  // ---------- Task 143 ----------
   async getReviewQuizStatus(userId: number) {
     const [user, todayRows, latest] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { streak: true },
       }),
-      // Lọc thô 48 giờ ở SQL rồi so ngày chính xác trong JS bằng toStudyDate()
-      // — tránh tự tính mốc nửa đêm theo múi giờ (dễ lệch giờ mùa hè/đông),
-      // và đảm bảo "hôm nay" hiểu giống hệt `doneToday` bên dưới.
       this.prisma.lessonProgress.findMany({
         where: {
           userId,
@@ -257,14 +221,12 @@ export class StatsService {
       ok: true,
       streak: user?.streak ?? 0,
       is_unlocked: isUnlocked,
-      /** Số bài hoàn thành TRONG NGÀY HÔM NAY — đếm lại từ 0 mỗi ngày mới. */
       lessons_completed: lessonsCompleted,
       lessons_required: REVIEW_QUIZ_LESSONS_REQUIRED,
       lessons_remaining: Math.max(
         0,
         REVIEW_QUIZ_LESSONS_REQUIRED - lessonsCompleted,
       ),
-      /** Đã nộp một đề ôn trong ngày học hôm nay chưa (mỗi ngày một đề). */
       done_today: doneToday,
     };
   }

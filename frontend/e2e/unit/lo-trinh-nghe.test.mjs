@@ -1,8 +1,3 @@
-// BẢN ĐỒ LỘ TRÌNH NGHỀ (/lo-trinh): mục nào cũng đọc được, bài trỏ đúng, không ô nào đè nhau.
-//
-// VÌ SAO CÓ CỔNG NÀY. Bản đồ xếp tay: thêm một mục là dễ đè lên ô bên cạnh mà không ai thấy cho tới khi mở trang.
-// Liên kết bài học viết bằng mã bài: giáo trình đổi mã thì người học bị đưa tới chỗ trống. Trạng thái đã đánh dấu
-// nằm trên máy người học: đổi `id` hay đọc dữ liệu hỏng phải không làm sập trang.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -110,8 +105,6 @@ test('mọi lối vào "Lộ trình" dẫn tới /lo-trinh, không còn màn cũ
 });
 
 test('khung trang không mang nét vẽ: chữ và biểu tượng trong SVG không thừa kế nét đứt của ô khung', () => {
-  // Hai khối `.khung` (khung trang và ô khung trên bản đồ) từng trùng tên: CSS module gộp chúng thành một lớp, thẻ gốc
-  // của trang nhận stroke 2.5 và dasharray 9 6, rồi mọi <text> và biểu tượng không tự khai nét đều vẽ theo.
   const css = doc('src/components/lo-trinh/lo-trinh.module.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const khoi = (ten) => [...css.matchAll(new RegExp(`(?<=^|\\})\\s*\\.${ten}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]);
   assert.equal(khoi('khung').length, 1, 'lớp khung trang khai nhiều lần');

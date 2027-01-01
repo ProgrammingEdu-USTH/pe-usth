@@ -15,10 +15,6 @@ async function goi(path: string, init?: RequestInit): Promise<{ ok: boolean; bod
   }
 }
 
-/**
- * Một đề của một phần: lấy ở máy chủ, chọn đáp án, nộp cho máy chủ chấm. Bài kiểm tra cuối phần và đề lần hai của cúp đi
- * chung đường này, chỉ khác địa chỉ phát đề.
- */
 export function useDe(duongPhat: string, onNop: () => void) {
   const [de, setDe] = useState<DeOn | null>(null);
   const [diemDat, setDiemDat] = useState(0);
@@ -27,8 +23,6 @@ export function useDe(duongPhat: string, onNop: () => void) {
   const [dangGoi, setDangGoi] = useState(false);
   const [loi, setLoi] = useState('');
 
-  /* Chấm xong thì mỗi câu dài thêm một dòng giải thích, đẩy điểm ở cuối đề ra ngoài màn: nút Nộp trông như không ăn.
-     Không dùng `keoVaoMan`: nó cuộn cả trang, còn ở bản đồ lộ trình đề nằm trong một ngăn cuộn riêng. */
   const khoiDiem = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (ketQua) khoiDiem.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });

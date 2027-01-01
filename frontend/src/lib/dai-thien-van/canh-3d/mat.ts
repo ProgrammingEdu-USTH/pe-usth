@@ -1,10 +1,8 @@
-/** Vật liệu của mặt trời, khí quyển và vành đai. */
 import * as THREE from 'three';
 
 import { anhTex, hat, tamVe } from './chung';
 import { NHIEU_GLSL } from './lo-ve';
 
-/** Vành đai: nhiều dải mảnh đậm nhạt, giữa có khe. */
 export function vanhTex(hatGiong: number) {
   const [c, g] = tamVe(256);
   const r = hat(hatGiong);
@@ -19,7 +17,6 @@ export function vanhTex(hatGiong: number) {
   return anhTex(c);
 }
 
-/** Mặt trời sôi: nhiễu trôi theo thời gian, mép rực. */
 export function matTroiMat(mau: [string, string, string], thoi: { value: number }) {
   return new THREE.ShaderMaterial({
     uniforms: { t: thoi, a: { value: new THREE.Color(mau[0]) }, b: { value: new THREE.Color(mau[1]) }, c: { value: new THREE.Color(mau[2]) } },
@@ -36,7 +33,6 @@ export function matTroiMat(mau: [string, string, string], thoi: { value: number 
   });
 }
 
-/** Vành khí quyển: sáng dần ra mép, cộng màu. */
 export function khiQuyenMat(mau: THREE.Color, manh: number) {
   return new THREE.ShaderMaterial({
     uniforms: { m: { value: mau }, k: { value: manh } },

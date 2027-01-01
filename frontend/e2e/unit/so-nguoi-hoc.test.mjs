@@ -1,17 +1,3 @@
-/**
- * SỐ CỦA NGƯỜI HỌC (`lib/so-nguoi-hoc.ts`): máy chưa có phiên thì KHÔNG một lời gọi mạng nào; có phiên thì MỘT lời
- * gọi `/api/me/overview` (#112), và chỉ khi máy chủ chưa có đường đó (404) mới quay về bốn đường cũ.
- *
- * VÌ SAO CÓ TỆP NÀY: phần lấy số tách khỏi StudyRoom để các màn của Đài dùng chung. Ca ở review-quiz.test.mjs đọc CHỮ
- * của tệp; các ca ở đây CHẠY nó với `fetch` đếm được. Trang công khai mà gọi `apiFetch` khi chưa có phiên thì mỗi con
- * bot một tài khoản khách.
- *
- * ABLATION: gỡ dòng trả sớm trong `laySo` → ca 1 đỏ. Ca 2 là đối chứng của ca 1: nếu `fetch` giả không bắt được gì
- * thì "0 lời gọi" ở ca 1 không nói lên điều gì. Bỏ `khi404` ở lời gọi gộp → ca 3 đỏ; quay về đường cũ với MỌI lỗi
- * (không riêng 404) → ca 4 đỏ.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -47,7 +33,6 @@ const GOP = {
 };
 
 let goi = [];
-/** Trạng thái máy chủ trả cho `/api/me/overview` ở ca đang chạy. */
 let gopTraVe = 200;
 globalThis.fetch = async (url) => {
   const duong = new URL(url).pathname;
@@ -60,7 +45,6 @@ globalThis.fetch = async (url) => {
   return new Response(JSON.stringify(DUONG_CU[duong]), { status: 200 });
 };
 
-// Nạp SAU khi dựng cửa sổ giả: course-progress.ts đọc `window` ngay lúc được nạp.
 const { laySo } = await import('../../src/lib/so-nguoi-hoc.ts');
 const { EMPTY_USER } = await import('../../src/lib/goc-hoc.ts');
 
@@ -110,7 +94,7 @@ test('máy chủ chưa có route gộp (404): quay về bốn đường cũ, s�
     ten: 'Lan',
     xp: 30,
     xong: 2,
-    cup: null, // máy chủ bản cũ chưa có cúp: nói chưa đọc được, không vẽ kệ trống
+    cup: null,
     hang: { rank: 2, value: 30 },
     loai: 'khach',
   });
@@ -120,7 +104,6 @@ test('route gộp lỗi KHÁC 404 (500): không gọi thêm bốn đường, m�
   kho.set('pe_access', 'fx');
   gopTraVe = 500;
   const { user, done } = await laySo('python_advanced', 10);
-  // Máy chủ đang lỗi thì bốn lượt gọi nữa chỉ dồn thêm tải lên đúng chỗ đang hỏng.
   assert.deepEqual(goi, ['/api/me/overview']);
   assert.deepEqual(done, []);
   assert.deepEqual(tom(user), { ten: null, xp: null, xong: null, cup: null, hang: null, loai: 'khach' });

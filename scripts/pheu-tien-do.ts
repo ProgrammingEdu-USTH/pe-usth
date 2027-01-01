@@ -1,20 +1,4 @@
 #!/usr/bin/env ts-node
-/**
- * PHỄU TIẾN ĐỘ theo `sort_order` — CHỈ ĐỌC, không ghi một dòng nào vào DB.
- *
- * Đây là chỉ số sức khoẻ DUY NHẤT mà sản phẩm có đủ dữ liệu để tính hôm nay:
- * không cần lớp ghi vết, không cần sự đồng ý (nó chỉ đọc `enrollments` +
- * `lesson_progress`, hai bảng vốn phải có để sản phẩm chạy).
- *
- * Mọi phép tính nằm ở `src/course-admin/pheu-tien-do.ts` và có Jest chấm; file
- * này chỉ đi lấy hàng rồi in. Lý do tách: phần CÓ THỂ SAI phải kiểm được mà
- * không cần `DATABASE_URL` — cùng khuôn `update-lesson-content.ts`.
- *
- *   npx ts-node scripts/pheu-tien-do.ts                     # khoá mặc định
- *   npx ts-node scripts/pheu-tien-do.ts --course=python_advanced
- *   npx ts-node scripts/pheu-tien-do.ts --tat-ca-tai-khoan  # gồm cả tài khoản thật
- *   npx ts-node scripts/pheu-tien-do.ts --json
- */
 import { PrismaClient } from '../src/generated/prisma';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import {
@@ -42,11 +26,6 @@ async function main(): Promise<number> {
     );
     return 1;
   }
-  // Prisma 7 ĐÒI một driver adapter: `new PrismaClient()` trần ném
-  // PrismaClientInitializationError ngay dòng đầu, tức script không chạy được
-  // lần nào. Bản đầu của tôi viết đúng như vậy — "dựng xong mà không có đường
-  // tới", ở dạng trực tiếp nhất. Dùng cùng adapter với
-  // `update-lesson-content.ts`, đừng nghĩ ra cách thứ hai.
   const prisma = new PrismaClient({
     adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }),
   });
@@ -76,8 +55,6 @@ async function main(): Promise<number> {
       where: { courseId },
       select: { userId: true, lessonId: true },
     });
-    // Bỏ hàng trỏ tới bài không còn thuộc khoá (gói cũ) thay vì gán ô 0 — một
-    // ô 0 bịa ra sẽ nằm im trong bảng và không ai truy được nó từ đâu.
     const hoanThanh: HangHoanThanh[] = [];
     let moCoi = 0;
     for (const t of tienDoTho) {

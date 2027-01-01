@@ -1,8 +1,3 @@
-/* Hộp xin đồng ý ghi nhật ký. Dùng cùng bộ biến màu với studio-chrome.module.css
-   (--edu-*, --st-*) nên nó đi theo theme sáng/tối mà không cần khai lại. */
-
-/* Thanh kiểu cookie (30/11/2026, chủ dự án yêu cầu): đứng ngay trên thanh nút của bài thay vì chiếm chỗ trong trang
-   sách. Chữ cuộn trong khung thấp, hai nút luôn nhìn thấy; không chặn bài học. */
 .hop {
   display: flex;
   align-items: flex-end;
@@ -38,7 +33,6 @@
   margin: 0 0 8px;
 }
 
-/* `summary` của danh sách "ghi lại" gập. Là đích bấm nên có sàn 44px như mọi đích bấm khác của repo. */
 .chiTiet > .tomTat {
   display: flex;
   align-items: center;
@@ -63,7 +57,6 @@
   gap: 4px;
 }
 
-/* Ba mục "KHÔNG ghi" viết liền thành một đoạn: giữ nguyên chữ, vừa thanh trên điện thoại không phải cuộn. */
 .khong {
   margin: 0;
   padding: 0;
@@ -85,9 +78,6 @@
   color: var(--edu-t3);
 }
 
-/* Hai nút cùng cỡ, cùng độ nổi — yêu cầu, không phải thẩm mỹ: xem lý do 1 ở
-   đầu ConsentBanner.tsx. Nếu ai đổi một trong hai thành nút nhấn (màu nền
-   đậm, chữ trắng) thì ca test `consent-banner.test.mjs` sẽ đỏ. */
 .nut {
   display: flex;
   gap: 10px;
@@ -95,7 +85,6 @@
   width: 300px;
 }
 
-/* Máy chủ chưa ghi được lựa chọn: nói ngay cạnh hai nút. */
 .chuaLuu {
   align-self: center;
   max-width: 180px;
@@ -103,18 +92,15 @@
   font-weight: 600;
   color: var(--edu-t1);
 }
-/* `display: none` rút vùng này khỏi cây trợ năng, trình đọc màn hình sẽ lỡ câu báo; `absolute` chỉ bỏ khoảng cách của nó. */
 .chuaLuu:empty {
   position: absolute;
 }
 
-/* Tiêu điểm chỉ tới đây khi người học tự mở hộp (ConsentBanner `focus`). */
 .hop:focus-visible {
   outline: 2px solid var(--edu-t1);
   outline-offset: 2px;
 }
 
-/* Dòng trạng thái ở chân trang bài (ConsentLine). */
 .dong {
   display: flex;
   justify-content: center;
@@ -144,8 +130,6 @@
   text-underline-offset: 3px;
 }
 
-/* Sách mở hai trang: dòng này nằm vào dải số trang ở chân trang phải (đệm đáy 52px của goc-hoc-lesson.css), không đẩy
-   cuốn sách cao thêm. 44px bên phải là chỗ của số trang. */
 @media (min-width: 1000px) {
   :global(html:not([data-theme='thien-van'])) .dong {
     justify-content: flex-end;
@@ -210,13 +194,6 @@
 }
 
 .chon {
-  /* SÀN 44px, và ở đây nó không chỉ là tiện tay. Hộp này là bề mặt PHÁP LÝ:
-     AGENTS.md ghi hai nút phải CÙNG class và CÙNG cỡ (`flex: 1`) vì làm nút
-     "Đồng ý" nổi hơn là lấy sự đồng ý bằng ma sát. Một đích bấm dưới cỡ ngón
-     tay là cùng một họ lỗi: nó làm một trong hai lựa chọn khó bấm hơn. Vì cả
-     hai nút dùng CHUNG lớp này nên sàn áp đều, không nghiêng bên nào.
-     CHƯA ĐO trên thiết bị: hộp chỉ hiện khi `consent?.shouldAsk`, và phiên
-     khách của phép đo đã trả lời xong. */
   min-height: 44px;
   flex: 1;
   padding: 9px 6px;
@@ -229,9 +206,6 @@
   cursor: pointer;
 }
 
-/* Guard con trỏ thật: trên màn cảm ứng `:hover` DÍNH LẠI sau cú chạm nên
-   phần tử kẹt ở trạng thái "đang trỏ vào" — đo 10/11/2026. Lý lẽ và số đo
-   đầy đủ ở `.start` trong `components/code-visualizer/CodeVisualizer.module.css`. */
 @media (hover: hover) and (pointer: fine) {
   .chon:hover:not(:disabled) {
     border-color: var(--edu-t3);
@@ -243,8 +217,6 @@
   cursor: default;
 }
 
-/* "Đài thiên văn" (TV-39): viền của CẢ HAI nút như nhau, bằng --ds-sketch (--edu-sidebar-border trên hộp
-   này chỉ 1,37:1 ngày). Hộp xin đồng ý KHÔNG mang màu khoá: nó nói về nền tảng. */
 :global(html[data-theme="thien-van"][data-tv-dot="2"]) .chon {
   border-color: var(--ds-sketch);
 }

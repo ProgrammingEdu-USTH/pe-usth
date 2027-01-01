@@ -257,7 +257,7 @@ test('gợi ý: hồ sơ trống vẫn có, sở thích đổi thứ tự, tắt
     assert.deepEqual(thieu, [...thieu].sort(), Object.keys(bai).join(' '));
     soDu.add(thieu.filter((x) => !x).length);
   }
-  assert.deepEqual([...soDu].sort(), [0, 1, 2, 3, 4, 5], 'có tập bài mở được một phần dự án, không thì phép so ở trên không canh gì');
+  assert.deepEqual([...soDu].sort(), [0, 1, 2, 3, 4, 5, 6], 'có tập bài mở được một phần dự án, không thì phép so ở trên không canh gì');
   const het = Object.fromEntries(DU_AN_GOI_Y.map((d) => [d.id, 'xong']));
   assert.deepEqual(xem({}, het), []);
 });
@@ -276,7 +276,7 @@ test('gợi ý: đổi mục tiêu thì đổi dự án và nói vì sao; bằng
       const ds = xem(muc, bai);
       assert.equal(ds[0].id, id, `${muc}, ${n} bài`);
       assert.ok(ds[0].lyDo.startsWith(`Hợp với mục tiêu ${h.goi}: ${cau}. `), ds[0].lyDo);
-      assert.equal(ds[1].id, 'chia-tien-tra-sua', 'sở thích đứng ngay sau mục tiêu');
+      assert.equal(ds[1].id, muc === 'ai' && n === 16 ? 'mo-them-mot-gio' : 'chia-tien-tra-sua', 'sở thích đứng ngay sau mục tiêu; dự án làm cùng AI chỉ chen lên khi đã đủ bài');
       assert.equal(ds.at(-1).id, 'bao-cao-doanh-thu', 'chưa học pandas thì chưa mời làm báo cáo');
     }
     assert.equal(dau('mon-hoc', bai), 'chia-tien-tra-sua');

@@ -49,6 +49,13 @@ const O_GO = [
     vi: 'ô gõ đầu vào ở bước "Tìm chỗ hỏng" của dự án nhỏ',
   },
   {
+    lop: 'khungViet',
+    sel: '.khungViet',
+    css: 'src/components/du-an/nam-buoc.module.css',
+    tsx: 'src/components/du-an/nam-buoc-chung.tsx',
+    vi: 'ô tự viết của dự án làm cùng AI',
+  },
+  {
     lop: 'codeArea',
     sel: '.codeArea',
     css: 'src/components/code-input/code-input.module.css',
@@ -269,6 +276,7 @@ const DA_PHU = {
   'src/components/auth/truong-nhap.tsx': 1,
   'src/components/du-an/DuAnLamView.tsx': 1,
   'src/components/du-an/DuAnNhoView.tsx': 1,
+  'src/components/du-an/nam-buoc-chung.tsx': 2,
   'src/components/code-input/CodeField.tsx': 1,
   'src/components/lo-trinh/CuaBanView.tsx': 4,
   'src/components/lesson-chrome/exercises/Recap.tsx': 1,

@@ -3,6 +3,8 @@ import type { Chu, Kho } from '../ho-so/kho.ts';
 import type { BaiRef, HoSo, SoThich, UngVien } from '../ho-so/kieu.ts';
 import { DU_AN_THEO_ID } from '../lo-trinh/du-an.ts';
 import type { MucTieu } from '../lo-trinh/ghep.ts';
+import { DU_AN_NAM_BUOC, TEN_BUOC_5 } from './nam-buoc.ts';
+import { dangO5, docTienDo5 } from './nam-buoc-tien-do.ts';
 import { DU_AN_NHO } from './nho.ts';
 import { buocCua, docTienDoNho } from './nho-tien-do.ts';
 import { docTienDoLam } from './tien-do.ts';
@@ -15,6 +17,7 @@ const BAO_CAO: DuAnGoiY = {
 };
 export const DU_AN_GOI_Y: readonly DuAnGoiY[] = [
   ...DU_AN_NHO.map((d) => ({ id: d.id, ten: d.ten, sanPham: d.sanPham, phut: d.phut, soThich: d.soThich, can: d.can, luyen: d.ham.map((h) => h.bai) })),
+  { ...DU_AN_NAM_BUOC, soThich: null },
   BAO_CAO,
 ];
 
@@ -29,6 +32,7 @@ export function dangODau(chu: Chu, kho: Kho | null): Record<string, DangO> {
     const b = buocCua(t);
     ra[d.id] = b === 4 ? 'xong' : b === 1 ? null : `ở bước "${TEN_BUOC[b - 1]}"`;
   }
+  ra[DU_AN_NAM_BUOC.id] = dangO5(docTienDo5(chu, kho), TEN_BUOC_5);
   const lam = DU_AN_THEO_ID[BAO_CAO.id]?.lam;
   const n = lam ? docTienDoLam(lam, kho).xong.length : 0;
   ra[BAO_CAO.id] = lam && n === lam.chang.length ? 'xong' : n ? `đã xong ${n} trên ${lam!.chang.length} chặng` : null;
@@ -46,7 +50,7 @@ export const HOP_MUC_TIEU: Partial<Record<MucTieu, { goi: string; vi: Readonly<R
     },
   },
   database: { goi: 'học cơ sở dữ liệu', vi: { 'diem-mua-giai': 'cộng mọi dòng lại, việc mà SQL gọi là SUM' } },
-  ai: { goi: 'học AI', vi: { 'doan-so-nong-lanh': 'đo xem đoán lệch bao nhiêu, thứ máy cũng cần khi học' } },
+  ai: { goi: 'học AI', vi: { 'doan-so-nong-lanh': 'đo xem đoán lệch bao nhiêu, thứ máy cũng cần khi học', 'mo-them-mot-gio': 'giao việc cho AI rồi tự tìm chỗ AI làm sai' } },
 };
 
 function mucTieuDuAn(hoSo: HoSo) {
@@ -55,6 +59,7 @@ function mucTieuDuAn(hoSo: HoSo) {
   return m ? HOP_MUC_TIEU[m] : undefined;
 }
 
+const CAN_DU_BAI: readonly string[] = [DU_AN_NAM_BUOC.id, BAO_CAO.id];
 const ref = (ma: string): BaiRef => ({ khoa: 'python_advanced', ma });
 
 export type GoiYDuAn = Pick<DuAnGoiY, 'id' | 'ten' | 'sanPham' | 'phut'> & {
@@ -79,13 +84,13 @@ export function goiYDuAn(hoSo: HoSo, dangO: Record<string, DangO>, tenBai: (ma: 
   );
   const theoId = new Map(xep.map((g) => [g.id, g]));
   const thieu = theoKhaoSat.filter((d) => theoId.get(d.id)!.thieu.length);
-  const thuTu = [...xep.filter((g) => !g.thieu.length), ...thieu.filter((d) => d.id !== BAO_CAO.id), ...thieu.filter((d) => d.id === BAO_CAO.id)].map((x) => x.id);
+  const thuTu = [...xep.filter((g) => !g.thieu.length), ...thieu.filter((d) => !CAN_DU_BAI.includes(d.id)), ...DU_AN_GOI_Y.filter((d) => CAN_DU_BAI.includes(d.id) && thieu.includes(d))].map((x) => x.id);
   const ds = thuTu.map((id): GoiYDuAn => {
     const d = con.find((x) => x.id === id)!;
     const g = theoId.get(id)!;
     const dangDo = Boolean(dangO[id]);
     const hocTruoc = g.thieu[0]?.ma ?? null;
-    const nho = id !== BAO_CAO.id;
+    const nho = !CAN_DU_BAI.includes(id);
     const theo = hocTruoc && nho && !g.vi.length ? 'Bước đầu chỉ cần gõ số rồi xem kết quả, chưa cần biết viết mã.' : g.lyDo;
     const khaoSat = muc?.vi[id] ? `Hợp với mục tiêu ${muc.goi}: ${muc.vi[id]}. ` : hop(d) ? `Bạn thích ${THICH[thich!]}. ` : '';
     return {

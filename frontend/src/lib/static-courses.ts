@@ -1,9 +1,3 @@
-// Khoá học đóng gói thành tệp tĩnh dưới /static/courses (xem scripts/pe-doc).
-//
-// Chúng dùng CHUNG màn bài học với khoá Python nhưng KHÔNG đụng tới backend:
-// không ghi danh, không tạo tài khoản khách, không ghi nhật ký. Tiến độ nằm
-// trên máy người học. `useLessonData` là chỗ duy nhất rẽ nhánh theo file này.
-
 export const STATIC_COURSES = {
   database: { title: 'Database', slug: 'sql' },
   database_advanced: { title: 'Database Advanced', slug: 'database-advanced' },
@@ -16,15 +10,10 @@ export function isStaticCourse(courseId: string): courseId is StaticCourseId {
   return Object.hasOwn(STATIC_COURSES, courseId);
 }
 
-/** Nội dung một bài, `lessonNo` đếm từ 1 như `sort_order` của khoá Python. */
 export function lessonBundleUrl(courseId: StaticCourseId, lessonNo: number): string {
   return `/static/courses/${courseId}/lessons/${lessonNo}.json`;
 }
 
-/**
- * Chủ của bản nháp khi không có tài khoản. Phải KHÁC 0: `useLessonDraft` coi
- * giá trị falsy là "chưa nạp xong" và sẽ không lưu gì.
- */
 export const LOCAL_LEARNER = -1;
 
 export function doneKey(courseId: StaticCourseId): string {
@@ -41,7 +30,6 @@ function thisBrowser(): Store | null {
   }
 }
 
-/** Số bài đã đánh dấu hoàn thành, tăng dần. Dữ liệu hỏng thì coi như chưa có. */
 export function readDone(courseId: StaticCourseId, store: Store | null = thisBrowser()): number[] {
   try {
     const raw: unknown = JSON.parse(store?.getItem(doneKey(courseId)) ?? '[]');
@@ -53,7 +41,6 @@ export function readDone(courseId: StaticCourseId, store: Store | null = thisBro
   }
 }
 
-/** Trả về `false` khi trình duyệt không cho ghi, để giao diện đừng báo đã lưu. */
 export function markDone(
   courseId: StaticCourseId,
   lessonNo: number,

@@ -9,18 +9,6 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { AN_HAN_MS, DiagnosticService } from './diagnostic.service';
 
-/**
- * Service bài chẩn đoán T-11, chạy trên một DB GIẢ trong bộ nhớ.
- *
- * DB giả giữ đúng HAI ràng buộc mà service dựa vào, và chỉ hai cái đó: UNIQUE (user_id, form, form_version) của
- * `diagnostic_attempts` và UNIQUE (attempt_id, item_id) của `diagnostic_responses`. Mỗi phép gọi nhường lượt
- * (`setImmediate`) trước khi đọc hay ghi, nên `Promise.all` của nhiều request thật sự xen kẽ nhau: một service
- * kiểu "đọc rồi mới ghi" sẽ thua ở các ca song song. Ràng buộc thật được chứng minh riêng trên Postgres 16 bằng
- * chính tệp migration (ghi ở mô tả PR), vì CI không có Postgres.
- *
- * Mọi câu hỏi ở đây là ĐỀ GIẢ. Kho đánh giá thật không nằm trong repo.
- */
-
 const nhuong = () => new Promise<void>((r) => setImmediate(r));
 
 type Hang = Record<string, any>;
@@ -199,7 +187,6 @@ function dbGia() {
         return { count: data.length };
       },
     },
-    // Transaction: chạy fn, ném thì trả lại trạng thái trước đó (rollback).
     $transaction: async (fn: (tx: any) => Promise<unknown>) => {
       const truoc = structuredClone({
         attempts: s.attempts,
@@ -229,10 +216,6 @@ function dung(batCo = true) {
   return { svc, ...db };
 }
 
-/**
- * Chuỗi chỉ có trong ĐÁP ÁN của đề giả. Thấy nó trong phản hồi là lộ đáp án. Không đưa `"correct"` vào đây:
- * bảng kết quả theo chiều có trường đếm tên `correct`; đáp án mcq được canh riêng trên danh sách câu.
- */
 const DAU_DAP_AN = /BI_MAT_|"accept"|"order"|"answer"/;
 
 describe('DiagnosticService (T-11)', () => {
@@ -434,7 +417,6 @@ describe('DiagnosticService (T-11)', () => {
         available: 2,
       }),
     );
-    // Câu trả lời của chính người học không quay lại trong kết quả, nên chuỗi đáp án cũng không.
     expect(JSON.stringify(kq)).not.toMatch(DAU_DAP_AN);
   });
 

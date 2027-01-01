@@ -1,21 +1,16 @@
-// Bộ chấm Arena trên trình duyệt — chuyển từ demo_web/src/arena/arena-grader.service.ts.
-// Cùng thuật toán: chạy từng test trong worker Pyodide, trang chủ đếm giờ (nạp / khai báo / mỗi test / tổng),
-// test quá giờ thì giết worker, dựng worker mới chạy tiếp từ test sau (tối đa MAX_REBUILDS lần),
-// so kết quả bằng jsonEqual nghiêm ngặt. Khác bản gốc: giữ sẵn một worker "ấm" để khỏi chờ nạp Pyodide,
-// và thời gian nạp lần đầu (tải Pyodide, ~13 MB, tự host + Service Worker cache) không tính vào giới hạn tổng.
 import { HARNESS_PY } from './harness.js';
+import { HARNESS_BAI_PY } from './harness-bai.js';
+import { SUA_PY } from './sua-mot-cho.js';
 
-// pe-usth: Pyodide 314.0.7 tự host CÙNG ORIGIN (frontend/public/pyodide/v314.0.7/, cache immutable theo
-// next.config.ts) — CSP connect-src không cho CDN, và chấm với máy phải chạy được khi không có backend.
-// Bản 314 chỉ phát pyodide.mjs nên worker là MODULE worker (xem grader.worker.js).
 export const PYODIDE_URL = new URL('/pyodide/v314.0.7/', location.origin).href;
 export const LOAD_TIMEOUT_MS = 60_000;
 export const DEFINE_TIMEOUT_MS = 2_000;
 export const TOTAL_TIMEOUT_MS = 30_000;
 export const MAX_REBUILDS = 3;
+export const SOI_LOAD_MS = 180_000;
+export const SOI_TIMEOUT_MS = 6_000;
 export const MAX_TEXT = 200;
 
-/** So sánh sâu nghiêm ngặt giữa hai giá trị JSON (kiểu phải khớp: true ≠ 1). */
 export function jsonEqual(a, b) {
   if (a === null || b === null) return a === b;
   if (typeof a !== typeof b) return false;
@@ -32,10 +27,9 @@ export function jsonEqual(a, b) {
 }
 const cut = (s) => (s === undefined ? undefined : String(s).slice(0, MAX_TEXT));
 
-/* ---------- worker ấm ---------- */
 let spare = null;
 let loadListeners = new Set();
-let loaded = false; // đã từng nạp xong Pyodide ít nhất một lần (lần sau nhanh nhờ cache)
+let loaded = false;
 
 function spawn() {
   const worker = new Worker(new URL('./grader.worker.js', import.meta.url), { type: 'module' });
@@ -49,13 +43,15 @@ function spawn() {
     worker.addEventListener('message', onMsg);
     worker.addEventListener('error', onErr);
   });
-  worker.postMessage({ type: 'init', indexURL: PYODIDE_URL, harness: HARNESS_PY });
+  worker.postMessage({ type: 'init', indexURL: PYODIDE_URL, harness: HARNESS_PY + HARNESS_BAI_PY + SUA_PY });
   const s = { worker, ready };
-  ready.then((ok) => loadListeners.forEach((f) => f(ok)));
+  ready.then((ok) => {
+    if (!ok && spare === s) spare = null;
+    loadListeners.forEach((f) => f(ok));
+  });
   return s;
 }
 
-/** Nạp sẵn Pyodide (gọi khi mở Arena). Trả Promise<boolean>. */
 export function warmUp() {
   if (!spare) spare = spawn();
   return spare.ready;
@@ -69,7 +65,6 @@ function take() {
   return s;
 }
 
-/* ---------- một lượt worker ---------- */
 function runWorker({ code, calls, perTestMs, totalDeadline, onReady, onResult }) {
   return new Promise((resolve) => {
     const { worker, ready } = take();
@@ -124,14 +119,8 @@ function runWorker({ code, calls, perTestMs, totalDeadline, onReady, onResult })
   });
 }
 
-/* ---------- chấm (mỗi lúc một bài) ---------- */
 let chain = Promise.resolve();
 
-/**
- * Chấm `code` với danh sách test [{args, expected}]; publicCount test đầu là công khai.
- * → { status:'graded'|'rejected'|'error', message, passed, total, publicResults, hiddenPassed, hiddenTotal, details }
- *   details: kết quả từng test công khai kèm expected (chỉ để hiện "Chạy thử").
- */
 export function grade(code, tests, { perTestMs = 2000, publicCount = tests.length } = {}) {
   const job = chain.then(() => run(code, tests, perTestMs, publicCount));
   chain = job.catch(() => {});
@@ -142,12 +131,12 @@ async function run(code, tests, perTestMs, publicCount) {
   const total = tests.length;
   const base = (status, message) => ({ status, message, passed: 0, total, publicResults: [], hiddenPassed: 0, hiddenTotal: total - publicCount });
   const results = Array.from({ length: total });
-  let deadline = null; // bắt đầu đếm tổng khi worker đầu tiên sẵn sàng
+  let deadline = null;
   let next = 0, rebuilds = 0, firstRun = true;
 
   try {
     while (next < total) {
-      const calls = tests.slice(next).map((t, i) => ({ index: next + i, args: t.args })); // chỉ args
+      const calls = tests.slice(next).map((t, i) => ({ index: next + i, args: t.args }));
       const end = await runWorker({
         code, calls, perTestMs,
         totalDeadline: () => deadline,
@@ -180,7 +169,7 @@ async function run(code, tests, perTestMs, publicCount) {
       }
     }
   } finally {
-    setTimeout(warmUp, 50); // chuẩn bị worker cho lần sau
+    setTimeout(warmUp, 50);
   }
 
   let passed = 0, hiddenPassed = 0;
@@ -202,4 +191,55 @@ async function run(code, tests, perTestMs, publicCount) {
     } else if (good) hiddenPassed++;
   });
   return { status: 'graded', message: null, passed, total, publicResults, hiddenPassed, hiddenTotal: total - publicCount, details };
+}
+
+let giu = null;
+let ngat = null;
+let soSoi = 0;
+let chuoiSoi = Promise.resolve();
+
+export const soi = (ma, khuon, ds) => xepHang({ type: 'soi', ma, khuon, ds });
+export const suaMotCho = (code, khuon, ds, can) => xepHang({ type: 'sua', code, khuon, ds, can });
+function xepHang(tin) {
+  const viec = chuoiSoi.then(() => motLuotSoi(tin));
+  chuoiSoi = viec.catch(() => {});
+  return viec;
+}
+const LOI_SOI = { NAP: 'Không tải được Python. Kiểm tra mạng rồi thử lại.', LAU: 'Mã chạy quá lâu nên đã bị dừng.', NGAT: 'Đã rời trận.' };
+const loiSoi = (code) => Object.assign(new Error(LOI_SOI[code]), { code });
+
+async function motLuotSoi(tin) {
+  const w = (giu ??= take());
+  const het = new AbortController();
+  let hen;
+  const bo = new Promise((_, no) => { ngat = () => no(loiSoi('NGAT')); });
+  const qua = (ms, code) => new Promise((_, no) => { hen = setTimeout(() => no(loiSoi(code)), ms); });
+  try {
+    if (!(await Promise.race([w.ready, bo, qua(SOI_LOAD_MS, 'NAP')]))) throw loiSoi('NAP');
+    clearTimeout(hen);
+    const id = ++soSoi;
+    const nhan = new Promise((ok, no) => {
+      w.worker.addEventListener('message', ({ data }) => {
+        if (data?.type === 'soi' && data.id === id) ok(data.kq);
+        else if (data?.type === 'fatal') no(loiSoi('LAU'));
+      }, het);
+      w.worker.addEventListener('error', () => no(loiSoi('LAU')), het);
+    });
+    w.worker.postMessage({ ...tin, id });
+    return await Promise.race([nhan, bo, qua(SOI_TIMEOUT_MS, 'LAU')]);
+  } catch (e) {
+    if (giu === w) boSoi();
+    if (e.code === 'LAU') void warmUp();
+    throw e;
+  } finally {
+    ngat = null;
+    clearTimeout(hen);
+    het.abort();
+  }
+}
+
+export function boSoi() {
+  giu?.worker.terminate();
+  giu = null;
+  ngat?.();
 }

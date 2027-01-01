@@ -1,0 +1,21 @@
+# Chính sách xuống dòng (T-02): xem .gitattributes và docs/git-eol.md.
+# Tệp này chỉ để trình soạn thảo GHI ĐÚNG ngay từ đầu (LF, UTF-8). Nó cố ý không
+# bật insert_final_newline hay trim_trailing_whitespace: bật lên thì mở một tệp
+# sinh ra (out/, curricula.json) rồi lưu là làm lệch bản dựng đã commit.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_size = 4
+
+# Vendor và bản chép giữ nguyên byte (khớp các dòng -text trong .gitattributes).
+[{frontend/public/pyodide/**,frontend/public/monaco/**,scripts/pe-doc/source/**}]
+charset = unset
+end_of_line = unset
+indent_style = unset
+indent_size = unset

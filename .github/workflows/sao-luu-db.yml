@@ -1,0 +1,106 @@
+name: Sao lưu DB hằng ngày
+
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sao-luu-db
+  cancel-in-progress: false
+
+jobs:
+  sao-luu:
+    if: >-
+      github.repository == 'ProgrammingEdu-USTH/pe-usth' &&
+      (github.event_name == 'workflow_dispatch' || vars.SAO_LUU_BAT == '1')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: sao-luu-db
+    env:
+      PG_MAJOR: ${{ vars.SAO_LUU_PG_MAJOR || '17' }}
+    services:
+      db-tam:
+        image: postgres:${{ vars.SAO_LUU_PG_MAJOR || '17' }}
+        env:
+          POSTGRES_USER: tam
+          POSTGRES_PASSWORD: tam
+          POSTGRES_DB: tam
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tam"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Che host DB khỏi log
+        env:
+          URL: ${{ secrets.SAO_LUU_DATABASE_URL }}
+        run: |
+          [ -n "$URL" ] || { echo "::error::Chưa có secret SAO_LUU_DATABASE_URL trong environment sao-luu-db"; exit 1; }
+          host=$(printf '%s' "$URL" | sed -E 's#^[a-z]+://([^@/]*@)?([^:/?]+).*#\2#')
+          echo "::add-mask::$host"
+
+      - name: Cài postgresql-client-${{ env.PG_MAJOR }} và age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-client-$PG_MAJOR" age
+          echo "/usr/lib/postgresql/$PG_MAJOR/bin" >> "$GITHUB_PATH"
+
+      - name: Sao lưu, thử khôi phục, mã hoá
+        env:
+          SAO_LUU_NGUON: ${{ secrets.SAO_LUU_DATABASE_URL }}
+          SAO_LUU_DB_TAM: postgresql://tam:tam@localhost:5432/tam
+          SAO_LUU_AGE_RECIPIENTS: ${{ vars.SAO_LUU_AGE_RECIPIENTS }}
+          SAO_LUU_THU_MUC: ${{ runner.temp }}/sao-luu
+        run: |
+          pg_dump --version
+          bash scripts/sao-luu/sao-luu.sh > "$RUNNER_TEMP/ten-tep"
+          echo "TEP=$(basename "$(cat "$RUNNER_TEMP/ten-tep")")" >> "$GITHUB_ENV"
+
+      - name: Cất bản mã hoá
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.TEP }}
+          path: ${{ runner.temp }}/sao-luu/
+          if-no-files-found: error
+          retention-days: ${{ vars.SAO_LUU_GIU_NGAY || 14 }}
+          compression-level: 0
+
+      - name: Tóm tắt
+        run: |
+          {
+            echo "### Sao lưu DB"
+            echo "- Tệp: \`$TEP\` (mã hoá age, giữ ${{ vars.SAO_LUU_GIU_NGAY || 14 }} ngày)"
+            echo "- Đã thử khôi phục vào Postgres $PG_MAJOR trống: đạt"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Báo khi thất bại
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIEU_DE: Sao lưu DB hằng ngày thất bại
+          LUOT: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          so=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+                 --jq "[.[] | select(.title == \"$TIEU_DE\") | .number][0] // empty")
+          than="Lượt sao lưu $LUOT thất bại. Mở log để xem bước hỏng; runbook ở repo tai-lieu. (#141)"
+          if [ -n "$so" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$so/comments" -f body="$than" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TIEU_DE" -f body="$than" >/dev/null
+          fi

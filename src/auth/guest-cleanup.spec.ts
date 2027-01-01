@@ -21,8 +21,6 @@ const DAY = 86_400_000;
 const NOW = new Date('2026-11-02T00:00:00Z');
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * DAY);
 
-// Đúng hình dạng AuthService.guest() tạo (AGENTS.md: fixture không giống dữ liệu thật
-// thì test vô dụng): email guest_<uuid>@guest.local, password '', không OAuth.
 const guest = (over: Partial<GuestCandidate> = {}): GuestCandidate => ({
   id: 1,
   email: `guest_${randomUUID()}@guest.local`,
@@ -52,15 +50,11 @@ const reasonOf = (c: GuestCandidate, opts = OPTS) => {
   return sel.toDelete.length ? 'xoa' : sel.skipped[0].reason;
 };
 
-// Mọi khoá ngoại trong migration thật, dạng { from: 'bảng.cột', to: 'bảng' }.
 const MIGRATIONS = join(__dirname, '..', '..', 'prisma', 'migrations');
 const FKS = readdirSync(MIGRATIONS, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .flatMap((d) => {
     const sql = readFileSync(join(MIGRATIONS, d.name, 'migration.sql'), 'utf8');
-    // `\s+` chứ không dấu cách đơn: migration `learning_event_consents` viết ALTER TABLE …
-    // ADD CONSTRAINT … FOREIGN KEY … trên NHIỀU dòng, và regex một dòng bỏ sót nó — khiến cổng
-    // "mọi khoá ngoại tới users đều được khai" MÙ với đúng bảng mới nhất (23/11/2026, #363).
     return [
       ...sql.matchAll(
         /ALTER TABLE "(\w+)"\s+ADD CONSTRAINT "\w+"\s+FOREIGN KEY \("(\w+)"\)\s+REFERENCES "(\w+)"/g,
@@ -192,7 +186,6 @@ describe('danh sách khoá ngoại tới users', () => {
   });
 
   it('mọi khoá ngoại tới users đều nằm trong DELETE_ORDER, CASCADE_REFS hoặc GUARDED_REFS', () => {
-    // Thêm bảng trỏ vào users mà quên thêm vào đây thì DELETE users sẽ vỡ giữa chừng.
     expect(unknownUserRefs(userRefs)).toEqual([]);
   });
 

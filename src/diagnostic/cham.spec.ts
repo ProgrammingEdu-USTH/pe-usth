@@ -8,11 +8,6 @@ import {
   tongHop,
 } from './cham';
 
-/**
- * Luật chấm thuần của bài chẩn đoán T-11. Mọi câu ở đây là ĐỀ GIẢ dựng cho test, không phải câu của kho
- * đánh giá (kho đó không nằm trong repo).
- */
-
 const MCQ: Cau = {
   kind: 'mcq',
   prompt: { question: 'x = 3\nIn ra gì?', options: ['3', 'x', 'Lỗi'] },
@@ -156,7 +151,6 @@ describe('tongHop — kết quả theo chiều, không điểm tổng', () => {
         ['q1', { outcome: 'correct' as const, num: 1, den: 1 }],
         ['q2', { outcome: 'skipped' as const, num: 0, den: 1 }],
         ['q3', { outcome: 'partial' as const, num: 1, den: 3 }],
-        // q4 không có điểm → coi như bỏ qua, KHÔNG coi là sai
       ]),
     );
     expect(kq.nature).toBe('tham_khao');

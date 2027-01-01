@@ -44,14 +44,8 @@
                     body: JSON.stringify({ mission_id: 'htmlcss', condition: cond, action: act }),
                 });
                 const data = await res.json();
-                // Backend trả { ok, xp_earned, gems_earned, streak, new_achievements }
-                // (stats.service.ts completeMission) — KHÔNG có `success`, `gems`,
-                // `message`. Đọc sai nên nộp bài ĐÚNG vẫn rơi vào nhánh lỗi và in
-                // "> [LỖI] undefined"; còn nhánh đúng thì data.gems.toLocaleString
-                // sẽ ném vì gems là undefined.
                 if (data.ok || data.success) {
                     output.innerHTML = "<span class='text-green-400 font-bold'>> [OK] 480px &lt; 768px → Mobile layout được áp dụng! 📱</span>";
-                    // gems_earned là PHẦN CỘNG THÊM (10), không phải tổng — cộng vào số đang hiện
                     var _g = document.getElementById("gems-count");
                     if (_g) {
                         var _cur = parseInt(String(_g.innerText).replace(/[^0-9]/g, ""), 10) || 0;

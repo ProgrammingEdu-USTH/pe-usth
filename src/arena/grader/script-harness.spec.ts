@@ -1,12 +1,3 @@
-/**
- * Harness "chạy cả chương trình" của Bàn thí nghiệm (script-harness.py.ts), chạy bằng Python THẬT của máy
- * (CI: python3 trên Ubuntu) — không cần Docker. Bộ khung dưới làm đúng việc của docker-driver.py.ts với
- * một bài: exec harness, `_arena_define(code)`, rồi `_arena_call([stdin])`.
- *
- * Canh những thứ trang /ide hiển thị: chữ in ra và dữ liệu input(), traceback trỏ đúng dòng của
- * main.py (không lộ khung của harness), lỗi cú pháp, sys.exit, trần đầu ra, hết giờ, và module không có
- * trong image (phải trả `missingModule` để trang chạy lại trong trình duyệt).
- */
 import { spawnSync } from 'node:child_process';
 import { SCRIPT_HARNESS_PY } from './script-harness.py';
 import { harnessFor } from './docker-sandbox';
@@ -14,7 +5,7 @@ import { HARNESS_PY } from './harness.py';
 
 const KHUNG = [
   'import sys, json',
-  "p = json.loads(sys.stdin.buffer.read().decode('utf-8'))", // -I bỏ qua PYTHONIOENCODING: đọc UTF-8 tường minh
+  "p = json.loads(sys.stdin.buffer.read().decode('utf-8'))",
   "g = {'__name__': 'arena_harness'}",
   "exec(compile(p['harness'], '<harness>', 'exec'), g)",
   "g['_arena_define'](p['code'])",
@@ -105,9 +96,6 @@ describe('script-harness (Bàn thí nghiệm chạy trên máy chấm)', () => {
     expect(r.outputTruncated).toBe(true);
   });
 
-  // setitimer chỉ có trên Unix — container chấm là Linux, CI là Ubuntu. KHÔNG dùng it.skip trên Windows: ca bỏ
-  // qua làm số ca đo trên Windows lệch số CI đo, và check-moc-chay đỏ trên CI. Trên Windows ca dừng ngay (vòng
-  // lặp vô hạn không có gì cắt); bằng chứng thật nằm ở lượt chạy trên Linux.
   it('vòng lặp vô hạn bị dừng ở trần thời gian, giữ phần đã in', () => {
     if (process.platform === 'win32') return;
     {

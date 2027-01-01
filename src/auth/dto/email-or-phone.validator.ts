@@ -4,13 +4,6 @@ import {
   ValidationOptions,
 } from 'class-validator';
 
-/**
- * Bắt buộc có ít nhất 1 trong các field được liệt kê.
- *
- * PHẢI gắn lên một field LUÔN BẮT BUỘC (vd: password), KHÔNG gắn lên field có
- * @IsOptional(): class-validator bỏ qua mọi validator còn lại của property khi
- * giá trị undefined, nên đặt ở đó thì rule này không bao giờ chạy.
- */
 export function RequireAtLeastOne(
   fields: string[],
   validationOptions?: ValidationOptions,

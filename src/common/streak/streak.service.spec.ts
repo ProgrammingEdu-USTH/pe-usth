@@ -2,12 +2,9 @@ import { NGAY_AN_HAN, StreakService, toStudyDate } from './streak.service';
 
 describe('StreakService.computeNewStreak (Task 118)', () => {
   const svc = new StreakService();
-  // Giờ VIỆT NAM tường minh (+07:00), không theo múi giờ máy chạy test: `new Date(2026, 7, 5, 23, 59)` trên máy CI
-  // (UTC) là ngày 6 ở Việt Nam, nên ca "bỏ qua giờ phút" từng đạt ở máy nhà mà trượt trên CI (đỏ từ 01/12/2026).
   const vn = (day: number, h = 12, m = 0) =>
     new Date(Date.UTC(2026, 7, day, h - 7, m));
-  const today = vn(6); // 06/08/2026
-  // Mô phỏng giá trị đọc từ cột @db.Date (Prisma trả về UTC midnight).
+  const today = vn(6);
   const d = (day: number) => toStudyDate(vn(day));
 
   it('chưa học bao giờ -> bắt đầu chuỗi = 1', () => {
@@ -40,7 +37,6 @@ describe('StreakService.computeNewStreak (Task 118)', () => {
   it('so sánh theo NGÀY, bỏ qua giờ phút', () => {
     const lateYesterday = toStudyDate(vn(5, 23, 59));
     const earlyToday = vn(6, 0, 1);
-    // Chỉ cách nhau 2 phút nhưng khác ngày -> vẫn tính là +1.
     expect(svc.computeNewStreak(lateYesterday, 3, earlyToday)).toBe(4);
   });
 

@@ -1,23 +1,6 @@
-// Hạn của cookie mốc `pe_has_session` — nửa FRONTEND của hợp đồng
-// `refreshExpiresIn` (nửa backend: src/auth/refresh-expires-contract.spec.ts).
-//
-// VÌ SAO CÓ FILE NÀY: cookie mốc từng ghi cứng `max-age=28800` (8 giờ) ở BỐN
-// chỗ, trong khi production đặt `JWT_REFRESH_EXPIRES=24h` — đọc nguyên văn
-// response header của production ngày 25/10/2026:
-//   set-cookie: pe_refresh=…; Max-Age=86400; Path=/auth; HttpOnly; Secure; SameSite=Lax
-// Lệch 3 lần. Từ giờ thứ 8 tới giờ thứ 24, phiên còn sống nhưng cookie mốc đã
-// hết, nên trang công khai hiện "chưa đăng nhập" và badge "Tiếp tục ở bài X"
-// biến mất dù tiến độ còn nguyên.
-//
-// Hướng lệch có hậu quả KHÁC NHAU, nên hằng dự phòng cố ý chọn NGẮN:
-//  · đoán ngắn hơn hạn thật → mất cái badge, tiến độ còn;
-//  · đoán DÀI hơn → trang công khai mời vào một phiên đã chết, `apiFetch`
-//    refresh không được rồi rơi xuống `ensureGuest()` và cấp tài khoản khách
-//    MỚI — người học thấy như mất sạch tiến độ.
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-/** Thay `document` bằng bản ghi lại mọi chuỗi cookie được gán. */
 function dungDocumentGia() {
   const daGhi = [];
   globalThis.document = {
@@ -56,8 +39,6 @@ test('máy chủ không nói thì về hạn dự phòng', () => {
 });
 
 test('hạn dự phòng phải NGẮN, không được dài hơn mặc định 8h của máy chủ', () => {
-  // Nếu ai đó nâng nó lên "cho khớp production 24h" thì đổi luôn hướng lệch
-  // sang hướng làm mất tiến độ. Ca này canh đúng chỗ đó.
   assert.equal(HAN_DU_PHONG_GIAY, 8 * 3600);
 });
 
@@ -68,7 +49,6 @@ test('số lẻ bị làm tròn xuống, cookie không nhận số thực', () =
 });
 
 test('document ném thì không làm sập cả lần refresh', () => {
-  // Chrome ném SecurityError khi người dùng chặn "site data".
   globalThis.document = {
     set cookie(_v) { throw new Error('SecurityError'); },
     get cookie() { return ''; },

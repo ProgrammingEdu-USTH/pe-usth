@@ -46,15 +46,8 @@ export const PRIVATE_WAIT_MS = 10 * 60_000;
 export const QUEUE_WAIT_MS = 2 * 60_000;
 export const SUBMIT_GAP_MS = 10_000;
 export const MAX_SUBMISSIONS = 10;
-/**
- * Một lần nộp chưa chấm xong trong ngần này ms vẫn được chờ trước khi chốt hết
- * giờ. Phải bao được thời gian tối đa trong hàng đợi chấm: MAX_QUEUE bài chờ +
- * 1 bài đang chạy, mỗi bài tối đa TOTAL_TIMEOUT_MS, cộng biên 10 s.
- */
-/** Thời gian tối đa chờ bản backend khác đo xong Big O trước khi phân định. */
 const JUDGE_WAIT_MS = 20_000;
 
-/** Số lần đo lại Big O khi runner hết chỗ (xem measureOne). */
 const MEASURE_RETRIES = 3;
 
 export const PENDING_GRACE_MS = (MAX_QUEUE + 1) * TOTAL_TIMEOUT_MS + 10_000;
@@ -63,7 +56,6 @@ const MAX_INT4 = 2_147_483_647;
 const LOCK_MATCHES = 727001;
 const LOCK_SUBMIT = 727002;
 const LOCK_FINISH = 727003;
-/** Khoá theo người chơi: mọi đường đưa user X vào một trận (tạo/vào phòng, ghép) đều giữ khoá của X. */
 const LOCK_USER = 727004;
 
 const MATCH_INCLUDE = {
@@ -90,8 +82,6 @@ export class ArenaService {
     private readonly prisma: PrismaService,
     private readonly grader: ArenaGraderService,
   ) {}
-
-  // ---------------------------------------------------------------- helpers
 
   private async lock(tx: Tx, key: number): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${key}::bigint)`;
@@ -147,7 +137,6 @@ export class ArenaService {
     };
   }
 
-  /** Huỷ lười mọi trận waiting đã hết hạn (gọi trong giao dịch có khoá). */
   private async expireWaiting(tx: Tx, now: Date): Promise<void> {
     await tx.arenaMatch.updateMany({
       where: {
@@ -167,10 +156,6 @@ export class ArenaService {
     });
   }
 
-  /**
-   * Chỉ huỷ phòng chờ đã hết hạn CỦA user này. Không quét toàn bảng như expireWaiting: quét chung
-   * trong mọi giao dịch làm các giao dịch tranh khoá dòng của cùng những phòng hết hạn.
-   */
   private async expireOwnWaiting(
     tx: Tx,
     userId: number,
@@ -195,7 +180,6 @@ export class ArenaService {
     });
   }
 
-  /** Mã phòng ngẫu nhiên trùng (ràng buộc unique, P2002) thì thử lại với mã khác. */
   private async retryOnCodeClash<T>(fn: () => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -234,7 +218,6 @@ export class ArenaService {
     return best;
   }
 
-  /** Gắn Big O / số đo (từ detail của bài nộp) vào bài tốt nhất để phân định. */
   private withMeasures(
     best: BestSubmission | null,
     rows: Array<{ id: number; detail?: unknown }>,
@@ -251,12 +234,6 @@ export class ArenaService {
     };
   }
 
-  // ------------------------------------------------------- chốt bài & phân định
-
-  /**
-   * Đánh dấu người chơi đã CHỐT bài (idempotent). Nếu cả hai đã chốt → đo Big O bài tốt nhất của hai bên rồi
-   * phân định (judgeAndFinish). Chỉ một bên chốt → đo trước bài của bên đó ở nền để lúc phân định khỏi chờ.
-   */
   private async markDone(
     matchId: number,
     userId: number,
@@ -281,7 +258,6 @@ export class ArenaService {
     }
   }
 
-  /** Người chơi bấm "Chốt bài": cần đã có ít nhất một bài được chấm. */
   async finalize(userId: number, id: number) {
     const m = await this.finalizeIfExpired(
       await this.participantMatch(userId, id),
@@ -308,7 +284,6 @@ export class ArenaService {
     return this.envelope(await this.reload(id), userId);
   }
 
-  /** Cả hai đã chốt: đo Big O bài tốt nhất của hai bên (chờ tối đa ~20 s) rồi chốt trận theo luật phân định. */
   private async judgeAndFinish(matchId: number): Promise<void> {
     const m = await this.prisma.arenaMatch.findUnique({
       where: { id: matchId },
@@ -319,10 +294,6 @@ export class ArenaService {
     await this.finish(matchId, 'judged', {});
   }
 
-  /**
-   * Đo Big O bài tốt nhất của một người (nếu đủ điều kiện và chưa đo). Bản backend khác đang đo ('pending')
-   * thì chờ kết quả trong DB tối đa JUDGE_WAIT_MS.
-   */
   private async measurePlayer(matchId: number, userId: number): Promise<void> {
     try {
       const m = await this.prisma.arenaMatch.findUnique({
@@ -380,12 +351,6 @@ export class ArenaService {
     }
   }
 
-  // ------------------------------------------------------- lazy settlement
-
-  /**
-   * Chốt lười, idempotent, dùng chung cho GET match / GET current / submit /
-   * forfeit: huỷ phòng chờ quá hạn, chốt trận active quá hạn. Trả bản ghi mới.
-   */
   async finalizeIfExpired(m: MatchRow, now = new Date()): Promise<MatchRow> {
     if (m.status === 'waiting' && this.waitExpired(m, now)) {
       await this.prisma.arenaMatch.updateMany({
@@ -414,10 +379,6 @@ export class ArenaService {
     return m;
   }
 
-  /**
-   * Kết thúc trận active. Chốt bằng updateMany({status:'active'}) trong giao
-   * dịch; chỉ khi count === 1 mới đổi rating/XP. Trả true nếu lần gọi này chốt.
-   */
   async finish(
     matchId: number,
     reason: EndReason,
@@ -425,7 +386,6 @@ export class ArenaService {
     now = new Date(),
   ): Promise<boolean> {
     const claimed = await this.finishTx(matchId, reason, ctx, now);
-    // Trận vừa kết thúc: đo Big O NGAY cho bài tốt nhất của mỗi bên (hiện ở màn kết quả / đối chiếu).
     if (claimed) void this.measureMatch(matchId);
     return claimed;
   }
@@ -443,7 +403,6 @@ export class ArenaService {
         return false;
       }
       if (reason === 'timeout') {
-        // Có lần nộp nhận trước hạn mà đang chấm dở: chờ nó xong rồi mới chốt.
         const pending = await tx.arenaSubmission.count({
           where: {
             matchId,
@@ -559,7 +518,6 @@ export class ArenaService {
     }, TX_OPTIONS);
   }
 
-  /** Cộng XP vào users.xp + user_daily_xp_logs (mẫu: stats.service.ts). */
   private async addXp(tx: Tx, userId: number, xp: number, now: Date) {
     await tx.user.update({
       where: { id: userId },
@@ -581,7 +539,6 @@ export class ArenaService {
     }
   }
 
-  /** Áp chốt lười lên trận waiting/active hiện tại của người dùng (nếu có). */
   private async settleCurrent(userId: number): Promise<MatchRow | null> {
     const m = await this.prisma.arenaMatch.findFirst({
       where: this.mineWhere(userId),
@@ -591,8 +548,6 @@ export class ArenaService {
     if (!m) return null;
     return this.finalizeIfExpired(m);
   }
-
-  // ----------------------------------------------------------------- views
 
   private judgeView(j: Judgement, isHost: boolean) {
     return {
@@ -676,7 +631,6 @@ export class ArenaService {
             statement: problem.statement,
             signature: problem.signature,
             starterCode: problem.starterCode,
-            // chỉ test công khai; test ẩn KHÔNG BAO GIỜ rời server
             examples: problem.publicTests.map((t) => ({
               args: t.args,
               expected: t.expected,
@@ -697,7 +651,6 @@ export class ArenaService {
               myXp: (isHost ? m.hostXp : m.guestXp) ?? 0,
               myBestPassed: myBest,
               opponentBestPassed: oppBest,
-              // Phân định nhìn từ phía người xem: mine = mình, opponent = đối thủ
               judge: m.judge
                 ? this.judgeView(m.judge as unknown as Judgement, isHost)
                 : null,
@@ -751,8 +704,6 @@ export class ArenaService {
     };
   }
 
-  // ------------------------------------------------------------- read-only
-
   listProblems() {
     return {
       ok: true,
@@ -767,7 +718,6 @@ export class ArenaService {
     };
   }
 
-  /** Chi tiết một đề để xem trước khi vào phòng: chỉ test công khai, test ẩn không rời server. */
   getProblemDetail(id: string) {
     const p = getProblem(id);
     if (!p) throw new NotFoundException('Đề không tồn tại');
@@ -870,7 +820,6 @@ export class ArenaService {
 
   async listSubmissions(userId: number, id: number) {
     await this.finalizeIfExpired(await this.participantMatch(userId, id));
-    // KHÔNG select `code`.
     const rows = await this.prisma.arenaSubmission.findMany({
       where: { matchId: id, userId },
       orderBy: { id: 'desc' },
@@ -888,11 +837,6 @@ export class ArenaService {
     return { ok: true, submissions: rows.map((r) => this.toSubmissionView(r)) };
   }
 
-  /**
-   * Đo Big O cho bài TỐT NHẤT của từng người chơi (đúng bài hiện ở màn kết quả / đối chiếu), chạy song song
-   * ngay khi trận kết thúc. Chỉ đo bài không có đáp án sai (detail.probeEligible); đã đo rồi thì thôi.
-   * Không ảnh hưởng điểm; lỗi chỉ ghi log và ghi complexityStatus = 'failed'.
-   */
   async measureMatch(matchId: number): Promise<void> {
     try {
       const m = await this.prisma.arenaMatch.findUnique({
@@ -963,7 +907,6 @@ export class ArenaService {
       let est: Awaited<ReturnType<ArenaGraderService['measure']>> = null;
       for (let attempt = 0; ; attempt++) {
         est = await this.grader.measure(code, problem);
-        // Runner hết chỗ (hàng chấm đầy): thử lại sau 5 → 10 → 20 s.
         if (est !== 'skipped' || attempt >= MEASURE_RETRIES) break;
         await new Promise((r) => setTimeout(r, 5_000 * 2 ** attempt));
       }
@@ -1036,7 +979,6 @@ export class ArenaService {
                 metrics: detail?.metrics ?? null,
                 sandbox: detail?.sandbox ?? null,
                 complexity: detail?.complexity ?? null,
-                // queued: đủ điều kiện, trận vừa kết thúc và máy sắp đo (chưa kịp ghi 'pending')
                 complexityStatus:
                   detail?.complexityStatus ??
                   (detail?.probeEligible ? 'queued' : null),
@@ -1124,17 +1066,6 @@ export class ArenaService {
     return { ok: true, entries, me };
   }
 
-  // ------------------------------------------------------- matchmaking
-
-  /**
-   * Đấu ONLINE (ghép công khai, tạo phòng, vào phòng) chỉ dành cho tài khoản đã đăng nhập.
-   * Khách (tự tạo khi mở trang, xem AuthService.guest) chỉ đấu với máy — trận đó chấm trong trình
-   * duyệt, không chạm server. Vì sao: Elo/XP của khách mất khi đổi máy hay xoá dữ liệu trình duyệt,
-   * và mỗi trình duyệt mới là một khách mới, nên một người mở vài tab ẩn danh là tự ghép với chính
-   * mình để cày Elo, đồng thời mỗi lượt nộp tốn một container chấm trên Azure.
-   * Kiểm Ở SERVER: nút bị khoá ở giao diện chỉ là lời mời đăng nhập, gọi thẳng API vẫn phải bị chặn.
-   * Trận đã bắt đầu từ trước (nộp bài, chốt, đầu hàng) không bị chặn — người chơi vẫn đánh xong.
-   */
   private async assertMember(userId: number): Promise<void> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -1153,8 +1084,6 @@ export class ArenaService {
     const problem = this.pickProblem(problemId);
     await this.assertMember(userId);
     await this.settleCurrent(userId);
-    // Chỉ khoá theo user (không khoá toàn cục): 50 người tạo phòng cùng lúc không phải xếp hàng
-    // nối đuôi nhau qua Neon. Trùng mã phòng → P2002 → thử lại với mã mới.
     const id = await this.retryOnCodeClash(() =>
       this.prisma.$transaction(async (tx) => {
         const now = new Date();
@@ -1193,8 +1122,6 @@ export class ArenaService {
     await this.settleCurrent(userId);
     const id = await this.prisma.$transaction(async (tx) => {
       const now = new Date();
-      // Khoá của người vào phòng; chủ phòng đã "ở trong" phòng chờ nên không cần khoá của họ.
-      // activate() là UPDATE có điều kiện (waiting + chưa có khách) nên hai người vào cùng lúc chỉ một người thắng.
       await this.lockPair(tx, LOCK_USER, userId);
       await this.expireOwnWaiting(tx, userId, now);
       const room = await tx.arenaMatch.findUnique({ where: { code } });
@@ -1262,8 +1189,6 @@ export class ArenaService {
   async queue(userId: number) {
     await this.assertMember(userId);
     await this.settleCurrent(userId);
-    // Ghép công khai vẫn giữ khoá toàn cục để hai người cùng vào hàng ghép được với nhau
-    // (thứ tự khoá: LOCK_MATCHES rồi LOCK_USER; các đường khác chỉ lấy LOCK_USER → không deadlock).
     const { id, queueStatus } = await this.retryOnCodeClash(() =>
       this.prisma.$transaction(async (tx) => {
         const now = new Date();
@@ -1319,7 +1244,7 @@ export class ArenaService {
   }
 
   async cancel(userId: number, id: number) {
-    await this.participantMatch(userId, id); // 404 nếu không thuộc trận
+    await this.participantMatch(userId, id);
     await this.prisma.$transaction(async (tx) => {
       await this.lockPair(tx, LOCK_USER, userId);
       await this.expireOwnWaiting(tx, userId, new Date());
@@ -1365,8 +1290,6 @@ export class ArenaService {
     return this.envelope(m, userId);
   }
 
-  // ---------------------------------------------------------- submissions
-
   async submit(
     userId: number,
     id: number,
@@ -1392,11 +1315,8 @@ export class ArenaService {
     const problem = getProblem(m.problemId);
     if (!problem) throw new InternalServerErrorException('Đề không tồn tại');
 
-    // Giữ chỗ lần nộp dưới khoá theo người dùng để hai request song song không
-    // cùng lọt qua giới hạn tần suất.
     const sub = await this.prisma.$transaction(async (tx) => {
       await this.lockPair(tx, LOCK_SUBMIT, userId);
-      // Cùng khoá với finish(): bài nộp và việc chốt trận không đan xen nhau.
       await this.lockPair(tx, LOCK_FINISH, id);
       const cur = await tx.arenaMatch.findUnique({
         where: { id },
@@ -1470,7 +1390,6 @@ export class ArenaService {
       result = await this.grader.grade(code, problem);
     } catch (e) {
       if (e instanceof ArenaHttpError) {
-        // Bận/tắt: không tính vào giới hạn nộp.
         await this.prisma.arenaSubmission.deleteMany({ where: { id: sub.id } });
         throw e;
       }
@@ -1495,7 +1414,6 @@ export class ArenaService {
       spaceComplexity: review?.spaceComplexity?.trim() || null,
       ...(result.metrics ? { metrics: result.metrics } : {}),
       sandbox: this.grader.transport?.kind ?? null,
-      // Big O do máy đo: bài không sai đáp án được đo khi TRẬN KẾT THÚC (measureMatch), nếu là bài tốt nhất.
       ...(result.probeEligible ? { probeEligible: true } : {}),
     };
     const gradedAt = new Date();
@@ -1512,8 +1430,6 @@ export class ArenaService {
       },
     });
 
-    // Luật mới: đúng hết test KHÔNG thắng ngay. Đúng hết, hoặc đã dùng hết lượt nộp → tự CHỐT bài; trận kết
-    // thúc khi cả hai đã chốt (markDone → judgeAndFinish phân định bằng test, Big O, thời gian, bộ nhớ).
     if (receivedAt.getTime() <= m.deadlineAt.getTime()) {
       const full =
         result.status === 'graded' &&
@@ -1524,7 +1440,6 @@ export class ArenaService {
       });
       if (full || used >= MAX_SUBMISSIONS) await this.markDone(id, userId);
     }
-    // Chốt lười nếu trận đã quá hạn trong lúc chấm (và chưa chốt vì chờ bài này).
     const fresh = await this.finalizeIfExpired(await this.reload(id));
     const now = new Date();
     return {

@@ -1,42 +1,10 @@
-/**
- * "Xem từng bước" chạy bằng Pyodide trong trình duyệt. ĐÂY LÀ ĐƯỜNG DUY NHẤT —
- * `POST /api/python/trace` và container Docker sau nó đã bị xoá ngày 25/10/2026.
- *
- * Bộ ghi vết là `scripts/tracer/pe_tracer.py`, rút gọn thành
- * `/static/py/pe_tracer.min.py` bằng `node scripts/build-tracer-source.mjs`.
- * Hợp đồng JSON v1 giữ nguyên qua cả lần chuyển, nên
- * `frontend/src/lib/trace.ts` không phải đổi một dòng nào.
- * `frontend/e2e/unit/tracer-web-sync.test.mjs` canh hai bản khỏi lệch.
- *
- * Đo trước khi làm, trong Pyodide 314.0.7 thật: tracer chậm hơn CPython native
- * 2,1–3,3×, ca xấu nhất 86 ms — trong khi thứ nó thay thế là 200–600 ms khởi
- * động container. Vết sinh ra giống hệt từng byte.
- *
- * DÙNG CHUNG worker với nút Chạy (`sharedIdeWorker()` trong `ide-runner.ts`).
- * Bản đầu giữ worker riêng, và soi DevTools thấy ngay cái giá: `pyodide.asm.wasm`
- * 9,2 MB bị tải HAI lần, hai runtime cùng nằm trong bộ nhớ máy học viên.
- */
 import { IDE_LOAD_TIMEOUT_MS, dropIdeWorker, sharedIdeWorker } from '@/lib/ide-runner';
 import type { TraceDocument, TraceRunInfo } from '@/lib/trace';
 
 export type IdeTraceResult = { trace: TraceDocument; run: TraceRunInfo };
 
-/** Lỗi HẠ TẦNG (không nạp được runtime/bộ ghi vết) — khác lỗi trong mã người học. */
 export class IdeTraceError extends Error {}
 
-/**
- * Dài hơn `timeBudgetMs` 4 000 ms của chính tracer, cộng chỗ cho lần nạp runtime
- * đầu tiên (~2 giây). Tracer TỰ dừng ở 4 giây và vẫn trả về vết đã ghi được —
- * nên cái hẹn này chỉ để bắt trường hợp tracer không trả lời được nữa, và nó
- * phải thua cuộc trong mọi tình huống bình thường. Đặt ngắn hơn 4 giây là cướp
- * mất vết một phần mà học viên lẽ ra đã được xem.
- *
- * Con số 4 000 nằm ở `PE_LIMITS` trong `scripts/tracer/pe_tracer.py`, KHÔNG ở
- * đây — đừng chép nó thành hằng thứ hai. Và nó là trần MỀM: đo được rằng
- * `signal.setitimer` không tồn tại trong Pyodide, nên tracer chỉ kiểm giờ TRONG
- * callback và một lời gọi thư viện dài (ví dụ `time.sleep(8)`) đi quá hạn mà
- * không ai cắt được. Chính vì vậy cái hẹn 20 giây ở đây phải ở lại.
- */
 const TIMEOUT_MS = 20_000;
 
 export function traceInBrowser(code: string): Promise<IdeTraceResult> {
@@ -65,15 +33,12 @@ export function traceInBrowser(code: string): Promise<IdeTraceResult> {
         dropIdeWorker();
         reject(new IdeTraceError(viSao));
       });
-    // 20 giây là của việc GHI VẾT, nên chỉ bắt đầu khi worker báo 'started'; lúc tải có trần riêng.
     let daChay = false;
     const doiTai = () => setTimeout(() => bo('tải Python không tiến thêm'), IDE_LOAD_TIMEOUT_MS);
     let hen = doiTai();
 
     w.onmessage = ({ data }) => {
       if (!data) return;
-      // Kết quả của lần CHẠY (`loai: 'run'`) không có `trace`; nhận nhầm nó là một TypeError ở
-      // <CodeVisualizer> (`doc.stats` undefined) — đã tái hiện khi bấm "Xem từng bước" lúc bài đang chạy.
       if (data.loai && data.loai !== 'trace') return;
       if (data.type === 'started') {
         daChay = true;

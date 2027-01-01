@@ -1,7 +1,5 @@
 'use client';
 
-// Game · Nối cặp: bấm một dòng lệnh bên trái rồi bấm việc nó làm bên phải.
-// Nối sai bị chặn ngay tại chỗ (đếm vào `misses` để trừ điểm), nên đủ cặp là đạt.
 import MatchPairs from '@/components/lesson-chrome/exercises/MatchPairs';
 
 import { ScreenShell } from '../chrome';

@@ -14,11 +14,8 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       context.getHandler(),
       context.getClass(),
     ]);
-    // Route public: KHÔNG gọi super.canActivate() -> passport không chạy chút nào.
     if (isPublic) return true;
 
-    // Nhường lại cho AuthGuard('jwt') gốc: nó tự trích Bearer token, tự verify,
-    // tự gọi JwtStrategy.validate() và tự gán request.user.
     return super.canActivate(context);
   }
 }

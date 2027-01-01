@@ -13,15 +13,10 @@ import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { DiagnosticService } from './diagnostic.service';
 
 export class SubmitDiagnosticDto {
-  /** `{ [itemKey]: câu trả lời }`. Câu không có khoá = bỏ qua, không phải sai. */
   @IsObject({ message: 'Câu trả lời phải là object theo mã câu' })
   answers!: Record<string, unknown>;
 }
 
-/**
- * Bài chẩn đoán (T-11). Mọi route đòi JWT như phần còn lại của API; `userId` chỉ lấy từ token.
- * Cả module trả 404 khi `DIAGNOSTIC_ENABLED` chưa bật.
- */
 @Controller('diagnostic')
 export class DiagnosticController {
   constructor(private readonly diagnostic: DiagnosticService) {}

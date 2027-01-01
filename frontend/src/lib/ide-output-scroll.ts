@@ -1,28 +1,5 @@
-/**
- * /ide trên điện thoại: KẾT QUẢ VỪA VỀ PHẢI NẰM TRONG MÀN.
- *
- * Khổ < 900px xếp dọc: nút Chạy ở TRÊN, editor cao cố định 55vh ở giữa, ô kết
- * quả ở DƯỚI. Đo trên production (04/11/2026):
- *   · 390×844 có băng "Đã khôi phục…": ô kết quả bắt đầu ở y = 888, tức nằm
- *     hẳn dưới mép màn. Chạy xong 4,9 s mà ảnh chụp GIỐNG HỆT trước khi bấm;
- *   · 390×844 không băng: thấy 85px của ô; 375×667: thấy 6px.
- * Và 55vh tính theo khung nhìn LỚN (thanh trình duyệt ẩn), nên trên máy thật
- * — khi thanh địa chỉ còn hiện — ô kết quả còn lọt xuống thấp hơn nữa.
- *
- * Hàm thuần, không đụng DOM, để ca test gọi thẳng được.
- */
-
-/** Ô kết quả phải lọt trong màn ít nhất ngần này px — đủ dòng trạng thái và một hai dòng in ra. */
 export const KET_QUA_THAY_TOI_THIEU_PX = 120;
 
-/**
- * Có cần kéo ô kết quả vào màn không?
- *
- * Đo phần ô ĐANG lọt trong khung nhìn [0, caoMan], và đòi tối thiểu
- * min(ngưỡng, chiều cao ô) — ô thấp hơn ngưỡng thì thấy trọn là đủ. Không kéo
- * khi ô đã đủ trong màn: máy tính xếp ngang (ô kết quả bên phải editor) không
- * bao giờ bị cuộn, và người học đã tự cuộn xuống thì không bị giật thêm.
- */
 export function canKeoKetQua(
   top: number,
   bottom: number,
@@ -34,18 +11,6 @@ export function canKeoKetQua(
   return dangThay < canThay;
 }
 
-/**
- * Cuộn BAO NHIÊU px để ô kết quả lọt vào màn (0 = không cần).
- *
- * Dùng cho màn bài tập CHẤM của trang bài học, nơi `caoMan` không phải `innerHeight` mà là mép TRÊN
- * của thanh dưới dính (nút "Nộp"): phần màn nằm sau thanh đó không thấy được. Đo 16/11/2026 trên bản
- * dựng, 390×844: ô soạn mã ở y 494–679, nút "Chạy thử" ở 699, và SAU khi chạy ô "KẾT QUẢ CHẠY" hiện
- * ở y = 780–918 với `scrollY` vẫn 0 — tức nằm trọn dưới thanh dưới (từ y 755). Người học bấm Chạy và
- * ảnh chụp GIỐNG HỆT trước khi bấm. Hai bài đo (#24, #44) đều thế.
- *
- * Kéo ÍT NHẤT có thể: đủ để `nguong` px ĐẦU của ô (đầu ô là dòng trạng thái và những dòng in ra đầu
- * tiên) nằm trong màn, không kéo cả ô vào — ô soạn mã ở trên phải còn lọt màn để sửa rồi chạy lại.
- */
 export function doCuonKetQua(
   top: number,
   bottom: number,

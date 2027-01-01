@@ -1,7 +1,5 @@
 import { kiemTepDe } from './nap-de';
 
-/** Kiểm tệp đề trước khi nạp. ĐỀ GIẢ, không phải kho đánh giá. */
-
 const hopLe = () => ({
   form: 'A',
   version: 1,

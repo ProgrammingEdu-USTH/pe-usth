@@ -27,20 +27,12 @@ import {
   tongHop,
 } from './cham';
 
-/** Khoá biến môi trường bật module. Mặc định TẮT (env.validation.ts). */
 export const KHOA_BAT = 'DIAGNOSTIC_ENABLED';
 
-/**
- * Nộp trễ hơn hạn chừng này thì vẫn chấm nhưng gắn cờ `late`. Có ân hạn vì đồng hồ máy người học và độ trễ
- * mạng: người bấm "Nộp" ở giây cuối không nên bị gắn cờ. Không vứt bài nộp trễ: mất dữ liệu thì không sửa lại
- * được, còn cờ thì người đọc kết quả tự quyết có tính hay không (chính sách thuộc T-10).
- */
 export const AN_HAN_MS = 2 * 60 * 1000;
 
-/** Mã form hợp lệ trên URL. Khác mẫu này là 404, không đi xuống DB. */
 const MAU_FORM = /^[A-Za-z0-9_-]{1,16}$/;
 
-/** Câu đã gỡ đáp án, đúng thứ người học nhận. */
 export type CauCongKhai = {
   itemKey: string;
   kind: LoaiCau;
@@ -51,19 +43,6 @@ export type CauCongKhai = {
 
 type CauDaNap = CauTrongDe & { id: number };
 
-/**
- * BÀI CHẨN ĐOÁN (T-11). Bốn việc: xem đề đang mở, mở lượt làm, nộp, xem kết quả.
- *
- * Ranh giới tin cậy (card T-11, chỉ đạo pilot 6.3):
- *  · Đáp án KHÔNG BAO GIỜ rời máy chủ, kể cả SAU khi nộp: kết quả chỉ nói từng câu đúng/sai/bỏ qua. Kho đề là
- *    kho được bảo vệ, câu nào lộ đáp án là hết dùng được làm bằng chứng.
- *  · Chấm ở máy chủ theo câu đọc từ DB, không theo thứ client nói.
- *  · `userId` chỉ lấy từ JWT. Client không gửi được user, nhóm hay chế độ giám sát: chế độ giám sát do máy chủ
- *    ghi, và bản 1 chỉ ghi 'unsupervised' vì chưa có danh sách người trông thi đã duyệt.
- *  · Mở lượt và nộp bài chịu được bấm đúp và request song song: ràng buộc UNIQUE của DB làm việc đó, không phải
- *    một phép "đọc rồi ghi" ở đây.
- *  · Tài khoản khách bị từ chối: khách đổi máy là thành người khác, kết quả không gắn được với ai.
- */
 @Injectable()
 export class DiagnosticService {
   private readonly logger = new Logger(DiagnosticService.name);
@@ -100,10 +79,6 @@ export class DiagnosticService {
     return de;
   }
 
-  /**
-   * Đọc câu của MỘT phiên bản đề, theo `position`. Câu nào hỏng hình dạng thì cả đề dừng (503): chấm sai cả
-   * lớp tệ hơn không cho làm. Lý do cụ thể chỉ vào log máy chủ, không vào phản hồi.
-   */
   private async napCau(form: string, formVersion: number): Promise<CauDaNap[]> {
     const rows = await this.prisma.diagnosticItem.findMany({
       where: { form, formVersion },
@@ -143,7 +118,6 @@ export class DiagnosticService {
     return cau;
   }
 
-  /** Gỡ đáp án. Chỉ chép những trường liệt kê ở đây: thêm trường vào bảng không tự lọt ra ngoài. */
   private congKhai(c: CauDaNap): CauCongKhai {
     return {
       itemKey: c.itemKey,
@@ -170,7 +144,6 @@ export class DiagnosticService {
     };
   }
 
-  /** `GET /diagnostic/forms/:form` — đề đang mở và lượt của chính người gọi (nếu có). */
   async xemDe(userId: number, form: string) {
     this.chanKhiTat();
     await this.chiThanhVien(userId);
@@ -199,13 +172,6 @@ export class DiagnosticService {
     };
   }
 
-  /**
-   * `POST /diagnostic/forms/:form/start` — mở lượt, hoặc trả lại lượt đang có.
-   *
-   * IDEMPOTENT dưới request song song: `createMany({ skipDuplicates })` là `INSERT ... ON CONFLICT DO NOTHING`
-   * trên UNIQUE (user_id, form, form_version), nên hai lần bấm cùng lúc chỉ để lại MỘT hàng và cả hai đọc ra
-   * cùng hàng đó. Hạn nộp tính từ lần mở ĐẦU TIÊN: mở lại không gia hạn.
-   */
   async moLuot(userId: number, form: string) {
     this.chanKhiTat();
     await this.chiThanhVien(userId);
@@ -245,7 +211,6 @@ export class DiagnosticService {
       },
     });
     if (!luot) {
-      // Chỉ xảy ra nếu hàng bị xoá giữa hai câu lệnh (dọn tài khoản). Không giả vờ thành công.
       throw new ConflictException('Không mở được lượt làm bài, thử lại');
     }
     return {
@@ -254,19 +219,11 @@ export class DiagnosticService {
       version: de.version,
       minutes: de.minutes,
       nature: 'tham_khao' as const,
-      // Đã nộp rồi thì không phát lại đề: người học xem kết quả.
       items:
         luot.status === 'submitted' ? [] : cau.map((c) => this.congKhai(c)),
     };
   }
 
-  /**
-   * `POST /diagnostic/attempts/:id/submit` — chấm và chốt.
-   *
-   * Lượt của người khác và lượt không tồn tại trả CÙNG một 404, để không dò được id của người khác.
-   * Nộp lại một lượt đã chốt (bấm đúp, mạng chập chờn gửi lại) trả đúng kết quả đã lưu, không chấm lại câu
-   * trả lời mới: lần nộp ĐẦU là lần được tính.
-   */
   async nop(
     userId: number,
     attemptId: number,
@@ -287,7 +244,6 @@ export class DiagnosticService {
     }
     for (const k of Object.keys(answers)) {
       if (!theoKhoa.has(k)) {
-        // Không lặp lại khoá người gửi: nó là chữ tuỳ ý từ client.
         throw new BadRequestException(
           'Có câu trả lời cho một câu không thuộc đề này',
         );
@@ -307,8 +263,6 @@ export class DiagnosticService {
     const late = now.getTime() > luot.deadlineAt.getTime() + AN_HAN_MS;
 
     const daChot = await this.prisma.$transaction(async (tx) => {
-      // CHỐT bằng UPDATE có điều kiện: hai request song song cùng đọc ra 'started' ở trên, nhưng chỉ một
-      // request đổi được hàng này. Request thua ghi 0 hàng và không ghi câu trả lời nào.
       const claimed = await tx.diagnosticAttempt.updateMany({
         where: { id: luot.id, userId, status: 'started' },
         data: {
@@ -371,7 +325,6 @@ export class DiagnosticService {
     };
   }
 
-  /** `GET /diagnostic/attempts/:id/result` — chỉ chủ lượt, chỉ khi đã nộp. */
   async ketQua(userId: number, attemptId: number) {
     this.chanKhiTat();
     const luot = await this.prisma.diagnosticAttempt.findFirst({

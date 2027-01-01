@@ -1,19 +1,5 @@
 import { bamCau, CHIEU, Chieu, kiemCau, LoaiCau } from './cham';
 
-/**
- * KIỂM TỆP ĐỀ trước khi nạp vào DB (T-11). Thuần, để test được không cần DB; `scripts/nap-de-chan-doan.ts` gọi
- * hàm này rồi mới ghi.
- *
- * Tệp đề KHÔNG nằm trong repo (chủ dự án chốt 20/12/2026, #106 điểm 6): người vận hành giữ nó ở chỗ riêng và
- * chạy script trỏ tới đường dẫn đó. Hình dạng tệp:
- *
- *   { "form": "A", "version": 1, "title": "...", "minutes": 40, "rubricVersion": "rb-2026-12",
- *     "items": [ { "itemKey": "A01", "kind": "mcq", "dimension": "doc_code", "skill": "bien",
- *                  "difficulty": 1, "prompt": {...}, "answer": {...} } ] }
- *
- * `prompt` / `answer` theo `cham.ts`. Thứ tự trong `items` là thứ tự câu hiện ra.
- */
-
 export type DongDe = {
   itemKey: string;
   position: number;
@@ -46,10 +32,6 @@ function chuNgan(v: unknown, max: number): v is string {
   return typeof v === 'string' && v.trim() !== '' && v.length <= max;
 }
 
-/**
- * Trả `{ de }` khi hợp lệ, `{ loi }` khi không. Lời báo lỗi chỉ nêu MÃ CÂU và tên trường, không in nội dung câu
- * hay đáp án: log của script có thể nằm lại trên máy người chạy.
- */
 export function kiemTepDe(raw: unknown): { de: TepDe } | { loi: string[] } {
   const loi: string[] = [];
   const r = raw as Record<string, unknown> | null;

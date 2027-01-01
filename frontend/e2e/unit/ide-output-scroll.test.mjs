@@ -1,26 +1,3 @@
-/**
- * /ide trên điện thoại: KẾT QUẢ VỪA VỀ PHẢI NẰM TRONG MÀN.
- *
- * VÌ SAO FILE NÀY TỒN TẠI: khổ < 900px xếp dọc — nút Chạy ở TRÊN, editor cao
- * 55vh, ô kết quả ở DƯỚI. Đo trên production 04/11/2026:
- *   · 390×844 có băng "Đã khôi phục…": ô kết quả ở y = 888..1108 — dưới mép màn.
- *     Chạy xong 4,9 s, ảnh chụp GIỐNG HỆT trước khi bấm;
- *   · 390×844 không băng: ô ở 759..979, thấy 85px;
- *   · 375×667: ô ở 661..881, thấy 6px.
- * /ide là đích của 406 nút "Thử ngay trong IDE" từ màn đọc.
- *
- * Các số đo trên là FIXTURE của ca dưới — không phải số bịa cho đẹp.
- *
- * ABLATION — gỡ từng mảnh rồi đếm:
- *   chỉ kéo khi ô nằm HẲN dưới màn (top > caoMan)       → 2 đỏ
- *   effect chỉ xét 'done', bỏ 'error'                   → 1 đỏ
- *   cuộn ngay trong run() lúc bấm (Dừng trôi khỏi màn)  → 1 đỏ
- *   bật cờ TRƯỚC lời return của mã-từ-link chưa xác nhận → 1 đỏ
- *   bỏ nhánh prefers-reduced-motion                     → 1 đỏ
- *   thôi gắn ref vào ô kết quả                          → 1 đỏ
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -48,7 +25,6 @@ test('ô trôi lên TRÊN màn (người học cuộn quá) cũng là không th�
   assert.equal(canKeoKetQua(-400, -20, 844), true);
 });
 
-/** Thân của useEffect chứa `canKeoKetQua(` trong IdeClient. */
 function thanEffect() {
   const i = IDE.indexOf('canKeoKetQua(r.top');
   assert.ok(i > 0, 'IdeClient không còn gọi canKeoKetQua(r.top, …) — đổi cách gọi thì sửa ca này.');
@@ -58,7 +34,6 @@ function thanEffect() {
   return IDE.slice(dau, cuoi);
 }
 
-/** Thân của `const run = useCallback(…)`. */
 function thanRun() {
   const dau = IDE.indexOf('const run = useCallback(');
   assert.ok(dau > 0, 'không tìm thấy run()');
@@ -78,8 +53,6 @@ test('KHÔNG cuộn lúc bấm Chạy — nút "■ Dừng" phải còn trong m�
   assert.doesNotMatch(r, /scrollIntoView|scrollTo|scrollBy/, 'run() tự cuộn ⇒ đẩy nút Dừng ra khỏi màn đúng lúc có thể cần nó.');
   const coBat = r.indexOf('keoKetQuaRef.current = true');
   assert.ok(coBat > 0, 'run() không bật cờ kéo ô kết quả.');
-  // Mã đến từ link chưa xác nhận thì run() thoát sớm, không chạy gì — bật cờ
-  // trước chỗ đó là để lại cờ treo, và một lần đổi state SAU này sẽ cuộn oan.
   assert.ok(coBat > r.indexOf('if (askLinkRef.current) return;'), 'cờ được bật TRƯỚC lời return của mã-từ-link chưa xác nhận.');
 });
 

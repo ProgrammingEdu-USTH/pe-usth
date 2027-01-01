@@ -9,36 +9,30 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 function toastS(m){const t=$("#toastS");t.textContent=m;t.hidden=false;clearTimeout(toastS.h);toastS.h=setTimeout(()=>t.hidden=true,2200)}
 const os=$("#os"),screen=$("#screen");let K=1,CMP=false;
-// Máy tính vẽ ở khung 1280×800 rồi thu bằng transform cho vừa iframe. Trên điện thoại (iframe 844×390)
-// thu như vậy là chữ 13 px còn ~8 px và nút đèn giao thông còn 8 px — không bấm được. Nên khi màn
-// cảm ứng (pointer: coarse) hoặc khung quá nhỏ thì chuyển "chế độ gọn": KHÔNG thu, desktop trải theo
-// khung thật, cửa sổ mở toàn màn, không kéo, đích bấm ≥ 44 px (luật 44 px của repo). Giao diện bàn phím
-// + chuột trên máy tính giữ nguyên như cũ.
 const COARSE=matchMedia("(pointer: coarse)");
 const fit=()=>{
   const w=innerWidth,h=innerHeight,c=COARSE.matches||w<760||h<470;
   if(c!==CMP){CMP=c;document.documentElement.classList.toggle("cmp",c)}
   document.documentElement.classList.toggle("touch",COARSE.matches);
-  // dọc trên điện thoại: vẫn dùng được, nhưng gợi ý xoay ngang (đề + ô soạn mã cần bề ngang)
   rotSync();plistEdge();
   if(CMP){K=1;os.style.transform="none"}else{K=screen.clientWidth/1280;os.style.transform=`scale(${K})`}
 };
 new ResizeObserver(fit).observe(screen);addEventListener("resize",fit);COARSE.addEventListener?.("change",fit);fit();
-// ── hình nền ──
 $("#stars").innerHTML=Array.from({length:44},(_,i)=>{const r=k=>((Math.sin(i*k)*9301)%1+1)%1;return `<span class="st" style="left:${(r(12.9)*100).toFixed(1)}%;top:${(r(78.2)*48).toFixed(1)}%;opacity:${(.25+r(3.3)*.6).toFixed(2)}"></span>`}).join("");
-(function(){const c=$("#city"),g=c.getContext("2d");let x=0,i=0;const rnd=()=>((Math.sin(++i*12.9898)*43758.5453)%1+1)%1;
-  while(x<320){const w=14+Math.floor(rnd()*22),h=24+Math.floor(rnd()*60);g.fillStyle=rnd()>.5?"#1a1230":"#221838";g.fillRect(x,90-h,w,h);
+(function(){const c=$("#city"),g=c.getContext("2d"),mai=[];let x=0,i=0;const rnd=()=>((Math.sin(++i*12.9898)*43758.5453)%1+1)%1;
+  while(x<320){const w=14+Math.floor(rnd()*22),h=24+Math.floor(rnd()*60);g.fillStyle=rnd()>.5?"#1a1230":"#221838";g.fillRect(x,90-h,w,h);mai.push([x,90-h,w]);
     for(let yy=90-h+4;yy<86;yy+=6)for(let xx=x+3;xx<x+w-3;xx+=5)if(rnd()>.62){g.fillStyle=rnd()>.3?"#ffc97a":"#ff9db8";g.globalAlpha=.55+rnd()*.45;g.fillRect(xx,yy,2,2);g.globalAlpha=1}
-    x+=w+1}})();
-// Ngày và giờ là hai span: ở khung hẹp (iframe của /may-tinh trên điện thoại dọc) CSS bỏ phần ngày, giữ giờ —
-// trước đó cả chuỗi xuống hai dòng và tên app bị cắt còn "Fi…".
+    x+=w+1}
+  const tron=g.getImageData(0,0,320,90),phu=()=>{g.putImageData(tron,0,0);if(!document.documentElement.dataset.tuyet)return;
+    mai.forEach(([x,y,w],n)=>{g.fillStyle="#cfd6f6";g.fillRect(x,y,w,2);g.fillStyle="#f2f4ff";g.fillRect(x,y-1,w,2);
+      for(let k=0;k<w;k+=3)if((k*7+n*5)%4<2){g.fillStyle="#cfd6f6";g.fillRect(x+k,y+2,2,1+(k+n)%2)}})};
+  phu();new MutationObserver(phu).observe(document.documentElement,{attributes:true,attributeFilter:["data-tuyet"]})})();
 const tick=()=>{const d=new Date();$("#clock").innerHTML='<span class="cl-d">'+["CN","T2","T3","T4","T5","T6","T7"][d.getDay()]+" "+d.getDate()+" thg "+(d.getMonth()+1)+'</span> '+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
 $("#apple").onclick=e=>{e.stopPropagation();const m=$("#appmenu");m.hidden=!m.hidden;$("#apple").classList.toggle("open",!m.hidden)};
 $("#appmenu").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;$("#appmenu").hidden=true;$("#apple").classList.remove("open");const m=b.dataset.m;
   if(m==="off")return shutdown();if(m==="about")notify("learn","Máy tính Góc học","4 ứng dụng chạy trên laptop trong phòng của bạn: Sổ Học, Bàn thí nghiệm, Đấu trường, Pixel Quán.");else openApp(m)};
 os.addEventListener("click",e=>{if(!e.target.closest("#appmenu,#apple")){$("#appmenu").hidden=true;$("#apple").classList.remove("open")}});
 
-// ── biểu tượng ──
 const ICON={
  learn:`<svg viewBox="0 0 48 48"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd99c"/><stop offset="1" stop-color="#e8a24a"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g1)"/><path d="M12 14h11a3 3 0 0 1 3 3v19a3 3 0 0 0-3-3H12z M36 14H27a3 3 0 0 0-1 .2V36a3 3 0 0 1 3-3h7z" fill="#2a1a0e" opacity=".85"/></svg>`,
  tapes:`<svg viewBox="0 0 48 48"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc6d6"/><stop offset="1" stop-color="#e2729a"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#g2)"/><rect x="9" y="14" width="30" height="20" rx="3" fill="#2a1a0e" opacity=".85"/><circle cx="18" cy="24" r="4" fill="#ffc6d6"/><circle cx="30" cy="24" r="4" fill="#ffc6d6"/><rect x="18" y="22.5" width="12" height="3" fill="#ffc6d6" opacity=".5"/></svg>`,
@@ -53,14 +47,12 @@ function renderIcons(){
   $("#dock").innerHTML=Object.keys(APPS).map(k=>`<button data-app="${k}" data-dock="${k}" class="${wins[k]?"run":""}" aria-label="${APPS[k]}"><span class="badge">${ICON[k]}${k==="tapes"&&unseen?`<span class="dot-new">${unseen}</span>`:""}</span><span class="tip">${APPS[k]}</span></button>`).join("")+`<span class="sep"></span><button aria-label="Thùng rác" data-trash>${ICON.trash}<span class="tip">Thùng rác</span></button>`;
 }
 os.addEventListener("click",e=>{const b=e.target.closest("[data-app]");if(b)openApp(b.dataset.app);if(e.target.closest("[data-trash]"))notify("learn","Thùng rác trống","Không có gì để dọn.")});
-// Dock phóng to khi rê chuột, như macOS
 const dock=$("#dock");
 let dockX=[],dockRaf=0;
 dock.addEventListener("mouseenter",()=>{dockX=[...dock.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return r.left+r.width/2})});
-dock.addEventListener("mousemove",e=>{if(RM||dockRaf)return;const cx=e.clientX;dockRaf=requestAnimationFrame(()=>{dockRaf=0;dock.querySelectorAll("button").forEach((b,i)=>{const d=Math.abs(cx-dockX[i])/K;const s=1+.6*Math.max(0,1-d/120);b.style.transform=`translateY(${-(s-1)*22}px) scale(${s})`})})});
+dock.addEventListener("mousemove",e=>{if(RM||dockRaf||COARSE.matches)return;const cx=e.clientX;dockRaf=requestAnimationFrame(()=>{dockRaf=0;dock.querySelectorAll("button").forEach((b,i)=>{const d=Math.abs(cx-dockX[i])/K;const s=1+.6*Math.max(0,1-d/120);b.style.transform=`translateY(${-(s-1)*22}px) scale(${s})`})})});
 dock.addEventListener("mouseleave",()=>dock.querySelectorAll("button").forEach(b=>b.style.transform=""));
 
-// ── cửa sổ macOS ──
 const wins={};let zTop=10;
 const RECTS={learn:[40,40,1090,650],project:[30,34,1150,660],arcade:[170,70,900,600]};
 const osXY=el=>{const o=os.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:(r.left-o.left)/K,y:(r.top-o.top)/K,w:r.width/K,h:r.height/K}};
@@ -71,7 +63,7 @@ function openApp(k){
   const w0=wins[k];
   if(w0){if(w0.min)restore(k);else focusWin(k);return w0}
   const [x,y,w,h]=RECTS[k];
-  const el=document.createElement("section");el.className="win";el.setAttribute("aria-label",APPS[k]);
+  const el=document.createElement("section");el.className="win";el.dataset.win=k;el.setAttribute("aria-label",APPS[k]);
   el.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   el.innerHTML=`<div class="tb"><div class="lights"><button class="c" aria-label="Đóng"><svg viewBox="0 0 8 8"><path d="M1.5 1.5l5 5m0-5l-5 5" stroke="#4d0000" stroke-width="1.2"/></svg></button><button class="m" aria-label="Thu nhỏ vào Dock"><svg viewBox="0 0 8 8"><path d="M1 4h6" stroke="#5a3d00" stroke-width="1.3"/></svg></button><button class="z" aria-label="Phóng to"><svg viewBox="0 0 8 8"><path d="M1.5 5V1.5H5zM6.5 3v3.5H3z" fill="#004d00"/></svg></button></div><div class="t">${APPS[k]}</div></div><div class="wb"></div>`;
   $("#wins").appendChild(el);wins[k]={el,body:el.querySelector(".wb"),min:false};
@@ -83,13 +75,10 @@ function openApp(k){
   drag(el,el.querySelector(".tb"));
   ({learn:mountDict,project:mountProject,arcade:mountArcade})[k](wins[k].body);
   renderIcons();focusWin(k);bounce(k);
-  // mở: cửa sổ phóng ra từ biểu tượng trên Dock
   if(!RM){const d=dockIcon(k);el.animate([{transform:`translate(${d.x+d.w/2-(x+w/2)}px,${d.y+d.h/2-(y+h/2)}px) scale(.06)`,opacity:0},{opacity:1,offset:.35},{transform:"none",opacity:1}],{duration:480,easing:"cubic-bezier(.2,.9,.25,1)"})}
   return wins[k];
 }
 
-// Thu nhỏ vào Dock: bản gốc chụp cửa sổ bằng html2canvas (~200 KB từ CDN, chụp lúc rê chuột) rồi vẽ canvas từng dải 2px.
-// Bản này chỉ dùng clip-path + transform trên GPU: không tải thêm gì, không chụp, không chặn luồng chính.
 function genieFrames(k){const w=wins[k],r=osXY(w.el),d=dockIcon(k),c=d.x+d.w/2-r.x;
   const L=Math.max(-50,(c-d.w/2)/r.w*100),R=Math.min(150,(c+d.w/2)/r.w*100);
   return[{clipPath:"polygon(0% 0%,100% 0%,100% 100%,0% 100%)",transform:"none",opacity:1},
@@ -112,19 +101,11 @@ function zoom(k){const el=wins[k].el,a=osXY(el);el.classList.toggle("zoomed");co
 function topWin(){const v=Object.entries(wins).filter(([,w])=>!w.min).sort((a,b)=>b[1].el.style.zIndex-a[1].el.style.zIndex);return v.length?v[0][0]:null}
 function focusWin(k){Object.entries(wins).forEach(([n,w])=>w.el.classList.toggle("dim",n!==k));wins[k].el.style.zIndex=++zTop;$("#appName").textContent=APPS[k];syncWins()}
 function topName(){const t=topWin();if(t)focusWin(t);else $("#appName").textContent="Finder";syncWins()}
-// Chế độ gọn: có cửa sổ đang mở thì nhường luôn 44 px của thanh menu cho cửa sổ (điện thoại ngang chỉ
-// còn ~390 px chiều cao); đóng/thu nhỏ hết thì thanh menu quay lại.
 function syncWins(){os.classList.toggle("has-win",Object.values(wins).some(w=>!w.min));rotSync()}
-// Gợi ý xoay ngang chỉ hiện trên màn desktop trống. Khi có cửa sổ mở, nó nằm đè lên nội dung (kiểm điện
-// thoại 30/11/2026: che 2/5 nút "Đấu online" và cả hàng tab của Đấu trường) — mà màn desktop là màn mọi
-// người đi qua trước khi mở ứng dụng nào, nên vẫn thấy gợi ý ít nhất một lần.
 function rotSync(){const r=$("#rotHint");if(!r)return;const w=innerWidth,h=innerHeight;
   r.hidden=!(CMP&&w<600&&h>w&&!S.rotSeen&&!os.classList.contains("has-win"))}
-// Dải dự án của Bàn thí nghiệm cuộn ngang ở chế độ gọn, mà thanh cuộn trên điện thoại thì ẩn: tab thứ 5 bị
-// cắt ngang mà không có dấu hiệu "còn nữa". Đánh dấu mép nào còn nội dung để CSS làm mờ mép đó.
 function plistEdge(){const l=$("#plist");if(!l)return;const x=l.scrollLeft;
   l.classList.toggle("more-r",x+l.clientWidth<l.scrollWidth-4);l.classList.toggle("more-l",x>4)}
-// drag: bản gốc ghi left/top (ép layout) trên MỖI pointermove. Nay gom theo khung hình, dùng transform, chốt left/top khi nhả.
 function drag(el,h){h.addEventListener("pointerdown",e=>{if(CMP||e.target.closest(".lights")||el.classList.contains("zoomed"))return;
   const sx=e.clientX,sy=e.clientY,ox=parseFloat(el.style.left),oy=parseFloat(el.style.top);let dx=0,dy=0,raf=0;h.setPointerCapture(e.pointerId);
   el.classList.add("dragging");el.style.willChange="transform";
@@ -135,8 +116,6 @@ function drag(el,h){h.addEventListener("pointerdown",e=>{if(CMP||e.target.closes
   h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up,{once:true});h.addEventListener("pointercancel",up,{once:true})})}
 function notify(app,title,body,act){const n=document.createElement("button");n.className="note";n.innerHTML=`${ICON[app]}<span><b>${esc(title)}</b>${esc(body)}</span><small>bây giờ</small>`;
   n.onclick=()=>{n.remove();if(act)act()};$("#notes").appendChild(n);setTimeout(()=>{if(!n.isConnected)return;n.animate([{transform:"none",opacity:1},{transform:"translateX(380px)",opacity:0}],{duration:350,easing:"ease-in"}).finished.then(()=>n.remove())},7000)}
-// ── Sổ Học: từ điển tra hàm theo môn ──
-// Mỗi mục: nhóm (học phần), tên, chữ ký, giải thích, ví dụ, kết quả in ra (null = không in gì cố định), bài dùng tới.
 const DICT={python:[
  ["M1 · Python nền tảng","print()","print(*values, sep=' ', end='\\n')","In một hay nhiều giá trị ra màn hình, cách nhau bằng sep và kết thúc bằng end.",'print("Doanh thu:", 12 + 9)\nprint("latte", "mocha", sep=" | ")',"Doanh thu: 21\nlatte | mocha","PY01 · Chạy một phép tính và đọc kết quả"],
  ["M1 · Python nền tảng","type()","type(object)","Cho biết kiểu dữ liệu của một giá trị. Dùng khi không chắc một biến đang là số hay chuỗi.",'print(type(12), type("12"))',"<class 'int'> <class 'str'>","PY04 · Biến, tên hợp lệ và kiểu dữ liệu"],
@@ -200,10 +179,11 @@ function mountDict(body){
   body.querySelector("#dlist").onclick=e=>{const b=e.target.closest("[data-i]");if(b){dSel=+b.dataset.i;renderDict()}};
   body.querySelector("#dview").onclick=e=>{
     if(e.target.closest("[data-copy]")){const code=DICT.python[dSel][4],btn=e.target.closest("[data-copy]");
-      Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>{btn.textContent="✓ Đã chép"},()=>{btn.textContent="Chọn code rồi Ctrl C"});setTimeout(()=>btn.textContent="Chép code",1800)}
-    const l=e.target.closest("[data-lesson]");if(l)toastS("Bài "+l.dataset.lesson+" nằm ở trang Học tiếp")};
-  renderDict();setTimeout(()=>q.focus({preventScroll:true}),60);
+      Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>{btn.textContent="✓ Đã chép"},()=>{btn.textContent=COARSE.matches?"Giữ vào code để chép":"Chọn code rồi Ctrl C"});setTimeout(()=>btn.textContent="Chép code",1800)}};
+  renderDict();if(!COARSE.matches)setTimeout(()=>q.focus({preventScroll:true}),60);
 }
+const BAI_DAU={PY:0,NP:18,PD:41,VZ:73,SY:103,CT:131};
+const baiSo=ten=>{const m=/^([A-Z]{2})(\d\d) /.exec(ten);return BAI_DAU[m[1]]+ +m[2]-1};
 function renderDict(){
   const list=$("#dlist"),view=$("#dview");if(!list)return;
   const data=DICT[dSub];
@@ -219,12 +199,10 @@ function renderDict(){
   view.innerHTML=`<div class="grp">${esc(e[0])}</div><h2>${esc(e[1])}</h2><div><code class="dsig">${esc(e[2])}</code></div><p>${esc(e[3])}</p>
     <div class="dlab">VÍ DỤ<button class="btn ghost" data-copy style="height:24px;font-size:11.5px">Chép code</button></div><pre class="dcode">${hlPy(e[4])}</pre>
     ${e[5]!=null?`<div class="dlab">KẾT QUẢ IN RA</div><pre class="dout">${esc(e[5])}</pre>`:""}
-    <div class="dfoot"><span style="font-size:12.5px;color:rgba(255,255,255,.55)">Dùng trong bài</span><button class="btn blue" data-lesson="${esc(e[6])}">${esc(e[6])} →</button></div>`;
+    <div class="dfoot"><span style="font-size:12.5px;color:rgba(255,255,255,.55)">Dùng trong bài</span><a class="btn blue" target="_top" href="/lesson/python_advanced?lesson=${baiSo(e[6])}">${esc(e[6])} →</a></div>`;
   view.scrollTop=0;list.querySelector(".on")?.scrollIntoView({block:"nearest"});
 }
 
-// ── Băng Ôn ──
-// ── Pixel Quán: "Mèo Bắt Bug" ──
 let G=null;
 function mountArcade(body){
   body.innerHTML=`<div class="arc"><div class="gl">
@@ -276,8 +254,7 @@ document.addEventListener("keydown",e=>{if(!G||!wins.arcade||wins.arcade.min||to
   if(["ArrowLeft","a","A"].includes(e.key)){G.keys=-1;e.preventDefault()}if(["ArrowRight","d","D"].includes(e.key)){G.keys=1;e.preventDefault()}});
 document.addEventListener("keyup",e=>{if(G&&["ArrowLeft","ArrowRight","a","A","d","D"].includes(e.key))G.keys=0});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseGame();document.querySelectorAll("video").forEach(v=>v.pause())}});
-// ── Mini Project: chạy Python thật bằng Pyodide trong worker ──
-const SANDBOX_CODE='# Gõ code Python rồi bấm Chạy (Ctrl + Enter)\nprint("Xin chào Góc học!")\n';
+const SANDBOX_CODE='# Gõ code Python rồi bấm Chạy\nprint("Xin chào Góc học!")\n';
 const PROJECTS=[
   {m:0,sandbox:true,title:"Chạy thử mã",from:"bàn thí nghiệm",mins:0,xp:0,runnable:true,
    brief:["Gõ hoặc dán code Python rồi bấm <b>Chạy</b>. Nút chạy thử trong bài học sẽ đưa code sang đây."],steps:[],tests:[],starter:SANDBOX_CODE,solution:""},
@@ -293,18 +270,17 @@ const PROJECTS=[
  {m:7,title:"Màn hình nhận đơn tại quầy bằng Tkinter",from:"GU12 · PW9",mins:60,xp:120},
  {m:10,title:"Một trang báo cáo về bảng số liệu thật",from:"TH07 · dự án cuối khoá",mins:90,xp:200}];
 let pSel=0,PY={w:null,ready:false,fatal:null,seq:0,wait:{}};
+const mangYeu=()=>{const c=navigator.connection;return !!c&&(c.saveData||["slow-2g","2g","3g"].includes(c.effectiveType))};
 const PKEY="pe-laptop-proj-v1";
 let PS={};try{PS=JSON.parse(localStorage.getItem(PKEY)||"{}")}catch{}
 const psave=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PS))}catch{}};
 function pyStart(){
   if(PY.w)return;PY.ready=false;PY.fatal=null;
-  // runtime Pyodide cùng origin (/pyodide/v314.0.7/), cùng cách nạp với bài học: worker tự khởi động, nạp một lần
   try{PY.w=new Worker("py-worker.js",{type:"module"})}catch{PY.fatal="Trình duyệt không cho chạy Web Worker.";pyPill();return}
   PY.w.onmessage=e=>{const d=e.data;if(d.ready){PY.ready=true;pyPill()}else if(d.fatal){PY.fatal=d.fatal;pyPill()}else if(PY.wait[d.id]){PY.wait[d.id](d);delete PY.wait[d.id]}};
   PY.w.onerror=()=>{PY.fatal="Không nạp được Python.";pyPill()};
   pyPill();
 }
-// giới hạn 5 giây như bài học: worker treo (vòng lặp vô hạn) thì terminate rồi dựng worker mới ở nền
 function pyRun(code,tests){return new Promise(res=>{const id=++PY.seq;PY.wait[id]=res;PY.w.postMessage({id,code,tests});
   setTimeout(()=>{if(PY.wait[id]){delete PY.wait[id];PY.w.terminate();PY.w=null;pyStart();res({timeout:true})}},PY.ready?5000:60000)})}
 function pyPill(){const p=$("#pypill");if(!p)return;p.className="pill2 "+(PY.fatal?"bad":PY.ready?"ok":"warn");p.textContent=PY.fatal?"Python không chạy được ở đây":PY.ready?"● Python sẵn sàng":"Python đang khởi động…";p.title=PY.fatal||""}
@@ -315,7 +291,7 @@ function mountProject(body){body.innerHTML=`<div class="prj"><div class="plist" 
 function renderProject(){
   const list=$("#plist"),main=$("#pmain");if(!list)return;
   list.innerHTML=`<h4>Mini project theo học phần</h4>`+PROJECTS.map((p,i)=>`<button class="pitem ${i===pSel?"sel":""} ${pOpen(i)?"":"lock"}" data-p="${i}"><b>${pOpen(i)?"":"🔒 "}${esc(p.title)}</b><span>${p.sandbox?"Python thật, không chấm điểm":`${MODS[p.m][0]} · ${p.mins} phút${PS[i]&&PS[i].done?" · ✓ xong":""}`}</span></button>`).join("");
-  if(CMP){const s=list.querySelector(".pitem.sel");if(s)list.scrollLeft=Math.max(0,s.offsetLeft-12)}
+  if(CMP){const s=list.querySelector(".pitem.sel");if(s)list.scrollLeft=Math.max(0,s.offsetLeft-list.offsetLeft-56)}
   requestAnimationFrame(plistEdge);
   const p=PROJECTS[pSel],st=PS[pSel]||(PS[pSel]={});
   const hd=`<div class="phd"><div style="flex:1;min-width:0"><small>${p.sandbox?"BÀN THÍ NGHIỆM":`${MODS[p.m][0]} · DỰA TRÊN ${esc(p.from)}`}</small><b>${esc(p.title)}</b></div>${p.runnable?'<span id="pypill" class="pill2 warn"></span>':""}${p.sandbox?"":`<span class="pill2">${p.mins} phút</span>`}</div>`;
@@ -324,44 +300,49 @@ function renderProject(){
   main.innerHTML=hd+`<div class="pgrid"><div class="pbrief">${p.brief.map(x=>`<p>${x}</p>`).join("")}
       <ol class="psteps" id="psteps">${p.steps.map(([t],i)=>`<li class="${(st.steps||[])[i]?"done":""}"><i>${(st.steps||[])[i]?"✓":i+1}</i><span>${t}</span></li>`).join("")}</ol>
       <div id="pdone">${st.done?'<div class="pdone"><b>✓ Hoàn thành mini project</b><br>Lời giải mẫu đã mở. Tiến độ này lưu trên máy bạn.</div>':""}</div></div>
-    <div class="pwork"><div class="ptool"><button class="btn blue" id="prun">▶ Chạy</button>${p.tests.length?'<button class="btn mint" id="ptest">✓ Nộp &amp; chấm</button>':""}<span class="sp"></span><button class="btn ghost" id="preset">↺ Mã ban đầu</button>${st.done?'<button class="btn ghost" id="psol">Lời giải mẫu</button>':""}</div>
-      <div class="ped"><div class="gut" id="pgut"></div><textarea id="pcode" spellcheck="false" aria-label="Code Python"></textarea></div>
-      <div class="pconlab"><span>KẾT QUẢ</span><span style="font-weight:400;letter-spacing:0">Ctrl + Enter để chạy</span></div><pre class="pcon" id="pcon"><span class="dim">Bấm Chạy để xem output.${p.tests.length?` Nộp &amp; chấm chạy ${p.tests.length} ca kiểm thử.`:""}</span></pre></div></div>`;
+    <div class="pwork"><div class="ptool"><button class="btn blue" id="prun">▶ Chạy</button>${p.tests.length?'<button class="btn mint" id="ptest">✓ Nộp &amp; chấm</button>':""}<span class="sp"></span>${COARSE.matches?'<button class="btn ghost" id="pindent" type="button" aria-label="Thụt lề">⇥</button>':""}<button class="btn ghost" id="preset">↺ Mã ban đầu</button>${st.done?'<button class="btn ghost" id="psol">Lời giải mẫu</button>':""}</div>
+      <div class="ped"><div class="gut" id="pgut"></div><textarea id="pcode" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code Python"></textarea></div>
+      <div class="pconlab"><span>KẾT QUẢ</span>${COARSE.matches?"":'<span style="font-weight:400;letter-spacing:0">Ctrl + Enter để chạy</span>'}</div><pre class="pcon" id="pcon"><span class="dim">Bấm Chạy để xem output.${p.tests.length?` Nộp &amp; chấm chạy ${p.tests.length} ca kiểm thử.`:""}</span></pre></div></div>`;
   const ta=$("#pcode");ta.value=code;const fitEd=()=>{$("#pgut").textContent=ta.value.split("\n").map((_,i)=>i+1).join("\n");ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};fitEd();
+  ta.onfocus=()=>ta.closest(".pwork").classList.remove("xem");
   ta.oninput=()=>{st.code=ta.value;psave();fitEd()};
-  ta.onkeydown=e=>{if(e.key==="Tab"){e.preventDefault();const s=ta.selectionStart;ta.setRangeText("    ",s,ta.selectionEnd,"end");ta.oninput()}
-    else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runP(false)}else if(e.key==="Escape")e.stopPropagation()};
+  const chen=t=>{if(!document.execCommand("insertText",false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,"end");ta.oninput()}};
+  ta.onkeydown=e=>{if(e.key==="Tab"){e.preventDefault();chen("    ")}
+    else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runP(false)}
+    else if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){const s=ta.selectionStart,d=ta.value.slice(ta.value.lastIndexOf("\n",s-1)+1,s),thut=/^\s*/.exec(d)[0]+(/:\s*$/.test(d)?"    ":"");if(thut){e.preventDefault();chen("\n"+thut)}}
+    else if(e.key==="Escape")e.stopPropagation()};
+  if($("#pindent")){$("#pindent").onpointerdown=e=>e.preventDefault();$("#pindent").onclick=()=>{ta.focus({preventScroll:true});chen("    ")}}
+  const thay=(b,moi)=>{const cu=b.textContent;return()=>{
+    if(ta.value!==p.starter&&ta.value!==p.solution&&ta.value!==moi&&!b.dataset.sure){b.dataset.sure="1";b.textContent="Chạm lần nữa để bỏ bài đang viết";setTimeout(()=>{delete b.dataset.sure;b.textContent=cu},3000);return}
+    ta.value=moi;ta.oninput()}};
   $("#prun").onclick=()=>runP(false);if($("#ptest"))$("#ptest").onclick=()=>runP(true);
-  $("#preset").onclick=()=>{ta.value=p.starter;ta.oninput()};
-  if($("#psol"))$("#psol").onclick=()=>{ta.value=p.solution;ta.oninput()};
+  $("#preset").onclick=thay($("#preset"),p.starter);
+  if($("#psol"))$("#psol").onclick=thay($("#psol"),p.solution);
   pyPill();
 }
+function thayKetQua(){const m=$("#pmain"),c=$("#pcon");if(!CMP||!m||!c)return;c.parentElement.classList.add("xem");const M=m.getBoundingClientRect();
+  const d=Math.min(c.previousElementSibling.getBoundingClientRect().top-M.top,c.getBoundingClientRect().bottom-M.bottom);
+  if(d>0)m.scrollBy({top:d,behavior:RM?"auto":"smooth"})}
 async function runP(test){
   const p=PROJECTS[pSel],st=PS[pSel],con=$("#pcon");if(!con)return;
   if(PY.fatal){con.innerHTML=`<span class="er">${esc(PY.fatal)}</span>\n<span class="dim">Code chạy bằng Pyodide cùng origin như bài học.</span>`;return}
   con.innerHTML=`<span class="dim">${PY.ready?"Đang chạy…":"Python đang khởi động (lần đầu mất vài giây)…"}</span>`;
+  if(COARSE.matches)$("#pcode").blur();
+  thayKetQua();
   $("#prun").disabled=true;if($("#ptest"))$("#ptest").disabled=true;
   const r=await pyRun($("#pcode").value,test?p.tests:null);
   $("#prun").disabled=false;if($("#ptest"))$("#ptest").disabled=false;
-  if(r.timeout){con.innerHTML='<span class="er">Quá 5 giây — có thể có vòng lặp vô hạn. Python đã được khởi động lại.</span>';return}
+  if(r.timeout){con.innerHTML='<span class="er">Quá 5 giây — có thể có vòng lặp vô hạn. Python đã được khởi động lại.</span>';thayKetQua();return}
   let html=esc(r.out||"");if(r.error)html+=`<span class="er">${esc(r.error)}</span>`;if(!r.out&&!r.error)html+='<span class="dim">(không in gì)</span>';
   st.steps=st.steps||[];
   if(/Tổng:\s*\S/.test(r.out||""))st.steps[2]=true;
   if(r.results&&r.results.length){const ok=r.results.filter(x=>x[3]).length;
     html+=`\n<span class="dim">── ${ok}/${r.results.length} ca đạt ──</span>\n`+r.results.map(([ex,exp,got,pass])=>pass?`<span class="t-ok">✓ ${esc(ex)}</span>`:`<span class="t-bad">✗ ${esc(ex)}\n   cần ${esc(exp)}, nhận ${esc(got)}</span>`).join("\n");
     p.steps.forEach(([,idx],i)=>{if(idx)st.steps[i]=idx.every(j=>r.results[j][3])});
-    if(ok===r.results.length&&!st.done){st.done=true;psave();renderProject();toastS("Hoàn thành mini project");$("#pcon").innerHTML=html;return}}
-  psave();con.innerHTML=html;
+    if(ok===r.results.length&&!st.done){st.done=true;psave();renderProject();toastS("Hoàn thành mini project");$("#pcon").innerHTML=html;thayKetQua();return}}
+  psave();con.innerHTML=html;thayKetQua();
   document.querySelectorAll("#psteps li").forEach((li,i)=>{li.classList.toggle("done",!!st.steps[i]);li.querySelector("i").textContent=st.steps[i]?"✓":i+1});
 }
-// ── Đấu trường (Arena): port từ PE-3d — đấu code 1v1 online (máy chấm arena-runner), đấu với máy
-// (chấm ngay trong trình duyệt bằng Pyodide), và Đoán output nhanh. Mã nằm ở arena/*.js (ES module gốc).
-// Arena KHÔNG mở trong một cửa sổ của máy tính này: giống PE-3d (màn laptop phóng ra thành trang Đấu
-// trường), nó là trang riêng arena.html phủ kín cửa sổ trình duyệt. Người dùng báo cửa sổ trong màn máy
-// tính quá chật cho đề + ô soạn mã. Trong Góc học (iframe), trang cha dựng lớp phủ: báo nó bằng
-// postMessage. Mở thẳng /goc-hoc/may-tinh/ thì không có trang cha: chuyển hẳn sang arena.html.
-// Đang toàn màn hình thì thoát trước: phần tử toàn màn hình là chính iframe này, lớp phủ của trang cha
-// nằm DƯỚI nó và người dùng sẽ không thấy gì xảy ra.
 function openArena(){
   let host=null;try{host=parent!==window&&parent.location.origin===location.origin?parent:null}catch{host=null}
   if(!host){location.href="arena.html";return}
@@ -371,33 +352,26 @@ function openArena(){
 
 renderIcons();
 try{const m=/^#code=(.*)$/.exec(location.hash);if(m){const c=decodeURIComponent(m[1]);const st=PS[0]||(PS[0]={});st.code=c;psave();pSel=0;history.replaceState(null,"",location.pathname);setTimeout(()=>openApp("project"),650)}}catch{}
-// làm ấm Python lúc rảnh để lần đầu bấm Chạy trong Mini Project không phải chờ nạp ~13 MB
-(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!document.hidden)pyStart()},{timeout:4000});
-// Esc đóng menu, rồi tới cửa sổ trên cùng
+(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!document.hidden&&!mangYeu())pyStart()},{timeout:4000});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#appmenu").hidden){$("#appmenu").hidden=true;$("#apple").classList.remove("open");return}const t=topWin();if(t)closeWin(t)});
 
-// Tắt máy: đóng hết cửa sổ, dừng game/Python, màn hình co lại như CRT rồi đen; bấm nút nguồn để bật lại.
 let isOff=false;
 async function shutdown(){
   if(isOff)return;isOff=true;$("#appmenu").hidden=true;$("#apple").classList.remove("open");
   Object.keys(wins).forEach(k=>closeWin(k,true));
-  // tắt máy giữa trận online: trận vẫn chạy trên server (đồng hồ của server) — mở lại Đấu trường là vào tiếp
   if(PY.w){PY.w.terminate();PY.w=null;PY.ready=false}
   os.style.setProperty("--k",K);os.classList.add("shutting");
   await new Promise(r=>setTimeout(r,RM?0:700));
   $("#offscr").hidden=false;$("#pwron").focus({preventScroll:true});
-  // máy tắt thì rời giao diện máy tính: báo trang cha gập laptop về phòng (bấm nút nguồn chỉ còn là đường dự phòng khi chạy lẻ)
   await new Promise(r=>setTimeout(r,RM?0:900));
   if(isOff&&parent!==window)parent.postMessage({type:"pe-mac:off"},location.origin);
 }
 function powerOn(){
   if(!isOff)return;isOff=false;$("#offscr").hidden=true;
   os.classList.remove("shutting","mac-boot");void os.offsetWidth;fit();os.classList.add("mac-boot");
-  renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff)pyStart()},{timeout:4000});
+  renderIcons();(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{if(!PY.w&&!isOff&&!mangYeu())pyStart()},{timeout:4000});
 }
 $("#pwr").onclick=shutdown;$("#pwron").onclick=powerOn;
-// Toàn màn hình: trong /may-tinh máy tính là iframe nhỏ trên điện thoại. Nút chỉ hiện khi trình
-// duyệt cho phép — iframe phải có allowfullscreen; iPhone Safari không hỗ trợ fullscreen phần tử nên ẩn.
 {const fsb=$("#fsb");if(fsb&&document.fullscreenEnabled&&parent!==window){fsb.hidden=false;
   fsb.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen().catch(()=>toastS("Trình duyệt không cho mở toàn màn hình"))}}}
 if($("#rotHint"))$("#rotHint button").onclick=()=>{S.rotSeen=true;save();$("#rotHint").hidden=true};

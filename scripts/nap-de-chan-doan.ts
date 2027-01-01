@@ -1,20 +1,3 @@
-/**
- * NẠP MỘT PHIÊN BẢN ĐỀ CHẨN ĐOÁN vào DB (T-11). Dành cho NGƯỜI VẬN HÀNH có quyền, không phải cho agent.
- *
- * Tệp đề KHÔNG nằm trong repo (#106 điểm 6, chủ dự án chốt 20/12/2026): script từ chối mọi đường dẫn nằm
- * trong thư mục repo, để không ai lỡ đặt kho đề cạnh mã rồi commit. Script không in nội dung câu hay đáp án,
- * chỉ in mã câu, chiều, loại và hash.
- *
- *   npx ts-node scripts/nap-de-chan-doan.ts --tep=D:/rieng/de-A-v1.json             # CHẠY THỬ, không cần DB
- *   npx ts-node scripts/nap-de-chan-doan.ts --tep=... --apply                       # ghi, đề ở trạng thái TẮT
- *   npx ts-node scripts/nap-de-chan-doan.ts --tep=... --apply --kich-hoat           # ghi và mở cho lượt mới
- *
- * Luật:
- *  · Chỉ THÊM một (form, version) mới. Đã có version đó thì dừng: đổi đề là tăng version, kết quả cũ phải còn
- *    trỏ đúng bản người học đã làm.
- *  · `--kich-hoat` tắt version đang mở của cùng form và mở version mới trong CÙNG transaction.
- *  · Cần migration `20261221000000_diagnostic` đã chạy, và `DATABASE_URL`. Chạy thử không kết nối DB.
- */
 import 'dotenv/config';
 import { existsSync, readFileSync, realpathSync } from 'fs';
 import { join, relative, resolve, isAbsolute } from 'path';

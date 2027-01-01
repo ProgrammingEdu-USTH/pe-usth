@@ -1,20 +1,3 @@
-"""Hàm viết tắt + hằng môi trường khi soạn bài pe-v4 (khoá Python Advanced, 48 bài).
-
-Giữ nguyên quy ước của scripts/pe-v3/authoring.py:
-
-* Mã nguồn (demo, starter, solution, bad) viết bằng chuỗi THÔ r'''...''' để
-  `"\n"` trong code giữ nguyên là hai ký tự, không thành xuống dòng thật.
-* Ca chấm: T(tên, biểu thức gọi, GIÁ TRỊ Python mong đợi) — giá trị được
-  repr() thành biểu thức `expect`. TX(...) khi muốn tự viết biểu thức expect.
-* Biểu thức gọi chạy trong namespace của học viên, có sẵn `_studio` (xem
-  frontend/public/static/js/studio-harness.py — phần đầu file liệt kê đủ API).
-
-Các hằng *_ENV dưới đây là chữ hiện ở màn sandbox (`env=`) cho bài chạy bằng
-bản MÔ PHỎNG trong trình duyệt. Viết chung một chỗ để 48 bài nói cùng một
-giọng và để khi bộ mô phỏng đổi hành vi thì chỉ sửa một nơi.
-"""
-
-
 def T(name, call, value):
     return (name, call, repr(value))
 
@@ -24,17 +7,13 @@ def TX(name, call, expr):
 
 
 def out(*lines):
-    """stdout gồm các dòng, mỗi dòng kết thúc bằng xuống dòng."""
     return ''.join(f'{line}\n' for line in lines)
 
 
 def run(**kwargs):
-    """Viết tắt `_studio.run(...)` cho ca chấm: run(vars={'n': 3})."""
     parts = [f'{key}={value!r}' for key, value in kwargs.items()]
     return '_studio.run(' + ', '.join(parts) + ')'
 
-
-# ---------------------------------------------------------------- môi trường
 
 SUBPROCESS_ENV = (
     'Trình duyệt không tạo được process thật, nên Studio MÔ PHỎNG subprocess: lệnh '

@@ -1,6 +1,5 @@
         body { background-color: #ffffff; color: #4B4B4B; }
         
-        /* Nút bấm nổi khối 3D phong cách Teen */
         .btn-3d {
             position: relative;
             border-bottom: 4px solid rgba(0,0,0,0.2);
@@ -11,7 +10,6 @@
             border-bottom-width: 2px;
         }
 
-        /* Khối logic phong cách thẻ bài */
         .logic-card {
             cursor: grab;
             padding: 12px 20px;
@@ -33,7 +31,6 @@
         .block-blue { background-color: #E1F5FE; color: #039BE5; border-color: #B3E5FC; box-shadow: 0 4px 0 #B3E5FC; }
         .block-orange { background-color: #FFF3E0; color: #F57C00; border-color: #FFE0B2; box-shadow: 0 4px 0 #FFE0B2; }
 
-        /* Dropzone */
         .drop-target {
             min-width: 160px;
             height: 52px;
@@ -57,14 +54,12 @@
             border-color: #E5E5E5;
         }
 
-        /* Compiler Panel */
         .code-window {
             background-color: #1A1A1A;
             border-radius: 24px;
             border: 8px solid #333333;
         }
 
-        /* Animations */
         @keyframes pulse-soft {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.7; }

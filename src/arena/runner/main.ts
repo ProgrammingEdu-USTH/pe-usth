@@ -1,20 +1,3 @@
-/**
- * arena-runner — dịch vụ nhỏ chấm bài Arena trong container Docker dùng một lần.
- *
- * Vì sao tách khỏi backend: muốn mở container thì phải nói chuyện được với Docker daemon
- * (docker.sock), mà quyền đó gần như bằng root của máy. Đưa nó cho backend (giữ DATABASE_URL,
- * JWT secret, nhận request từ Internet) là mở rộng thiệt hại của mọi lỗ hổng backend. Runner
- * chỉ làm một việc, không có secret nào khác, không mở cổng ra ngoài mạng nội bộ của compose,
- * và chỉ nhận lệnh có ARENA_RUNNER_SECRET.
- *
- *   POST /grade   Authorization: Bearer <secret>, body {code, calls:[{index,args}]}
- *                 → 200 application/x-ndjson: ready / defined / rejected / result… / done / fatal
- *                 (đúng giao thức worker Pyodide). Kết nối đóng giữa chừng → giết container.
- *   GET  /health  → {ok, docker, image, active, max}
- *
- * Chỉ import module dựng sẵn của Node và src/arena/grader/* (không Nest, không Prisma), chạy
- * bằng `node dist/arena/runner/main.js` (target arena-runner trong server/Dockerfile).
- */
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   createServer,
@@ -40,11 +23,9 @@ const SECRET = process.env.ARENA_RUNNER_SECRET ?? '';
 const IMAGE = process.env.ARENA_SANDBOX_IMAGE || DEFAULT_SANDBOX_IMAGE;
 const MEMORY = process.env.ARENA_SANDBOX_MEMORY || '256m';
 const MAX_ACTIVE = intEnv('ARENA_RUNNER_MAX_CONCURRENT', 8, 1, 64);
-/** Hết chỗ chạy thì xếp hàng (tối đa QUEUE_MAX job, mỗi job chờ ≤ QUEUE_WAIT_MS) rồi mới 503. */
 const QUEUE_MAX = intEnv('ARENA_RUNNER_QUEUE_MAX', 500, 0, 10_000);
 const QUEUE_WAIT_MS = intEnv('ARENA_RUNNER_QUEUE_WAIT_MS', 10_000, 0, 60_000);
 const CPUSET = process.env.ARENA_SANDBOX_CPUSET || undefined;
-/** Container ấm dùng lại (mặc định) hay mỗi bài một container mới (ARENA_SANDBOX_REUSE=0). */
 const REUSE = (process.env.ARENA_SANDBOX_REUSE ?? '1') !== '0';
 const MAX_JOBS = intEnv('ARENA_SANDBOX_MAX_JOBS', 50, 1, 10_000);
 const pool = REUSE
@@ -56,7 +37,6 @@ const pool = REUSE
       maxJobs: MAX_JOBS,
     })
   : null;
-/** Job chấm và job đo Big O (có `probe`, gửi khi trận kết thúc) đi chung một hàng và một pool. */
 const run = (job: ArenaJob, h: SandboxHandlers) =>
   pool
     ? pool.start(job, h)
@@ -65,12 +45,10 @@ const run = (job: ArenaJob, h: SandboxHandlers) =>
         memory: MEMORY,
         cpuset: CPUSET,
       });
-/** Trần cứng mỗi lượt chấm, phòng khi backend quên đóng kết nối (backend tự dừng ở 30 s). */
 const JOB_MAX_MS = 60_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_CODE_CHARS = 100_000;
 const MAX_CALLS = 200;
-/** Bàn thí nghiệm: dữ liệu cho input() tối đa 64 KB. */
 const MAX_STDIN_CHARS = 64 * 1024;
 
 let active = 0;
@@ -79,7 +57,6 @@ let rejected = 0;
 let queuedTotalMs = 0;
 const waiting: Array<() => void> = [];
 
-/** Lấy một chỗ chạy; false nếu hàng đầy, chờ quá QUEUE_WAIT_MS hoặc người gọi đã bỏ đi. */
 function acquireSlot(res: ServerResponse): Promise<boolean> {
   if (active < MAX_ACTIVE) {
     active++;
@@ -96,7 +73,7 @@ function acquireSlot(res: ServerResponse): Promise<boolean> {
       queuedTotalMs += Date.now() - since;
       resolve(ok);
     };
-    const wake = () => done(true); // release() đã chuyển nguyên suất chạy cho job này
+    const wake = () => done(true);
     const onClose = () => done(false);
     const timer = setTimeout(() => done(false), QUEUE_WAIT_MS);
     res.on('close', onClose);
@@ -153,8 +130,6 @@ export function parseJob(raw: string): ArenaJob | null {
     return null;
   }
   if (!v || typeof v !== 'object') return null;
-  // Bàn thí nghiệm (/ide): { kind: 'script', code, calls: [{ index: 0, args: [stdin] }] } — đúng hình
-  // RemoteTransport gửi một ArenaJob. Một lượt chạy cả chương trình; probe/harness gửi kèm bị bỏ.
   if ((v as { kind?: unknown }).kind === 'script') {
     const { code, calls = [] } = v as { code?: unknown; calls?: unknown };
     if (typeof code !== 'string' || code.length > MAX_CODE_CHARS) return null;
@@ -186,8 +161,6 @@ export function parseJob(raw: string): ArenaJob | null {
   }
   const job: ArenaJob = { code, calls: calls as ArenaJob['calls'] };
   if (probe !== undefined) {
-    // Biểu thức sinh đầu vào đo Big O (do backend viết). Chạy trong cùng sandbox với mã người dùng nên
-    // không mở thêm quyền gì; vẫn giới hạn độ dài / số cỡ / cỡ tối đa để không ai dùng runner tạo tải nặng.
     const { py, sizes } = (probe ?? {}) as { py?: unknown; sizes?: unknown };
     if (typeof py !== 'string' || py.length > 400) return null;
     if (!Array.isArray(sizes) || sizes.length > 20) return null;
@@ -217,7 +190,7 @@ async function grade(req: IncomingMessage, res: ServerResponse) {
     return;
   }
   if (res.destroyed) {
-    releaseSlot(); // backend đã bỏ đi trong lúc chờ
+    releaseSlot();
     return;
   }
 
@@ -227,7 +200,7 @@ async function grade(req: IncomingMessage, res: ServerResponse) {
     'cache-control': 'no-store',
   });
   let finished = false;
-  // eslint-disable-next-line prefer-const -- `let` CỐ Ý: onExit/onMessage của run() có thể gọi tới clearTimeout(timer) trước dòng gán; `const` khai sau sẽ là ReferenceError (TDZ).
+  // eslint-disable-next-line prefer-const
   let timer: NodeJS.Timeout | undefined;
   const handle = run(job, {
     onMessage: (m) => {
@@ -250,7 +223,7 @@ async function grade(req: IncomingMessage, res: ServerResponse) {
   });
   timer = setTimeout(() => handle.stop(), JOB_MAX_MS);
   res.on('close', () => {
-    if (!finished) handle.stop(); // backend bỏ đi (hết giờ / test treo) → giết container ngay
+    if (!finished) handle.stop();
   });
 }
 

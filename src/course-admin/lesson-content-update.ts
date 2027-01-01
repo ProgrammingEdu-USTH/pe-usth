@@ -1,39 +1,10 @@
-/**
- * Phần THUẦN (không DB) của `scripts/update-lesson-content.ts`: chọn bài trong gói
- * `scripts/pe-v4/out-advanced/lessons.json` theo mã, kiểm gói, và lập kế hoạch
- * `UPDATE lessons SET content_json` so với các hàng đang có trong DB.
- *
- * Vì sao tách ra đây thay vì để trong script: script duy nhất trước đó
- * (`seed-python-advanced-v4.ts --apply`) XOÁ toàn bộ `lesson_progress` của khoá, nên
- * khi tester đã học thì không dùng được — sửa nội dung 4 bài mà xoá tiến độ của mọi
- * người. Đường thay thế này chỉ được phép đổi đúng cột `content_json` của đúng các bài
- * được chọn; những luật bảo đảm điều đó nằm ở đây để Jest kiểm được mà không cần DB
- * (jest chỉ quét `src/`, và `npm run typecheck` cũng chỉ thấy `src/`).
- */
 import { createHash } from 'crypto';
 
 import { validateStudioLesson } from './studio-lesson.schema';
 
 export const ADVANCED_COURSE_ID = 'python_advanced';
-/**
- * SÀN, không phải con số chính xác — và đó là bản sửa sau LẦN THỨ BA con số này
- * đi lạc.
- *
- * Nó từng là 48 (bộ pe-v4), rồi 172 (bộ pe-da). Mỗi lần khoá đổi số bài mà
- * quên sửa ở đây thì `selectLessons()` từ chối MỌI gói, tức **mất hẳn đường nạp
- * an toàn** — đường duy nhất sửa nội dung bài mà không xoá tiến độ người học.
- * Lần thứ ba (module 11, 172 → 179) bị bắt bởi Jest, nhưng hai lần trước thì
- * không: một hằng ghi cứng hỏng theo chiều CHẶN HẾT, nên nó đắt hơn hẳn thứ nó
- * canh.
- *
- * Thứ nó canh là "gói bị cắt ngắn". Phép kiểm `sort_order === i + 1` ngay dưới
- * đã đòi dãy LIÊN TỤC từ 1, nên một gói thiếu bài ở giữa đã đỏ ở đó; con số này
- * chỉ còn bắt phần đuôi bị cắt. Sàn làm đúng việc đó mà không hỏng khi khoá dài
- * ra. CHỈ ĐƯỢC NÂNG, cùng luật với mốc trần lint trong CI.
- */
 export const ADVANCED_LESSON_MIN = 172;
 
-/** Một hàng của gói, đúng hình dạng build_advanced.py ghi ra. */
 export interface BundleRow {
   lesson_code: string;
   sort_order: number;
@@ -45,7 +16,6 @@ export interface BundleRow {
   content_json: unknown;
 }
 
-/** Hàng `lessons` đang có trong DB — chỉ các cột kế hoạch cần đọc. */
 export interface DbLessonRow {
   sortOrder: number;
   lessonCode: string | null;
@@ -63,7 +33,6 @@ export interface UpdatePlanItem {
   before: Fingerprint;
   after: Fingerprint;
   changed: boolean;
-  /** Nội dung sẽ ghi (lấy nguyên từ gói). */
   content: unknown;
 }
 
@@ -71,11 +40,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/**
- * Đọc `--codes P01,P02` hoặc `--codes=P01,P02`. Mã được viết hoa và bỏ trùng.
- * Ném lỗi khi thiếu hoặc rỗng: không có mặc định "tất cả bài" — cập nhật cả khoá là
- * việc của seed, ở đây phải nói rõ bài nào.
- */
 export function parseCodesArg(argv: readonly string[]): string[] {
   let raw: string | undefined;
   argv.forEach((arg, i) => {
@@ -92,14 +56,6 @@ export function parseCodesArg(argv: readonly string[]): string[] {
   return [...new Set(codes)];
 }
 
-/**
- * Kiểm CẢ gói rồi mới chọn bài. Có lỗi là trả `rows: []` — hoặc đủ, hoặc không gì cả.
- *
- * Vì sao đòi gói đủ 172 bài, sort_order 1..172 dù chỉ cập nhật vài bài: bài trong DB
- * được tra theo `(course_id, sort_order)` (xem AGENTS.md). Gói dựng thiếu (`--partial`,
- * `--only`) có thể dồn thứ tự, khi đó sort_order 14 của gói không còn là
- * đúng bài đó và ta sẽ ghi nội dung đè lên bài khác.
- */
 export function selectLessons(
   bundle: unknown,
   codes: readonly string[],
@@ -149,10 +105,6 @@ export function selectLessons(
     .map((code) => byCode.get(code))
     .filter((row): row is BundleRow => row !== undefined);
   for (const row of rows) {
-    // Bài phải mang ĐÚNG MỘT trong hai hình dạng. Luật này bắt lỗi "nạp nhầm
-    // gói nửa chừng": bộ pe-v4 có `play` do build_advanced.py sinh ra, bộ pe-da
-    // có `step_1.read` do pe-da/build.py sinh ra. Gói thiếu cả hai là gói dựng
-    // dở, và nạp nó vào là bài mở ra trắng trơn mà không lỗi nào được ném.
     const noiDung = isObject(row.content_json) ? row.content_json : null;
     const coPlay = Boolean(noiDung?.play);
     const coBaiDoc =
@@ -181,10 +133,6 @@ function sortKeys(value: unknown): unknown {
   return value;
 }
 
-/**
- * JSON với khoá object xếp theo thứ tự chữ. Cần vì Postgres `jsonb` KHÔNG giữ thứ tự
- * khoá như file: so chuỗi JSON thô thì bài chưa đổi gì cũng hiện là "đổi".
- */
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(sortKeys(value)) ?? 'null';
 }
@@ -197,14 +145,6 @@ export function fingerprint(value: unknown): Fingerprint {
   };
 }
 
-/**
- * So từng bài được chọn với hàng DB cùng sort_order.
- *
- * Từ chối (lỗi, không ghi gì) khi DB không có hàng ở sort_order đó, hoặc hàng đó mang
- * mã khác: nghĩa là bố cục khoá trong DB không phải bố cục của gói — ghi đè lúc đó là
- * đặt nội dung bài này vào chỗ (và tiến độ) của bài khác. Trường hợp ấy phải xử lý
- * bằng tay, không phải bằng script này.
- */
 export function planContentUpdates(
   rows: readonly BundleRow[],
   dbRows: readonly DbLessonRow[],

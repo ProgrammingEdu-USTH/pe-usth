@@ -1,17 +1,12 @@
-/* Case B: Monday lunch breaks the shop. A shift run minute by minute, a CSS grid floor plan,
-   capacity planning on a simulation, and a release plan with dependencies. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { S, h, btn, O, T, rich, money, avatar } = QM.lib;
 const { rng, head, sortable } = QM.caseKit;
 
-/* ---------- stage 1: run the counter ---------- */
-/* this case stays at the drink counter in every world, so its drinks keep their names (see themes.js) */
 const drink = (vi, en) => ({ ...O(vi, en), plain: true });
 const NAMES = { tea: drink('Trà đào', 'Peach tea'), salt: drink('Cà phê muối', 'Salt coffee'), lemon: drink('Nước chanh', 'Lemonade'), smoothie: drink('Sinh tố', 'Smoothie'), milk: drink('Trà sữa', 'Milk tea'), tray: drink('Khay 6 ly', 'Tray of six') };
 const o = (id, kind, arrive, need, patience) => ({ id, kind, arrive, need, patience });
-/* Tuned so that "first come", "shortest first" and "most urgent first" all fail, while a planned order can still win. */
 const SHIFT = {
   1: { goal: { lost: 1, wait: 3.5 }, orders: [o('A', 'smoothie', 0, 5, 12), o('B', 'lemon', 1, 1, 4), o('C', 'tea', 1, 2, 5), o('D', 'tray', 1, 7, 16), o('E', 'milk', 6, 3, 6), o('F', 'lemon', 8, 1, 3), o('G', 'salt', 9, 4, 13), o('H', 'tea', 15, 2, 5), o('I', 'lemon', 16, 1, 3), o('J', 'milk', 17, 3, 9)] },
   2: { goal: { lost: 1, wait: 2 }, orders: [o('A', 'smoothie', 0, 5, 10), o('B', 'lemon', 0, 1, 3), o('C', 'tray', 0, 7, 17), o('D', 'tea', 2, 2, 4), o('E', 'salt', 2, 4, 9), o('F', 'milk', 3, 3, 5), o('G', 'tray', 6, 7, 13), o('H', 'lemon', 7, 1, 3), o('I', 'tea', 8, 2, 4), o('J', 'smoothie', 9, 5, 10), o('K', 'milk', 11, 3, 4), o('L', 'lemon', 13, 1, 3), o('M', 'salt', 14, 4, 9), o('N', 'tea', 15, 2, 5)] },
@@ -21,13 +16,11 @@ function newShift(baristas, impatient) {
   return { t: 0, goal: spec.goal, baristas: Array(baristas).fill(null), orders: spec.orders.map((x) => ({ ...x, patience: x.patience - (impatient && x.patience > 3 ? 1 : 0), state: 'due', start: null, left: x.need })) };
 }
 const arrive = (s) => s.orders.forEach((x) => { if (x.state === 'due' && x.arrive <= s.t) x.state = 'waiting'; });
-/* give a waiting order to the first free barista */
 function start(s, id) {
   const free = s.baristas.indexOf(null), x = s.orders.find((y) => y.id === id);
   if (free < 0 || !x || x.state !== 'waiting') return false;
   s.baristas[free] = id; x.state = 'making'; x.start = s.t; return true;
 }
-/* one minute passes: cups advance, finished ones leave the counter, people who waited too long walk out */
 function tick(s) {
   s.t++;
   s.baristas.forEach((id, i) => { if (!id) return; const x = s.orders.find((y) => y.id === id); if (--x.left <= 0) { x.state = 'done'; s.baristas[i] = null; } });
@@ -40,7 +33,6 @@ function score(s) {
   const over = s.orders.every((x) => x.state === 'done' || x.state === 'lost');
   return { lost, wait, over, ok: over && lost <= s.goal.lost && wait <= s.goal.wait + 1e-9 };
 }
-/* replay a list of moves ({start:id} or {tick:true}); the draft stores only the moves */
 function replay(moves, baristas, impatient) {
   const s = newShift(baristas, impatient);
   arrive(s);
@@ -48,7 +40,6 @@ function replay(moves, baristas, impatient) {
   return s;
 }
 
-/* ---------- stage 2: floor plan with grid-template-areas ---------- */
 const COLS = 5, ROWS = 4;
 const AREAS = [['quay', O('Quầy', 'Counter'), 'coral'], ['hang', O('Lối xếp hàng', 'Queue lane'), 'blue'], ['ban', O('Khu bàn', 'Tables'), 'green'], ['cua', O('Cửa', 'Door'), 'yellow'], ['thung', O('Thùng rác', 'Bin'), 'steel']];
 const cellsOf = (g, a) => g.map((v, i) => (v === a ? [i % COLS, Math.floor(i / COLS)] : null)).filter(Boolean);
@@ -65,7 +56,6 @@ const PLAN_RULES = [
 const template = (g) => Array.from({ length: ROWS }, (_, y) => `"${g.slice(y * COLS, y * COLS + COLS).map((v) => v || '.').join(' ')}"`);
 const planOk = (g) => PLAN_RULES.every(([, rule]) => rule(g));
 
-/* ---------- stage 3: capacity on two hundred simulated lunches ---------- */
 const BUDGET = 1000000, LUNCHES = 200, TARGET_P95 = 9;
 const cost = (c) => c.baristas * 200000 + c.machines * 150000 + c.prep * 4000;
 function simulate(c) {
@@ -82,7 +72,6 @@ function simulate(c) {
 }
 const capacityOk = (c) => { const r = simulate(c); return r.cost <= BUDGET && r.p95 <= TARGET_P95; };
 
-/* ---------- stage 4: what ships before next Monday ---------- */
 const DAYS = 5, VALUE = 29;
 const TASKS = {
   dup: { days: 1, value: 8, needs: [], name: O('Chặn đơn gửi trùng khi bấm hai lần', 'Stop duplicate orders on double tap') },
@@ -167,7 +156,6 @@ QM.addCase({
           board.replaceChildren(...d.g.map((v, i) => h('button', { type: 'button', class: `cell m-${(AREAS.find((x) => x[0] === v) || [0, 0, 'none'])[2]}`, 'data-i': String(i), 'aria-label': `${Math.floor(i / COLS) + 1},${(i % COLS) + 1} ${v || '.'}`, disabled: api.passed, onclick: () => { d.g[i] = brush; api.save(); draw(); } }, v || '·')));
           const rows = template(d.g);
           code.textContent = `.quan {\n  display: grid;\n  grid-template-areas:\n    ${rows.join('\n    ')};\n}`;
-          /* a real browser grid: a non-rectangular area makes the whole declaration invalid */
           live.removeAttribute('style');
           live.style.gridTemplateAreas = rows.join(' ');
           const valid = live.style.gridTemplateAreas !== '';

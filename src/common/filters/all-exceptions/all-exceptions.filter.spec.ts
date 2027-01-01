@@ -11,11 +11,6 @@ import { ThrottlerException } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 import { ArenaHttpError } from 'src/arena/arena.errors';
 
-/**
- * Thân response mà bộ lọc gửi đi. Khai ở đây để `json.mock.calls[0][0]` có kiểu
- * THẬT — `jest.fn()` trần trả `Mock<any, any>`, nên mọi ca đọc lại thân response
- * đều đi qua một `any` và không phép so nào được TS kiểm.
- */
 type ThanPhanHoi = {
   error: {
     status: number;
@@ -156,14 +151,6 @@ describe('AllExceptionsFilter', () => {
     });
   });
 
-  // ---- Payload KHÔNG đúng hình dạng -------------------------------------
-  // Bộ lọc là `@Catch()` TOÀN CỤC. Hôm nay chỉ `validationExceptionFactory`
-  // sinh `message` dạng mảng và nó luôn sinh `string[]`, nên ba ca dưới KHÔNG
-  // tái hiện một lỗi người dùng đang gặp — chúng khoá cái biên. Trước bản này
-  // `message`/`fields` nhận giá trị từ một `any`, tức hai dòng khai kiểu trong
-  // bộ lọc chỉ là chữ: ai ném `HttpException` với payload khác thì nó đi thẳng
-  // ra response, mà chú thích trong bộ lọc nói rõ client hiện `message` trực
-  // tiếp cho người dùng.
   it('message[0] không phải chuỗi: trả câu dự phòng, KHÔNG để lọt "[object Object]"', () => {
     const { host, json } = createHost();
     filter.catch(
@@ -190,8 +177,6 @@ describe('AllExceptionsFilter', () => {
     filter.catch(
       new BadRequestException({
         message: ['Email không hợp lệ'],
-        // `password` lồng một object — form tô đỏ bằng "[object Object]" nếu
-        // nó được chuyển tiếp nguyên.
         fields: { email: 'Email không hợp lệ', password: { nested: 'x' } },
       }),
       host,

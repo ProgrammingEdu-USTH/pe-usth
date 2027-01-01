@@ -258,7 +258,6 @@
   }
 }
 
-/* Issue #3: Màn hẹp (<= 768px) kể cả khi không bật pointer: coarse vẫn giữ đích bấm >= 44px. */
 @media (max-width: 768px) {
   .topBack,
   .topTab {

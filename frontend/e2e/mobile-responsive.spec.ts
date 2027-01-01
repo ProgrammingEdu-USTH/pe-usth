@@ -55,7 +55,6 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
 
 type TouchOffender = { sel: string; text: string; width: number; height: number };
 
-/** Đo mọi nút/liên kết đang hiển thị (bỏ sr-only và nội dung trong <details> đóng): mọi đích chạm phải ≥ 44×44px. */
 async function auditTouchTargets(page: Page): Promise<TouchOffender[]> {
   return page.evaluate(() => {
     const isSrOnly = (el: Element): boolean => {
@@ -263,8 +262,6 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
   for (const m of modules) expect(nav, `thiếu học phần "${m.title}" trong nav SSR`).toContain(m.title);
 });
 
-// Issue #3: Mọi nút bấm và liên kết nhìn thấy được trên 5 trang trọng tâm phải đạt ≥ 44×44px
-// và không tràn ngang ở 360×640, 375×812, 768×1024 và 844×390 (xoay ngang).
 for (const [width, height] of [
   [360, 640],
   [375, 812],
@@ -279,7 +276,6 @@ for (const [width, height] of [
     });
     const page = await context.newPage();
 
-    // 1. Trang chủ `/`: kiểm cả màn mở đầu ("Bỏ qua mở đầu") lẫn sau khi bỏ qua.
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#skip')).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(400);
@@ -290,7 +286,6 @@ for (const [width, height] of [
     await expectNoHorizontalOverflow(page, `/ (${width}×${height} sau mở đầu)`);
     await expectTouchTargetsAtLeast44(page, `/ (${width}×${height} sau mở đầu)`);
 
-    // 2. Quán Mây `/quan-may` & `/quan-may#case-c`: đủ 13 ô trong màn, ô C nằm trong màn và chạm trúng.
     await page.goto('/quan-may', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#bar .eps a').first()).toBeVisible({ timeout: 10_000 });
     await expectNoHorizontalOverflow(page, `/quan-may (${width}×${height})`);
@@ -333,7 +328,6 @@ for (const [width, height] of [
     expect(epsCheck.activeText).toBe('C');
     expect(epsCheck.hitAtCenter, `/quan-may#case-c (${width}×${height}): ô C không chạm trúng`).toBe(true);
 
-    // 3. `/lo-trinh`, `/bookshelf/python`, `/login`
     for (const path of ['/lo-trinh', '/bookshelf/python', '/login']) {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(500);
@@ -345,8 +339,6 @@ for (const [width, height] of [
   });
 }
 
-// Phản hồi PR #52: đo điểm chạm thật bằng `elementFromPoint` để bắt vùng chạm đè nhau ở giấy nhớ (kể cả xoay ngang/tablet)
-// và ở các đồ vật tiền cảnh (Cuốn sổ, Laptop, Cốc, Loa, Điện thoại), đồng thời kiểm chữ giấy nhớ không bị cắt mép trái.
 test('điểm chạm thật (elementFromPoint): giấy nhớ và đồ vật không giành chạm lẫn nhau', async ({ browser }) => {
   const configs: Array<[number, number, boolean]> = [
     [375, 812, true],

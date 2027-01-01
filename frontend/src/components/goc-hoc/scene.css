@@ -613,8 +613,6 @@ a.mi{color:inherit;text-decoration:none;box-sizing:border-box}
 }
 .phone .hd{position:relative;z-index:2}
 
-/* Issue #3: Đích bấm >= 44px trên điện thoại (cả màn hẹp lẫn pointer: coarse). Giấy nhớ nới bằng border trong suốt
-   đồng bộ với layoutNotes() (#notes.wide-hit) để giữ nguyên padding chữ 9px 6px 5px 8px, tâm xoay và viền focus. */
 #notes.wide-hit .snote{box-sizing:content-box;width:43px;height:37px;border:var(--hb,0px) solid transparent;margin:calc(-1 * var(--hb,0px)) 0 0 calc(-1 * var(--hb,0px));background-origin:padding-box;background-clip:padding-box;background-size:100% 100%;transform-origin:50% var(--hb,0px)}
 #notes.wide-hit .snote:focus-visible{outline-offset:calc(3px - var(--hb,0px))}
 @media (max-width: 820px), (pointer: coarse){

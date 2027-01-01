@@ -360,7 +360,6 @@ table.tries2 { width: 100%; border-collapse: collapse; font-size: 12.5px; font-v
 .season-row .cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .ava-hr .ava-shirt { fill: #33507f; }
 
-
 .cap-bar { display: flex; height: 14px; border-radius: 8px; background: var(--surface-2); outline: 1.5px solid var(--line); overflow: hidden; flex: none; }
 .cap-bar.big { height: 26px; }
 .cap-bar i { display: block; height: 100%; transition: width .45s cubic-bezier(.3, 1.3, .5, 1); }
@@ -850,7 +849,6 @@ table.nets input { width: 5em; } table.nets td.bad { color: var(--bad); } table.
   .move { width: 44px; height: 44px; }
 }
 
-/* Issue #3: Màn hẹp (<= 768px) kể cả khi không bật pointer: coarse vẫn giữ đích chạm >= 44px. */
 @media (max-width: 768px) {
   .btn, .option, .seg button, .phases button, .val, .fbtns button, .linkbtn, .accuse, .mechs .chip, .orderform .chip, a.chip, .exit, .maplink, a.lesson, .lang, .kn-chip,
   .solo-tabs button, .solo-data summary, .leg a, .readiness a, .rules a, .consent summary, .pick,
@@ -865,7 +863,6 @@ table.nets input { width: 5em; } table.nets td.bad { color: var(--bad); } table.
   .eps a { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .eps .gap { display: none; }
 }
-
 
 .kn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--surface); }
 .kn-lab { font: 700 11.5px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin-right: 4px; }

@@ -27,7 +27,6 @@ const QS = ['Thử kể lại bằng lời: bài vừa đọc giải quyết vi�
   'Chạy thử đoạn mã trong bài rồi sửa một dòng cho sai hẳn đi — lỗi hiện ra có đúng chỗ bạn vừa sửa không?',
   'Nếu phải giải thích bài này cho một bạn chưa học, bạn sẽ bắt đầu từ câu nào?'];
 
-
 let dead = false;
 const offs = [], timers = new Set(), rafs = new Set();
 const on = (target, ev, fn, opts) => { target.addEventListener(ev, fn, opts); offs.push(() => target.removeEventListener(ev, fn, opts)); };
@@ -117,7 +116,6 @@ const CAL_NOTE = USER.lessonsDone == null
   EL.calendar.insertAdjacentHTML('beforeend',`<div id="calNote" aria-hidden="true" style="left:${nx}px;top:${ny}px;--s:${(nw/150).toFixed(3)}"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg><div><b>${CAL_NOTE.to}</b><small>${CAL_NOTE.nho}</small></div></div>
   <svg id="calSvg" viewBox="${ox} ${oy} ${ow} ${oh}" style="width:${ow}px;height:${oh}px">${calSVG(CAL.room.cells, CAL.room.labels, cw, cw*0.34, true)}</svg>`); }
 
-
 function quadMatrix(w,h,q){
   const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]] = q;
   const dx1=x1-x2, dx2=x3-x2, dx3=x0-x1+x2-x3, dy1=y1-y2, dy2=y3-y2, dy3=y0-y1+y2-y3;
@@ -157,7 +155,6 @@ GROUPS.forEach(G=>{
   G.hit = h; HITEL.push(h);
   const xs=[],ys=[]; polys.forEach(p=>p.forEach(q=>{xs.push(q[0]);ys.push(q[1]);}));
   G.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
-  /* Issue #3: Nới vùng chạm vật nhỏ bằng lớp #hotPad nằm DƯỚI mọi đa giác tiền cảnh để không giành điểm chạm của vật bên cạnh. */
   const MIN_HIT = 172;
   const bw = G.box[2] - G.box[0], bh = G.box[3] - G.box[1];
   if (G.g !== 'courses' && G.g !== 'window' && (bw < MIN_HIT || bh < MIN_HIT)) {
@@ -841,7 +838,6 @@ $('#hintForm').addEventListener('submit',e=>{ e.preventDefault(); const r=$('#re
   r.innerHTML = `<b>Gợi ý</b><br>${QS[qi++%QS.length]}`; $('#hintIn').value='';
   r.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:RM?1:450,easing:EASE}); });
 
-
 const heldEl = $('#held');
 const HELD_IMG = {mug:'mug', cupTop:'cupTop', cupLow:'cupLow', medalTop:'medalTop', medalLow:'medalTop', medalHang:'medalHang'};
 const PK = {clone:null, k:null, extra:[]};
@@ -1041,7 +1037,6 @@ $('#music').addEventListener('pointerenter',()=>lightRoute('speaker',true));
 $('#music').addEventListener('pointerleave',()=>lightRoute('speaker',false));
 veNhac();
 on(document,'visibilitychange',()=>app.classList.toggle('away', document.hidden || !!route));
-
 
 function apDungSo(){
   const T = (id, txt) => { const e = $('#'+id); if (e) e.textContent = txt; };

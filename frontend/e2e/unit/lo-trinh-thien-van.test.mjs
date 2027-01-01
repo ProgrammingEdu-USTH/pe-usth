@@ -14,6 +14,7 @@ const MODULE = [
   'src/components/lo-trinh/lo-trinh.module.css',
   'src/components/du-an/du-an.module.css',
   'src/components/du-an/du-an-nho.module.css',
+  'src/components/du-an/nam-buoc.module.css',
   'src/components/lo-trinh/cua-ban.module.css',
 ].map(doc);
 const CONG = 'html[data-theme="thien-van"][data-tv-dot="2"]:has([data-tv-surface="2"][data-lo-trinh])';
@@ -43,7 +44,7 @@ test('cổng và đường tới: mọi luật sau cổng, trang nạp tệp, m�
   assert.ok(sels.length >= 1);
   const lot = sels.filter((s) => s !== CONG && !s.startsWith(`${CONG} `));
   assert.deepEqual(lot, [], 'luật lọt khỏi cổng: người dùng lofi hoặc trang khác sẽ đổi');
-  const MAN = ['components/du-an/DuAnLamView.tsx', 'components/du-an/DuAnNhoView.tsx', 'components/lo-trinh/LoTrinhView.tsx', 'components/lo-trinh/TongView.tsx'];
+  const MAN = ['components/du-an/DuAnLamView.tsx', 'components/du-an/DuAnNamBuocView.tsx', 'components/du-an/DuAnNhoView.tsx', 'components/lo-trinh/LoTrinhView.tsx', 'components/lo-trinh/TongView.tsx'];
   assert.deepEqual(mangDau(), MAN);
   for (const trang of ['src/app/lo-trinh/page.tsx', 'src/app/lo-trinh/backend/page.tsx', 'src/app/du-an/[id]/page.tsx']) {
     assert.match(doc(trang), /<PageStyles hrefs=\{\[[^\]]*'\/static\/css\/lo-trinh-thien-van\.css'[^\]]*\]\}/, trang);

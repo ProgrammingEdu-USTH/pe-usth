@@ -1,13 +1,3 @@
-// LỚP GHI NHẬT KÝ LẦN THỬ — nửa trình duyệt.
-//
-// VÌ SAO CÓ FILE NÀY: lớp này hỏng trong IM LẶNG theo thiết kế (luật 3 trong
-// `src/lib/learning-events.ts`). Người học không bao giờ thấy nó lỗi, API luôn
-// trả 202, và một hàng rào bị gỡ ra thì không có gì đỏ ở đâu. Nên MỖI hàng rào
-// phải có một ca riêng, và mỗi ca phải trượt khi gỡ đúng hàng rào đó.
-//
-// Bộ ghi nhận `gui`/`now`/`hen` tiêm vào được, nên cả file chạy trong Node
-// thuần: không DOM, không fetch, không đồng hồ thật. Logic nằm trong hook là
-// logic không có test — cùng lý lẽ với `src/lib/lesson-load.ts`.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -45,10 +35,6 @@ const doc = (p) => readFileSync(new URL(p, GOC), 'utf8');
 
 const BOI_CANH = { courseId: 'python_advanced', lessonNo: 97, env: 'browser' };
 
-/**
- * Một bộ ghi để thử, kèm đồng hồ và hẹn giờ giả.
- * `lo` giữ MỌI lô đã gửi; `tick(ms)` dời đồng hồ rồi chạy các hẹn đã tới hạn.
- */
 function dungBoThu({ dongY = true, boiCanh = BOI_CANH, guiNem = false } = {}) {
   const lo = [];
   let t = Date.UTC(2026, 9, 28, 3, 0, 0);
@@ -78,8 +64,6 @@ function dungBoThu({ dongY = true, boiCanh = BOI_CANH, guiNem = false } = {}) {
       }
     }
   };
-  // `dat` dời đồng hồ mà KHÔNG chạy hẹn giờ — để dựng được ca "hai lượt cách
-  // nhau 90 giây" mà không vô tình đẩy một lô ở giữa.
   const dat = (ms) => {
     t += ms;
   };
@@ -91,10 +75,6 @@ function dungBoThu({ dongY = true, boiCanh = BOI_CANH, guiNem = false } = {}) {
     suKien: () => lo.flatMap((x) => x.events),
   };
 }
-
-// ===========================================================================
-// HAI BẢN CỦA HỢP ĐỒNG PHẢI KHỚP TỪNG KÝ TỰ
-// ===========================================================================
 
 test('learning-event-kinds.ts ở backend và frontend giống nhau từng ký tự', () => {
   const nguon = doc('src/learning-events/learning-event-kinds.ts');
@@ -120,13 +100,6 @@ test('danh sách kind: 15 loại, tên chuẩn ProgSnap2 đúng chính tả, cò
   assert.deepEqual([...KIND_LAN_THU], ['Run.Test', 'Submit']);
 });
 
-// ===========================================================================
-// NĂM LOẠI THÊM NGÀY 19/11/2026 — mỗi loại phải có một CHỖ PHÁT thật
-// ===========================================================================
-// Thêm `kind` vào hợp đồng mà không ai gọi `ghiSuKien` là "dựng xong mà không có
-// đường tới": bảng có cột, bản mô tả đồng ý nói sẽ thu, và không một hàng nào
-// bao giờ tới. Cũng là lỗi ngược: gỡ chỗ phát đi thì không test nào đỏ.
-
 const CHO_PHAT = {
   'X-Screen.View': ['frontend/src/components/python-studio/StudioLesson.tsx'],
   'X-Review.Answer': ['frontend/src/components/python-studio/StudioLesson.tsx'],
@@ -149,8 +122,6 @@ test('năm loại thêm 19/11: mỗi loại có đúng chỗ phát trong giao di
 });
 
 test('năm loại thêm 19/11: payload không mang CHỮ người học gõ', () => {
-  // Bản mô tả đồng ý hứa "chỉ đúng/sai, không phải chữ bạn gõ". Lời hứa đó chỉ
-  // đúng khi payload của các chỗ phát KHÔNG có khoá nào chở văn bản tự do.
   const khoaCam = /\b(guess|text|typed|answer|doan|input|value)\s*:/;
   for (const [kind, tep] of Object.entries(CHO_PHAT)) {
     for (const t of tep) {
@@ -166,13 +137,7 @@ test('năm loại thêm 19/11: payload không mang CHỮ người học gõ', ()
   }
 });
 
-// ===========================================================================
-// HÀNG RÀO 1 — CỔNG ĐỒNG Ý
-// ===========================================================================
-
 test('CHƯA đồng ý: không gom, không gửi, hàng chờ RỖNG', () => {
-  // Gom trước rồi "đợi đồng ý" vẫn là thu thập — nếu họ không bao giờ đồng ý
-  // thì ta đã giữ một bản ghi hành vi của họ suốt phiên mà không được phép.
   const { bo, lo, tick } = dungBoThu({ dongY: false });
   for (let i = 0; i < 100; i++) bo.ghi('X-Lesson.Heartbeat');
   bo.ghiLuotChay({ submit: true, code: 'x=1', tests: [], total: 1, machineMs: 10 });
@@ -190,7 +155,6 @@ test('mặc định là TẮT — `daDongY()` false khi chưa ai bật', () => {
 });
 
 test('RÚT LẠI đồng ý thì XOÁ hàng chờ, KHÔNG đẩy nốt', () => {
-  // Đẩy nốt "cho khỏi mất dữ liệu" là gửi đúng thứ người ta vừa nói đừng gửi.
   const { bo, lo, tick } = dungBoThu();
   bo.ghi('X-Lesson.Open');
   bo.ghi('X-Lesson.Heartbeat');
@@ -214,14 +178,7 @@ test('rút lại rồi đồng ý lại thì KHÔNG hồi sinh dữ liệu cũ',
   assert.equal(lo[0].events.length, 1, 'lô mới phải chỉ có sự kiện sau khi đồng ý lại');
 });
 
-// ===========================================================================
-// HÀNG RÀO 2 — KHÔNG GHI Ở TRANG CÔNG KHAI
-// ===========================================================================
-
 test('CHƯA có bối cảnh bài học: không gom, không gửi (chặn tạo tài khoản khách)', () => {
-  // `apiFetch` gặp 401 là tự `ensureGuest()`. Gọi nó ở một trang công khai
-  // nghĩa là mỗi bot quét web sinh một tài khoản khách. Đây là hàng rào CẤU
-  // TRÚC cho luật đó: không có bài học nào đang mở thì không có đường nào gửi.
   const { bo, lo, tick } = dungBoThu({ boiCanh: null });
   assert.equal(bo.daDongY(), true, 'ca này phải chạy với đồng ý ĐÃ bật');
   for (let i = 0; i < 50; i++) bo.ghi('X-Lesson.Heartbeat');
@@ -233,11 +190,7 @@ test('CHƯA có bối cảnh bài học: không gom, không gửi (chặn tạo 
 
 test('chỉ `apiFetch` được dùng, và chỉ ở lớp này', () => {
   const nguon = doc('frontend/src/lib/learning-events.ts');
-  // Đuôi `.ts` trong specifier là CỐ Ý: bộ test này chạy `node --test` trên
-  // chính file .ts, mà ESM của Node không tự thêm đuôi cho specifier tương đối.
   assert.match(nguon, /import \{ apiFetch \} from '\.\/api\.ts'/);
-  // Không có đường nào khác ra mạng: một `fetch(` trần bỏ qua cả phần đính
-  // Authorization lẫn phần refresh, nên nó sẽ 401 mãi và im lặng mất dữ liệu.
   const khongChuThich = nguon
     .replace(/\r/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -250,9 +203,6 @@ test('chỉ `apiFetch` được dùng, và chỉ ở lớp này', () => {
 });
 
 test('KHÔNG trang công khai nào import lớp ghi nhật ký', () => {
-  // Trang chủ và /courses/* và /ide không được kéo lớp này vào: `apiFetch` ở đó
-  // là mỗi bot một tài khoản khách. Hàng rào bối cảnh đã chặn việc GỬI, ca này
-  // chặn việc ai đó gỡ hàng rào đó rồi tưởng là an toàn.
   for (const p of [
     'frontend/src/app/page.tsx',
     'frontend/src/app/ide/IdeClient.tsx',
@@ -262,7 +212,7 @@ test('KHÔNG trang công khai nào import lớp ghi nhật ký', () => {
     try {
       s = doc(p);
     } catch {
-      continue; // file đổi tên thì ca khác lo
+      continue;
     }
     assert.ok(
       !s.includes('learning-events'),
@@ -271,14 +221,9 @@ test('KHÔNG trang công khai nào import lớp ghi nhật ký', () => {
   }
 });
 
-// ===========================================================================
-// HÀNG RÀO 3 — KHÔNG BAO GIỜ GỬI MÃ NGUỒN, KỂ CẢ HASH
-// ===========================================================================
-
 test('không một payload nào mang khoá trong danh sách CẤM', () => {
   const { bo, suKien } = dungBoThu();
   const ma = 'def solve(data):\n    return data["x"]\n';
-  // Đi qua MỌI đường phát sự kiện, kể cả hai đường chỉ chạy khi trượt lặp lại.
   bo.ghi('X-Lesson.Open');
   bo.ghiSuaMa();
   bo.ghiLuotChay({
@@ -308,7 +253,6 @@ test('không một payload nào mang khoá trong danh sách CẤM', () => {
         `sự kiện ${e.kind} mang khoá cấm \`${khoa}\``,
       );
     }
-    // Và không chuỗi nào trong payload chứa nguyên văn mã của người học.
     const phang = JSON.stringify(e.payload ?? {});
     assert.ok(!phang.includes('def solve'), `sự kiện ${e.kind} chở mã nguồn nguyên văn`);
   }
@@ -334,18 +278,11 @@ test('`bamMa` dùng Math.imul — khác nhau cho mã khác nhau, ổn định ch
   assert.equal(bamMa('x=1'), bamMa('x=1'));
   assert.notEqual(bamMa('x=1'), bamMa('x=2'));
   assert.match(bamMa(''), /^[0-9a-f]{8}$/);
-  // `h * 16777619` vượt 2^53 và mất bit thấp -> hash đụng nhau hàng loạt.
   const nguon = doc('frontend/src/lib/learning-events.ts');
   assert.match(nguon, /Math\.imul\(h, 0x01000193\)/);
 });
 
-// ===========================================================================
-// PHÂN NHÁNH MỘT LƯỢT CHẠY
-// ===========================================================================
-
 test('lỗi HẠ TẦNG -> X-Runtime.Failure, KHÔNG tính là một lần thử', () => {
-  // Trộn nó vào lượt trượt là biến một sự cố của mình thành "bài này khó": nếu
-  // worker không nạp được thì cả cohort "trượt" bài đó.
   for (const cau of CAU_LOI_HA_TANG) {
     const { bo, suKien } = dungBoThu();
     bo.ghiLuotChay({ submit: true, code: 'x', tests: [], total: 1, machineMs: 0, error: cau });
@@ -358,8 +295,6 @@ test('lỗi HẠ TẦNG -> X-Runtime.Failure, KHÔNG tính là một lần thử
 });
 
 test('QUÁ HẠN 5 giây -> X-Run.Interrupted(timeout), KHÔNG tính là một lần thử', () => {
-  // Đếm nó vào "số lần thử tới khi đạt" thì một vòng lặp vô hạn làm phồng con
-  // số của một bài mà người học giải xong ở lượt thứ hai.
   const { bo, suKien } = dungBoThu();
   bo.ghiLuotChay({
     submit: false, code: 'while True: pass', tests: [], total: 1, machineMs: 5000,
@@ -400,8 +335,6 @@ test('`passed` đúng chỉ khi KHÔNG lỗi và ĐỦ số ca và không ca nà
   };
   assert.equal(ca({ tests: [{ name: 'a', passed: true }], total: 1 }), true);
   assert.equal(ca({ tests: [{ name: 'a', passed: false }], total: 1 }), false);
-  // Thiếu ca: bộ chấm dừng giữa đường. Coi là đạt thì "số lần thử tới khi đạt"
-  // của một bài hay nổ giữa bộ chấm trông đẹp hơn thực tế.
   assert.equal(ca({ tests: [{ name: 'a', passed: true }], total: 3 }), false);
   assert.equal(ca({ tests: [], total: 0 }), false);
   assert.equal(
@@ -409,10 +342,6 @@ test('`passed` đúng chỉ khi KHÔNG lỗi và ĐỦ số ca và không ca nà
     false,
   );
 });
-
-// ===========================================================================
-// TRƯỢT Y HỆT LẶP LẠI
-// ===========================================================================
 
 test('trượt y hệt 2 lần -> X-Repeat.Fail với repeatStreak tăng dần', () => {
   const { bo, suKien } = dungBoThu();
@@ -437,8 +366,8 @@ test('ĐỔI mã thì chuỗi đâm tường BẮT ĐẦU LẠI, không nối ti
     error: 'ValueError: sai', machineMs: 2,
   };
   bo.ghiLuotChay({ ...nen, code: 'x=1' });
-  bo.ghiLuotChay({ ...nen, code: 'x=1' });   // streak 2
-  bo.ghiLuotChay({ ...nen, code: 'x=2' });   // mã khác -> về 1
+  bo.ghiLuotChay({ ...nen, code: 'x=1' });
+  bo.ghiLuotChay({ ...nen, code: 'x=2' });
   bo.day();
   const lap = suKien().filter((e) => e.kind === 'X-Repeat.Fail');
   assert.deepEqual(lap.map((e) => e.payload.repeatStreak), [2]);
@@ -451,10 +380,10 @@ test('ĐẠT rồi thì chuỗi đâm tường được XOÁ — nếu không `r
     error: 'ValueError: sai', machineMs: 2,
   };
   bo.ghiLuotChay(truot);
-  bo.ghiLuotChay(truot); // streak 2
+  bo.ghiLuotChay(truot);
   bo.ghiLuotChay({ submit: false, code: 'ok', total: 1, tests: [{ name: 'ca 1', passed: true }], machineMs: 2 });
-  bo.ghiLuotChay(truot); // phải về 1, không phải 3
-  bo.ghiLuotChay(truot); // 2
+  bo.ghiLuotChay(truot);
+  bo.ghiLuotChay(truot);
   bo.day();
   const lap = suKien().filter((e) => e.kind === 'X-Repeat.Fail');
   assert.deepEqual(lap.map((e) => e.payload.repeatStreak), [2, 2]);
@@ -470,20 +399,11 @@ test('`dauVetTruot` SẮP XẾP tập ca trượt — không sắp thì bộ đ�
   );
 });
 
-// ===========================================================================
-// THỜI GIAN: HAI HẰNG CÓ TIỀN LỆ, VÀ HAI PHÂN PHỐI KHÔNG ĐƯỢC TRỘN
-// ===========================================================================
-
 test('`sincePrevMs` null ở lượt đầu và khi vượt trần 10 phút (luật DataShop)', () => {
   assert.equal(khoangCach(undefined, 1000), null, 'lượt đầu phải null, không phải 0');
   assert.equal(khoangCach(0, 500), 500);
   assert.equal(khoangCach(0, TRAN_KHOANG_CACH_MS), TRAN_KHOANG_CACH_MS);
-  // Quá 10 phút thì nó không còn đo "người này nghĩ bao lâu" mà đo "người này
-  // đi đâu đó" — một con số 40 phút nằm trong trung bình sẽ kéo lệch đúng thứ
-  // mình muốn đọc.
   assert.equal(khoangCach(0, TRAN_KHOANG_CACH_MS + 1), null);
-  // Đồng hồ client nhảy lùi (NTP đồng bộ giữa phiên) -> âm -> null, không ghi
-  // một con số âm vào cột thời gian.
   assert.equal(khoangCach(5000, 1000), null);
   assert.equal(TRAN_KHOANG_CACH_MS, 10 * 60 * 1000);
 });
@@ -497,9 +417,6 @@ test('`newSession` theo ngưỡng 5 phút của Jadud, KHÁC trần 10 phút', (
 });
 
 test('lượt chạy mang CẢ `machineMs` lẫn `sincePrevMs` — máy và người là hai trường', () => {
-  // 26 bài biểu đồ trả thêm ~0,8 s chỉ để xuất PNG, lần import matplotlib đầu
-  // từng đo được 5,62 s, và 27 bài chạy TRÊN MÁY người học. Gộp thời gian máy
-  // với thời gian người là lấy trung bình của hai thứ khác loại.
   const { bo, suKien } = dungBoThu();
   bo.ghiLuotChay({ submit: true, code: 'a', tests: [{ name: 'x', passed: true }], total: 1, machineMs: 812 });
   bo.dat(90_000);
@@ -513,7 +430,6 @@ test('lượt chạy mang CẢ `machineMs` lẫn `sincePrevMs` — máy và ngư
 });
 
 test('`env` đính vào MỌI sự kiện, không chỉ sự kiện chạy', () => {
-  // Câu SQL gộp thời gian phải nhóm theo nó, kể cả khi gộp thời gian ĐỌC bài.
   const { bo, suKien } = dungBoThu();
   bo.ghi('X-Lesson.Open');
   bo.ghi('X-Lesson.Heartbeat');
@@ -531,18 +447,12 @@ test('bài không khai `env` thì không bịa ra giá trị nào', () => {
   assert.equal(suKien()[0].payload, null);
 });
 
-// ===========================================================================
-// TÍN HIỆU SỬA/CHẠY
-// ===========================================================================
-
 test('`editsSinceLastRun` đếm rồi RESET ở mỗi lượt chạy', () => {
-  // Nhiều SỬA + ít CHẠY = tắc ngữ nghĩa; nhiều SỬA + nhiều CHẠY = tắc cú pháp.
-  // Không reset thì con số thành "tổng số lần sửa", và tỉ số mất hết nghĩa.
   const { bo, suKien } = dungBoThu();
   const sua = (n) => {
     for (let i = 0; i < n; i++) {
       bo.ghiSuaMa();
-      bo.dat(NGUONG_GOP_SUA_MS + 1); // mỗi lần là một ĐỢT gõ riêng
+      bo.dat(NGUONG_GOP_SUA_MS + 1);
     }
   };
   sua(12);
@@ -555,13 +465,10 @@ test('`editsSinceLastRun` đếm rồi RESET ở mỗi lượt chạy', () => {
 });
 
 test('các lần gõ liên tiếp GỘP thành MỘT lần sửa', () => {
-  // `onCodeChange` của Monaco bắn mỗi ký tự. Đếm thẳng thì `editsSinceLastRun`
-  // là "số ký tự đã gõ" — một con số đo tốc độ đánh máy, không đo số lần người
-  // học QUYẾT ĐỊNH đổi mã.
   const { bo, suKien } = dungBoThu();
   for (let i = 0; i < 40; i++) {
     bo.ghiSuaMa();
-    bo.dat(50); // gõ liên tục, 20 ký tự/giây
+    bo.dat(50);
   }
   bo.ghiLuotChay({ submit: false, code: 'a', tests: [{ name: 'x', passed: true }], total: 1, machineMs: 1 });
   bo.day();
@@ -574,19 +481,12 @@ test('các lần gõ liên tiếp GỘP thành MỘT lần sửa', () => {
 });
 
 test('`ghiSuaMa` KHÔNG phát sự kiện nào — một bộ đếm, không phải click-stream', () => {
-  // Blackbox cố ý chọn mức dòng thay vì click-stream vì "data-cleaning proved
-  // to be a significant problem". Một sự kiện mỗi lần gõ nhân số hàng lên hàng
-  // trăm lần mà cho ra đúng con số một bộ đếm cho ra.
   const { bo, lo, tick } = dungBoThu();
   for (let i = 0; i < 500; i++) bo.ghiSuaMa();
   assert.equal(bo.dangCho(), 0);
   tick(60_000);
   assert.equal(lo.length, 0);
 });
-
-// ===========================================================================
-// GOM LÔ VÀ ĐẨY
-// ===========================================================================
 
 test('đẩy khi đủ NGƯỠNG SỐ LƯỢNG, không chờ hết đồng hồ', () => {
   const { bo, lo } = dungBoThu();
@@ -619,8 +519,6 @@ test('mỗi lô mang `sentAt` (stm) — mốc GỬI, một giá trị cho cả l
   bo.day();
   assert.equal(lo.length, 1);
   assert.equal(typeof lo[0].sentAt, 'string');
-  // `clientAt` của hai sự kiện KHÁC nhau (mốc TẠO), `sentAt` thì một giá trị:
-  // thiếu phân biệt này là mất mốc suy ra ở máy chủ.
   assert.notEqual(lo[0].events[0].clientAt, lo[0].events[1].clientAt);
   assert.ok(lo[0].sentAt >= lo[0].events[1].clientAt);
 });
@@ -637,10 +535,6 @@ test('mọi sự kiện có `eid` UUID v4 và không trùng nhau', () => {
 });
 
 test('`sinhEid` có đường dự phòng khi thiếu crypto.randomUUID', () => {
-  // `crypto.randomUUID` chỉ có trong secure context: một bản xem qua
-  // `http://<ip>` thì không có, và khi đó `eid` rỗng làm máy chủ BỎ sự kiện.
-  // `globalThis.crypto` trong Node là thuộc tính CHỈ CÓ GETTER, nên phải
-  // defineProperty chứ không gán thẳng.
   const cu = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
   const dat = (v) =>
     Object.defineProperty(globalThis, 'crypto', { value: v, configurable: true, writable: true });
@@ -655,11 +549,8 @@ test('`sinhEid` có đường dự phòng khi thiếu crypto.randomUUID', () => 
 });
 
 test('TRẦN BYTE: lô nặng bị tách, phần dư Ở LẠI hàng chờ', () => {
-  // Trần 64 KiB của `keepalive` là ngân sách GỘP, và vượt trần trả về network
-  // error KHÔNG phân biệt được với mất mạng — máy chủ không bao giờ thấy. Nên
-  // phải đo trước khi gửi, không để nó tự nổ.
   const { bo, lo } = dungBoThu();
-  const nang = 'đ'.repeat(400); // ~1,2 KB mỗi chuỗi sau khi JSON hoá
+  const nang = 'đ'.repeat(400);
   for (let i = 0; i < 19; i++) {
     bo.ghi('Run.Test', { payload: { a: nang, b: nang, c: nang, d: nang, e: nang } });
   }
@@ -668,15 +559,12 @@ test('TRẦN BYTE: lô nặng bị tách, phần dư Ở LẠI hàng chờ', () 
   assert.ok(soByte(lo[0].events) <= TRAN_BYTE_MOI_LO, 'lô đầu đã vượt trần byte');
   assert.ok(lo[0].events.length < 19, 'lô phải bị TÁCH, không gửi hết một lần');
   assert.ok(bo.dangCho() > 0, 'phần dư phải Ở LẠI hàng chờ, không bị bỏ');
-  // Và phần dư đi được ở lô sau — không tắc vĩnh viễn.
   const con = bo.dangCho();
   bo.day();
   assert.ok(bo.dangCho() < con);
 });
 
 test('một sự kiện MỘT MÌNH vượt trần vẫn được gửi — không tắc hàng chờ', () => {
-  // Giữ nó lại thì hàng chờ tắc vĩnh viễn và mọi sự kiện sau cũng không đi.
-  // Máy chủ sẽ từ chối nó bằng 400 — hỏng ồn ào, đúng chiều cần.
   const { bo, lo } = dungBoThu();
   bo.ghi('Run.Test', { payload: { a: 'x'.repeat(TRAN_BYTE_MOI_LO + 5_000) } });
   bo.ghi('X-Lesson.Heartbeat');
@@ -687,8 +575,6 @@ test('một sự kiện MỘT MÌNH vượt trần vẫn được gửi — khô
 
 test('TRẦN SỐ LƯỢNG mỗi lô không vượt trần của máy chủ', () => {
   const { bo, lo } = dungBoThu();
-  // Đặt 120 sự kiện vào hàng chờ mà không để ngưỡng tự đẩy: gọi `ghi` thì nó
-  // tự đẩy ở mốc 20, nên kiểm ngay trên các lô đã gửi.
   for (let i = 0; i < 120; i++) bo.ghi('X-Lesson.Heartbeat');
   bo.day();
   for (const l of lo) {
@@ -700,18 +586,6 @@ test('TRẦN SỐ LƯỢNG mỗi lô không vượt trần của máy chủ', ()
 });
 
 test('ĐỆM có trần, bỏ CÁI CŨ NHẤT ở mốc TRAN_DEM', () => {
-  // Phình tới mức này nghĩa là KHÔNG CÓ LƯỢT ĐẨY NÀO xảy ra giữa các sự kiện,
-  // và thứ đáng giữ khi đó là trạng thái GẦN ĐÂY của người học, không phải lịch
-  // sử đầu phiên.
-  //
-  // ĐỌC KỸ `nguongSoLuong: Infinity`: ở cấu hình MẶC ĐỊNH trần này KHÔNG VỚI
-  // TỚI ĐƯỢC, và nói ra thì tốt hơn là để người sau tưởng nó đang làm việc.
-  // `ghi()` gọi `day()` ngay khi hàng chờ đạt 20, mà `day()` luôn lấy ra ít
-  // nhất một sự kiện — nên hàng chờ dao động quanh 20 và không bao giờ tới
-  // 1000. Trần là một CHẶN TRÊN phòng xa cho ngày chính sách đẩy đổi (ví dụ
-  // thêm một phép "đang có lô bay thì chưa gửi lô mới"), không phải một đường
-  // đang chạy. Ca này dựng lại đúng tình huống đó bằng cách bỏ cửa đẩy theo số
-  // lượng và không dời đồng hồ.
   const lo = [];
   const bo = taoBoGhi({
     gui: (x) => lo.push(x),
@@ -724,7 +598,6 @@ test('ĐỆM có trần, bỏ CÁI CŨ NHẤT ở mốc TRAN_DEM', () => {
   for (let i = 0; i < TRAN_DEM + 500; i++) bo.ghi('X-Lesson.Heartbeat', { payload: { i } });
   assert.equal(lo.length, 0, 'ca này phải chạy khi KHÔNG có lượt đẩy nào');
   assert.ok(bo.dangCho() <= TRAN_DEM, `hàng chờ ${bo.dangCho()} vượt trần ${TRAN_DEM}`);
-  // Bỏ CÁI CŨ NHẤT, không phải cái mới nhất: sự kiện còn lại phải là đoạn CUỐI.
   bo.day();
   const i0 = lo[0].events[0].payload.i;
   assert.ok(i0 >= 500, `giữ lại sự kiện cũ nhất (i=${i0}) — phải bỏ cái cũ, giữ cái mới`);
@@ -764,13 +637,7 @@ test('bộ đếm theo BÀI, không dùng chung giữa các bài', () => {
   ]);
 });
 
-// ===========================================================================
-// TÁCH LOẠI LỖI
-// ===========================================================================
-
 test('`loaiLoi` lấy DÒNG CUỐI dạng `TênLỗi: nội dung`', () => {
-  // Phần giữa traceback mang số dòng và đường dẫn file tạm, nên dùng nó thì hai
-  // lượt giống nhau lại ra hai chữ ký khác nhau và "trượt y hệt" không bắt được gì.
   const tb = [
     'Traceback (most recent call last):',
     '  File "/tmp/xyz123/main.py", line 7, in <module>',
@@ -786,7 +653,6 @@ test('`loaiLoi` lấy DÒNG CUỐI dạng `TênLỗi: nội dung`', () => {
   assert.deepEqual(loaiLoi(undefined), { errorType: null, errorMessage: null });
   assert.equal(loaiLoi('SyntaxError: invalid syntax').errorType, 'SyntaxError');
   assert.equal(loaiLoi('MatplotlibDeprecationWarning: x').errorType, 'MatplotlibDeprecationWarning');
-  // Không nhận diện được loại thì vẫn giữ dòng cuối làm nội dung, đừng trả rỗng.
   assert.equal(loaiLoi('mot cau khong co loai').errorMessage, 'mot cau khong co loai');
 });
 
@@ -803,9 +669,6 @@ test('số dòng/đường dẫn tạm KHÁC nhau vẫn cho CÙNG chữ ký trư
 });
 
 test('câu lỗi HẠ TẦNG còn nằm trong pyodide-runner.ts', () => {
-  // Phép phân biệt "lỗi hạ tầng" so với "lỗi người học" nhận diện theo CÂU DO
-  // MÌNH SINH RA. Đổi câu ở runner mà không đổi ở đây thì mọi sự cố hạ tầng bị
-  // ghi thành lượt trượt của người học — và bài đó trông như khó.
   const runner = doc('frontend/src/components/python-studio/runner/pyodide-runner.ts');
   for (const cau of CAU_LOI_HA_TANG) {
     assert.ok(
@@ -822,15 +685,7 @@ test('câu lỗi HẠ TẦNG còn nằm trong pyodide-runner.ts', () => {
   assert.equal(laLoiHaTang(undefined), false);
 });
 
-// ===========================================================================
-// ĐƯỜNG GỬI VÀ HẠN LƯU
-// ===========================================================================
-
 test('đẩy ở `visibilitychange`, KHÔNG dùng unload/beforeunload', () => {
-  // `application/json` + `Authorization` khác origin buộc PREFLIGHT, mà
-  // preflight không hoàn thành được trong lúc trang unload (posthog-js
-  // 1.399.4, PR #4139). Ở mốc `hidden` trang còn sống nên preflight xong bình
-  // thường. Và `unload` đã bị Chrome gỡ 100% ở Chrome 155.
   const nguon = doc('frontend/src/lib/learning-events.ts');
   assert.match(nguon, /addEventListener\('visibilitychange'/);
   const khongChuThich = nguon
@@ -852,12 +707,9 @@ test('hạn lưu được nói ra ở đúng một chỗ, và câu DELETE tồn 
 });
 
 test('ba câu SQL đếm SỐ NGƯỜI và đọc theo thứ bậc, không tính phần trăm', () => {
-  // Ở n = 20–40 một tỉ lệ có khoảng tin cậy rộng hơn chính nó; và đếm SỰ KIỆN
-  // thay vì NGƯỜI làm một người sốt ruột trông như cả cohort đang tắc.
   const sql = doc('scripts/learning-events/truy-van.sql');
   assert.match(sql, /count\(DISTINCT user_id\)/);
   assert.match(sql, /percentile_cont\(0\.5\)/, 'phải dùng trung vị, không trung bình');
   assert.ok(!/\bavg\s*\(/i.test(sql), 'có avg() — ở n nhỏ một ngoại lai kéo cả con số');
-  // `kind IN ('Run.Test','Submit')`, không phải một phép so bằng.
   assert.match(sql, /kind IN \('Run\.Test', 'Submit'\)/);
 });

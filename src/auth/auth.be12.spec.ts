@@ -4,9 +4,6 @@ import { AuthService } from './auth.service';
 import { LoginAttemptLimiter } from './login-attempt-limiter';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 
-// BE12: không trùng sđt, đăng ký trùng → 409, khoá đoán mật khẩu. (Phần "upgrade giữ user_id" đã bỏ 21/12/2026 cùng tài
-// khoản khách: /auth/upgrade nay luôn 403 GUEST_DISABLED, xem auth.guest.spec.ts.)
-
 type Row = {
   id: number;
   email: string;
@@ -28,6 +25,7 @@ type W = {
 
 function setup(rows: Row[]) {
   const prisma = {
+    survey: { findMany: jest.fn(() => Promise.resolve([])) },
     user: {
       findMany: jest.fn(({ where }: { where: W }) =>
         Promise.resolve(
@@ -75,7 +73,6 @@ function setup(rows: Row[]) {
   };
   const refresh = {
     issue: jest.fn(() => Promise.resolve('rt')),
-    // main tách hạn phiên theo loại tài khoản (khách 30 ngày, thật 8 giờ) — issueTokens gọi hàm này.
     lifetimeMsFor: jest.fn(() => 8 * 3600 * 1000),
     revoke: jest.fn(() => Promise.resolve()),
   };
@@ -184,7 +181,6 @@ describe('login', () => {
     await expect(
       svc.login({ email: 'a@b.com', password: 'dung12345' }),
     ).resolves.toMatchObject({ ok: true });
-    // Hai lần sai SAU khi đăng nhập đúng: nếu bộ đếm không bị xoá thì 4 + 1 = 5 đã khoá, và lần thứ hai bị 429.
     for (let i = 0; i < 2; i++)
       await expect(
         svc.login({ email: 'a@b.com', password: 'sai' }),

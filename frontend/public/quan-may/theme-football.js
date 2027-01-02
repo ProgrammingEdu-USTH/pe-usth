@@ -1,15 +1,10 @@
-/* Interest pack: football. Match nights at the shop and the shop's own team:
-   one practice pitch (ep2), the team fund (ep3, case A), player files (ep7).
-   Text only, keyed on the original Vietnamese sentence (see themes.js). */
 (() => {
 'use strict';
 window.QuanMay.addTheme('football', { text: [
-  /* bản đồ môn và câu kể ở buổi phỏng vấn */
   ['Quán bạn em nghẽn giờ trưa. Em đổi thứ tự pha, chờ trung bình từ 9,8 còn {} phút.', 'Sân tập bị nghẽn lịch. Em đổi thứ tự đá, chờ trung bình từ 9,8 còn {0} phút.', 'The pitch schedule jammed. I reordered it: average wait 9.8 to {0} min.', 'A friend’s shop jammed at lunch. I reordered the queue: average wait 9.8 to {} min.'],
   ['Năm đơn dồn một lúc: pha ly nào trước?', 'Năm đội dồn một sân: cho đội nào đá trước?', 'Five teams, one pitch: who plays first?'],
   ['Két hụt tiền: hỏi bảng đơn hàng cho ra lẽ.', 'Quỹ đội hụt: hỏi bảng đơn hàng cho ra lẽ.', 'The team fund is short: question the orders table.'],
   ['Tìm một đơn trong 100.000 đơn trước khi khách bỏ đi.', 'Tìm một cầu thủ trong 100.000 người trước giờ bóng lăn.', 'Find one player among 100,000 before kick-off.'],
-  /* ---------- shared: the shop, the map ---------- */
   ['Linh mở một quán nước nhỏ gần trường. Bạn là bạn học ICT mà Linh nhờ mỗi khi quán gặp chuyện.', 'Linh mở quán nước nhỏ gần trường, hay chiếu bóng đá và có đội bóng riêng. Bạn là bạn học ICT mà Linh nhờ khi có chuyện.', 'Linh runs a small drink shop near campus with match nights and its own football team. You are the ICT friend she calls when something breaks.'],
   ['Linh mở một quán nước nhỏ gần USTH. Mỗi góc quán là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh mở quán nước chiếu bóng gần USTH, có cả đội bóng. Mỗi góc là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh runs a match-night drink shop near USTH, team included. Every corner is a subject: you solve it with your own hands, and the consequences stay.'],
   ['Một mặt bằng, một người pha, một két tiền.', 'Một mặt bằng, một sân tập, một quỹ đội.', 'One room, one practice pitch, one team fund.'],
@@ -17,13 +12,11 @@ window.QuanMay.addTheme('football', { text: [
   ['Két tiền', 'Quỹ đội', 'Team fund'],
   ['Kho đơn', 'Hồ sơ đội', 'Player files'],
 
-  /* ---------- episode 1 ---------- */
   ['Mình thuê được cái mặt bằng gần trường rồi. Mai khai trương mà đồ đạc còn chất đống!', 'Mình thuê được mặt bằng cạnh sân bóng gần trường rồi. Mai khai trương mà đồ còn chất đống!', 'I got a space by the pitch near campus. We open tomorrow and everything is still in boxes!'],
   ['Gửi mình bản vẽ. Mình dựng sơ đồ quán trên web rồi xếp đồ bằng CSS.', 'Gửi mình bản vẽ. Mình dựng sơ đồ quán xem bóng trên web rồi xếp đồ bằng CSS.', 'Send me your sketch. I will lay your match-night room out on a web page and place things with CSS.'],
   ['Có 4 góc. Xếp đúng từng góc như mẫu nhé, khách chụp ảnh là phải xinh.', 'Có 4 góc. Xếp đúng từng góc như mẫu nhé, cổ động viên chụp ảnh là phải xinh.', 'Four corners. Match each one to my sketch, the fans will be taking photos.'],
   ['Khai trương đông ngoài sức tưởng tượng. Mà khoan… đông quá!', 'Khai trương đúng đêm có trận, đông ngoài sức tưởng tượng. Mà khoan… đông quá!', 'We opened on a match night and it was packed. Wait… too packed!'],
 
-  /* ---------- episode 2: one practice pitch ---------- */
   ['Cà phê muối ×4', 'Áo đen ×4', 'Black shirts ×4'],
   ['Trà đào', 'Áo cam', 'Orange shirts'],
   ['Sinh tố ×2', 'Áo đỏ ×2', 'Red shirts ×2'],
@@ -88,7 +81,6 @@ window.QuanMay.addTheme('football', { text: [
   ['Đơn lâu nhất pha trước', 'Nhóm đá lâu nhất ra trước', 'Longest session first'],
   ['Ly ngắn đứng trước bắt ít người phải đợi ít phút nhất. Đó là **SJF**.', 'Lượt ngắn ra trước thì các nhóm còn lại đợi ít phút nhất. Đó là **SJF**.', 'A short job in front makes the others wait the least. That is **shortest job first**.'],
 
-  /* episode 2, code step */
   ['hàm phải trả về `(vị trí trong queue, số phút)`, mỗi lượt ít nhất 1 phút hoặc hết phần còn lại', 'hàm phải trả về `(vị trí trong queue, số phút)`, mỗi lượt đá ít nhất 1 phút hoặc hết phần còn lại', 'return `(position in queue, minutes)`, each turn on the pitch at least 1 minute or all that is left'],
   ['{} mất **{}** mới xong (hạn {}′)', '{0} mất **{1}** mới đá xong (hạn {2}′)', '{0} took **{1}** to finish (limit {2}′)', '{} took **{}** (limit {}′)'],
   ['đơn tiệc xong ở phút **{}** (hạn {}′)', 'trận giao hữu xong ở phút **{0}** (hạn {1}′)', 'the friendly finished at minute **{0}** (limit {1}′)', 'the party order finished at minute **{}** (limit {}′)'],
@@ -110,7 +102,6 @@ window.QuanMay.addTheme('football', { text: [
   ['Cùng ý chia lượt, nhưng lần này **bạn** giữ hàng đợi và đồng hồ. Không có hình.', 'Cùng ý chia lượt như ở sân tập, nhưng lần này **bạn** giữ hàng đợi và đồng hồ. Không có hình.', 'The same turns as on the pitch, but now **you** keep the queue and the clock. No picture.'],
   ['Qua hết. Bạn vừa viết đúng **round robin**, thứ hệ điều hành làm hàng nghìn lần mỗi giây. Cảnh bên cạnh là lịch in của ví dụ.', 'Qua hết, áo đội in đúng lượt. Bạn vừa viết đúng **round robin**, thứ hệ điều hành làm hàng nghìn lần mỗi giây. Cảnh bên cạnh là lịch in của ví dụ.', 'All pass, shirts printed in turn. You just wrote **round robin**, which an operating system does thousands of times a second. The scene shows the sample schedule.'],
 
-  /* ---------- episode 3: the team fund ---------- */
   ['Bảng don_hang: đơn trong một ngày', 'Bảng don_hang: đơn mua đồ đội một ngày', 'Table don_hang: one day of kit orders'],
   ['Lọc ra đúng các đơn khách trả **0₫**', 'Lọc ra đúng các đơn quỹ thu **0₫**', 'Filter exactly the orders that paid **0₫**'],
   ['Chỉ ra thủ phạm làm hụt **120.000₫**', 'Chỉ ra thủ phạm làm quỹ hụt **120.000₫**', 'Point at what drained **120,000₫** from the fund'],
@@ -139,7 +130,6 @@ window.QuanMay.addTheme('football', { text: [
   ['Bằng chứng trong don_hang: 6 đơn 0₫', 'Bằng chứng quỹ trong don_hang: 6 đơn 0₫', 'Fund evidence in don_hang: six 0₫ orders'],
   ['Nhập hai lần làm **thừa** đơn chứ không hụt riêng tiền. Dấu vết nằm ở những đơn thu 0₫.', 'Nhập hai lần làm **thừa** đơn chứ không hụt riêng tiền quỹ. Dấu vết nằm ở những đơn thu 0₫.', 'Double entry adds orders; it does not drain the fund. The trail is in the orders that collected 0₫.'],
 
-  /* episode 3, code step */
   ['bảng don_hang', 'bảng don_hang của đội', 'team table don_hang'],
   ['Câu SQL của bạn soi sổ', 'Câu SQL của bạn soi sổ quỹ', 'Your SQL searches the fund book'],
   ['Câu truy vấn lôi ra **đúng** những đơn làm hụt két, ngày nào cũng đúng', 'Câu truy vấn lôi ra **đúng** những đơn làm hụt quỹ, ngày nào cũng đúng', 'Your query returns **exactly** the orders that drained the fund, on any day'],
@@ -160,26 +150,22 @@ window.QuanMay.addTheme('football', { text: [
   ['Dữ liệu bạn đang thấy', 'Kho đêm bóng bạn đang thấy', 'The match-night data you can see'],
   ['Một tháng khác (ẩn)', 'Một tháng bóng khác (ẩn)', 'Another match month (hidden)'],
 
-  /* ---------- episode 4 ---------- */
   ['Tối nay mình giảm 20%! Chắc khách từ 6 lên 11 người mỗi giờ.', 'Tối nay có trận hay, mình giảm 20%! Chắc khách từ 6 lên 11 người mỗi giờ.', 'Big match tonight, twenty percent off! Guests should go from 6 to about 11 an hour.'],
   ['Một người pha được 12 ly mỗi giờ, vậy là vẫn đủ… hay không?', 'Một người pha được 12 ly mỗi giờ, vậy đêm chiếu bóng vẫn đủ… hay không?', 'One barista makes 12 drinks an hour, so is that enough for match night… or not?'],
   ['Đoán thử đi rồi mình quyết có thuê thêm người không.', 'Đoán thử trước giờ bóng lăn, rồi mình quyết có thuê thêm người không.', 'Make a guess before kick-off, then we decide whether to hire.'],
   ['Tối nay dự kiến 11 khách mỗi giờ, trong 5 tiếng. Bạn khuyên mình thế nào?', 'Đêm chiếu bóng dự kiến 11 khách mỗi giờ, trong 5 tiếng. Bạn khuyên mình thế nào?', 'Match night should bring 11 guests an hour for 5 hours. What is your advice?'],
   ['Quán chạy ngon rồi. Mùa sau mình muốn nhận đơn **qua mạng**!', 'Đêm chiếu bóng chạy ngon rồi. Mùa sau mình muốn nhận đơn **qua mạng**!', 'Match nights run well. Next season I want to take orders **online**!'],
 
-  /* ---------- episode 5 ---------- */
   ['Quán đông rồi, mình muốn khách **đặt món trên điện thoại** từ thứ Hai này!', 'Đêm bóng đông quá, mình muốn khách **đặt món trên điện thoại** từ thứ Hai này!', 'Match nights are packed. I want guests **ordering on their phones** from Monday!'],
   ['Được, nhưng một mình mình, hai tuần. Không làm hết được đâu, phải chọn.', 'Được, nhưng một mình mình, hai tuần. Như xếp đội hình, không đủ chỗ cho tất cả, phải chọn.', 'Fine, but just me and two weeks. Like picking a line-up, not everything fits: we choose.'],
   ['Mình ghi ra 8 thứ. Bạn giúp mình sắp thứ tự.', 'Mình ghi ra 8 thứ như danh sách đội. Bạn giúp mình sắp thứ tự.', 'I listed eight things like a squad sheet. Help me rank them.'],
   ['App chạy rồi! Mà… cái tablet ở quầy cứ báo không có mạng.', 'App chạy rồi! Mà… sắp tới giờ bóng lăn, tablet ở quầy cứ báo không có mạng.', 'The app is live! Except… kick-off is near and the counter tablet says no network.'],
 
-  /* ---------- episode 6 ---------- */
   ['Khách đặt món rầm rầm mà tablet ở quầy cứ báo **không có mạng**!', 'Giữa trận khách đặt món rầm rầm mà tablet ở quầy cứ báo **không có mạng**!', 'Mid-match orders are pouring in and the counter tablet says **no network**!'],
   ['Đơn là những gói tin. Mình dò xem đường đi của chúng đứt ở đâu.', 'Đơn là những gói tin, như đường chuyền bóng. Mình dò xem đường đi của chúng đứt ở đâu.', 'Orders travel as packets, like passes. Let us find where their path breaks.'],
   ['Dây nhợ đây hết, bạn cứ cắm.', 'Dây nhợ đây hết, bạn cắm kịp trước hiệp hai nhé.', 'Here are all the cables. Plug them before the second half.'],
   ['Đơn chạy vèo vèo. Cả năm nay hệ thống dồn lại cả núi đơn hàng!', 'Đơn chạy vèo vèo. Mà giải phong trào của quán đã dồn lại cả núi hồ sơ cầu thủ!', 'Orders fly through. And our amateur league has piled up a mountain of player records!'],
 
-  /* ---------- episode 7: player files ---------- */
   ['Lá thứ ', 'Thẻ thứ ', 'Card '],
   ['Tìm đơn #{} trong 31 đơn', 'Tìm cầu thủ #{0} trong 31 người', 'Find player #{0} among 31', 'Find order #{} among 31'],
   ['Đơn xếp theo mã tăng dần, từ trái sang phải, từ trên xuống. Mỗi lá lật tốn một bước.', 'Thẻ cầu thủ xếp theo số hiệu tăng dần, từ trái sang phải, từ trên xuống. Mỗi thẻ lật tốn một bước.', 'Player cards are sorted by number, left to right, top to bottom. Each flip costs one step.'],
@@ -218,7 +204,6 @@ window.QuanMay.addTheme('football', { text: [
   ['170 đơn', '170 hồ sơ', '170 players'],
   ['1.700 đơn', '1.700 hồ sơ', '1,700 players'],
 
-  /* episode 7, code step */
   ['Mã của bạn lật bài', 'Mã của bạn lật thẻ cầu thủ', 'Your code flips player cards'],
   ['Mã của bạn tìm đúng, lật tối đa **{} lá**', 'Mã của bạn tìm đúng người, lật tối đa **{0} thẻ**', 'Your code finds the player, flipping at most **{0} cards**', 'Your code finds it, flipping at most **{} cards**'],
   ['Đây là mã tìm đơn đang chạy ở quán. Bấm **Chạy** để xem nó lật từng lá theo đúng từng dòng, rồi sửa cho tới khi mọi ca chỉ cần **5 lá**. `orders[i]` là lật lá ở vị trí `i`.', 'Đây là mã tìm cầu thủ đang chạy ở quán. Bấm **Chạy** để xem nó lật từng thẻ theo đúng từng dòng, rồi sửa cho tới khi mọi ca chỉ cần **5 thẻ**. `orders[i]` là lật thẻ ở vị trí `i`.', 'This is the player search the shop runs now. Press **Run** to watch it flip cards line by line, then fix it until every case needs only **5 cards**. `orders[i]` flips the card at position `i`.'],
@@ -242,28 +227,23 @@ window.QuanMay.addTheme('football', { text: [
   ['Đang tìm đơn #{}', 'Đang tìm cầu thủ #{0}', 'Looking for player #{0}', 'Looking for order #{}'],
   ['Trả về {} sau {} lá', 'Trả về {0} sau {1} thẻ', 'Returned {0} after {1} cards', 'Returned {} after {} cards'],
 
-  /* ---------- episode 8 ---------- */
   ['Lại có người uống **0₫**! Lần này không có mã TEST100 nào hết.', 'Đêm chiếu bóng lại có ly **0₫**! Lần này không có mã TEST100 nào hết.', 'Another **0₫** drink on match night! And this time no TEST100 code.'],
   ['Lần ở tập 3 mình hỏi bảng bằng SQL. Có người khác cũng đang “nói SQL” với nó.', 'Ở tập 3 mình soi quỹ đội bằng SQL. Có người khác cũng đang “nói SQL” với hệ thống.', 'In episode 3 we checked the team fund in SQL. Someone else is speaking SQL to our system too.'],
   ['Hệ thống của quán, mình cho phép. Bạn cứ thử phá rồi vá lại.', 'Hệ thống đặt món đêm bóng của quán, mình cho phép. Bạn cứ thử phá rồi vá lại.', 'It is our match-night ordering system and you have my permission. Break it, then fix it.'],
   ['Vá xong. Nhưng nửa đêm lại có người cứ thử đăng nhập trang quản lý…', 'Vá xong. Nhưng tan trận, nửa đêm lại có người cứ thử đăng nhập trang quản lý…', 'Patched. But after the match, late at night, someone keeps trying to log in to the admin page…'],
 
-  /* ---------- episode 9 ---------- */
   ['Nửa đêm cứ có người **thử mật khẩu** trang quản lý của quán!', 'Tan trận rồi mà nửa đêm cứ có người **thử mật khẩu** trang quản lý của quán!', 'Long after the match, someone keeps **guessing the password** of our admin page!'],
   ['Mình đặt chuông. Nhạy quá thì réo hoài, lì quá thì lọt người.', 'Mình đặt chuông, như trọng tài cầm còi: nhạy quá thì réo hoài, lì quá thì lọt người.', 'I will set an alarm, like a referee’s whistle: too keen and it never stops, too dull and intruders slip by.'],
   ['Mỗi đêm mình chỉ chịu được **một lần réo nhầm** thôi đó.', 'Mai còn ra sân, mỗi đêm mình chỉ chịu được **một lần réo nhầm** thôi đó.', 'I have training tomorrow: I can only take **one false alarm** a night.'],
   ['Từ đó đêm yên tĩnh. Mà này, hè này bạn định đi thực tập phải không?', 'Từ đó đêm nào tan trận cũng yên. Mà này, hè này bạn định đi thực tập phải không?', 'Quiet nights after every match since. By the way, are you not applying for an internship this summer?'],
 
-  /* ---------- finale ---------- */
   ['Mai bạn phỏng vấn thực tập hả? Kể chuyện cái quán này đi!', 'Mai bạn phỏng vấn thực tập hả? Kể chuyện quán và đội bóng mình đi!', 'Your internship interview is tomorrow? Tell them about the shop and our team!'],
   ['Mình làm nhiều việc thật đấy. Khó là kể sao cho người ta **tin** và **hiểu**.', 'Mình ghi nhiều “bàn thắng” thật đấy. Khó là kể sao cho người ta **tin** và **hiểu**.', 'I did score some real goals here. The hard part is telling it so they **believe** and **understand** it.'],
   ['Chào bạn, mời ngồi. Mình bắt đầu nhé.', 'Chào bạn, mời ngồi. Mình vào trận… à, vào phỏng vấn nhé.', 'Hello, take a seat. Shall we kick off the interview?'],
   ['Đậu rồi! Từ cái kho đồ tới quán có chuông báo trộm, bạn đi cùng mình cả chặng.', 'Đậu rồi! Từ đống đồ ngày khai trương tới quán có chuông báo trộm, bạn đá cùng mình cả mùa.', 'You got it! From a pile of boxes to a shop with an alarm, you played the whole season with me.'],
 
-  /* the STAR recap retells episode 2, so it follows the pitch too */
   ['S: quán nghẽn giờ trưa\nT: giảm thời gian chờ\nA: đổi thứ tự pha, ly ngắn trước\nR: 9,8 → 4,2 phút (đo trên 5 đơn)', 'S: sân tập nghẽn lịch\nT: giảm thời gian chờ\nA: đổi thứ tự đá, lượt ngắn trước\nR: 9,8 → 4,2 phút (đo trên 5 nhóm)', 'S: the pitch schedule jammed\nT: cut the waiting time\nA: reordered the schedule, short first\nR: 9.8 → 4.2 minutes (measured on 5 teams)'],
 
-  /* ---------- case A: the fund on a match night ---------- */
   ['Camera quầy', 'Camera quầy đồ đội', 'Kit counter camera'],
   ['Bản sao lưu 23:00', 'Sao lưu app lúc 23:00', '23:00 app backup'],
   ['Giấy nhớ trên quầy', 'Giấy nhớ tối chiếu', 'Match-night note'],
@@ -332,6 +312,5 @@ window.QuanMay.addTheme('football', { text: [
   ['Vụ đã khép. Đây là câu hỏi **chưa chặng nào dạy**: tìm thứ **không có** dòng đối chiếu.', 'Vụ quỹ đội đã khép. Đây là câu hỏi **chưa chặng nào dạy**: tìm thứ **không có** dòng đối chiếu.', 'The fund case is closed. This question was **in no stage**: find what has **no** matching row.'],
   ['Bạn vừa tìm ra thứ **không tồn tại** trong bảng kia. Kiểm toán thật làm đúng như vậy.', 'Bạn vừa tìm ra thứ **không tồn tại** trong bảng kia. Kiểm toán quỹ thật làm đúng như vậy.', 'You found what is **missing** from the other table. Real fund audits do exactly this.'],
 
-  /* ---------- case B reuses the names of episode 2: orders are tagged by shirt colour ---------- */
 ] });
 })();

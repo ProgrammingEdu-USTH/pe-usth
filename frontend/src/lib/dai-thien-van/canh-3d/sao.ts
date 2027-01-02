@@ -1,9 +1,7 @@
-/** Trường sao: một lần vẽ cho hàng nghìn điểm, lấp lánh bằng shader. */
 import * as THREE from 'three';
 
 import { hat } from './chung';
 
-/** Sao điểm lấp lánh: cỡ, màu, pha riêng từng hạt. */
 export function truongSao(n: number, hatGiong: number, dat: (r: () => number, v: THREE.Vector3) => void, coMin: number, coMax: number, thoi: { value: number }, ty: { value: number }) {
   const r = hat(hatGiong);
   const p = new Float32Array(n * 3);

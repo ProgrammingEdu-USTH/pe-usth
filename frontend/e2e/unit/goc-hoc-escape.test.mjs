@@ -1,16 +1,3 @@
-// Esc trong ô GÕ không được đá người học khỏi màn / bỏ qua intro.
-//
-// VÌ SAO CÓ CỔNG NÀY. Cảnh Góc học có hai ô gõ: `#hintIn` (panel "Hỏi gợi ý…") và
-// `#tenIn` (ô tên). Bộ nghe `keydown` ở `window` từng bắt MỌI Esc: đang gõ dở một
-// câu hỏi mà bấm Esc là `back()` (rời màn con) hoặc `finishIntro()` (bỏ qua intro) —
-// mất chữ đang nhập. Phát hiện khi soát nhánh `test` (33834e6), nơi đồng đội đã vá
-// bằng cách kiểm `tagName` của `e.target`.
-//
-// CỔNG NÀY CHẠY THẬT HÀM `onEscape`, không đọc regex: bóc nó khỏi `engine.js` bằng
-// phép đếm ngoặc rồi `new Function` với phụ thuộc giả — cùng khuôn
-// `goc-hoc-nhan-mot.test.mjs`. (Bản bóc hàm chép lại ở đây thay vì import: tệp kia
-// gói nó trong hàm dựng cảnh giả riêng. Hai bản trôi khỏi nhau thì ca "bóc được
-// hàm" bên dưới đỏ trước.)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -20,7 +7,6 @@ import assert from 'node:assert/strict';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const JS = readFileSync(join(HERE, '..', '..', 'src', 'components', 'goc-hoc', 'engine.js'), 'utf8');
 
-/** Bóc `function <ten>(...) { ... }` bằng phép đếm ngoặc nhọn. */
 function hamTen(src, ten) {
   const i = src.search(new RegExp(`function\\s+${ten}\\s*\\(`));
   if (i < 0) return null;
@@ -33,7 +19,6 @@ function hamTen(src, ten) {
   return null;
 }
 
-/** Dựng `onEscape` với cảnh giả; trả về hàm + nhật ký các lời gọi. */
 function dung({ intro = false, route = null, peeking = false, bangMo = false } = {}) {
   const src = hamTen(JS, 'onEscape');
   assert.ok(src, 'không bóc được `onEscape` khỏi engine.js — đổi tên hàm thì sửa ca này; '
@@ -81,7 +66,6 @@ test('Esc trong INPUT / TEXTAREA / SELECT / contentEditable KHÔNG làm gì', ()
     ['select', gõ('SELECT')],
     ['contentEditable', { tagName: 'DIV', isContentEditable: true }],
   ]) {
-    // đủ ba nhánh bên dưới: nếu chỉ thử một nhánh thì guard hỏng ở nhánh kia vẫn xanh
     for (const canh of [{ intro: true }, { route: 'learn' }, { peeking: true }, {}]) {
       const { onEscape, log } = dung(canh);
       onEscape(phim(tg));

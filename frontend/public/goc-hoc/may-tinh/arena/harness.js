@@ -1,7 +1,3 @@
-// Harness Python chạy trong Pyodide — chép nguyên từ demo_web/src/arena/grader/harness.py.ts.
-// Lớp phòng thủ: kiểm tra AST (import trắng, cấm thuộc tính/tên nguy hiểm), __builtins__ trắng,
-// xoá js/pyodide khỏi sys.modules trước khi chạy mã người dùng. KHÔNG phải ranh giới bảo mật tuyệt đối.
-// KHÔNG dùng dấu backtick hoặc "${" trong chuỗi này.
 export const HARNESS_PY = String.raw`
 import sys, json, ast, types, importlib
 import builtins as _real_builtins

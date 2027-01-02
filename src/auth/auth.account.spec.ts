@@ -12,8 +12,6 @@ import {
 } from './password-reset.service';
 import { REFRESH_COOKIE, SESSION_ONLY_COOKIE } from './refresh-cookie';
 
-// "Ghi nhớ phiên học", "Quên mật khẩu", nút Google/Facebook theo cấu hình, và đăng nhập mạng xã hội không còn nâng khách.
-
 const BASE = new ConfigService({
   app: { frontendUrl: 'https://web.test' },
   jwt: { accessSecret: 'k'.repeat(40) },
@@ -86,7 +84,6 @@ describe('quên mật khẩu', () => {
     await svc.confirm(t, 'mat-khau-moi-1', 2_000);
     expect(await checkPassword(rows[0].password, 'mat-khau-moi-1')).toBe(true);
     expect(refresh.revokeAllForUser).toHaveBeenCalledWith(5);
-    // Dùng lại đúng token đó: hash đã đổi nên chữ ký hỏng.
     await expect(svc.confirm(t, 'mat-khau-moi-2', 3_000)).rejects.toThrow(
       BadRequestException,
     );
@@ -263,7 +260,6 @@ describe('đăng nhập mạng xã hội KHÔNG còn nâng khách (bỏ 21/12/20
   const setup = () => {
     const user = {
       findFirst: jest.fn().mockResolvedValue(null),
-      // Nhánh nâng khách từng đọc hàng của người đang giữ cookie bằng findUnique rồi updateMany: nay không còn.
       findUnique: jest.fn(),
       findUniqueOrThrow: jest.fn(),
       updateMany: jest.fn(),
@@ -290,7 +286,6 @@ describe('đăng nhập mạng xã hội KHÔNG còn nâng khách (bỏ 21/12/20
   });
 
   it('không còn đọc chủ cookie refresh để nhận ra khách: AuthService không có guestIdFromRefresh', () => {
-    // Nếu hàm này quay lại thì hai strategy lại có chỗ để truyền "id khách" vào, tức nhánh nâng khách quay lại.
     expect(
       (AuthService.prototype as unknown as Record<string, unknown>)
         .guestIdFromRefresh,

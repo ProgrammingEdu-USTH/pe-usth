@@ -1,19 +1,11 @@
-/* Quán Mây: khách và người đã đăng nhập.
-   Khách (chưa đăng nhập tài khoản thật) chơi thử tập đầu, không lưu gì trên máy; các tập khác và mọi vụ việc
-   hiện lời mời đăng nhập. Luật lưu nằm ở đầu quan-may.js (khoá theo từng tài khoản); tệp này chỉ có phần người
-   nhìn thấy: màn mời, khung trên sơ đồ quán, và câu hỏi về tiến độ cũ chưa gắn với tài khoản nào.
-   Không tệp nào ở đây gọi mạng. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { h, btn, O, T, $ } = QM.lib;
 
-/* Trang đăng nhập và đăng ký của site. `next` là chỗ quay lại sau khi xong. */
 const LOGIN = '/login', REGISTER = '/register';
 const go = (path, key) => `${path}?next=${encodeURIComponent('/quan-may#' + key)}`;
 
-/* ---------- màn mời đăng nhập ---------- */
-/* Khách bấm vào một tập hay vụ việc đang khoá: tập đó KHÔNG bắt đầu (route() dừng ở đây), nên không có gì để lưu hay ghi. */
 function invite(key) {
   const ep = QM.eps[key], c = QM.cases[key];
   const what = ep ? `${T(QM.lib.UI.ep)} ${QM.order.indexOf(key) + 1}` : `${T(O('Vụ việc', 'Case'))} ${c.letter}`;
@@ -30,10 +22,9 @@ function invite(key) {
         h('a', { class: 'btn primary big', href: go(LOGIN, key) }, T(O('Đăng nhập', 'Sign in'))),
         h('a', { class: 'btn', href: go(REGISTER, key) }, T(O('Tạo tài khoản', 'Create an account'))),
         h('a', { class: 'btn ghost', href: '#' + first }, T(O('Chơi thử tập đầu', 'Try the first episode'))))));
-  try { title.focus(); } catch { /* nothing to focus */ }
+  try { title.focus(); } catch {  }
 }
 
-/* Khung trên sơ đồ quán: chỉ khách mới thấy. Nói thẳng là máy này không giữ gì. */
 function panel() {
   if (!QM.session.guest) return null;
   return h('section', { class: 'panel guest-panel' },
@@ -44,11 +35,7 @@ function panel() {
       h('a', { class: 'btn', href: go(REGISTER, 'home') }, T(O('Tạo tài khoản', 'Create an account')))));
 }
 
-/* ---------- tiến độ cũ chưa gắn với tài khoản nào ---------- */
-/* Trước bản này Quán Mây lưu ở `quanmay.v1` và `quanmay.runs.v1`, không biết của ai. Khoá đó có thể là của người
-   dùng trước trên cùng máy, nên chỉ HỎI, và chỉ người đã đăng nhập mới được hỏi (khách không đọc nó). */
 const parse = (raw) => { try { const v = JSON.parse(raw); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; } };
-/* Có gì đáng giữ không: `lang` một mình (ai bấm đổi ngôn ngữ cũng có) không tính. */
 const meaningful = (raw) => {
   const v = parse(raw);
   return !!v && Object.entries(v).some(([k, x]) => k !== 'lang' && (x && typeof x === 'object' ? Object.keys(x).length > 0 : typeof x === 'string' ? x !== '' : x != null && x !== false));
@@ -56,10 +43,8 @@ const meaningful = (raw) => {
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const mark = (owner) => `quanmay.legacy:u${owner}`;
 const remembered = (owner) => { try { return typeof sessionStorage !== 'undefined' && !!sessionStorage.getItem(mark(owner)); } catch { return false; } };
-const remember = (owner, answer) => { try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(mark(owner), answer); } catch { /* private window */ } };
+const remember = (owner, answer) => { try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(mark(owner), answer); } catch {  } };
 
-/* Chép sang ngăn của người này, từng khoá một. Ngăn đã có dữ liệu thì KHÔNG ghi đè và khoá cũ ở yên.
-   Trả về true nếu có khoá bị giữ lại vì ngăn đã có dữ liệu. */
 function adopt() {
   let kept = false;
   for (const base of [QM.store.KEY, QM.store.RUNS_KEY]) {
@@ -98,11 +83,9 @@ function legacyAsk() {
     h('div', { class: 'row' }, btn(T(O('Có', 'Yes')), yes, 'primary'), btn(T(O('Không', 'No')), () => close('no'))));
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape') close('no'); });
   host.append(box);
-  /* hai nút của câu hỏi, để bộ kiểm gọi được mà không cần bấm */
   QM.access.ask = { yes, no: () => close('no') };
-  /* trong lúc hỏi, phần còn lại của trang không bấm được và không tới được bằng bàn phím */
   if (app) app.inert = true;
-  try { title.focus(); } catch { /* nothing to focus */ }
+  try { title.focus(); } catch {  }
 }
 document.addEventListener('DOMContentLoaded', legacyAsk);
 

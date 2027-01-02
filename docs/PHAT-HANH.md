@@ -87,6 +87,10 @@ Nên mã **cũ** chạy được trên schema **mới**, và quay lại bản AP
   `DATABASE_URL`/`DIRECT_URL` của API sang branch đó, hoặc chép riêng phần dữ liệu cần về.
   **Không "restore" đè lên branch production** khi chưa sao lưu bản hiện tại: mọi thứ ghi sau thời điểm
   khôi phục sẽ mất.
+- **Sao lưu hằng đêm (#141):** lịch chạy ở repo riêng tư `tai-lieu` (workflow `sao-luu-db.yml`), để bản sao lưu không
+  nằm ở repo công khai. Nó lấy `scripts/sao-luu/sao-luu.sh` của repo này ở một commit ghim sẵn: đổi script thì phải
+  cập nhật commit ghim bên đó. Mặc định TẮT tới khi người có quyền thêm secret và bật biến `SAO_LUU_BAT`. Khôi phục:
+  `scripts/sao-luu/khoi-phuc-thu.sh` (chỉ vào DB trống). Runbook: `tai-lieu`, `van-hanh/sao-luu-db.md`.
 - Trước mọi thay đổi lớn: tạo branch sao lưu của Neon từ production và xuất hàng sắp sửa ra `backups/`
   (git bỏ qua thư mục này; **không commit**, repo công khai và file chứa dữ liệu người dùng).
 - `DIRECT_URL` của `prisma migrate` phải là host KHÔNG có `-pooler`, không thì có thể treo vì khoá advisory.

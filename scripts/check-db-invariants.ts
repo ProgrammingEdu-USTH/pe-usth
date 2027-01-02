@@ -1,13 +1,3 @@
-/**
- * check-db-invariants.ts — kiểm các điều DB PHẢI đúng sau mỗi lần sửa schema/dữ liệu.
- * CHỈ ĐỌC: không câu nào ghi. Thoát mã 1 nếu có mục trượt, nên chạy được trong CI/sau deploy.
- *
- * Vì sao có: `lesson_progress.course_id` lặp thông tin của `lessons.course_id` mà DB không bắt
- * được lệch, và `courses.lessons` là số do tay khai (từng 172 trong khi có 179 bài, làm
- * POST /lessons/:n/complete trả 400 cho bài 173–179). Cả hai chỉ lộ khi có người học.
- *
- * CHẠY: npx ts-node scripts/check-db-invariants.ts   (đọc DATABASE_URL trong .env)
- */
 import 'dotenv/config';
 import { PrismaClient } from '../src/generated/prisma';
 import { PrismaNeon } from '@prisma/adapter-neon';
@@ -15,7 +5,6 @@ import { activeLessonSql } from '../src/course-admin/course-lesson-count';
 
 type Check = { name: string; sql: string; hint: string };
 
-// Mỗi câu SQL trả về CÁC HÀNG VI PHẠM; rỗng là đạt.
 const CHECKS: Check[] = [
   {
     name: 'courses.lessons bằng số bài thật',

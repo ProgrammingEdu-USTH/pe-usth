@@ -1,8 +1,5 @@
 'use client';
 
-// Lời mời đăng nhập thay chỗ một tính năng đóng với KHÁCH (T-03). Một component dùng khắp nơi (bài học, /ide, Đấu
-// trường, dự án, Tủ sách…) để lời mời đồng giọng và hai nút luôn trỏ đúng: Đăng nhập / Tạo tài khoản, đều mang
-// `?next=` về đúng chỗ khách đang đứng. Nút dùng thẻ <a>/<Link> thật nên bàn phím và trình đọc màn hình dùng được.
 import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
 
@@ -11,7 +8,6 @@ import { duongDangNhap, LOI_MOI, type TinhNang } from '@/lib/quyen-khach';
 import styles from './loi-moi-dang-nhap.module.css';
 
 const khongTheoDoi = () => () => {};
-// Máy chủ không biết khách đang ở đâu: render rỗng, client đọc lại sau hydrate (không lệch HTML).
 const diaChiHienTai = () => window.location.pathname + window.location.search + window.location.hash;
 const diaChiMayChu = () => '';
 
@@ -22,7 +18,6 @@ export default function LoiMoiDangNhap({
 }: {
   tinhNang: TinhNang;
   tieuDe?: string;
-  /** Địa chỉ quay lại sau đăng nhập; mặc định là trang hiện tại. */
   quayLai?: string;
 }) {
   const hienTai = useSyncExternalStore(khongTheoDoi, diaChiHienTai, diaChiMayChu);

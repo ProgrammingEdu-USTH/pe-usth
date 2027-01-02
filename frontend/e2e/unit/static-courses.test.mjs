@@ -1,5 +1,3 @@
-// Ba khoá đóng gói thành tệp tĩnh: bản dựng phải khớp danh mục, đọc được bằng
-// màn bài học, và không đường nào của chúng được chạm tới backend.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -132,14 +130,11 @@ test('trang tương tác ML chạy trong sandbox không có cùng nguồn', () =
   assert.ok(!/allow-same-origin/.test(policy));
 });
 
-// Bản nháp giữ chỗ từng được phát hành (đo 26/11/2026). Bộ chấm thật chạy ở scripts/check-ml-lessons.mjs; ca này
-// canh phần đọc được mà không cần Pyodide.
 test('bài ML: không còn câu giữ chỗ, mỗi bài một đề riêng, dữ liệu chấm thử không được phát hành', () => {
   const giuCho = /đối chiếu với bài|trong DOCX|Phương án đúng|solution tối thiểu|preview biên soạn|hard-code|màu giao diện/;
   const de = new Map();
   for (const { course, row } of everyLesson.filter((x) => x.course === 'machine_learning')) {
     const c = bundle(course, row.no).contentJson;
-    // `source` là siêu dữ liệu (tên tệp giáo trình gốc), không màn nào hiện nó.
     const hien = { ...c, source: undefined };
     assert.doesNotMatch(JSON.stringify(hien), giuCho, row.code);
     assert.ok(!('check' in c) && !JSON.stringify(c).includes('"mutants"'), `${row.code} lộ dữ liệu chấm thử`);
@@ -150,7 +145,6 @@ test('bài ML: không còn câu giữ chỗ, mỗi bài một đề riêng, dữ
     }
   }
   assert.equal(de.size, 28 * 3);
-  // Đề đổi thì bản nháp cũ trên máy người học phải bị bỏ, không thì mã cũ đè lên đề mới.
   for (const { row } of everyLesson.filter((x) => x.course === 'machine_learning')) assert.match(bundle('machine_learning', row.no).contentJson.revision ?? '', /^[0-9a-f]{12}$/, row.code);
   assert.match(text('src/components/python-studio/useLessonDraft.ts'), /stored\.revision === lesson\.revision/);
 });

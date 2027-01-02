@@ -1,14 +1,8 @@
-/* Nút chọn giao diện + bảng. Chỉ dùng token (lint:tokens cấm mã màu thô ở
-   *.module.css). Đích bấm 44px: `dich-bam-vo-bai-hoc.test.mjs` canh cả hai quy tắc
-   `cursor: pointer` của file này. */
-
 .root {
   position: relative;
 }
 
 .trigger {
-  /* 44, không bớt: luật đích bấm của repo. Cố định cả hai trục vì bề rộng một
-     nút chỉ có icon không do nội dung quyết. */
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -21,8 +15,6 @@
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-/* Guard con trỏ thật: trên màn cảm ứng `:hover` dính lại sau cú chạm — lý lẽ và
-   số đo ở `.start` trong components/code-visualizer/CodeVisualizer.module.css. */
 @media (hover: hover) and (pointer: fine) {
   .trigger:hover {
     background: var(--ds-violet-tint);
@@ -46,7 +38,6 @@
   box-shadow: var(--edu-panel-shadow);
   color: var(--edu-t1);
   font-size: 15px;
-  /* hiện dần + trượt xuống 6px, một lần — tắt dưới giảm chuyển động */
   animation: bangVao 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes bangVao {
@@ -56,8 +47,6 @@
   }
 }
 
-/* Nút chữ nằm trong hàng đầu trang tự xuống dòng, nên ở màn hẹp không biết nó đứng bên nào: bảng thành tấm
-   dưới đáy màn, luôn trọn trong khung (đo trên chiem-tinh ở 390 px: bảng neo mép phải của nút thò ra ngoài 160 px). */
 @media (max-width: 560px) {
   .panelChu {
     position: fixed;
@@ -97,7 +86,6 @@
     background: var(--ds-violet-tint);
   }
 }
-/* radio thật, ẩn khỏi mắt nhưng vẫn nhận focus và phím mũi tên */
 .radio {
   position: absolute;
   opacity: 0;

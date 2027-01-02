@@ -21,8 +21,6 @@ describe('JwtAuthGuard', () => {
 
     const guard = new JwtAuthGuard(reflector);
 
-    // Nếu logic @Public() hỏng, super.canActivate() sẽ chạy và ném lỗi
-    // "Unknown authentication strategy" vì passport chưa được setup trong unit test.
     expect(guard.canActivate(createContext())).toBe(true);
   });
 });

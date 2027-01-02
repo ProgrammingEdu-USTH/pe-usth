@@ -1,83 +1,77 @@
+import { mangYeu } from '@/lib/tai-python';
+
 import type { BookshelfSlug } from './bookshelf-catalog';
-import styles from './bookshelf.module.css';
+import { PRINTED_STAGES } from './cover-art';
+import { GoldPieces } from './CoverDrawing';
+import { useBookStage } from './stage-context';
+import styles from './cover.module.css';
 
-/** Tranh bìa cứng vẽ tay của Góc học, đã nhuộm sẵn một màu cho mỗi khoá. */
-const COVER_ART: Record<BookshelfSlug | 'soon', string> = {
-  python: '/bookshelf/cover-python.webp',
-  sql: '/bookshelf/cover-sql.webp',
-  'database-advanced': '/bookshelf/cover-database-advanced.webp',
-  'machine-learning': '/bookshelf/cover-machine-learning.webp',
-  soon: '/bookshelf/cover-soon.webp',
-};
-
-/** Phù hiệu nét sáng in trên bìa; màu nằm trong CSS để đọc rõ trên mọi bìa. */
-function CoverEmblem({ slug }: { slug: BookshelfSlug }) {
-  if (slug === 'python') {
-    return (
-      <svg viewBox="0 0 36 36" aria-hidden="true">
-        <rect className={styles.emblemSky} x="6" y="7" width="15" height="12" rx="5" />
-        <rect className={styles.emblemSun} x="15" y="17" width="15" height="12" rx="5" />
-        <circle className={styles.emblemEye} cx="11" cy="11.5" r="1.6" />
-        <circle className={styles.emblemEye} cx="25" cy="24.5" r="1.6" />
-      </svg>
-    );
-  }
-  if (slug === 'sql') {
-    return (
-      <svg className={styles.emblemLine} viewBox="0 0 36 36" aria-hidden="true">
-        <ellipse cx="18" cy="9" rx="10" ry="4" />
-        <path d="M8 9v18c0 2.2 4.5 4 10 4s10-1.8 10-4V9M8 18c0 2.2 4.5 4 10 4s10-1.8 10-4" />
-      </svg>
-    );
-  }
-  if (slug === 'database-advanced') {
-    return (
-      <svg className={styles.emblemLine} viewBox="0 0 36 36" aria-hidden="true">
-        <ellipse cx="15" cy="9" rx="9" ry="3.6" />
-        <path d="M6 9v16c0 2 4 3.6 9 3.6M24 9v7M6 17c0 2 4 3.6 9 3.6" />
-        <circle cx="25" cy="25" r="6" />
-        <path d="M25 21v4l3 2" />
-      </svg>
-    );
-  }
-  return (
-    <svg className={styles.emblemNet} viewBox="0 0 36 36" aria-hidden="true">
-      <path d="M9 12l9-3M9 12l9 6M9 24l9-6M9 24l9 3M18 9l9 5M18 18l9-4M18 18l9 4M18 27l9-5" />
-      <circle cx="9" cy="12" r="2.8" />
-      <circle cx="9" cy="24" r="2.8" />
-      <circle cx="18" cy="9" r="2.8" />
-      <circle cx="18" cy="18" r="3" />
-      <circle cx="18" cy="27" r="2.8" />
-      <circle cx="27" cy="14" r="2.8" />
-      <circle cx="27" cy="22" r="2.8" />
-    </svg>
-  );
-}
-
-/** Một cuốn sách quay bìa ra: tranh làm nền, tên và số bài là chữ thật nên luôn nét. */
 export function BookCoverArt({
   slug,
   title,
-  facts,
+  lessonCount,
+  stageCount,
+  doneStages = [],
+  sizes,
 }: {
-  slug: BookshelfSlug | 'soon';
+  slug: BookshelfSlug;
   title: string;
-  facts?: string;
+  lessonCount: number;
+  stageCount: number;
+  doneStages?: number[];
+  sizes: string;
 }) {
+  const { christmas } = useBookStage();
   return (
-    // data-bia / data-bia-hieu: móc cho lớp "Đài thiên văn" (bookshelf-thien-van.css); lofi không có luật nào bám.
     <span className={styles.cover} data-bia={slug}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.coverArt} src={COVER_ART[slug]} alt="" width={651} height={900} />
-      <span className={styles.coverFace}>
-        {slug !== 'soon' && (
-          <span className={styles.coverIcon} data-bia-hieu="">
-            <CoverEmblem slug={slug} />
+      <span className={styles.photo} data-bia-anh="">
+        {/* eslint-disable-next-line @next/next/no-img-element -- đã là WebP ba cỡ; qua bộ tối ưu ảnh chỉ tốn thêm hạn mức */}
+        <img {...coverSource(slug, sizes)} width={750} height={1000} alt="" decoding="sync" />
+        {christmas && <SnowCap slug={slug} />}
+      </span>
+      {doneStages.length > 0 && stageCount === PRINTED_STAGES[slug] && (
+        <GoldPieces className={styles.gold} slug={slug} stageCount={stageCount} doneStages={doneStages} />
+      )}
+      <span className={styles.face} data-bia-mat="">
+        <span className={styles.faceText} data-bia-chu="">
+          <strong className={styles.coverName}>{title}</strong>
+          <span className={styles.coverFacts}>
+            {lessonCount} bài
+            <span className={styles.coverMore}> · {stageCount} chặng</span>
           </span>
-        )}
-        <strong className={styles.coverName}>{title}</strong>
-        {facts && <span className={styles.coverFacts}>{facts}</span>}
+        </span>
       </span>
     </span>
   );
+}
+
+const coverSource = (slug: BookshelfSlug, sizes: string) => ({
+  src: `/tu-sach/sach-${slug}.webp`,
+  srcSet: `/tu-sach/sach-${slug}-420.webp 420w, /tu-sach/sach-${slug}-640.webp 640w, /tu-sach/sach-${slug}.webp 900w`,
+  sizes,
+});
+
+export const COVER_SIZES = '(min-width: 1024px) 26vw, 67vw';
+
+export function warmCover(slug: BookshelfSlug): Promise<void> {
+  const img = new Image();
+  const { src, srcSet, sizes } = coverSource(slug, COVER_SIZES);
+  img.sizes = sizes;
+  img.srcset = srcSet;
+  img.src = src;
+  return img.decode().catch(() => undefined);
+}
+
+export function warmCovers(slugs: BookshelfSlug[]): void {
+  if (!mangYeu()) slugs.forEach((slug) => void warmCover(slug));
+}
+
+function SnowCap({ slug }: { slug: BookshelfSlug }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={styles.cap} src={`/tu-sach/mu-${slug}.webp`} width={750} height={170} alt="" decoding="sync" />;
+}
+
+export function BookShadow() {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={styles.shadow} data-bia-anh="" src="/tu-sach/bong.webp" width={500} height={520} alt="" decoding="sync" />;
 }

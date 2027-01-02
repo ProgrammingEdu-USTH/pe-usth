@@ -1,12 +1,3 @@
-/**
- * VAI TRÒ KHÁCH / NGƯỜI DÙNG (T-03): khoá độc lập để biết "khách" hay "người dùng".
- *
- * Luật: ai chưa đăng nhập tài khoản THẬT đều là khách — gồm cả người còn giữ phiên tài khoản khách cũ. Bản TS
- * (`src/lib/phien-token.ts`) và bản JS cho trang tĩnh (`public/static/js/vai-tro.js`) phải cho cùng kết quả trên cùng token.
- *
- * ABLATE (ghi số đỏ thật khi chạy): đổi `loai` thành luôn 'nguoi-dung' → xem ghi chú cuối commit; bản JS đảo điều kiện email → đỏ.
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

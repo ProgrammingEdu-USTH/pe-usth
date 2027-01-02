@@ -1,6 +1,3 @@
-// Quán Mây là một trang tĩnh (public/quan-may). Bộ này chạy mọi script của trang với
-// một DOM giả để hỏi đúng LUẬT của nó: nhiệm vụ và vụ việc nào cũng thắng được, cách
-// làm theo phản xạ thì thua, và không đáp án nào tự lộ vì dài hơn.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -14,7 +11,6 @@ const SOURCES = FILES.map((f) => [f, text(`public/quan-may/${f}`)]);
 const JS = SOURCES.map(([, s]) => s).join('\n');
 const CSS = text('public/quan-may/quan-may.css');
 
-/** Một phần tử nhận mọi lệnh và không làm gì: đủ để trang đầu dựng xong. */
 function stub(more = {}) {
   const own = { children: [], style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, ...more };
   const self = new Proxy(function () {}, {
@@ -29,12 +25,6 @@ function stub(more = {}) {
   return self;
 }
 
-/**
- * `extra.user` là mã tài khoản đang đăng nhập (không có = khách), như /static/js/vai-tro.js báo.
- * Trang trả về thêm: `signAs(sub)` đổi người giữa chừng, `fire(đích, tên)` bắn một sự kiện của trình duyệt,
- * `reloads()` đếm lần trang tải lại, `tab` là sessionStorage (`extra.tab` để hai lần mở dùng chung một tab),
- * `writes` là mọi lần ghi localStorage, `extra.attrs` (một mảng) gom mọi thuộc tính đặt lên phần tử: [thẻ, tên, giá trị].
- */
 function load(storage = {}, extra = {}) {
   const memory = new Map(Object.entries(storage));
   const tab = extra.tab || new Map();
@@ -47,7 +37,7 @@ function load(storage = {}, extra = {}) {
   const window = { addEventListener: add('window'), scrollTo() {}, PE_VAI_TRO: extra.real ? undefined : fake, ...extra.window };
   const context = {
     window, atob,
-    document: { querySelector: stub, createElement: extra.attrs ? (tag) => stub({ setAttribute: (k, v) => void extra.attrs.push([tag, k, String(v)]) }) : stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => (name === 'DOMContentLoaded' ? ready.push(fn) : add('document')(name, fn)) },
+    document: { cookie: '', querySelector: stub, createElement: extra.attrs ? (tag) => stub({ setAttribute: (k, v) => void extra.attrs.push([tag, k, String(v)]) }) : stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => (name === 'DOMContentLoaded' ? ready.push(fn) : add('document')(name, fn)), ...extra.document },
     location: { hash: extra.hash || '', reload: () => void reloads++ },
     sessionStorage: { getItem: (k) => tab.get(k) ?? null, setItem: (k, v) => void tab.set(k, String(v)), removeItem: (k) => void tab.delete(k) },
     localStorage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void (writes.push(k), memory.set(k, String(v))) },
@@ -59,7 +49,6 @@ function load(storage = {}, extra = {}) {
   if (extra.fetch) context.fetch = extra.fetch;
   context.localStorage.removeItem = (k) => void memory.delete(k);
   vm.createContext(context);
-  /* `extra.real`: chạy đúng tệp /static/js/vai-tro.js mà trang nạp, đọc pe_access trong localStorage */
   if (extra.real) vm.runInContext(text('public/static/js/vai-tro.js'), context, { filename: 'vai-tro.js' });
   for (const [filename, source] of SOURCES) vm.runInContext(source, context, { filename });
   ready.forEach((fn) => fn());
@@ -67,6 +56,7 @@ function load(storage = {}, extra = {}) {
     memory, tab, writes, reloads: () => reloads, signAs: (sub) => { who = sub; },
     fire: (where, name, event = {}) => (listeners[where][name] || []).forEach((fn) => fn(event)),
   });
+  window.QuanMay.document = context.document;
   return window.QuanMay;
 }
 
@@ -75,7 +65,6 @@ const rules = (id) => QM.eps[id].rules;
 const caseRules = (id) => QM.cases[id].rules;
 const permutations = (xs) => (xs.length < 2 ? [xs] : xs.flatMap((x) => permutations(xs.filter((y) => y !== x)).map((rest) => [x, ...rest])));
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
-/** Dữ liệu tạo trong sandbox mang prototype của sandbox: chép ra để so sánh. */
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
 test('đủ mười tập và ba vụ việc, mỗi thứ có đủ phần', () => {
@@ -104,8 +93,6 @@ test('mọi dấu hậu quả mà lựa chọn ghi ra đều có dòng trong s�
   for (const flag of flags) assert.ok(QM.world.LEDGER[flag]?.vi && QM.world.LEDGER[flag]?.en, flag);
 });
 
-// Màn đoán và bài ghép dùng chung `run` với trò chơi của tập. Đặt trùng tên một trường là
-// đè dữ liệu của nhau: tập 4 từng hỏng vì cả hai cùng ghi `run.guess`.
 test('màn đoán và bài ghép không ghi đè trạng thái chơi của tập nào', () => {
   const fields = (source) => new Set([...source.matchAll(/\brun\.(\w+)/g)].map((m) => m[1]));
   const shared = fields(SOURCES.find(([f]) => f === 'world.js')[1]);
@@ -114,7 +101,6 @@ test('màn đoán và bài ghép không ghi đè trạng thái chơi của tập
   assert.deepEqual([...shared].filter((key) => episodes.has(key)), []);
 });
 
-// Người thử ngày 26/11/2026: "đáp án cứ câu nào dài nhất thì chọn".
 test('đáp án đúng không bao giờ dài hơn mọi đáp án còn lại', () => {
   const visible = (value) => String(value ?? '').replace(/[`*]/g, '').length;
   const check = (name, options, right) => {
@@ -159,7 +145,6 @@ test('tập 3: sáu đơn 0₫, và năm đơn TEST100 đúng bằng số tiền
   assert.equal(zero.length, 6);
   const guilty = zero.filter((row) => row.ma_giam === 'TEST100');
   assert.equal(guilty.length, 5);
-  // Con số trong lời thoại: két hụt 120.000₫.
   assert.equal(guilty.reduce((sum, row) => sum + row.gia, 0), 120000);
   assert.equal(r.ROWS.filter((row) => r.test(row, { col: 'ma_giam', op: '<>', val: 'TEST100' })).some((row) => row.ma_giam === null), false, 'NULL không khớp phép so sánh nào');
 });
@@ -232,7 +217,6 @@ test('vụ A: manh mối, truy vấn, dòng thời gian, chia đôi và phân qu
   assert.ok(r.wrongCells({ ...right, 'manager:erase': true }).length === 1);
 });
 
-// Một lời giải cho mỗi ca đứng quầy, tìm bằng vét cạn lúc cân dữ liệu.
 const SHIFT_WINS = {
   '1:false': '. B . C . . A . . . . . F . E . . . G . . . . I . H . . J . . .',
   '1:true': '. B . C . . A . . . . . F . E . . . G . . . . I . H . . J . . .',
@@ -321,12 +305,10 @@ test('sơ đồ quán dựng được ở mọi trạng thái, mỗi tập một
   for (const id of QM.order) assert.match(world, new RegExp(`\\['${id}', [\\d.]+, [\\d.]+`), `${id} không có chỗ trên sơ đồ`);
 });
 
-/* Bước "Viết mã". Chấm thật bằng Pyodide nằm ở scripts/check-quan-may-solo.mjs; ở đây là luật của trang. */
 test('bước viết mã: bậc đầu có hình, bậc sau là đề khác, khung tự viết để trống', () => {
   assert.deepEqual(Object.keys(QM.solo).sort(), ['case-a', 'ep2', 'ep3', 'ep7']);
   for (const [id, pack] of Object.entries(QM.solo)) {
     assert.ok(QM.eps[id] || QM.cases[id], id);
-    /* tập: một bài xem hình rồi một bài tự viết; vụ việc: chỉ bài tự viết thêm */
     assert.equal(pack.tasks.length, QM.eps[id] ? 2 : 1, id);
     const alone = pack.tasks.at(-1);
     if (pack.tasks.length === 2) {
@@ -381,7 +363,6 @@ test('sao thứ ba chỉ dành cho mã tự viết không xin gợi ý', () => {
   S.solo.ep7 = { done: true, clean: true };
   regrade('ep7');
   assert.equal(S.stars.ep7, 3);
-  /* sai nhiều trong lúc chơi thì tự viết được cũng không xoá lần sai */
   S.slips.ep7 = 4;
   rate('ep7', {});
   regrade('ep7');
@@ -395,15 +376,12 @@ test('Python và SQL chỉ nạp từ chính site này và chỉ khi người h�
   assert.deepEqual([...worker.matchAll(/'(\/[\w./-]+)'/g)].map((m) => m[1]), ['/lab-sql/vendor/sql-wasm.js', '/lab-sql/grade.js', '/lab-sql/vendor/']);
   assert.doesNotMatch(worker, /\bfetch\(|XMLHttpRequest|WebSocket|https?:/);
   assert.match(solo, /function boot\(\) \{\s*if \(!booted\)/);
-  /* load() chạy trong sandbox không có Worker: dựng trang mà đã nạp runtime là nổ ở đó */
   assert.doesNotThrow(() => load({ 'quanmay.runs.v1:ua1': JSON.stringify({ ep2: { phase: 'play', beat: 0 } }) }, { user: 'a1' }));
 });
 
-/* ---------- đo lường có đồng ý ---------- */
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
 const reply = (status, body = {}) => ({ ok: status < 300, status, json: async () => body });
-/** Trang đã có (hoặc chưa có) phiên, với một máy chủ giả ghi lại mọi lượt gọi. */
-async function visit({ access = 'tok', user = 'a1', consent = { granted: true, shouldAsk: false }, answer, hash } = {}) {
+async function visit({ access = 'tok', user = 'a1', consent = { granted: true, shouldAsk: false }, answer, hash, document } = {}) {
   const calls = [];
   const fetch = async (url, options = {}) => {
     calls.push({ url, ...options });
@@ -411,7 +389,7 @@ async function visit({ access = 'tok', user = 'a1', consent = { granted: true, s
     return url.endsWith('/consent') ? reply(200, consent) : reply(202);
   };
   let n = 0;
-  const QM = load(access ? { pe_access: access } : {}, { fetch, user, window: { __PE_API_ORIGIN: 'https://api.test', crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` } }, hash });
+  const QM = load(access ? { pe_access: access } : {}, { fetch, user, window: { __PE_API_ORIGIN: 'https://api.test', crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` } }, hash, document });
   await settle();
   return { QM, calls, sent: () => calls.filter((c) => c.url.endsWith('/api/events')).flatMap((c) => JSON.parse(c.body).events) };
 }
@@ -447,7 +425,6 @@ test('đã đồng ý: sự kiện đúng hợp đồng của máy chủ, không
     assert.ok(e.eid && e.clientAt);
   }
   assert.equal(page.calls.at(-1).headers.Authorization, 'Bearer tok');
-  /* mọi loại và mọi khoá mà mã trang ghi: nằm trong danh sách máy chủ nhận */
   const kinds = [...JS.matchAll(/QM\.log\(([^,]+),/g)].flatMap((m) => [...m[1].matchAll(/'([\w.-]+)'/g)].map((k) => k[1]));
   assert.ok(kinds.length >= 9);
   for (const kind of kinds) assert.ok(LEARNING_EVENT_KINDS.includes(kind), kind);
@@ -456,7 +433,6 @@ test('đã đồng ý: sự kiện đúng hợp đồng của máy chủ, không
   for (const key of payloads) assert.ok(!KHOA_CAM_PAYLOAD.includes(key) && !['year', 'goal', 'profile', 'text', 'name', 'msg', 'errorMessage'].includes(key), key);
 });
 
-/* Người soát bắt được: trang vẽ màn đầu TRƯỚC khi máy chủ trả lời đã đồng ý, và màn đó bị coi là đã ghi. */
 test('mở thẳng vào một tập: lượt mở tập và màn đầu vẫn được ghi sau khi biết đã đồng ý', async () => {
   const page = await visit({ hash: '#ep3' });
   page.QM.logKit.flush();
@@ -510,6 +486,36 @@ test('lời xin đồng ý giống từng chữ lời mà bản ghi đồng ý d
   assert.deepEqual(plain(QM.logKit.CONSENT), plain(site));
 });
 
+test('câu xin đồng ý tự hiện một lần: chung cookie với bài học, và cookie không thay câu trả lời', async () => {
+  const { nhoDaHoi } = await import('../../src/lib/da-hoi-dong-y.ts');
+  const consent = { granted: false, shouldAsk: true, version: '2026-11-19' };
+  const open = async (cookie, extra = {}) => {
+    const boxes = [];
+    const document = { cookie, createElement: () => { const el = stub(); return new Proxy(el, { set: (_, k, v) => { if (k === 'className' && /^consent( |$)/.test(v)) boxes.push(v); el[k] = v; return true; } }); } };
+    const page = await visit({ consent: { ...consent, ...extra }, document });
+    page.QM.log('Submit', 'ep7/alone', { passed: true });
+    page.QM.logKit.flush();
+    return { ...page, boxes, cookie: () => page.QM.document.cookie };
+  };
+  const first = await open('');
+  assert.deepEqual(first.boxes, ['consent']);
+  const lesson = { cookie: '' };
+  nhoDaHoi(consent.version, lesson, false);
+  assert.equal(first.cookie(), lesson.cookie, 'hai bản chép phải ghi cùng một cookie');
+  const again = await open('a=1; pe_da_hoi=2026-11-19');
+  assert.deepEqual(again.boxes, [], 'đã hỏi rồi thì không tự hiện nữa');
+  assert.deepEqual((await open('pe_da_hoi=2026-11-19', { version: '2027-01-01' })).boxes, ['consent'], 'bản mô tả mới thì hỏi lại');
+  assert.deepEqual((await open('', { granted: false, shouldAsk: false })).boxes, [], 'đã từ chối thì không hỏi');
+  for (const page of [first, again]) assert.equal(page.sent().length, 0, 'chưa trả lời thì không ghi gì');
+});
+
+test('hai nút xin đồng ý ngang nhau, "Không" đứng trước', () => {
+  const log = SOURCES.find(([f]) => f === 'log.js')[1];
+  const row = /const row = h\('div', \{ class: 'row' \}, (btn\(.*)\);/.exec(log)[1];
+  assert.doesNotMatch(row, /'(primary|ghost|big)'/);
+  assert.ok(row.indexOf('decide(false)') < row.indexOf('decide(true)'));
+});
+
 test('ôn sau 7 ngày: chỉ tập đã xong đủ một tuần và chưa ôn', () => {
   const QM = load();
   const { S } = QM.lib;
@@ -521,7 +527,6 @@ test('ôn sau 7 ngày: chỉ tập đã xong đủ một tuần và chưa ôn', 
   assert.doesNotThrow(() => QM.world.hub());
 });
 
-/* ---------- cho sinh viên năm 2–3 ---------- */
 test('lộ trình ba chặng: đủ mười tập, không đặt tập trước thứ nó cần, đổi theo mục tiêu', () => {
   const QM = load();
   const seen = new Set();
@@ -564,7 +569,9 @@ test('dữ liệu đã lưu bị hỏng không làm trang chết', () => {
 
 test('chỉ tệp ghi nhật ký gọi mạng; không dẫn ra bản nháp ngoài site, và có đường tới trang', () => {
   assert.ok(FILES.length >= 7);
-  assert.doesNotMatch(JS, /XMLHttpRequest|sendBeacon|WebSocket|\beval\(|new Function|document\.cookie/);
+  assert.doesNotMatch(JS, /XMLHttpRequest|sendBeacon|WebSocket|\beval\(|new Function/);
+  assert.deepEqual(SOURCES.filter(([, source]) => /document\.cookie/.test(source)).map(([file]) => file), ['log.js']);
+  assert.equal([...JS.matchAll(/document\.cookie\s*=[^=]/g)].length, 1);
   assert.deepEqual(SOURCES.filter(([, source]) => /\bfetch\(/.test(source)).map(([file]) => file), ['log.js']);
   const log = SOURCES.find(([f]) => f === 'log.js')[1];
   assert.deepEqual([...new Set([...log.matchAll(/'(\/(?:api|auth)\/[\w/]*)'/g)].map((m) => m[1]))].sort(), ['/api/events', '/api/events/consent', '/auth/refresh']);
@@ -589,7 +596,6 @@ test('màn cảm ứng: ô gõ 16px, đích bấm 44px, hover chỉ cho con tr�
   assert.doesNotMatch(bare, /:hover/);
 });
 
-/* ---------- khách và người đã đăng nhập ---------- */
 const mineOf = (sub) => ({ state: `quanmay.v1:u${sub}`, runs: `quanmay.runs.v1:u${sub}` });
 const progress = (...ids) => JSON.stringify({ done: Object.fromEntries(ids.map((id) => [id, true])), last: ids.at(-1) });
 const runsOf = (...ids) => JSON.stringify(Object.fromEntries(ids.map((id) => [id, { phase: 'play', beat: 0 }])));
@@ -602,7 +608,6 @@ test('khách chỉ mở được tập đầu; tập khác và vụ việc dừn
   const user = load({}, { user: 'a1' });
   assert.equal(user.session.guest, false);
   for (const id of [...user.order, ...user.caseOrder]) assert.equal(user.canOpen(id), true, id);
-  /* mở thẳng bằng địa chỉ: lượt chơi của tập đó không được tạo ra */
   for (const id of ['ep2', 'ep7', 'case-a']) {
     assert.ok(!(id in load({}, { hash: `#${id}` }).runs), `khách vào được ${id}`);
     assert.ok(id in load({}, { hash: `#${id}`, user: 'a1' }).runs, `người dùng không vào được ${id}`);
@@ -618,7 +623,6 @@ test('khách đã xong tập đầu thì gợi ý tiếp theo là lời mời đ
   const user = load({}, { user: 'a1' });
   user.lib.S.done.ep1 = true;
   assert.doesNotMatch(user.world.suggest('ep1').label, /🔒/);
-  /* khách làm xong cả mười tập trong bộ nhớ vẫn không được mở vụ việc */
   const all = load();
   QM.order.forEach((id) => { all.lib.S.done[id] = true; });
   assert.doesNotMatch(all.world.suggest('ep3')?.label ?? '', /⚠/);
@@ -636,7 +640,6 @@ test('màn mời có đường tới đăng nhập và tạo tài khoản, giữ
   const back = encodeURIComponent('/quan-may#ep4');
   assert.ok(hrefs.includes(`/login?next=${back}`) && hrefs.includes(`/register?next=${back}`), hrefs.join());
   assert.ok(hrefs.includes('#ep1'), 'vẫn có lối về tập chơi thử');
-  /* hai ngôn ngữ, và nút đủ lớn để bấm */
   const source = SOURCES.find(([f]) => f === 'phan-quyen.js')[1];
   assert.ok((source.match(/O\('[^']+', '[^']+'\)/g) || []).length >= 8);
   assert.match(CSS, /\.invite \.btn, \.guest-panel \.btn \{[^}]*min-height: 44px/);
@@ -650,7 +653,6 @@ test('khách không ghi và không đọc gì của trang: không tiến độ, 
   assert.deepEqual(plain(page.lib.S.done), {}, 'khách đọc khoá cũ không chủ');
   assert.deepEqual(Object.keys(page.runs), [], 'khách đọc lượt chơi cũ');
   assert.equal(page.access.ask, null, 'khách không bị hỏi về tiến độ cũ');
-  /* chơi hết cỡ: xong tập, chọn sở thích, đổi ngôn ngữ, đóng tab */
   const { S } = page.lib;
   S.done.ep1 = true; S.slips.ep1 = 2; S.profile = { interest: 'game', year: '3', goal: 'data' }; S.lang = 'en';
   page.lib.save(); page.lib.persist(); page.lib.startOver();
@@ -681,7 +683,6 @@ test('khách không gửi nhật ký, kể cả khi trình duyệt còn giữ to
   assert.deepEqual(guest.calls, [], 'khách không được hỏi đồng ý hay gửi gì');
   const user = await visit();
   assert.equal(user.calls.length, 1, 'đối chứng: người dùng thì có hỏi đồng ý');
-  /* hàng rào thứ hai, ở chính QM.log: đã đồng ý rồi mà trang bị coi là của khách thì cũng không gửi */
   user.QM.log('X-Screen.View', 'ep1/play');
   user.QM.logKit.flush();
   await settle();
@@ -720,7 +721,6 @@ test('lượt ghi lúc đóng tab vào đúng ngăn, và không rơi sang ngăn 
   page.fire('window', 'pagehide');
   assert.deepEqual([...new Set(page.writes)], [mineOf('a1').runs], 'pagehide ghi lượt chơi vào ngăn của a1');
   assert.ok(JSON.parse(page.memory.get(mineOf('a1').runs)).ep2);
-  /* người khác đăng nhập (hay đăng xuất) ở tab khác trong lúc trang này còn mở */
   for (const next of ['b2', null]) {
     const open = load({}, { user: 'a1' });
     open.lib.S.done.ep1 = true;
@@ -752,7 +752,6 @@ test('tiến độ cũ chưa gắn tài khoản: hỏi một lần; Có thì ch�
   assert.ok(!page.memory.has('quanmay.v1') && !page.memory.has('quanmay.runs.v1'), 'khoá cũ phải được xoá');
   assert.deepEqual(Object.keys(page.lib.S.done).sort(), ['ep1', 'ep2'], 'tiến độ vào ngay trang đang mở');
   assert.ok(page.runs.ep2);
-  /* người dùng khác đăng nhập sau đó không còn thấy gì để hỏi */
   assert.equal(load(Object.fromEntries(page.memory), { user: 'b2' }).access.ask, null);
 });
 
@@ -762,7 +761,6 @@ test('tiến độ cũ: ngăn của mình đã có dữ liệu thì KHÔNG ghi �
   page.access.ask.yes();
   assert.equal(page.memory.get(mineOf('a1').state), stored[mineOf('a1').state], 'ngăn đã có bị ghi đè');
   assert.equal(page.memory.get('quanmay.v1'), stored['quanmay.v1'], 'khoá cũ phải còn');
-  /* khoá chưa xung đột thì vẫn chuyển được: từng khoá một */
   assert.equal(page.memory.get(mineOf('a1').runs), stored['quanmay.runs.v1']);
   assert.ok(!page.memory.has('quanmay.runs.v1'));
   assert.deepEqual(Object.keys(page.lib.S.done), ['ep5']);
@@ -805,7 +803,6 @@ test('Chơi lại từ đầu chỉ xoá ngăn của người đang chơi', () =
   assert.deepEqual([...new Set(page.writes)].sort(), [mineOf('a1').runs, mineOf('a1').state].sort());
 });
 
-
 test('với vai-tro.js thật: token tài khoản thật là người dùng theo mã của nó, token khách và không token là khách', () => {
   const token = (payload) => ['e30', Buffer.from(JSON.stringify(payload)).toString('base64url'), 'x'].join('.');
   const real = load({ pe_access: token({ sub: '7', loai: 'nguoi-dung' }) }, { real: true });
@@ -819,7 +816,30 @@ test('với vai-tro.js thật: token tài khoản thật là người dùng theo
     guest.lib.save();
     assert.deepEqual(guest.writes, []);
   }
-  /* đăng xuất ở tab khác: phiên biến mất khỏi localStorage, trang này thấy người đã đổi */
   real.memory.delete('pe_access');
   assert.equal(real.session.changed(), true);
+});
+
+test('một tệp của trang tải hỏng thì hiện lời báo và nút tải lại, trừ log.js', () => {
+  const guard = HTML.match(/<script>\s*(\(function[\s\S]*?)<\/script>/);
+  assert.ok(guard && guard.index < HTML.indexOf('/quan-may/quan-may.css'), 'phải đứng trước mọi tệp của trang');
+  const fail = (url) => {
+    let onError, reloaded = 0, click;
+    const app = { hidden: false };
+    const shown = [];
+    const box = { style: {}, setAttribute() {}, querySelector: () => ({ addEventListener: (_, fn) => (click = fn) }) };
+    vm.runInNewContext(guard[1], {
+      addEventListener: (_, fn, capture) => { assert.equal(capture, true, 'lỗi tải tệp không nổi bọt'); onError = fn; },
+      document: { createElement: () => box, getElementById: () => app, body: { firstChild: null, insertBefore: (el) => shown.push(el) } },
+      location: { reload: () => reloaded++ },
+    });
+    onError({ target: { src: url } });
+    onError({ target: { src: url } });
+    click?.();
+    return { hidden: app.hidden, shown: shown.length, reloaded };
+  };
+  for (const f of [...FILES.filter((name) => name !== 'log.js'), 'quan-may.css'])
+    assert.deepEqual(fail(`https://x.vn/quan-may/${f}`), { hidden: true, shown: 1, reloaded: 1 }, f);
+  for (const url of ['https://x.vn/quan-may/log.js', 'https://fonts.googleapis.com/css2', undefined])
+    assert.deepEqual(fail(url), { hidden: false, shown: 0, reloaded: 0 }, String(url));
 });

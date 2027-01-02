@@ -9,15 +9,8 @@ import { LOAI_NGUOI_DUNG } from 'src/common/security/loai-phien';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
-// Từ 21/12/2026 KHÔNG còn tài khoản khách (quyết định sản phẩm): ai chưa đăng nhập tài khoản thật đều là khách, và
-// khách không được lưu gì vào DB hay cache. Các ca dưới đây giữ ba điều:
-//  (1) không còn đường nào TẠO hay NÂNG khách — mọi ca dùng một Prisma mà chạm vào là ném;
-//  (2) không còn đường nào CẤP token cho một hàng khách cũ nằm sẵn trong DB (đăng nhập, refresh, OAuth);
-//  (3) access token của người thật mang khoá vai trò `loai` — cái JwtStrategy đòi (xem jwt.strategy.spec.ts).
-
 const GIO = 3_600_000;
 
-/** Prisma mà MỌI lần chạm đều là lỗi: chứng minh một đường không ghi/đọc DB nào. */
 const prismaCam = new Proxy(
   {},
   {
@@ -175,7 +168,6 @@ describe('khoá vai trò `loai` trong access token', () => {
       email: nguoiThat.email,
       loai: 'nguoi-dung',
     });
-    // Tên claim và giá trị là HỢP ĐỒNG với JwtStrategy: đổi một bên là mọi token bị 401.
     expect(LOAI_NGUOI_DUNG).toBe('nguoi-dung');
   });
 

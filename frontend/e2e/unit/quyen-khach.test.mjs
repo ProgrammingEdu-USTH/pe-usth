@@ -1,17 +1,3 @@
-/**
- * QUYỀN CỦA KHÁCH (T-03) — khách chỉ học thử 3 bài đầu khoá Python; mọi thứ khác đòi đăng nhập.
- *
- * Ba nhóm ca:
- *  1. `next` sau đăng nhập: CHỈ đường nội bộ (chống chuyển hướng mở), và mọi lời mời khoá gắn `next` theo cùng khuôn.
- *  2. Bài học thử: đúng tuyến công khai, KHÔNG token, KHÔNG gọi ghi; bài 4+ không gọi API nội dung nào.
- *  3. Mọi chỗ ở mục 4 của đề (khoá tĩnh, /ide, Đấu trường, /du-an, đề ôn, kiểm tra phần, app laptop) mở bằng cổng vai trò.
- *
- * ABLATE (số đỏ thật ghi ở báo cáo T-03):
- *  diaChiQuayLaiAnToan nhận cả `//…` / `\` / `http` → ca `next`; AuthView quay về '/' cứng → ca nguồn AuthView;
- *  SO_BAI_HOC_THU 3→4 → ca bài 4; bỏ cổng ở một trang khoá → ca cổng tương ứng.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -25,8 +11,6 @@ const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
 
 const Q = await import('../../src/lib/quyen-khach.ts');
 const { diaChiQuayLaiAnToan, duongDangNhap, docDiaChiQuayLai, huongTaiBai, layBaiHocThu, laBaiHocThu, moDuocBai, SO_BAI_HOC_THU, KHOA_HOC_THU, LOI_MOI } = Q;
-
-/* ───────── 1. `next` ───────── */
 
 test('next: chỉ nhận đường NỘI BỘ bắt đầu bằng đúng một dấu "/" (kèm query và hash)', () => {
   for (const ok of ['/', '/quan-may#ep4', '/lesson/python_advanced?lesson=3', '/ide?x=1#code=abc', '/may-tinh']) {
@@ -68,15 +52,12 @@ test('next: trang /login và /register tồn tại; mọi lời mời khoá đi 
   const moi = boChuThich(doc('src', 'components', 'auth', 'LoiMoiDangNhap.tsx'));
   assert.match(moi, /duongDangNhap\(dich, 'login'\)/);
   assert.match(moi, /duongDangNhap\(dich, 'register'\)/);
-  // Trang tĩnh (laptop, Đấu trường) không import được TS: chúng tự dựng ?next= nhưng phải encodeURIComponent.
   for (const f of [['public', 'goc-hoc', 'may-tinh', 'mac.js'], ['public', 'goc-hoc', 'may-tinh', 'arena-page.js']]) {
     const m = doc(...f);
     assert.match(m, /\?next=\$\{(?:encodeURIComponent\(back\)|next)\}/, `${f.at(-1)}: next không được mã hoá`);
     assert.match(m, /target="_top"/, `${f.at(-1)}: liên kết đăng nhập phải thoát khỏi iframe`);
   }
 });
-
-/* ───────── 2. Bài học thử ───────── */
 
 test('học thử: chỉ bài 1..3 của python_advanced; hằng số ở MỘT chỗ', () => {
   assert.equal(KHOA_HOC_THU, 'python_advanced');
@@ -130,10 +111,10 @@ test('học thử: useLessonData cho khách KHÔNG gọi /api/user, /api/enrolle
   const ma = boChuThich(doc('src', 'components', 'python-studio', 'useLessonData.ts'));
   assert.match(ma, /huongTaiBai\(/, 'không rẽ nhánh theo vai trò');
   assert.match(ma, /layBaiHocThu\(/, 'không dùng tuyến học thử');
-  // Phần thân của nhánh khách = từ `taiBaiHocThu` tới hết hàm đó.
   const a = ma.indexOf('taiBaiHocThu');
   assert.ok(a >= 0);
-  const than = ma.slice(a, a + 2500);
+  const than = ma.slice(a, ma.indexOf('const load = useCallback', a));
+  assert.ok(than.length > 200, 'không cắt được nhánh khách');
   for (const cam of ['/api/user', '/api/enrolled', '/enroll', 'apiFetch', 'datBoiCanhBai', 'luuSuKien', 'ghiSuKien']) {
     assert.ok(!than.includes(cam), `nhánh khách chạm "${cam}"`);
   }
@@ -170,13 +151,14 @@ test('không còn đường tạo hay nâng cấp tài khoản khách ở fronte
   quet(join(FRONT, 'public', 'goc-hoc'));
 });
 
-/* ───────── 3. Cổng cho từng tính năng ───────── */
-
-test('cổng vai trò: /ide, /du-an/[id] đóng với khách và mở với người dùng', () => {
+test('cổng vai trò: /ide và dự án nhỏ mở cho khách (bàn trưng bày), chỉ dự án lớn đòi đăng nhập', () => {
   const ide = boChuThich(doc('src', 'app', 'ide', 'page.tsx'));
-  assert.match(ide, /<CongNguoiDung tinhNang="ide"[^>]*>\s*<IdeClient/);
+  assert.match(ide, /<IdeClient/);
+  assert.doesNotMatch(ide, /CongNguoiDung|LoiMoiDangNhap/, 'khách ở bàn trưng bày bị chặn khỏi /ide');
+  assert.equal(Object.hasOwn(LOI_MOI, 'ide'), false);
   const da = boChuThich(doc('src', 'app', 'du-an', '[id]', 'page.tsx'));
   assert.match(da, /<CongNguoiDung tinhNang="du-an"[^>]*>\s*<DuAnLamView/);
+  assert.equal(da.match(/<CongNguoiDung/g).length, 1, 'dự án nhỏ của Bàn thí nghiệm bị khoá theo');
   const cong = boChuThich(doc('src', 'components', 'auth', 'CongNguoiDung.tsx'));
   assert.match(cong, /vt === null\) return null/, 'chưa biết vai trò mà đã render con (lộ nội dung / nháy)');
   assert.match(cong, /vt === 'khach'/);
@@ -209,8 +191,7 @@ test('cổng vai trò: ba khoá tĩnh và Tủ sách — khách thấy ổ khoá
   const ma = boChuThich(doc('src', 'components', 'python-studio', 'useLessonData.ts'));
   assert.match(ma, /isStaticCourse/);
   assert.match(boChuThich(doc('src', 'components', 'bookshelf', 'BookshelfCabinet.tsx')), /Cần đăng nhập/);
-  assert.match(boChuThich(doc('src', 'components', 'bookshelf', 'BookLessonsSpread.tsx')), /Cần đăng nhập/);
-  // Khoá tĩnh: nhánh khách phải đứng TRƯỚC nhánh tải nội dung tĩnh trong load().
+  assert.match(boChuThich(doc('src', 'components', 'bookshelf', 'LessonRow.tsx')), /Cần đăng nhập/);
   const iKhach = ma.indexOf('huongTaiBai(');
   const iTinh = ma.indexOf('tải nội dung khoá tĩnh') >= 0 ? ma.indexOf('tải nội dung khoá tĩnh') : ma.indexOf('loadStaticLesson');
   if (iTinh >= 0) assert.ok(iKhach < iTinh, 'khách đi qua nhánh tải khoá tĩnh trước khi bị chặn');
@@ -224,4 +205,16 @@ test('cổng vai trò: layout gốc gắn hộp hỏi dữ liệu cũ; hộp ch�
   assert.match(hop, /sessionStorage\.setItem\(khoaBoQua\(sub\)/);
   assert.match(hop, /Máy này có tiến độ chưa gắn với tài khoản nào\. Đây có phải của bạn không\?/);
   assert.match(hop, /nhanKhoaCu\(sub\)/);
+});
+
+test('hai hộp hỏi không chồng nhau: hộp dữ liệu cũ đợi tới khi thanh xin đồng ý đã đóng', () => {
+  const css = boChuThich(doc('src', 'components', 'auth', 'hoi-du-lieu-cu.module.css'));
+  assert.match(css, /body:has\(\[data-hop-dong-y\]\)\) \.hop \{\s*display: none;/);
+  assert.match(boChuThich(doc('src', 'components', 'python-studio', 'ConsentBanner.tsx')), /data-hop-dong-y/);
+});
+
+test('học thử: màn học không nói "Tiến độ tự lưu" cạnh câu "không được lưu"', () => {
+  const st = boChuThich(doc('src', 'components', 'python-studio', 'StudioLesson.tsx'));
+  assert.match(st, /saveLabel=\{khoaKhach \|\| hocThu \? 'Học thử, không lưu'/);
+  assert.match(boChuThich(doc('src', 'components', 'python-studio', 'screens', 'RecapScreen.tsx')), /hocThu \? 'Bạn đang học thử nên kết quả không được lưu\.'/);
 });

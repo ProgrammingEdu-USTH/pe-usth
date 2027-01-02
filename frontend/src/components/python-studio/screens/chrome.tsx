@@ -1,9 +1,3 @@
-// Phần dùng chung của mọi màn bài học: biểu tượng nhãn, vỏ thẻ ShellB kèm băng
-// phản hồi, và vài hàm suy ra từ nội dung bài.
-//
-// Vì sao tách khỏi StudioLesson.tsx: mỗi màn trước đây là một nhánh `if` trong
-// một hàm render dài ~900 dòng, dùng chung closure `shell()` nên không màn nào
-// đọc hiểu hay sửa riêng được. Giờ mỗi màn là một component nhận props.
 import { withInlineCode } from '@/lib/inline-code';
 import FeedbackBanner from '@/components/lesson-chrome/exercises/FeedbackBanner';
 import ShellB from '@/components/lesson-chrome/ShellB';
@@ -20,7 +14,6 @@ import type { RunResult } from '../runner/types';
 import type { SandboxTestRow } from '@/components/lesson-chrome/exercises/SandboxEditor';
 import type { ConsoleLine } from '@/components/lesson-chrome/exercises/Console';
 
-/** Kết quả chấm của màn đang mở (screenVerdict hoặc kết quả chạy code). */
 export type ScreenVerdict = { correct: boolean; explain?: string };
 
 export const ICON = {
@@ -56,12 +49,9 @@ export const ICON = {
   ),
 };
 
-/** Đoạn văn cách nhau bằng dòng trống → từng khối riêng (mô tả nằm trong <p>). */
 export function paragraphs(text?: string): React.ReactNode {
   if (!text) return text;
   const parts = text.split(/\n{2,}/);
-  // Một đoạn thì KHÔNG bọc thêm <span display:block>: giữ đúng dáng cũ của mọi
-  // màn đang dùng hàm này (phần lớn mô tả chỉ có một đoạn).
   if (parts.length === 1) return withInlineCode(parts[0]);
   return parts.map((part, i) => (
     <span key={i} style={{ display: 'block', marginTop: i ? 8 : 0 }}>
@@ -70,24 +60,6 @@ export function paragraphs(text?: string): React.ReactNode {
   ));
 }
 
-/**
- * Nhãn nhỏ trên mỗi thẻ: "LÝ THUYẾT · Bài đọc" (CSS viết hoa nó).
- *
- * Tiền tố TỪNG là `S{origin}` — S1..S4, cấu trúc bốn bước của gói nội dung. Với
- * người học thì "S2" không nói gì: nó là tên của một khoá trong JSON. Nay tiền
- * tố là TÊN PHẦN, nên mỗi màn tự nói mình thuộc lý thuyết, thực hành hay bài
- * tập — xem `phanCuaMan`, và xem vì sao `recap` không thuộc phần nào.
- *
- * `che` là `sandboxMode(lesson)` của bài, chỉ có ý nghĩa cho màn `sandbox`.
- * Tham số TUỲ CHỌN vì `ScreenShell` không có `lesson` trong tay — mà nó cũng
- * không bao giờ dựng màn sandbox, nên chỗ đó không cần. Thiếu `che` thì phần 3
- * về nhãn chung "Bài tập".
- *
- * Vì sao phần 3 phải đọc chế độ: **49/179 bài KHÔNG có ca chấm nào** (24 bài
- * `procedure` — các bước tự làm trên máy; 25 bài `free` — chạy thử tự do, thiếu
- * wheel hoặc `sys.executable`). Dán "BÀI TẬP" lên 24 bài procedure là hứa một
- * thứ máy chấm mà bài đó không có.
- */
 export function eyebrowOf(
   scr: LessonScreen,
   che?: 'graded' | 'procedure' | 'free',
@@ -134,15 +106,10 @@ export function eyebrowOf(
   return { icon: found.icon, label: `${ten} · ${found.label}` };
 }
 
-/** Thụt lề của một dòng Python, tính theo bậc 4 dấu cách (Parsons hiển thị). */
 export function indentOf(line: string): number {
   return Math.floor((line.length - line.trimStart().length) / 4);
 }
 
-/**
- * Vỏ thẻ của một màn: nhãn loại màn + tiêu đề + nội dung + băng phản hồi.
- * `verdict` truyền vào đã được lọc theo "đã bấm Kiểm tra chưa" ở phía trên.
- */
 export function ScreenShell({
   scr,
   metaLabel,
@@ -169,7 +136,6 @@ export function ScreenShell({
       title={title ?? ''}
       description={description}
       centered={centered}
-      // Bài đọc và lý thuyết là văn bản dài: chảy qua hai trang. Còn lại là đề + chỗ làm.
       layout={scr.kind === 'read' || scr.kind === 'theory' ? 'flow' : 'split'}
     >
       {children}
@@ -183,19 +149,11 @@ export function ScreenShell({
                 : 'Chưa đủ ý — viết thêm nhé'
               : verdict.correct
                 ? 'Chính xác!'
-                : // Câu chọn phương án KHÔNG còn bắt làm lại, nên băng này
-                  // không được nói "thử lại nhé" — nó sẽ chỉ vào một nút không
-                  // còn là đường đi chính, và câu "thử lại" không kèm giải
-                  // thích đúng là loại phản hồi d = 0,05 của Van der Kleij
-                  // 2015. Chỉ sang chỗ CÓ giải thích: cả ba phương án đều đã
-                  // hiện lý do ngay bên trên.
+                :
                   isChoiceScreen(scr.kind)
                   ? 'Chưa đúng — đáp án đúng và lý do của từng phương án ở ngay trên'
                   : 'Chưa đúng — thử lại nhé'
           }
-          /* `paragraphs` chứ không phải chuỗi trần: `explain` dựng từ
-             `mcq[].explanation` / `options[].detail` của giáo trình, và bản
-             dựng có backtick ở đó. */
           explanation={paragraphs(verdict.explain)}
         />
       )}
@@ -203,19 +161,10 @@ export function ScreenShell({
   );
 }
 
-/**
- * Mã ví dụ của bài để nhúng kèm câu hỏi. Ví dụ minh hoạ (PE v3) dùng dữ liệu
- * KHÁC đề bài: chỉ hiện ở màn giải thích, không gắn vào câu dự đoán hay thẻ
- * ngộ nhận như mã ví dụ của bài v2.
- */
 export function lessonCodeOf(lesson: Lesson): string | undefined {
   return lesson.step_1?.code?.kind === 'demo' ? undefined : lesson.step_1?.code?.source;
 }
 
-/**
- * Chỉ dựng ô soạn mã khi thật sự có mã Python để làm: bài quy trình thuần
- * (không code khởi tạo, không lời giải, không ca chấm) thì editor chỉ gây rối.
- */
 export function showEditorOf(lesson: Lesson): boolean {
   const four = lesson.step_4;
   return Boolean(
@@ -223,30 +172,15 @@ export function showEditorOf(lesson: Lesson): boolean {
   );
 }
 
-/**
- * Màn sandbox đang ở chế độ nào — để nhãn nói ĐÚNG việc nó làm.
- *
- * Trước đây chỉ có hai trường hợp nên mọi câu "không có ca kiểm thử" đều được
- * viết thành "bài này thực hành trên máy lab". Khoá 172 bài đọc phá vỡ đúng chỗ
- * đó: bài của nó có `starterCode` chạy được trong trình duyệt nhưng KHÔNG có
- * `tests` nào — nói "trên máy lab" là nói sai, và người học sẽ không bấm Chạy.
- *
- *   graded    — có `step_4.tests`: nộp để máy chấm.
- *   procedure — các bước phải tự làm trên máy (không có mã Python để chạy).
- *   free      — có ô soạn mã nhưng không ca chấm nào: chạy thử tự do.
- */
 export function sandboxMode(lesson: Lesson): 'graded' | 'procedure' | 'free' {
   if (lesson.step_4?.tests?.length) return 'graded';
   return lesson.step_4?.procedure?.length ? 'procedure' : 'free';
 }
 
-/** Bảng ca kiểm thử dưới editor, ghép đề bài với kết quả chạy gần nhất. */
 export function testRows(lesson: Lesson, data: RunResult | null | undefined): SandboxTestRow[] {
   return (lesson.step_4?.tests ?? []).map((t, i) => {
     const got = data?.tests?.[i];
     return {
-      // Ca dạng dữ liệu không có `call`; `name` thì cả hai dạng đều có, nên
-      // chỉ cần dự phòng khi nó rỗng.
       label: t.name || ('call' in t ? t.call : `Ca ${i + 1}`),
       detail: got?.detail,
       status: !data || !got ? 'pending' : got.passed ? 'pass' : 'fail',
@@ -254,7 +188,6 @@ export function testRows(lesson: Lesson, data: RunResult | null | undefined): Sa
   });
 }
 
-/** Console của game chạy code (bản gọn: không có `notes`, không dò code rỗng). */
 export function gameConsole(data: RunResult | undefined): ConsoleLine[] | null {
   if (!data) return null;
   const lines: ConsoleLine[] = [];

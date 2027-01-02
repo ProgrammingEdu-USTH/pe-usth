@@ -1,26 +1,3 @@
-/**
- * ĐĂNG NHẬP / ĐĂNG KÝ — lõi không-React (`src/lib/auth-session.ts`).
- *
- * VÌ SAO FILE NÀY TỒN TẠI: trang đăng nhập của nhánh `test` là bản xem trước (không nơi nào gọi `/auth/login`; chữ
- * "đang ở chế độ xem trước UI"), nên chưa từng có ca nào canh phần QUAN TRỌNG của một trang đăng ký trên nền tảng
- * "khách học ngay": khách bấm Đăng ký thì phải đi `/api/auth/upgrade` (giữ tiến độ), không phải `/auth/register` (tạo user mới,
- * tiến độ ở lại tài khoản khách). Các ca dưới đọc CHÍNH mã nguồn, không chép luật.
- *
- * ABLATION (28/11/2026, 18 ca) — gỡ từng mảnh rồi đọc dòng `fail` THẬT:
- *   laKhach luôn false (khách đi register, mất tiến độ)              → 2 đỏ
- *   upgrade bằng fetch trần (không đính Bearer của khách)            → 1 đỏ
- *   bỏ luuPhienMoi (báo thành công mà không lưu phiên)               → 3 đỏ
- *   bỏ credentials: 'include' (cookie refresh bị bỏ)                 → 2 đỏ
- *   PHONE_REGEX frontend lệch backend                                → 2 đỏ
- *   đăng xuất không gọi server                                        → 1 đỏ
- *   dangXuat không còn xoá phiên ở máy / xoaPhien quên xoá access     → 2 đỏ / 2 đỏ
- *   loaiTaiKhoan coi mọi token là tài khoản thật                      → 3 đỏ
- *   upgrade gọi `/auth/upgrade` Ở GỐC (gateway chỉ phục vụ /api/...)   → 2 đỏ
- *   apiFetch tạo khách cả khi refresh lỗi tạm (gỡ `coPhienLuu`)       → 1 đỏ
- *   apiFetch đảo điều kiện (chỉ tạo khách khi CÒN phiên)             → 2 đỏ
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');
 
-// Giả trình duyệt TRƯỚC khi nạp thư viện (api.ts chỉ chạm window/localStorage/document khi được gọi).
 const kho = new Map();
 globalThis.window = { __PE_API_ORIGIN: 'http://api.test' };
 globalThis.localStorage = {
@@ -52,7 +28,6 @@ const token = (email) => `${b64({ alg: 'HS256' })}.${b64({ sub: 7, email })}.chu
 const KHACH = token('guest_0a1b2c3d-0000-4000-8000-000000000000@guest.local');
 const THAT = token('nguoi@dung.vn');
 
-/** Thay fetch bằng bản ghi lại; `tra` quyết định response. */
 function gia(tra) {
   const goi = [];
   globalThis.fetch = async (url, opts = {}) => {
@@ -96,11 +71,17 @@ test('kiemTraDangKy: từng nhánh lỗi, và form đúng thì null', () => {
   assert.equal(kiemTraDangKy(F), null);
   assert.equal(kiemTraDangKy({ ...F, dinhDanh: '0912345678' }), null);
   assert.equal(kiemTraDangKy({ ...F, dinhDanh: '+84912345678' }), null);
-  assert.match(kiemTraDangKy({ ...F, ten: '  ' }), /tên/i);
-  assert.match(kiemTraDangKy({ ...F, dinhDanh: '' }), /email hoặc số điện thoại/i);
-  assert.match(kiemTraDangKy({ ...F, dinhDanh: '12345' }), /10 số/);
-  assert.match(kiemTraDangKy({ ...F, matKhau: 'ngan', nhapLai: 'ngan' }), /ít nhất 8/);
-  assert.match(kiemTraDangKy({ ...F, nhapLai: 'khac' }), /chưa giống/);
+  for (const [sua, o, cau] of [
+    [{ ten: '  ' }, 'ten', /tên/i],
+    [{ dinhDanh: '' }, 'dinhDanh', /email hoặc số điện thoại/i],
+    [{ dinhDanh: '12345' }, 'dinhDanh', /10 số/],
+    [{ matKhau: 'ngan', nhapLai: 'ngan' }, 'matKhau', /ít nhất 8/],
+    [{ nhapLai: 'khac' }, 'nhapLai', /chưa giống/],
+  ]) {
+    const sai = kiemTraDangKy({ ...F, ...sua });
+    assert.equal(sai.o, o);
+    assert.match(sai.loi, cau);
+  }
 });
 
 test('soanDangKy: có @ là email, không thì phone; tên được cắt khoảng trắng', () => {
@@ -153,9 +134,6 @@ test('dangKy: LUÔN đi /auth/register — kể cả máy còn token khách cũ 
 });
 
 test('đường dẫn: mọi /auth/* frontend gọi Ở GỐC phải nằm trong PREFIX_EXCLUDED của gateway; upgrade phải đi dưới /api', () => {
-  // Gateway (src/api-gateway/api-gateway.setup.ts) đặt prefix `/api` cho MỌI route, trừ danh sách path kế thừa từ bản Django.
-  // `/auth/upgrade` là route MỚI nên không có trong danh sách ⇒ chỉ sống ở `/api/auth/upgrade`; gọi ở gốc là 404 trên production.
-  // (Đã xảy ra 28/11/2026: unit và e2e đều xanh vì chúng giả API, không đi qua gateway thật.)
   const gw = readFileSync(join(ROOT, 'src', 'api-gateway', 'api-gateway.setup.ts'), 'utf8');
   const khoi = gw.match(/const PREFIX_EXCLUDED = \[([\s\S]*?)\n\];/);
   assert.ok(khoi, 'không đọc được PREFIX_EXCLUDED');
@@ -169,13 +147,11 @@ test('đường dẫn: mọi /auth/* frontend gọi Ở GỐC phải nằm trong
   }
   const apiFetchTran = [...nguon.matchAll(/apiFetch\('\/(auth\/[a-z/]+)'/g)].map((m) => m[1]);
   assert.deepEqual(apiFetchTran.filter((p) => !ngoaiLe.has(p)), [], 'apiFetch gọi /auth/* ở gốc mà gateway không phục vụ');
-  // T-03: không còn tạo khách và không còn nâng cấp khách — frontend không được nhắc tới hai đường đó.
   const khongChuThich = nguon.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(khongChuThich, /auth\/upgrade/, 'frontend vẫn gọi /auth/upgrade (máy chủ trả 403 GUEST_DISABLED)');
   assert.ok(!goiGoc.includes('auth/guest'), 'frontend vẫn gọi /auth/guest');
 });
 
-/** Access hết hạn: lời gọi nghiệp vụ trả 401 cho tới khi có access mới; `refresh` = mã của /auth/refresh (0 = mất mạng). */
 function hetHan(refresh) {
   kho.clear();
   kho.set('pe_access', THAT);
@@ -278,11 +254,13 @@ test('dangXuat: POST /auth/logout kèm cookie, rồi xoá phiên ở máy (acces
 test('dangXuat: MẤT MẠNG vẫn xoá phiên ở máy (người bấm Đăng xuất không được còn bị coi là đã đăng nhập)', async () => {
   globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
   kho.set('pe_access', THAT);
-  await dangXuat();
+  const cu = globalThis.document;
+  const ghi = [];
+  globalThis.document = { get cookie() { return ''; }, set cookie(v) { ghi.push(v); } };
+  await dangXuat().finally(() => { globalThis.document = cu; });
   assert.equal(kho.has('pe_access'), false);
+  assert.ok(ghi.some((v) => /^pe_da_hoi=;.*max-age=0/.test(v)), 'người dùng máy kế tiếp phải được hỏi đồng ý ghi nhật ký');
 });
-
-// ── 01/12/2026: ghi nhớ phiên, quên mật khẩu, Google/Facebook ──
 
 test('congDangBat: máy chủ cũ (404) / lỗi mạng ⇒ tắt hết; cờ lạ không bật; không đính token', async () => {
   gia(() => json(404, {}));
@@ -325,6 +303,10 @@ test('donPhienTam: chỉ dọn khi có cờ mà cookie phiên đã mất (trình
   assert.equal(dong.da, true);
   assert.equal(kho.has('pe_access'), false);
   assert.match(dong.doc.cookie, /pe_has_session=;.*max-age=0/);
+  const ghi = [];
+  kho.set('pe_tam', '1');
+  donPhienTam(globalThis.localStorage, { get cookie() { return ''; }, set cookie(v) { ghi.push(v); } });
+  assert.ok(ghi.some((v) => /^pe_da_hoi=;.*max-age=0/.test(v)), 'người ngồi sau phải được hỏi đồng ý');
   kho.clear();
   kho.set('pe_access', THAT);
   assert.equal(donPhienTam(globalThis.localStorage, { cookie: '' }), false, 'không có cờ mà vẫn đăng xuất');

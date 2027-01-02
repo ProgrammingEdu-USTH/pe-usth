@@ -1,20 +1,3 @@
-// BACKTEST GIAO DIỆN: bốn tổ hợp (lofi / Đài thiên văn × ngày / đêm) × hai khổ (1280 / 390) trên các
-// trang chính, bằng Chromium THẬT. Đo hai thứ mà cổng tĩnh không đo được:
-//   (1) TRÀN NGANG: scrollWidth > innerWidth;
-//   (2) TƯƠNG PHẢN CHỮ: mọi phần tử đang hiện có chữ trực tiếp, so màu chữ với nền ĐÃ HỢP THÀNH
-//       (cộng alpha dọc cây tổ tiên — bài học "đo tương phản phải hợp thành alpha thật"), ngưỡng
-//       4,5:1, hoặc 3:1 cho chữ lớn (≥ 24px, hoặc ≥ 18,66px đậm). Nền là ảnh/gradient thì bỏ qua và
-//       ĐẾM riêng — không đoán.
-//
-// Cần máy chủ đã chạy sẵn: `cd frontend && npm run build && npx next start -p 3100`, và fixture
-// `frontend/public/__fx/` (API giả, không ghi gì lên production — xem memory xem-390-bang-emulate).
-//   node scripts/backtest-theme.mjs [--cong 3100] [--chi lofi|thien-van] [--bai 0,4,..|--rong] [--dot2] [--json]
-//
-// --dot2: đặt cookie xem trước `pe-tv-thu=1`, để đo đợt 2 của "Đài thiên văn" khi cổng còn tắt cho người học
-// (giao diện đợt 2, #60). Dòng cuối in số ô mang cookie và số ô trang thật sự bật `data-tv-dot="2"`.
-//
-// Giới hạn phải nói ra: đây là phép đo trên PHẦN TỬ CÓ CHỮ, không phải trên ảnh chụp — nó không thấy
-// chữ vẽ trong PNG, không thấy chồng lấn, và bỏ qua nền gradient/ảnh (đếm ở cột "nền ảnh").
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -41,7 +24,6 @@ const TO_HOP = [
 ].filter((t) => !CHI || t.giaoDien === CHI);
 const KHO = [{ ten: '1280', w: 1280, h: 800, mobile: false }, { ten: '390', w: 390, h: 844, mobile: true }];
 
-/** Chạy TRONG trang: trả về { chu, loi: [...], nenAnh }. */
 function kiemTuongPhan() {
   const parse = (s) => {
     const m = /rgba?\(([^)]+)\)/.exec(s);
@@ -76,12 +58,9 @@ function kiemTuongPhan() {
     if (!co) continue;
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-    // WCAG 1.4.3 miễn điều khiển VÔ HIỆU, và chữ trong cây `aria-hidden` là trang trí (số dòng của khối
-    // code, chữ vẽ trên cảnh Góc học) — hai nhóm này từng chiếm 100% số "lỗi" của lần chạy đầu.
     if (el.closest('[disabled], [aria-disabled="true"], [aria-hidden="true"]')) { boQua += 1; continue; }
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
-    // phần tử bị clip/sr-only
     if (cs.clipPath !== 'none' && cs.position === 'absolute') continue;
     let opa = 1;
     for (let e = el; e; e = e.parentElement) opa *= Number(getComputedStyle(e).opacity);
@@ -101,7 +80,6 @@ function kiemTuongPhan() {
     if (t < nguong) {
       loi.push({
         t: Math.round(t * 100) / 100, nguong, px, chu: el.textContent.trim().slice(0, 40),
-        // màu ĐÃ HỢP THÀNH — để đọc ra ngay "chữ nào trên nền nào" mà không phải dựng lại phép đo
         fg: `rgb(${Math.round(f.r)},${Math.round(f.g)},${Math.round(f.b)})`, nen: `rgb(${Math.round(nen.r)},${Math.round(nen.g)},${Math.round(nen.b)})`,
         lop: String(el.className || el.tagName).slice(0, 50),
       });
@@ -110,13 +88,9 @@ function kiemTuongPhan() {
   return { chu, loi, nenAnh, boQua };
 }
 
-// --bai 0,4,8,...: chỉ số bài (đếm từ 0) cần đi qua MỌI màn. Mặc định: PY01 · PY05 (sơ đồ). Bộ MỞ RỘNG
-// `--rong` trải qua mọi chặng và có đủ các loại khối: PY09 (bảng), PD03 (bảng từng bước), VZ01 (hình sau
-// cổng dự đoán), cộng bài ở giữa/cuối từng chặng — chạy lâu hơn nhiều (chạy nền).
 const BAI_RONG = [0, 4, 8, 20, 43, 60, 73, 90, 110, 140, 165, 178];
 const baiArg = arg('--bai', null);
 const dsBai = baiArg ? baiArg.split(',').map(Number) : process.argv.includes('--rong') ? BAI_RONG : [0, 4];
-// Ba khoá đọc tĩnh (không API): mỗi khoá bài đầu.
 const KHOA_TINH = ['database', 'database_advanced', 'machine_learning'];
 const TRANG = [
   { ten: 'trang chủ', url: '/', man: false },
@@ -128,7 +102,6 @@ const TRANG = [
   { ten: 'lộ trình backend', url: '/lo-trinh/backend', man: false },
   { ten: 'mini project', url: '/du-an/bao-cao-doanh-thu', man: false },
   { ten: 'máy tính', url: '/may-tinh', man: false },
-  // /may-tinh chỉ là khung; phép đo không nhìn vào trong iframe nên đo cả tài liệu bên trong.
   { ten: 'máy tính (trong khung)', url: '/goc-hoc/may-tinh/index.html', man: false },
   { ten: 'quán mây', url: '/quan-may', man: false },
   ...dsBai.map((i) => ({ ten: `bài #${i + 1}`, url: `/lesson/python_advanced?lesson=${i}`, man: true })),
@@ -137,19 +110,11 @@ const TRANG = [
   { ten: '404', url: '/khong-co-trang-nay', man: false },
 ];
 
-// ĐỢI mọi hoạt ảnh/transition HỮU HẠN chạy xong rồi mới đo. Đo giữa lúc một phần tử đang mờ dần vào
-// (trang chủ: nút hồ sơ `#profile` ở opacity 0 → 1 suốt ~3 s của pha `.intro`) cho chữ ở alpha giữa chừng
-// trên nền tối ⇒ 1,41:1 và 1,65:1 — số của KHOẢNH KHẮC chứ không của trang (lần chạy mở rộng 16/11
-// báo oan hai chữ này, mà lúc ổn định chúng ở opacity 1). Hoạt ảnh VÔ HẠN (nền sống) bị loại khỏi điều
-// kiện đợi — chúng không bao giờ dừng. Quá hạn thì đo luôn: một cổng treo là một cổng bị gỡ.
 const lang = (page) => page.waitForFunction(
   () => !document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity),
   null, { timeout: 8000 },
 ).catch(() => {});
 
-// MỞ các khối đang đóng sau cổng dự đoán: bảng từng bước ("Xem từng bước" → gõ dự đoán → "Mở bảng") và
-// hình ("Mở hình"). Cả ba cổng dùng chung bộ class `tracePredict*`. Không mở thì nội dung nằm sau cổng —
-// bảng từng bước, hình PNG, ô "Kết quả" — chưa bao giờ được đo tương phản.
 const moKhoiDong = async (page) => {
   for (let vong = 0; vong < 4; vong++) {
     await page.evaluate(() => { for (const b of document.querySelectorAll('button[class*=traceOpen]')) b.click(); }).catch(() => {});
@@ -173,22 +138,17 @@ const ket = [];
 for (const th of TO_HOP) {
   for (const kho of KHO) {
     const ctx = await browser.newContext({ viewport: { width: kho.w, height: kho.h }, deviceScaleFactor: 1, isMobile: kho.mobile, hasTouch: kho.mobile });
-    // Người đã chọn giao diện còn mang cookie cùng tên (máy chủ đọc để viết lại `/`).
     if (th.giaoDien === 'thien-van') await ctx.addCookies([{ name: 'pe-giao-dien', value: 'thien-van', url: GOC }]);
     if (DOT2) await ctx.addCookies([{ name: 'pe-tv-thu', value: '1', url: GOC }]);
     await ctx.addInitScript(({ gd, che, tinh }) => {
       try {
         if (gd === 'thien-van') localStorage.setItem('pe-giao-dien', 'thien-van'); else localStorage.removeItem('pe-giao-dien');
         localStorage.setItem('theme', che === 'dem' ? 'dark' : 'light');
-        // MỌI bài đã hoàn thành: thanh tiến độ chỉ dựng đoạn thành <button> cho màn ĐÃ ĐI QUA hoặc bài
-        // đã xong — bài chưa xong thì chỉ có đoạn đầu bấm được, và phép đi "mọi màn" im lặng dừng ở
-        // màn 1. (Bản đầu của backtest chỉ đánh dấu bài 1–12 nên 9/12 bài của `--rong` chỉ được đo màn
-        // đầu — lộ ra khi PD03 báo "1 đoạn".)
         localStorage.setItem('__fx_done', JSON.stringify(Array.from({ length: 179 }, (_, i) => i + 1)));
         for (const k of tinh) localStorage.setItem(`pe-doc-done:${k}`, '[1]');
         localStorage.setItem('pe_access', 'fx');
         document.cookie = 'pe_has_session=1; path=/';
-      } catch (e) { /* nhóm lưu trữ bị chặn */ }
+      } catch (e) { }
     }, { gd: th.giaoDien, che: th.che, tinh: KHOA_TINH });
     await ctx.addInitScript(FX);
     const page = await ctx.newPage();

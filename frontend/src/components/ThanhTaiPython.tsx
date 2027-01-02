@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { SU_KIEN_TAI, type TaiPython } from '@/lib/tai-python';
 import styles from './thanh-tai-python.module.css';
 
-/** Hiện khi bấm Chạy mà Python còn đang tải. Nổi trên trang: điện thoại thấy dù đang cuộn đâu. */
 export default function ThanhTaiPython() {
   const [tai, setTai] = useState<TaiPython | null>(null);
   const duong = usePathname();

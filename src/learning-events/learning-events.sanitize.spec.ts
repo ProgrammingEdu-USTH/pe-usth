@@ -22,7 +22,6 @@ import {
   soByte,
 } from './learning-events.sanitize';
 
-/** UUID v4 hợp lệ, khác nhau mỗi lần — `eid` là bắt buộc trên mọi sự kiện. */
 let demEid = 0;
 function eid(): string {
   demEid += 1;
@@ -30,20 +29,6 @@ function eid(): string {
   return `00000000-0000-4000-8000-${h}`;
 }
 
-/**
- * Hàng rào của lớp ghi nhật ký lần thử.
- *
- * ĐỌC TRƯỚC KHI SỬA — vì sao các ca ở đây dùng hình dạng ĐẦY ĐỦ chứ không
- * `{ kind: 'x' }`: AGENTS.md ghi một bẫy đã xảy ra thật — `quizzes.service.spec.ts`
- * từng khẳng định "không bao giờ lộ đáp án" bằng fixture `options: ['a','b']`
- * trong khi dữ liệu thật là mảng object mang cờ `correct`, nên lỗ lộ đáp án
- * sống sót qua mọi lần chạy test. Ở đây hình dạng thật là thứ
- * `frontend/src/lib/learning-events.ts` gửi đi, nên `suKienThat()` dưới đây
- * dựng đúng hình dạng đó (kèm `payload` của `exercise_attempt`, sự kiện dày
- * nhất), và các ca đều đi qua nó.
- */
-
-/** Đúng hình dạng một `Submit` mà frontend gửi — sự kiện dày nhất. */
 function suKienThat(doi: Record<string, unknown> = {}) {
   return {
     eid: eid(),
@@ -72,8 +57,6 @@ function suKienThat(doi: Record<string, unknown> = {}) {
 
 describe('danh sách `kind` ĐÓNG, đặt tên theo ProgSnap2', () => {
   it('mười lăm loại, và các tên CHUẨN của ProgSnap2 đúng chính tả của nó', () => {
-    // Con số 15 là một quyết định (xem chú thích trong learning-event-kinds.ts),
-    // không phải chi tiết ngẫu nhiên: thêm/bớt loại là đổi thứ câu SQL đếm được.
     expect(LEARNING_EVENT_KINDS).toHaveLength(15);
     expect([...LEARNING_EVENT_KINDS]).toEqual([
       'X-Lesson.Open',
@@ -92,13 +75,9 @@ describe('danh sách `kind` ĐÓNG, đặt tên theo ProgSnap2', () => {
       'X-Review.Answer',
       'X-IDE.Open',
     ]);
-    // Gõ sai một tên chuẩn (`Run.Tests`, `ResourceView`) là mất hẳn khả năng so
-    // dữ liệu với bộ của người khác — và nó sai trong im lặng.
     for (const chuan of ['Run.Test', 'Submit', 'Resource.View']) {
       expect(LEARNING_EVENT_KINDS).toContain(chuan);
     }
-    // Phần còn lại PHẢI mang tiền tố `X-`: đó là chỗ ProgSnap2 dành cho sự kiện
-    // riêng của nền tảng, và tự đặt một tên trần là giả vờ nó là tên chuẩn.
     const chuanHoa = new Set<string>(['Run.Test', 'Submit', 'Resource.View']);
     for (const k of LEARNING_EVENT_KINDS) {
       if (!chuanHoa.has(k)) expect(k.startsWith('X-')).toBe(true);
@@ -106,9 +85,6 @@ describe('danh sách `kind` ĐÓNG, đặt tên theo ProgSnap2', () => {
   });
 
   it('`KIND_LAN_THU` là đúng hai loại đếm thành một lần thử', () => {
-    // Câu SQL "số lần thử tới khi đạt" phải `kind IN (...)` chứ không `=`, vì
-    // ProgSnap2 tách Run.Test khỏi Submit. Hằng này là chỗ duy nhất nói ra cặp
-    // đó — gõ lại ở nơi khác là chỗ hai danh sách lệch nhau.
     expect([...KIND_LAN_THU]).toEqual(['Run.Test', 'Submit']);
     for (const k of KIND_LAN_THU) expect(LEARNING_EVENT_KINDS).toContain(k);
   });
@@ -121,9 +97,6 @@ describe('danh sách `kind` ĐÓNG, đặt tên theo ProgSnap2', () => {
   });
 
   it('loại LẠ bị bỏ — ca bắt lỗi của whitelist', () => {
-    // `Run.Tests` là lỗi gõ thật dễ xảy ra ở frontend. Không có whitelist thì
-    // nó vào DB êm ru và câu `WHERE kind IN ('Run.Test','Submit')` đếm thiếu mà
-    // không ai biết.
     for (const xau of [
       'Run.Tests',
       'X-Lesson.Opened',
@@ -149,16 +122,14 @@ describe('danh sách `kind` ĐÓNG, đặt tên theo ProgSnap2', () => {
 
 describe('`eid` — khoá chống trùng, BẮT BUỘC', () => {
   it('thiếu hoặc sai hình dạng UUID v4 thì BỎ, KHÔNG tự sinh hộ', () => {
-    // Máy chủ sinh hộ nghĩa là hàng đó không khử trùng được, mà
-    // `accepted`/`duplicates` thì vẫn trông như đáng tin — một phép đo nói sai.
     for (const xau of [
       undefined,
       null,
       '',
       'khong-phai-uuid',
-      '00000000-0000-0000-0000-000000000000', // v0: sai nibble phiên bản
-      '00000000-0000-4000-0000-000000000000', // sai nibble variant
-      '00000000-0000-4000-8000-00000000000', // thiếu một ký tự
+      '00000000-0000-0000-0000-000000000000',
+      '00000000-0000-4000-0000-000000000000',
+      '00000000-0000-4000-8000-00000000000',
       123,
       { eid: 'x' },
     ]) {
@@ -169,8 +140,6 @@ describe('`eid` — khoá chống trùng, BẮT BUỘC', () => {
   });
 
   it('UUID v4 thật thì qua, và được hạ về chữ thường', () => {
-    // Hạ chữ để `UNIQUE(event_id)` thật sự khử trùng: cùng một UUID gửi lần hai
-    // ở dạng HOA là một chuỗi khác với Postgres, nên nó sẽ chèn thành hàng mới.
     const hoa = '3F2A9B1C-4D5E-4A7B-9C8D-0E1F2A3B4C5D';
     expect(RE_UUID_V4.test(hoa)).toBe(true);
     const r = locSuKien(suKienThat({ eid: hoa }));
@@ -199,7 +168,6 @@ describe('trần payload', () => {
   });
 
   it('phần tử mảng sai hình dạng bị bỏ, mảng vẫn giữ phần còn lại', () => {
-    // Một ca trượt gửi sai hình dạng không được làm mất danh sách ca trượt.
     const r = locSuKien(
       suKienThat({
         payload: { failed: ['ca 1', { a: 1 }, 'ca 2', () => 0, 3] },
@@ -222,8 +190,6 @@ describe('trần payload', () => {
   });
 
   it('NaN/Infinity bị bỏ, không biến thành null im lặng', () => {
-    // `JSON.stringify(NaN)` ra `null`: để lọt thì cột payload có một khoá null
-    // mà không ai biết nó đã từng là NaN.
     const r = locSuKien(
       suKienThat({
         payload: { sincePrevMs: Number.NaN, total: Infinity, attemptNo: 2 },
@@ -268,8 +234,6 @@ describe('trần payload', () => {
 
 describe('KHÔNG BAO GIỜ ghi mã nguồn của người học, kể cả dạng HASH', () => {
   it('mọi khoá trong danh sách cấm làm sự kiện bị BỎ', () => {
-    // Bỏ lặng khoá đó rồi vẫn ghi hàng là để lọt một bản sửa nửa vời ở
-    // frontend mà không ai thấy — nên luật là bỏ CẢ sự kiện.
     for (const khoa of KHOA_CAM_PAYLOAD) {
       const r = locSuKien(
         suKienThat({
@@ -282,10 +246,6 @@ describe('KHÔNG BAO GIỜ ghi mã nguồn của người học, kể cả dạn
   });
 
   it('`codeHash` NẰM TRONG danh sách cấm — ca bắt lỗi của quyết định 2', () => {
-    // Bản đầu của lớp này gửi `codeHash` và nó là mảnh yếu nhất của cả schema:
-    // không mua thêm thông tin nào (phép so chạy trong trình duyệt, nơi mã gốc
-    // vẫn còn) nhưng lại làm bản ghi dễ nối hơn. Ca này canh đúng chỗ đó: ai
-    // thêm lại thì sự kiện bị bỏ và `dropped` nhảy lên, chứ không im lặng.
     expect(KHOA_CAM_PAYLOAD).toContain('codeHash');
     expect(KHOA_CAM_PAYLOAD).toContain('hash');
     const r = locSuKien(suKienThat({ payload: { codeHash: 'deadbeef' } }));
@@ -312,10 +272,6 @@ describe('KHÔNG BAO GIỜ ghi mã nguồn của người học, kể cả dạn
 
 describe('hạn lưu được nói ra ở ĐÚNG MỘT chỗ', () => {
   it('`HAN_LUU_NGAY` là 90 và câu DELETE dẫn về chính nó', () => {
-    // Ba chỗ cùng nói về hạn lưu (hằng này, chú thích schema, câu DELETE trong
-    // scripts/learning-events/truy-van.sql). Ca này khoá con số ở hằng, và
-    // kiểm luôn rằng câu DELETE tồn tại — một hạn lưu không có đường xoá là
-    // một lời hứa, không phải một cơ chế.
     expect(HAN_LUU_NGAY).toBe(90);
     const sql = readFileSync(
       join(__dirname, '..', '..', 'scripts', 'learning-events', 'truy-van.sql'),
@@ -328,9 +284,6 @@ describe('hạn lưu được nói ra ở ĐÚNG MỘT chỗ', () => {
 
 describe('cột ngoài payload', () => {
   it('`lessonNo` phải là số nguyên dương, chuỗi số KHÔNG được nhận', () => {
-    // Chuỗi '12' vào cột INTEGER thì Prisma ném, và một sự kiện ném là cả
-    // `createMany` của lô đó thất bại — đúng thứ nguyên tắc "một sự kiện hỏng
-    // không làm mất cả lô" cấm.
     for (const xau of ['12', 12.5, 0, -3, Number.NaN, 1e9, null, {}]) {
       const r = locSuKien(suKienThat({ lessonNo: xau }));
       expect(r.ok).toBe(true);
@@ -354,11 +307,6 @@ describe('cột ngoài payload', () => {
   });
 
   it('KHÔNG có cột `lesson_code` — nó sẽ luôn NULL, nên lấy bằng JOIN', () => {
-    // `getLessonContent` chỉ select id/title/subtitle/module/sortOrder/
-    // xpReward/contentJson, nên response `/content` KHÔNG mang `lesson_code`:
-    // client không có gì để gửi. Một cột luôn NULL tệ hơn một cột không tồn tại
-    // — nó mời người đọc sau này tin là có dữ liệu ở đó. Câu SQL lấy nó bằng
-    // `LEFT JOIN lessons ON (course_id, sort_order)`.
     const r = locSuKien(suKienThat({ lessonCode: 'PD13' }));
     expect(r.ok).toBe(true);
     if (r.ok) expect('lessonCode' in r.event).toBe(false);
@@ -374,8 +322,6 @@ describe('cột ngoài payload', () => {
 
   it('`clientAt` lệch quá xa giờ máy chủ -> null, SỰ KIỆN VẪN NHẬN', () => {
     const bayGio = Date.UTC(2026, 9, 28);
-    // Đồng hồ máy người học lệch là chuyện thường; một mốc năm 2097 thì phá
-    // mọi câu SQL có `BETWEEN` — và phá trong im lặng.
     expect(gioClientHoacNull('2097-01-01T00:00:00Z', bayGio)).toBeNull();
     expect(gioClientHoacNull('1999-01-01T00:00:00Z', bayGio)).toBeNull();
     expect(gioClientHoacNull('khong-phai-ngay', bayGio)).toBeNull();
@@ -396,12 +342,12 @@ describe('một sự kiện hỏng KHÔNG được làm mất cả lô', () => {
   it('giữ phần còn lại và đếm số bị bỏ theo lý do', () => {
     const lo = [
       suKienThat(),
-      suKienThat({ kind: 'Run.Tests' }), // kind_la
+      suKienThat({ kind: 'Run.Tests' }),
       suKienThat({ kind: 'X-Lesson.Open', payload: null }),
-      null, // khong_phai_object
-      'chuoi', // khong_phai_object
-      suKienThat({ payload: { code: 'print(1)' } }), // payload_cam
-      suKienThat({ eid: 'x' }), // eid_la
+      null,
+      'chuoi',
+      suKienThat({ payload: { code: 'print(1)' } }),
+      suKienThat({ eid: 'x' }),
       suKienThat({ kind: 'X-Quiz.Answer' }),
     ];
     const r = locLo(lo);
@@ -435,8 +381,6 @@ describe('một sự kiện hỏng KHÔNG được làm mất cả lô', () => {
 
 describe('lô QUÁ LỚN thì ném, không cắt bớt im lặng', () => {
   it('vượt trần -> BadRequestException kèm cả hai con số', () => {
-    // Cắt bớt im lặng là tự tạo một phép đo nói sai: client gửi 5 000, server
-    // nhận 50, không ai biết 4 950 cái kia có hay không.
     const qua = Array.from({ length: GIOI_HAN.suKienMoiLo + 1 }, () =>
       suKienThat(),
     );
@@ -459,15 +403,9 @@ describe('lô QUÁ LỚN thì ném, không cắt bớt im lặng', () => {
   });
 
   it('lô ít sự kiện nhưng NẶNG cũng bị chặn — trần thứ hai, khác trần số lượng', () => {
-    // Chỉ có trần số lượng thì một lô 3 sự kiện mà mỗi cái mang 20 MB đi qua.
-    // Và trần byte phải đo BYTE chứ không ký tự: chuỗi tiếng Việt 2–3 byte mỗi
-    // chữ, nên đếm ký tự là một trần lỏng hơn mình nghĩ theo đúng chiều nguy
-    // hiểm.
     const nang = {
       eid: eid(),
       kind: 'Submit',
-      // Mỗi khoá một chuỗi 500 ký tự (đúng trần chuỗi), 24 khoá (đúng trần
-      // khoá) — tức mỗi sự kiện vẫn HỢP LỆ từng phần mà lô thì không.
       payload: Object.fromEntries(
         Array.from({ length: GIOI_HAN.khoaPayload }, (_, i) => [
           `k${i}`,
@@ -483,7 +421,7 @@ describe('lô QUÁ LỚN thì ném, không cắt bớt im lặng', () => {
   });
 
   it('`soByte` đếm BYTE UTF-8, không đếm ký tự UTF-16', () => {
-    expect(soByte('abc')).toBe(5); // "abc" kèm hai dấu nháy
-    expect(soByte('đ')).toBe(4); // 'đ' là 2 byte + hai dấu nháy
+    expect(soByte('abc')).toBe(5);
+    expect(soByte('đ')).toBe(4);
   });
 });

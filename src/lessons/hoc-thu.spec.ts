@@ -3,10 +3,6 @@ import { KHOA_HOC_THU, SO_BAI_HOC_THU } from 'src/common/hoc-thu';
 import { HocThuController } from './hoc-thu.controller';
 import { LessonsService } from './lessons.service';
 
-// Học thử CÔNG KHAI cho khách (21/12/2026): đọc bài 1..SO_BAI_HOC_THU của KHOA_HOC_THU, không ghi gì, không biết ai
-// gọi. Ca then chốt là "không chạm DB ngoài MỘT truy vấn đọc lesson" — Prisma giả ở đây ném nếu có bất cứ phép nào
-// khác (enrollment, lessonProgress, learningEvent, user) hoặc bất cứ phép GHI nào.
-
 const bai = (n: number, contentJson: unknown = { step_1: { n } }) => ({
   id: 100 + n,
   title: `Bài ${n}`,
@@ -75,7 +71,6 @@ describe('học thử cho khách — GET /api/hoc-thu/lessons/:n/content', () =>
     for (const n of [1, SO_BAI_HOC_THU]) {
       const kq = await controller.content(n);
       expect(kq).toEqual({ ok: true, lesson: bai(n), completed: false });
-      // Khuôn phải khớp với getLessonContent: không có khoá `lessonProgress` lọt vào lesson.
       expect(Object.keys(kq.lesson).sort()).toEqual(
         [
           'contentJson',
@@ -134,9 +129,7 @@ describe('học thử cho khách — GET /api/hoc-thu/lessons/:n/content', () =>
   });
 
   it('route công khai: @Public trên class, đường dẫn đúng hợp đồng /hoc-thu/lessons/:lessonNo/content, chỉ có GET', () => {
-    // Cờ công khai nằm ở metadata của class; mất cờ thì JwtAuthGuard toàn cục đòi token và khách nhận 401.
     expect(Reflect.getMetadata('isPublic', HocThuController)).toBe(true);
-    // Frontend gọi theo đường dẫn này: đổi tên là khách mất học thử mà không test nào khác biết.
     expect(Reflect.getMetadata('path', HocThuController)).toBe('hoc-thu');
     const proto = HocThuController.prototype as unknown as Record<
       string,
@@ -149,7 +142,6 @@ describe('học thử cho khách — GET /api/hoc-thu/lessons/:n/content', () =>
     expect(Reflect.getMetadata('path', proto.content as object)).toBe(
       'lessons/:lessonNo/content',
     );
-    // RequestMethod.GET === 0 trong Nest.
     expect(Reflect.getMetadata('method', proto.content as object)).toBe(0);
   });
 });

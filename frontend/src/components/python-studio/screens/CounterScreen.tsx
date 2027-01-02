@@ -1,6 +1,5 @@
 'use client';
 
-// S3 · Tái dự đoán: hỏi lại câu dự đoán sau khi đã học, xem có đổi ý không.
 import Mcq from '@/components/lesson-chrome/exercises/Mcq';
 import { letterKey } from '@/lib/studio-lesson';
 

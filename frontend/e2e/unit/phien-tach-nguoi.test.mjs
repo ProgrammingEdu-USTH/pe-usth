@@ -1,13 +1,3 @@
-/**
- * PHIÊN TÁCH THEO NGƯỜI (T-03, #140): đăng xuất giữa lúc làm mới token, hai tab, hai người một máy.
- *
- * Bốn nơi tự ghi `pe_access` sau một lời gọi mạng: src/lib/api.ts, static/js/pe-bridge.js, quan-may/log.js và
- * goc-hoc/may-tinh/arena/api.js. Mỗi nơi có ca riêng, chạy CHÍNH mã nguồn, vì sửa một nơi không sửa ba nơi kia.
- *
- * "Hai tab" = hai bản nạp của api.ts (`?tab=a`, `?tab=b`) dùng chung localStorage, cookie và navigator.locks.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +8,6 @@ import vm from 'node:vm';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FRONT = join(HERE, '..', '..');
 
-// ── Trình duyệt giả, dùng chung cho mọi "tab" ──────────────────────────────────────────────────────────────────
 const kho = new Map();
 const ls = {
   getItem: (k) => (kho.has(k) ? kho.get(k) : null),
@@ -47,9 +36,6 @@ const window = {
 Object.assign(globalThis, { window, document });
 Object.defineProperty(globalThis, 'localStorage', { value: ls, configurable: true, writable: true });
 
-// Web Locks: trình duyệt nào cũng có; Node 24 có `navigator.locks`, Node 22 (CI) thì KHÔNG. Thiếu nó thì ca "hai tab" và
-// "đăng nhập đợi refresh" chạy không có khoá, sai so với trình duyệt (không phải lỗi sản phẩm). Bản giả: hàng đợi FIFO
-// theo tên khoá, giữ tới khi `viec()` xong (đúng ngữ nghĩa `locks.request(name, cb)` ở chế độ exclusive).
 if (!globalThis.navigator?.locks) {
   const hang = new Map();
   const locks = {
@@ -69,19 +55,17 @@ const phien = await import('../../src/lib/auth-session.ts');
 const nhatKy = await import('../../src/lib/learning-events.ts');
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const token = (sub, lan = 1) => `${b64({ alg: 'HS256' })}.${b64({ sub, lan, loai: 'nguoi-dung' })}.ky`; // token tài khoản THẬT (T-03: thiếu claim và email thì là khách)
+const token = (sub, lan = 1) => `${b64({ alg: 'HS256' })}.${b64({ sub, lan, loai: 'nguoi-dung' })}.ky`;
 const A = token(1);
 const A2 = token(1, 2);
 const B = token(2);
 
 const json = (status, body) => new Response(JSON.stringify(body), { status });
-/** Một response chờ ta cho phép mới về. */
 function hoan() {
   let ve;
   const hua = new Promise((ok) => { ve = ok; });
   return { hua, ve };
 }
-/** fetch giả: ghi lại lời gọi, `tra(duong, auth)` quyết response (được trả promise). */
 function gia(tra) {
   const goi = [];
   globalThis.fetch = async (url, opts = {}) => {
@@ -92,14 +76,12 @@ function gia(tra) {
   };
   return goi;
 }
-/** Đợi tới khi điều kiện đúng (tối đa ~2 s) — không đoán số vòng event loop. */
 async function den(dk) {
   for (let i = 0; i < 400 && !dk(); i++) await new Promise((r) => setTimeout(r, 5));
   assert.ok(dk(), 'đợi quá lâu');
 }
 const dangNhapSan = (access) => { ls.setItem('pe_access', access); document.cookie = 'pe_has_session=1; path=/'; };
 const coMocPhien = () => cookie.has('pe_has_session');
-/** Tab khác đổi `pe_access`: trình duyệt bắn `storage` cho tab này. */
 function tabKhacDoi(moi) {
   const oldValue = ls.getItem('pe_access');
   if (moi === null) ls.removeItem('pe_access');
@@ -113,7 +95,6 @@ beforeEach(() => {
   taiLai = 0;
 });
 
-// ── api.ts ─────────────────────────────────────────────────────────────────────────────────────────────────────
 test('đăng xuất giữa lúc làm mới token: phiên cũ không sống lại, không tạo khách, không phát lại lời gọi', async () => {
   dangNhapSan(A);
   const lam = hoan();
@@ -178,7 +159,6 @@ test('hai tab cùng hết hạn: chỉ MỘT lượt refresh, cả hai phát l�
 });
 
 test('hai tab chưa có phiên (khách): không tab nào tạo tài khoản, không ghi gì vào máy', async () => {
-  // T-03: khách không có tài khoản nào ở máy chủ. Trước đây ca này đòi "đúng MỘT tài khoản khách"; nay là KHÔNG CÁI NÀO.
   const goi = gia(async () => json(401, {}));
   const [x, y] = await Promise.all([tabA.apiFetch('/api/x'), tabB.apiFetch('/api/y')]);
   assert.ok(!goi.some((g) => g.duong === '/auth/guest'), 'khách bị tạo tài khoản');
@@ -232,15 +212,12 @@ test('đổi người: hàng đợi nhật ký của người trước bị bỏ
   nhatKy.datBoiCanhBai(null);
 });
 
-// ── Ba nơi còn lại cũng tự ghi pe_access ───────────────────────────────────────────────────────────────────────
-/** Đăng xuất ở tab khác: đúng những gì `dangXuat` để lại trong localStorage và cookie. */
 function dangXuatOTabKhac() {
   ls.removeItem('pe_access');
   ls.setItem('pe_dang_xuat', String(Math.random()));
   cookie.delete('pe_has_session');
 }
 
-/** Chạy một script cổ điển trong sandbox dùng chung localStorage/cookie giả. */
 function chay(tep, them) {
   const cua = { __PE_API_ORIGIN: 'http://api.test', addEventListener() {} };
   const san = {

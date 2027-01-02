@@ -1,4 +1,3 @@
-/** Bốn hệ: mặt trời, các hành tinh (mỗi hành tinh là một chặng) trên quỹ đạo, và vùng bấm vô hình của từng thứ. */
 import * as THREE from 'three';
 
 import type { HeVT, ViTri } from '../vu-tru';
@@ -68,7 +67,6 @@ export function dungHe(canh: THREE.Scene, ds: HeVT[], lo: Lo, thoi: { value: num
       duong.push(quyDao);
       quay.add(quyDao);
     }
-    // vành bụi sáng của hệ
     const bui = truongSao(
       700,
       500 + i,

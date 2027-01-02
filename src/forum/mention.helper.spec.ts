@@ -17,7 +17,6 @@ describe('isNameMentioned (Task 179 / 195)', () => {
   });
 
   it('ký tự có dấu tiếng Việt tính là CHỮ -> không cắt từ giữa chừng', () => {
-    // 'Đứcz' vẫn là 1 từ -> '@Đức' không được coi là mention.
     expect(isNameMentioned('gửi @Đứcz', 'Đức')).toBe(false);
     expect(isNameMentioned('gửi @Đức ạ', 'Đức')).toBe(true);
   });

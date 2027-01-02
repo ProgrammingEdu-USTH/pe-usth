@@ -1,8 +1,3 @@
-// T-03 (#140): đăng xuất chen vào GIỮA một lượt rotate không được để lại token sống.
-//
-// Dựng bằng một bảng auth_sessions trong bộ nhớ chứ không mockResolvedValue: câu cần hỏi là "sau hai việc đan
-// vào nhau, còn hàng nào sống không", và chỉ một bảng có trạng thái mới trả lời được. Đăng xuất được cho chạy
-// ở TỪNG khoảng giữa hai truy vấn của rotate, không chỉ ở khoảng ta đoán là hỏng.
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RefreshTokenService } from './refresh-token.service';
@@ -59,7 +54,6 @@ function bang(truocTruyVan: (soThu: number) => Promise<void>) {
 const config = { get: () => undefined } as unknown as ConfigService;
 
 describe('đăng xuất chen giữa một lượt refresh', () => {
-  // khoảng 1 = trước truy vấn đầu tiên của rotate, ... 4 = sau bước ghi cuối cùng.
   it.each([1, 2, 3, 4])(
     'đăng xuất ở khoảng %i thì không còn token nào sống',
     async (khoang) => {
@@ -79,7 +73,6 @@ describe('đăng xuất chen giữa một lượt refresh', () => {
       dangXuat = () => service.revoke(cu);
 
       await service.rotateAndBlacklist(cu).catch(() => undefined);
-      // rotate ít truy vấn hơn khoảng đang thử -> đăng xuất chạy sau nó.
       if (dangXuat) await (dangXuat as () => Promise<void>)();
 
       expect(db.song()).toBe(0);

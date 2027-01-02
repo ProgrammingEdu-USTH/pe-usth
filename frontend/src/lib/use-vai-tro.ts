@@ -1,7 +1,5 @@
 'use client';
 
-// Hook đọc vai trò (T-03) cho component: `null` ở máy chủ và lượt hydrate đầu (chưa biết), sau đó 'khach' | 'nguoi-dung'.
-// Dùng `useSyncExternalStore` nên không lệch HTML khi hydrate và không cần `setState` trong effect.
 import { useSyncExternalStore } from 'react';
 
 import { vaiTro, type VaiTro } from './auth-session';

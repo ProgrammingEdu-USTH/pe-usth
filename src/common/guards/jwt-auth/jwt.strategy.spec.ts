@@ -5,10 +5,6 @@ import { AuthService } from 'src/auth/auth.service';
 import { LOAI_NGUOI_DUNG } from 'src/common/security/loai-phien';
 import { JwtStrategy } from './jwt.strategy';
 
-// Khoá vai trò độc lập (21/12/2026): chỉ access token mang `loai: "nguoi-dung"` — do AuthService ký cho TÀI KHOẢN THẬT
-// — mới qua được cổng. Token cũ của người thật hết hiệu lực trong ≤ 30 phút (frontend tự refresh); token của khách cũ
-// bị từ chối hẳn. Hai bên (ký và kiểm) nằm ở hai file, nên ca cuối nối chúng bằng JWT THẬT chứ không bằng mock.
-
 const SECRET = 'k'.repeat(40);
 
 const nguoiThat = {
@@ -96,7 +92,6 @@ describe('JwtStrategy — khoá `loai`', () => {
       sub: 9,
     });
 
-    // Token đúng khuôn trước 21/12/2026: cùng chữ ký, cùng sub, không có `loai`.
     const cu = await jwt.verifyAsync<Record<string, unknown>>(
       await jwt.signAsync({ sub: 9, email: nguoiThat.email, role: 'Học viên' }),
     );

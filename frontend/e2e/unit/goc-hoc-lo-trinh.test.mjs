@@ -1,10 +1,3 @@
-/**
- * PHÚT VÀ XP THẬT CỦA BÀI HỌC TRONG GÓC HỌC.
- *
- * Tệp này từng canh bảng lộ trình trong phòng (mỗi học phần một điểm). Bảng đó đã
- * gỡ ngày 01/12/2026: "Lộ trình" nay là bản đồ nghề ở /lo-trinh (ca kiểm ở
- * `lo-trinh-nghe.test.mjs`). Phần còn lại canh dữ liệu cảnh vẫn dùng.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,11 +11,6 @@ const FE = join(HERE, '..', '..');
 const CURRICULA = JSON.parse(readFileSync(join(FE, 'src', 'lib', 'curricula.json'), 'utf8')).CURRICULA;
 const MODULES = CURRICULA.python_advanced.modules;
 
-// ── LESSON_META: dòng "N phút · +N XP" của Góc học ──────────────────────────────────────────────
-// Frontend (`app/page.tsx` → `buildContent`) đọc `curricula.LESSON_META.python_advanced` từ lâu, nhưng
-// `scripts/pe-da/sync_curricula.py` chưa bao giờ ghi khoá đó, nên mọi bài ra 0 phút · 0 XP — một tính năng
-// dựng xong mà không có dữ liệu. Hai ca dưới đọc CHÍNH `curricula.json` và CHÍNH `buildContent`, không
-// một danh sách gõ tay. Gỡ khoá khỏi script (rồi đồng bộ lại) → cả hai đỏ.
 const LESSON_META = JSON.parse(readFileSync(join(FE, 'src', 'lib', 'curricula.json'), 'utf8')).LESSON_META?.python_advanced ?? [];
 
 test('LESSON_META phủ MỌI bài của MỌI học phần, với phút và XP đều > 0', () => {

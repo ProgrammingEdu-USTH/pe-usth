@@ -1,5 +1,3 @@
-// Phiên tách theo người (T-03, #140) trên trình duyệt THẬT: hai tab, sự kiện `storage` và Web Locks là của trình
-// duyệt, không phải bản giả như ở unit test. API giả bằng context.route — không cần backend hay DB.
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
@@ -31,7 +29,6 @@ async function giaApi(context: BrowserContext, traLoi: (path: string) => Tra | P
     const path = new URL(req.url()).pathname;
     goi.push(path);
     const r = await traLoi(path);
-    // Trang gửi lời gọi có thể đã tải lại trong lúc ta giữ response.
     await route
       .fulfill({ status: r.status, contentType: 'application/json', headers: cors, body: JSON.stringify(r.body) })
       .catch(() => {});
@@ -45,11 +42,9 @@ const datToken = (page: Page, access: string) =>
     localStorage.setItem('pe_access', a);
     document.cookie = 'pe_has_session=1; path=/';
   }, access);
-/** Dấu cắm vào tài liệu đang mở: còn dấu = trang CHƯA tải lại. */
 const camDau = (page: Page) => page.evaluate(() => void ((window as unknown as { dau: number }).dau = 1));
 const conDau = (page: Page) => page.evaluate(() => (window as unknown as { dau?: number }).dau === 1);
 
-/** Hai tab cùng đứng ở /login, cùng đăng nhập bằng A. */
 async function haiTab(context: BrowserContext) {
   const x = await context.newPage();
   await x.goto('/login');
@@ -100,7 +95,7 @@ test('đăng xuất giữa lúc tab khác đang làm mới token: phiên cũ kh�
   const x = await context.newPage();
   await x.goto('/login');
   await datToken(x, A);
-  await x.goto('/'); // Góc học lấy số của người đăng nhập -> 401 -> refresh (đang bị giữ)
+  await x.goto('/');
   await expect.poll(() => goi.includes('/auth/refresh')).toBe(true);
 
   const y = await context.newPage();

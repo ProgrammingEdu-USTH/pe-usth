@@ -1,11 +1,5 @@
 'use client';
 
-// HỎI VỀ DỮ LIỆU HỌC CŨ KHÔNG CHỦ (T-03). Trước T-03 dữ liệu học chỉ-ở-máy (mã /ide, mini project, tiến độ khoá
-// tĩnh, hàng chờ ôn…) nằm ở khoá không gắn tài khoản. Từ giờ mỗi người có ngăn `:u<sub>` riêng, và KHÁCH không đọc khoá
-// cũ (không biết của ai). Người đăng nhập mà máy còn khoá cũ thì được hỏi MỘT lần: có phải của mình không?
-//  · Có → chép sang ngăn của họ rồi xoá khoá cũ; KHÔNG ghi đè ngăn đã có dữ liệu (giữ cả hai, nói rõ).
-//  · Không → để nguyên (người khác trên máy này có thể nhận), nhớ lựa chọn trong sessionStorage để không hỏi lại trong phiên.
-// Gắn ở layout gốc, chỉ hiện khi THẬT CÓ khoá cũ. Không gọi API.
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -14,7 +8,6 @@ import { KHOA_BO_QUA_HOI, khoaCuConDu, nhanKhoaCu, type KetQuaNhan } from '@/lib
 
 import styles from './hoi-du-lieu-cu.module.css';
 
-/** sessionStorage nhớ theo từng người: đổi tài khoản trong cùng tab thì hỏi lại. */
 const khoaBoQua = (sub: string) => `${KHOA_BO_QUA_HOI}:u${sub}`;
 
 function daBoQua(sub: string): boolean {
@@ -30,8 +23,6 @@ export default function HoiDuLieuCu() {
   const [sub, setSub] = useState<string | null>(null);
   const [ketQua, setKetQua] = useState<KetQuaNhan | null>(null);
 
-  // Hoãn setState khỏi thân effect (React 19: `react-hooks/set-state-in-effect`). Chạy lại mỗi lần đổi trang: đăng nhập
-  // xong là `router.replace`, layout gốc không dựng lại.
   useEffect(() => {
     const id = setTimeout(() => {
       const s = subHienTai();
@@ -44,15 +35,16 @@ export default function HoiDuLieuCu() {
 
   function co() {
     if (sub === null) return;
-    setKetQua(nhanKhoaCu(sub));
+    const kq = nhanKhoaCu(sub);
     setSub(null);
+    if (kq.chuyen > 0 && kq.giuCaHai === 0) globalThis.location?.reload();
+    else setKetQua(kq);
   }
   function khong() {
     if (sub !== null) {
       try {
         sessionStorage.setItem(khoaBoQua(sub), '1');
       } catch {
-        /* bị chặn: hỏi lại ở trang sau, không hỏng gì */
       }
     }
     setSub(null);
@@ -70,8 +62,8 @@ export default function HoiDuLieuCu() {
           </p>
         )}
         <div className={styles.hangNut}>
-          <button type="button" className={`${styles.nut} ${styles.nutChinh}`} onClick={() => globalThis.location?.reload()}>
-            Xong, tải lại trang
+          <button type="button" className={`${styles.nut} ${styles.nutChinh}`} onClick={() => (ketQua.chuyen > 0 ? globalThis.location?.reload() : setKetQua(null))}>
+            {ketQua.chuyen > 0 ? 'Xong, tải lại trang' : 'Đóng'}
           </button>
         </div>
       </div>

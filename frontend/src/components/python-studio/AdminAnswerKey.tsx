@@ -1,8 +1,5 @@
 'use client';
 
-// Bảng đáp án của màn đang mở, CHỈ dựng cho tài khoản admin — để người biên
-// soạn đối chiếu nội dung và đi nhanh qua bài khi kiểm tra 40 bài.
-// Nội dung bảng do answer-key.ts tính; ở đây chỉ là phần hiện ra.
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import { toCodeLines } from '@/lib/py-highlight';
 
@@ -18,7 +15,6 @@ export default function AdminAnswerKey({
   answerKey: AnswerKey;
   open: boolean;
   onToggle: () => void;
-  /** Điền sẵn đáp án vào bản nháp của màn này. */
   onFill: () => void;
 }) {
   return (

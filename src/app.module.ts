@@ -26,6 +26,7 @@ import { ChatbotModule } from './chatbot/chatbot.module';
 import { ArenaModule } from './arena/arena.module';
 import { ArenaQuizModule } from './arena-quiz/arena-quiz.module';
 import { MeModule } from './me/me.module';
+import { DiagnosticModule } from './diagnostic/diagnostic.module';
 
 @Module({
   imports: [
@@ -50,14 +51,11 @@ import { MeModule } from './me/me.module';
     RoadmapModule,
     CourseAdminModule,
     ChatbotModule,
-    // Arena (port từ PE-3d): đấu code 1v1 chấm ở arena-runner + Đoán output. Route /api/arena/*.
     ArenaModule,
     ArenaQuizModule,
     MeModule,
+    DiagnosticModule,
   ],
   controllers: [HealthController],
 })
-// Middleware (RequestId/SecurityHeaders/Cors) do ApiGatewayModule đăng ký DUY NHẤT
-// một lần — trước đây AppModule đăng ký lặp làm mọi request chạy CORS 2 lần và
-// preflight OPTIONS bị xử lý trên response đã end.
 export class AppModule {}

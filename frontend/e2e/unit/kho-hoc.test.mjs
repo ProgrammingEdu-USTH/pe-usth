@@ -1,12 +1,3 @@
-/**
- * KHO DỮ LIỆU HỌC THEO VAI TRÒ (T-03).
- *  · Khách: chỉ trong bộ nhớ — 0 lần ghi vào localStorage/sessionStorage.
- *  · Người dùng: localStorage với hậu tố `:u<sub>`; hai tài khoản trên cùng trình duyệt không thấy dữ liệu nhau.
- *  · Bản JS (`kho-hoc.js`, cho trang tĩnh) dùng ĐÚNG khuôn khoá của bản TS.
- *  · Khoá cũ không chủ: khách không đọc; người dùng chuyển sang ngăn của mình, không ghi đè ngăn đã có.
- *
- * Chạy: cd frontend && npm run test:unit
- */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +9,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FRONT = join(HERE, '..', '..');
 
 const kho = new Map();
-const ghi = []; // mọi lần GHI vào localStorage
+const ghi = [];
 const ls = {
   getItem: (k) => (kho.has(k) ? kho.get(k) : null),
   setItem: (k, v) => { ghi.push(k); kho.set(k, String(v)); },
@@ -36,7 +27,7 @@ Object.defineProperty(globalThis, 'sessionStorage', {
 });
 
 const khoMod = await import('../../src/lib/kho-hoc.ts');
-const { khoHoc, xoaBoNhoKhach, khoaCuConDu, nhanKhoaCu, lietKeKhoa } = khoMod;
+const { khoHoc, khoHoSo, xoaBoNhoKhach, khoaCuConDu, nhanKhoaCu, lietKeKhoa } = khoMod;
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const tok = (p) => `${b64({ alg: 'HS256' })}.${b64(p)}.ky`;
@@ -108,11 +99,9 @@ test('kho-hoc.js (trang tĩnh) cùng khuôn khoá với kho-hoc.ts trên cùng c
   const ctx = vm.createContext({ window: w, localStorage: ls, atob: (s) => Buffer.from(s, 'base64').toString('binary'), JSON, String, RegExp, Object });
   for (const f of ['vai-tro.js', 'kho-hoc.js']) vm.runInContext(readFileSync(join(FRONT, 'public', 'static', 'js', f), 'utf8'), ctx);
   const PE = w.PE_KHO;
-  // khách: JS cũng chỉ ở bộ nhớ
   PE.ghi('pe-laptop-proj-v1', 'k');
   assert.equal(PE.doc('pe-laptop-proj-v1'), 'k');
   assert.deepEqual(ghi, []);
-  // người dùng: JS ghi, TS đọc được đúng cùng khoá (và ngược lại)
   dangNhapLa(7);
   PE.ghi('pe-laptop-proj-v1', 'từ JS');
   assert.equal(khoHoc.getItem('pe-laptop-proj-v1'), 'từ JS');
@@ -160,4 +149,24 @@ test('khoá đã tách ngăn không bị coi là khoá cũ', () => {
   kho.set('pe_ide_code:u7', 'x');
   kho.set('pe-du-an:1:u7', 'y');
   assert.deepEqual(khoaCuConDu(), []);
+});
+
+test('hồ sơ người học (khảo sát, hỏi nhanh, lộ trình, Đấu trường, dự án nhỏ): khách chỉ ở bộ nhớ trang, không đọc thứ người khác để lại', () => {
+  const NGAN = ['pe-ho-so-v1', 'pe-hoi-nhanh-v1', 'pe-lo-trinh:cua-ban', 'pe-dau-truong-v1', 'pe-khao-sat-vua-lam', 'pe-du-an:gio-hoc'];
+  for (const k of [...NGAN, 'pe-ho-so-v1:u7']) kho.set(k, 'của người trước');
+  for (const k of NGAN) {
+    assert.equal(khoHoSo.getItem(k), null, `khách đọc được ${k} có sẵn trên máy`);
+    khoHoSo.setItem(k, 'mới');
+    assert.equal(khoHoSo.getItem(k), 'mới');
+  }
+  assert.deepEqual(ghi, [], 'khách mà đã ghi xuống kho của trình duyệt');
+  assert.deepEqual(Array.from({ length: khoHoSo.length }, (_, i) => khoHoSo.key(i)), NGAN, 'khách liệt kê ra khoá của trình duyệt');
+  dangNhapLa(7);
+  assert.equal(khoHoSo.getItem('pe-ho-so-v1'), 'mới', 'vừa đăng nhập mà mất câu trả lời lúc còn là khách');
+  khoHoSo.setItem('pe-ho-so-v1:u7', 'của 7');
+  assert.deepEqual(ghi, ['pe-ho-so-v1:u7']);
+  assert.equal(kho.get('pe-ho-so-v1'), 'của người trước');
+  khoHoSo.removeItem('pe-ho-so-v1');
+  assert.equal(khoHoSo.getItem('pe-ho-so-v1'), null);
+  assert.equal(kho.get('pe-ho-so-v1'), 'của người trước', 'xoá ngăn khách mà xoá luôn dữ liệu cũ chưa hỏi chủ');
 });

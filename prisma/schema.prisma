@@ -78,6 +78,8 @@ model User {
   quizWon             ArenaQuizMatch[] @relation("QuizWinner")
   quizAnswers         ArenaQuizAnswer[]
   quizRating          ArenaQuizRating?
+  diagnosticAttempts  DiagnosticAttempt[]
+  diagnosticResponses DiagnosticResponse[]
 
   @@index([xp(sort: Desc)], map: "idx_users_xp_desc")
   @@index([streak(sort: Desc)], map: "idx_users_streak_desc")
@@ -706,4 +708,90 @@ model ArenaQuizRating {
 
   @@index([rating(sort: Desc)])
   @@map("arena_quiz_ratings")
+}
+
+model DiagnosticForm {
+  form          String   @db.VarChar(16)
+  version       Int
+  title         String   @db.VarChar(120)
+  minutes       Int      @db.SmallInt
+  rubricVersion String   @map("rubric_version") @db.VarChar(32)
+  active        Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  items    DiagnosticItem[]
+  attempts DiagnosticAttempt[]
+
+  @@id([form, version])
+  @@map("diagnostic_forms")
+}
+
+model DiagnosticItem {
+  id            Int      @id @default(autoincrement())
+  form          String   @db.VarChar(16)
+  formVersion   Int      @map("form_version")
+  itemKey       String   @map("item_key") @db.VarChar(32)
+  position      Int      @db.SmallInt
+  kind          String   @db.VarChar(16)
+  dimension     String   @db.VarChar(24)
+  skill         String   @db.VarChar(64)
+  difficulty    Int      @db.SmallInt
+  rubricVersion String   @map("rubric_version") @db.VarChar(32)
+  prompt        Json     @db.JsonB
+  answer        Json     @db.JsonB
+  contentHash   String   @map("content_hash") @db.Char(64)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  formRef   DiagnosticForm       @relation(fields: [form, formVersion], references: [form, version])
+  responses DiagnosticResponse[]
+
+  @@unique([form, formVersion, itemKey])
+  @@unique([form, formVersion, position])
+  @@map("diagnostic_items")
+}
+
+model DiagnosticAttempt {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @map("user_id")
+  form           String    @db.VarChar(16)
+  formVersion    Int       @map("form_version")
+  rubricVersion  String    @map("rubric_version") @db.VarChar(32)
+  scoringVersion String    @map("scoring_version") @db.VarChar(32)
+  status         String    @default("started") @db.VarChar(16)
+  supervision    String    @default("unsupervised") @db.VarChar(24)
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  deadlineAt     DateTime  @map("deadline_at") @db.Timestamptz(6)
+  submittedAt    DateTime? @map("submitted_at") @db.Timestamptz(6)
+  late           Boolean   @default(false)
+  result         Json?     @db.JsonB
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formRef   DiagnosticForm       @relation(fields: [form, formVersion], references: [form, version])
+  responses DiagnosticResponse[]
+
+  @@unique([userId, form, formVersion])
+  @@index([form, formVersion])
+  @@map("diagnostic_attempts")
+}
+
+model DiagnosticResponse {
+  id            Int      @id @default(autoincrement())
+  attemptId     Int      @map("attempt_id")
+  userId        Int      @map("user_id")
+  itemId        Int      @map("item_id")
+  outcome       String   @db.VarChar(12)
+  scoreNum      Int      @map("score_num") @db.SmallInt
+  scoreDen      Int      @map("score_den") @db.SmallInt
+  given         Json?    @db.JsonB
+  rubricVersion String   @map("rubric_version") @db.VarChar(32)
+  observedAt    DateTime @default(now()) @map("observed_at") @db.Timestamptz(6)
+
+  attempt DiagnosticAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item    DiagnosticItem    @relation(fields: [itemId], references: [id])
+
+  @@unique([attemptId, itemId])
+  @@index([userId])
+  @@index([itemId])
+  @@map("diagnostic_responses")
 }

@@ -74,6 +74,8 @@ export const envValidationSchema = Joi.object({
 
   POSTTEST_DELAY_DAYS: Joi.number().integer().min(0).max(30).default(7),
 
+  DIAGNOSTIC_ENABLED: Joi.boolean().default(false),
+
   JWT_ACCESS_SECRET: Joi.string().min(32).required(),
   JWT_ACCESS_EXPIRES: Joi.string().default('30m'),
   JWT_REFRESH_EXPIRES: Joi.string().default('8h'),

@@ -43,6 +43,8 @@ export const CASCADE_REFS: readonly UserRef[] = [
   'learning_event_consents.user_id',
   'quizzes.user_id',
   'review_quiz_results.user_id',
+  'diagnostic_attempts.user_id',
+  'diagnostic_responses.user_id',
 ];
 
 export const SET_NULL_REFS: readonly UserRef[] = [

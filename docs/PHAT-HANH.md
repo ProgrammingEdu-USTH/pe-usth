@@ -115,3 +115,20 @@ Diễn tập trên một Neon branch con, **không** trên DB thật, rồi ghi 
 - [ ] Chủ dự án cấp quyền xem Vercel, Render, Neon (hoặc điền hộ) cho ba mục **[CẦN XÁC NHẬN]**.
 - [ ] Ghi số giờ/ngày giữ sao lưu thật vào §5.
 - [ ] Diễn tập khôi phục và ghi vào §6.
+
+## 9. Giám sát tự động (issue #25)
+
+`.github/workflows/giam-sat.yml` chạy `scripts/giam-sat.mjs` khoảng 15 phút một lần, chỉ sau khi tệp có mặt trên `main`.
+Mỗi lượt gọi đúng hai địa chỉ công khai: trang chủ và `/health` của API. Không đăng nhập, không gửi dữ liệu người dùng.
+
+- **Hỏng** là: không trả HTTP 200, quá 45 giây, không kết nối được, hoặc `/health` báo `db` khác `up`. Hỏng lượt đầu thì chờ 60 giây
+  rồi thử lại, nên máy chủ vừa ngủ dậy không bị báo.
+- Hỏng cả hai lượt thì mở **một** issue "Production không trả lời (giám sát tự động)" và gán `PCBoiz`. Các lượt sau sửa chính
+  issue đó, không bình luận thêm. Trả lời lại thì ghi khoảng thời gian hỏng rồi tự đóng.
+- Chạy tay: tab Actions → "Giám sát production" → Run workflow. Ở máy mình: `node scripts/giam-sat.mjs`, không có token nên chỉ in
+  kết quả, không mở issue.
+- **Giới hạn:** lịch của GitHub có thể trễ khi họ đông việc, và tự tắt nếu repo công khai 60 ngày không có hoạt động. Hỏng rồi sống
+  lại giữa hai lượt thì không thấy.
+- **Chi phí cần để ý:** `/health` chạy một câu `SELECT 1`, nên mỗi lượt có thể đánh thức DB của Neon. Xem số giờ tính toán ở Neon Console sau
+  vài ngày; tốn quá thì giãn lịch. Việc gọi đều cũng có thể giữ máy chủ Render không ngủ, đừng coi đó là tính năng khi chưa đọc
+  điều khoản của gói đang dùng.

@@ -34,7 +34,7 @@ function monthsToInternship(year, now = new Date()) {
 function audience() {
   const months = monthsToInternship(QM.who().year);
   return h('div', { class: 'for-whom' },
-    h('p', {}, T(O('Dành cho sinh viên CNTT năm 2–3: thấy mã của mình chạy thành hình, rồi tự viết khi không còn hình.', 'For ICT students in years 2–3: watch your code move the shop, then write it with the picture gone.'))),
+    h('p', {}, T(O('Dành cho sinh viên năm nhất: thấy mã của mình chạy thành hình, rồi tự viết khi không còn hình.', 'For first-year students: watch your code move the shop, then write it with the picture gone.'))),
     months == null ? null : h('p', { class: 'countdown' },
       h('b', {}, months ? T(O(`Còn khoảng ${months} tháng`, `About ${months} months`)) : T(O('Đang là lúc thực tập', 'Internship time'))),
       h('span', {}, T(O('ước tính nếu bạn thực tập vào hè sau năm 3', 'assuming an internship in the summer after year 3')))));
@@ -68,7 +68,7 @@ function readiness() {
   return h('section', { class: 'panel readiness' },
     h('h2', {}, T(O('Sẵn sàng thực tập', 'Internship readiness'))),
     h('p', {}, h('b', {}, `${passed}/${items.length} `), T(O('bài bạn đã tự viết trên đề lạ', 'tasks written alone on an unseen problem'))),
-    h('div', { class: 'meter', 'aria-hidden': 'true' }, items.map((x) => h('i', { class: x.done ? 'ok' : '' }))),
+    h('div', { class: 'ready-bar', 'aria-hidden': 'true' }, items.map((x) => h('i', { class: x.done ? 'ok' : '' }))),
     h('ul', {}, items.map((x) => h('li', {}, h('a', { href: '#' + x.id }, `${x.done ? '✓ ' : ''}${skill(x.id)}`), h('small', {}, ` ${name(x.id)}${x.done && x.clean ? T(O(' · không gợi ý', ' · no hints')) : ''}`)))),
     h('p', {}, T(O('Web, mạng và bảo mật chưa có bài tự viết. Tiếp theo: ', 'Web, networking and security have no write-it-alone task yet. Next: ')), h('a', { href: '#ep10' }, T(O('tập phỏng vấn', 'the interview episode'))), '.'));
 }

@@ -1,0 +1,36 @@
+.ph-intro .stage { padding: 0; }
+.quay { position: relative; max-width: none; overflow: hidden; border-radius: 16px; background: linear-gradient(color-mix(in srgb, var(--sky) 60%, var(--surface)), var(--surface) 62%); }
+.quay .scene { position: absolute; left: 0; top: 0; max-width: none; border-radius: 0; overflow: visible; transform-origin: 0 0; transition: transform .9s cubic-bezier(.45, .05, .2, 1); }
+.quay .iso-nhan { transition: transform .9s cubic-bezier(.45, .05, .2, 1); }
+.quay.cat .scene, .quay.cat .iso-nhan { transition: none; }
+
+.iso-nhan { transform: scale(var(--pk, 1)); }
+.scene-mini { --pk: 1.9; }
+
+.ph-intro .scene-wrap { height: clamp(130px, 100vh - 470px, 430px); }
+.ph-intro:has(.guess-list) .scene-wrap { height: clamp(130px, 100vh - 612px, 250px); }
+@media (min-width: 621px) and (max-height: 799px) {
+  .ph-intro:has(.guess-list) .stage { display: none; }
+}
+.ep-grid.case .quay { height: clamp(150px, 100vh - 470px, 320px); }
+.ph-play .scene-mini.quay { height: clamp(130px, 100vh - 560px, 240px); }
+
+@media (max-width: 620px) {
+  .scene-wrap:not(.quay) { --pk: 2.1; }
+  .ep-grid.case .quay { height: clamp(150px, 100svh - 560px, 260px); }
+  .ph-play .scene-mini.quay { height: 130px; }
+  .ph-intro:not(:has(.guess-list)) .scene-wrap { height: clamp(150px, 100vh - 488px, 320px); height: clamp(150px, 100svh - 488px, 320px); }
+  .ph-intro:has(.guess-list) .scene-wrap { height: clamp(130px, 100vh - 696px, 230px); height: clamp(130px, 100svh - 696px, 230px); }
+}
+@media (max-width: 620px) and (max-height: 825px) {
+  .ph-intro:has(.guess-list) .stage { display: none; }
+}
+@media (min-width: 621px) and (max-height: 480px) {
+  #bar { position: static; }
+  .ep-grid.ph-intro:not(:has(.guess-list)) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; max-width: 920px; }
+  .context:has(+ .ph-intro:not(:has(.guess-list))) { max-width: 920px; }
+  .ph-intro:not(:has(.guess-list)) > * > * { grid-column: 2; }
+  .ph-intro:not(:has(.guess-list)) .stage { grid-column: 1; grid-row: 1 / span 4; }
+  .ph-intro:not(:has(.guess-list)) .scene-wrap { height: clamp(200px, 100vh - 40px, 330px); }
+  .ph-intro:not(:has(.guess-list)) .acts { position: static; }
+}

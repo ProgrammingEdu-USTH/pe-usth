@@ -80,6 +80,7 @@ model User {
   quizRating          ArenaQuizRating?
   diagnosticAttempts  DiagnosticAttempt[]
   diagnosticResponses DiagnosticResponse[]
+  purposeConsents     PurposeConsent[]
 
   @@index([xp(sort: Desc)], map: "idx_users_xp_desc")
   @@index([streak(sort: Desc)], map: "idx_users_streak_desc")
@@ -794,6 +795,20 @@ model DiagnosticResponse {
   @@index([userId])
   @@index([itemId])
   @@map("diagnostic_responses")
+}
+
+model PurposeConsent {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  purpose   String   @db.VarChar(32)
+  granted   Boolean
+  version   String   @db.VarChar(32)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt(sort: Desc), id(sort: Desc)], map: "idx_purpose_consents_user_purpose")
+  @@map("purpose_consents")
 }
 
 model WebVital {

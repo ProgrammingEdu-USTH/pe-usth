@@ -28,6 +28,7 @@ import { ArenaModule } from './arena/arena.module';
 import { ArenaQuizModule } from './arena-quiz/arena-quiz.module';
 import { MeModule } from './me/me.module';
 import { DiagnosticModule } from './diagnostic/diagnostic.module';
+import { ConsentModule } from './consent/consent.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { DiagnosticModule } from './diagnostic/diagnostic.module';
     ArenaQuizModule,
     MeModule,
     DiagnosticModule,
+    ConsentModule,
   ],
   controllers: [HealthController],
 })

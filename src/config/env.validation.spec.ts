@@ -206,3 +206,29 @@ describe('envValidationSchema — THROTTLE_* và TRUST_PROXY_HOPS', () => {
     expect((value as Record<string, unknown>).POSTTEST_DELAY_DAYS).toBe(7);
   });
 });
+
+describe('envValidationSchema — CONSENT_TEXT_VERSION (T-13a)', () => {
+  const doc = (v?: string) =>
+    validate(v === undefined ? {} : { CONSENT_TEXT_VERSION: v });
+
+  it('không đặt thì rỗng, tức phần đồng ý TẮT', () => {
+    const { error, value } = doc();
+    expect(error).toBeUndefined();
+    expect(
+      (value as { CONSENT_TEXT_VERSION: string }).CONSENT_TEXT_VERSION,
+    ).toBe('');
+    expect(doc('').error).toBeUndefined();
+  });
+
+  it('nhận chuỗi phiên bản, giữ nguyên dạng chuỗi', () => {
+    const { error, value } = doc('2027-01-15');
+    expect(error).toBeUndefined();
+    expect(
+      (value as { CONSENT_TEXT_VERSION: string }).CONSENT_TEXT_VERSION,
+    ).toBe('2027-01-15');
+  });
+
+  it.each(['v 1', "v'1", 'x'.repeat(33), '<v1>'])('từ chối %s', (v) => {
+    expect(doc(v).error).toBeDefined();
+  });
+});

@@ -78,6 +78,11 @@ export const envValidationSchema = Joi.object({
 
   DIAGNOSTIC_ENABLED: Joi.boolean().default(false),
 
+  CONSENT_TEXT_VERSION: Joi.string()
+    .pattern(/^[A-Za-z0-9._-]{1,32}$/)
+    .allow('')
+    .default(''),
+
   JWT_ACCESS_SECRET: Joi.string().min(32).required(),
   JWT_ACCESS_EXPIRES: Joi.string().default('30m'),
   JWT_REFRESH_EXPIRES: Joi.string().default('8h'),

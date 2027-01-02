@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { isGuestUser } from 'src/auth/khach';
+import { ConsentService } from 'src/consent/consent.service';
 import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 import {
@@ -50,6 +51,7 @@ export class DiagnosticService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly consent: ConsentService,
   ) {}
 
   private chanKhiTat(): void {
@@ -147,6 +149,7 @@ export class DiagnosticService {
   async xemDe(userId: number, form: string) {
     this.chanKhiTat();
     await this.chiThanhVien(userId);
+    await this.consent.doiDongY(userId, 'hoc_can_thiet');
     const de = await this.deDangMo(form);
     const cau = await this.napCau(de.form, de.version);
     const luot = await this.prisma.diagnosticAttempt.findUnique({
@@ -175,6 +178,7 @@ export class DiagnosticService {
   async moLuot(userId: number, form: string) {
     this.chanKhiTat();
     await this.chiThanhVien(userId);
+    await this.consent.doiDongY(userId, 'hoc_can_thiet');
     const de = await this.deDangMo(form);
     const cau = await this.napCau(de.form, de.version);
 
@@ -230,6 +234,7 @@ export class DiagnosticService {
     answers: Record<string, unknown>,
   ) {
     this.chanKhiTat();
+    await this.consent.doiDongY(userId, 'hoc_can_thiet');
     const luot = await this.prisma.diagnosticAttempt.findFirst({
       where: { id: attemptId, userId },
     });

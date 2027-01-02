@@ -10,6 +10,8 @@
 }
 
 :root[data-giao-dien="thien-van"] .scene.iso { --iso-grid: rgb(156 195 255 / .08); background: var(--sky); }
+:root[data-giao-dien="thien-van"] .ph-intro .stage,
+:root[data-giao-dien="thien-van"] .quay { background: var(--sky); }
 :root[data-giao-dien="thien-van"] .iso-glass { fill: #ffd98a; filter: drop-shadow(0 0 9px rgb(255 217 138 / .3)); }
 :root[data-giao-dien="thien-van"] .iso-shadow { fill: #05070d; opacity: .32; }
 
@@ -20,16 +22,38 @@
 :root[data-giao-dien="thien-van"] .profile-line,
 :root[data-giao-dien="thien-van"] .journey > h2,
 :root[data-giao-dien="thien-van"] .page-h,
+:root[data-giao-dien="thien-van"] .ngan-dau h2,
+:root[data-giao-dien="thien-van"] .ngan .muc,
+:root[data-giao-dien="thien-van"] .ngan-cuoi > a,
 :root[data-giao-dien="thien-van"] .season-h,
+:root[data-giao-dien="thien-van"] .side .stars,
+:root[data-giao-dien="thien-van"] :not(.stage) > .goals,
+:root[data-giao-dien="thien-van"] .hint-box,
+:root[data-giao-dien="thien-van"] .ctl .slider,
+:root[data-giao-dien="thien-van"] .ctl .ipf,
+:root[data-giao-dien="thien-van"] .ctl .big-n,
+:root[data-giao-dien="thien-van"] .ctl .tries2,
+:root[data-giao-dien="thien-van"] .ctl .legend-list,
+:root[data-giao-dien="thien-van"] .ctl .checks,
+:root[data-giao-dien="thien-van"] .ctl > .linkbtn,
 :root[data-giao-dien="thien-van"] .ep-head > div:not(.ep-meta) { --ink: var(--ink-nen); --ink-2: var(--ink-nen-2); color: var(--ink-nen); }
 :root[data-giao-dien="thien-van"] #bar .brand,
 :root[data-giao-dien="thien-van"] #bar .maplink { color: var(--ink-nen); }
 :root[data-giao-dien="thien-van"] #bar .exit,
+:root[data-giao-dien="thien-van"] #bar .lui,
 :root[data-giao-dien="thien-van"] .lane-h { color: var(--ink-nen-2); }
+:root[data-giao-dien="thien-van"] .ctl .big-n,
+:root[data-giao-dien="thien-van"] .ctl .tries2,
+:root[data-giao-dien="thien-van"] .ctl .checks { --ok: #7fd6ab; --bad: #ff9d94; }
+:root[data-giao-dien="thien-van"] .ctl .legend-list code,
+:root[data-giao-dien="thien-van"] .ctl .ipf select { color: #221d17; }
+:root[data-giao-dien="thien-van"] .stage .lane-h { color: var(--ink-2); }
 :root[data-giao-dien="thien-van"] .why a,
+:root[data-giao-dien="thien-van"] .side a.lesson,
 :root[data-giao-dien="thien-van"] .feedback-line a { color: var(--link-nen); }
 :root[data-giao-dien="thien-van"] .countdown b { color: var(--accent-nen); }
-:root[data-giao-dien="thien-van"] .acts .btn.ghost { color: var(--ink-nen); border-color: var(--line-nen); }
+:root[data-giao-dien="thien-van"] .acts .btn.ghost,
+:root[data-giao-dien="thien-van"] .ctl > .row .btn.ghost { color: var(--ink-nen); border-color: var(--line-nen); }
 
 :root[data-giao-dien="thien-van"] body { background-image: none; }
 :root[data-giao-dien="thien-van"]::before,

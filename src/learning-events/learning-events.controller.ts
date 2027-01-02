@@ -24,6 +24,10 @@ export class RecordEventsDto {
 export class SetConsentDto {
   @IsBoolean({ message: '`granted` phải là true hoặc false.' })
   granted!: boolean;
+
+  @IsOptional()
+  @IsBoolean({ message: '`webVitals` phải là true hoặc false.' })
+  webVitals?: boolean;
 }
 
 @Controller('events')
@@ -55,6 +59,6 @@ export class LearningEventsController {
     },
   })
   setConsent(@CurrentUserId() userId: number, @Body() dto: SetConsentDto) {
-    return this.events.ghiDongY(userId, dto.granted);
+    return this.events.ghiDongY(userId, dto.granted, dto.webVitals);
   }
 }

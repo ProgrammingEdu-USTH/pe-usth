@@ -3,9 +3,10 @@ import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 import {
-  canHoiLai,
-  conHieuLuc,
+  dongYChoNhatKy,
+  nenHoiLaiNhatKy,
   PHIEN_BAN_DONG_Y,
+  PHIEN_BAN_WEB_VITALS,
   type BanGhiDongY,
 } from './learning-event-consent';
 import {
@@ -44,7 +45,7 @@ export class LearningEventsService {
     const { events, dropped, reasons } = locLo(raw);
     const clientSentAt = gioClientHoacNull(sentAt);
 
-    if (!conHieuLuc(await this.banGhiDongY(userId))) {
+    if (!dongYChoNhatKy(await this.banGhiDongY(userId))) {
       return {
         ok: true,
         accepted: 0,
@@ -87,15 +88,20 @@ export class LearningEventsService {
   async trangThaiDongY(userId: number): Promise<TrangThaiDongY> {
     const ban = await this.banGhiDongY(userId);
     return {
-      granted: conHieuLuc(ban),
-      shouldAsk: canHoiLai(ban),
+      granted: dongYChoNhatKy(ban),
+      shouldAsk: nenHoiLaiNhatKy(ban),
       version: PHIEN_BAN_DONG_Y,
     };
   }
 
-  async ghiDongY(userId: number, granted: boolean): Promise<TrangThaiDongY> {
+  async ghiDongY(
+    userId: number,
+    granted: boolean,
+    webVitals = false,
+  ): Promise<TrangThaiDongY> {
+    const version = webVitals ? PHIEN_BAN_WEB_VITALS : PHIEN_BAN_DONG_Y;
     await this.prisma.learningEventConsent.create({
-      data: { userId, granted, version: PHIEN_BAN_DONG_Y },
+      data: { userId, granted, version },
     });
     return this.trangThaiDongY(userId);
   }

@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { CoursesModule } from './courses/courses.module';
 import { LessonsModule } from './lessons/lessons.module';
 import { LearningEventsModule } from './learning-events/learning-events.module';
+import { WebVitalsModule } from './web-vitals/web-vitals.module';
 import { AchievementsModule } from './achievements/achievements.module';
 import { QuizzesModule } from './quizzes/quizzes.module';
 import { StatsModule } from './stats/stats.module';
@@ -42,6 +43,7 @@ import { DiagnosticModule } from './diagnostic/diagnostic.module';
     CoursesModule,
     LessonsModule,
     LearningEventsModule,
+    WebVitalsModule,
     AchievementsModule,
     QuizzesModule,
     StatsModule,

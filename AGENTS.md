@@ -92,6 +92,8 @@ node scripts/check-da-deploy.mjs       # bản trên main ĐÃ LÊN production c
 node scripts/smoke-prod.mjs --sha <SHA>  # SMOKE PRODUCTION CHỈ ĐỌC (T-04): trang chủ, /health, /health/ready,
                                        # SHA bản dựng, độ trễ lượt 1/2, lộ thông tin; 5 GET, không /api, không bài học
 node --test scripts/smoke-prod.test.mjs  # 12 ca bằng fetch giả: lệch SHA, DB chết, quá hạn, lỗi mạng, lộ thông tin
+node scripts/giam-sat.mjs              # GIÁM SÁT (#25): trang chủ + /health, hỏng hai lượt mới tính; không token thì chỉ in. Lịch ở
+                                       # .github/workflows/giam-sat.yml, cách dùng ở docs/PHAT-HANH.md mục 9
 node scripts/ablate.mjs --tep <t> --ve-head --lenh "<lệnh>"   # GIEO khiếm khuyết rồi
                                        # đếm ca đỏ; nó TỪ CHỐI in một con số khi không
                                        # chứng minh được bộ test đã CHẠY. Dùng nó thay

@@ -1,0 +1,29 @@
+name: Giám sát production
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: giam-sat-production
+  cancel-in-progress: false
+
+jobs:
+  kiem:
+    runs-on: ubuntu-latest
+    if: github.repository == 'ProgrammingEdu-USTH/pe-usth'
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/giam-sat.mjs
+          sparse-checkout-cone-mode: false
+      - run: node scripts/giam-sat.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

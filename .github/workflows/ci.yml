@@ -259,5 +259,7 @@ jobs:
 
       - run: node --test scripts/chan-doan-that/do.test.mjs
 
+      - run: node --test scripts/giam-sat.test.mjs
+
       - run: node --test scripts/check-gan-bai.test.mjs
       - run: node scripts/check-gan-bai.mjs

@@ -31,7 +31,7 @@ test('xem trước: chọn Đài thiên văn thì / là đài, đổi về lofi 
   await so(page).getByRole('link', { name: /Ôn tập/ }).click();
   await expect(page).toHaveURL(/\/goc-hoc#practice$/);
 
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'networkidle' });
   await page.evaluate(() => {
     location.hash = '#achievements';
   });

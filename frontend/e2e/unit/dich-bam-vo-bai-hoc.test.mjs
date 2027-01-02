@@ -24,6 +24,7 @@ const TEP = [
   'src/components/auth/auth.module.css',
   'src/components/dai-thien-van/phong-quan-trac.module.css',
   'src/components/dai-thien-van/vu-tru.module.css',
+  'src/components/dai-thien-van/boong-quan-sat.module.css',
   'src/components/lo-trinh/lo-trinh.module.css',
   'src/components/lo-trinh/cua-ban.module.css',
   'src/components/du-an/du-an.module.css',
@@ -101,8 +102,6 @@ const NGOAI_TAM = {
     'Một việc trong sơ đồ use case: nhóm SVG, vùng bấm là `<rect class=vungViec>` cao bằng cả hàng. Đo ở khổ 390 '
     + 'trên Chromium 22/12/2026, năm việc: 130×48px.',
 };
-
-
 
 function hieuLuc(rules, sel, prop) {
   let v = null;

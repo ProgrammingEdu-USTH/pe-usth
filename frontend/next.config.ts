@@ -156,7 +156,7 @@ const nextConfig: NextConfig = {
         source: "/static/fonts/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }],
       },
-      ...["/dai-thien-van/:name.webp", "/dai-thien-van/bia/:name.svg", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
+      ...["/dai-thien-van/:name.webp", "/dai-thien-van/boong/:name.webp", "/dai-thien-van/bia/:name.svg", "/dai-thien-van/phong-chu/:name.woff2"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
         ...(THIEN_VAN_DOT_2 ? {} : { has: [xemTruoc] }),

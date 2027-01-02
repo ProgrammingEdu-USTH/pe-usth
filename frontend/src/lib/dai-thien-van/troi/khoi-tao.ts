@@ -10,7 +10,7 @@ export const SAO_MOI_KHUNG = 6000;
 const cot = (m: M3) => new Float32Array(chuyenVi(m));
 const khungKe = () => new Promise<number>((xong) => requestAnimationFrame(xong));
 
-function chuongTrinh(gl: WebGL2RenderingContext, dinh: string, manh: string): WebGLProgram {
+export function chuongTrinh(gl: WebGL2RenderingContext, dinh: string, manh: string): WebGLProgram {
   const p = gl.createProgram();
   for (const [loai, nguon] of [[gl.VERTEX_SHADER, dinh], [gl.FRAGMENT_SHADER, manh]] as const) {
     const s = gl.createShader(loai) as WebGLShader;
@@ -22,7 +22,7 @@ function chuongTrinh(gl: WebGL2RenderingContext, dinh: string, manh: string): We
   return p;
 }
 
-async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
+export async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
   const mo = gl.getExtension('KHR_parallel_shader_compile');
   if (mo) while (!gl.isContextLost() && !ds.every((p) => gl.getProgramParameter(p, mo.COMPLETION_STATUS_KHR))) await khungKe();
   for (const p of ds) {
@@ -32,7 +32,7 @@ async function choDich(gl: WebGL2RenderingContext, ds: WebGLProgram[]) {
   }
 }
 
-async function hamMay(gl: WebGL2RenderingContext, ve: { chuongTrinh: WebGLProgram; vaoKhung: boolean; goi: () => void }[]) {
+export async function hamMay(gl: WebGL2RenderingContext, ve: { chuongTrinh: WebGLProgram; vaoKhung: boolean; goi: () => void }[]) {
   const tam = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tam);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1);

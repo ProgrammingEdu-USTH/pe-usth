@@ -2,7 +2,10 @@ import {
   canHoiLai,
   conHieuLuc,
   dauAnPhamVi,
+  dongYChoNhatKy,
+  nenHoiLaiNhatKy,
   PHIEN_BAN_DONG_Y,
+  PHIEN_BAN_WEB_VITALS,
 } from './learning-event-consent';
 
 describe('conHieuLuc', () => {
@@ -71,5 +74,63 @@ describe('dauAnPhamVi', () => {
 
   it('phiên bản có dạng ngày, không phải v1/v2', () => {
     expect(PHIEN_BAN_DONG_Y).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('PHIEN_BAN_WEB_VITALS', () => {
+  it('cũng theo dạng ngày, và khác PHIEN_BAN_DONG_Y', () => {
+    expect(PHIEN_BAN_WEB_VITALS).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(PHIEN_BAN_WEB_VITALS).not.toBe(PHIEN_BAN_DONG_Y);
+  });
+});
+
+describe('dongYChoNhatKy', () => {
+  it('chưa hỏi, hoặc đã từ chối -> KHÔNG được ghi (giống conHieuLuc)', () => {
+    expect(dongYChoNhatKy(null)).toBe(false);
+    expect(dongYChoNhatKy({ granted: false, version: PHIEN_BAN_DONG_Y })).toBe(
+      false,
+    );
+  });
+
+  it('đồng ý PHIEN_BAN_DONG_Y -> được ghi nhật ký (chưa chắc được đo hiệu năng)', () => {
+    expect(dongYChoNhatKy({ granted: true, version: PHIEN_BAN_DONG_Y })).toBe(
+      true,
+    );
+  });
+
+  it('GHIM: đồng ý PHIEN_BAN_WEB_VITALS CŨNG được ghi nhật ký — đây là lý do hàm này tồn tại', () => {
+    expect(
+      dongYChoNhatKy({ granted: true, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(true);
+  });
+
+  it('từ chối ở PHIEN_BAN_WEB_VITALS -> KHÔNG được ghi nhật ký (rút CẢ HAI)', () => {
+    expect(
+      dongYChoNhatKy({ granted: false, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(false);
+  });
+});
+
+describe('nenHoiLaiNhatKy', () => {
+  it('đã quyết ở MỘT trong hai phiên bản (dù đồng ý hay từ chối) -> KHÔNG hỏi lại', () => {
+    expect(nenHoiLaiNhatKy({ granted: true, version: PHIEN_BAN_DONG_Y })).toBe(
+      false,
+    );
+    expect(nenHoiLaiNhatKy({ granted: false, version: PHIEN_BAN_DONG_Y })).toBe(
+      false,
+    );
+    expect(
+      nenHoiLaiNhatKy({ granted: true, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(false);
+    expect(
+      nenHoiLaiNhatKy({ granted: false, version: PHIEN_BAN_WEB_VITALS }),
+    ).toBe(false);
+  });
+
+  it('chưa hỏi bao giờ, hoặc bản ghi mang một phiên bản lạ -> hỏi', () => {
+    expect(nenHoiLaiNhatKy(null)).toBe(true);
+    expect(nenHoiLaiNhatKy({ granted: true, version: '2020-01-01' })).toBe(
+      true,
+    );
   });
 });

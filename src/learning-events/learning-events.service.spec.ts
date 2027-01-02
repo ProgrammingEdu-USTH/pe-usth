@@ -3,7 +3,10 @@ import { Test } from '@nestjs/testing';
 import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
 
-import { PHIEN_BAN_DONG_Y } from './learning-event-consent';
+import {
+  PHIEN_BAN_DONG_Y,
+  PHIEN_BAN_WEB_VITALS,
+} from './learning-event-consent';
 import { GIOI_HAN } from './learning-event-kinds';
 import { LearningEventsService } from './learning-events.service';
 
@@ -333,5 +336,53 @@ describe('LearningEventsService — cổng đồng ý', () => {
       shouldAsk: true,
       version: PHIEN_BAN_DONG_Y,
     });
+  });
+
+  it('`ghiDongY` với `webVitals: true` ghi phiên bản MỞ RỘNG, không phải v1', async () => {
+    datDongY({ granted: true, version: PHIEN_BAN_DONG_Y });
+    await service.ghiDongY(7, true, true);
+
+    expect(prisma.learningEventConsent.create.mock.calls[0][0].data).toEqual({
+      userId: 7,
+      granted: true,
+      version: PHIEN_BAN_WEB_VITALS,
+    });
+  });
+
+  it('`webVitals` thiếu (client cũ) -> vẫn ghi v1 như trước, không tự nâng phiên bản', async () => {
+    datDongY(null);
+    await service.ghiDongY(7, true);
+
+    expect(prisma.learningEventConsent.create.mock.calls[0][0].data).toEqual({
+      userId: 7,
+      granted: true,
+      version: PHIEN_BAN_DONG_Y,
+    });
+  });
+
+  it('GHIM: đã đồng ý PHIEN_BAN_WEB_VITALS -> `record()` VẪN ghi nhật ký bình thường', async () => {
+    datDongY({ granted: true, version: PHIEN_BAN_WEB_VITALS });
+    const res = await service.record(7, [suKien()]);
+
+    expect(prisma.learningEvent.createMany).toHaveBeenCalledTimes(1);
+    expect(res.refused).toBeUndefined();
+    expect(res.accepted).toBe(1);
+  });
+
+  it('`trangThaiDongY` sau khi đồng ý v2 -> granted true, shouldAsk false', async () => {
+    datDongY({ granted: true, version: PHIEN_BAN_WEB_VITALS });
+    expect(await service.trangThaiDongY(7)).toEqual({
+      granted: true,
+      shouldAsk: false,
+      version: PHIEN_BAN_DONG_Y,
+    });
+  });
+
+  it('từ chối Ở PHIEN_BAN_WEB_VITALS -> `record()` KHÔNG ghi (rút CẢ HAI)', async () => {
+    datDongY({ granted: false, version: PHIEN_BAN_WEB_VITALS });
+    const res = await service.record(7, [suKien()]);
+
+    expect(prisma.learningEvent.createMany).not.toHaveBeenCalled();
+    expect(res.refused).toBe('no-consent');
   });
 });

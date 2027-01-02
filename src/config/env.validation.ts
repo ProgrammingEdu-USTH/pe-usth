@@ -51,6 +51,8 @@ export const envValidationSchema = Joi.object({
   THROTTLE_EVENTS_TTL_SECONDS: throttleTtl(3600),
   THROTTLE_CONSENT_LIMIT: throttleLimit(20),
   THROTTLE_CONSENT_TTL_SECONDS: throttleTtl(3600),
+  THROTTLE_WEB_VITALS_LIMIT: throttleLimit(60),
+  THROTTLE_WEB_VITALS_TTL_SECONDS: throttleTtl(60),
   THROTTLE_FORUM_POST_LIMIT: throttleLimit(10),
   THROTTLE_FORUM_POST_TTL_SECONDS: throttleTtl(600),
   THROTTLE_FORUM_COMMENT_LIMIT: throttleLimit(30),

@@ -1,18 +1,3 @@
-/**
- * Chấm thử 40 bài PE v3 bằng CHÍNH Pyodide 0.27.7 và CHÍNH bộ chấm của trình
- * duyệt (frontend/public/static/js/studio-harness.py):
- *
- *   1. lời giải mẫu phải đạt MỌI ca, không lỗi;
- *   2. code khởi tạo (khung trống) phải trượt ít nhất một ca — nếu không,
- *      học viên bấm nộp ngay là qua bài;
- *   3. mỗi biến thể sai soạn trong lessons_*.py (đúng "Lỗi thường gặp" của PDF)
- *      phải trượt ít nhất một ca — đây là bằng chứng ca chấm bắt được lỗi thật.
- *
- * Pyodide không nằm trong dependencies của repo. Cài tạm rồi chạy:
- *   npm i --no-save pyodide@0.27.7
- *   python scripts/pe-v3/build.py
- *   node scripts/pe-v3/check-pyodide.mjs [MA_BAI,MA_BAI...] [--verbose]
- */
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';

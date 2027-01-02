@@ -1,0 +1,85 @@
+.ai {
+  max-width: 860px;
+}
+
+.goc p code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--lt-card);
+}
+
+.ba {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 2px solid var(--lt-ink-line);
+  border-radius: 12px;
+  background: var(--lt-paper);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ba li[data-doi] {
+  background: var(--lt-stop-soft);
+  box-shadow: inset 6px 0 0 var(--lt-walked);
+  padding-left: 20px;
+}
+
+.ba strong {
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.ba s {
+  color: var(--lt-ink-soft);
+}
+
+.noi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lt-accent-ink);
+}
+
+.noi b {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--lt-nhan-vao);
+  color: var(--lt-mark-tick);
+  font-size: 12px;
+}
+
+.noi b[data-lai] {
+  background: var(--lt-done);
+  color: var(--lt-done-ink);
+}
+
+.an {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.chiHep {
+  display: none;
+  margin-top: 12px;
+}
+
+@media (max-width: 899.98px) {
+  .chiHep {
+    display: inline-flex;
+  }
+}

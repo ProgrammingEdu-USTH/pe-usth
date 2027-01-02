@@ -1,6 +1,3 @@
-// `/dai-thien-van` — PHÒNG QUAN TRẮC của giao diện "Đài thiên văn". Giáo trình đọc TĨNH ở máy chủ (khách vãng lai thấy đủ
-// mà không một lời gọi mạng); số của người học lấy ở client và chỉ khi máy đã có phiên (xem PhongQuanTrac.tsx).
-// Khi đợt 2 còn khoá, đường này trả 404 cho máy không mang cookie xem trước (next.config.ts, beforeFiles).
 import type { Metadata } from 'next';
 
 import { BOOKSHELF_COURSES } from '@/components/bookshelf/bookshelf-catalog';
@@ -17,12 +14,10 @@ import { splitLessonTitle, type ModuleRow } from '@/lib/goc-hoc';
 
 const COURSE_ID = 'python_advanced';
 
-/** Lối từ phòng sang các khoá: Vũ trụ khoá học (cửa sổ, ống kính và một mục trong sổ cùng dẫn tới đó). */
 const LOI_RA = { ten: 'Vũ trụ khoá học', href: GOC_VU_TRU };
 
 export const metadata: Metadata = {
   title: 'Programming EDU — Đài thiên văn',
-  // Đứng cạnh trang chủ thì đừng cho máy tìm kiếm coi là trang chủ thứ hai.
   ...(DAI_LA_TRANG_CHU ? {} : { robots: { index: false } }),
 };
 
@@ -42,7 +37,6 @@ export default function DaiThienVanPage() {
 
   return (
     <>
-      {/* Đài là trang chủ của người chọn theme: đánh thức máy chủ ở đây như Góc học. */}
       <DanhThucMayChu />
       <PhongQuanTrac
         courseId={COURSE_ID}

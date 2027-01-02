@@ -1,8 +1,3 @@
-/**
- * Sao: mỗi sao một tấm vuông vẽ lặp (instancing). Lõi Gauss, quầng, và gai nhiễu xạ bốn cánh của sao sáng (bóng giá đỡ
- * gương phụ trong kính phản xạ). Cường độ ∝ f^0,38 để sao sáng và sao mờ cách nhau đủ mà sao mờ không mất.
- * Lấp lánh và mờ dần gần chân trời CHỈ có khi có khí quyển (`uKhi`).
- */
 export const VS_SAO = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aHuong; layout(location=1) in vec4 aMau; layout(location=2) in float aHat;

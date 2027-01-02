@@ -1,25 +1,8 @@
-/**
- * Dọn `web_vitals` quá hạn 90 ngày (HAN_LUU_NGAY) — issue #9.
- *
- * KHÔNG phải job tự động: cùng chủ đích với `scripts/learning-events/truy-van.sql`
- * (xem mục "ĐÓNG ĐỢT THỬ NGHIỆM" ở đó) — một job chưa ai kiểm là thứ sẽ hoặc
- * không chạy (rồi tưởng đã chạy) hoặc chạy quá tay. Đây là một lệnh người chạy.
- *
- * Mặc định CHẠY THỬ (chỉ đếm, không xoá). `--apply` bắt buộc kèm
- * `--expected-host=<host DATABASE_URL>` — cùng hàng rào đã dùng ở
- * `cleanup-guest-accounts.ts`: gõ nhầm biến môi trường thì script DỪNG thay vì
- * xoá nhầm trên một DB khác với host người chạy nghĩ.
- *
- * CHẠY (từ thư mục gốc repo, cần .env có DATABASE_URL):
- *   npx ts-node scripts/web-vitals/cleanup.ts                                   # xem trước
- *   npx ts-node scripts/web-vitals/cleanup.ts --apply --expected-host=<host>
- */
 import 'dotenv/config';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import { PrismaClient } from '../../src/generated/prisma';
 import { HAN_LUU_NGAY } from '../../src/learning-events/learning-event-kinds';
 
-/** Dùng đồng hồ CỦA DB cho mốc đếm lẫn mốc xoá, để hai lệnh không lệch nhau vì đồng hồ máy chạy script. */
 export async function cleanup(
   db: PrismaClient,
   apply: boolean,

@@ -8,10 +8,6 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { WebVitalsService } from './web-vitals.service';
 import type { CreateWebVitalDto } from './dto/create-web-vital.dto';
 
-/**
- * Theo đúng khuôn `PrismaMock` đã dọn ở `learning-events.service.spec.ts`:
- * kiểu thật ở phần ĐỐI SỐ, `Promise<unknown>` cho giá trị trả về là đủ.
- */
 type AsyncMock<A extends unknown[] = unknown[]> = jest.Mock<
   Promise<unknown>,
   A
@@ -72,9 +68,6 @@ describe('WebVitalsService.record', () => {
   });
 
   it('chỉ đồng ý PHIEN_BAN_DONG_Y (chưa từng được hỏi về đo hiệu năng) -> 403', async () => {
-    // Đây CHÍNH LÀ lý do route này không dùng `dongYChoNhatKy` như
-    // `LearningEventsService` — hộp xin đồng ý gốc không nhắc gì tới đo hiệu
-    // năng, nên "đã đồng ý ghi nhật ký" không phải "đã đồng ý đo hiệu năng".
     datDongY({ granted: true, version: '2026-11-19' });
     await expect(service.record(7, mau)).rejects.toThrow(ForbiddenException);
     expect(prisma.webVital.create).not.toHaveBeenCalled();

@@ -1,7 +1,5 @@
 'use client';
 
-// Port lesson_htmlcss.html — markup 1:1 (xem lesson/python/page.tsx về cơ chế port).
-
 import { useEffect } from 'react';
 
 import PageStyles from '@/components/PageStyles';
@@ -23,7 +21,6 @@ const SCRIPTS = [
 
 export default function LessonHtmlcssPage() {
   useEffect(() => {
-    // lesson.css áp dark tech theme qua selector body.lesson-page — phải gắn class lên <body>
     document.body.classList.add('lesson-page');
     return () => { document.body.classList.remove('lesson-page'); };
   }, []);
@@ -56,7 +53,6 @@ export default function LessonHtmlcssPage() {
             <i className="fa-solid fa-gem text-brand-primary"></i>
             <span id="gems-count" className="font-bold text-brand-primary">0</span>
           </div>
-          {/* <a> thường: lối ra khỏi bài học tải lại trang để bỏ các script legacy của bài (main.js, tailwind CDN). */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/" className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-2xl text-sm font-bold text-gray-600 hover:bg-gray-200 transition-colors">
             <i className="fa-solid fa-arrow-left"></i> Khóa học

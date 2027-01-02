@@ -1,14 +1,6 @@
-/**
- * Tiến độ mini project, lưu TRÊN MÁY người học (localStorage). Không có đường nào ở máy chủ nhận nó: ca thử nằm trong
- * trang nên máy chủ cũng chỉ tin lời máy khách. Chỉ giữ hai thứ: file code đang viết dở và các chặng đã qua.
- *
- * Đổi đề hay ca thử thì đổi `phienBan` của project: bản lưu cũ bị bỏ (đúng cách `useLessonDraft` bỏ nháp khi bài đổi
- * `revision`), thay vì cho người học chạy code cũ với đề mới rồi báo "đã xong" sai.
- */
 export type TienDoLam = { code: string | null; xong: string[] };
 
 export const TIEN_TO_KHOA = 'pe-du-an:';
-/** Trần độ dài file lưu: đủ rộng cho một project, đủ hẹp để dữ liệu hỏng không phình localStorage. */
 export const TRAN_CODE = 20000;
 
 type Kho = Pick<Storage, 'getItem' | 'setItem'>;
@@ -24,7 +16,6 @@ function khoMay(): Kho | null {
 
 export const khoaLuu = (id: string) => `${TIEN_TO_KHOA}${id}`;
 
-/** Dữ liệu hỏng, sai phiên bản, chặng đã bị gỡ: đều bị bỏ qua, trả về trạng thái trống. */
 export function docTienDoLam(du: Mo, kho: Kho | null = khoMay()): TienDoLam {
   const trong: TienDoLam = { code: null, xong: [] };
   try {
@@ -41,7 +32,6 @@ export function docTienDoLam(du: Mo, kho: Kho | null = khoMay()): TienDoLam {
   }
 }
 
-/** Trả `false` khi trình duyệt không cho ghi, để giao diện đừng báo đã lưu. */
 export function ghiTienDoLam(du: Mo, t: TienDoLam, kho: Kho | null = khoMay()): boolean {
   if (!kho) return false;
   try {
@@ -52,7 +42,6 @@ export function ghiTienDoLam(du: Mo, t: TienDoLam, kho: Kho | null = khoMay()): 
   }
 }
 
-/** Chặng đầu tiên chưa xong (mặc định mở chặng này), hoặc chặng cuối khi đã xong hết. */
 export function changTiep(du: Mo, xong: readonly string[]): number {
   const i = du.chang.findIndex((c) => !xong.includes(c.id));
   return i < 0 ? du.chang.length - 1 : i;

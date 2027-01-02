@@ -1,28 +1,3 @@
-// Hàng nút điều hướng của Góc học phải THẤY HẾT trên điện thoại, không đòi vuốt.
-//
-// VÌ SAO CÓ CỔNG NÀY. Người thử `will` báo 07/11/2026: *"size nhỏ phát là mất
-// nút, có thể cho làm 2 hàng xuống"*. Đo trên production:
-//
-//   | khổ     | hàng nút tràn ngang | mục nằm trong mép |
-//   |---------|---------------------|-------------------|
-//   | 360×640 | **425px**           | **2/5**           |
-//   | 390×844 | **395px**           | **2/5**           |
-//   | 480×800 | 305px               | 3/5               |
-//   | 768×1024| 17px                | 4/5               |
-//
-// Ba mục KHÔNG mất hẳn — `.menu` cuộn ngang được — nhưng dấu hiệu duy nhất là
-// 28px mờ ở mép phải một dải cao 48px. `will` là người thứ hai trong repo này
-// đọc một đường đi phải-đoán thành "không có" (lần đầu là nút "Quay lại", năm
-// người cùng báo). Nên luật ở đây KHÔNG phải "có cuộn được không" mà là **hàng
-// nút không được là một vùng cuộn ngang**.
-//
-// Sau khi xuống hàng, đo lại trên production: **5/5 trong mép ở MỌI khổ**, tràn
-// ngang **0**, chip vẫn **48px**, chữ không bị cắt. 3 hàng ở 360–390, 2 từ 480.
-//
-// GIỚI HẠN PHẢI NÓI RA: cổng này đọc CSS TĨNH. Nó chứng minh được "hàng nút đã
-// khai xuống hàng và thôi cuộn ngang", KHÔNG chứng minh được "năm mục nằm trong
-// mép" — câu đó cần layout thật, và số đo ở bảng trên là của Chrome trên
-// production, không của cổng này.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -33,18 +8,6 @@ const GOC = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CSS = readFileSync(join(GOC, 'src', 'components', 'goc-hoc', 'scene.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
-/**
- * Thân của MỌI khối `@media (max-width: 820px){…}`, nối lại, cắt bằng phép đếm
- * ngoặc.
- *
- * PHẢI LẤY CẢ BA, không lấy khối đầu. `scene.css` có **ba** khối cùng điều kiện
- * ấy (dòng 83 · 618 · 631) và luật của hàng nút nằm ở khối CUỐI. Bản đầu của
- * hàm này `search()` rồi dừng ở khối thứ nhất — 169 ký tự, không có `.menu` nào
- * — nên nó bóc đúng một khối không liên quan. Lần này nó ĐỎ nên tôi thấy; nếu
- * khối đầu tình cờ có một luật `.menu` thì cổng đã XANH vì lý do sai. Đúng bẫy
- * "một regex mơ hồ là một cổng hỏng, và nó hỏng theo CẢ HAI chiều" trong
- * AGENTS.md.
- */
 function khoiDienThoai(css) {
   const re = /@media\s*\(\s*max-width:\s*820px\s*\)\s*\{/g;
   const ra = [];
@@ -60,7 +23,6 @@ function khoiDienThoai(css) {
   return ra.length ? ra.join('\n') : null;
 }
 
-/** Thân của luật có selector ĐÚNG BẰNG `sel`, trong một đoạn CSS phẳng. */
 function than(doan, sel) {
   const re = /([^{}]+)\{([^{}]*)\}/g;
   const ra = [];
@@ -75,8 +37,6 @@ function than(doan, sel) {
 const DT = khoiDienThoai(CSS);
 
 test('phép bóc khối điện thoại còn đọc được — rỗng thì mọi luật dưới đây vô nghĩa', () => {
-  /* 01/12/2026: gỡ màn Lộ trình trong phòng nên các khối này còn ~1.500 ký tự (hai khối đầu chỉ ~330; ngưỡng
-     vẫn bắt được phép bóc trượt). */
   assert.ok(DT && DT.length > 1200,
     `chỉ bóc được ${DT ? DT.length : 0} ký tự từ các khối @media(max-width:820px) — `
     + 'phép đếm ngoặc đã trượt, và khi đó mọi ca sau XANH vì không chứng minh gì. '

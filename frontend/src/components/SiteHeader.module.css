@@ -1,12 +1,3 @@
-/* Thanh đầu trang — bảng token --ds-* của bản thiết kế v2 (lint:tokens cấm hex).
-
-   15/10/2026 — chuyển từ bảng xanh dương --edu-* sang bảng kem --ds-*. Thanh này
-   có mặt ở trang chủ, trang khoá, /ide và /practice; trong đó /practice và trang
-   chủ đã là nền kem, nên một thanh xanh dương ở trên là hai bảng màu trên CÙNG
-   MỘT khung nhìn. --ds-* nạp ở mọi trang qua PageStyles (xem chú thích TOKENS_CSS
-   ở đó), nên không trang nào vẽ thanh này bằng biến không tồn tại.
-
-   Thanh này nay đứng ở /ide. */
 .bar {
   display: flex;
   align-items: center;
@@ -18,11 +9,6 @@
   font-family: var(--edu-font);
   position: relative;
 }
-/* Vạch chân header.
-   Bản cũ là gradient xanh→đỏ phủ `opacity: .35`. Hai điều sai: bảng v2 không có
-   gradient thương hiệu, và làm nhạt bằng `opacity` là cách nhanh nhất để một
-   giá trị tụt khỏi bảng mà không ai đo được. Nay là một đường `line` đặc —
-   thuần trang trí (thanh đã tách khỏi nội dung bằng khoảng trắng). */
 .bar::after {
   content: '';
   position: absolute;
@@ -31,10 +17,6 @@
   background: var(--ds-line);
 }
 
-/* Bản trang chủ: thanh phủ hết bề ngang, nền `paper` + viền chân phẳng.
-   Bỏ `backdrop-filter: blur(12px)`: nền cũ (--edu-nav-bg) là trắng 72% nên blur
-   có việc để làm; `paper` ĐẶC nên blur chỉ còn là một lớp hợp ảnh tốn GPU mà
-   không ai thấy. */
 .fullBar {
   position: sticky;
   top: 0;
@@ -51,24 +33,17 @@
   gap: 6px;
   font-size: var(--ds-fs-lead);
   font-weight: 700;
-  /* Chiều cao dòng khai bằng số: để `normal` thì phông web tải xong làm thanh đổi cao và đẩy cả trang
-     (đo ở /ide 26/11/2026: CLS 0,285 trên điện thoại). */
   line-height: 1.25;
   letter-spacing: -0.01em;
   text-decoration: none;
-  min-height: 44px; /* đích bấm: đo 25px trên điện thoại 28/11/2026 */
+  min-height: 44px;
 }
 
-/* Bản cũ: "Programming" xanh accent + "EDU" đỏ. Bảng v2 cho mỗi họ nhấn ĐÚNG
-   MỘT vai ngữ nghĩa, và đỏ (`sanguine`) là màu "chú ý" — tên sản phẩm không
-   phải lời cảnh báo. Nay: tên bằng mực, phần nhấn bằng tím (`violet` = "vị trí
-   và lựa chọn, liên kết" — và đây đúng là liên kết về trang chủ). */
 .brandName { color: var(--ds-ink); }
 .brandAccent { color: var(--ds-violet); }
 
-/* Nút icon theo bản thiết kế §1.4: 48 × 48, bo tròn, viền `ink` 2px. Bản cũ
-   42 × 42 — dưới vùng chạm tối thiểu 44 × 44 mà bản thiết kế chốt — và viền
-   `pill-border` là trắng 85%, tức gần như không thấy trên nền sáng. */
+.snow { margin-right: -6px; }
+
 .theme {
   display: inline-flex;
   align-items: center;
@@ -82,22 +57,13 @@
   border-radius: var(--ds-r-pill);
   cursor: pointer;
   transition: color 0.15s ease, background 0.15s ease;
-  /* `width` chỉ là cỡ GỢI Ý trong flex: nội dung duy nhất là một icon 20px nên
-     cỡ tối thiểu tự động gần như bằng 0, và khi hàng hẹp (390px) flex-shrink
-     bóp nút còn 23 × 48 — hình tròn thành một viên thuốc dựng đứng, dưới vùng
-     chạm 44px mà chính chú thích trên đã chốt. Nav có overflow-x:auto, nên để
-     NAV co chứ không để nút co. */
   flex: none;
 }
-/* Guard con trỏ thật: trên màn cảm ứng `:hover` DÍNH LẠI sau cú chạm nên
-   phần tử kẹt ở trạng thái "đang trỏ vào" — đo 10/11/2026. Lý lẽ và số đo
-   đầy đủ ở `.start` trong `components/code-visualizer/CodeVisualizer.module.css`. */
 @media (hover: hover) and (pointer: fine) {
   .theme:hover { color: var(--ds-violet-deep); background: var(--ds-violet-tint); }
 }
 .theme:focus-visible { outline: 3px solid var(--ds-violet); outline-offset: 3px; }
 
-/* Hành động sẽ xảy ra khi bấm: đang sáng → hiện trăng, đang tối → hiện mặt trời. */
 .sun { display: none; }
 :global(body.dark) .moon { display: none; }
 :global(body.dark) .sun { display: block; }
@@ -111,29 +77,22 @@
   .bar::after { left: 16px; right: 16px; }
 }
 
-/* ── Điều hướng ─────────────────────────────────────────────────────────
-   Ba mục đứng GIỮA tên sản phẩm và nút sáng/tối. `.bar` đã là flex với
-   `justify-content: space-between`, nên nav tự nhận phần giữa mà không phải
-   đổi bố cục sẵn có.
-
-   Lý do thanh này mọc lại ba mục: xem chú thích đầu `lib/site-nav.ts` — hai
-   màn ôn tập từng không có đường vào nào. */
 .nav {
   display: flex;
   align-items: center;
   gap: 4px;
-  line-height: 1.25; /* cùng lý do ở .brand */
-  /* Hẹp thì cuộn ngang thay vì đẩy nút sáng/tối ra khỏi màn. */
+  line-height: 1.25;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  margin-inline: auto;
 }
 .nav::-webkit-scrollbar { display: none; }
 
 .navLink {
   display: inline-flex;
   align-items: center;
-  min-height: 44px; /* đích bấm: đo 37px trên điện thoại 28/11/2026 */
+  min-height: 44px;
   padding: 0 14px;
   border-radius: var(--ds-r-pill);
   color: var(--ds-soft);
@@ -148,22 +107,28 @@
 }
 .navLink:focus-visible { outline: 3px solid var(--ds-violet); outline-offset: 3px; }
 
-/* Mục đang mở: đổi MÀU CHỮ và nền, không chỉ đậm lên — nét đậm một mình khó
-   nhận ra khi hai mục cạnh nhau. `aria-current` lo phần trình đọc màn hình. */
 .navCurrent {
   color: var(--ds-violet-deep);
   background: var(--ds-violet-tint);
 }
 
-/* Khổ điện thoại cho nav — đặt CUỐI file có chủ đích: `.navLink` khai ở trên
-   cùng độ đặc hiệu, nên một khối @media đứng TRƯỚC nó sẽ bị chính nó đè.
-
-   Ở 390px, sau tên sản phẩm (~195px) và nút sáng/tối, nav không đủ chỗ cho
-   các mục nên xuống dòng riêng, trọn bề ngang. 28/11/2026: ba mục ("Đăng nhập"
-   mới thêm) rộng hơn 358px, mục cuối bị chém sau một thanh cuộn KHÔNG dấu hiệu.
-   Nên thu đệm còn 6px và cho XUỐNG DÒNG ở màn hẹp hơn thay vì cuộn ngang. */
 @media (max-width: 639.98px) {
-  .bar { flex-wrap: wrap; row-gap: 10px; }
+  .bar { flex-wrap: wrap; gap: 10px 8px; }
+  .snow { margin: 0 0 0 auto; }
+  .theme { width: 44px; height: 44px; }
   .nav { order: 3; flex: 1 1 100%; flex-wrap: wrap; gap: 0; }
   .navLink { padding: 0 6px; }
+}
+@media (max-width: 399.98px) {
+  .brand { font-size: 18px; }
+  .navLink { padding: 0 4px; font-size: 15px; }
+}
+@media (min-width: 640px) and (max-width: 819.98px) {
+  .bar { gap: 8px; padding-inline: 16px; }
+  .bar::after { left: 16px; right: 16px; }
+  .brand { font-size: 18px; }
+  .snow { margin-right: 0; }
+  .theme { width: 44px; height: 44px; }
+  .nav { gap: 0; }
+  .navLink { padding: 0 5px; font-size: 15px; }
 }

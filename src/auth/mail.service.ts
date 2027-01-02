@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-/**
- * Gửi thư qua API HTTP của Resend — không thêm thư viện. Chỉ bật khi có đủ RESEND_API_KEY và MAIL_FROM; thiếu thì
- * "Quên mật khẩu" ẩn ở frontend (GET /api/auth/providers) và route trả 503. Không ghi địa chỉ người nhận ra log.
- */
 @Injectable()
 export class MailService {
   constructor(private readonly config: ConfigService) {}

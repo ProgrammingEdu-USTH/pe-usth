@@ -1,11 +1,9 @@
-/* Case A: Friday night, the drawer is short again. Investigation, SQL, time reasoning, binary search, permissions. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { S, h, btn, O, T, rich, money } = QM.lib;
 const { rng, head, select, sortable } = QM.caseKit;
 
-/* ---- stage 1: which three things on the scene actually bear on the loss? ---- */
 const clues = (lost) => [
   { id: 'shift', real: true, name: O('Lịch ca', 'Shift sheet'), text: O('Tối thứ Sáu từ 18:00 có NV03 và NV05. Sau 20:00 chỉ NV03 có quyền thu ngân.', 'Friday from 18:00: NV03 and NV05. After 20:00 only NV03 may work the till.') },
   lost
@@ -18,7 +16,6 @@ const clues = (lost) => [
   { id: 'review', real: false, name: O('Tin nhắn khách', 'Guest message'), text: O('“Tối thứ Sáu quán đông, mình chờ hơi lâu nhưng trà ngon.”', '“Busy Friday, a bit of a wait, but the tea was great.”') },
 ];
 
-/* ---- stage 2: sixty orders, and one pattern hiding among honest discounts ---- */
 const STAFF = ['NV01', 'NV02', 'NV03', 'NV04', 'NV05'];
 function orders() {
   const r = rng(20261126), rows = [];
@@ -28,7 +25,6 @@ function orders() {
     rows.push({ ca, nhan_vien: nv, gia, da_tra: daTra, ma_giam: kind === 'hssv' ? 'HSSV' : null });
   };
   for (let i = 0; i < 16; i++) add('toi', 'NV03', 'manual');
-  /* damaged cups: honest manual discounts that a threshold has to leave out */
   add('toi', 'NV05', 'manual'); add('toi', 'NV05', 'manual'); add('chieu', 'NV01', 'manual');
   for (let i = 0; i < 12; i++) add(['sang', 'chieu', 'toi'][i % 3], STAFF[i % 5], 'hssv');
   for (let i = 0; i < 29; i++) add(['sang', 'chieu', 'toi'][i % 3], STAFF[(i * 3 + 1) % 5], 'full');
@@ -57,7 +53,6 @@ function query(q) {
 }
 const solved = (rows) => rows.length === 1 && rows[0].key === 'NV03' && rows[0].count === 16 && rows[0].lost === 240000;
 
-/* ---- stage 3: put the night in order from relative times ---- */
 const EVENTS = {
   open: { at: 1080, text: O('Két mở đầu ca tối lúc **18:00**.', 'The evening drawer opens at **18:00**.') },
   login: { at: 1085, text: O('NV03 đăng nhập **5 phút** sau khi két mở.', 'NV03 logs in **5 minutes** after the drawer opens.') },
@@ -69,11 +64,9 @@ const EVENTS = {
 };
 const ordered = (ids) => ids.every((id, i) => !i || EVENTS[ids[i - 1]].at < EVENTS[id].at);
 
-/* ---- stage 4: which of 64 till updates switched the manager check off? ---- */
 const VERSIONS = 64, PROBES = 6;
 const badVersion = (seed) => 2 + (Math.floor(rng(seed)() * (VERSIONS - 2)));
 
-/* ---- stage 5: who may do what ---- */
 const ACTIONS = [['view', O('Xem đơn', 'View orders')], ['code', O('Giảm theo mã', 'Apply a code')], ['manual', O('Giảm tay', 'Manual discount')], ['edit', O('Sửa mã giảm', 'Edit codes')], ['log', O('Xem nhật ký', 'Read the log')], ['erase', O('Xoá đơn', 'Delete orders')]];
 const ROLES = [['cashier', O('Thu ngân', 'Cashier')], ['barista', O('Pha chế', 'Barista')], ['manager', O('Quản lý', 'Manager')], ['owner', O('Linh (chủ quán)', 'Linh (owner)')]];
 const GRANTS = { cashier: ['view', 'code'], barista: ['view'], manager: ['view', 'code', 'manual', 'edit', 'log'], owner: ['view', 'log'] };

@@ -1,15 +1,3 @@
-// E2E khoá Python Advanced (studio-lesson/v2): đi hết từng bài như học viên —
-// nối cặp, đúng/sai, theo dõi biến, điền code, ghép code rồi CHẠY THẬT bằng
-// Pyodide, săn lỗi, sửa code, nộp sandbox — tới màn tổng kết và hộp thành tích.
-//
-// Không cần backend hay DB: mọi request tới API được giả lập bằng page.route,
-// nội dung bài đọc thẳng từ scripts/pe-v3/out-advanced (build_advanced.py).
-// Pyodide vẫn tải từ CDN thật, nên cần mạng.
-//
-//   cd frontend && npm run dev
-//   cd frontend && npx playwright test -c e2e/playwright.config.ts python-advanced
-// Máy chưa tải trình duyệt của Playwright thì dùng Edge/Chrome đã cài:
-//   PW_CHANNEL=msedge npx playwright test -c e2e/playwright.config.ts python-advanced
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { expect, test, type Page, type Route } from '@playwright/test';
@@ -22,7 +10,6 @@ const SHOTS = process.env.E2E_SHOTS;
 
 type Row = { lesson_code: string; sort_order: number; title: string; xp_reward: number; content_json: StudioLesson };
 const rows: Row[] = JSON.parse(readFileSync(BUNDLE, 'utf8')).lessons;
-/** Giáo trình khoá `python` cũ (studio-lesson/v1) — để kiểm tra không bị ảnh hưởng. */
 const v1Rows: Row[] = JSON.parse(
   readFileSync(join(__dirname, '..', '..', 'scripts', 'pe-v3', 'out', 'lessons.json'), 'utf8'),
 ).lessons;
@@ -94,20 +81,15 @@ async function clickPrimary(page: Page, label: RegExp | string) {
   await btn.click();
 }
 
-/** Kiểm tra → (phải đúng) → Tiếp tục. */
 async function checkAndNext(page: Page, checkLabel: RegExp | string = 'Kiểm tra') {
   await clickPrimary(page, checkLabel);
   await clickPrimary(page, /Tiếp tục/);
 }
 
 async function shot(page: Page, name: string) {
-  // Mọi màn phải vừa bề ngang màn hình (điện thoại 390px): không cuộn ngang.
   const overflow = await page.evaluate(() => {
-    // Đo cả body: body có overflow-x: hidden thì scrollWidth của
-    // documentElement không lộ ra phần bị cắt.
     const vw = document.documentElement.clientWidth;
     const widest = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
-    // Ghi kèm phần tử hẹp nhất còn rộng hơn cột nội dung để dễ tìm thủ phạm.
     let culprit = '';
     let narrowest = Infinity;
     if (widest > vw)
@@ -160,7 +142,6 @@ async function playGame(page: Page, row: Row, g: PlayGame) {
     }
     case 'parsons': {
       if (g.distractors.length) {
-        // Bấm nhầm dòng bẫy: bị chặn, hiện lý do.
         await page.getByRole('button', { name: g.distractors[0].text.trim(), exact: true }).click();
         await expect(page.getByText(/Bẫy! Dòng này sai vì/)).toBeVisible();
       }
@@ -200,15 +181,13 @@ async function playLesson(page: Page, code: string) {
   await page.goto(`/lesson/python_advanced?lesson=${index}`);
   await expect(page.getByLabel(/điểm$/)).toBeVisible({ timeout: 60_000 });
 
-  // brief
   await shot(page, `${code}-brief`);
   await clickPrimary(page, /Tiếp tục/);
   if (!play.boss) {
     await shot(page, `${code}-explain`);
-    await clickPrimary(page, /Tiếp tục/); // giải thích
+    await clickPrimary(page, /Tiếp tục/);
     const options = lesson.step_1!.predict!.options;
     const right = options.findIndex((o) => o.correct);
-    // Lời giải thích của từng phương án lộ đáp án: chỉ được hiện SAU khi kiểm tra.
     const wrongDetail = options.find((o) => !o.correct && o.detail)?.detail;
     if (wrongDetail) await expect(page.getByText(wrongDetail, { exact: true })).toHaveCount(0);
     await page.locator('button[aria-pressed]').nth(right).click();
@@ -218,7 +197,6 @@ async function playLesson(page: Page, code: string) {
   }
   for (const g of play.games) await playGame(page, row, g);
 
-  // sandbox
   await shot(page, `${code}-sandbox`);
   if (play.boss) await expect(page.getByText('⚔️ Trận Boss của chặng.')).toBeVisible();
   await page.getByLabel('Trình soạn mã Python').fill(lesson.step_4!.solutionCode!);
@@ -231,7 +209,6 @@ async function playLesson(page: Page, code: string) {
 
   const sent = completions.find((c) => c.lessonNo === index + 1);
   expect(sent?.body.courseId).toBe('python_advanced');
-  // Làm đúng hết ngay lần đầu (bấm nhầm dòng bẫy không tính là chấm sai).
   expect(sent?.body.quizScore).toBe(100);
 }
 
@@ -249,7 +226,6 @@ test.describe('Python Advanced — chơi hết bài', () => {
   });
 
   test.afterEach(() => {
-    // Lỗi React/Next trong console (key trùng, setState khi render…) là lỗi thật.
     expect(consoleErrors, consoleErrors.join(String.fromCharCode(10))).toEqual([]);
   });
 
@@ -258,18 +234,6 @@ test.describe('Python Advanced — chơi hết bài', () => {
       await playLesson(page, code);
     });
   }
-
-  // CA "khoá python cũ (v1)" ĐÃ XOÁ 08/11/2026 — khoá nó kiểm không còn tồn tại.
-  //
-  // `prisma/seed-courses.js` nay tạo khoá `python` RỖNG: nó đọc `curricula[def.id]`
-  // mà `sync_curricula.py` đã bỏ hẳn khối `python` khỏi `curricula.json`. Nên
-  // `/lesson/python?lesson=0` không có bài nào để mở, và ca này đỏ vì SẢN PHẨM đã
-  // đổi theo một quyết định ĐÃ GHI (xem AGENTS.md), không phải vì có hồi quy.
-  //
-  // Xoá chứ không `skip`: một ca treo vĩnh viễn cho một khoá không còn là đúng
-  // thứ AGENTS.md gọi là "chỗ giấu rác". Và nói thẳng cái MẤT: luồng v1 S1–S4 nay
-  // KHÔNG còn ca nào canh — ngày khoá v1 sống lại thì phải viết ca mới, đừng
-  // tưởng bộ e2e vẫn đang canh nó.
 
   test.describe('điện thoại 390px', () => {
     test.use({ viewport: { width: 390, height: 844 } });

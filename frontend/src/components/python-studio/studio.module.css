@@ -1,6 +1,6 @@
 .studio {
   min-height: 100vh;
-  background: transparent;        /* nền do body vẽ, Studio không tự vẽ */
+  background: transparent;
   color: var(--edu-t1);
   font: 14px/1.65 var(--edu-font);
   position: relative;
@@ -237,7 +237,6 @@
 .badges b {
   font-weight: 600;
 }
-/* S2 and S3 show their status as plain text, not as a bordered chip. */
 .plainBadge {
   border-color: transparent !important;
   background: transparent !important;
@@ -255,7 +254,6 @@
   font-size: 16px;
   line-height: 1;
 }
-/* S3 "Stepper Status indicator": S1-S4 progress at a glance. */
 .stepper {
   display: flex;
   align-items: center;
@@ -323,7 +321,6 @@
   height: 2px;
   background: var(--edu-sidebar-border);
 }
-/* Four labelled steps cannot fit a phone; keep the markers, drop the words. */
 @media (max-width: 900px) {
   .stepper {
     padding: 6px 10px;
@@ -911,7 +908,6 @@
   color: var(--edu-t3);
   margin: 4px 0;
 }
-/* The dashed box IS the bin: chips placed in it must sit inside, not below. */
 .dropZone {
   border: 1px dashed var(--edu-sidebar-border);
   border-radius: 6px;
@@ -950,7 +946,6 @@
   color: var(--edu-t3);
   font-size: 11px;
 }
-/* Admin-only answer key inside the hint popup. */
 .hintPopupWide {
   width: 420px;
 }

@@ -1,23 +1,6 @@
-/**
- * Theme Monaco cho giao diện "Đài thiên văn" — ô soạn mã của /ide.
- *
- * Vì sao có tệp này: Monaco KHÔNG đọc CSS của trang. `theme={dark ? 'vs-dark' :
- * 'light'}` cho nền trắng tinh (ngày) và xám trung tính #1e1e1e (đêm) cạnh khung
- * kết quả mang màu giấy kem / nâu của theme — hai mặt phẳng cạnh nhau, hai bảng màu.
- * Đo trên /ide với theme bật (12/11/2026): ô mã trắng `#FFFFFF` trên thẻ vellum
- * `#FBF5E3`; ban đêm `#1E1E1E` cạnh `#2A2416`.
- *
- * NỀN LÀ MỘT BẢN CHÉP của `--ds-card` trong theme-thien-van.css (Monaco nhận mã
- * màu, không nhận `var()`), nên nó TRÔI ĐƯỢC. `giao-dien-monaco.test.mjs` đọc
- * CSS và đòi hai bên bằng nhau — đổi một bên là đỏ.
- *
- * Không import gì: test nạp thẳng tệp .ts bằng `--experimental-strip-types`.
- */
-
 export const MONACO_THIEN_VAN_NGAY = 'thien-van-ngay';
 export const MONACO_THIEN_VAN_DEM = 'thien-van-dem';
 
-/** Màu của một theme Monaco. Mã `#rrggbb`; `rules` của Monaco cần bỏ dấu `#`, hàm dưới lo. */
 export type MauMonaco = {
   nen: string;
   dongDangDung: string;
@@ -59,7 +42,6 @@ export const MAU_DEM: MauMonaco = {
 
 const bo = (hex: string) => hex.replace('#', '');
 
-/** Dạng đối số của `monaco.editor.defineTheme`. Khai kiểu tối thiểu để không kéo `monaco-editor` vào tệp thuần. */
 export function dungTheme(m: MauMonaco, toi: boolean) {
   return {
     base: toi ? ('vs-dark' as const) : ('vs' as const),
@@ -84,7 +66,6 @@ export function dungTheme(m: MauMonaco, toi: boolean) {
   };
 }
 
-/** Gọi trong `beforeMount`: định nghĩa cả hai theme một lần. */
 export function dinhNghiaThemeThienVan(monaco: {
   editor: { defineTheme: (ten: string, theme: ReturnType<typeof dungTheme>) => void };
 }) {

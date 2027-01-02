@@ -1,16 +1,11 @@
-/* Episode 7, written in code: first make the machine's search flip as few cards as a person
-   did, then write a search nobody has shown, on different data, with no picture. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
 const { h, O, T, calm } = QM.lib;
 
-/* Same order codes as the card game of the episode. */
 const CODES = Array.from({ length: 31 }, (_, i) => 104 + i * 23 + ((i * 7) % 11));
 const MOST = 5;
 
-/* One case = one list, one number looked for, the right answer, and for big lists a hard cap
-   on reads so that walking the list cannot pass by being patient. */
 const SETUP = `
 def _make(c):
     data = list(range(7, 7 + 3 * c["big"], 3)) if c.get("big") else c["data"]
@@ -81,7 +76,6 @@ const ALONE = {
     price('twins', [10000, 20000, 20000, 20000, 30000], 20000, 1, O('Nhiều món bằng giá', 'Several items at the same price')),
     price('none', [10000, 20000, 30000], 99000, 3, O('Không món nào đủ giá', 'No item reaches the budget')),
     price('cheap', [10000, 20000, 30000], 5000, 0, O('Món đầu tiên đã đủ', 'The first item already qualifies')),
-    /* the long menu is 7, 10, 13, …: position i costs 7 + 3i */
     { id: 'long', big: 100000, arg: 7 + 3 * 73421 - 1, want: 73421, cap: 40, label: O('100.000 món: chỉ được xem 40 món', '100,000 items: only 40 may be looked at') },
     { id: 'past', big: 100000, arg: 1000000000, want: 100000, cap: 40, label: O('100.000 món, ngân sách quá cao', '100,000 items, budget beyond all of them') },
   ],
@@ -94,10 +88,7 @@ const ALONE = {
   ],
 };
 
-/* The card row both tasks draw on: cards turn over as they are read, the range dims
-   around lo and hi, and small tags show where the variables point. */
 function deck(host, spec) {
-  /* order codes are three digits, prices are in the thousands */
   const money = !!spec.data && spec.data[0] >= 1000;
   const face = (v) => (money ? `${v / 1000}k` : '#' + v);
   const cards = (spec.data || []).map((v, i) => h('div', { class: 'card7' }, h('small', {}, String(i)), h('b', {}, '?'), h('u', { class: 'ptr' })));

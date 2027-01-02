@@ -1,5 +1,3 @@
-    /* TRẢ-NỢ 2026-07-05 — concept card Option-2 (recommendation §5 Hybrid).
-     * Trang tự chứa, cùng design system dark của lesson player. */
     :root { --cc-accent: #FB923C; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -55,8 +53,6 @@
       max-width: 560px; margin-top: 15vh; text-align: center; color: #aebfd6;
       font-family: 'JetBrains Mono', monospace;
     }
-    /* NC 2026-07-05 — micro quiz (PART_6: mỗi card = 1 visual + ≤4 dòng + 1 quiz + feedback).
-     * Client-side thuần, chọn 1 phát là khóa; không chấm vào progress (stateless như cả trang). */
     .cc-quiz { margin-top: 26px; padding-top: 20px; border-top: 1px dashed rgba(148, 163, 184, .25); }
     .cc-quiz-label {
       font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;

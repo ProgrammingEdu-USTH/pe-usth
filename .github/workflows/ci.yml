@@ -4,16 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Job giáo trình chỉ chạy khi có thay đổi liên quan; mốc này để chạy tay khi
-  # cần dựng lại kiểm chứng mà không phải push thêm commit rỗng.
   workflow_dispatch:
 
 jobs:
   backend:
     runs-on: ubuntu-latest
     env:
-      # Chỉ để Joi/ConfigModule không từ chối khi test khởi tạo module —
-      # CI không kết nối DB thật.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
@@ -25,29 +21,8 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npm run typecheck
+      - run: node scripts/check-eol.mjs --chi-blob
 
-      # `npm run lint` trong package.json là `eslint … --fix`: nó SỬA file chứ
-      # không kiểm. Chạy --fix trên runner thì lỗi bị tự dọn rồi báo xanh —
-      # đúng cái mình không muốn. Nên gọi eslint trực tiếp, bỏ --fix.
-      #
-      # Hai điều chỉnh nữa, giải thích vì sao con số dưới đây không phải 0:
-      #  1. `src/generated/**` là client Prisma do `prisma generate` sinh ra.
-      #     Lint nó cho ~31k lỗi prettier của code máy sinh — vô nghĩa, loại ra.
-      #  2. Phần code người viết còn 527 lỗi (đo 12/10/2026). ĐỪNG tưởng đây là
-      #     lỗi định dạng chạy `--fix` một phát là xong — đã đo: chỉ 33 lỗi (6%)
-      #     tự sửa được, trong đó 29 là prettier. 469 lỗi còn lại (89%) là nhóm
-      #     `no-unsafe-*`:
-      #         290  no-unsafe-member-access
-      #         120  no-unsafe-call
-      #          59  no-unsafe-assignment
-      #          14  no-unsafe-return
-      #     Tức là `any` chảy xuyên qua code — phần lớn ở các trang chuyển từ
-      #     bản Django cũ. Dọn nó là việc đặt lại kiểu ở ranh giới dữ liệu, làm
-      #     dần từng module, không phải việc của một lệnh.
-      #
-      #     Gate ở 0 thì CI đỏ vĩnh viễn, mà một job luôn đỏ còn tệ hơn không có
-      #     job. Nên dùng mốc trần, chỉ được ĐI XUỐNG: dọn được bao nhiêu thì hạ
-      #     TRAN xuống bấy nhiêu, không bao giờ nâng lên.
       - name: Lint backend (chế độ kiểm, không --fix)
         run: |
           npx eslint "{src,apps,libs,test}/**/*.ts" \
@@ -67,11 +42,6 @@ jobs:
           }
           "
 
-      # Cổng này CHẠY `npx jest --ci --runInBand` rồi so "35 bộ, 501 ca" với bảng
-      # mốc nền — nên nó THAY bước jest cũ, không chạy thêm một lượt nữa. Có ca nào
-      # trượt là nó đỏ, và không đọc được dòng tổng kết cũng đỏ (fail-closed).
-      # `--runInBand` chứ không `--ci` trần: chạy song song làm 15/15 bộ báo trượt
-      # với 0 ca chạy — tranh CPU, không phải lỗi thật (bẫy đã ghi ở AGENTS.md).
       - run: node scripts/check-moc-chay.mjs backend
       - run: npm run build
 
@@ -89,70 +59,16 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run typecheck
-      # TRẦN CẢNH BÁO, và `--max-warnings` là thứ phải có ở đây: `eslint` thoát
-      # **0** khi chỉ có cảnh báo, còn script `lint` của frontend là `eslint`
-      # trần. Nên trước 08/11/2026 con số "146 cảnh báo" của bảng mốc nền lên
-      # 1 000 thì job này vẫn XANH — bốn tầng đều mù (không trần CI, không mục
-      # sổ ngưỡng, `check-moc-chay` cố ý ngoài tầm, `check-moc-nen` không chạy
-      # bộ nào). Backend thì có CẢ HAI lớp (`const TRAN` ở dưới + mục
-      # `ci-lint-backend` trong sổ); đây là nửa còn thiếu.
-      #
-      # KHÔNG để dư như trần backend (100 cho 92 đo được): chỗ dư ở đó là cho
-      # spec đang viết dở sinh lỗi `no-unsafe-*` tạm thời. Cảnh báo
-      # `no-unused-vars` thì không xuất hiện vì đang viết dở — nó xuất hiện vì
-      # một biến bị bỏ lại, và đó là thứ để sửa. Siết thì `check-nguong` in
-      # `GHI SỔ` và vẫn xanh, nên hạ con số này không có ma sát nào.
-      #
-      # 90 (hạ từ 146 ngày 25/11/2026, khi xoá engine bài SQL cũ) = 80
-      # `no-unused-vars` (75 ở JS di sản `public/static/js/`) + 4
-      # `no-unused-expressions` + 4 `no-page-custom-font` + 1 `no-img-element`
-      # + 1 chỉ thị `eslint-disable` thừa. Đo bằng DÒNG TỔNG KẾT của
-      # eslint, không bằng `grep -c warning` — hai dòng khác cũng chứa chữ ấy.
       - run: npm run lint -- --max-warnings 90
 
-      # Bộ chấm bài nằm hẳn ở trình duyệt (AGENTS.md: server tin `quizScore` do
-      # client gửi), nên `src/lib/studio-lesson.ts` là thứ duy nhất quyết định
-      # học viên đạt hay trượt. Test này chạy bằng `node --test` trên chính JSON
-      # bài thật ở scripts/pe-v3/out/, không thêm dependency, ~0,3s — rẻ nhất mà
-      # giá trị cao nhất, nên để trước `build`.
-      # Cổng này CHẠY bộ test frontend rồi so số ca với bảng mốc nền trong
-      # AGENTS.md — nên nó THAY bước test cũ, không chạy thêm một lượt nữa: có ca
-      # nào trượt là nó đỏ, và không đọc được dòng tổng kết cũng đỏ (fail-closed).
-      # Vì sao cần: con số đó từng ghi 204 trong khi cây mã chỉ có 134 — 70 ca
-      # tưởng có mà không có — và `check-moc-nen` cố ý không chạy bộ test nào nên
-      # nó bắt số TỆP rồi bỏ qua số CA.
-      # Từ 09/11/2026 nó gọi `dem-ca-test.mjs` thay cho `npm run test:unit`: API
-      # `run()` của node:test phát `test:pass` KÈM `file`, nên MỘT lượt chạy cho cả
-      # con số tổng lẫn dòng PHÂN RÃ theo từng tệp — dòng ấy đã trôi 59 đơn vị.
+      - run: node ../scripts/arena/dung.mjs --check
+
       - run: node ../scripts/check-moc-chay.mjs frontend
 
-      # EXPORT CHẾT — điểm mù của `check-tai-nguyen-chet.mjs`, thứ quét
-      # public/static, component .tsx va .module.css nhưng KHÔNG quét ký hiệu
-      # được export ra mà không ai gọi. `catalog.TOOLS` đã chết bốn ngày từ
-      # 4d5f86d vì chỗ trống đó, và thứ tìm ra nó là một bộ test e2e, tình cờ.
       - run: node ../scripts/check-export-chet.mjs
 
       - run: npm run build
 
-      # `npm run test:e2e` (Playwright) đã chuyển sang job `e2e` riêng bên dưới.
-      # Vì sao tách khỏi job này: e2e phải tải Chromium (~115 MB) và tự build
-      # lại để `webServer` khởi động được — không nên bắt mọi PR chờ thêm chừng
-      # đó chỉ để biết typecheck/lint có sạch. Tách ra thì hai job chạy song
-      # song, và khi đỏ thì nhìn tên job là biết đỏ ở đâu.
-
-  # Bộ e2e Playwright. Hai lý do cũ khiến e2e nằm ngoài CI đều đã hết:
-  #  1. `frontend/e2e/playwright.config.ts` giờ có `webServer` — Playwright tự
-  #     `npm run build && npm run start` rồi chờ cổng 3000, không còn giả định
-  #     người chạy đã mở `npm run dev` sẵn.
-  #  2. Pyodide 314.0.7 đã tự host trong repo (`frontend/public/pyodide/v314.0.7/`,
-  #     13,2 MB, cùng origin) nên không còn tải ~10 MB từ CDN trong lúc test
-  #     đang bị bấm đồng hồ — nguồn đỏ giả vì mạng đã mất.
-  #
-  # Chạy `python-advanced` và `mobile-responsive`. Hai spec SQL cũ (`pe-run-sql`,
-  # `drag-regression`) đã xoá ngày 25/11/2026 cùng trang bài SQL cũ.
-  # `mobile-responsive` được viết lại chỉ đo trang chủ + trang chi tiết khóa
-  # (không cần login, không cần backend) — bản cũ đo cả dashboard/login/
-  # questionaire, những trang đã bị gỡ.
   e2e:
     runs-on: ubuntu-latest
     defaults:
@@ -167,35 +83,19 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
 
-      # Trình duyệt của Playwright nằm ngoài node_modules nên `cache: npm` ở
-      # trên không giữ nó. Khoá cache phải gắn với package-lock.json: nâng
-      # @playwright/test mà dùng lại trình duyệt cũ thì nó từ chối chạy
-      # ("Executable doesn't exist at …chromium_headless_shell-<bản mới>" —
-      # đúng lỗi đã gặp ở máy khi lên 1.63.0).
       - uses: actions/cache@v4
         id: pw-cache
         with:
           path: ~/.cache/ms-playwright
           key: ms-playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
 
-      # Vẫn gọi install dù cache hit, vì `--with-deps` cài thư viện hệ thống qua
-      # apt mà cái đó không nằm trong ~/.cache; cache chỉ bỏ được phần tải về.
       - name: Cài Chromium cho Playwright
         run: npx playwright install --with-deps chromium
 
-      # `test:e2e` trong package.json đã lọc sẵn `python-advanced`. Không cần
-      # bước `npm run build` riêng: `webServer` trong config tự build.
-      # Gọi qua `check-moc-chay` chứ không gọi `npm run test:e2e` trực tiếp: cổng
-      # đó CHẠY chính lệnh ấy rồi đối chiếu số ca với bảng mốc nền, nên nó THAY
-      # bước này chứ không thêm một lượt. Lý do phải đối chiếu: hai ca của bộ này
-      # đã chết từ 4d5f86d mà không cổng nào thấy (xem AGENTS.md).
       - run: node ../scripts/check-moc-chay.mjs e2e
         env:
           CI: '1'
 
-      # Chỉ khi đỏ. Test chơi hết cả bài học nên log dạng list không nói được
-      # nó gãy ở màn nào; báo cáo HTML + trace (`retain-on-failure`) thì xem
-      # lại được từng bước.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -205,10 +105,6 @@ jobs:
             frontend/test-results
           retention-days: 7
 
-  # GitHub chỉ cho lọc `paths` ở mức workflow, không ở mức job; cả repo dùng một
-  # file ci.yml nên phải tự so diff rồi bật/tắt job giáo trình bên dưới. Lý do
-  # tách ra: dựng lại 40 bài rồi chấm thử bằng Pyodide chỉ cần làm khi nguồn
-  # giáo trình đổi, không nên làm chậm mọi PR.
   thay-doi:
     runs-on: ubuntu-latest
     outputs:
@@ -216,11 +112,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # cần lịch sử để tìm điểm rẽ nhánh
+          fetch-depth: 0
       - id: loc
         run: |
           if [ "${{ github.event_name }}" = workflow_dispatch ]; then
-            # Chạy tay thì cố ý muốn dựng lại — đừng lọc diff nữa.
             echo 'giao-trinh=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -230,14 +125,11 @@ jobs:
             base=$(git rev-parse HEAD^ 2>/dev/null || true)
           fi
           if [ -z "$base" ]; then
-            # Không dò được mốc so sánh (push đầu tiên, chạy tay, lịch sử bị
-            # cắt) thì chạy cho chắc — thà chậm hơn là bỏ sót.
             echo 'giao-trinh=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           doi=$(git diff --name-only "$base" HEAD)
           echo "$doi"
-          # Tính cả ci.yml: sửa job này thì để chính nó chạy mà tự chứng minh.
           if printf '%s\n' "$doi" | grep -qE '^(scripts/pe-v3/|frontend/public/static/js/studio-harness\.py$|\.github/workflows/ci\.yml$)'; then
             echo 'giao-trinh=true' >> "$GITHUB_OUTPUT"
           else
@@ -258,23 +150,14 @@ jobs:
         with:
           python-version: '3.12'
 
-      # Trên runner Linux là `python`; ở máy Windows phải gọi `py` vì `python`
-      # là stub của Microsoft Store (xem AGENTS.md).
       - run: python scripts/pe-v3/build.py
 
-      # build.py đã được làm tất định có chủ đích: `importedAt` lấy SOURCE_DATE
-      # (ngày của PDF nguồn) chứ không lấy datetime.now(), và mọi chỗ xáo trộn
-      # đều dùng random.Random(hạt giống cố định). Nhờ vậy mới kiểm được điều
-      # này: thứ đã commit trong scripts/pe-v3/out/ đúng là thứ build.py dựng
-      # ra. Lệch nhau nghĩa là có người sửa tay file out/ hoặc quên dựng lại —
-      # mà DB thì seed từ out/, nên lệch là nội dung học viên thấy khác nguồn.
       - name: Dựng lại phải ra đúng thứ đã commit
         run: |
           if ! git diff --exit-code -- scripts/pe-v3/out; then
             echo "::error::Dựng lại ra khác scripts/pe-v3/out đã commit. Chạy py scripts/pe-v3/build.py rồi commit kết quả."
             exit 1
           fi
-          # git diff không thấy file mới chưa theo dõi — soát thêm bằng status.
           moi=$(git status --porcelain --untracked-files=all -- scripts/pe-v3/out)
           if [ -n "$moi" ]; then
             echo "$moi"
@@ -282,29 +165,11 @@ jobs:
             exit 1
           fi
 
-      # Pyodide cố tình không nằm trong dependencies (gói rất nặng, chỉ bước này
-      # cần tới). `--no-save` để không chạm package.json/package-lock.json; và
-      # bước kiểm tất định ở trên đã chạy xong trước đó nên không bị nhiễu.
       - run: npm ci
       - run: npm i --no-save pyodide@314.0.7
 
-      # Chấm thử bằng CHÍNH bộ chấm của trình duyệt
-      # (frontend/public/static/js/studio-harness.py): lời giải mẫu phải đạt hết
-      # 233 ca, còn 110 khung trống/biến thể sai đều phải trượt — nếu khung
-      # trống mà đạt thì học viên bấm Nộp ngay là qua bài.
       - run: node scripts/pe-v3/check-pyodide.mjs
 
-  # Hình lý thuyết của khoá pe-v4 (frontend/public/static/anim/*.svg) và việc bài
-  # có trỏ tới chúng không. Tách job riêng, KHÔNG gắn vào `giao-trinh` ở trên, vì:
-  #  · `giao-trinh` chỉ bật khi scripts/pe-v3/ đổi, mà hình và bài pe-v4 nằm ở chỗ
-  #    khác — gắn vào đó thì đúng lúc cần kiểm nó lại bị tắt;
-  #  · checker chỉ dùng thư viện chuẩn Python, đọc file đã commit (SVG +
-  #    scripts/pe-v4/out*/lessons.json), chạy vài giây — rẻ tới mức chạy mọi PR được,
-  #    không cần lọc theo diff.
-  # `--strict` là thứ bắt được lớp lỗi "vẽ xong, kiểm đạt, mà không bài nào khai"
-  # (P01-process-tree/P02-fork-exec-wait từng nằm ngoài bài như thế); build.py không
-  # bắt được vì nó chỉ thấy hình ĐÃ khai. Checker còn so gói out-advanced (thứ được
-  # seed) với out/ — commit bản dựng build.py mà quên build_advanced.py là đỏ ở đây.
   hinh-ly-thuyet:
     runs-on: ubuntu-latest
     steps:
@@ -314,23 +179,6 @@ jobs:
           python-version: '3.12'
       - run: python scripts/pe-v4/anim/check.py --strict
 
-  # Khoá python_advanced đang chạy: 172 bài "Python cho Data Analyst" (pe-da).
-  # Ba lớp kiểm, mỗi lớp bắt một loại lỗi mà hai lớp kia không thấy:
-  #
-  #  1. DỰNG LẠI rồi so với bản đã commit — out/ là thứ được seed vào DB, nên
-  #     sửa build.py mà quên commit bản dựng là hai nguồn nói hai chuyện.
-  #  2. check.py — cấu trúc: sort_order liên tục, số câu luyện tập khớp nguồn,
-  #     hình trỏ tới file có thật, và nút Chạy chỉ hiện ở bài chạy được. Đây là
-  #     lớp bắt lỗi KHÔNG ném ngoại lệ: bài trỏ vào hình không có, hay bài
-  #     Tkinter lỡ phát starterCode rồi học viên bấm Chạy nhận traceback.
-  #  3. check-pyodide.mjs — chạy code của từng bài trong CHÍNH Pyodide và CHÍNH
-  #     harness của trình duyệt, so kết quả in ra với `expected` của giáo trình.
-  #     Lớp này bắt khoảng lệch phiên bản: gói gốc được kiểm trên matplotlib
-  #     3.11 / numpy 2.5 / pandas 3.1, còn nền tảng có 3.8.4 / 2.0.2 / 2.2.3.
-  #     Nó đã tìm ra VZ07 (tick_labels cần matplotlib ≥ 3.9) theo đúng cách đó.
-  #  4. check-practice.mjs — BÀI TẬP ĐƯỢC CHẤM: 377 ca của 124 bài phải đạt, và
-  #     302 biến thể SAI phải trượt. Ba lớp trên kiểm nội dung bài; lớp này kiểm
-  #     thứ quyết định học viên đạt hay không đạt.
   giao-trinh-da:
     runs-on: ubuntu-latest
     steps:
@@ -342,15 +190,8 @@ jobs:
         with:
           node-version: '22'
 
-      # Nội dung giáo trình SOẠN ở repo Giao_Trinh_PE; bản chép ở cây này (source/, sổ thuật
-      # ngữ, tài liệu, hình, dữ liệu, cổng văn phong, bộ sinh dữ liệu) phải đúng với SHA đã ghim
-      # ở scripts/pe-da/giao-trinh.json. Đứng TRƯỚC build.py có chủ ý: nếu bản chép đã lệch thì
-      # mọi bước dưới đo một thứ không ai soạn, và lỗi nên hiện ở đây chứ không ở một bài đỏ
-      # ngẫu nhiên. Cần mạng (git fetch --depth 1 từ repo công khai, không cần khoá).
       - run: node scripts/giao-trinh.mjs
 
-      # Dựng lại từ source/course.json. Ảnh lấy từ bản đã commit (gói gốc chỉ có
-      # trên máy người soạn) — thiếu ảnh thì build tự thoát khác 0.
       - run: python scripts/pe-da/build.py
 
       - name: Bản dựng phải trùng bản đã commit
@@ -365,37 +206,12 @@ jobs:
 
       - run: python scripts/pe-da/check.py --strict
 
-      # Ba khoá tĩnh: tệp đã commit dưới frontend/public/static/courses phải đúng là bản dựng từ nguồn.
       - run: python scripts/pe-doc/build.py --check
 
-      # VĂN PHONG — chế độ RATCHET, không phải bản tuyệt đối.
-      #
-      # LOOP.md bậc 4 đã đòi "không luật nào được TĂNG" từ lâu, nhưng mốc từng
-      # luật chỉ sống trong §11 của VAN-PHONG.md: văn xuôi, đo 29/10 trên 172
-      # bài, và không gì đối chiếu nó — tức một luật ratchet không có gì để so.
-      # Nay mốc nằm ở scripts/pe-da/van-phong-moc.json và bước này thi hành nó.
-      #
-      # KHÔNG chạy bản tuyệt đối ở đây: corpus đang có 139 lỗi văn phong, cắm
-      # nó vào CI là đỏ vĩnh viễn vì một việc chỉ người soạn giáo trình làm
-      # được — mà đỏ vĩnh viễn thì dạy người ta quen với màu đỏ (bài học đã ghi
-      # cho DAP_AN_MAU_KHONG_CHAY và check-da-nap). Bước này chỉ đỏ khi văn
-      # phong xấu ĐI; siết thì nó in GHI SỔ và vẫn xanh.
-      # Chạy qua `check-moc-chay vanphong` chứ không gọi trực tiếp: nó CHẠY đúng
-      # lệnh ấy rồi đối chiếu thêm BẢY con số của hàng "pe-da VĂN PHONG" trong
-      # bảng mốc nền (179 bài · 75 lỗi · 391 cảnh báo · L3 · L1 · L8 · 18 luật) và
-      # kiểm cả lời khai "dồn ở L3 · L1 · L8" vẫn đúng thứ tự. Nên đây THAY bước
-      # cũ, không thêm một lượt chạy — trước 08/11/2026 bảy con số đó không cổng
-      # nào canh, và một bản sao trong chính hàng ấy đã trôi (ghi 82 khi thật là 77).
       - run: node scripts/check-moc-chay.mjs vanphong
 
-      # ĐỘ PHỦ của chính bộ văn phong: chữ nào người học đọc mà bộ kiểm KHÔNG
-      # thấy. Bộ kiểm đọc `source/course.json` (cố ý), nhưng một phần văn xuôi
-      # do `build.py` SINH RA nên không nằm trong tệp ấy — 108 chuỗi, gồm 80
-      # alt text. Cổng này không bịt khe, nó làm khe THẤY ĐƯỢC và có trần.
       - run: node scripts/pe-da/check-phu-van-phong.mjs
 
-      # Trang khoá học đọc file tĩnh curricula.json, nội dung bài đọc từ DB —
-      # quên bước chép là hai con số trên cùng một màn hình nói khác nhau.
       - name: curricula.json phải khớp bản dựng
         run: |
           python scripts/pe-da/sync_curricula.py
@@ -407,126 +223,41 @@ jobs:
 
       - run: npm ci
       - run: npm i --no-save pyodide@314.0.7
-      # Gọi qua `check-moc-chay`: cổng đó CHẠY chính lệnh này rồi đối chiếu
-      # "154 bài · 420 đoạn code" với bảng mốc nền — con số CHẠY MỚI BIẾT mà
-      # trước nay không cổng nào canh. Nó THAY bước này, không thêm lượt chạy.
       - run: node scripts/check-moc-chay.mjs pyodide
 
-      # 4. check-practice.mjs — BÀI TẬP ĐƯỢC CHẤM, một thứ khác hẳn ba bộ trên.
-      #    Ba bộ kia kiểm NỘI DUNG bài (code trong bài in ra đúng chưa, cấu
-      #    trúc có hợp lệ không). Bộ này kiểm thứ quyết định học viên ĐẠT hay
-      #    KHÔNG ĐẠT: 377 ca chấm của 124 bài, chạy trong chính Pyodide và
-      #    chính harness của trình duyệt.
-      #    Hai pha, và pha 2 không phải cho đủ bộ: ablate 7 mảnh của hợp đồng
-      #    dữ liệu thì 5 mảnh làm pha 1 đỏ, nhưng `returnType` và "dict thừa
-      #    khoá" gỡ ra pha 1 VẪN XANH — lời giải ĐÚNG không bao giờ trả sai
-      #    kiểu hay thừa khoá, nên không ca nào của pha 1 đi qua hai nhánh đó.
-      #    Pha 2 thử 302 biến thể SAI và đòi chúng trượt hết.
-      #    Nó đọc BẢN DỰNG (out/lessons.json), không đọc source/practice.json:
-      #    giữa gói và học viên có một cổng lọc, nên kiểm nguồn thì một lỗi của
-      #    build.py không làm đỏ ở đâu cả.
-      # Cùng lý do: cổng đối chiếu "143 bài · 480 ca · 773 biến thể" với bảng.
       - run: node scripts/check-moc-chay.mjs practice
 
-      # Kiểm chính BỘ ĐO ĐỘ HIỆU QUẢ trong studio-harness.py. Tách khỏi hai bộ
-      # trên vì chúng chỉ kiểm ĐÚNG/SAI: một lỗi làm số mũ luôn ra ≈ 1 đi qua cả
-      # 427 ca của pe-v4 lẫn 406 đoạn của pe-da mà không đỏ dòng nào, rồi bộ chấm
-      # KHEN đúng cái bài học muốn chữa. Ca "O(n^2) qua toán tử ==" canh chỗ đó:
-      # `==` và `in` không sinh sự kiện sys.monitoring.CALL, nên gỡ nguồn đếm thứ
-      # hai (bọc kiểu Probe) ra là nó lật thành "efficient" và CI đỏ.
       - run: node scripts/check-perf.mjs
 
-      # Kiểm việc XUẤT HÌNH của studio-harness.py, tách khỏi hai bộ trên vì cùng
-      # một lý lẽ: chúng chỉ so ĐẦU RA BẰNG CHỮ, mà việc xuất hình không ảnh
-      # hưởng tới chữ — nên mọi cách hỏng của nó (trả về rỗng, dựng ảnh cho
-      # Figure trống, bỏ trần số hình) đi qua cả 427 ca pe-v4 lẫn 406 đoạn pe-da
-      # mà không đỏ dòng nào, và học viên lại mất hình như trước.
       - run: node scripts/check-figures.mjs
 
-      # BÀI MACHINE LEARNING — chấm thử bằng bộ chấm thật. Ngày 26/11/2026 đo trên web: 20 bài chấp nhận
-      # `return X` và đánh trượt lời giải đúng, mà không cổng nào đỏ vì không cổng nào chạy chúng.
       - run: node scripts/check-ml-lessons.mjs
 
-      # BƯỚC "VIẾT MÃ" CỦA QUÁN MÂY — cùng lý do: chỉ chạy thật mới biết lời giải đúng có đạt, và khung để trống
-      # có trượt. Chạy đúng chương trình Python mà trang gửi cho worker.
       - run: node scripts/check-quan-may-solo.mjs
 
-      # CỔNG TÀI NGUYÊN CHẾT — câu hỏi NGƯỢC với check-duong-toi.mjs. Cái kia
-      # hỏi "tính năng này có ai đi qua không"; cái này hỏi "tệp này có ai tới
-      # được không". Cùng là lỗi IM LẶNG: một tệp trong public/ mà không trang
-      # nào nạp vẫn được PHỤC VỤ ra Internet và vẫn làm người đọc repo tưởng
-      # cụm chức năng đó còn sống. Đo lần đầu 03/11/2026: 34 mục / 417 KB,
-      # trong đó có login.inline.js + register.inline.js của một luồng đăng
-      # nhập ĐÃ BỎ — mà AGENTS.md khi đó vẫn mô tả login.inline.js như một cơ
-      # chế đang chạy. Xoá là việc MỘT LẦN; dòng này là thứ giữ cho nó đúng.
+      - run: node scripts/cup/dung.mjs --check
+
+      - run: xvfb-run -a python scripts/cup/kiem-tk-that.py
+
       - run: node scripts/check-tai-nguyen-chet.mjs
 
-      # BẢN ĐỒ TÍNH NĂNG — cổng bắt LỖI THỐNG TRỊ của repo ("dựng xong mà không
-      # có đường tới người dùng", đã xảy ra hơn mười lần). Nó CHƯA BAO GIỜ có
-      # bước nào ở đây: đo 09/11/2026 bằng cách liệt kê, 10/12 cổng check-*.mjs
-      # có trong CI, hai cái thiếu là check-da-deploy (cố ý — cần mạng, chỉ cảnh
-      # báo) và cái này. Vòng lặp gọi nó bằng tay mỗi vòng nên nó vẫn đúng; thứ
-      # thiếu là ai thi hành GIỮA hai vòng.
-      #
-      # Gọi qua check-moc-chay chứ không gọi trực tiếp: cổng đó CHẠY chính lệnh
-      # này rồi đối chiếu ba con số của nó với bảng mốc nền, nên nó THAY bước
-      # trực tiếp chứ không thêm một lượt.
       - run: node scripts/check-moc-chay.mjs duongToi
 
-      # CỔNG "ĐÃ NẠP DB CHƯA". check-duong-toi.mjs chứng minh được một màn có
-      # MOUNT tính năng; nhưng nội dung bài đọc từ DB, không từ out/. Nên một
-      # bài dựng xong, kiểm xong, CI xanh vẫn có thể KHÔNG tới người học vì
-      # chưa ai chạy update-lesson-content.ts --apply. Đo 04/11/2026: 153 bài
-      # đứng chờ qua 10 commit nội dung, không chỗ nào nói ra. Cổng đọc BIÊN
-      # NHẬN mà --apply ghi sau khi transaction commit (file sao lưu thì ghi
-      # TRƯỚC nên không chứng minh gì — sự cố 29/10/2026), nên nó KHÔNG cần
-      # thông tin đăng nhập DB. Chưa có biên nhận thì CẢNH BÁO chứ không đỏ:
-      # đỏ vĩnh viễn vì một việc chỉ chủ dự án làm được sẽ dạy người ta quen
-      # với màu đỏ. Có biên nhận rồi thì mọi lệch là đỏ cứng.
       - run: node scripts/check-da-nap.mjs
 
-      # CỔNG MỐC NỀN — bảng trong AGENTS.md phải nói đúng cây mã. Bảng đó là
-      # TÍN HIỆU DỪNG mà LOOP.md dùng, và nó đã nói sai hai lần: từng ghi 204
-      # ca test frontend khi cây mã chỉ có 134 (70 ca tưởng có mà không có),
-      # và ngày 04/11/2026 ghi 16 CSS module khi có 15 — con số đo TRƯỚC khi
-      # xoá một file mồ côi, cả hai vào cùng một commit, hai vòng lặp không ai
-      # thấy. Cổng chỉ đối chiếu các con số DẪN XUẤT ĐƯỢC rẻ (bản dựng pe-da +
-      # cây tệp) và IN RA những mục nó không với tới, vì một danh sách im lặng
-      # về chỗ nó bỏ sót sẽ bị đọc thành "đã phủ hết" — đúng cách 204 sống sót.
       - run: node scripts/check-moc-nen.mjs
 
-      # CỔNG LỜI ĐÒI — mỗi khối code ở màn đọc hoặc CÓ một lời đòi (bảng từng
-      # bước · cổng dự đoán output · cổng dự đoán hình), hoặc im lặng CÓ KHAI
-      # LÝ DO. read-guess.test.mjs đã ghim trần và sàn phủ, nhưng không chỗ nào
-      # nói 508 khối chia hết vào những nhóm nào — một hình dạng thứ bảy sẽ rơi
-      # vào khoảng trống đó và im lặng. Cổng có cả SÀN ĐỘ PHỦ, vì phân nhóm một
-      # mình không bắt được khối TRÔI từ nhóm có-lời-đòi sang nhóm im lặng.
       - run: node scripts/check-doi-hoi.mjs
 
-      # CỔNG NGƯỠNG MỘT CHIỀU. Repo có 16 con số đã quyết "chỉ được hạ" / "chỉ
-      # được nâng", rải khắp 7 file, mỗi cái khai bằng MỘT CÂU trong chú thích
-      # — không gì canh chiều. Một vòng lặp muốn xanh chỉ cần hạ con số rồi sửa
-      # câu bên cạnh: hai dòng, không bộ kiểm nào đỏ. LOOP.md gọi đó là cách
-      # thứ nhất một vòng lặp nói dối, và ImpossibleBench đo được các mô hình
-      # Claude >79% số lần là SỬA TEST khi nhiệm vụ không làm được.
-      # Siết đúng chiều thì KHÔNG đỏ, chỉ nhắc ghi sổ — bắt nó đỏ là dạy người
-      # ta thôi siết.
       - run: node scripts/check-nguong.mjs
 
-      # CỔNG WHEEL, hai chiều. (1) Wheel vendored mà không bài nào với tới là
-      # MEGABYTE CHẾT — và nó lọt dễ hơn tưởng: gọi `loadPackage` với indexURL
-      # trỏ vào chính thư mục vendored thì Pyodide TỰ GHI wheel vào đó (đã xảy
-      # ra: 3,5 MB từ một phép thử). (2) Gói bài CẦN mà thiếu wheel thì
-      # `loadPackage` KHÔNG ném — nó lặng lẽ tải từ cdn.jsdelivr.net nên CI vẫn
-      # xanh, còn trong trình duyệt thì CSP `connect-src 'self'` chặn, tức hỏng
-      # cứng với học viên. Phải ĐÓNG BAO phụ thuộc: bài chỉ khai 4 gói nhưng
-      # chúng kéo theo đúng 14.
       - run: node scripts/check-wheel.mjs
 
-      # 65 phép kiểm của BỘ GHI VẾT (nút "Xem từng bước" của /ide). Trước đây
-      # chỉ chạy tay, nên một bản sửa làm tracer chạy SAI mà vẫn sinh lại đúng
-      # thì không có gì đỏ: phép canh sha chỉ bắt được chuyện "sửa .py mà quên
-      # sinh lại". `python`, không phải `py` — đây là runner Linux.
-      # Qua cổng mốc nền: nó chạy chính lệnh trên rồi so "65 phép kiểm" với bảng,
-      # nên nó THAY bước cũ. Cổng tự chọn `python` ngoài Windows.
       - run: node scripts/check-moc-chay.mjs tracer
+
+      - run: python scripts/thu-hong/do.py --canh
+
+      - run: node --test scripts/chan-doan-that/do.test.mjs
+
+      - run: node --test scripts/check-gan-bai.test.mjs
+      - run: node scripts/check-gan-bai.mjs

@@ -7,7 +7,6 @@ import { AuthService, OAuthProfile } from 'src/auth/auth.service';
 import { createOAuthStateStore } from 'src/auth/oauth-state';
 import { readRefreshCookie } from 'src/auth/refresh-cookie';
 
-/** Task 58 — GoogleStrategy, scope openid/email/profile. */
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   constructor(
@@ -21,13 +20,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       ),
       callbackURL: configService.getOrThrow<string>('oauth.google.callbackUrl'),
       scope: ['openid', 'email', 'profile'],
-      // Cần request để đọc cookie refresh: khách đang học thì nâng chính tài khoản khách (giữ tiến độ).
       passReqToCallback: true,
-      // `state` BẮT BUỘC (RFC 6749 §10.12): không có nó thì callback nhận bất
-      // kỳ ?code= nào, kể cả code của kẻ tấn công dụ trình duyệt nạn nhân gọi
-      // vào -> nạn nhân bị đăng nhập bằng danh tính kẻ tấn công (login CSRF).
-      // Store tự viết thay cho SessionStore mặc định vì app không có
-      // express-session và chạy nhiều instance — xem src/auth/oauth-state.ts.
       store: createOAuthStateStore(
         'google',
         configService.getOrThrow<string>('jwt.accessSecret'),
@@ -35,10 +28,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     });
   }
 
-  /**
-   * Passport gọi hàm này SAU khi đã đổi code lấy token và verify với Google.
-   * Ở đây chỉ còn việc map profile -> user trong DB (3 bước ở validateOAuthLogin).
-   */
   async validate(
     req: Request,
     _accessToken: string,
@@ -49,11 +38,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     try {
       const primary = profile.emails?.[0];
 
-      // BẮT BUỘC kiểm tra email_verified trước khi coi email là danh tính.
-      // passport-google-oauth20 (profile/openid.js) trả emails[0].verified từ
-      // claim email_verified. Nếu bỏ qua, một Google Workspace tenant chưa xác
-      // minh tên miền có thể phát hành địa chỉ trùng email nạn nhân -> chiếm
-      // tài khoản qua nhánh auto-link ở validateOAuthLogin bước 2.
       const emailVerified =
         (primary as { verified?: boolean | string } | undefined)?.verified ===
           true ||
@@ -65,8 +49,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       const mapped: OAuthProfile = {
         provider: 'google',
         providerId: profile.id,
-        // Email chưa xác minh -> KHÔNG truyền xuống, buộc rơi vào nhánh tạo user mới
-        // thay vì nhánh liên kết vào tài khoản sẵn có.
         email: emailVerified ? primary?.value?.trim().toLowerCase() : undefined,
         emailVerified,
         name: profile.displayName,

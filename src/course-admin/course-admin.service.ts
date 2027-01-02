@@ -15,10 +15,6 @@ import {
 } from './dto/course-admin.dto';
 import { ACTIVE_LESSON_SORT_ORDER } from './course-lesson-count';
 
-/**
- * Gom các trường mô tả (không có cột riêng) thành object cho content_meta.
- * Trả null nếu request không gửi trường nào -> giữ nguyên content_meta cũ.
- */
 function pickCourseMeta(
   dto: CreateCourseDto | UpdateCourseDto,
 ): Record<string, string> | null {
@@ -32,12 +28,6 @@ function pickCourseMeta(
   return Object.keys(meta).length ? meta : null;
 }
 
-/**
- * Nội dung bài giảng từ ô textarea -> content_json.
- * Nếu admin dán JSON hợp lệ thì lưu nguyên cấu trúc (để tương thích với dạng
- * {step_1, step_2:{mcq:[...]}} mà QuizzesModule đọc khi sinh quiz ôn tập);
- * còn lại bọc thành {text} để không mất dữ liệu. Trả null = không đổi.
- */
 function parseLessonContent(content?: string): Prisma.InputJsonValue | null {
   if (content === undefined) return null;
   const trimmed = content.trim();
@@ -47,7 +37,7 @@ function parseLessonContent(content?: string): Prisma.InputJsonValue | null {
     try {
       return JSON.parse(trimmed) as Prisma.InputJsonValue;
     } catch {
-      // Không phải JSON hợp lệ -> rơi xuống nhánh bọc text bên dưới.
+      return { text: trimmed };
     }
   }
   return { text: trimmed };
@@ -57,7 +47,6 @@ function parseLessonContent(content?: string): Prisma.InputJsonValue | null {
 export class CourseAdminService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ---------- Task 226 ----------
   async listCourses() {
     const courses = await this.prisma.course.findMany({
       orderBy: { id: 'asc' },
@@ -65,9 +54,7 @@ export class CourseAdminService {
     return { ok: true, courses };
   }
 
-  // ---------- Task 227 ----------
   async createCourse(dto: CreateCourseDto, creatorId: number) {
-    // id do người tạo tự đặt -> phải check trùng TRƯỚC, tránh lỗi 500 từ DB.
     const existed = await this.prisma.course.findUnique({
       where: { id: dto.id },
     });
@@ -84,8 +71,6 @@ export class CourseAdminService {
         accentColor: dto.accent_color ?? dto.accentColor ?? null,
         rating: 0,
         lessonCount: 0,
-        // Mặc định instructor = admin đang tạo khoá (trước đây hardcode id 1 —
-        // nổ FK trên DB không có user 1, hoặc gán nhầm giảng viên).
         instructorId: dto.instructorId ?? creatorId,
         xp_reward: dto.xp_reward ?? 0,
         ...(meta ? { contentMeta: meta } : {}),
@@ -94,12 +79,9 @@ export class CourseAdminService {
     return { ok: true, course };
   }
 
-  // ---------- Task 228 ----------
   async updateCourse(id: string, dto: UpdateCourseDto) {
     await this.requireCourse(id);
 
-    // SET động: chỉ cập nhật field CÓ trong body, không ghi đè field vắng mặt
-    // thành null (đây là điểm khác biệt giữa PUT ngây thơ và PATCH đúng nghĩa).
     const data: Prisma.CourseUpdateInput = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.level !== undefined) data.level = dto.level as CourseLevel;
@@ -108,8 +90,6 @@ export class CourseAdminService {
     if (accent !== undefined) data.accentColor = accent;
     if (dto.xp_reward !== undefined) data.xp_reward = dto.xp_reward;
 
-    // Trường mô tả không có cột riêng -> gộp vào content_meta, hợp nhất với giá
-    // trị cũ để không xoá mất khoá mà lần cập nhật này không gửi.
     const meta = pickCourseMeta(dto);
     if (meta) {
       const current = await this.prisma.course.findUnique({
@@ -131,7 +111,6 @@ export class CourseAdminService {
     return { ok: true, course };
   }
 
-  // ---------- Task 229 ----------
   async deleteCourse(id: string) {
     await this.requireCourse(id);
 
@@ -144,11 +123,6 @@ export class CourseAdminService {
       );
     }
 
-    // Xoá dữ liệu phụ thuộc theo ĐÚNG thứ tự khoá ngoại trước khi xoá khoá —
-    // khoá từng có học viên vẫn còn lesson_progress (unenroll cố ý giữ lại),
-    // course_ratings, missions, quizzes... nên xoá thẳng course sẽ nổ P2003.
-    // Xoá TƯỜNG MINH, không dựa vào onDelete: Cascade trong schema: DB thật
-    // dùng chung với bản Django nên có thể không có CASCADE.
     await this.prisma.$transaction(async (tx) => {
       await tx.reviewQuizResult.deleteMany({
         where: { quiz: { courseId: id } },
@@ -164,7 +138,6 @@ export class CourseAdminService {
     return { ok: true };
   }
 
-  // ---------- Task 230 ----------
   async listLessonsByCourse(courseId: string) {
     await this.requireCourse(courseId);
     const lessons = await this.prisma.lesson.findMany({
@@ -174,7 +147,6 @@ export class CourseAdminService {
     return { ok: true, lessons };
   }
 
-  // ---------- Task 231 ----------
   async createLesson(dto: CreateLessonDto) {
     await this.requireCourse(dto.course_id);
 
@@ -186,7 +158,6 @@ export class CourseAdminService {
         module: dto.module ?? null,
         lessonCode: dto.lesson_code ?? null,
         xpReward: dto.xp_reward ?? 0,
-        // Bảng lessons không có cột `content` — nội dung vào content_json.
         ...(parseLessonContent(dto.content) !== null
           ? { contentJson: parseLessonContent(dto.content)! }
           : {}),
@@ -197,7 +168,6 @@ export class CourseAdminService {
     return { ok: true, lesson };
   }
 
-  // ---------- Task 232 ----------
   async updateLesson(id: number, dto: UpdateLessonDto) {
     const lesson = await this.prisma.lesson.findUnique({ where: { id } });
     if (!lesson) throw new NotFoundException('Không tìm thấy bài học');
@@ -220,7 +190,6 @@ export class CourseAdminService {
     return { ok: true, lesson: updated };
   }
 
-  // ---------- Task 233 ----------
   async deleteLesson(id: number) {
     const lesson = await this.prisma.lesson.findUnique({ where: { id } });
     if (!lesson) throw new NotFoundException('Không tìm thấy bài học');
@@ -234,11 +203,6 @@ export class CourseAdminService {
     return { ok: true };
   }
 
-  /**
-   * Đồng bộ courses.lessons = số bài ĐANG HOẠT ĐỘNG sau mọi thay đổi bài học.
-   * Bài lưu trữ của giáo trình cũ (sort_order >= ARCHIVED_SORT_ORDER) chỉ còn
-   * để giữ lịch sử học, không tính vào số bài của khoá.
-   */
   private async syncLessonCount(courseId: string) {
     const lessonCount = await this.prisma.lesson.count({
       where: { courseId, sortOrder: ACTIVE_LESSON_SORT_ORDER },

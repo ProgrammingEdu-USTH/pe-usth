@@ -1,10 +1,6 @@
-/* Quán Mây: a small isometric drawing kit and the shop drawn with it.
-   Everything is inline SVG, so it stays sharp at any size and on any screen.
-   Coordinates are floor units: x runs down-right, y down-left, z up. */
 (() => {
 'use strict';
 const C = Math.cos(Math.PI / 6);
-/* top, left and right faces of one material */
 const PAL = {
   wood: ['#efcf9f', '#d9a96f', '#bd8751'], cream: ['#fffaf0', '#f2e5cd', '#dfccaa'], floor: ['#f3e6cd', '#dcc49c', '#c5a97c'],
   wall: ['#fbf3e2', '#ecdcbd', '#dbc7a1'], teal: ['#a6ddcd', '#57b39c', '#33907b'], coral: ['#ffcaa8', '#f4915c', '#d86c33'],
@@ -12,8 +8,6 @@ const PAL = {
   green: ['#dcefc3', '#b1d788', '#88b55f'], steel: ['#eef2f3', '#c0cbd0', '#95a4ab'], dark: ['#776e66', '#524a43', '#37302b'],
   red: ['#ffd0c9', '#f28e81', '#d15f52'], card: ['#e8c796', '#cfa36a', '#b38750'],
 };
-/* Bản đêm của giao diện "Đài thiên văn": cùng bộ khoá, quán dưới đèn. Sàn và tường theo bảng đêm của quán; áo cam
-   của Linh (coral) và màu ngọc của người học (teal) giữ nguyên. Nét mực .iso-ink không đổi. */
 const PAL_DEM = {
   wood: ['#d9b384', '#b98a58', '#97683c'], cream: ['#f3e6cb', '#d9c6a2', '#bba679'], floor: ['#4a4258', '#3a3346', '#2f2a3b'],
   wall: ['#3d5f68', '#2e4a52', '#253c43'], teal: PAL.teal, coral: PAL.coral,
@@ -24,7 +18,6 @@ const PAL_DEM = {
 const NGUOI = { da: '#f6d2b0', toc: '#3a2a22' }, NGUOI_DEM = { da: '#eac3a0', toc: '#2f2019' };
 
 function kit(u) {
-  /* chọn bảng LÚC VẼ: móc giao-dien-tinh.js đã đặt thuộc tính trên <html> trước mọi script của trang */
   const dem = document.documentElement.dataset.giaoDien === 'thien-van';
   const M = dem ? PAL_DEM : PAL, nguoi = dem ? NGUOI_DEM : NGUOI;
   const P = (x, y, z = 0) => [(x - y) * C * u, (x + y) * 0.5 * u - z * u];
@@ -52,13 +45,11 @@ function kit(u) {
       + `<path d="M-11 -2v-17a11 11 0 0 1 22 0v17a11 5 0 0 1-22 0Z" fill="${m[1]}" class="iso-ink"/><path d="M-7 -18a7 8 0 0 1 7-7" class="iso-shine"/>`
       + `<circle cy="-37" r="10" fill="${nguoi.da}" class="iso-ink"/>${hair}<circle cx="-3.5" cy="-38" r="1.3" class="iso-eye"/><circle cx="3.5" cy="-38" r="1.3" class="iso-eye"/>${mood}</g></g>`;
   }
-  /* a floating tag with a hard shadow; w follows the text */
   function pill(x, y, z, text, tone = 'plain', extra = '') {
     const [cx, cy] = P(x, y, z), w = Math.max(30, String(text).length * 7.6 + 22);
     return `<g class="iso-pill tone-${tone}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">${extra}<rect x="${-w / 2 + 2}" y="-10" width="${w}" height="25" rx="12.5" class="iso-drop"/>`
       + `<rect x="${-w / 2}" y="-13" width="${w}" height="25" rx="12.5" class="iso-chip"/><text y="4" text-anchor="middle">${String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text></g>`;
   }
-  /* draw on a wall plane: local (a, b) runs along the wall and down */
   const onBackWall = (x, z, inner) => { const [px, py] = P(x, 0, z); return `<g transform="matrix(${C} 0.5 0 1 ${px.toFixed(1)} ${py.toFixed(1)})">${inner}</g>`; };
   const onSideWall = (y, z, inner) => { const [px, py] = P(0, y, z); return `<g transform="matrix(${C} -0.5 0 1 ${px.toFixed(1)} ${py.toFixed(1)})">${inner}</g>`; };
 
@@ -115,7 +106,6 @@ function kit(u) {
     desk: (x, y) => shadow(x + 0.9, y + 0.5, 1) + box(x + 0.1, y + 0.1, 0, 0.14, 0.14, 0.75, 'dark') + box(x + 1.65, y + 0.1, 0, 0.14, 0.14, 0.75, 'dark') + box(x + 1.65, y + 0.75, 0, 0.14, 0.14, 0.75, 'dark') + box(x, y, 0.75, 1.9, 1, 0.12, 'wood')
       + box(x + 0.6, y + 0.35, 0.87, 0.65, 0.45, 0.05, 'steel') + box(x + 0.6, y + 0.3, 0.92, 0.65, 0.05, 0.42, 'blue'),
     pad: (x, y) => shadow(x + 0.35, y + 0.35, 0.5) + cyl(x + 0.35, y + 0.35, 0, 0.1, 0.8, 'steel') + box(x, y + 0.05, 0.8, 0.75, 0.6, 0.1, 'dark') + box(x + 0.08, y + 0.12, 0.9, 0.59, 0.46, 0.03, 'violet'),
-    /* what the learner's world adds to the room (see themes.js) */
     interest(kind, x, y) {
       if (kind === 'music') {
         const mic = line([[x + 0.8, y + 0.55, 0.2], [x + 0.8, y + 0.55, 1.15]], 'iso-leg'), [mx, my] = P(x + 0.8, y + 0.55, 1.2);
@@ -143,7 +133,6 @@ const wrap = (viewBox, inner, label, cls = '') => `<svg class="scene iso ${cls}"
 const sign = (k, x, z) => k.onBackWall(x, z, '<rect width="176" height="46" rx="12" class="iso-sign"/><text x="88" y="31" text-anchor="middle" class="iso-signt">QUÁN MÂY</text>');
 const windowAt = (draw, at, z, w = 86) => draw(at, z, `<rect width="${w}" height="62" rx="6" class="iso-glass"/><path d="M${w / 2} 0v62M0 31h${w}" class="iso-frame"/>`);
 
-/* The shop as one episode sees it. o: {tidy, queue, baristas, banner, money, phone, wifi, badge, shield, night, office, offer} */
 function shop(o = {}, label = 'Quán Mây') {
   const k = kit(52);
   if (o.office) return office(k, o, label);

@@ -22,6 +22,9 @@ describe('route', () => {
     expect(route('/bookshelf/mon-hoc-cua-toi')).toBe('/bookshelf/:courseSlug');
     expect(route('/card/the-rieng-cua-toi')).toBe('/card/:cardId');
     expect(route('/du-an/42')).toBe('/du-an/:id');
+    expect(route('/dai-thien-van/vu-tru/python/1')).toBe(
+      '/dai-thien-van/vu-tru',
+    );
   });
 
   it('trang cố định khớp y nguyên', () => {
@@ -31,7 +34,6 @@ describe('route', () => {
   it('trang lạ -> undefined, KHÔNG đoán hay giữ nguyên', () => {
     expect(route('/khong-co-trang-nay')).toBeUndefined();
     expect(route('https://evil.example/phish')).toBeUndefined();
-    // Chứa `/` nên không khớp mẫu một-đoạn của `/card/:cardId`.
     expect(route('/card/a/b')).toBeUndefined();
   });
 });
@@ -51,12 +53,12 @@ describe('parseVital', () => {
   it.each([
     { metric: 'khac' },
     { value: -1 },
-    { value: '123' }, // `.strict()` tắt ép kiểu ngầm chuỗi -> số
+    { value: '123' },
     { pagePath: 'khong-bat-dau-bang-slash' },
     { pagePath: '/khong-co-trong-danh-sach' },
     { deviceType: 'tablet' },
     { networkType: '5g' },
-    { userId: 7 }, // trường thừa — kể cả khi tên trường "hợp lý"
+    { userId: 7 },
     { ip: '1.2.3.4' },
   ])('400 cho body sai hình dạng: %j', (doi) => {
     expect(() => parseVital({ ...mau, ...doi })).toThrow(BadRequestException);
@@ -82,10 +84,6 @@ describe('parseVital', () => {
 
 describe('danh sách trang khớp CHECK ở migration', () => {
   it('GHIM: DUONG_DAN_CO_DINH và CHECK `page_path` trong migration PHẢI khớp nhau', () => {
-    // Hai danh sách lệch nhau thì DB từ chối một giá trị mà DTO đã cho qua
-    // (hoặc ngược lại, DB cho qua một giá trị DTO lẽ ra phải chặn) — cả hai
-    // đều là một lỗ, không phải chuyện thẩm mỹ. Đọc thẳng file migration thay
-    // vì chép tay danh sách thứ ba vào đây, để không có nguồn thứ ba để lệch.
     const sql = readFileSync(
       join(
         __dirname,

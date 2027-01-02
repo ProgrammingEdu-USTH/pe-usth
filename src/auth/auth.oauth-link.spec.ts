@@ -1,7 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
-/** Chỉ cần `prisma` và `cachedUsers`: nhánh liên kết không đụng gì khác. */
 function setup(sameEmail: Record<string, unknown>) {
   const user = {
     findFirst: jest

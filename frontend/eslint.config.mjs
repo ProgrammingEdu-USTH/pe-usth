@@ -5,29 +5,15 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Runtime Pyodide lấy nguyên bản từ cdn.jsdelivr.net, không phải code của
-    // dự án. Lint nó cho 13 lỗi + ~4.480 cảnh báo vô nghĩa. Bỏ qua ở ĐÂY chứ
     // không chèn `eslint-disable` vào file vendor: file vendor phải giữ đúng
-    // từng byte như bản gốc thì sau này mới đối chiếu và nâng cấp được.
     "public/pyodide/**",
-    // Monaco Editor cũng là bản vendor lấy nguyên từ node_modules/monaco-editor
-    // (xem MONACO_VS_PATH trong src/app/ide/IdeClient.tsx). Cùng lý lẽ với
-    // Pyodide ở trên: lint nó cho 64 lỗi + ~15.100 cảnh báo của code máy sinh,
-    // đủ để chôn vùi mọi lỗi thật.
     "public/monaco/**",
-    // sql.js vendored cho phòng thực hành SQL (#310): cùng lý lẽ — để nguyên byte bản gốc,
-    // mà lint nó cho 4 lỗi + 136 cảnh báo nên cổng lint đỏ từ ngày nó vào main (26/11).
     "public/lab-sql/vendor/**",
-    // Kết quả Playwright sinh ra khi chạy e2e ở máy. Đã nằm trong .gitignore
-    // nhưng ESLint không đọc .gitignore, nên ai chạy e2e xong rồi lint sẽ thấy
-    // hàng trăm lỗi của code máy sinh — đủ để mất lòng tin vào cổng lint.
     "playwright-report/**",
     "test-results/**",
   ]),

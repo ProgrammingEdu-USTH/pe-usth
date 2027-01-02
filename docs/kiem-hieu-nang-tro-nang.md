@@ -47,18 +47,32 @@ CI chạy ở job `hieu-nang`.
 | `/quan-may` | 2564 · 2636 · 2572 | 0 | 0 | 297 442 | 32 | không |
 | `/login` | 876 · 856 · 844 | 76 · 86 · 72 | 0 | 458 734 | 38 | không |
 
-Lượt đơn lẻ dao động nhiều hơn trung vị: LCP của `/` có lượt 2592 so với 1,9 giây thường gặp; CLS của `/lo-trinh` là
-0,135, 0,141 hoặc 0,167. CLS của `/lo-trinh` và `/ide` đang trên mức 0,1: ngưỡng giữ nguyên hiện trạng, chưa sửa.
+Lượt đơn lẻ dao động nhiều hơn trung vị: LCP của `/` có lượt 2592 so với 1,9 giây thường gặp.
+
+Số đo trên runner CI (ubuntu-latest, 02/01/2027, trung vị 3 lượt, PR #197):
+
+| Trang | LCP ms | TBT ms | CLS | byte | request |
+|---|---|---|---|---|---|
+| `/` | 1844 | 380 | 0 | 802 437 | 46 |
+| `/lo-trinh` | 2356 | 175 | 0,241 | 844 809 | 73 |
+| `/bookshelf/python` | 1268 | 122 | 0,001 | 676 608 | 51 |
+| bài học | 3424 | 119 | 0,024 | 512 586 | 39 |
+| `/ide` | 2676 | 169 | 0,131 | 514 290 | 50 |
+| `/quan-may` | 2268 | 0 | 0 | 297 442 | 32 |
+| `/login` | 700 | 138 | 0,001 | 458 726 | 38 |
+
+**CLS của `/lo-trinh` phụ thuộc phông dự phòng của máy** (0,14 ở Windows, 0,24 ở runner). Câu "Mình muốn dựng…" hiện trước bằng
+phông dự phòng, rộng hơn; phông của web về thì câu đó bớt dòng và cả thẻ bài bên dưới nhảy lên. Chặn mọi tệp phông thì CLS bằng 0.
+Đây là lỗi có sẵn của trang, chưa sửa. CLS của `/ide` cũng trên mức tốt 0,1, chưa tìm nguyên nhân.
 
 Đây KHÔNG phải điểm Lighthouse: không mô phỏng như Lighthouse, không có Speed Index, TBT tính tới lúc mạng lặng chứ không
 tới TTI. Chỉ dùng để so bản này với bản trước.
 
 ## Siết ngưỡng
 
-Ngưỡng ở một tệp: `frontend/e2e/hieu-nang-nguong.json`. Đặt từ số đo trên với biên: LCP và TBT rộng (khoảng 1,6 đến 2
-lần, vì runner khác máy này), byte khoảng +5%, request +3, CLS +0,02 đến +0,03. Ngưỡng CHƯA được đo trên runner CI: sau
-lượt chạy đầu, đọc các dòng `SỐ ĐO` trong log của job `hieu-nang` rồi siết. Chỉ hạ, không nới; muốn nới thì nói lý do
-trong PR.
+Ngưỡng ở một tệp: `frontend/e2e/hieu-nang-nguong.json`, đặt theo số đo trên runner CI: LCP và TBT để biên rộng vì hai số này dao động
+theo lượt chạy, byte tối đa khoảng +6%, request +2 đến +4, CLS +0,02 đến +0,03. Chỉ hạ, không nới; muốn nới thì nói lý do trong PR. Siết tiếp
+thì đọc các dòng `SỐ ĐO` trong log của job `hieu-nang`.
 
 ## Trợ năng
 

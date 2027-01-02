@@ -1,6 +1,6 @@
 import { buildHidden, type ArenaProblem, type TestCase } from './types';
 
-function challenge(
+export function challenge(
   id: string,
   title: string,
   topic: string,

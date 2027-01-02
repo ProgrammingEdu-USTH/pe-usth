@@ -29,7 +29,14 @@ export interface MatchQuestion {
   qid: string;
   opts: string[];
   answer: number;
+  outside?: boolean;
 }
+
+export const baiCuaCau = (q: Pick<QuizItem, 'lesson'>) =>
+  q.lesson.split(' ')[0];
+
+export const soCauChung = (nguoi: ReadonlySet<string>[]) =>
+  QUIZ_BANK.filter((q) => nguoi.every((da) => da.has(baiCuaCau(q)))).length;
 
 type Rand = (n: number) => number;
 const shuffle = <T>(a: T[], rnd: Rand): T[] => {
@@ -42,18 +49,30 @@ const shuffle = <T>(a: T[], rnd: Rand): T[] => {
 };
 
 export function pickQuestions(
+  nguoi: ReadonlySet<string>[],
   n = QUESTIONS_PER_MATCH,
   rnd: Rand = randomInt,
   bank: readonly QuizItem[] = QUIZ_BANK,
 ): MatchQuestion[] {
-  const items = shuffle([...bank], rnd).slice(0, n);
-  return items.map((q) => {
+  const chung = (q: QuizItem) => nguoi.every((da) => da.has(baiCuaCau(q)));
+  const trong = shuffle(bank.filter(chung), rnd).slice(0, n);
+  const thieu = n - trong.length;
+  const bu = shuffle(
+    bank.filter((q) => !chung(q)).slice(0, thieu * 2),
+    rnd,
+  ).slice(0, thieu);
+  return [...trong, ...bu].map((q) => {
     const wrong = shuffle(
       [...new Set(bank.map((x) => x.output).filter((o) => o !== q.output))],
       rnd,
     ).slice(0, OPTIONS_PER_QUESTION - 1);
     const opts = shuffle([q.output, ...wrong], rnd);
-    return { qid: q.id, opts, answer: opts.indexOf(q.output) };
+    return {
+      qid: q.id,
+      opts,
+      answer: opts.indexOf(q.output),
+      ...(bu.includes(q) ? { outside: true } : {}),
+    };
   });
 }
 

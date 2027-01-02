@@ -1,3 +1,4 @@
+import { basicChallenges } from './basic-challenges';
 import { fizzbuzz } from './fizzbuzz';
 import { maxSubarray } from './max-subarray';
 import { onlineChallenges } from './online-challenges';
@@ -15,6 +16,7 @@ export const PROBLEMS: readonly ArenaProblem[] = [
   maxSubarray,
   topWord,
   ...onlineChallenges,
+  ...basicChallenges,
 ];
 
 const BY_ID = new Map(PROBLEMS.map((p) => [p.id, p]));

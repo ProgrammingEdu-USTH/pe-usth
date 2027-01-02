@@ -7,6 +7,7 @@ import {
   displayNameFor,
 } from 'src/leaderboard/leaderboard.helpers';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { docBaiDaHoc } from 'src/arena/bai-da-hoc';
 import { ArenaHttpError, type ArenaErrorCode } from 'src/arena/arena.errors';
 import {
   COUNTDOWN_MS,
@@ -21,6 +22,7 @@ import {
   pickQuestions,
   pointsFor,
   settleQuiz,
+  soCauChung,
   timeline,
   type AnswerRec,
   type MatchQuestion,
@@ -30,6 +32,7 @@ import {
 const MAX_INT4 = 2_147_483_647;
 const LOCK_QUEUE = 727101;
 const LOCK_FINISH = 727102;
+const QUEUE_LOOK = 20;
 
 const INCLUDE = {
   host: { select: { id: true, name: true } },
@@ -281,6 +284,7 @@ export class ArenaQuizService {
         index: s.index,
         code: item?.code ?? '',
         lesson: item?.lesson ?? '',
+        outside: q?.outside === true,
         opts: q?.opts ?? [],
         openAt: new Date(s.openAt).toISOString(),
         closeAt: new Date(s.closeAt).toISOString(),
@@ -310,6 +314,7 @@ export class ArenaQuizService {
       endsAt: slots.length ? new Date(endAt(slots)).toISOString() : null,
       finishedAt: m.finishedAt?.toISOString() ?? null,
       total: qs.length,
+      outsideCount: m.guestId ? qs.filter((q) => q.outside).length : null,
       phase,
       current: slot ? slot.index : null,
       me: {
@@ -398,7 +403,7 @@ export class ArenaQuizService {
       });
       if (mine) return { id: mine.id, matched: mine.status === 'active' };
       const now = Date.now();
-      const cand = await tx.arenaQuizMatch.findFirst({
+      const cho = await tx.arenaQuizMatch.findMany({
         where: {
           status: 'waiting',
           guestId: null,
@@ -407,12 +412,28 @@ export class ArenaQuizService {
           hostSeenAt: { gt: new Date(now - HOST_SEEN_MS) },
         },
         orderBy: { createdAt: 'asc' },
+        take: QUEUE_LOOK,
+        select: { id: true, hostId: true },
       });
+      const hoc = await docBaiDaHoc(tx, [userId, ...cho.map((c) => c.hostId)]);
+      const cung = (c: { hostId: number }) => [
+        hoc.get(c.hostId)!,
+        hoc.get(userId)!,
+      ];
+      const diem = (c: { hostId: number }) =>
+        Math.min(QUESTIONS_PER_MATCH, soCauChung(cung(c)));
+      const cand = cho.reduce<(typeof cho)[number] | null>(
+        (x, y) => (!x || diem(y) > diem(x) ? y : x),
+        null,
+      );
       if (cand) {
         const r = await tx.arenaQuizMatch.updateMany({
           where: { id: cand.id, status: 'waiting', guestId: null },
           data: {
             guestId: userId,
+            questions: pickQuestions(
+              cung(cand),
+            ) as unknown as Prisma.InputJsonValue,
             status: 'active',
             startedAt: new Date(now + COUNTDOWN_MS),
           },
@@ -422,7 +443,9 @@ export class ArenaQuizService {
       const created = await tx.arenaQuizMatch.create({
         data: {
           hostId: userId,
-          questions: pickQuestions() as unknown as Prisma.InputJsonValue,
+          questions: pickQuestions([
+            hoc.get(userId)!,
+          ]) as unknown as Prisma.InputJsonValue,
         },
       });
       return { id: created.id, matched: false };
@@ -538,12 +561,15 @@ export class ArenaQuizService {
   }
 
   async getMe(userId: number) {
-    const r = await this.prisma.arenaQuizRating.findUnique({
-      where: { userId },
-    });
+    const [r, hoc] = await Promise.all([
+      this.prisma.arenaQuizRating.findUnique({ where: { userId } }),
+      docBaiDaHoc(this.prisma, [userId]),
+    ]);
+    const questionsReady = soCauChung([hoc.get(userId)!]);
     if (!r)
       return {
         ok: true,
+        questionsReady,
         rating: DEFAULT_QUIZ_RATING,
         wins: 0,
         losses: 0,
@@ -553,6 +579,7 @@ export class ArenaQuizService {
     const played = r.wins + r.losses + r.draws > 0;
     return {
       ok: true,
+      questionsReady,
       rating: r.rating,
       wins: r.wins,
       losses: r.losses,

@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ConsentService } from 'src/consent/consent.service';
 import { AN_HAN_MS, DiagnosticService } from './diagnostic.service';
 
 const nhuong = () => new Promise<void>((r) => setImmediate(r));
@@ -212,6 +213,7 @@ function dung(batCo = true) {
   const svc = new DiagnosticService(
     db.client,
     config as unknown as ConfigService,
+    { doiDongY: async () => {} } as unknown as ConsentService,
   );
   return { svc, ...db };
 }

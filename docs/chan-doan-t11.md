@@ -36,7 +36,7 @@ khoản thì lượt và câu trả lời đi theo (CASCADE, đã khai ở `gues
 
 | Route | Trả | Lỗi |
 |---|---|---|
-| `GET /diagnostic/forms/:form` | đề đang mở: version, số phút, số câu, chiều đo được, chiều chưa đo kèm lý do, lượt của chính người gọi | 404 cờ tắt hoặc không có đề · 403 tài khoản khách · 503 đề hỏng |
+| `GET /diagnostic/forms/:form` | đề đang mở: version, số phút, số câu, chiều đo được, chiều chưa đo kèm lý do, lượt của chính người gọi | 404 cờ tắt hoặc không có đề · 403 tài khoản khách hoặc `CONSENT_REQUIRED` · 503 đề hỏng |
 | `POST /diagnostic/forms/:form/start` | lượt (id, hạn nộp) và danh sách câu **không có đáp án**. Gọi lại trả cùng lượt, không gia hạn. Đã nộp thì `items: []` | như trên |
 | `POST /diagnostic/attempts/:id/submit` body `{ "answers": { "<itemKey>": <câu trả lời> } }` | kết quả theo chiều. Nộp lại trả kết quả lần đầu | 404 lượt không có hoặc của người khác (cùng một câu) · 400 câu lạ hoặc sai hình dạng (không lặp lại giá trị gửi lên) |
 | `GET /diagnostic/attempts/:id/result` | kết quả đã lưu, kèm phiên bản đề, rubric, luật chấm | 404 · 409 chưa nộp |
@@ -48,6 +48,12 @@ Kết quả không có điểm tổng và không xếp hạng. Mỗi chiều có
 `incorrect`, `skipped`. `nature: "tham_khao"`: giao diện phải hiện chữ "kết quả tham khảo", không phải điểm chính
 thức hay chứng chỉ.
 
+## Kiểm đồng ý (T-13a, #145)
+
+Xem đề, mở lượt và nộp bài đòi đồng ý `hoc_can_thiet` còn hiệu lực, thiếu thì 403 `CONSENT_REQUIRED`; xem kết quả đã
+có thì không đòi. Chưa đặt `CONSENT_TEXT_VERSION` thì ba route đó luôn 403, kể cả khi cờ chẩn đoán đã bật. Hợp đồng:
+[dong-y-t13a.md](dong-y-t13a.md).
+
 ## Những gì bản 1 cố ý KHÔNG làm
 
 - **Câu viết code và tìm lỗi chưa có.** Chấm chúng phải chạy code người học, card cấm chạy trong tiến trình API,
@@ -55,7 +61,6 @@ thức hay chứng chỉ.
   "chưa đo" kèm lý do.
 - **Chỉ ghi "không giám sát".** "Có giám sát tại chỗ" cần danh sách người trông thi và buổi thi đã duyệt; chưa có
   bảng nào cho việc đó. Client không gửi được chế độ giám sát.
-- **Chưa kiểm đồng ý ở máy chủ.** Chờ T-13a (#145). Đó là một lý do để cờ còn tắt.
 - **Chưa tắt chatbot trong lúc làm bài.** Chatbot là module riêng; cần quyết định cách khoá (theo lượt đang mở,
   hay giao diện ẩn) trước khi bật.
 - Điểm từng phần của Parsons tính theo số dòng đúng vị trí (`cham-v1`). Đây là đề xuất, chờ rubric T-10.
@@ -86,6 +91,6 @@ Script từ chối tệp nằm trong repo, từ chối version đã có, kiểm 
 1. Kiên duyệt migration, đường dẫn module và luật chấm `cham-v1`.
 2. Người có quyền chạy `npm run migrate:deploy` lên production, rồi mới deploy code.
 3. Đề Form A qua T-10 (giảng viên duyệt), nạp bằng script trên.
-4. T-13a xong: thêm kiểm đồng ý vào `DiagnosticService` (một chỗ: trước khi mở lượt).
+4. T-13a: duyệt và chạy migration `purpose_consents`, duyệt văn bản, đặt `CONSENT_TEXT_VERSION`, làm giao diện T-13b.
 5. Quyết cách tắt chatbot trong lúc làm bài.
 6. Giao diện (Trí Thành, sau #109) gọi đúng bốn route trên; bật `DIAGNOSTIC_ENABLED=true`.

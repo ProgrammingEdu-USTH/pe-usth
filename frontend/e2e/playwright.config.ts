@@ -4,7 +4,7 @@ const BASE = process.env.E2E_BASE_URL || 'http://localhost:3000';
 
 export default defineConfig({
   testDir: '.',
-  testIgnore: '**/unit/**',
+  testIgnore: ['**/unit/**', '**/hieu-nang-tro-nang.spec.ts'],
   timeout: 120_000,
   retries: 0,
   workers: 1,

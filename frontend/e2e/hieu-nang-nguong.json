@@ -1,0 +1,15 @@
+{
+  "gioiHan": {
+    "/": { "lcpMs": 3200, "tbtMs": 700, "cls": 0.02, "byte": 820000, "request": 48, "taiPython": false },
+    "/lo-trinh": { "lcpMs": 3200, "tbtMs": 550, "cls": 0.27, "byte": 890000, "request": 76, "taiPython": false },
+    "/bookshelf/python": { "lcpMs": 2200, "tbtMs": 300, "cls": 0.02, "byte": 720000, "request": 55, "taiPython": false },
+    "/lesson/python_advanced?lesson=0": { "lcpMs": 4800, "tbtMs": 300, "cls": 0.045, "byte": 540000, "request": 42, "taiPython": true },
+    "/ide": { "lcpMs": 3900, "tbtMs": 350, "cls": 0.16, "byte": 545000, "request": 54, "taiPython": true },
+    "/quan-may": { "lcpMs": 3600, "tbtMs": 200, "cls": 0.02, "byte": 315000, "request": 35, "taiPython": false },
+    "/login": { "lcpMs": 1500, "tbtMs": 300, "cls": 0.02, "byte": 485000, "request": 41, "taiPython": false }
+  },
+  "ngoaiDaChan": {
+    "/quan-may": ["fonts.googleapis.com"]
+  },
+  "noTroNang": {}
+}

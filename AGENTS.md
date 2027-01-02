@@ -83,6 +83,7 @@ node scripts/check-nguong.mjs           # NGƯỠNG một chiều có ai nới n
 node scripts/check-wheel.mjs            # WHEEL vendored: thừa megabyte chết / thiếu gói bài cần
 node scripts/codegraph.mjs impact <hàm>  # sửa chỗ này thì chạm tới đâu; không bắt buộc, cài và giới hạn ở docs/codegraph.md
 node scripts/check-eol.mjs              # XUỐNG DÒNG: blob và cây làm việc đều LF (T-02, docs/git-eol.md)
+cd frontend && npm run test:hieu-nang  # HIỆU NĂNG + TRỢ NĂNG 7 trang ở hồ sơ điện thoại (#12), ~3 phút, 14 ca, ngoài test:e2e; docs/kiem-hieu-nang-tro-nang.md
 node scripts/backtest-theme.mjs        # BACKTEST giao diện: lofi/chiêm tinh × ngày/đêm × 1280/390 trên Chromium thật — tràn ngang + tương phản chữ (hợp thành alpha); cần máy chủ đang chạy + fixture public/__fx (xem script); `--dot2` đặt cookie xem trước pe-tv-thu
 # ẢNH ĐỐI CHỨNG hai bản dựng, 0 pixel khác (không có trên CI; cách chạy đủ hai bước ở đầu tệp spec):
 cd frontend && E2E_BASE_URL=http://localhost:3101 npx playwright test -c e2e/playwright.config.ts doi-chung

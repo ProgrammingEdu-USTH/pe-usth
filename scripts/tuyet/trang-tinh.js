@@ -1,12 +1,3 @@
-/* Phần nối cho trang tĩnh: một thẻ <script> là đủ, mọi chi tiết khai ở thuộc tính của thẻ đó.
- *
- *   data-khung   khung chứa canvas (mặc định <body>); có `data-tren` thì tuyết đứng trên các lớp nền của khung
- *   data-tu      bề ngang nhỏ nhất để có tuyết rơi (hẹp hơn thì chỉ còn tuyết đọng)
- *   data-mu      những thẻ có tuyết đọng trên mép
- *   data-tranh   những chỗ có chữ nằm thẳng trên nền
- *   data-nut     chỗ đặt nút tắt; không khai thì nút đứng ở góc màn
- *   data-nut-lop lớp CSS sẵn có của trang cho cái nút đó
- */
 const tag = document.currentScript;
 const cfg = tag.dataset;
 const ICON =
@@ -33,7 +24,6 @@ let tone = '';
 let fading = null;
 let queued = 0;
 
-/** Dừng hẳn máy tuyết cũ đang mờ dần; bật lại sớm thì gọi ngay, để không có hai máy cùng vẽ một canvas. */
 const melt = () => {
   if (!fading) return;
   clearTimeout(fading.timer);
@@ -41,7 +31,6 @@ const melt = () => {
   fading = null;
 };
 
-/** Nền trang đang sáng hay tối: đọc màu thật thay vì tên chế độ, vì mỗi trang đặt chế độ tối một kiểu. */
 const pageTone = () => {
   const c = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || []).map(Number);
   if (c.length < 3 || c[3] === 0) return 'toi';
@@ -55,7 +44,6 @@ const dress = () => {
     const host = document.querySelector(cfg.nut);
     if (host && button.parentElement !== host) host.prepend(button);
   } else if (!button.isConnected) document.body.append(button);
-  // Trang tự vẽ lại từng phần nên tuyết đọng phải được gắn lại; thẻ đã có thì thôi.
   if (cfg.mu && on)
     document.querySelectorAll(cfg.mu).forEach((card, i) => {
       if (card.querySelector(':scope > .tuyet-mu')) return;
@@ -85,7 +73,6 @@ const look = () => {
   const run = falling && innerWidth >= Number(cfg.tu || 0);
   canvas.toggleAttribute('data-roi', run);
   if (snow && (!run || next !== tone)) {
-    // Canvas mờ dần bằng CSS trong 0,6 giây rồi máy tuyết mới nghỉ; chỉ đổi màu thì thay ngay.
     melt();
     fading = { snow, timer: setTimeout(melt, 650) };
     snow = null;

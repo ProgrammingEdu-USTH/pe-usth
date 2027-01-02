@@ -1,8 +1,3 @@
-/**
- * Vẽ SVG của Tủ sách ra PNG bằng Chromium. Dùng: node --experimental-strip-types ve.mjs [tên ảnh ...]   (không ghi tên thì vẽ hết)
- *
- * Vì sao qua trình duyệt: nét vẽ dùng phông chữ và chuyển màu mà chỉ trình duyệt vẽ đúng như trang web sẽ vẽ.
- */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -14,13 +9,11 @@ import { BIA, ban, bia, muTuyet, sachMo } from './sach.mjs';
 
 const goc = path.dirname(fileURLToPath(import.meta.url));
 const ra = path.join(goc, 'ra');
-// Playwright của frontend, để không ai phải cài thêm.
 const { chromium } = createRequire(path.join(goc, '../../frontend/package.json'))('@playwright/test');
 const phong = ['Gloock', 'YesevaOne']
   .map((ten) => `@font-face{font-family:${ten};src:url(data:font/ttf;base64,${readFileSync(path.join(goc, `phong/${ten}.ttf`)).toString('base64')})}`)
   .join('');
 
-/** Mỗi ảnh: tên → khổ, độ nét (điểm ảnh trên một đơn vị cảnh), nét vẽ, và nền trong hay kín. */
 const anh = new Map();
 for (const [ten, ham] of Object.entries(CANH)) {
   for (const noel of [false, true]) {

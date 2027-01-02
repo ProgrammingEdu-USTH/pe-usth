@@ -6,7 +6,6 @@ const CHU_GIAI: [OBai, string][] = [
   ['can-on', 'cần ôn lại'], ['xong', 'đã học'], ['cho-thay', 'câu trả lời cho thấy bạn đã biết'], ['khai', 'bạn nói đã biết'], ['con', 'chưa học'],
 ];
 
-/** Con đường tới mục tiêu: mỗi ô là một bài thật. Trả lời đúng thì lá cờ dời lên, không ô nào biến mất. */
 export default function DuongView({ duong }: { duong: Duong }) {
   const co = new Set(duong.phan.flatMap((p) => p.bai.map((b) => b.o)));
   const { loai } = duong.tiep;

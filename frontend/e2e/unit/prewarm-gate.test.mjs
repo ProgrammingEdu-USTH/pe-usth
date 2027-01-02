@@ -1,10 +1,3 @@
-// Vì sao có file này: Pyodide (13,2 MB) từng chỉ bắt đầu tải SAU khi chuỗi gọi
-// API trả nội dung bài, vì cổng nạp sẵn ghi `Boolean(lesson?.step_4)` mà
-// `lesson` lúc mở màn còn là null. Hai lần chờ nối tiếp nhau: đo ngày
-// 13/10/2026 là 1,0–3,0 s (API) + 2,7 s (prewarm) thay vì chồng lên nhau.
-//
-// Ca đầu dưới đây là ca BẮT LỖI: trả cổng về `Boolean(lesson?.step_4)` thì nó
-// trượt (đã thử: 1/5 ca trượt, đúng ca "chưa có nội dung").
 import { strict as assert } from 'node:assert';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -12,7 +5,6 @@ import test from 'node:test';
 import { shouldPrewarm } from '../../src/components/python-studio/prewarm-gate.ts';
 
 test('chưa có nội dung bài (lesson === null) vẫn nạp sẵn runtime', () => {
-  // Đây chính là trạng thái lúc màn vừa mở ra và chuỗi API đang chạy.
   assert.equal(shouldPrewarm(null), true);
 });
 
@@ -20,7 +12,6 @@ test('khoá tĩnh đợi nội dung: chưa có bài thì chưa tải, có step_4
   assert.equal(shouldPrewarm(null, true), false);
   assert.equal(shouldPrewarm({ step_1: {} }, true), false);
   assert.equal(shouldPrewarm({ step_4: { tests: [] } }, true), true);
-  // Cổng chỉ có tác dụng khi màn bài học thật sự truyền cờ khoá tĩnh vào.
   const man = readFileSync(new URL('../../src/components/python-studio/StudioLesson.tsx', import.meta.url), 'utf8');
   assert.match(man, /useLessonRun\(\{\s*lesson,\s*waitForContent: local,/);
 });

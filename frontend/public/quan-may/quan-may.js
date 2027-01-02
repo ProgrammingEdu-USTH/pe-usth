@@ -1,38 +1,26 @@
-/* Quán Mây. Taken from the team prototype (claude.ai artifact f3d755bb, version 1795568344-61d5); edit here from now on.
-   Everything runs in the page and progress stays in this browser. Only static files of this site are
-   loaded (the Python runtime, on the first run). The one exception is log.js: for a signed-in
-   visitor who has agreed, it records which job was open and whether answers and runs were right. */
 (() => {
 'use strict';
-/* The site's day/night choice, when the visitor has made one; otherwise the system's. */
-try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch { /* private window */ }
-/* Quán Mây — story-mode prototype. Core: helpers, i18n, state, shared pieces. */
+try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch {  }
 const QM = { eps: {}, order: [], runs: {}, cases: {}, caseOrder: [], solo: {}, shiftBoard: null, themed: (o) => o, interest: () => 'cafe', log: () => {}, seen: () => {}, film: () => () => {} };
 const O = (vi, en) => ({ vi, en });
-/* an interest pack (themes.js) may re-tell a sentence before it is shown */
 const T = (o) => { if (o == null) return ''; if (typeof o === 'string') return o; const told = QM.themed(o); return told[S.lang] ?? told.vi; };
 
-/* ---------- saved state ---------- */
 const KEY = 'quanmay.v1';
 const S = { lang: 'vi', done: {}, fx: {} };
-try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private window */ }
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
 if (S.lang !== 'en') S.lang = 'vi';
 if (!S.done || typeof S.done !== 'object') S.done = {};
 if (!S.fx || typeof S.fx !== 'object') S.fx = {};
-/* What the shop remembers: wrong turns, stars, lasting consequences, cases, code written alone
-   (and the hints asked for it), when each episode was finished and how its review went, the last
-   story finished. */
 ['slips', 'stars', 'base', 'solo', 'hinted', 'flags', 'cases', 'doneAt', 'review'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
 if (typeof S.last !== 'string') S.last = null;
 const SLIP = { money: -60000, rating: -0.05 };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 const BASE_HUD = { money: 5000000, rating: 4.0, guests: 0 };
 function hudNow() {
   const v = { ...BASE_HUD };
   const add = (f) => { v.money += Number(f.money) || 0; v.rating += Number(f.rating) || 0; v.guests += Number(f.guests) || 0; };
   Object.values(S.fx).forEach(add);
   Object.values(S.cases).forEach((c) => c && c.reward && add(c.reward));
-  /* every wrong turn cost the shop something */
   const slips = Object.values(S.slips).reduce((a, n) => a + (Number(n) || 0), 0);
   add({ money: slips * SLIP.money, rating: slips * SLIP.rating });
   v.rating = Math.max(1, Math.min(5, v.rating));
@@ -40,7 +28,6 @@ function hudNow() {
   return v;
 }
 
-/* ---------- DOM helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const rich = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
@@ -58,9 +45,7 @@ function h(tag, props, ...kids) {
 }
 const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, onclick, html: rich(label) });
 
-/* ---------- timers are cleared on every screen change ---------- */
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-/* no moving pictures: asked of the system, or with the button in the bar (khung.js) */
 const still = () => calm || Boolean(S.still);
 let cleanups = [];
 const onLeave = (fn) => cleanups.push(fn);
@@ -74,8 +59,6 @@ function loop(fn) {
   onLeave(stop);
   return stop;
 }
-/* A picture 640 wide shrinks to half on a phone, and its 12px labels with it. Pictures that carry numbers have a second, upright
-   layout about 340 wide, so on a phone they are drawn at their own size; it is drawn again when the phone is turned. */
 const narrowScreen = window.matchMedia ? matchMedia('(max-width: 620px)') : null;
 const narrow = () => Boolean(narrowScreen && narrowScreen.matches);
 function onTurn(redraw) {
@@ -84,7 +67,6 @@ function onTurn(redraw) {
   onLeave(() => narrowScreen.removeEventListener('change', redraw));
 }
 
-/* ---------- motion: FLIP (things glide from where they were to where they are) ---------- */
 function flip(els, mutate, opts = {}) {
   const list = [...els];
   const before = list.map((e) => e.getBoundingClientRect());
@@ -106,12 +88,10 @@ function enter(el, delay = 0, from = 'translateY(10px)') {
   return el;
 }
 
-/* ---------- formatting ---------- */
 const locale = () => (S.lang === 'vi' ? 'vi-VN' : 'en-US');
 const money = (n) => n.toLocaleString(locale()) + '₫';
 const num = (n, d = 1) => n.toLocaleString(locale(), { maximumFractionDigits: d });
 
-/* ---------- interface strings ---------- */
 const UI = {
   brand: O('Quán Mây', 'Cloud Café'),
   episodes: O('Các tập', 'Episodes'),
@@ -132,7 +112,6 @@ const UI = {
   before: O('Chuyện vừa rồi', 'So far'), now: O('Việc bây giờ', 'Right now'), decide: O('Đến lượt quyết', 'Your call'), after: O('Vừa xong', 'Just done'), exit: O('← Góc học', '← Study room'),
 };
 
-/* ---------- characters ---------- */
 function avatar(who, mood = 'happy') {
   const hair = who === 'linh' ? '#2B1D18' : who === 'hr' ? '#5C534C' : '#1F2D36';
   const specs = who === 'hr' ? '<g fill="none" stroke="#23170F" stroke-width="1.6"><circle cx="25" cy="31" r="5.500"/><circle cx="39" cy="31" r="5.500"/><path d="M30.500 31h3"/></g>' : '';
@@ -149,7 +128,6 @@ function bubble(who, text, mood) {
     h('div', { class: 'say' }, h('b', { class: 'name' }, T(UI[who === 'linh' || who === 'hr' ? who : 'you'])), h('p', { html: rich(T(text)) })));
 }
 
-/* ---------- mechanics used across the curriculum ---------- */
 const MECH = {
   arrange: { name: O('Xếp cho khớp mẫu', 'Match the picture'), icon: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2" stroke-dasharray="3 2"/><rect x="3" y="13" width="18" height="8" rx="2"/>' },
   schedule: { name: O('Điều phối và chạy thử', 'Schedule and run'), icon: '<path d="M3 6h9M3 12h14M3 18h6"/><circle cx="18" cy="6" r="3"/>' },
@@ -163,25 +141,22 @@ const MECH = {
   talk: { name: O('Hội thoại rẽ nhánh', 'Branching talk'), icon: '<path d="M4 5h12v9H9l-5 4V5Z"/><path d="M18 9h2v9l-3-2h-6"/>' },
 };
 const mechIcon = (k) => `<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${MECH[k].icon}</svg>`;
-/* Subjects that already have a course on this site. */
 const COURSES = {
   db: ['/bookshelf/sql', 'Database'], advdb: ['/bookshelf/database-advanced', 'Database Advanced'], python: ['/bookshelf/python', 'Python'],
   ml1: ['/bookshelf/machine-learning', 'Machine Learning'], ml2: ['/bookshelf/machine-learning', 'Machine Learning'],
 };
 const FEEDBACK = 'https://docs.google.com/forms/d/e/1FAIpQLSf_wcVJLeKO9DnNE8UipvRZlhCvJLpmuKihnpX49DVsSv6KJA/viewform';
 
-/* Where each episode stands (screen, level, what was built) survives a reload. */
 const RUNS_KEY = 'quanmay.runs.v1';
-const persist = () => { try { localStorage.setItem(RUNS_KEY, JSON.stringify(QM.runs)); } catch { /* private window */ } };
+const persist = () => { try { localStorage.setItem(RUNS_KEY, JSON.stringify(QM.runs)); } catch { } };
 function restoreRuns() {
   try {
     const saved = JSON.parse(localStorage.getItem(RUNS_KEY) || '{}');
     QM.order.forEach((id) => { const r = saved && saved[id]; if (r && typeof r === 'object' && PHASES.includes(r.phase)) QM.runs[id] = r; });
     QM.caseOrder.forEach((id) => { const r = saved && saved[id]; if (r && typeof r === 'object') QM.runs[id] = r; });
-  } catch { /* damaged or unavailable: start from the story */ }
+  } catch { }
 }
 
-/* One line that always answers "where am I in the story, and what am I doing". */
 function contextOf(ep, phase, goals) {
   const prev = S.last && S.last !== ep.id ? QM.eps[S.last] : null;
   if (phase === 'intro') return [UI.before, prev ? prev.debrief.thanks : O('Linh mở một quán nước nhỏ gần trường. Bạn là bạn học ICT mà Linh nhờ mỗi khi quán gặp chuyện.', 'Linh is opening a small drink shop near campus. You are the ICT friend Linh calls when something breaks.')];
@@ -198,18 +173,12 @@ function contextOf(ep, phase, goals) {
   return [UI.after, O('Đã ghi vào sổ quán. Quay về sơ đồ quán để chọn việc tiếp theo.', 'Written into the shop ledger. Go back to the shop map to pick the next job.')];
 }
 
-/* The world picture (it changes as the story moves on) and the episode shell. */
-
-/* o: {tidy, queue, baristas, banner, money, phone, wifi, badge, shield, night, office, offer}; drawn in iso.js */
 function scene(o = {}) { return window.QuanMayIso.shop({ ...o, interest: QM.interest() }, T(o.office ? O('Phòng phỏng vấn', 'Interview room') : O('Quán Mây', 'Cloud Café'))); }
 
-/* ---------- episode shell ---------- */
-/* A new step begins at its title, for the eye and for a screen reader: the button just pressed is gone. */
 function toTop() { window.scrollTo(0, 0); const title = $('#view h1'); if (title) title.focus({ preventScroll: true }); }
 QM.toTop = toTop;
 const PHASES = ['intro', 'play', 'choice', 'solo', 'debrief'];
 const PHKEY = { intro: 'phStory', play: 'phPlay', choice: 'phChoice', solo: 'phSolo', debrief: 'phDebrief' };
-/* only an episode that registered code tasks has the coding step */
 const phasesOf = (ep) => PHASES.filter((p) => p !== 'solo' || QM.solo[ep.id]);
 const runOf = (ep) => QM.runs[ep.id] || (QM.runs[ep.id] = { phase: 'intro', beat: 0 });
 
@@ -245,7 +214,6 @@ function renderEpisode(ep) {
         }));
     },
     actions(...b) { acts.replaceChildren(...b.filter(Boolean)); },
-    /* solo.js draws its own step again when a tab changes: only a new step starts at the top */
     go(phase) { const moved = phase !== run.phase; run.phase = phase; if (phase === 'intro') run.beat = 0; renderEpisode(ep); if (moved) toTop(); },
     finish() { ui.actions(btn(T(UI.askMore) + ' →', () => ui.go('choice'), 'primary')); },
   };
@@ -267,7 +235,6 @@ function renderEpisode(ep) {
     else if (run.phase === 'solo') QM.soloView(ep, ui);
     else playDebrief(ep, ui);
   } catch (e) {
-    /* A saved state this version cannot draw: drop it and tell the story from the start. */
     if (run.phase === 'intro' && run.beat === 0) throw e;
     delete QM.runs[ep.id];
     persist();
@@ -282,7 +249,7 @@ function playIntro(ep, ui) {
   const box = h('div', { class: 'scene-wrap', html: scene(ep.scene()) });
   ui.stage.replaceChildren(box);
   const last = ep.intro.length;
-  const film = QM.film(box, ep.id); /* canh.js: the picture moves to what the line is about */
+  const film = QM.film(box, ep.id);
   const show = () => {
     film(ui.run.beat);
     if (ui.run.beat >= last) { QM.world.predict(ep, ui); return; }
@@ -300,7 +267,6 @@ function playChoice(ep, ui) {
   const c = ep.choice(ui);
   ui.say('linh', c.q, 'think');
   const list = h('div', { class: 'options' });
-  /* shuffled once per visit, so neither the place nor the length of an answer tells which is right */
   const order = QM.world.order(ui.run, 'choiceOrder', c.options.length);
   order.forEach((index, n) => {
     const o = c.options[index];
@@ -318,7 +284,6 @@ function playChoice(ep, ui) {
       o.run();
       ui.say(o.who || 'linh', o.reply, o.mood || (good ? 'happy' : 'worry'));
       if (o.flag) S.flags[o.flag] = true;
-      /* a wrong or risky call costs the shop, and the cost stays even after trying again */
       if (!good || o.tone === 'bad') QM.world.slip(ep.id);
       const again = btn(T(UI.retry), () => { b.classList.remove('good', 'bad', 'meh'); b.setAttribute('aria-pressed', 'false'); [...list.children].forEach((x) => { x.disabled = false; }); c.reset(); ui.say('linh', c.q, 'think'); ui.actions(); }, 'ghost');
       const next = QM.solo[ep.id] ? ['solo', UI.toSolo] : ['debrief', UI.wrap];
@@ -332,7 +297,6 @@ function playChoice(ep, ui) {
 }
 
 function playDebrief(ep, ui) {
-  /* reading the answer is not enough: the episode ends when the ideas are matched back */
   if (!S.done[ep.id]) { QM.world.recall(ep, ui, () => { S.done[ep.id] = true; S.doneAt[ep.id] = Date.now(); S.last = ep.id; QM.world.rate(ep.id, ui.run); save(); renderChrome(ep.id); playDebrief(ep, ui); }); return; }
   const d = ep.debrief, fx = S.fx[ep.id];
   const delta = [];
@@ -356,7 +320,6 @@ function playDebrief(ep, ui) {
     QM.solo[ep.id] && !(S.solo[ep.id] && S.solo[ep.id].done) ? btn(T(UI.toSolo) + ' →', () => ui.go('solo')) : '',
     h('div', { class: 'scene-mini', html: scene(ep.after()) }),
     COURSES[ep.subject] ? h('a', { class: 'lesson', href: COURSES[ep.subject][0] }, `${T(UI.lesson)} ${COURSES[ep.subject][1]} →`) : '',
-    /* Tập 3 có phòng thực hành riêng cho phần SQL nâng cao (JOIN nhân hàng, grain, NULL). Chữ thường, không qua T(): xem concepts.js. */
     ep.id === 'ep3' ? h('a', { class: 'lesson', href: '/lab-sql/ad01.html' }, 'Thực hành tiếp: phòng SQL AD01 →') : '');
   const next = QM.world.suggest(ep.id);
   ui.actions(
@@ -365,14 +328,12 @@ function playDebrief(ep, ui) {
     btn(T(O('Chơi lại tập này', 'Replay this episode')), () => { delete QM.runs[ep.id]; renderEpisode(ep); }, 'ghost'));
 }
 
-/* Season list and the extra pieces of the world used from season 2 on. */
 QM.seasons = [
   { title: O('Mùa 1 · Mở quán', 'Season 1 · Opening the shop'), ids: ['ep1', 'ep2', 'ep3', 'ep4'] },
   { title: O('Mùa 2 · Quán lên mạng', 'Season 2 · The shop goes online'), ids: ['ep5', 'ep6', 'ep7', 'ep8', 'ep9'] },
   { title: O('Hồi kết · Đi thực tập', 'Finale · The internship'), ids: ['ep10'] },
 ];
 
-/* Episode 1 · Web: furnish the shop with real CSS flexbox until it matches the sketch. */
 (function () {
   const F = {
     counter: { w: 108, h: 58, vi: 'Quầy', en: 'Counter', art: '<rect x="2" y="8" width="104" height="46" rx="8" fill="#B9784A"/><rect x="2" y="8" width="104" height="14" rx="7" fill="#D29A68"/><circle cx="28" cy="34" r="8" fill="#FDF6EA"/><circle cx="54" cy="34" r="8" fill="#FDF6EA"/><circle cx="28" cy="34" r="4" fill="#7A4A2B"/><circle cx="54" cy="34" r="4" fill="#C9863F"/>' },
@@ -506,7 +467,6 @@ QM.seasons = [
       const badge = h('p', { class: 'phone-badge', 'aria-live': 'polite' });
       ui.stage.replaceChildren(h('div', { class: 'phone-wrap' }, h('div', { class: 'phone' }, items), badge));
       const judge = () => {
-        // layout boxes, not painted ones: a gliding item must not count as overflow
         const over = [...items.children].some((e) => e.offsetLeft < -1 || e.offsetLeft + e.offsetWidth > items.clientWidth + 1 || e.offsetTop + e.offsetHeight > items.clientHeight + 1);
         badge.textContent = over ? T(O('Tràn màn hình: khách phải kéo ngang', 'Overflows: guests must scroll sideways')) : T(O('Vừa khít màn hình ✓', 'Fits the screen ✓'));
         badge.className = 'phone-badge ' + (over ? 'bad' : 'good');
@@ -535,7 +495,6 @@ QM.seasons = [
   };
 })();
 
-/* Episode 2 · Operating Systems: one barista is one CPU. Order the work and watch it run. */
 (function () {
   const L1 = [
     { id: 'A', name: O('Cà phê muối ×4', 'Salt coffee ×4'), burst: 8, arrive: 0 },
@@ -552,7 +511,6 @@ QM.seasons = [
   ];
   const AVG_GOAL = 4.5, SMALL_LIMIT = 9, PARTY_LIMIT = 20, SWITCH = 0.5;
 
-  /* A tiny scheduler: 'fcfs' (queue order), 'sjf' (shortest job, no interruption), 'rr' (turns of length q). */
   function simulate(orders, policy, q = 3, sw = 0) {
     const pending = [...orders].sort((a, b) => a.arrive - b.arrive);
     const rem = {}, start = {}, finish = {}, slices = [], queue = [];
@@ -612,7 +570,6 @@ QM.seasons = [
         h('span', { class: 'ostate' }), h('i', { class: 'patience' }, h('i')));
     });
     const cup = h('i', { class: 'fill' }), now = h('p', { class: 'now' });
-    /* the filling cup belongs to the drink counter; in another world the turns are not drinks */
     const machine = h('div', { class: 'barista' }, h('span', { html: avatar('linh', 'happy') }), h('div', { class: 'cup', hidden: QM.interest() !== 'cafe' }, cup), now);
     const g = gantt(orders, horizon);
     const result = h('div', { class: 'result', 'aria-live': 'polite' });
@@ -646,7 +603,6 @@ QM.seasons = [
     return { cards, machine, g, result, animate, paint, reset() { if (stop) stop(); g.load({ slices: [] }); g.at(0); cup.style.height = '0%'; now.textContent = T(O('Chờ bạn xếp hàng', 'Waiting for your plan')); orders.forEach((o) => { const c = cards[o.id]; c.dataset.state = 'idle'; c.classList.remove('late'); c.querySelector('.ostate').textContent = ''; c.querySelector('.patience > i').style.width = '0%'; }); result.replaceChildren(); } };
   }
 
-  /* the coding step draws the same shift with the learner's own policy */
   QM.shiftBoard = board;
 
   function level1(ui) {
@@ -798,7 +754,6 @@ QM.seasons = [
   };
 })();
 
-/* Episode 3 · Databases: the till is short. Question the orders table until it tells you why. */
 (function () {
   const D = { td: O('Trà đào', 'Peach tea'), cm: O('Cà phê muối', 'Salt coffee'), ts: O('Trà sữa', 'Milk tea'), st: O('Sinh tố', 'Smoothie') };
   const R = (id, gio, mon, gia, ma, tra) => ({ id, gio, mon, gia, ma_giam: ma, da_tra: tra });
@@ -814,7 +769,7 @@ QM.seasons = [
   const test = (row, w) => {
     if (!w.col) return true;
     const a = row[w.col], b = w.val;
-    if (a === null) return false; /* NULL never matches a comparison, just like real SQL */
+    if (a === null) return false;
     return w.op === '=' ? a === b : w.op === '<>' ? a !== b : w.op === '>' ? a > b : a < b;
   };
   const cell = (r, c) => (c === 'mon' ? T(D[r.mon]) : c === 'gia' || c === 'da_tra' ? r[c].toLocaleString(locale()) : r[c] === null ? 'NULL' : String(r[c]));
@@ -954,11 +909,10 @@ QM.seasons = [
   };
 })();
 
-/* Episode 4 · Probability: draw how waiting grows, then reveal the queueing curve. */
 (function () {
-  const MU = 12;                       // one barista serves 12 guests an hour (5 minutes each)
+  const MU = 12;
   const LO = 6, HI = 11, STEP = 0.25, N = Math.round((HI - LO) / STEP) + 1, YMAX = 60;
-  const wait1 = (l) => (l / (MU * (MU - l))) * 60;            // M/M/1 queue wait, minutes
+  const wait1 = (l) => (l / (MU * (MU - l))) * 60;
   const wait2 = (l) => { const a = l / MU, r = a / 2, p0 = 1 / (1 + a + (a * a) / (2 * (1 - r))); const lq = (p0 * a * a * r) / (2 * (1 - r) ** 2); return (lq / l) * 60; };
   let W, H, L, R, TOP, B;
   const fit = () => { [W, H, L, R, TOP, B] = narrow() ? [340, 300, 32, 78, 20, 42] : [640, 330, 46, 96, 16, 40]; };
@@ -1012,7 +966,7 @@ QM.seasons = [
       series.innerHTML = s;
       if (animateKey && !calm) { const p = $('.ln.' + animateKey, series); if (p) p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1500, easing: 'cubic-bezier(.45,0,.25,1)' }); }
       zone.style.display = run.revealed || drawn() > 1 ? 'none' : '';
-      svg.classList.toggle('read', Boolean(run.revealed)); /* nothing left to draw: a finger on the chart scrolls the page again */
+      svg.classList.toggle('read', Boolean(run.revealed));
       legend.replaceChildren(...[['guess', O('Bạn đoán', 'Your guess'), true], ['one', O('1 người pha', '1 barista'), run.revealed], ['two', O('2 người pha', '2 baristas'), run.two]].filter((x) => x[2]).map((x) => h('span', { class: 'key ' + x[0] }, h('i'), T(x[1]))));
       drawTable();
     }
@@ -1050,7 +1004,7 @@ QM.seasons = [
     }
     const local = (e) => { const r = svg.getBoundingClientRect(), k = W / r.width; const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k; return { l: LO + ((px - L) / (W - L - R)) * (HI - LO), m: (1 - (py - TOP) / (H - TOP - B)) * YMAX }; };
     let down = false;
-    svg.addEventListener('pointerdown', (e) => { if (run.revealed) return; down = true; last = null; try { svg.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } const p = local(e); setAt(p.l, p.m); paint(); actions(); e.preventDefault(); });
+    svg.addEventListener('pointerdown', (e) => { if (run.revealed) return; down = true; last = null; try { svg.setPointerCapture(e.pointerId); } catch { } const p = local(e); setAt(p.l, p.m); paint(); actions(); e.preventDefault(); });
     svg.addEventListener('pointermove', (e) => {
       const p = local(e);
       if (!run.revealed) { if (!down) return; setAt(p.l, p.m); paint(); return; }
@@ -1072,7 +1026,6 @@ QM.seasons = [
     paint(); actions();
   }
 
-  /* A small random queue that runs under the chart. */
   function queueSim(ui) {
     const dots = h('div', { class: 'q-dots' }), servers = h('div', { class: 'q-servers' });
     const out = h('p', { class: 'q-out' });
@@ -1090,7 +1043,6 @@ QM.seasons = [
         bars[i].style.width = busy[i] ? Math.min(100, ((clock - busy[i].from) / (busy[i].until - busy[i].from)) * 100) + '%' : '0%';
       });
     };
-    /* with motion off the queue is shown as it stands after two hours; half a minute at a time, since one step lets each barista serve one guest */
     const start = () => { reset(); if (still()) for (let i = 0; i < 240; i++) step(0.5); text(); };
     start();
     if (!calm) loop((dt) => { if (!still()) { step((dt / 1000) * 8); text(); } return true; });
@@ -1137,7 +1089,6 @@ QM.seasons = [
   };
 })();
 
-/* Episode 5 · Software Engineering ("sort and judge"): rank a wish list, launch, see what breaks. */
 (function () {
   const CAP = 20;
   const FEATURES = [
@@ -1161,7 +1112,6 @@ QM.seasons = [
   const feat = (id) => FEATURES.find((f) => f.id === id);
   const sum = (ids) => ids.reduce((a, id) => a + feat(id).pts, 0);
 
-  /* "Must" is built first, then "Should", each in the order they were chosen, while time lasts. */
   function build(plan) {
     let left = CAP;
     const built = new Set(), missed = new Set();
@@ -1187,7 +1137,7 @@ QM.seasons = [
     const board = h('div', { class: 'bins' }, BINS.map(([k, l]) => { cols[k] = h('div', { class: 'bin-b' }); return h('div', { class: 'bin bin-' + k }, h('h3', {}, T(l)), cols[k]); }));
     const events = h('ol', { class: 'events', 'aria-live': 'polite' });
     ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Danh sách mong muốn của Linh: 2 tuần, 20 điểm công', 'Linh’s wish list: 2 weeks, 20 effort points')))), h('div', { class: 'cap-row' }, meterBar, meterText), pool, board);
-    ui.ctl.replaceChildren(events); /* launch-day results sit beside the board */
+    ui.ctl.replaceChildren(events);
 
     const goals = () => ui.goals([
       { ok: sum(plan.must) <= CAP && FEATURES.every((f) => binOf(f.id)), label: O('Việc **Phải có** nằm trong 20 điểm', 'The **Must** list fits in 20 points') },
@@ -1285,7 +1235,6 @@ QM.seasons = [
   };
 })();
 
-/* Episode 6 · Computer Networks ("wire it up"): plug the cables, fix the addresses, send packets. */
 (function () {
   const NODES = {
     net: { x: 96, y: 62, ports: 1, name: O('Internet', 'Internet'), art: '<path d="M-30 12a15 15 0 0 1 4-29 20 20 0 0 1 36-4 17 17 0 0 1 20 33Z"/>' },
@@ -1295,9 +1244,7 @@ QM.seasons = [
     tab: { x: 322, y: 288, ports: 1, name: O('Tablet quầy', 'Counter tablet'), art: '<rect x="-17" y="-24" width="34" height="46" rx="6"/><path d="M-5 15h10"/>' },
     prn: { x: 530, y: 288, ports: 1, name: O('Máy in bếp', 'Kitchen printer'), art: '<rect x="-24" y="-8" width="48" height="26" rx="5"/><path d="M-14 -8v-14h28v14M-12 12h24"/>' },
   };
-  /* the same shop on a phone: standing up, every device one thumb wide */
   const TALL = { net: [56, 56], router: [170, 56], sw: [170, 186], pc: [56, 318], tab: [170, 318], prn: [284, 318] };
-  /* these two sit on top of a cable, so their names go beside it */
   const LABEL = { router: [-10, 46, 'end'], sw: [-46, 5, 'end'] };
   const DEVICES = ['pc', 'tab', 'prn'];
   const key = (a, b) => [a, b].sort().join('-');
@@ -1310,7 +1257,6 @@ QM.seasons = [
     const out = []; for (let n = to; n; n = prev[n]) out.unshift(n); return out;
   }
 
-  /* The drawing, shared by both levels and the final question. */
   function diagram(opts = {}) {
     const wrap = h('div', { class: 'netw' }), tall = narrow();
     const at = Object.fromEntries(Object.entries(NODES).map(([id, n]) => [id, tall ? { x: TALL[id][0], y: TALL[id][1] } : { x: n.x, y: n.y }]));
@@ -1326,7 +1272,6 @@ QM.seasons = [
       },
       ip(id, text, bad) { const t = svg.querySelector(`.n-${id} .nip`); t.textContent = text; t.classList.toggle('bad', !!bad); },
       mark(id, cls) { const g = svg.querySelector('.n-' + id); ['sel', 'good', 'bad'].forEach((c) => g.classList.toggle(c, c === cls)); },
-      /* send one dot along a list of nodes; ok=false leaves a cross where it stopped */
       send(path, ok, delay, done) {
         const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         dot.setAttribute('r', '9'); dot.setAttribute('class', 'packet ' + (ok ? 'good' : 'bad'));
@@ -1474,7 +1419,6 @@ QM.seasons = [
     choice(ui) {
       const d = diagram(), { sw, pc, router } = d.at;
       onTurn(() => ui.go('choice'));
-      /* where the guest sits: beside the switch when sharing the counter's wifi, in a corner of their own otherwise */
       const near = d.tall ? { x: 288, y: 186 } : { x: 530, y: 178 }, apart = d.tall ? { x: 276, y: 80 } : { x: 546, y: 108 };
       const box = d.tall ? 'x="214" y="6" width="124" height="134"' : 'x="468" y="30" width="156" height="150"', top = d.tall ? 26 : 52;
       const note = h('p', { class: 'phone-badge', 'aria-live': 'polite' });
@@ -1515,7 +1459,6 @@ QM.seasons = [
   };
 })();
 
-/* Episode 7 · Algorithms ("be the machine"): search by hand, then write the rule the machine follows. */
 (function () {
   const N1 = 31, LIMIT = 5, BIG = 100000, AT = 73421, GOAL = 17;
   const CODES = Array.from({ length: N1 }, (_, i) => 104 + i * 23 + ((i * 7) % 11));
@@ -1526,7 +1469,6 @@ QM.seasons = [
     more: ['hi = hi - 1', 'lo = mid + 1', 'hi = mid - 1'],
   };
 
-  /* Runs the learner's search on 0..BIG-1 (the value at position i is i). */
   function run100k(pick) {
     let lo = 0, hi = BIG - 1, steps = 0;
     const trail = [];
@@ -1582,7 +1524,6 @@ QM.seasons = [
     const pick = (run.pick = run.pick || { mid: 'lo', less: 'lo = mid + 1', more: 'hi = mid - 1' });
     const sel = (k, label) => { const s = h('select', { id: 'b-' + k, 'aria-label': label, onchange: (e) => { pick[k] = e.target.value; reset(); } }, BLANKS[k].map((v) => h('option', { value: v }, v))); s.value = pick[k]; return s; };
     const L = (...kids) => h('div', { class: 'cl' }, ...kids);
-    /* the body of a branch on its own line: a blank kept as plain text is dropped inside a flex row, and Python lives by its indent */
     const inner = (...kids) => h('div', { class: 'cl in2' }, ...kids);
     const code = h('div', { class: 'css code7' },
       L('lo, hi = 0, n - 1'), L('while lo <= hi:'),
@@ -1640,7 +1581,7 @@ QM.seasons = [
     choice(ui) {
       const box = h('div', { class: 'demo7' }), note = h('p', { class: 'phone-badge', 'aria-live': 'polite' });
       ui.stage.replaceChildren(h('div', { class: 'stage-top' }, h('b', {}, T(O('Đơn mới chen vào lộn xộn', 'New orders arrive out of order')))), box, note);
-      const MIX = [7, 41, 23, 88, 3, 50, 95, 64, 12, 77, 30]; /* a binary search for 12 misses it here */
+      const MIX = [7, 41, 23, 88, 3, 50, 95, 64, 12, 77, 30];
       const cells = new Map();
       const cell = (v) => { if (!cells.has(v)) cells.set(v, h('span', { class: 'c7' }, String(v))); return cells.get(v); };
       const show = (arr) => { arr.forEach((v) => { cell(v).className = 'c7'; }); flip([...box.children], () => box.replaceChildren(...arr.map(cell)), { stagger: 25 }); };
@@ -1668,11 +1609,8 @@ QM.seasons = [
   };
 })();
 
-/* Episode 8 · Web Security ("attack and defend"): test the shop's own order form, then patch it.
-   Everything is simulated in the page: no database and no real statement is ever run. */
 (function () {
   const PRICE = 30000;
-  /* What a naive server would do when it pastes the note straight into its statement. */
   function pasted(note) {
     if (!note.includes("'")) return { ok: true, note, price: PRICE };
     const m = note.match(/^([^']*)'\s*,\s*(\d{1,7})\s*\)\s*;?\s*(--|\/\*)/);
@@ -1833,15 +1771,12 @@ QM.seasons = [
   };
 })();
 
-/* Episode 9 · Intrusion detection ("tune within budget"): set alarm thresholds on last week's log. */
 (function () {
-  /* one row = one source address in one night: failed logins, different usernames tried, truth */
   const P = (f, u, bad) => ({ f, u, bad });
   const DATA = [
     P(1, 1), P(2, 1), P(55, 3, 1), P(3, 1), P(2, 2), P(22, 1, 1), P(4, 1), P(7, 7, 1), P(3, 2), P(30, 2, 1), P(5, 1), P(11, 1),
     P(41, 1, 1), P(6, 2), P(9, 9, 1), P(4, 2), P(18, 1, 1), P(8, 1), P(26, 6, 1), P(1, 2), P(6, 8, 1), P(14, 1), P(16, 2, 1),
   ];
-  // 13 staff (people mistyping) and 10 break-in attempts; three of the latter are slow "password spraying".
   const ATTACKS = DATA.filter((d) => d.bad).length, FP_MAX = 1;
   const XMAX = 60, YMAX = 10;
   let W, H, L, R, T0, B, dot;
@@ -1880,7 +1815,7 @@ QM.seasons = [
       two ? slider('t2', O('HOẶC số tài khoản bị thử', 'OR usernames tried'), 't2', 2, 10) : '');
     const pts = [...wrap.querySelectorAll('.pt')];
     const rect = (sel, x, y, w, ht) => { const r = $(sel, wrap); [['x', x], ['y', y], ['width', Math.max(0, w)], ['height', Math.max(0, ht)]].forEach(([k, v]) => r.setAttribute(k, v)); };
-    let token = 0; /* moving a slider cancels the night in progress */
+    let token = 0;
     const goals = () => ui.goals([
       { ok: !!run.one, label: O(`Một ngưỡng: bắt **≥ 7/10**, báo nhầm ≤ ${FP_MAX}`, `One threshold: catch **7+ of 10**, at most ${FP_MAX} false alarm`) },
       { ok: !!run.both, label: O(`Hai ngưỡng: bắt **đủ 10/10**, báo nhầm ≤ ${FP_MAX}`, `Two thresholds: catch **all 10**, at most ${FP_MAX} false alarm`) },
@@ -1892,7 +1827,6 @@ QM.seasons = [
         stat(O('Bỏ sót', 'Missed'), done ? String(ATTACKS - caught) : '…', ''),
         stat(O(`Báo nhầm (chịu được ${FP_MAX})`, `False alarms (limit ${FP_MAX})`), String(fp), done ? (fp <= FP_MAX ? 'good' : 'bad') : ''));
     }
-    /* preview = where the lines are; rings appear only once a night is run */
     function draw(live) {
       const x = X(run.t1 - 0.5), y = Y(run.t2 - 0.5);
       const l1 = $('.th1', wrap); l1.setAttribute('x1', x); l1.setAttribute('x2', x);
@@ -1969,14 +1903,11 @@ QM.seasons = [
   };
 })();
 
-/* Finale · Internship ("branching talk"): tell the shop's story to an interviewer. */
 (function () {
   const METERS = [['clear', O('Rõ ràng', 'Clarity')], ['proof', O('Bằng chứng', 'Evidence')], ['honest', O('Trung thực', 'Honesty')]];
   const STAR = [['S', O('Tình huống', 'Situation')], ['T', O('Việc cần làm', 'Task')], ['A', O('Hành động', 'Action')], ['R', O('Kết quả', 'Result')]];
   const PASS = 11;
-  /* the learner's own best waiting time from episode 2, when this visit has one */
   const bestWait = () => { const t = (QM.runs.ep2 && QM.runs.ep2.tries1) || []; const ok = t.map((x) => x.avg).filter((x) => x <= 4.5); return ok.length ? Math.min(...ok) : 4.2; };
-  /* each answer: text, meter changes, STAR parts it covers, interviewer reaction, mood */
   const A = (vi, en, m, star, rvi, ren, mood) => ({ text: O(vi, en), m, star, reply: O(rvi, ren), mood });
   const questions = () => {
     const w = bestWait();
@@ -2033,7 +1964,7 @@ QM.seasons = [
     }
     if (done) {
       const ok = total() >= PASS;
-      board(run.picks.map((p, k) => Q[k].answers[p].star).join('').split('')); /* every STAR part the whole interview covered */
+      board(run.picks.map((p, k) => Q[k].answers[p].star).join('').split(''));
       ui.say('hr', ok ? O('Cảm ơn bạn. Bạn kể bằng việc thật và số thật. **Hẹn gặp bạn đầu tháng sáu.**', 'Thank you. You spoke with real work and real numbers. **See you in early June.**') : O('Cảm ơn bạn. Lần sau hãy kể **một việc cụ thể**: bạn làm gì, kết quả ra sao, và điều gì bạn chưa biết.', 'Thank you. Next time tell me **one concrete story**: what you did, what came out, and what you do not know yet.'), ok ? 'happy' : 'think');
       goals();
       if (!ok && !run.counted) { run.counted = true; QM.world.slip('ep10'); }
@@ -2044,7 +1975,6 @@ QM.seasons = [
     board(null); goals(); ui.actions();
     ui.say('hr', q.q, 'happy');
     const list = h('div', { class: 'options' });
-    /* shuffled per interview, so the place of the strong answer cannot be learned */
     const order = QM.world.order(run, 'answerOrder' + i, 3);
     order.forEach((k, n) => {
       const a = q.answers[k];
@@ -2103,7 +2033,6 @@ QM.seasons = [
   };
 })();
 
-/* The whole curriculum as one continuing story: every subject gets an episode idea and a mechanic. */
 const E = (id, mech, vi, en, hookVi, hookEn, play) => ({ id, mech, name: O(vi, en), hook: O(hookVi, hookEn), play });
 const SEASONS = [
   { title: O('Mùa 1 · Mở quán', 'Season 1 · Opening the shop'), arc: O('Một mặt bằng, một người pha, một két tiền.', 'One room, one barista, one cash drawer.'), list: [
@@ -2200,7 +2129,6 @@ function renderMap() {
   draw();
 }
 
-/* Top bar, home page and hash routing. */
 const ICON = {
   money: '<path d="M3 7h18v11H3z"/><circle cx="12" cy="12.500" r="2.800"/><path d="M6 10v5M18 10v5"/>',
   rating: '<path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/>',
@@ -2237,7 +2165,7 @@ function renderChrome(key) {
     h('div', { class: 'hud' }, Object.keys(ICON).map((k) => h('span', { class: 'hud-i', title: T(UI[k]) }, h('span', { html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>` }), h('span', { class: 'sr' }, T(UI[k]) + ': '), h('b', { id: 'hud-' + k })))),
     h('div', { class: 'bar-r' }, h('a', { class: 'maplink' + (key === 'map' ? ' on' : ''), href: '#map' }, T(UI.map)),
       h('button', { type: 'button', class: 'lang', 'aria-label': S.lang === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt', onclick: () => { S.lang = S.lang === 'vi' ? 'en' : 'vi'; save(); route(); } }, h('b', { class: S.lang === 'vi' ? 'on' : '' }, 'VI'), h('b', { class: S.lang === 'en' ? 'on' : '' }, 'EN'))));
-  if (QM.frame) QM.frame(key); /* khung.js: one slim row, the rest goes into a drawer */
+  if (QM.frame) QM.frame(key);
   updateHud(false);
 }
 
@@ -2255,7 +2183,6 @@ function route() {
   else if (key === 'map') { renderChrome(key); renderMap(); }
   else { renderChrome('home'); runCleanups(); QM.world.hub(); }
 }
-/* the screen on show, said again once the visitor has agreed to be recorded */
 QM.seen = () => {
   const key = location.hash.slice(1);
   if (QM.eps[key]) QM.log('X-Screen.View', `${key}/${runOf(QM.eps[key]).phase}`);
@@ -2268,10 +2195,8 @@ function startOver() {
   Object.keys(hudShown).forEach((k) => delete hudShown[k]);
   save(); persist(); route();
 }
-/* what world.js and cases.js build on */
 QM.lib = { S, save, persist, $, h, btn, O, T, rich, esc, enter, flip, later, loop, onLeave, runCleanups, calm, still, narrow, onTurn, money, num, avatar, bubble, scene, updateHud, hudNow, MECH, mechIcon, UI, RULES, FEEDBACK, startOver, route };
 window.QuanMay = QM;
-/* the other scripts register themselves before the first screen is drawn */
 document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('hashchange', () => { route(); toTop(); });
   restoreRuns();

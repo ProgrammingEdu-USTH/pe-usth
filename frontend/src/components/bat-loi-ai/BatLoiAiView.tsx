@@ -37,7 +37,6 @@ function CauHoi({ h, chon, onChon }: { h: Hoi; chon: number | undefined; onChon:
   );
 }
 
-/** Buổi thử khoảng 15 phút: đo, luyện, đo lại. Không gọi máy chủ, không cần tài khoản. */
 export default function BatLoiAiView() {
   const [bai, setBai] = useState<BaiLam | null>(null);
   const [khongLuu, setKhongLuu] = useState(false);
@@ -62,7 +61,6 @@ export default function BatLoiAiView() {
   }, []);
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage` và `?lop=`. */
     const id = window.requestAnimationFrame(() => {
       const cu = docBai();
       const lop = sachLop(new URLSearchParams(window.location.search).get('lop'));
@@ -74,7 +72,6 @@ export default function BatLoiAiView() {
 
   const buoc = bai?.buoc;
   const dangLam = !!buoc && buoc !== 'mo' && buoc !== 'phieu';
-  /* Python nặng khoảng 6 MB: chỉ nạp sẵn khi người học đã bấm bắt đầu, lúc họ còn đọc bốn câu đầu. */
   useEffect(() => {
     if (!dangLam) return;
     const r = new PyodideRunner();
@@ -86,7 +83,6 @@ export default function BatLoiAiView() {
     };
   }, [dangLam]);
 
-  /* Đồng hồ chỉ chạy khi trang đang được nhìn: người học đi pha trà thì phút đó không phải phút làm bài. */
   useEffect(() => {
     if (!buoc || !(buoc in PHAN_CUA_BUOC)) return;
     const phan = PHAN_CUA_BUOC[buoc as keyof typeof PHAN_CUA_BUOC];
@@ -111,7 +107,6 @@ export default function BatLoiAiView() {
     setBai((b) => (b ? { ...b, ...f(b), giay: [...giay.current] } : b));
   }, []);
 
-  /* Đổi câu mà để nguyên chỗ cuộn thì trên điện thoại trông như nút hỏng: đưa đầu câu mới vào màn. */
   const cho = bai ? `${bai.buoc}-${bai.i}` : '';
   const choCu = useRef('');
   useEffect(() => {
@@ -130,7 +125,6 @@ export default function BatLoiAiView() {
     return kq;
   }, []);
 
-  /** Chạy mọi ca người học đã đưa ra trong phần vừa xong, một lượt. */
   const kiemCa = useCallback(async () => {
     const b = moiNhat.current;
     if (!b) return;
@@ -141,7 +135,7 @@ export default function BatLoiAiView() {
     if (!cac.length) return;
     setKiem('dang');
     const r = await chay({ code: chuongTrinhThu(cac), tests: [] });
-    if (!r) return; // đã rời bước này
+    if (!r) return;
     const kq = r.error ? null : docKetQuaThu(r.output, cac.length);
     if (!kq) {
       setKiem('hong');

@@ -1,16 +1,10 @@
-"""Các cách đoán "người này có làm đúng ngay lần đầu câu kế tiếp không".
-
-Mọi cách đều được biết ĐỘ KHÓ của câu như nhau, và đều qua cùng một bước hồi quy logistic, nên chênh lệch giữa chúng chỉ
-còn là phần hiểu về NGƯỜI HỌC. Dữ kiện của một lần làm chỉ lấy từ các lần nộp TRƯỚC lần đó; các câu nộp cùng một lúc không
-được nhìn nhau.
-"""
 from __future__ import annotations
 
 import numpy as np
 
 from nap import Lan
 
-CO_VE = 4.0  # độ khó của câu ít người làm được kéo về mức chung, như có thêm 4 người ở mức chung
+CO_VE = 4.0
 
 
 def sigmoid(z):
@@ -22,7 +16,6 @@ def logit(p):
 
 
 def do_kho(chuoi: list[list[Lan]], so_cau: int) -> np.ndarray:
-    """Tỉ lệ làm đúng ngay lần đầu của từng câu, chỉ tính trên các chuỗi được đưa vào."""
     cau = np.array([x.cau for q in chuoi for x in q])
     dung = np.array([x.dung for q in chuoi for x in q], float)
     n, s = np.bincount(cau, minlength=so_cau), np.bincount(cau, dung, minlength=so_cau)
@@ -30,7 +23,6 @@ def do_kho(chuoi: list[list[Lan]], so_cau: int) -> np.ndarray:
 
 
 def theo_luot(q: list[Lan]):
-    """Các đoạn [i, j) nộp cùng một lúc, theo thứ tự thời gian."""
     i = 0
     while i < len(q):
         j = i
@@ -41,7 +33,6 @@ def theo_luot(q: list[Lan]):
 
 
 def elo(q, p, phan, k=0.5):
-    """Một con số về sức của người học, cộng trừ sau mỗi lần làm theo mức bất ngờ của kết quả."""
     ra, suc = np.zeros(len(q)), 0.0
     for i, j in theo_luot(q):
         ra[i:j] = suc
@@ -51,8 +42,6 @@ def elo(q, p, phan, k=0.5):
 
 
 def luat_pe(q, p, phan):
-    """Phỏng theo luật trên web (goi-y.ts): đúng thì coi như nắm 0,9, sai thì 0,35, chưa có gì thì 0,6. Web xét từng BÀI HỌC;
-    ProgFeed không có bài học nên ở đây xét từng phần, lấy lần gần nhất."""
     ra, muc = np.zeros(len(q)), {}
     for i, j in theo_luot(q):
         ra[i:j] = [muc.get(phan[x.cau], 0.6) for x in q[i:j]]
@@ -70,12 +59,10 @@ def _suc(q, p, gia_tri):
 
 
 def suc_deu(q, p, phan):
-    """Như Elo nhưng mọi lần làm nặng như nhau, lần cũ không phai."""
     return _suc(q, p, lambda x, _: x.dung - p[x.cau])
 
 
 def sua_lau(q, p, phan):
-    """Câu sai lần đầu thì phải nộp sai bao nhiêu lần nữa. Chỉ tính câu đã thôi sửa trước lúc đoán."""
     return _suc(q, p, lambda x, luc: np.log(x.so_sai) if not x.dung and x.luc_cuoi < luc else 0.0)
 
 
@@ -111,10 +98,6 @@ def hoi_quy(X, y, lam=1.0) -> np.ndarray:
 
 
 def hoc_roi_doan(cach: str, hoc, thu, phan) -> tuple[np.ndarray, np.ndarray]:
-    """Học trên `hoc`, trả xác suất cho `thu` và các hệ số. Không nhìn đáp án của `thu`.
-
-    Dữ kiện của người trong tập học tính bằng độ khó từ những người KHÁC (5 phần), giống tình huống của người lạ.
-    """
     so_cau = len(phan)
     X, y = [], []
     for f in range(5):

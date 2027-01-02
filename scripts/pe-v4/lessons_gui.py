@@ -1,28 +1,13 @@
-"""Python Advanced (pe-v4) — chặng M3 "GUI Tkinter và dự án": G01–G06, R02 (Boss).
-
-Nguồn: python-learning-data.json bài G01–G06, R02 (points / examples / quiz) và handbook
-trang 78–89, 149–150; gốc là slide USTH (SL 300–327) và Python GUI Programming Cookbook 2nd
-ed (CB chương 1–3, tr. 157–186, 225–259). Ví dụ nguồn dùng ttk.Button/ttk.Entry; bài ở đây
-dùng tk.Button/tk.Entry (cùng cách dùng) vì bản tkinter mô phỏng của Studio chắc chắn có
-chúng — ttk chỉ dùng cho Combobox.
-
-Cách chấm GUI (không có màn hình): ca chấm tìm widget bằng _studio.tk.find(type=..., text=...),
-"bấm" bằng invoke(), đọc chữ bằng cget('text'), đọc bố trí qua widget.manager / widget.layout,
-hộp thông báo qua _studio.tk.messages, event loop qua _studio.tk.run_after(n=...). Logic tách
-khỏi GUI (G05, R02) chấm bằng gọi thẳng hàm thuần. Ca dùng _studio.run(...) luôn đặt CUỐI danh
-sách để không phụ thuộc việc bản mô phỏng có làm mới sổ widget giữa các lần chạy hay không.
-"""
 from authoring import T, TX, out, run  # noqa: F401
 
 try:
     from authoring import GUI_ENV
-except ImportError:  # authoring cũ (pe-v3) chưa có hằng này
+except ImportError:
     GUI_ENV = ('Trình duyệt không mở được cửa sổ Tkinter, nên Studio dùng một tkinter MÔ PHỎNG: widget, biến '
                '(StringVar…), pack/grid/place, command=, bind và after() được ghi lại để chấm; mainloop() trả về '
                'ngay sau khi chạy hết các lệnh after() đang chờ. Không có màn hình nên bạn không thấy cửa sổ — '
                'bộ chấm "bấm nút" thay bạn. Chạy file trên máy (python ten_file.py) để thấy giao diện thật.')
 
-# G06: GUI + worker. Nói rõ điều học viên dễ hiểu nhầm nhất khi xem kết quả mô phỏng.
 GUI_THREAD_ENV = (GUI_ENV + ' Thread cũng là mô phỏng: worker chạy xong ngay khi start(), còn after() chỉ xếp lời '
                   'gọi vào hàng đợi — bộ chấm chạy hàng đợi đó thay cho event loop. Trên máy thật worker chạy song '
                   'song và cửa sổ vẫn bấm, kéo được trong lúc chờ; hãy thử với n lớn để thấy khác biệt.')
@@ -32,8 +17,6 @@ R02_ENV = (GUI_ENV + ' Thread và subprocess cũng là mô phỏng: worker chạ
            '(dir, ls…) không chạy. Chạy trên máy: lưu report.py cùng thư mục với bài và chạy lệnh từ thư mục đó (đường dẫn '
            '"report.py" là tương đối); trên Windows dữ liệu qua pipe dùng bảng mã mặc định của hệ điều hành, nên thử với '
            'tên không dấu.')
-
-# ------------------------------------------------------------------ file cấp sẵn
 
 REPORT_PY = r'''"""Báo cáo điểm — chạy như PROCESS CON.
 
@@ -63,8 +46,6 @@ print(f"Average: {average:.2f}")
 SUPPORT = {'report.py': REPORT_PY}
 
 
-# ------------------------------------------------------------------ G01
-
 G01_SOLUTION = r'''import tkinter as tk
 
 app_title = "Student system"
@@ -80,8 +61,6 @@ details.geometry("400x300")
 
 root.mainloop()
 '''
-
-# ------------------------------------------------------------------ G02
 
 G02_HEAD = r'''import tkinter as tk
 from tkinter import messagebox
@@ -123,13 +102,10 @@ root.mainloop()
 
 
 def _g02_login(user, password):
-    """Gõ hai Entry, bấm nút, đọc status — trong MỘT biểu thức."""
     return ("(user_entry.delete(0, 'end'), user_entry.insert(0, %r), password_entry.delete(0, 'end'), "
             "password_entry.insert(0, %r), _studio.tk.find(type='Button', text='Đăng nhập').invoke(), "
             "status.cget('text'))[-1]" % (user, password))
 
-
-# ------------------------------------------------------------------ G03
 
 G03_HEAD = r'''import tkinter as tk
 from tkinter import ttk, messagebox
@@ -194,7 +170,6 @@ root.mainloop()
 
 
 def _g03_add(name, mark, course='Python', exam='Giữa kỳ', retake=False):
-    """Điền form như người dùng (biến + Radiobutton), bấm Thêm, trả dòng cuối Listbox."""
     return ("(name_var.set(%r), mark_var.set(%r), course_box.set(%r), "
             "_studio.tk.find(type='Radiobutton', text=%r).invoke(), retake_var.set(%r), "
             "_studio.tk.find(type='Button', text='Thêm').invoke(), "
@@ -202,13 +177,10 @@ def _g03_add(name, mark, course='Python', exam='Giữa kỳ', retake=False):
 
 
 def _g03_reject(name, mark, kind):
-    """(số dòng thêm vào, số hộp thông báo mới, hộp cuối đúng loại?) — mong đợi (0, 1, True)."""
     return ("(lambda n, m: (" + _g03_add(name, mark) + ", (marks_list.size() - n, len(_studio.tk.messages) - m, "
             "%r in str(_studio.tk.messages[-1][0]) if _studio.tk.messages else False))[1])"
             "(marks_list.size(), len(_studio.tk.messages))" % kind)
 
-
-# ------------------------------------------------------------------ G04
 
 G04_SOLUTION = r'''import tkinter as tk
 
@@ -267,8 +239,6 @@ root.geometry("360x220")
 
 root.mainloop()
 '''
-
-# ------------------------------------------------------------------ G05
 
 G05_LOGIC = r'''import tkinter as tk
 from tkinter import messagebox
@@ -386,8 +356,6 @@ K_APP = dict(sig='App(root)', does='Gói giao diện: Entry gắn self.mark_var,
              effect='add_mark(): hợp lệ → thêm vào self.marks và cập nhật nhãn; sai → showerror, không thêm.',
              call='App(tk.Tk()).result.cget("text") → "Chưa có điểm"')
 
-# ------------------------------------------------------------------ G06
-
 G06_HEAD = r'''import threading
 import tkinter as tk
 from queue import Queue, Empty
@@ -469,12 +437,9 @@ G06_TAP = "_studio.tk.find(type='Button', text='Tính')"
 
 
 def _g06_click(n):
-    """Đặt n, bấm Tính, ghi nhận chữ ngay sau khi bấm, chạy event loop ảo, ghi nhận chữ sau đó."""
     return ("(n_var.set(%r), %s.invoke(), status.cget('text'), _studio.tk.run_after(n=5), status.cget('text'))"
             % (n, G06_TAP))
 
-
-# ------------------------------------------------------------------ R02
 
 R02_FUNCS = r'''import gzip
 import pickle
@@ -697,16 +662,7 @@ K_R02 = [
 ]
 
 
-# Lý thuyết viết NGẮN, không phải vì thiếu chỗ mà vì đã xem người học đọc: màn `theory` là
-# MỘT thẻ, bốn khối chữ dài đẩy sơ đồ xuống dưới màn hình và học viên cuộn qua luôn. Nên mỗi
-# khối chỉ một định nghĩa (body tối đa 2 câu) hoặc tối đa 3 gạch đầu dòng, rồi để sơ đồ và ví
-# dụ code dạy nốt; chi tiết từng dòng đã có ở `explain`. Hai thứ KHÔNG được cắt: lời nhắc
-# Studio chạy tkinter GIẢ (không vẽ cửa sổ, bộ chấm soi cây widget — người dạy không biết điều
-# này sẽ phán code đúng của sinh viên là sai), và ở R02 là tên bốn mảnh PW5–PW9 vì bài Boss bỏ
-# màn `explain` nên lý thuyết là thứ duy nhất giới thiệu dự án. Cũng đừng viết "Slide nói
-# gọn:…" — nói thẳng bằng giọng mình, nguồn slide đã nằm ở khoá `slides`.
 LESSONS = [
-    # ------------------------------------------------------------------ G01
     dict(
         code='G01', title='GUI, CLI và cửa sổ', minutes=25,
         goal='Tạo cửa sổ chính, cửa sổ phụ và giao quyền điều khiển cho vòng lặp sự kiện.',
@@ -715,11 +671,6 @@ LESSONS = [
             dict(h='Định nghĩa: GUI và CLI',
                  body='CLI nhận lệnh gõ trong terminal rồi in kết quả ra màn hình. GUI vẽ cửa sổ, nút, ô nhập '
                       'rồi CHỜ người dùng bấm hoặc gõ: dễ học hơn, đổi lại tốn bộ nhớ và chạy chậm hơn CLI.'),
-            # Tiêu đề KHÔNG đếm số nữa: bản gốc là "Tkinter gồm bốn phần" (cửa sổ / widget /
-            # layout / event loop), nhưng đợt rút gọn lý thuyết gộp widget và layout vào một
-            # gạch đầu dòng mà giữ chữ "Bốn phần" — học viên đếm được 3 rồi đi tìm phần thứ
-            # tư không có. Giữ 3 gạch (luật "tối đa 3 gạch đầu dòng" ở trên) và bỏ con số:
-            # tiêu đề không hứa số lượng thì lần gộp/tách sau cũng không làm nó sai nữa.
             dict(h='Một app Tkinter gồm những gì',
                  bullets=['Cửa sổ: tk.Tk() là cửa sổ chính, tk.Toplevel(root) là cửa sổ phụ',
                           'Widget + layout: Label, Button, Entry… xếp bằng pack(), place() hoặc grid()',
@@ -856,7 +807,6 @@ size = "800x600"
              ('quên mainloop()', G01_SOLUTION.replace('\n\nroot.mainloop()\n', '\n'))],
     ),
 
-    # ------------------------------------------------------------------ G02
     dict(
         code='G02', title='Widget và callback', minutes=30,
         goal='Tạo widget, nối nút với hàm callback và đọc dữ liệu đúng lúc người dùng bấm.',
@@ -1034,7 +984,6 @@ root.mainloop()
                  '\npassword = password_entry.get()\n\n\ndef login():\n    user = user_entry.get().strip()\n    if password == PASSWORD:'))],
     ),
 
-    # ------------------------------------------------------------------ G03
     dict(
         code='G03', title='Dữ liệu nhập và lựa chọn', minutes=35,
         goal='Đọc trạng thái Entry, Combobox, Radiobutton, Checkbutton bằng get(), đổi kiểu và kiểm tra trước khi dùng.',
@@ -1229,7 +1178,6 @@ root.mainloop()
 '''))],
     ),
 
-    # ------------------------------------------------------------------ G04
     dict(
         code='G04', title='Layout: pack, place, grid', minutes=30,
         goal='Bố trí giao diện bằng một chiến lược rõ ràng: grid cho form, pack cho khung và thanh nút, place cho nhãn góc.',
@@ -1407,7 +1355,6 @@ root.mainloop()
                  'entry.grid(row=row, column=1, sticky="ew", padx=4, pady=2)', 'entry.grid(sticky="ew")'))],
     ),
 
-    # ------------------------------------------------------------------ G05
     dict(
         code='G05', title='OOP và tách logic khỏi giao diện', minutes=35,
         goal='Gói giao diện vào class App, giữ widget trong self và tách phần tính toán thành hàm thuần dùng lại được.',
@@ -1603,7 +1550,6 @@ root.mainloop()
                  'class App:\n    marks = []\n\n    def __init__(self, root):\n        self.root = root\n'))],
     ),
 
-    # ------------------------------------------------------------------ G06
     dict(
         code='G06', title='Event loop và worker nền', minutes=40,
         goal='Giữ giao diện phản hồi: việc dài chạy ở worker thread, kết quả về qua queue, thread GUI đọc queue bằng after().',
@@ -1800,7 +1746,6 @@ root.mainloop()
                  '    except Empty:\n        return\n'))],
     ),
 
-    # ------------------------------------------------------------------ R02 (Boss)
     dict(
         code='R02', title='Dự án PW5–PW9: lưu, shell, thread và GUI', minutes=60, gate=True,
         exam='PW5–PW9 · lưu, shell, thread, GUI',

@@ -1,5 +1,3 @@
-// Khung màn học của Quán Mây (khung.js, khung.css): trong một tập, thanh trên chỉ còn đường về, nút "Các tập", tập trước/sau và ba con số của
-// quán; 13 mục nằm trong ngăn kéo và mỗi mục có TÊN. Chiều cao thật, tiêu điểm thật nằm ở e2e/khung-quan-may.spec.ts; ở đây là cấu trúc và luật.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -10,7 +8,6 @@ const text = (path) => readFileSync(new URL(`../../public/quan-may/${path}`, imp
 const HTML = text('index.html');
 const SOURCES = [...HTML.matchAll(/<script src="\/quan-may\/([\w-]+\.js)"><\/script>/g)].map((m) => [m[1], text(m[1])]);
 
-/** DOM nhỏ: đủ cho đầu trang, ngăn kéo và các chặng chỉ dựng bằng h(). Bộ chọn hỗ trợ: `.lớp`, `thẻ`, và hai tầng cách nhau bằng dấu cách. */
 class Nut {
   constructor(tag) { Object.assign(this, { tag, nodeType: 1, attrs: {}, kids: [], style: {}, dataset: {}, className: '', on: {}, dem: {}, open: false }); }
   get classList() {
@@ -48,7 +45,6 @@ class Nut {
   close() { if (this.open) { this.open = false; this.ban('close'); } }
 }
 
-/** `giam`: máy đã xin giảm chuyển động (mọi truy vấn media đều khớp). `ngau`: thay Math.random cho phần mô phỏng. */
 function mo(hash, luu = {}, { giam = true, ngau } = {}) {
   const kho = new Map(Object.entries(luu)), san = [], win = {}, cuon = [];
   const [bar, view, goc] = ['header', 'main', 'html'].map((t) => new Nut(t));
@@ -86,7 +82,6 @@ test('trong một tập: 13 mục rời thanh trên, vào ngăn kéo, và mục 
   }
   assert.deepEqual(muc.filter((a) => a.getAttribute('aria-current')).map((a) => a.getAttribute('href')), ['#ep3']);
   assert.deepEqual(muc.filter((a) => a.querySelector('.xong')).map((a) => a.getAttribute('href')), ['#ep1']);
-  // đường ra khỏi Quán Mây, bản đồ môn và ngôn ngữ không mất: chúng ở cuối ngăn kéo
   for (const s of ['.exit', '.maplink', '.lang']) assert.ok(trongNgan(bar.querySelector(s)), s);
   assert.ok(!trongNgan(bar.querySelector('.hud')), 'ba con số của quán phải còn thấy: hậu quả của một lựa chọn hiện ở đó');
 });
@@ -98,7 +93,6 @@ test('hai đầu danh sách không có nút đi vào chỗ trống; ở sơ đ�
   assert.deepEqual(lienKet(bar).map((a) => a.getAttribute('href')), ['/', '#home']);
   assert.ok(!trongNgan(bar.querySelector('.lang')));
   assert.equal(bar.querySelectorAll('.eps a').length, 13);
-  // Đợt thử là sinh viên năm nhất (chủ dự án chốt 22/12/2026): lời mở đầu nói với họ và khảo sát chọn sẵn đúng năm của họ.
   assert.match(view.querySelector('.for-whom').textContent, /sinh viên năm nhất/);
   const chonSan = view.querySelectorAll('.pick').filter((n) => n.getAttribute('data-k') === 'year' && n.getAttribute('aria-pressed') === 'true');
   assert.deepEqual(chonSan.map((n) => n.getAttribute('data-v')), ['1']);
@@ -110,7 +104,6 @@ test('ngăn kéo: mở, đóng khi chọn cả tập đang mở, đổi ngôn ng
   nut().ban('click');
   assert.ok(ngan().open);
   assert.equal(nut().getAttribute('aria-expanded'), 'true');
-  // bấm vào tập ĐANG mở không đổi địa chỉ, nên không có hashchange nào đóng hộ
   ngan().ban('click', { target: bar.querySelector('.eps .on') });
   assert.ok(!ngan().open);
   assert.equal(nut().getAttribute('aria-expanded'), 'false');
@@ -137,8 +130,6 @@ test('sang bước mới hay tập khác thì về đầu màn và tiêu điểm
   assert.equal(view.querySelector('h1').dem.focus, 1);
 });
 
-/** Phần tử nhận mọi lệnh, chỉ ghi lại lần nào null/undefined được đưa thẳng cho DOM. h() lọc null, còn append()/replaceChildren() của trình
- *  duyệt thì in ra chữ "null": tập 3 từng hiện "nullnull" cạnh ô WHERE, và màn Đúc kết hiện "null" dưới lời Linh. */
 function boBatNull(loi) {
   const stub = () => {
     const own = { children: [], style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } };
@@ -180,7 +171,6 @@ test('không màn nào in chữ "null" ra cho người học', () => {
   assert.deepEqual([...new Set(loi)], []);
 });
 
-// WCAG 2.2.2: thứ tự chuyển động quá 5 giây cạnh nội dung khác thì phải dừng được. Hơi nước, đèn nháy và cây lay chạy ở mọi màn.
 test('nút tạm dừng: đổi trạng thái tại chỗ, nhớ cho lần sau; máy đã xin giảm chuyển động thì không có nút', () => {
   const { bar, goc, kho, cuon } = mo('#ep2', {}, { giam: false });
   const nut = () => bar.querySelector('.yen');
@@ -202,7 +192,6 @@ test('nút tạm dừng: đổi trạng thái tại chỗ, nhớ cho lần sau; 
   assert.ok(!('yen' in lanSau.goc.dataset));
   assert.equal(o.getAttribute('aria-pressed'), 'false');
   assert.equal(mo('#ep2').bar.querySelector('.yen'), null);
-  // Lớp tuyết của cả trang (đợt Giáng sinh) gắn nút của nó vào .bar-r: chỗ ấy phải còn ở cả hai kiểu thanh trên.
   for (const hash of ['', '#ep2']) assert.ok(!trongNgan(mo(hash).bar.querySelector('.bar-r')), hash);
 });
 
@@ -216,8 +205,6 @@ test('mọi hoạt ảnh chạy mãi trong CSS của trang đều có tên trong
   assert.deepEqual(chayMai.filter((s) => !dung.map(cuoi).includes(s)), []);
 });
 
-// Tắt chuyển động thì hàng khách ở tập 4 hiện như sau hai giờ. Bản cũ nhảy một bước 120 phút: mỗi người pha chỉ kịp phục vụ một khách nên 6 khách/giờ
-// (quán pha được 12) hoá ra có hơn mười người đứng chờ, tức trái ngược với đường cong ngay phía trên.
 test('tắt chuyển động: hàng khách mô phỏng ở tập 4 khớp với bài học, không phình ra vì bước nhảy', () => {
   const doi = ({ view }) => Number(view.querySelector('.q-out').textContent.match(/đang chờ (\d+)/)[1]);
   const luot = (them) => ({ 'quanmay.runs.v1': JSON.stringify({ ep4: { phase: 'choice', beat: 0, ...them } }) });

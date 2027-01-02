@@ -1,4 +1,3 @@
-// TỆP SINH RA bởi scripts/arena/dung.mjs. Đừng sửa tay: sửa scripts/arena/{de,cau}.mjs rồi chạy lại.
 export const BAI = [
   {"ma":"PY01","so":1,"ten":"Chạy một phép tính và đọc kết quả"},
   {"ma":"PY02","so":2,"ten":"Chọn đúng Python và tách môi trường học"},

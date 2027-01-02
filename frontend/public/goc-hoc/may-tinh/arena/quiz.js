@@ -1,12 +1,7 @@
-// Arena · Đoán kết quả — chuyển từ app "Arena" trong máy tính Góc học của pe-usth (nhánh test,
-// frontend/public/goc-hoc/may-tinh/mac.js): 1 chọi 1, 5 câu, 15 giây mỗi câu, đoán đoạn code in ra gì;
-// đúng được 100 điểm + 10 điểm cho mỗi giây còn lại; hạng Đồng → Kim cương theo điểm Elo.
-//
-// Đối thủ là người thật; server (src/arena-quiz) giữ câu hỏi, đáp án, đồng hồ và Elo. Bản luyện không cần máy chủ ở luyen.js.
 import { quizApi, describe } from './api.js';
 import { esc, hlPy } from './chung.js';
 
-const Q_MS = 15_000, N = 5; // khớp src/arena-quiz/quiz-logic.ts
+const Q_MS = 15_000, N = 5;
 const TIERS = [[0, 'Đồng', '#c98b5a'], [1100, 'Bạc', '#cfd3e0'], [1300, 'Vàng', '#ffc97a'], [1500, 'Bạch kim', '#9ad8ff'], [1700, 'Kim cương', '#c9b3ff']];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -20,7 +15,6 @@ export function tierOf(e) {
 const initials = (n) => String(n || '?').split(/[\s_]+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${s}`; };
 
-/* ---------- trạng thái ---------- */
 let root = null, ctx = {}, tick = null, pollT = null, inflight = false;
 let S = freshState();
 function freshState() {
@@ -40,7 +34,6 @@ export function status() {
   return null;
 }
 
-/* ---------- online: nhận trận từ server, đổi giờ ISO sang đồng hồ máy ---------- */
 function applyOnline(env) {
   const v = Date.parse(env.serverTime ?? ''); if (Number.isFinite(v)) S.offset = v - Date.now();
   const m = env.match;
@@ -72,11 +65,10 @@ async function loadProfile() {
   render();
 }
 async function resumeOnline() {
-  try { const env = await quizApi.current(); if (env.match) applyOnline(env); } catch { /* chưa kết nối: sảnh tự báo */ }
+  try { const env = await quizApi.current(); if (env.match) applyOnline(env); } catch { }
   render();
 }
 
-/* ---------- hành động ---------- */
 let busy = false;
 async function act(fn) {
   if (busy) return; busy = true; render();
@@ -93,14 +85,12 @@ function pick(i) {
   quizApi.answer(m.id, idx, i).then((env) => { applyOnline(env); render(); }).catch((e) => { delete S.picked[idx]; toast(describe(e)); render(); });
 }
 function forfeit() {
-  // xác nhận nằm trong state (không nằm trên nút): khối câu hỏi có thể vẽ lại giữa hai lần bấm
   if (now() >= S.sureUntil) { S.sureUntil = now() + 3000; S.lastKey = ''; render(); setTimeout(() => { S.lastKey = ''; render(); }, 3050); return; }
   S.sureUntil = 0;
   act(async () => { applyOnline(await quizApi.forfeit(S.online.id)); void loadProfile(); });
 }
 function leave() { S.online = null; S.picked = {}; render(); }
 
-/* ---------- vẽ ---------- */
 function lobbyHTML() {
   const t = tierOf(S.me.rating || 1000);
   const prog = t.next ? Math.min(1, ((S.me.rating || 1000) - t.base) / (t.next.at - t.base)) : 1;
@@ -206,7 +196,6 @@ function render() {
     root.innerHTML = !m ? lobbyHTML() : m.status === 'waiting' ? waitingHTML(m) : m.status === 'finished' ? resultHTML(m) : playHTML(m);
     wire(m);
     const now0 = k.split('|')[0];
-    // sang câu mới (hoặc sang màn khác) thì về đầu: 15 giây đang chạy, đừng bắt người chơi tự cuộn đi tìm đề
     const cau = now0 + (m?.current ?? '');
     if (cau !== S.cau) { S.cau = cau; const o = root.closest('.arena'); if (o) o.scrollTop = 0; }
     if (!RM && now0 !== was) root.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -214,7 +203,6 @@ function render() {
   }
   frame(m);
 }
-/** Mỗi 0,2 s: thanh thời gian, số giây, đếm ngược — không vẽ lại cả khối. */
 function frame(m = match()) {
   if (!m) return;
   if (m.status === 'waiting') { const el = $('#qzWait'); if (el) { const s = Math.floor((now() - (m.createdAt ?? now())) / 1000); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } return; }
@@ -247,7 +235,6 @@ function onKey(e) {
   if (['1', '2', '3', '4'].includes(e.key) && !e.target.closest?.('input,textarea')) pick(+e.key - 1);
 }
 
-/* ---------- vào / ra ---------- */
 export function mount(el, options = {}) {
   unmount();
   root = el; ctx = options; S.lastKey = '';
@@ -258,7 +245,6 @@ export function mount(el, options = {}) {
   pollT = setInterval(() => {
     if (!root?.isConnected) return;
     void pollOnline();
-    // offline: cứ 10 giây thử lại; máy chủ chạy trở lại thì mở khoá "Đấu online"
     if ((S.offline || S.serverErr) && !match() && Date.now() >= retryAt) { retryAt = Date.now() + 10_000; void loadProfile(); }
   }, document.hidden ? 2000 : 1000);
   addEventListener('keydown', onKey);

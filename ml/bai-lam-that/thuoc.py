@@ -1,4 +1,3 @@
-"""Thước đo, và khoảng tin cậy 95% lấy mẫu lại theo NGƯỜI (các lần làm của một người không độc lập với nhau)."""
 from __future__ import annotations
 
 import numpy as np
@@ -14,7 +13,6 @@ def auc(p, y) -> float:
 
 
 def auc_trong_cau(p, y, cau) -> float:
-    """AUC giữa những người cùng làm MỘT câu: biết câu nào khó không giúp được gì, nên đây mới là phần hiểu người học."""
     tong = nang = 0.0
     for c in np.unique(cau):
         m = cau == c
@@ -43,7 +41,6 @@ THUOC = {
 
 
 def lay_lai(P: dict[str, np.ndarray], y, cau, chu, *, lan=2000, hat=0) -> dict[str, dict[str, np.ndarray]]:
-    """`chu`: mỗi lần làm là của người thứ mấy. Mọi cách đoán dùng chung một lượt lấy mẫu, để so theo cặp."""
     rng = np.random.default_rng(hat)
     n = int(chu.max()) + 1
     cua = [np.flatnonzero(chu == i) for i in range(n)]

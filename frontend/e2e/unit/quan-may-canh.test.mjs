@@ -1,5 +1,3 @@
-// Máy quay của Quán Mây (canh.js). Thu cả quán vào điện thoại thì nhãn mang manh mối ("−120k", "✕ offline") chỉ còn cao 5,7px, nên mỗi câu thoại
-// khung hình dời tới chỗ đang nói. Ca này tính lại phép chiếu của từng cảnh quay để hỏi: nhãn có nằm trọn trong khung và đọc được không.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -30,7 +28,6 @@ function load() {
 }
 const { QuanMay: QM, QuanMayIso: ISO } = load();
 
-/** Quay một câu thoại trong khung rộng × cao, trả về các nhãn với chỗ đứng và cỡ chữ THẬT trên màn. */
 function quay(id, beat, rong, cao) {
   const o = QM.eps[id] ? QM.eps[id].scene() : QM.cases[id].scene, ve = ISO.shop(o, 'x');
   const viewBox = ve.match(/viewBox="([^"]+)"/)[1], [vx, vy] = viewBox.split(' ').map(Number);
@@ -47,7 +44,6 @@ function quay(id, beat, rong, cao) {
   });
 }
 
-// Bề ngang và chiều cao của khung hình đo trên trang thật: 390×844, 390×664, 360×740 và máy xách tay 1536×730.
 const KHUNG = [[356, 320], [356, 176], [326, 252], [758, 260]];
 const NHAN = { ep3: '−120k', ep4: '−20%', ep5: '✉ 8', ep6: '✕ offline', ep7: '✉ 99', ep8: '0₫ ?', ep9: '03:00', 'case-a': '−120k', 'case-b': '✉ 37', 'case-c': '?' };
 
@@ -60,7 +56,6 @@ test('manh mối của mỗi chuyện: câu đầu thấy trọn, chữ từ 13p
       assert.ok(nhan, `${noi}: cảnh không còn nhãn ${manhMoi}`);
       if (beat === 0) assert.ok(nhan.trong, `${noi}: manh mối nằm ngoài khung`);
       assert.ok(nhan.trong || nhan.ngoai, `${noi}: mép khung cắt ngang ${manhMoi}`);
-      // hồ sơ vụ việc và điện thoại 360 lùi xa hết cỡ cũng không được dưới 13px: nhãn tự phóng bù (--pk)
       assert.ok(nhan.co >= 12.95, `${noi}: ${manhMoi} cao ${nhan.co.toFixed(1)}px`);
       da++;
     }
@@ -72,6 +67,5 @@ test('cảnh đêm phủ lớp tối TRƯỚC khi vẽ nhãn: nhãn là thứ ph
   const ve = ISO.shop({ tidy: true, night: true, money: true, wifi: 'off', badge: '03:00', queue: 5 }, 'x');
   const toi = ve.lastIndexOf('class="iso-night"'), nhan = ve.indexOf('class="iso-pill');
   assert.ok(toi > 0 && nhan > toi, `lớp tối ở ${toi}, nhãn đầu ở ${nhan}`);
-  // lớp phóng bù của canh.css bám vào nhóm này
   assert.equal(ve.split('class="iso-pill').length, ve.split('class="iso-nhan"').length);
 });

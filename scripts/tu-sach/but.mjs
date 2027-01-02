@@ -1,12 +1,7 @@
-/**
- * Bút vẽ chung: nét mực, bóng tay, và những đồ vật của Tủ sách, vẽ theo căn phòng Góc học (nét mực nâu đen, mảng màu chuyển
- * nhẹ, đèn vàng bên trái, trời tím ngoài cửa sổ). Mọi thứ là hàm trả về chuỗi SVG; không tệp mô hình, không ảnh của ai.
- */
 export const MUC = '#1b0f16';
 export const r1 = (v) => Math.round(v * 10) / 10;
 const f = (...v) => v.map(r1).join(' ');
 
-/** Số ngẫu nhiên có hạt giống: vẽ lại lúc nào cũng ra đúng tấm hình cũ. */
 export function xucXac(seed) {
   let s = seed >>> 0;
   return () => {
@@ -21,7 +16,6 @@ export const muc = (d, w = 2.4, them = '') => `<path d="${d}" fill="none" stroke
 export const mang = (d, mau, w = 2.4, them = '') =>
   `<path d="${d}" fill="${mau}" ${w ? `stroke="${MUC}" stroke-width="${w}" stroke-linejoin="round"` : ''} ${them}/>`;
 export const nhom = (bien, ...trong) => `<g transform="${bien}">${trong.flat(9).join('')}</g>`;
-/** Lật ngang một món đồ quanh trục x = `x`. */
 export const nhomLat = (x, trong) => nhom(`translate(${x} 0) scale(-1 1)`, trong);
 export const dai = (id, moc, huong = 'x1="0" y1="0" x2="0" y2="1"') =>
   `<linearGradient id="${id}" ${huong}>${moc.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
@@ -49,15 +43,11 @@ export const DEFS = [
   `<filter id="nhoe6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>`,
   `<filter id="nhoe20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>`,
   `<filter id="nhoe50" x="-90%" y="-90%" width="280%" height="280%"><feGaussianBlur stdDeviation="50"/></filter>`,
-  // Tay người không kẻ thẳng như thước: lệch vài phần mười đơn vị.
   `<filter id="tay" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.2" xChannelSelector="R" yChannelSelector="G"/></filter>`,
-  // Hạt giấy vẽ.
   `<filter id="hat" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.1 -0.36"/></filter>`,
-  // Vệt cọ rộng, chạy ngang.
   `<filter id="co" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0022 0.011" numOctaves="3" seed="11"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 0.86  0 0 0 0 0.8  1.5 0 0 0 -0.62"/></filter>`,
 ].join('');
 
-// ── đèn bàn bằng đồng, chụp nghiêng về phía sách ───────────────────────────────
 export function den(x, y, s = 1) {
   const ong = (d) => `${muc(d, 12.5)}<path d="${d}" fill="none" stroke="url(#dongDung)" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#f0b98c" stroke-width="1.8" stroke-linecap="round" transform="translate(-1.8 -1)" opacity=".8"/>`;
   return nhom(`translate(${x} ${y}) scale(${s})`,
@@ -77,10 +67,8 @@ export function den(x, y, s = 1) {
     ),
   );
 }
-/** Tâm của miệng đèn, để đặt quầng sáng. */
 export const miengDen = (x, y, s = 1) => [x + s * (20 + 93 * Math.sin((36 * Math.PI) / 180)), y + s * (-226 + 93 * Math.cos((36 * Math.PI) / 180))];
 
-// ── thường xuân trong chậu đất ─────────────────────────────────────────────────
 const LA = 'M0 0C-3 -3 -11 -2 -19 3C-19 -5 -23 -12 -30 -17C-23 -19 -17 -22 -14 -28C-9 -36 -4 -42 0 -50C4 -42 9 -36 14 -28C17 -22 23 -19 30 -17C23 -12 19 -5 19 3C11 -2 3 -3 0 0z';
 const NUA = 'M0 0C3 -3 11 -2 19 3C19 -5 23 -12 30 -17C23 -19 17 -22 14 -28C9 -36 4 -42 0 -50z';
 export function la(x, y, goc, s, sac = 'laVua') {
@@ -106,9 +94,7 @@ export function cay(x, y, s = 1, { roi = [], seed = 5, tuyet = false } = {}) {
       ra.push(la(p[0], p[1], huong + ben + (x3() - 0.5) * 26, co * (0.78 + x3() * 0.4) * (i === soLa ? 0.8 : 1), t > 0.55 ? 'laToi' : 'laVua'));
     }
   };
-  // dây sau chậu
   day([[-20, -112], [-70, -132], [-96, -92], [-106, -40]], 5, 0.66);
-  // tán: từ sau ra trước
   const tan = [
     [-34, -120, -34, 1.02, 'laToi'], [34, -122, 32, 1.02, 'laToi'], [0, -126, 2, 1.12, 'laToi'], [-54, -108, -62, 0.92, 'laToi'], [56, -108, 66, 0.92, 'laToi'],
     [-22, -114, -18, 1.02, 'laVua'], [24, -112, 20, 1.0, 'laVua'], [-46, -100, -54, 0.9, 'laVua'], [46, -98, 58, 0.9, 'laVua'], [4, -106, -6, 1.0, 'laSang'],
@@ -131,19 +117,15 @@ export function cay(x, y, s = 1, { roi = [], seed = 5, tuyet = false } = {}) {
     `<ellipse cx="14" cy="0" rx="54" ry="8" fill="${MUC}" opacity=".36" filter="url(#nhoe2)"/>`, sau, chau, ra);
 }
 
-// ── chồng sách nằm: ba cuốn sắp ra mắt ─────────────────────────────────────────
 export function chongSach(x, y, s = 1) {
   const D = [34, -20];
   const cuon = (cx, cy, w, h, mau, dam, ten) => {
     const p = (a, b) => f(cx + a, cy + b);
     return [
-      // bìa trên lộ ra phía sau
       mang(`M${p(0, -h)}L${p(D[0], -h + D[1])}L${p(w + D[0], -h + D[1])}L${p(w, -h)}z`, dam, 2.6),
-      // ruột giấy ở đầu phải
       mang(`M${p(w - 3, -h + 4)}L${p(w + D[0] - 5, -h + D[1] + 6)}L${p(w + D[0] - 5, D[1] - 2)}L${p(w - 3, -4)}z`, 'url(#giayBen)', 2.2),
       [0.28, 0.5, 0.72].map((t) => muc(`M${p(w, -h + 4 + (h - 8) * t)}L${p(w + D[0] - 7, -h + D[1] + 6 + (h - 8) * t)}`, 0.9, 'opacity=".5"')).join(''),
       muc(`M${p(w, 0)}L${p(w + D[0], D[1])}L${p(w + D[0], D[1] - 5)}`, 2.4),
-      // gáy
       mang(`M${p(6, 0)}C${p(-3, -h * 0.2)} ${p(-3, -h * 0.8)} ${p(6, -h)}L${p(w, -h)}L${p(w, 0)}z`, mau, 2.8),
       `<path d="M${p(8, -h + 5)}L${p(w - 4, -h + 5)}" stroke="#ffe9c8" stroke-width="2.2" opacity=".3" stroke-linecap="round"/>`,
       `<path d="M${p(6, 0)}C${p(1, -h * 0.12)} ${p(0, -h * 0.2)} ${p(0, -h * 0.32)}L${p(w, -h * 0.32)}L${p(w, 0)}z" fill="${MUC}" opacity=".22"/>`,
@@ -159,8 +141,6 @@ export function chongSach(x, y, s = 1) {
   );
 }
 
-// ── dây đèn ───────────────────────────────────────────────────────────────────
-/** `diem` là các đinh treo; giữa hai đinh dây võng xuống `vong`. */
 export function dayDen(diem, vong = 26, buoc = 46, r = 4.6) {
   let d = '';
   const bong = [];
@@ -182,8 +162,6 @@ export function dayDen(diem, vong = 26, buoc = 46, r = 4.6) {
   ].join('');
 }
 
-// ── cành thông Giáng Sinh ─────────────────────────────────────────────────────
-/** Một nhánh kim: vẽ nét mực to trước, nét xanh nhỏ hơn đè lên, viền mực tự có. */
 function kim(pts, x3, dai0 = 19) {
   const g = [];
   pts.forEach(([x, y, huong], i) => {
@@ -209,7 +187,6 @@ export function quaChau(x, y, r, mau, day = 14) {
     `<path d="M${f(x - r * 0.55, y - r * 0.1)}A${r * 0.6} ${r * 0.6} 0 0 1 ${f(x - r * 0.05, y - r * 0.6)}" fill="none" stroke="#fff" stroke-width="${r1(r * 0.17)}" stroke-linecap="round" opacity=".75"/>`,
   ].join('');
 }
-/** Nơ đỏ ở hai đầu vòng thông, che chỗ đóng đinh. */
 const no = (x, y, s) => nhom(`translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})`,
   mang('M-3 4C-10 18 -12 30 -20 40L-8 38L-2 46C0 32 2 18 3 4z', '#a5333d', 2.6), mang('M3 4C8 18 12 26 22 34L12 36L10 46C2 34 -2 18 -3 4z', '#b8404a', 2.6),
   mang('M0 0C-10 -16 -30 -20 -32 -6C-33 8 -14 12 0 0z', '#d4545a', 2.6), mang('M0 0C10 -16 30 -20 32 -6C33 8 14 12 0 0z', '#c4474f', 2.6),
@@ -238,7 +215,6 @@ export function vongThong(diem, vong, qua = [], seed = 3, dai0 = 19) {
     diem.length ? [diem[0], diem.at(-1)].map(([a, c]) => no(a, c, dai0 / 19)).join('') : '',
   ].join('');
 }
-/** Nhành thông nằm trên kệ, kèm hai quả châu. */
 export function nhanhThong(x, y, s = 1, lat = 1, seed = 9) {
   const x3 = xucXac(seed);
   const pts = Array.from({ length: 13 }, (_, i) => [i * 9.5, -8 - Math.sin(i / 4) * 5, -0.05]);
@@ -247,7 +223,6 @@ export function nhanhThong(x, y, s = 1, lat = 1, seed = 9) {
     kim(pts, x3, 21), quaChau(4, -15, 15, 'do', 0), quaChau(30, -9, 10, 'vang', 0));
 }
 
-// ── cửa sổ nhìn ra phố ─────────────────────────────────────────────────────────
 function may(x, y, s, sang, toi) {
   const tron = [[0, 0, 30], [34, -14, 36], [76, -20, 42], [120, -8, 34], [154, 4, 24]];
   const d = tron.map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}"/>`).join('');
@@ -289,16 +264,13 @@ export function pho(x, y, w, h, { tuyet = true } = {}) {
     nhom(`translate(${r1(x + w - 6 * u)} ${dat}) scale(${u}) translate(${-r1(x + w)} ${-dat})`,
       nha(x + w - 190, 168, 118, '#7a639f', true, '#574579'),
       cua(x + w - 166, dat - 94, 34, 32, true), cua(x + w - 96, dat - 94, 34, 32, true),
-      // mái hiên của Quán Mây
       Array.from({ length: 8 }, (_, i) => `<path d="M${r1(x + w - 182 + i * 19)} ${dat - 50}h19l3 22a11 9 0 0 1 -22 0z" fill="${i % 2 ? '#fbeadb' : '#dd7f8e'}" stroke="#33264c" stroke-width="1.6"/>`).join(''),
       `<rect x="${x + w - 176}" y="${dat - 22}" width="142" height="30" fill="#ffd98e" stroke="#33264c" stroke-width="1.8"/>`),
     `<g fill="#fff">${roi}</g>`,
-    // kính phản chiếu
     `<path d="M${r1(x + w * 0.08)} ${y}L${r1(x + w * 0.26)} ${y}L${r1(x + w * 0.02)} ${dat}L${r1(x - w * 0.16)} ${dat}z" fill="#fff" opacity=".07"/><path d="M${r1(x + w * 0.66)} ${y}L${r1(x + w * 0.74)} ${y}L${r1(x + w * 0.5)} ${dat}L${r1(x + w * 0.42)} ${dat}z" fill="#fff" opacity=".06"/>`,
     '</g>',
   ].join('');
 }
-/** Khung gỗ quanh ô kính (x, y, w, h): hai cánh, một đố ngang, bậu cửa có tuyết ở ngoài. */
 export function cuaSo(x, y, w, h, { tuyet = true, u = 1 } = {}) {
   const k = 26 * u;
   const g = 13 * u;
@@ -314,13 +286,11 @@ export function cuaSo(x, y, w, h, { tuyet = true, u = 1 } = {}) {
     thanh(x - k, y - k, k, h + k), thanh(x + w, y - k, k, h + k), thanh(x - k, y - k, w + 2 * k, k),
     muc(`M${f(x - k * 0.45, y)}V${r1(y + h)}M${f(x + w + k * 0.45, y)}V${r1(y + h)}`, 1.3, 'opacity=".7"'),
     `<path d="M${f(x - k + 4, y - k + 5)}V${r1(y + h)}M${f(x - 3, y)}" stroke="#e8a873" stroke-width="2.6" opacity=".55"/>`,
-    // bậu cửa
     mang(`M${f(x - k - 14 * u, y + h)}L${f(x + w + k + 14 * u, y + h)}l${f(12 * u, 14 * u)}H${r1(x - k - 26 * u)}z`, '#b87650', 2.4),
     mang(`M${f(x - k - 26 * u, y + h + 14 * u)}H${r1(x + w + k + 26 * u)}v${r1(15 * u)}H${r1(x - k - 26 * u)}z`, 'url(#goKhung)', 2.4),
     `<path d="M${f(x - k - 10 * u, y + h + 29 * u)}H${r1(x + w + k + 10 * u)}l${f(-10 * u, 16 * u)}H${r1(x - k)}z" fill="${MUC}" opacity=".3" filter="url(#nhoe2)"/>`,
   ].join('');
 }
-/** Rèm vải ở mép phải, buộc ngang lưng. */
 export function rem(x, y, h, s = 1) {
   const q = h / s;
   return nhom(`translate(${x} ${y}) scale(${s})`,
@@ -332,7 +302,6 @@ export function rem(x, y, h, s = 1) {
     mang(`M56 ${r1(q * 0.605)}C90 ${r1(q * 0.63)} 130 ${r1(q * 0.62)} 170 ${r1(q * 0.6)}V${r1(q * 0.65)}C130 ${r1(q * 0.675)} 90 ${r1(q * 0.685)} 58 ${r1(q * 0.665)}z`, '#a77f86', 2.4));
 }
 
-// ── tường và kệ ────────────────────────────────────────────────────────────────
 export function tuong(W, H, [lx, ly], { chan = H, sang = 1 } = {}) {
   const x3 = xucXac(77);
   const vet = Array.from({ length: 46 }, () => { const y = x3() * chan; const x = x3() * W; return `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(60 + x3() * 190)}" ry="${r1(8 + x3() * 26)}" fill="${x3() > 0.5 ? '#ffd9c0' : '#2d2140'}" opacity="${r1(0.03 + x3() * 0.05) || 0.04}"/>`; }).join('');
@@ -345,7 +314,6 @@ export function tuong(W, H, [lx, ly], { chan = H, sang = 1 } = {}) {
     `<ellipse cx="${r1(lx + 60)}" cy="${r1(ly + 60)}" rx="${r1(560 * sang)}" ry="${r1(380 * sang)}" fill="url(#quang)" opacity=".62"/>`,
   ].join('');
 }
-/** Tấm ván: mặt trên thấy được một dải, mặt trước dày `day`. `y` là chỗ sách đứng, ở giữa mặt trên. */
 export function van(x0, x1, y, day, { sau = 20, truoc = 13, seed = 4, sang = 0.2 } = {}) {
   const x3 = xucXac(seed);
   const w = x1 - x0;
@@ -366,8 +334,6 @@ export function van(x0, x1, y, day, { sau = 20, truoc = 13, seed = 4, sang = 0.2
     `<path d="M${x0} ${r1(d - 6)}H${x1}V${r1(d - 1)}H${x0}z" fill="${MUC}" opacity=".25"/>`,
   ].join('');
 }
-/** Ke đỡ dưới ván. */
 export const keDo = (x, y, s = 1) => nhom(`translate(${x} ${y}) scale(${s})`, mang('M-11 0H11V64C11 72 4 78 0 78C-4 78 -11 72 -11 64z', '#5d3634', 2.4), mang('M-20 0H20V11H-20z', '#6f423a', 2.4), muc('M-4 16V60', 1.2, 'opacity=".5"'));
 
-/** Lớp phủ cuối: hạt giấy và bốn góc tối. */
 export const phu = (W, H, toi = 0.5) => `<defs>${toa('goc', [[0.45, '#170c1e', 0], [1, '#170c1e', toi]], 'cx="0.46" cy="0.4" r="0.78"')}</defs><rect width="${W}" height="${H}" fill="url(#goc)"/><rect width="${W}" height="${H}" filter="url(#hat)" opacity=".07"/>`;

@@ -12,10 +12,8 @@ import type { LessonTest } from '@/lib/studio-lesson';
 
 import SnowCap from '@/components/snow/SnowCap';
 import styles from './du-an.module.css';
-// Phông của giao diện thiên văn; chỉ tải khi một luật của theme dùng tới họ phông đó.
 import '@/components/dai-thien-van/phong-chu.css';
 
-/** Văn bản đề dùng dấu huyền để đánh dấu mã: tách ra thành thẻ <code>. */
 function ChuCoMa({ text }: { text: string }) {
   return (
     <>
@@ -24,7 +22,6 @@ function ChuCoMa({ text }: { text: string }) {
   );
 }
 
-/** Mini project tự chấm: một file Python, mỗi chặng thêm một hàm, chấm ngay trong trình duyệt bằng bộ chạy của bài học. */
 export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const [code, setCode] = useState(du.khoiDau);
   const [xong, setXong] = useState<string[]>([]);
@@ -40,7 +37,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const kqRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được `localStorage`. */
     const id = window.requestAnimationFrame(() => {
       const t = docTienDoLam(du);
       if (t.code) setCode(t.code);
@@ -52,7 +48,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   }, [du]);
 
   useEffect(() => {
-    /* Nạp sẵn Python lúc mở trang: người học còn đọc đề trong lúc chờ. */
     const r = new PyodideRunner();
     runner.current = r;
     r.prewarm(du.packages);
@@ -62,8 +57,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
     };
   }, [du]);
 
-  /* Ghi code sau 400 ms không gõ; nhưng chặng vừa xong và lúc rời trang thì ghi NGAY — nếu không, tải lại trong 400 ms
-     đầu sẽ mất chặng vừa làm xong (spec du-an.spec.ts đã bắt được đúng lỗi này). */
   const moiNhat = useRef({ code, xong });
   useEffect(() => {
     moiNhat.current = { code, xong };
@@ -86,8 +79,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const chang: Chang = du.chang[mo];
   const kq = ketQua[chang.id];
 
-  /* Đề của chặng nằm hơn một màn phía trên nút "Chặng sau": đổi chặng mà không đưa đề vào màn thì điện thoại trông như
-     nút hỏng. Focus vào tiêu đề để trình đọc màn hình đọc đúng chặng mới. */
   const chuyenChang = (i: number) => {
     setMo(i);
     window.requestAnimationFrame(() => {
@@ -95,7 +86,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
       keoVaoMan(deRef.current, { tuDau: true, canThay: 320 });
     });
   };
-  /* Chấm xong thì đưa kết quả vào màn; `ketQua` chỉ đổi khi vừa chấm nên mở lại chặng cũ không bị giật. */
   useEffect(() => {
     keoVaoMan(kqRef.current, { tuDau: true, canThay: 200 });
   }, [ketQua]);
@@ -103,7 +93,7 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const chay = useCallback(async () => {
     const r = runner.current;
     if (!r || dangChay) return;
-    if (window.matchMedia('(pointer: coarse)').matches) hop.current?.blur(); // bàn phím ảo che đúng ô kết quả
+    if (window.matchMedia('(pointer: coarse)').matches) hop.current?.blur();
     setDangChay(true);
     setTrangThai('Đang chạy và kiểm tra…');
     const res = await r.run(
@@ -132,7 +122,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
       e.preventDefault();
       void chay();
     } else if (e.key === 'Tab' && !e.shiftKey) {
-      /* Tab thụt lề thay vì nhảy focus; Esc rồi Tab vẫn đi tiếp được. */
       e.preventDefault();
       const el = e.currentTarget;
       const a = el.selectionStart, b = el.selectionEnd;
@@ -145,7 +134,6 @@ export default function DuAnLamView({ du }: { du: DuAnLam }) {
   const datCa = kq ? kq.tests.filter((t) => t.passed).length : 0;
 
   return (
-    // Ba dấu cho giao diện thiên văn: màn đợt 2, nền phòng đêm, bảng màu bản đồ.
     <div className={styles.khung} data-tv-surface="2" data-phong-dem="" data-lo-trinh="">
       <main className={styles.trang}>
         <div className={styles.mepGiay}><SnowCap inset={26} /></div>

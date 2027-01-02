@@ -1,4 +1,3 @@
-// Lỗi mạng của trình duyệt phải tới người học bằng tiếng Việt (lib/loi-mang.ts).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

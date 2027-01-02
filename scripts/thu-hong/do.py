@@ -1,19 +1,3 @@
-"""Đo "Thử cho hỏng" (frontend/public/static/py/pe_thu.py) bằng các hàm lỗi mà người viết bộ thử chưa từng thấy.
-
-    python3 scripts/thu-hong/do.py              # lần đo mù mới nhất
-    python3 scripts/thu-hong/do.py --tat-ca     # cả ba lần
-    python3 scripts/thu-hong/do.py -v lan-3-c   # xem từng hàm của một bộ
-    python3 scripts/thu-hong/do.py --canh       # CI: thoát 1 nếu lần 3 tụt dưới 37/72, hoặc nói oan hàm đúng nào
-
-Mỗi hàm lỗi đi kèm bản đúng, vài lời gọi mẫu mà hai bản cho kết quả giống nhau, và luật "đầu vào nào hợp lệ". Bộ thử chỉ thấy
-hàm lỗi và lời gọi mẫu. Một hàm tính là LỘ khi máy tự thấy nó hỏng ở một đầu vào hợp lệ, hoặc khi một trong ba câu hỏi rơi
-vào chỗ hai bản khác nhau, với giả định người học tự tính đúng kết quả.
-
-ĐỌC CON SỐ CHO ĐÚNG:
- · Hàm lỗi do ba AI viết độc lập, không phải mã của sinh viên thật. Người viết không được xem bộ thử.
- · Mỗi bộ chỉ "mù" ở lần đo đầu tiên của nó. Lần 1 và 2 đã dùng để chỉnh bộ thử, nên nay chỉ còn để canh thụt lùi.
- · Kết quả đo mù: lần 1 16/48 (33%) · lần 2 34/72 (47%) · lần 3 37/72 (51%). Mức tự đặt là 60%, chưa đạt.
-"""
 import importlib.util
 import json
 import multiprocessing as mp
@@ -23,7 +7,7 @@ import sys
 
 GOC = os.path.dirname(os.path.abspath(__file__))
 BO = os.path.join(GOC, 'bo-ham-loi')
-SAN = 37  # số hàm lộ sau ba câu ở lần đo mù thứ ba. Tụt là bộ thử kém đi; tăng thì KHÔNG phải kết quả đo mù nữa, đừng sửa lời khai.
+SAN = 37
 sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location('pe_thu', os.path.join(GOC, '../../frontend/public/static/py/pe_thu.py'))
 p = importlib.util.module_from_spec(_spec)
@@ -55,7 +39,6 @@ def thu(ma, tuy):
 
 
 def gat(tuy, t):
-    """Người học bấm "đầu vào này không bao giờ có"."""
     if t['giaDinh'] and t['loai'] in ('loi', 'lau'):
         return {**tuy, 'giaDinh': tuy['giaDinh'] + t['giaDinh'][:1]}
     return {**tuy, 'boQua': tuy['boQua'] + [t['khoa']]}
@@ -83,7 +66,7 @@ def do_loi(v):
     hoi = r.get('hoi', [])
     dau = [lo(p._doc_args(h['args'])) for h in hoi]
     sau = any(dau)
-    if not that and not sau and hoi:  # trả lời đúng cả ba câu rồi bấm "Hỏi mình thêm"
+    if not that and not sau and hoi:
         vi_du, khong = [], []
         for h in hoi:
             a = p._doc_args(h['args'])
@@ -95,7 +78,6 @@ def do_loi(v):
         them = thu(ma, {**tuy, 'viDu': vi_du, 'khongChac': khong, 'soHoi': len(hoi) + 3}).get('hoi', [])
         sau = any(lo(p._doc_args(h['args'])) for h in them)
         hoi = hoi + them
-    # Hai cách chọn đơn giản hơn, trên cùng những đầu vào đọc được mà máy đã chạy.
     tim = p._Tim(sai, {})
     p._do_kieu(sai)
     tim.quet()
@@ -108,7 +90,6 @@ def do_loi(v):
 
 
 def do_dung(v):
-    """Hàm ĐÚNG: máy có nói oan không, và phải gạt mấy lần mới tới câu hỏi."""
     x = nap(v[0])[v[1]]
     ma, hop = nguon(x['dung'], x), mien(x)
     tuy = {'boQua': [], 'giaDinh': []}

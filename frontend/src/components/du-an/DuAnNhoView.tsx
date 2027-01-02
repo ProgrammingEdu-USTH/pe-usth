@@ -27,10 +27,8 @@ import s from './du-an-nho.module.css';
 import '@/components/dai-thien-van/phong-chu.css';
 
 const NAP_HONG = { tieuDe: 'Chưa nạp được Python', ke: 'Kiểm tra mạng rồi bấm lại. Bài của bạn vẫn còn nguyên.' };
-/** Hai bản mã khác nhau chỉ ở dấu cách cuối dòng hay dòng trống thì tính là chưa sửa gì. */
 const gon = (ma: string) => ma.split('\n').map((d) => d.trimEnd()).filter(Boolean).join('\n');
 
-/** Dự án nhỏ: tìm chỗ hỏng, sửa, viết thêm một hàm, rồi mang cả chương trình về Bàn thí nghiệm. Mỗi lúc một việc, một nút chính. */
 export default function DuAnNhoView({ du, bai }: { du: DuAnNho; bai: BaiDuAn }) {
   const router = useRouter();
   const [t, setT] = useState<TienDoNho>(TIEN_DO_MOI);
@@ -43,7 +41,6 @@ export default function DuAnNhoView({ du, bai }: { du: DuAnNho; bai: BaiDuAn }) 
   const dauRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    /* Đọc sau khung hình đầu: máy chủ không thấy được localStorage. */
     const id = window.requestAnimationFrame(() => {
       chu.current = chuTuToken(phienTrongMay().access);
       const luu = docTienDoNho(du, chu.current, khoMay());
@@ -55,11 +52,10 @@ export default function DuAnNhoView({ du, bai }: { du: DuAnNho; bai: BaiDuAn }) 
     warmIdeRunner();
     return () => {
       window.cancelAnimationFrame(id);
-      if (!sangIde.current) disposeIdeRunner(); // sang /ide thì giữ Python đã nạp, trang đó dùng tiếp
+      if (!sangIde.current) disposeIdeRunner();
     };
   }, [du]);
 
-  /* Ghi ngay trong lúc đổi, không hẹn giờ: tải lại trang giữa chừng không được làm mất bước vừa xong. */
   const doi = useCallback((sua: (truoc: TienDoNho) => TienDoNho) => {
     moiNhat.current = sua(moiNhat.current);
     setT(moiNhat.current);
@@ -131,7 +127,6 @@ export default function DuAnNhoView({ du, bai }: { du: DuAnNho; bai: BaiDuAn }) 
 
 type LuotGo = { goi: string; can: string; ra: KetQuaLuot; lech: boolean } | { nhac: string };
 
-/** Bước 1: chưa cần biết viết mã. Gõ một đầu vào, xem mã ra gì, và đề bài cần gì. */
 function TimChoHong({ du, sanSang, daTim, onTim, onTiep }: {
   du: DuAnNho;
   sanSang: boolean;
@@ -152,7 +147,7 @@ function TimChoHong({ du, sanSang, daTim, onTim, onTiep }: {
   const chay = async (viec: () => Promise<LuotGo>) => {
     if (dang) return;
     setDang(true);
-    if (document.activeElement instanceof HTMLElement && window.matchMedia('(pointer: coarse)').matches) document.activeElement.blur(); // bàn phím ảo che kết quả
+    if (document.activeElement instanceof HTMLElement && window.matchMedia('(pointer: coarse)').matches) document.activeElement.blur();
     try {
       setLuot(await viec());
     } catch {
@@ -249,7 +244,6 @@ function HaiBen({ goi, can, ra }: { goi: string; can: string; ra: KetQuaLuot }) 
   );
 }
 
-/** Bước 2 và 3: cùng một màn, khác nhau ở chỗ hàm có sẵn mã sai hay còn để trống. */
 function VietHam({ du, i, t, bai, onMa, onHam, onTiep }: {
   du: DuAnNho;
   i: 0 | 1;
@@ -268,7 +262,6 @@ function VietHam({ du, i, t, bai, onMa, onHam, onTiep }: {
   const nutRef = useRef<HTMLButtonElement>(null);
   const kqRef = useRef<HTMLDivElement>(null);
   const goiYRef = useRef<HTMLDivElement>(null);
-  /** Bản mã của lần thử trước: bấm lại mà chưa sửa gì thì không tính là thêm một lần sai. */
   const daThu = useRef(gon(maCuaBuoc(du, { ...t, code: i === 0 ? null : t.code }, i === 0 ? 2 : 3)));
   useEffect(() => {
     if (ket) keoVaoMan(kqRef.current, { canThay: 260 });
@@ -280,7 +273,7 @@ function VietHam({ du, i, t, bai, onMa, onHam, onTiep }: {
   const cham = async (ham: HamDuAn, ghim: TienDoNho['hong']) => docKetQua(ham, await thuTrongTrinhDuyet(maDeThu(ham, ma), yeuCau(ham, ghim)), ghim);
   const thu = async () => {
     if (dang) return;
-    if (window.matchMedia('(pointer: coarse)').matches) oRef.current?.blur(); // bàn phím ảo che đúng ô kết quả
+    if (window.matchMedia('(pointer: coarse)').matches) oRef.current?.blur();
     setDang(true);
     try {
       let k = await cham(h, i === 0 ? t.hong : null);
@@ -289,7 +282,6 @@ function VietHam({ du, i, t, bai, onMa, onHam, onTiep }: {
       daThu.current = gon(ma);
       if (k.loai === 'lech' && doiMa && !t.ham[i].xong) onHam(i, { truot: t.ham[i].truot + 1, luc: Date.now() });
       if (k.loai === 'dat' && i === 1) {
-        /* Cả hai hàm nằm chung một ô, nên sửa hàm sau có thể làm hỏng hàm trước. */
         const truoc = await cham(du.ham[0], t.hong);
         if (truoc.loai !== 'dat') [k, cua] = [truoc, du.ham[0]];
       }
@@ -300,7 +292,6 @@ function VietHam({ du, i, t, bai, onMa, onHam, onTiep }: {
     }
     setDang(false);
   };
-  /** Tab thụt dòng như trong trình soạn thảo; Esc ra khỏi ô, để người chỉ dùng bàn phím không bị kẹt lại. */
   const phim = (e: KeyboardEvent) => {
     const o = oRef.current;
     if (!o || e.target !== o) return;

@@ -1,11 +1,3 @@
-// BỘ LUẬT GHÉP LỘ TRÌNH (#114): khảo sát + tiến độ → danh sách bài cần học.
-//
-// VÌ SAO CÓ CỔNG NÀY. Đây là trái tim của phần đề xuất trong epic #105: nó nói với người học "bạn cần học 63 bài".
-// Con số sai hay một bài đứng trước bài nó cần là lời hứa sai với người học, mà không ai thấy cho tới khi họ kẹt.
-// Bảng số bài ở #114 (96 / 80 / 67 / 63 / 80 / 37, khuôn nhiều mảng 66) được kiểm ở đây đúng từng con số.
-//
-// Đồ thị học trước `can-hoc-truoc.json` sinh từ nội dung bài (scripts/lo-trinh/can-hoc-truoc.mjs); nguồn ở `scripts/`
-// không lên Vercel, thiếu thì ca đối chiếu bị bỏ qua (CI chạy trên cả cây repo).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -19,7 +11,6 @@ const goc = (p) => new URL(`../../../${p}`, import.meta.url);
 const CO_NGUON = existsSync(goc('scripts/pe-da/source/course.json')) && existsSync(goc('scripts/pe-da/out/lessons.json'));
 const DO_THI = docDoThi();
 
-/** Mọi tập con của bốn việc đã làm được. */
 const TAP_CON = Array.from({ length: 1 << VIEC_DA_LAM.length }, (_, m) => VIEC_DA_LAM.filter((_, i) => m & (1 << i)));
 const HOAN_VI = (xs) => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => HOAN_VI([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
 const dsBai = (lt) => lt.nhom.flatMap((n) => n.bai.map((b) => b.ma));
@@ -98,7 +89,6 @@ test('mảng người học thích nhất đứng ngay sau nền chung; mảng k
   assert.deepEqual(thuChang(ghepLoTrinh({ mang: ['ai'] })), ['nen', 'ai', 'du-lieu', 'database']);
   assert.deepEqual(thuChang(ghepLoTrinh({ mang: ['database', 'du-lieu'] })), ['nen', 'database', 'du-lieu', 'ai']);
   assert.deepEqual(thuChang(ghepLoTrinh({})), ['nen', 'du-lieu', 'database', 'ai']);
-  // Đổi thứ tự mảng không làm đổi tập bài, chỉ đổi thứ tự.
   const a = dsBai(ghepLoTrinh({ mang: ['ai'] })).sort(), b = dsBai(ghepLoTrinh({})).sort();
   assert.deepEqual(a, b);
 });
@@ -112,7 +102,6 @@ test('bài đã học và phần đã vững bị bỏ, mỗi bài chỉ đếm 
   assert.equal(lt.boQua.daVung, soNumPy);
   assert.equal(lt.boQua.daBiet, 16 - 2, 'PY01, PY02 đã tính là "đã học", không đếm lại là "đã biết"');
   assert.equal(lt.soBai + lt.boQua.daHoc + lt.boQua.daVung + lt.boQua.daBiet, goc.soBai);
-  // Mã lạ (bài đã gỡ, nút không có) không làm hỏng hàm.
   assert.equal(ghepLoTrinh({ mucTieu: 'du-lieu', daHoc: ['XX99'], phanVung: ['khong-co'] }).soBai, 96);
 });
 
@@ -120,7 +109,6 @@ test('ước tính số tuần chỉ khi biết thời lượng: bài Database g
   const coDb = ghepLoTrinh({ mucTieu: 'du-lieu', phutMoiTuan: 180 });
   assert.equal(coDb.soPhut, null);
   assert.equal(coDb.soTuan, null);
-  // Khai biết SQL GROUP BY thì khuôn nhiều mảng không còn bài Database nào: Python và ML đều có thời lượng.
   const khongDb = ghepLoTrinh({ daLam: ['sql-group-by'], phutMoiTuan: 180 });
   assert.ok(khongDb.nhom.every((n) => n.khoa !== 'database'));
   const tong = khongDb.nhom.flatMap((n) => n.bai).reduce((s, b) => s + b.phut, 0);

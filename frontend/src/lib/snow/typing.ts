@@ -1,7 +1,3 @@
-/**
- * Báo `true` khi người học đang gõ vào một ô nhập, `false` sau 3 giây tay không động phím: lúc nghĩ mã thì nền phải yên.
- * Ô soạn mã Monaco nhận phím ở một thẻ `role="textbox"`, không phải textarea.
- */
 export function whileTyping(tell: (typing: boolean) => void): () => void {
   let timer = 0;
   const onKey = (e: Event) => {

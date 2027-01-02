@@ -1,14 +1,5 @@
 'use client';
 
-/**
- * MÀN CHÀO — thứ người chưa có phiên thấy đầu tiên ở `/`. Vì sao có nó và khi nào mở: `lib/man-chao.ts`.
- *
- * Nằm TRONG HTML máy chủ và ẩn bằng CSS; script trước-paint của trang bật nó lên (`<html data-chao>`). Nên người mới
- * đọc được chữ trước khi cảnh Góc học dựng xong, và không có JS thì trang vẫn là căn phòng như cũ.
- *
- * KHÔNG gọi API: trang công khai, mà `apiFetch` gặp 401 là tự tạo tài khoản khách. Python tải khi người học bấm Chạy
- * (hoặc chạm vào ô tên), không tải lúc mở trang: khoảng 6 MB cho người chỉ ghé qua là quá đắt.
- */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { disposeIdeRunner, runInBrowser, warmIdeRunner } from '@/lib/ide-runner';
@@ -27,8 +18,6 @@ import {
 
 import styles from './man-chao.module.css';
 
-/* Thẻ <a> thường chứ không <Link>: scene.css đặt `body{overflow:hidden}` và ở lại trong <head> khi chuyển trang phía
-   client, nên trang kế sẽ không cuộn được. Góc học cũng rời trang bằng cách tải lại. */
 const DUONG = { dangNhap: '/login', dangKy: '/register', khaoSat: '/khao-sat' } as const;
 
 type Buoc = 'cho' | 'tai' | 'chay' | 'xong' | 'loi';
@@ -47,11 +36,9 @@ const nhoDaChao = () => {
   try {
     localStorage.setItem(KHOA_DA_CHAO, '1');
   } catch {
-    /* lưu trữ bị chặn: lần sau lại chào, không hỏng gì */
   }
 };
 
-/** Bật đèn trong phòng. Cảnh chưa dựng xong thì engine đọc giá trị `sang` lúc dựng. */
 const batDen = () => {
   if (goc().getAttribute(THUOC_TINH_CHAO) === 'toi') goc().setAttribute(THUOC_TINH_CHAO, 'sang');
   window.dispatchEvent(new Event(SU_KIEN_BAT_DEN));
@@ -64,7 +51,6 @@ export default function ManChao({ bai }: { bai: BaiDau[] }) {
   const [mo, setMo] = useState(true);
   const tiepRef = useRef<HTMLAnchorElement>(null);
 
-  /* Rời trang chủ thì gỡ thuộc tính và trả bộ nhớ của Python. Nhớ giá trị để đặt lại: StrictMode gắn, gỡ rồi gắn lại. */
   const chaoRef = useRef<string | null>(null);
   useEffect(() => {
     chaoRef.current ??= goc().getAttribute(THUOC_TINH_CHAO);
@@ -75,13 +61,11 @@ export default function ManChao({ bai }: { bai: BaiDau[] }) {
     };
   }, []);
 
-  /* Căn phòng phía sau còn đủ nút: không cho bàn phím và trình đọc màn hình lạc vào thứ mắt không thấy. */
   useEffect(() => {
     const phong = document.querySelector<HTMLElement>('[data-tv-surface]');
     if (phong) phong.inert = mo && goc().hasAttribute(THUOC_TINH_CHAO);
   }, [mo]);
 
-  /* Điện thoại: kết quả mọc thêm chữ phía trên nên nút đi tiếp có thể rơi xuống dưới mép màn. */
   useEffect(() => {
     if (buoc === 'xong') tiepRef.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   }, [buoc]);
@@ -190,7 +174,6 @@ export default function ManChao({ bai }: { bai: BaiDau[] }) {
           </div>
         </form>
 
-        {/* Chạy xong thì bài 1 rời tờ giấy, thành nút chính: một đích không đứng hai chỗ. */}
         {daXong && (
           <a ref={tiepRef} className={styles.tiep} href={bai[0].href} onClick={nhoDaChao}>
             <b>Vào bài 1</b>

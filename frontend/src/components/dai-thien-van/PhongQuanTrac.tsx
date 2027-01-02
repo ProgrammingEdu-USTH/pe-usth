@@ -1,17 +1,5 @@
 'use client';
 
-/**
- * PHÒNG QUAN TRẮC — trang chủ của giao diện "Đài thiên văn".
- *
- * Cảnh làm điều hướng, nhưng đường chính là CHỮ: "Sổ quan trắc" đứng TRƯỚC cảnh trong DOM (thứ tự Tab có nghĩa), mỗi
- * vật bấm được là một liên kết thật mang tên đích, tên LUÔN hiện (phản hồi 17/11: người mới không biết vật nào bấm
- * được). Màn hẹp hơn 1100 px hoặc thấp hơn 560 px dùng danh sách làm chính, tranh chỉ trang trí.
- *
- * Số của người học là THẬT hoặc TRỐNG: chỉ gọi API khi máy đã có phiên (cùng phép chặn với Góc học — `apiFetch` gặp
- * 401 là tự tạo tài khoản khách, nên khách vãng lai không được chạm API).
- *
- * Tự chứa: CSS Module riêng (không rule toàn cục, không phụ thuộc theme), ảnh + phông ở `public/dai-thien-van/`.
- */
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -41,11 +29,8 @@ export type PhongQuanTracProps = {
   soKhoa: number;
   tongBai: number;
   feedbackUrl: string | null;
-  /** Đường của phòng cũ (Góc học) — nơi còn giữ ôn tập, thành tựu tới khi đài có màn riêng. */
   phongCu: string;
-  /** Đường của chính trang này (để biết có phải chuyển neo cũ đi không). */
   duongDai: string;
-  /** Lối từ phòng sang các khoá: đích của khung cửa sổ và ống kính. */
   loiRa: { ten: string; href: string };
 };
 
@@ -66,18 +51,15 @@ function ghi(kho: 'local' | 'session', khoa: string, v: string): void {
   try {
     (kho === 'local' ? localStorage : sessionStorage).setItem(khoa, v);
   } catch {
-    /* lưu trữ bị chặn: chỉ mất sở thích, không hỏng gì */
   }
 }
 
-/** Toạ độ trong sân khấu 1440 × 684 của bản vẽ; CSS nhân với đơn vị `--u`. */
 const o = (x: number, y: number, w?: number, h?: number) =>
   ({ '--x': x, '--y': y, '--w': w ?? 0, '--h': h ?? 0 }) as CSSProperties;
 
 export default function PhongQuanTrac(props: PhongQuanTracProps) {
   const { bai, courseId, lessonUrl, phongCu, duongDai, loiRa } = props;
   const router = useRouter();
-  /** null = chưa biết (chưa có phiên, hoặc chưa đọc xong). */
   const [daXong, setDaXong] = useState<ReadonlySet<number> | null>(null);
   const [dangDoc, setDangDoc] = useState(false);
   const [taiKhoan, setTaiKhoan] = useState<LoaiTaiKhoan>('khong');
@@ -93,7 +75,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
       return;
     }
     let huy = false;
-    // Đọc lựa chọn của máy và phiên SAU khi hydrate: máy chủ không có localStorage, đọc lúc render là lệch HTML.
     const access = doc('local', LS_ACCESS);
     const coPhien = hasStoredSession({
       access,
@@ -127,8 +108,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
     };
   }, [courseId, bai.length, phongCu, duongDai]);
 
-  // Đang đứng ở đài mà neo đổi (liên kết `/#practice` khi đài là trang chủ) thì trang không tải lại: phải nghe riêng,
-  // không thì bấm mà không đi đâu (e2e đo 30/11).
   useEffect(() => {
     const chuyen = () => {
       const neo = chuyenNeoCu(window.location.hash, phongCu, duongDai);
@@ -138,7 +117,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
     return () => window.removeEventListener('hashchange', chuyen);
   }, [phongCu, duongDai]);
 
-  // Quay lại bằng nút Back (bfcache) thì phòng phải về trạng thái đứng yên.
   useEffect(() => {
     const ve = () => setDay(null);
     window.addEventListener('pageshow', ve);
@@ -148,7 +126,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
     };
   }, []);
 
-  // Esc giữa cú đẩy: tới đích NGAY (không văng ngược về đâu).
   useEffect(() => {
     if (day === null) return;
     const phim = (e: KeyboardEvent) => {
@@ -209,14 +186,11 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             <Link className={`${css.nutDau} ${css.chiRong}`} href={phongCu}>
               Góc học
             </Link>
-            {/* Đầu trang là hàng tiện ích, sổ là hàng nơi học: góp ý đứng ở đây (hẹp thì ở cuối sổ). */}
             {props.feedbackUrl ? (
               <a className={`${css.nutDau} ${css.chiRong}`} href={props.feedbackUrl} target="_blank" rel="noopener noreferrer">
                 Góp ý
               </a>
             ) : null}
-            {/* Đổi giao diện ngay trong đài (cùng công tắc với bảng "Tùy chỉnh" của Góc học); tải lại `/` để máy chủ
-                chọn đúng phòng theo cookie. */}
             <ThemePicker
               cheDo={false}
               nhan="Cài đặt"
@@ -246,7 +220,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             )}
           </header>
 
-          {/* SỔ QUAN TRẮC đứng trước cảnh trong DOM; CSS đặt nó thành cột bên phải. */}
           <nav className={css.so} aria-label="Sổ quan trắc">
             <div className={css.soTroi}>
               <h2 className={css.soTen}>Sổ quan trắc</h2>
@@ -314,7 +287,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
                 </Link>
               </li>
               <li>
-                {/* Quán Mây là trang tĩnh (public/quan-may), không phải route của app: thẻ <a> thường. */}
                 <a className={css.o} href="/quan-may">
                   Quán Mây
                 </a>
@@ -347,7 +319,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
             />
             <span className={`${css.dat} ${css.den}`} style={o(-133, 127, 440, 440)} aria-hidden="true" />
             <span className={`${css.dat} ${css.troi}`} style={o(-20, 0, 1226, 684)} aria-hidden="true" />
-            {/* Sáu ngôi nháy gộp thành 3 lớp: chi phí tính theo số lớp đang chạy, không theo số sao. */}
             <span className={css.lap} aria-hidden="true">
               <b style={{ animationDuration: '10.2s', animationDelay: '-1.4s' }}>
                 <i style={o(1045, 32, 16, 16)} />
@@ -388,7 +359,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
                 Thành tựu
               </span>
             </Link>
-            {/* Thước và com-pa: đồ trên bàn, không phải lối đi. */}
             <Image className={css.dat} style={o(432, 522, 174, 76)} src={`${A}/thuoc.webp`} width={349} height={152} alt="" loading="eager" unoptimized />
             <Image className={css.dat} style={o(401, 537, 110, 77)} src={`${A}/compa.webp`} width={221} height={154} alt="" loading="eager" unoptimized />
             <Link className={`${css.dat} ${css.vat} ${css.soHoc}`} style={o(153, 517, 261, 141)} href={hocHref}>
@@ -402,7 +372,6 @@ export default function PhongQuanTrac(props: PhongQuanTracProps) {
                 {maBai ? ` · ${maBai}` : ''}
               </span>
             </Link>
-            {/* LỐI RA: một liên kết bọc cả khung cửa lẫn ống kính. */}
             <Link className={`${css.vat} ${css.lo}`} href={loiRa.href} onClick={dayQuaCua}>
               <span className={`${css.dat} ${css.cua}`} style={o(814, 1, 323, 487)}>
                 <span className={css.vong} aria-hidden="true" />

@@ -1,11 +1,9 @@
-/** Chòm sao bài học: mỗi bài một ngôi sao. Dựng khi máy sắp bay tới chặng, đặt trước hành tinh, quay mặt về máy. */
 import * as THREE from 'three';
 
 import { duongSao, khoaLop, type HeVT, type ViTri } from '../vu-tru';
 import { FOV, anhTex, quangTex, sprite, tamVe } from './chung';
 
 type Chom = { khoa: string; nhom: THREE.Group; sao: { sprite: THREE.Sprite; no: number; ma: string }[] };
-/** Chỗ đứng và hướng nhìn mà máy quay sẽ có ở tầng Chòm. */
 type Ngam = { dich: THREE.Vector3; ngang: number; doc: number };
 
 export function boChomSao(canh: THREE.Scene, ds: HeVT[]) {
@@ -45,7 +43,6 @@ export function boChomSao(canh: THREE.Scene, ds: HeVT[]) {
   };
 
   return {
-    /** Gọi lại với cùng một chặng thì giữ nguyên chòm đang có. */
     dung(v: Extract<ViTri, { tang: 2 | 3 }>, ngam: Ngam) {
       const khoa = khoaLop(v);
       if (chom?.khoa === khoa) return;
@@ -53,7 +50,6 @@ export function boChomSao(canh: THREE.Scene, ds: HeVT[]) {
       const nhom = new THREE.Group();
       nhom.position.copy(ngam.dich);
       nhom.rotation.set(-ngam.doc, ngam.ngang, 0, 'YXZ');
-      // 1 đơn vị sân khấu 740 = chiều cao khung ở đúng khoảng cách ngắm: chòm rải y như bản đồ phẳng, không chồng nhãn
       const dv = (2 * Math.tan((FOV * Math.PI) / 360) * 150) / 740;
       const bai = ds[v.he].chom[v.chom - 1].sao;
       const diem = duongSao(bai.length).map((p, i) => new THREE.Vector3((p.x - 930) * dv, -(p.y - 380) * dv, Math.sin(i * 2.3) * 3));
@@ -81,16 +77,12 @@ export function boChomSao(canh: THREE.Scene, ds: HeVT[]) {
       tienDo = moi;
       toMau();
     },
-    /** Các ngôi sao đang có, để dò chuột. */
     vatBam: () => chom?.sao.map((s) => s.sprite) ?? [],
-    /** Ngôi thứ `i`, hoặc ngôi mang mã `ma`; không có thì `null`. */
     viTri(i: number | string, vao: THREE.Vector3): THREE.Vector3 | null {
       const s = typeof i === 'number' ? chom?.sao[i] : chom?.sao.find((x) => x.ma === i);
       return s ? s.sprite.getWorldPosition(vao) : null;
     },
-    /** Mỗi khung: co chòm theo khung hẹp, vòng đánh dấu bài đang chọn, sao đang rê phình ra. */
     khung(tang: ViTri, reKhoa: string | null, dungYen: boolean, thoi: number, tiLeKhung: number) {
-      // khung hẹp hơn tỉ lệ thiết kế thì chòm sao co lại cho vừa phần trời bên phải mục lục
       chom?.nhom.scale.setScalar(Math.min(1, tiLeKhung / 1.95));
       const s = tang.tang === 3 ? chom?.sao[tang.sao] : undefined;
       vong.visible = !!s;

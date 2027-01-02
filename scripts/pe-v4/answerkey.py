@@ -1,35 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Dựng BẢN ĐÁP ÁN PDF cho 20 bài ĐẦU của giáo trình "Advanced Python" (pe-v4).
-
-Vì sao có file này: buổi chạy thử với người học thật có giảng viên và cố vấn ngồi
-kèm. Họ phải trả lời được "sai ở đâu" ngay tại chỗ, mà không thể tự giải lại 20 bài
-trước mỗi buổi. Sổ tay (handbook.py) in ĐỀ nhưng cố tình không in đáp án vì nó được
-gửi cho đội thiết kế ở ngoài; bản này in ĐÁP ÁN và vì vậy KHÔNG được phát cho học
-viên — bìa nói thẳng điều đó.
-
-Phạm vi: P01–P07, T01–T06, G01–G06, R02 (20 bài đầu). 28 bài còn lại (X, N, PD, M,
-DA) CỐ Ý ngoài phạm vi — buổi chạy thử không dùng tới, in thêm chỉ làm tập giấy dày
-lên và dễ phát nhầm.
-
-Nguồn dữ liệu — tất cả đều đọc từ bản build, không câu nào gõ tay:
-  * scripts/pe-v4/out/lessons/*.json        (studio-lesson/v1) đề bài, trắc nghiệm,
-                                            giải thích, ngộ nhận, trace, scaffold, env
-  * scripts/pe-v4/out/qa.json               lời giải mẫu, starter, các biến thể SAI
-                                            cố ý (`bad`), bộ ca chấm
-  * scripts/pe-v4/out-advanced/lessons/*.json (studio-lesson/v2) các mini-game `play`
-Thiếu trường nào thì trang bài GHI LÀ THIẾU. Tài liệu đáp án mà bịa một dòng thôi là
-giảng viên đọc sai cho học viên — tệ hơn nhiều so với một dòng "JSON không khai".
-
-Cách dùng:
-    py -m pip install reportlab               # lần đầu
-    py scripts/pe-v4/answerkey.py             # -> out/python-advanced-answerkey.pdf
-    py scripts/pe-v4/answerkey.py --only G04  # xem nhanh một bài (ra file riêng)
-
-Tái dùng hạ tầng của handbook.py (import, không chép lại): cách dò font theo glyph
-tiếng Việt, cách bọc dòng code cho khỏi tràn lề, và cờ invariant để chạy hai lần ra
-file y hệt. Sửa cách chọn font thì sửa ở handbook.py, cả hai tài liệu cùng được.
-"""
 
 from __future__ import annotations
 
@@ -61,12 +31,6 @@ from reportlab.platypus import (
 )
 from reportlab.platypus.tableofcontents import TableOfContents
 
-# Phải đặt TRƯỚC `import handbook`: handbook._font_dirs() import matplotlib chỉ để
-# hỏi đường dẫn thư mục font, nhưng matplotlib kéo theo numpy + OpenBLAS và OpenBLAS
-# cấp sẵn một vùng nhớ cho mỗi lõi CPU. Trên máy đang bận, nó chết bằng
-# "OpenBLAS error: Memory allocation still failed after 10 retries" — một lỗi ABORT
-# ở tầng C, try/except trong _font_dirs không đỡ được. Dựng một file PDF thì không
-# cần đa luồng BLAS, nên ghìm về 1 luồng. setdefault để ai đặt sẵn thì vẫn giữ.
 for _blas in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_blas, "1")
 
@@ -77,24 +41,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(HERE, "out")
 ADV_DIR = os.path.join(HERE, "out-advanced")
 DEFAULT_PDF = os.path.join(OUT_DIR, "python-advanced-answerkey.pdf")
-# Bộ chấm chạy trong trình duyệt: lấy phần tài liệu API `_studio` từ chính file đó
-# thay vì chép lại, vì ca chấm trong PDF có gọi `_studio.call(...)`.
 HARNESS_PY = os.path.join(
     os.path.dirname(os.path.dirname(HERE)), "frontend", "public", "static", "js", "studio-harness.py"
 )
 
-# Ngày build in trên bìa. Hằng số như handbook.py — xem docstring (output tất định).
 BUILD_DATE = "13/10/2026"
 
-# 20 mã bài trong phạm vi, theo đúng thứ tự giáo trình. Dùng để BIẾT bài nào thiếu,
-# không phải để sinh nội dung.
 SCOPE_CODES = [
     "P01", "P02", "P03", "P04", "P05", "P06", "P07",
     "T01", "T02", "T03", "T04", "T05", "T06",
     "G01", "G02", "G03", "G04", "G05", "G06",
     "R02",
 ]
-# 28 mã CỐ Ý ngoài phạm vi — in ở bìa để không ai tưởng là bị rơi bài.
 OUT_OF_SCOPE = [c for c in hb.EXPECTED_CODES if c not in SCOPE_CODES]
 
 PAGE_W, PAGE_H = A4
@@ -119,16 +77,7 @@ CODE_FONT_SIZE = 7.0
 CODE_LEADING = 8.4
 
 
-# ------------------------------------------------------------------------- styles
-
-
 def make_styles():
-    """Style riêng của bản đáp án.
-
-    Không dùng hb.make_styles(): sổ tay là tài liệu brief cho đội thiết kế, bản này
-    là tài liệu tra cứu lúc đang kèm học viên — cần cỡ chữ nhỏ hơn, nhiều bảng hơn,
-    và một bộ màu nói rõ "đáp án" (xanh) / "bẫy" (đỏ) / "mô phỏng" (cam).
-    """
     s = {}
     s["cover_kicker"] = ParagraphStyle(
         "cover_kicker", fontName="HBSans-Bold", fontSize=10, leading=14, textColor=DANGER,
@@ -182,17 +131,11 @@ def make_styles():
         "code", fontName="HBMono", fontSize=CODE_FONT_SIZE, leading=CODE_LEADING, textColor=INK,
         backColor=CODE_BG, borderPadding=(4, 5, 4, 5), spaceBefore=1, spaceAfter=4,
     )
-    # Code của LỜI GIẢI: nền xanh nhạt để lật trang là thấy ngay khối cần đọc.
     s["code_ans"] = ParagraphStyle("code_ans", parent=s["code"], backColor=ANS_BG)
-    # Code trong ô bảng: không nền, không padding — nền/viền do bảng lo.
     s["code_cell"] = ParagraphStyle(
         "code_cell", fontName="HBMono", fontSize=6.6, leading=8.4, textColor=INK,
         backColor=None, borderPadding=0, spaceBefore=0, spaceAfter=0,
     )
-    # Băng tiêu đề có nền màu. Vì sao không dùng Table một ô bọc cả khối: ô bảng
-    # KHÔNG tách được qua trang, nên một khối dài (bộ ca chấm của R02, env của T05)
-    # bị đẩy nguyên sang trang sau và để lại nửa trang trắng. Băng + flowable chảy
-    # tự do vẫn phân biệt được khối bằng màu mà vẫn gói trang chặt.
     s["banner_ans"] = ParagraphStyle(
         "banner_ans", fontName="HBSans-Bold", fontSize=7.8, leading=10.4, textColor=OK,
         backColor=ANS_BG, borderColor=OK, borderWidth=0.6, borderPadding=(3, 4, 3, 4),
@@ -216,21 +159,11 @@ def make_styles():
     return s
 
 
-# ------------------------------------------------------------------ helper chung
-
-
 def letter(i: int) -> str:
-    """A, B, C… — đúng cách Studio đánh nhãn lựa chọn (frontend letterKey)."""
     return chr(65 + i) if i >= 0 else "?"
 
 
 def code_block(styles, source: str, avail: float = None, style="code") -> Preformatted:
-    """Khối code đã bọc dòng cho vừa khung.
-
-    wrap_code cắt CỨNG theo số ký tự vừa khung nên khối code không bao giờ tràn lề —
-    đó là lý do mọi chỗ in code (kể cả ô trong bảng) đều đi qua hàm này chứ không
-    dùng Paragraph: Paragraph không ngắt được một token dài không có khoảng trắng.
-    """
     avail = avail or (FRAME_W - 12)
     size = styles[style].fontSize
     return Preformatted(wrap_code(source or "", avail, size), styles[style])
@@ -241,7 +174,6 @@ def section(styles, title: str, kind: str = "label"):
 
 
 def banner(styles, text: str, kind: str = "banner_ans") -> Paragraph:
-    """Băng tiêu đề nền màu, thay cho khung bọc cả khối — xem chú thích ở make_styles."""
     return Paragraph(esc(text), styles[kind])
 
 
@@ -261,7 +193,6 @@ def box(flows, avail, bg, border):
 
 
 def missing(styles, what: str) -> Paragraph:
-    """Một dòng "JSON không có". Có hàm riêng để mọi chỗ thiếu nói cùng một giọng."""
     return Paragraph(
         "<i>JSON của bài không khai %s — chỗ này KHÔNG được suy diễn thêm.</i>" % esc(what),
         styles["small"],
@@ -269,8 +200,6 @@ def missing(styles, what: str) -> Paragraph:
 
 
 def mcq_correct_index(q: dict) -> int:
-    """Chỉ số đáp án đúng. Theo đúng frontend correctIndex(): `correct` là số thì
-    lấy số, không thì tìm option có cờ correct=True."""
     if isinstance(q.get("correct"), int):
         return q["correct"]
     for i, o in enumerate(q.get("options") or []):
@@ -288,13 +217,6 @@ def option_detail(o) -> str:
 
 
 def diff_rows(good: str, bad: str):
-    """Các dòng KHÁC nhau giữa lời giải mẫu và một biến thể sai.
-
-    Vì sao cần: qa.json chỉ ghi nhãn của biến thể sai ("nhầm chiều pid ↔ ppid") và
-    cả file code. Giảng viên cần biết CHÍNH dòng nào khác để đối chiếu với code học
-    viên trong vài giây. Diff là phép tính máy móc trên hai chuỗi đã có, không phải
-    nhận định mới.
-    """
     g, b = (good or "").split("\n"), (bad or "").split("\n")
     rows = []
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=g, b=b).get_opcodes():
@@ -311,12 +233,7 @@ def diff_rows(good: str, bad: str):
     return rows
 
 
-# --------------------------------------------------------------- đọc dữ liệu
-
-
 SIM_TAGS = [
-    # (chuỗi mốc trong env, tên hệ thống bị mô phỏng). Dò bằng substring trên chính
-    # chuỗi env của bài — các chuỗi này do authoring.py sinh ra nên ổn định.
     ("MÔ PHỎNG subprocess", "subprocess"),
     ("MÔ PHỎNG multiprocessing", "multiprocessing"),
     ("MÔ PHỎNG threading", "threading"),
@@ -328,14 +245,12 @@ SIM_TAGS = [
 
 @dataclass
 class Entry:
-    """Một bài trong phạm vi, gộp đủ ba nguồn."""
-
     code: str
-    lesson: hb.Lesson            # studio-lesson/v1 (out/lessons)
-    qa: dict = field(default_factory=dict)        # out/qa.json
-    play: dict = field(default_factory=dict)      # out-advanced (studio-lesson/v2) .play
+    lesson: hb.Lesson
+    qa: dict = field(default_factory=dict)
+    play: dict = field(default_factory=dict)
     adv_path: str = ""
-    notes: list = field(default_factory=list)     # cảnh báo toàn vẹn, in ở trang bài
+    notes: list = field(default_factory=list)
 
     @property
     def s1(self):
@@ -359,11 +274,6 @@ class Entry:
 
     @property
     def solution(self) -> str:
-        """Lời giải mẫu LẤY TỪ qa.json (nguồn mà bài được build ra từ đó).
-
-        Lesson JSON cũng có step_4.solutionCode; hai nguồn lệch nhau là dấu hiệu
-        build cũ/mới trộn lẫn, nên ghi vào notes thay vì chọn im lặng một bên.
-        """
         return self.qa.get("solution") or ""
 
     @property
@@ -408,8 +318,6 @@ def load_entries(out_dir: str, adv_dir: str, codes):
         content, adv_path = adv.get(code, ({}, ""))
         e = Entry(code=code, lesson=ls, qa=qa_by_code.get(code) or {},
                   play=content.get("play") or {}, adv_path=adv_path)
-        # --- kiểm toàn vẹn giữa ba nguồn. In ra trang bài, không chỉ ra console:
-        # người cầm tờ giấy mới là người cần biết tờ giấy này có đáng tin không.
         if not e.qa:
             e.notes.append("Không có mục %s trong qa.json — thiếu lời giải mẫu và các biến thể sai." % code)
         elif e.solution and ls.s4.get("solutionCode") and e.solution != ls.s4["solutionCode"]:
@@ -429,12 +337,6 @@ def load_entries(out_dir: str, adv_dir: str, codes):
 
 
 def load_studio_api(test_calls: str):
-    """Trích các dòng API `_studio.…` từ chính bộ chấm, chỉ những helper CÓ dùng.
-
-    Ca chấm in trong tài liệu có chỗ gọi `_studio.call(...)`; giảng viên không đọc
-    được dòng đó thì tưởng là code của học viên. Lấy chữ từ docstring của
-    studio-harness.py chứ không viết lại, để khi bộ chấm đổi API thì tài liệu đổi theo.
-    """
     used = sorted(set(re.findall(r"_studio\.(\w+)", test_calls)))
     if not os.path.exists(HARNESS_PY):
         return used, [], "không tìm thấy %s" % HARNESS_PY
@@ -448,9 +350,6 @@ def load_studio_api(test_calls: str):
         if any(line.startswith("_studio.%s" % name) or ".%s(" % name in line for name in used):
             lines.append(line)
     return used, lines, ""
-
-
-# ------------------------------------------------------- các khối của trang bài
 
 
 def head_flowables(e: Entry, styles):
@@ -473,7 +372,6 @@ def head_flowables(e: Entry, styles):
 
 
 def task_flowables(e: Entry, styles):
-    """ĐỀ BÀI — để trang đáp án dùng được mà không cần mở sổ tay bên cạnh."""
     f = []
     task = e.s4.get("task") or {}
     goal = (e.s1.get("brief") or {}).get("goal") or (e.s1.get("context") or {}).get("title")
@@ -507,7 +405,6 @@ def task_flowables(e: Entry, styles):
 
 
 def solution_flowables(e: Entry, styles):
-    """LỜI GIẢI MẪU + bộ ca chấm. Khối chính của cả tài liệu."""
     f = [section(styles, "LỜI GIẢI MẪU (qa.json · %s)" % e.code, "label_ans")]
     if e.solution:
         f.append(code_block(styles, e.solution, FRAME_W - 12, "code_ans"))
@@ -540,13 +437,6 @@ def solution_flowables(e: Entry, styles):
 
 
 def env_flowables(e: Entry, styles):
-    """MÔI TRƯỜNG CHẤM. Khối phải đọc trước khi nói học viên sai.
-
-    Vì sao đóng khung và đặt ngay sau lời giải: nhiều bài trong 20 bài này chấm một
-    bản MÔ PHỎNG (subprocess/thread/tkinter đều là đồ giả trong trình duyệt). Giảng
-    viên không biết điều đó sẽ bảo học viên "code sai" trong khi nguyên nhân thật là
-    Studio chạy các thread lần lượt.
-    """
     env = e.s4.get("env") or ""
     tags = e.sim_tags
     f = []
@@ -560,7 +450,6 @@ def env_flowables(e: Entry, styles):
                 % esc(", ".join(tags)), styles["cell_bad"]))
         else:
             f.append(banner(styles, "MÔI TRƯỜNG CHẤM", "banner_sub"))
-        # Tách theo câu cho dễ đọc to trước lớp, nhưng giữ NGUYÊN VĂN từng câu.
         for sentence in re.split(r"(?<=[.;]) (?=[A-ZĐÀ-Ỹ])", env):
             if sentence.strip():
                 f.append(Paragraph("• %s" % esc(sentence.strip()), styles["bullet"]))
@@ -577,9 +466,6 @@ def env_flowables(e: Entry, styles):
     if bits:
         f.append(Paragraph(esc(" ".join(bits)), styles["small"]))
 
-    # File cấp sẵn: in CẢ NỘI DUNG. Lời giải của học viên gọi sang file này, nên khi
-    # học viên hỏi "vì sao process con báo lỗi" thì giảng viên phải đọc được đúng
-    # cái mà file đó chờ ở stdin — chỉ biết tên file thì không trả lời được.
     for x in (e.s4.get("files") or e.qa.get("files") or []):
         f.append(banner(styles, "FILE CẤP SẴN CHO BÀI · %s (%s) — học viên không phải viết file này"
                         % (x.get("name"), x.get("kind")), "banner_sub"))
@@ -591,7 +477,6 @@ def env_flowables(e: Entry, styles):
 
 
 def quiz_flowables(e: Entry, styles):
-    """Đáp án + GIẢI THÍCH cho câu dự đoán, trắc nghiệm, phản ví dụ, tự giải thích."""
     f = []
     avail = FRAME_W
 
@@ -657,8 +542,6 @@ def quiz_flowables(e: Entry, styles):
         if correct not in opts:
             f.append(Paragraph("<b>LỆCH DỮ LIỆU: `correct` = %s không nằm trong danh sách lựa chọn.</b>"
                                % esc(correct), styles["cell_bad"]))
-        # step_3.counter KHÔNG có trường giải thích trong schema v1 — nói thẳng chỗ
-        # phải tra thay vì tự viết một lời giải thích mới.
         f.append(Paragraph(
             "Schema không có trường giải thích cho câu phản ví dụ. Chỗ lý giải gần nhất đã có trong "
             "bài: khối NGỘ NHẬN và BẢNG TRACE bên dưới.", styles["small"]))
@@ -690,7 +573,6 @@ def quiz_flowables(e: Entry, styles):
 
 
 def misconception_flowables(e: Entry, styles):
-    """NGỘ NHẬN — khối học viên thật sự vấp. Để riêng và đóng khung cho dễ tìm."""
     mis = e.s1.get("misconception") or {}
     if not (mis.get("title") or mis.get("body")):
         return [section(styles, "NGỘ NHẬN THƯỜNG GẶP", "label_warn"),
@@ -715,8 +597,6 @@ def trace_scaffold_flowables(e: Entry, styles):
 
     sc = e.lesson.scaffold
     f.append(banner(styles, "LẮP MẢNH (scaffold) — mảnh đúng cho từng ô và bẫy ở từng ô"))
-    # Đề của màn lắp mảnh khác đề bài tập độc lập (step_4): nó đổi dữ liệu/điều kiện.
-    # In ra để giảng viên biết học viên đang được yêu cầu cái gì ở màn này.
     task3 = e.s3.get("task") or {}
     if task3.get("body"):
         f.append(Paragraph("<b>Đề màn luyện có hỗ trợ (%s):</b> %s" % (esc(task3.get("title") or ""),
@@ -752,9 +632,6 @@ def trace_scaffold_flowables(e: Entry, styles):
     return f
 
 
-# ------------------------------------------------------------ đáp án mini-game
-
-
 def game_match(g, styles, avail):
     f = [Paragraph("Nối đúng là từng CẶP theo thứ tự `pairs` trong JSON; cột phải hiển thị xáo theo "
                    "`rightOrder` = %s." % esc(g.get("rightOrder")), styles["small"])]
@@ -768,9 +645,6 @@ def game_match(g, styles, avail):
 
 
 def game_fill(g, e, styles, avail):
-    """Màn `fill` KHÔNG mang dữ liệu riêng: nó lắp lại step_3.scaffold (đúng như
-    frontend answer-key.ts case 'fill'). Nên đáp án chính là bảng ô trống ở khối
-    LẮP MẢNH — in lại gọn ở đây để không phải lật trang."""
     slots = (e.s3.get("scaffold") or {}).get("slots") or []
     f = [Paragraph("Màn này dùng lại step_3.scaffold (mảnh đúng + bẫy xem khối LẮP MẢNH).", styles["small"])]
     if slots:
@@ -788,8 +662,6 @@ def game_fill(g, e, styles, avail):
 
 
 def game_parsons(g, styles, avail):
-    """Thứ tự ĐÚNG là thứ tự mảng `lines` (frontend chấm bằng parsonsCode(game,
-    lines.map(id))); `order` chỉ là thứ tự XÁO lúc hiện ra."""
     ids = [l.get("id") for l in g.get("lines") or []]
     f = [Paragraph("Thứ tự đúng (theo mảng `lines`): <font face=\"HBMono\" size=\"6.8\">%s</font>. "
                    "Thứ tự xáo lúc chơi là `order` = %s."
@@ -823,8 +695,6 @@ def game_spoterror(g, styles, avail):
         f.append(code_block(styles, g["fix"], avail - 14, "code_ans"))
     else:
         f.append(Paragraph("<i>JSON không khai `fix` — không có dòng sửa mẫu.</i>", styles["small"]))
-    # In lại đoạn code CÓ SỐ DÒNG và đánh dấu dòng sai: không có số dòng thì giảng
-    # viên phải tự đếm, và `firstLine` làm lệch cách đếm từ 1.
     src = g.get("code") or ""
     if src:
         first = g.get("firstLine") or 1
@@ -838,9 +708,6 @@ def game_spoterror(g, styles, avail):
 
 
 def game_debug(g, e, styles, avail):
-    """Màn `debug` cho sẵn code SAI, đáp án là sửa về lời giải mẫu (frontend
-    answer-key.ts trả step_4.solutionCode). In DIFF chứ không in lại cả lời giải:
-    giảng viên cần biết đúng dòng phải đổi."""
     f = [Paragraph("<b>Lỗi cần sửa:</b> %s" % esc(g.get("label")), styles["cell_ok"]),
          Paragraph("Đáp án Studio nhận = LỜI GIẢI MẪU ở trên. Các dòng khác nhau giữa code cho sẵn "
                    "và lời giải mẫu:", styles["cell"])]
@@ -862,8 +729,6 @@ def game_debug(g, e, styles, avail):
 
 
 def game_tracetable(g, styles, avail):
-    """Bảng theo dõi biến đã ĐIỀN. `rows[i].values[col] = null` là ô học viên phải
-    điền; đáp án nằm ở `answers["<i>-<col>"]`."""
     cols = g.get("columns") or []
     answers = g.get("answers") or {}
     f = []
@@ -976,12 +841,6 @@ def games_flowables(e: Entry, styles):
 
 
 def bad_flowables(e: Entry, styles):
-    """Các biến thể SAI cố ý trong qa.json.
-
-    Đây là thứ giảng viên dùng nhiều nhất khi học viên hỏi "sai ở đâu": code của học
-    viên thường rơi đúng vào một trong các biến thể này. In nhãn + CHÍNH dòng khác
-    so với lời giải mẫu.
-    """
     avail = FRAME_W
     bad = e.qa.get("bad") or []
     f = [section(styles, "CÁC KIỂU SAI ĐÃ BIẾT (qa.json · bad) — %d biến thể" % len(bad), "label_danger")]
@@ -1029,21 +888,13 @@ def lesson_flowables(e: Entry, styles):
     return f
 
 
-# ----------------------------------------------------------------- doc template
-
-
 class AnswerKeyDoc(BaseDocTemplate):
-    """Header mang MÃ BÀI để một trang bị xé ra vẫn biết là của bài nào, và mang
-    dòng "không phát cho học viên" vì tờ giấy rời sẽ không còn bìa đi kèm."""
-
     def __init__(self, path, **kw):
         super().__init__(path, pagesize=A4, **kw)
         frame = Frame(MARGIN_X, MARGIN_BOTTOM, FRAME_W, PAGE_H - MARGIN_TOP - MARGIN_BOTTOM,
                       id="body", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
         self.addPageTemplates([
             PageTemplate(id="cover", frames=[frame], onPage=self._cover_page),
-            # onPageEnd chứ không onPage: mã bài chỉ được afterFlowable ghi lại SAU
-            # khi tiêu đề bài được vẽ (xem handbook.py — cùng lý do).
             PageTemplate(id="body", frames=[frame], onPageEnd=self._body_page),
         ])
         self.section = ""
@@ -1143,7 +994,6 @@ def cover_flowables(styles, entries, absent, build_date, only):
 
 
 def howto_flowables(styles, entries):
-    """Trang "cách đọc": thứ tự khối trong mỗi bài + chú giải cú pháp của bộ chấm."""
     f = [Paragraph("Cách đọc một trang đáp án", styles["h1"])]
     f[0]._toc_level, f[0]._toc_text = 0, "Cách đọc một trang đáp án"
     f.append(Paragraph("Mọi bài theo đúng một thứ tự khối, để lúc đang kèm học viên thì tìm bằng vị trí "
@@ -1218,7 +1068,7 @@ def build(out_dir: str, adv_dir: str, pdf_path: str, build_date: str, only=None)
         title="Advanced Python · Bản đáp án 20 bài đầu (không phát cho học viên)",
         author="pe_usth / scripts/pe-v4/answerkey.py",
         subject="Đáp án cho giảng viên và cố vấn buổi chạy thử",
-        invariant=1,  # không nhét timestamp vào PDF -> chạy lại ra file y hệt
+        invariant=1,
     )
     doc.build_date = build_date
 
@@ -1237,7 +1087,6 @@ def build(out_dir: str, adv_dir: str, pdf_path: str, build_date: str, only=None)
     story.append(toc)
     story.append(PageBreak())
 
-    # Nhóm theo module, giữ thứ tự curriculum như sổ tay (cùng một hàm, cùng kết quả).
     _, order = hb.load_curriculum(out_dir)
     by_module, mod_order = {}, []
     for e in entries:
@@ -1259,8 +1108,6 @@ def build(out_dir: str, adv_dir: str, pdf_path: str, build_date: str, only=None)
             "%d bài trong phạm vi: %s. Chấm trên bản mô phỏng: %s."
             % (len(group), ", ".join(e.code for e in group), ", ".join(sim) if sim else "không bài nào"),
             styles["small"]))
-        # Bài đầu của module đi liền sau tiêu đề module, KHÔNG sang trang: ba dòng
-        # giới thiệu module không đáng một mặt giấy trong tập 20 bài.
         for li, e in enumerate(group):
             if li:
                 story.append(PageBreak())
@@ -1297,8 +1144,6 @@ def main(argv=None):
     only = [c.strip().upper() for c in args.only.split(",") if c.strip()] or None
     pdf = args.pdf
     if not pdf:
-        # --only ra file riêng: bản đủ 20 bài là tài liệu được in và phát cho giảng
-        # viên, ghi đè nó bằng một bản xem nhanh 1 bài là tai nạn chờ xảy ra.
         pdf = (DEFAULT_PDF if not only
                else os.path.join(OUT_DIR, "python-advanced-answerkey-only-%s.pdf" % "-".join(only)))
 

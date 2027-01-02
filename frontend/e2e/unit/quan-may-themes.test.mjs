@@ -1,5 +1,3 @@
-// Gói sở thích của Quán Mây đổi CÂU CHUYỆN, không đổi bài: ca này canh đúng điều đó.
-// Soạn một gói thì chạy riêng: PACK=music node --test e2e/unit/quan-may-themes.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -45,7 +43,6 @@ const INVENTORY = strings();
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const world = (id) => { const QM = load(); QM.lib.S.profile = { interest: id }; return QM; };
 
-/** Những câu một gói BẮT BUỘC kể lại: thiếu một câu là người học rơi giữa hai thế giới. */
 function required(QM) {
   const list = [];
   const need = (where, o) => o && list.push([where, o]);
@@ -63,7 +60,6 @@ function required(QM) {
     need(`${id} câu đoán`, guess.q);
     for (const task of QM.solo[id].tasks) for (const key of ['title', 'brief', 'ask', 'win']) need(`${id}/${task.id} ${key}`, task[key]);
   }
-  /* ba câu móc trên bản đồ môn và câu phỏng vấn kể lại đúng ba tập đã viết lại */
   for (const vi of ['Năm đơn dồn một lúc: pha ly nào trước?', 'Két hụt tiền: hỏi bảng đơn hàng cho ra lẽ.', 'Tìm một đơn trong 100.000 đơn trước khi khách bỏ đi.']) need(`bản đồ môn`, { vi, en: INVENTORY.find((s) => s.vi === vi)?.en });
   need('ep10 câu kể hàng chờ', QM.eps.ep10.rules.questions().flatMap((q) => q.answers).find((a) => /đổi thứ tự pha/.test(a.text.vi))?.text);
   const file = QM.cases['case-a'];
@@ -104,7 +100,6 @@ test('khảo sát chung của web là câu mặc định của quán: không ghi
   assert.equal(QM.rank(['ep5', 'ep2', 'ep3'])[0], 'ep3', 'mục tiêu dữ liệu thì tập dữ liệu lên đầu');
   QM.lib.S.profile = { interest: 'music', year: '3', goal: 'web' };
   assert.deepEqual(plain(QM.who()), { interest: 'music', year: '3', goal: 'web' });
-  /* "Để sau" trong quán không phải là chọn quán nước. */
   QM.lib.S.profile = { interest: 'cafe', skipped: true };
   assert.equal(QM.interest(), 'football');
   for (const la of [chup({ interest: 'football' }, 2), chup({ interest: 'constructor', year: 9, career_target: '__proto__' }), { 'pe-ho-so-chup-v1': '{hỏng' }, chup(null)]) {
@@ -126,7 +121,6 @@ test('thay chữ theo câu gốc, kể cả câu có số chèn vào', () => {
   assert.equal(QM.themed({ vi: 'Câu gốc', en: 'Old' }).vi, 'Câu gốc', 'quán nước giữ nguyên lời');
 });
 
-/* Người soát gói bóng đá thấy "Áo đỏ 5′ pha" ở quầy của vụ B: tên món đổi theo gói lọt sang vụ không đổi chuyện. */
 test('vụ B và C giữ nguyên chuyện quán ở mọi gói', () => {
   const own = new Map();
   for (const s of INVENTORY) own.set(s.vi, (own.get(s.vi) ?? new Set()).add(s.region));
@@ -162,7 +156,6 @@ for (const id of PACKS) {
         if ((said.split('**').length - 1) % 2) bad.push(`${name} (${lang}): dấu ** lẻ`);
         if ((said.split('`').length - 1) % 2) bad.push(`${name} (${lang}): dấu \` lẻ`);
       }
-      /* tên hàm, cột, câu lệnh trong dấu ` là thứ bộ chấm dùng: không được đổi */
       for (const code of spans(from)) if (!code.includes('{}') && !spans(newVi).includes(code)) bad.push(`${name}: mất đoạn \`${code}\``);
     }
     assert.deepEqual(bad, []);

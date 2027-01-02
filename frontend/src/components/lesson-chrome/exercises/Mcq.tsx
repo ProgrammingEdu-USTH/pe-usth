@@ -1,7 +1,3 @@
-// Dịch từ màn Stitch "1. mcq — trắc nghiệm 1 lựa chọn".
-// Bản DÙNG CHUNG để bóc `code nội tuyến`, không chép lại một bản thứ hai — xem
-// `inline-code.test.mjs`. `lesson-chrome/exercises/` không được import ngược
-// vào `components/python-studio/`, nhưng `lib/inline-code` thì dùng chung được.
 import type { CSSProperties } from 'react';
 
 import { withInlineCode } from '@/lib/inline-code';
@@ -26,7 +22,6 @@ export interface McqProps {
   options: McqOption[];
   selected: string | null;
   onSelect: (key: string) => void;
-  /** Đáp án đúng — chỉ dùng để tô màu SAU khi bấm "Kiểm tra". */
   correctKey?: string;
   checked?: boolean;
 }
@@ -89,14 +84,6 @@ export default function Mcq({
               onClick={() => onSelect(opt.key)}
               disabled={checked}
               aria-pressed={isSelected}
-              // Phương án KHÔNG được chọn và KHÔNG phải đáp án: mờ đi để hai ô
-              // kia nổi lên. Nhưng nếu nó mang lời giải thích thì chữ đó là thứ
-              // người học phải ĐỌC được — phản hồi có giải thích là d = 0,49,
-              // cao gấp gần 10 lần kiểu chỉ nói đúng/sai (Van der Kleij 2015),
-              // và 1 548/1 548 phương án của khoá 172 bài đều có `detail`. Mờ
-              // 0,8 thay vì 0,55: vẫn tụt hẳn so với hai ô kia, vẫn đọc được.
-              // `--tv-i` là số thứ tự cho vào-so-le của giao diện Đài thiên văn
-              // (tối đa 6 bậc); độ trễ và thời lượng nằm ở CSS.
               style={
                 {
                   '--tv-i': Math.min(thuTu, 5),
@@ -105,10 +92,6 @@ export default function Mcq({
               }
             >
               <span className={styles.optionMain}>
-                {/* `withInlineCode` chứ không phải chuỗi trần: 5 nhãn phương án
-                    và 5 lời giải thích của bản dựng có backtick, nên trước đây
-                    người học đọc ra nguyên dấu. Cùng lỗi với ô tổng kết (lần
-                    hai) và ô bảng (lần ba). */}
                 <code className={styles.optionLetter}>
                   {opt.key}
                   <span className={styles.optionDot}>.</span>
@@ -118,9 +101,6 @@ export default function Mcq({
                   <span className={styles.optionSub}>{withInlineCode(opt.sub)}</span>
                 )}
               </span>
-              {/* Ô tròn/dấu ✓✕ là hình; kết quả chấm phải có bản chữ, nếu không
-                  thì sau khi "Kiểm tra" người dùng trình đọc màn hình chỉ nghe
-                  lại đúng danh sách lựa chọn như trước. */}
               <span aria-hidden="true" className={markClass}>{isRight ? '✓' : isWrong ? '✕' : ''}</span>
               {checked && (isRight || isWrong) && (
                 <span className={styles.srOnly}>{isRight ? ' — đáp án đúng' : ' — bạn đã chọn, sai'}</span>

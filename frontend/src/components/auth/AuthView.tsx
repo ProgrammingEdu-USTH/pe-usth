@@ -1,13 +1,5 @@
 'use client';
 
-// Trang đăng nhập / đăng ký — giao diện "chìa khoá mở cửa Bàn học" của nhánh `test` (DoorAuthView.tsx), nối vào luồng
-// đăng nhập THẬT của `main` (lib/auth-session). Đã bỏ theo yêu cầu 30/11/2026: dòng ghi chú tài khoản khách và chữ thừa
-// của bản `test` (huy hiệu, câu mô tả, chữ dài trên tab/nút); khách đăng ký vẫn giữ tiến độ (đi /api/auth/upgrade).
-// 01/12/2026 nối nốt ba thứ của `test`: "Ghi nhớ phiên học", "Quên mật khẩu?", Google/Facebook. Chúng CHỈ hiện khi máy
-// chủ báo đã bật (GET /api/auth/providers) — chưa cấu hình khoá thì không có nút chết.
-//
-// Mở trang chỉ gọi MỘT lời `providers`, bằng `fetch` trần không token: đây là trang CÔNG KHAI, `apiFetch` gặp 401 sẽ
-// tự tạo tài khoản khách (xem 404).
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
@@ -47,7 +39,6 @@ const CHU = {
 
 const CHO_LAU = 'Máy chủ đang bận hoặc vừa thức dậy, có thể mất tới một phút. Bạn cứ chờ, không cần bấm lại hay tải lại trang.';
 
-// Đọc localStorage / địa chỉ mà không qua effect: server luôn thấy rỗng, client đọc lại sau hydrate (không lệch HTML).
 const khongTheoDoi = () => () => {};
 const docEmail = () => emailTuToken(accessDangLuu()) ?? '';
 const docLyDo = () => {
@@ -63,7 +54,6 @@ export default function AuthView({ mode }: { mode: Mode }) {
   const chu = CHU[tab];
   const email = useSyncExternalStore(khongTheoDoi, docEmail, mayChu);
   const lyDo = useSyncExternalStore(khongTheoDoi, docLyDo, mayChu);
-  // Đã có tài khoản thật thì không hiện form: người này cần ĐĂNG XUẤT (đổi tài khoản), không cần đăng nhập thêm.
   const that = email !== '' && !email.endsWith('@guest.local');
   const [cong, setCong] = useState(CONG_TAT);
   const [loi, setLoi] = useState(KHONG_LOI);
@@ -85,8 +75,6 @@ export default function AuthView({ mode }: { mode: Mode }) {
     };
   }, []);
 
-  // Chờ LÂU thì nói đang chờ gì, cùng mốc 6 giây với màn bài học. Máy chủ vừa thức dậy mất khoảng 47 giây (đo production
-  // 23/12/2026), cả lớp đăng nhập cùng lúc cũng cỡ đó; suốt lúc ấy nút chỉ ghi "Đang gửi…" nên người ta tải lại trang.
   useEffect(() => {
     if (!dangGui) return;
     const hen = setTimeout(() => setChoLau(true), 6000);
@@ -97,7 +85,6 @@ export default function AuthView({ mode }: { mode: Mode }) {
   }, [dangGui]);
   const cho = choLau ? CHO_LAU : '';
 
-  // Đổi tab giữ nguyên thứ đã gõ (cùng một form), chỉ đổi địa chỉ — `replaceState` không dựng lại trang.
   function chuyenTab(t: Mode) {
     window.history.replaceState(null, '', `/${t}`);
     setTab(t);
@@ -124,7 +111,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
     const form = e.currentTarget;
     const d = new FormData(form);
     const g = (k: string) => String(d.get(k) ?? '');
-    window.history.replaceState(null, '', `/${tab}`); // câu lỗi mạng xã hội trên địa chỉ đã xem xong
+    window.history.replaceState(null, '', `/${tab}`);
     setLoi(KHONG_LOI);
     setXong('');
     setDangGui(true);
@@ -280,8 +267,6 @@ export default function AuthView({ mode }: { mode: Mode }) {
   );
 }
 
-// Hai giao diện gọi nơi đến bằng hai tên. Cả hai chữ cùng nằm trong HTML, CSS ẩn một (không nháy sau hydrate;
-// `display: none` thì trình đọc màn hình cũng bỏ qua).
 function ChuTheoNen({ lofi, dai }: { lofi: string; dai: string }) {
   return (
     <>
@@ -291,7 +276,6 @@ function ChuTheoNen({ lofi, dai }: { lofi: string; dai: string }) {
   );
 }
 
-// Biểu trưng lấy nguyên từ DoorAuthView của `test`.
 function HinhGoogle() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">

@@ -8,13 +8,6 @@ import type { NotifyInput } from 'src/notifications/notifications.service';
 import type { PrismaService } from 'src/prisma/prisma.service';
 import { ForumService } from './forum.service';
 
-/**
- * Trước bộ này, diễn đàn chỉ có 8 ca cho `mention.helper` — toàn bộ
- * `forum.service.ts` (quyền sửa/xoá, bình luận lồng, thông báo, cảm xúc) chạy
- * mà không ca nào giữ hành vi. Khuôn mock giống `courses.service.spec.ts`:
- * kiểu thật ở phần ĐỐI SỐ vì `mock.calls` là bằng chứng, giá trị trả về để
- * `Promise<unknown>` vì mỗi ca tự `mockResolvedValue()`.
- */
 type AsyncMock<A extends unknown[] = unknown[]> = jest.Mock<
   Promise<unknown>,
   A
@@ -88,7 +81,6 @@ const binhLuan = (id: number, parentCommentId: number | null = null) => ({
   user: TAC_GIA,
 });
 
-/** Hàng `groupBy` của Prisma: `{ postId|commentId, type, _count: { _all } }`. */
 const demBai = (postId: number, type: string, n: number) => ({
   postId,
   type,
@@ -125,7 +117,6 @@ describe('ForumService', () => {
       b.groupBy.mockResolvedValue([]);
       b.findMany.mockResolvedValue([]);
     }
-    // Trả đúng những người được hỏi theo `where.id.in`, như DB thật.
     prisma.user.findMany.mockImplementation((q: TruyVan) => {
       const can = (q.where?.id as { in: number[] }).in;
       return Promise.resolve(NGUOI.filter((u) => can.includes(u.id)));
@@ -138,7 +129,6 @@ describe('ForumService', () => {
     );
   });
 
-  // ------------------------------------------------------------------------
   describe('BE7: cảm xúc được ĐẾM ở DB, không tải từng hàng', () => {
     it('listPosts KHÔNG include reactions — số hàng không còn tỉ lệ với số cảm xúc', async () => {
       prisma.post.count.mockResolvedValue(1);
@@ -215,7 +205,6 @@ describe('ForumService', () => {
       );
 
       const p = service.listPosts(7, {});
-      // Nhường vòng sự kiện cho count/findMany xong; nạp tác giả vẫn đang treo.
       for (let i = 0; i < 10; i++) await Promise.resolve();
       expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
       expect(prisma.postReaction.groupBy).toHaveBeenCalledTimes(1);
@@ -298,7 +287,6 @@ describe('ForumService', () => {
     });
   });
 
-  // ------------------------------------------------------------------------
   describe('tạo / sửa / xoá bài', () => {
     it('nội dung rỗng -> 400, không ghi DB', async () => {
       await expect(
@@ -371,7 +359,6 @@ describe('ForumService', () => {
     });
   });
 
-  // ------------------------------------------------------------------------
   describe('thả cảm xúc cho bài', () => {
     beforeEach(() => {
       prisma.post.findUnique.mockResolvedValue(baiViet(1));
@@ -415,7 +402,6 @@ describe('ForumService', () => {
     });
   });
 
-  // ------------------------------------------------------------------------
   describe('bình luận lồng và thông báo', () => {
     beforeEach(() => {
       prisma.post.findUnique.mockResolvedValue(baiViet(1, 50));

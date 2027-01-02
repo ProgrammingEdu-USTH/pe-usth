@@ -1,4 +1,3 @@
-"""PE Python v3 — Nâng cao, chặng M8–M9 (N01–N08). Nguồn: PDF trang 7, 40–47, 80–90, 98–103."""
 from authoring import T, TX, out, run
 
 THREAD_ENV = ('Trình duyệt không chạy được thread thật, nên Studio MÔ PHỎNG threading.Thread: target chạy khi start() và '
@@ -208,7 +207,6 @@ def bench(m, n, **opts):
 
 
 LESSONS = [
-    # ------------------------------------------------------------------ N01
     dict(
         code='N01', title='Một thread', minutes=30,
         goal='Chạy một công việc trong thread và chờ nó kết thúc.',
@@ -297,7 +295,6 @@ worker.join()
              ('quên join', IMPORT_C + OBJ + 'worker = threading.Thread(target=obj.compile)\nworker.start()\n')],
     ),
 
-    # ------------------------------------------------------------------ N02
     dict(
         code='N02', title='Nhiều thread', minutes=30,
         goal='Chạy nhiều thread bằng hai vòng lặp start và join riêng.',
@@ -396,7 +393,6 @@ for worker in threads:
         bad=[('start + join cùng vòng', IMPORT_C + OBJ + 'n = 3\nfor index in range(n):\n    worker = threading.Thread(target=obj.compile)\n    worker.start()\n    worker.join()\n')],
     ),
 
-    # ------------------------------------------------------------------ N03
     dict(
         code='N03', title='Ex4 có hỗ trợ', minutes=35,
         goal='Ghép helper và parallel_compile theo ba checkpoint.',
@@ -485,7 +481,6 @@ threads.append(worker)''',
              ('join cùng vòng start', EX4_HEAD + WORKER + '\n    def parallel_compile(self, n):\n        for index in range(n):\n            worker = threading.Thread(target=self._compile_worker, args=(n,))\n            worker.start()\n            worker.join()\n')],
     ),
 
-    # ------------------------------------------------------------------ N04
     dict(
         code='N04', title='Ex4 tự làm và sửa lỗi', minutes=40, gate=True,
         goal='Tự giải Ex4 và kiểm dữ liệu n.',
@@ -540,7 +535,6 @@ threads.append(worker)''',
              ('không kiểm n', EX4_SOLUTION.replace('        if type(n) is not int or n <= 0:\n            raise ValueError("n must be a positive integer")\n', ''))],
     ),
 
-    # ------------------------------------------------------------------ N05
     dict(
         code='N05', title='Một process con', minutes=35,
         goal='Hiểu hai nhánh sau fork và chờ một child.',
@@ -700,7 +694,6 @@ if __name__ == "__main__":
 ''')],
     ),
 
-    # ------------------------------------------------------------------ N06
     dict(
         code='N06', title='Tạo m process', minutes=40,
         goal='Tạo đúng m child mà không nhân đôi cây process.',
@@ -830,7 +823,6 @@ if __name__ == "__main__":
              ('chờ trong vòng tạo', N06_SOLUTION.replace('            pids.append(pid)\n', '            pids.append(pid)\n            os.waitpid(pid, 0)\n            pids.remove(pid)\n'))],
     ),
 
-    # ------------------------------------------------------------------ N07
     dict(
         code='N07', title='Mỗi process chạy n thread', minutes=40,
         goal='Ghép process với method thread đã học.',
@@ -933,7 +925,6 @@ os.waitpid(pid, 0)
              ('khung chưa làm', None)],
     ),
 
-    # ------------------------------------------------------------------ N08
     dict(
         code='N08', title='Ex5 tự làm', minutes=45, gate=True,
         goal='Tự giải Ex5 và đo thời gian đúng vòng đời công việc.',

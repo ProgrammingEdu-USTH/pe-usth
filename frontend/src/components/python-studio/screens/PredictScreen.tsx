@@ -1,6 +1,5 @@
 'use client';
 
-// S1 · Dự đoán kết quả: trắc nghiệm trên chính mã của bài.
 import Mcq from '@/components/lesson-chrome/exercises/Mcq';
 import { letterKey } from '@/lib/studio-lesson';
 import { toCodeLines } from '@/lib/py-highlight';
@@ -40,7 +39,6 @@ export default function PredictScreen({
         options={(predict?.options ?? []).map((o, i) => ({
           key: letterKey(i),
           label: o.title,
-          // Giải thích của phương án lộ luôn đáp án: chỉ hiện sau khi đã kiểm tra.
           sub: checked ? o.detail : undefined,
         }))}
         selected={draft.predict || null}

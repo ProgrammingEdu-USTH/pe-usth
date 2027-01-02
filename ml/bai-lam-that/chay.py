@@ -1,10 +1,3 @@
-"""Một lệnh: nạp bài làm thật, đo bốn cách đoán trên những người chưa từng thấy, rồi nói mô hình có được thay luật không.
-
-    python3 -I ml/bai-lam-that/chay.py                 tải ProgFeed (lần đầu cần mạng), ghi ket-qua/
-    python3 -I ml/bai-lam-that/chay.py --hoc           chỉ xem tập học, KHÔNG mở tập thử
-    python3 -I ml/bai-lam-that/chay.py --kiem          chạy lại và so với bảng đã commit
-    python3 -I ml/bai-lam-that/chay.py --tep t.csv --nguoi-hoc-pe     bài làm của người học PE đã đồng ý
-"""
 from __future__ import annotations
 
 import argparse
@@ -23,11 +16,10 @@ import thuoc as D  # noqa: E402
 from nap import nap  # noqa: E402
 
 SO_NGUOI_THU = 100
-MUOI = "pe-t8-"  # chốt trước: đổi chuỗi này là đổi người trong tập thử
+MUOI = "pe-t8-"
 
 
 def chia(bo):
-    """Tập thử chọn bằng mã băm của mã người, nên không phụ thuộc thứ tự dòng và không chọn lại được cho đẹp."""
     thu_tu = sorted(range(len(bo.nguoi)), key=lambda i: hashlib.sha256((MUOI + bo.nguoi[i]).encode()).hexdigest())
     so_thu = min(SO_NGUOI_THU, len(thu_tu) // 2)
     return [bo.chuoi[i] for i in thu_tu[so_thu:]], [bo.chuoi[i] for i in thu_tu[:so_thu]]
@@ -41,7 +33,6 @@ def do_mot_lan(hoc, thu, phan):
 
 
 def xem_tap_hoc(hoc, phan, luot=8):
-    """Kiểm chéo 5 phần theo người, chỉ trong tập học. Dùng để chọn mô hình ứng viên."""
     gop = {k: [] for k in M.CACH}
     for r in range(luot):
         o = np.random.default_rng(r).permutation(len(hoc))
@@ -54,14 +45,11 @@ def xem_tap_hoc(hoc, phan, luot=8):
 
 
 def chon_ba_cau(hoc, thu, phan, sau=10, lay=3):
-    """Dừng ở lượt nộp đầu tiên sau `sau` lần làm, chỉ biết tới đó, chọn `lay` câu còn lại nên luyện nhất: bao nhiêu phần trăm
-    là câu người đó sẽ sai thật?"""
     ra = {k: [] for k in [*M.CACH, "chon-bua"]}
     lua, dau = [], []
     for q in thu:
         cat = next((i for i, _ in M.theo_luot(q) if i >= sau), len(q))
         if len(q) - cat >= 2 * lay:
-            # Đặt mọi câu còn lại vào cùng một lượt: chúng không nhìn thấy kết quả của nhau.
             lua.append(q[:cat] + [x._replace(luc=q[cat].luc) for x in q[cat:]])
             dau.append(cat)
     for k in M.CACH:
@@ -77,12 +65,10 @@ def chon_ba_cau(hoc, thu, phan, sau=10, lay=3):
 
 
 def ket_luan(kq, la_pe: bool) -> dict:
-    """Điều kiện chốt trước ở DAC-TA.md. Trả từng điều đạt hay trượt, và câu cuối."""
     def hon(voi):
         h = kq["hieu"][voi]
         return {"trong từng câu": h["auc_trong_cau"]["khoang"][0] > 0, "log loss": h["log_loss"]["khoang"][1] < 0}
 
-    # Phải hơn ở CẢ HAI thước. Ghi từng thước ra, vì hơn ở một thước mà dòng chỉ nói "trượt" thì người đọc tưởng bảng tự cãi nhau.
     def dong(ten, voi):
         return f"Hơn {ten} ở cả hai thước, khoảng tin cậy không chứa 0 (" + ", ".join(f"{t}: {'có' if v else 'chưa'}" for t, v in hon(voi).items()) + ")"
 
@@ -175,7 +161,7 @@ def main() -> int:
     kq = chay(bo, c.nguoi_hoc_pe)
     chu = bang(kq)
     print(chu)
-    if c.tep:  # số của người học PE không tự ghi vào repo công khai
+    if c.tep:
         return 0
     if c.kiem:
         khop = (DAY / "ket-qua" / "bang.md").read_text("utf-8") == chu

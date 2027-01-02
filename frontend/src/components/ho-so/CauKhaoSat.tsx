@@ -3,12 +3,10 @@ import type { KhaoSat } from '@/lib/ho-so/kieu';
 
 import css from './ho-so.module.css';
 
-/** Một câu khảo sát. Câu chọn một thì bấm là sang câu sau; câu chọn nhiều có nút Tiếp. */
 export default function CauKhaoSat({ buoc, khaoSat, tienDo, khoa, onChon, onTiep }: {
   buoc: BuocHoi;
   khaoSat: KhaoSat;
   tienDo: string | null;
-  /** Màn vừa đổi: chưa nhận cú bấm nào trong chốc lát. */
   khoa: boolean;
   onChon: (giaTri: string | string[]) => void;
   onTiep: () => void;

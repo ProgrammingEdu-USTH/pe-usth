@@ -1,20 +1,3 @@
-/**
- * Chấm thử 28 bài Machine Learning bằng CHÍNH Pyodide và bộ chấm mà người học dùng.
- *
- * Vì sao có file này: ngày 26/11/2026 đo trên web thật, bài ML09–ML28 chấp nhận `return X` (6/6 ca) và đánh
- * trượt lời giải đúng (0/6) vì chúng là bản nháp giữ chỗ. Không cổng nào đỏ, vì không cổng nào CHẠY chúng.
- *
- * Mỗi bài phải qua:
- *  · lời giải mẫu đạt mọi ca; khung code trống trượt mọi ca; các bài "làm cho có" (trả lại đầu vào, trả None,
- *    trả 0, trả mảng 0) và các lời giải SAI mà người viết khai (`check.mutants`) đều không qua được;
- *  · ví dụ in đúng kết quả đã ghi; câu đoán có đoạn code riêng và đáp án đúng là đúng thứ nó in ra;
- *  · khung ghép: điền đáp án thì chạy đúng, mỗi thẻ bẫy thì sai;
- *  · không còn câu giữ chỗ; đáp án đúng không dài hơn mọi phương án còn lại ở câu phản biện;
- *  · mọi "Kết quả:" trong câu luyện tập đúng với đoạn code đứng trên nó.
- *
- *   npm i --no-save pyodide@314.0.7
- *   node scripts/check-ml-lessons.mjs [ML09 ML10 …] [--verbose]
- */
 import { execFileSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -39,7 +22,6 @@ const chay = (code) => {
   const r = cham_(code);
   return { loi: r.error, ra: (r.output || '').replace(/\s+$/, '') };
 };
-/** Chạy một đoạn và hỏi một biểu thức có đúng không, trong namespace riêng. */
 const dung = (code, bieuThuc) => {
   const r = cham_(code, [{ name: 'kiểm', call: `bool(${bieuThuc})`, expect: 'True' }]);
   return !r.error && r.tests[0]?.passed === true;
@@ -63,7 +45,6 @@ for (const { code: ma, contentJson: c, check } of bai) {
   const chu = JSON.stringify([s1.theory, s1.code, s1.predict, s1.misconception, s1.explain, s2, s3, s4]);
   for (const g of GIU_CHO) if (chu.includes(g)) bao(`còn câu giữ chỗ "${g}"`);
 
-  // Những khối riêng của bài không được giống hệt bài khác.
   for (const [ten, v] of [['lý thuyết', s1.theory], ['ngộ nhận', s1.misconception], ['giải thích', s1.explain], ['câu đoán', s1.predict], ['vết', s3.trace], ['phản biện', s3.counter], ['khung ghép', s3.scaffold], ['đề bài', s4.task], ['gợi ý', s4.hints]]) {
     const khoa = `${ten}:${JSON.stringify(v)}`;
     if (v && daThay.has(khoa)) bao(`${ten} giống hệt ${daThay.get(khoa)}`);
@@ -81,7 +62,6 @@ for (const { code: ma, contentJson: c, check } of bai) {
     if (!s1.predict?.code) bao('câu đoán phải có đoạn code riêng (predict.code)');
   }
 
-  // Ví dụ
   if (s1.code?.source) {
     const r = chay(s1.code.source);
     if (r.loi) bao(`ví dụ lỗi: ${r.loi.split('\n').pop()}`);
@@ -89,7 +69,6 @@ for (const { code: ma, contentJson: c, check } of bai) {
     if (s1.code.code !== undefined && s1.code.code !== s1.code.source) bao('step_1.code.code và .source lệch nhau');
   } else bao('thiếu ví dụ chạy được');
 
-  // Câu đoán
   const p = s1.predict;
   if (!p?.options?.length) bao('thiếu câu đoán');
   else {
@@ -107,19 +86,16 @@ for (const { code: ma, contentJson: c, check } of bai) {
     }
   }
 
-  // Câu phản biện
   const q = s3.counter;
   if (!q?.options?.length || !q.options.includes(q.correct) || new Set(q.options).size !== q.options.length || q.options.length < 3) bao('câu phản biện cần ≥ 3 phương án khác nhau, có đáp án đúng');
   else if (q.options.every((o) => o === q.correct || o.length < q.correct.length)) bao('đáp án câu phản biện dài hơn mọi phương án khác');
 
   if ((s3.trace?.steps ?? []).length < 3) bao('vết cần ≥ 3 bước');
 
-  // Trắc nghiệm của nguồn
   (s2.mcq ?? []).forEach((m, i) => {
     const so = m.options.map((o, k) => (o.correct ? k : -1)).filter((k) => k >= 0);
     if (so.length !== 1 || (m.correct !== undefined && m.correct !== so[0])) bao(`trắc nghiệm ${i + 1}: đáp án không nhất quán`);
   });
-  // "Kết quả:" của câu luyện tập
   (s2.practice ?? []).forEach((d, i) => {
     const m = /```python\n([\s\S]*?)```\s*\nKết quả: ([\s\S]*)$/.exec(d.answer ?? '');
     const code = m?.[1] ?? d.answerCode, muon = (m?.[2] ?? d.answerExpected)?.trim();
@@ -128,12 +104,10 @@ for (const { code: ma, contentJson: c, check } of bai) {
     if (r.loi || r.ra.trim() !== muon) bao(`luyện tập ${i + 1}: code ra ${JSON.stringify(r.loi ? r.loi.split('\n').pop() : r.ra)}, đáp án ghi ${JSON.stringify(muon)}`);
   });
 
-  // Khung ghép
   const k = s3.scaffold;
   if (!k?.slots?.length || k.slots.length < 3) bao('khung ghép cần ≥ 3 ô');
   else {
     if (new Set(k.bank.map((b) => b.label)).size !== k.bank.length) bao('kho thẻ có nhãn trùng');
-    // Màn khung ghép chỉ vẽ MỘT ô trống trên mỗi dòng: ô thứ hai cùng dòng hiện thành chữ và không điền được.
     if (k.template.split('\n').some((d) => (d.match(/\{\{slot\d+\}\}/g) ?? []).length > 1)) bao('khung ghép có dòng chứa hơn một ô trống');
     if (k.slots.some((o) => k.template.split(`{{slot${o.n}}}`).length !== 2)) bao('mỗi ô trống phải xuất hiện đúng một lần');
     const dien = (thay = {}) => k.slots.reduce((t, s) => t.split(`{{slot${s.n}}}`).join(thay[s.n] ?? s.answer), k.template);
@@ -152,7 +126,6 @@ for (const { code: ma, contentJson: c, check } of bai) {
     } else if (vietLai) bao('thiếu check.scaffold');
   }
 
-  // Bài chấm
   const ham = /^def (\w+)\(/m.exec(s4.solutionCode ?? '')?.[1];
   if (!ham || !s4.tests?.length) { bao('thiếu lời giải hoặc ca chấm'); continue; }
   const n = s4.tests.length;

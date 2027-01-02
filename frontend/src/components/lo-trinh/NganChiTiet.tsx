@@ -12,7 +12,6 @@ import styles from './lo-trinh.module.css';
 export const NHAN_TRANG_THAI: Record<TrangThai, string> = { dang: 'Đang học', xong: 'Đã xong', bo: 'Bỏ qua' };
 const KY_HIEU: Record<TrangThai, string> = { dang: '◐', xong: '✓', bo: '⤼' };
 
-/** Ngăn chi tiết của một mục: giải thích, trạng thái, bài học của mình rồi tới tài liệu miễn phí. */
 export default function NganChiTiet({
   muc,
   bai,
@@ -24,10 +23,8 @@ export default function NganChiTiet({
 }: {
   muc: Muc;
   bai: BaiHoc[];
-  /** Bài đã học thật, theo khoá `courseId:số bài`. */
   daHoc: ReadonlySet<string>;
   trangThai: TrangThai | undefined;
-  /** Trình duyệt không cho ghi: nói ra, đừng giả vờ đã lưu. */
   khongLuu: boolean;
   onDanhDau: (t: TrangThai) => void;
   onDong: () => void;

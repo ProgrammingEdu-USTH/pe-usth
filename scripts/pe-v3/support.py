@@ -1,10 +1,3 @@
-"""Bốn file cấp sẵn của PE Python v3 (phụ lục, trang 100–103 của PDF).
-
-Studio ghi các file này vào thư mục chạy bài trước khi chạy mã học viên, nên
-`from language_base import ProgrammingLanguage` chạy y như trên máy lab. Học
-viên thấy nội dung file ở màn sandbox (chỉ đọc).
-"""
-
 LANGUAGE_BASE = '''class ProgrammingLanguage:
     def __init__(self, name, year_created, paradigms):
         self.name = name
@@ -88,7 +81,6 @@ SUPPORT = {
     'process_tools.py': PROCESS_TOOLS,
 }
 
-# File nào kéo theo file nào (import dây chuyền).
 REQUIRES = {
     'language_base.py': [],
     'c_language.py': ['language_base.py'],
@@ -98,7 +90,6 @@ REQUIRES = {
 
 
 def support_files(*names):
-    """Danh sách file cấp sẵn kèm phụ thuộc, theo thứ tự cố định."""
     wanted = set()
     stack = list(names)
     while stack:

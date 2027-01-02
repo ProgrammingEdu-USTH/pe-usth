@@ -1,4 +1,3 @@
-// Dựng các token của rich-tokens.ts. Dùng chung kiểu `code` với withInlineCode.
 import { richTokens, type RichToken } from './rich-tokens';
 import c from './inline-code.module.css';
 
@@ -12,7 +11,6 @@ function render(tokens: RichToken[]): React.ReactNode[] {
         </code>
       );
     if (t.type === 'bold') return <strong key={i}>{render(t.children)}</strong>;
-    // Liên kết ra ngoài mở tab mới để người học không mất chỗ đang đọc.
     const outside = t.href.startsWith('http');
     return (
       <a key={i} href={t.href} {...(outside ? { target: '_blank', rel: 'noreferrer' } : {})}>

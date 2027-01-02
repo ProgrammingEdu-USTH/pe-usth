@@ -1,6 +1,5 @@
 'use client';
 
-// Game · Sửa code ▶: code có MỘT lỗi thường gặp, chạy thử để xem ca nào trượt.
 import SandboxEditor from '@/components/lesson-chrome/exercises/SandboxEditor';
 
 import c from '../../studio-chrome.module.css';

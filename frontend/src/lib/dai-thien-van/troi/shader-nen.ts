@@ -1,20 +1,11 @@
-/**
- * Hai chương trình của NỀN trời: nung Ngân Hà thành một ảnh trụ (một lần), rồi mỗi khung tra ảnh đó theo hướng nhìn.
- */
-
-/* Nhiễu đọc từ kết cấu 3D 64³, KHÔNG băm số học: bản băm làm trình dịch shader của ANGLE/D3D11 chạy 5,9 giây, một lần
-   đứng trang (đo 08/12). Nội suy mượt bằng mẹo dời toạ độ (i + smoothstep(f)). */
 const NHIEU = `
 uniform highp sampler3D uNhieu;
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture(uNhieu,(i+f+.5)/64.).r;}
 float fbm(vec3 p,int n){float s=0.,a=.5;for(int i=0;i<7;i++){if(i>=n)break;s+=a*n3(p);p=p*2.03+vec3(1.7,9.2,4.1);a*=.5;}return s;}`;
 
-/** Một tam giác phủ kín khung, không cần bộ đệm đỉnh. */
 export const VS_TAM = `#version 300 es
 out vec2 vNdc; void main(){ vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*4.-1.; vNdc=p; gl_Position=vec4(p,0.,1.); }`;
 
-/* Ảnh trụ: dải Ngân Hà có mây sao, làn bụi tối dạng sợi, lõi ấm; bốn tinh vân của bốn vùng khoá; một thiên hà xa.
-   Kênh alpha là mặt nạ cho lớp chi tiết lúc vẽ. */
 export const FS_NUNG = `#version 300 es
 precision highp float; out vec4 o;
 uniform vec2 uKich; uniform vec3 uN,uC,uE,uThienHa; uniform vec3 uVung[4];
@@ -78,7 +69,6 @@ void main(){
  o=vec4(sqrt(max(c,0.))+rung/255.,matNa);
 }`;
 
-/* Nền mỗi khung: tra ảnh đã nung theo hướng tia, thêm sợi bụi sắc (kết cấu lặp, tra ba mặt) để phóng gần không nhoè. */
 export const FS_NEN = `#version 300 es
 precision highp float; in vec2 vNdc; out vec4 o;
 uniform mat3 uCam,uTroi; uniform vec2 uTan,uLech; uniform sampler2D uAnh,uChiTiet;

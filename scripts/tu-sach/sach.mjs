@@ -1,4 +1,3 @@
-/** Bìa sách, tuyết đọng, sách mở và mặt bàn. Khung ảnh bìa 750×1000, mặt bìa 651×900 đặt ở (20, 80): trùng cover.module.css. */
 import { ART, COVER_H, COVER_W, coverArt, FRAME, PRINTED_STAGES } from '../../frontend/src/components/bookshelf/cover-art.ts';
 import { MUC, dai, mang, muc, r1, xucXac, toa } from './but.mjs';
 
@@ -31,20 +30,15 @@ export function bia(slug) {
   const chu = (them) => dong.map((t, i) => `<text x="${giua}" y="${y0 + i * co * 0.92}" text-anchor="middle" font-family="Gloock" font-weight="700" font-size="${co}" ${them}>${t}</text>`).join('');
   return [
     `<defs>${dai('nen', [[0, nen[0]], [0.5, nen[1]], [1, nen[2]]], 'x1="0" y1="0" x2="0.72" y2="1"')}${dai('tr', [[0, tranh[0]], [1, tranh[1]]], `gradientUnits="userSpaceOnUse" x1="${ART.left}" y1="${ART.top}" x2="${ART.right}" y2="${ART.bottom}"`)}${dai('gb', [[0, '#f0d9ae'], [1, '#b98d74']], 'x1="0" y1="0" x2="1" y2="0"')}${dai('gt', [[0, '#fff1cf'], [1, '#e8cb9c']], 'x1="0" y1="1" x2="0" y2="0"')}${dai('khe', [[0, MUC, 0.34], [0.55, MUC, 0.1], [1, MUC, 0]], 'x1="0" y1="0" x2="1" y2="0"')}</defs>`,
-    // bìa sau
     mang(`M${p(6 + D[0], D[1])}H${r1(X + W + D[0] - 8)}q8 0 8 8V${r1(Y + H + D[1] - 8)}q0 8 -8 8H${r1(X + 60)}V${r1(Y + D[1])}z`, nen[2], lop),
-    // ruột giấy: mặt trên và mặt bên
     mang(`M${p(24, 6)}L${p(24 + D[0] * 0.9, 6 + D[1] * 0.9)}H${r1(X + W - 6 + D[0] * 0.9)}L${p(W - 6, 6)}z`, 'url(#gt)', 3.6),
     muc(giayNgang, 1.6, 'opacity=".34"'),
     mang(`M${p(W - 6, 8)}L${p(W - 6 + D[0] * 0.9, 8 + D[1] * 0.9)}V${r1(Y + H - 10 + D[1] * 0.9)}L${p(W - 6, H - 8)}z`, 'url(#gb)', 3.6),
     muc(giayDoc, 1.6, 'opacity=".38"'),
-    // đầu gáy
     mang(`M${p(4, 8)}C${p(6, -8)} ${p(22, -24)} ${p(D[0] - 2, D[1] - 1)}H${r1(X + 74 + D[0] * 0.6)}L${p(60, 8)}z`, nen[1], 4),
     `<path d="M${p(16, -4)}C${p(22, -14)} ${p(32, -22)} ${p(46, -29)}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".3"/>`,
-    // mặt bìa
     mang(`M${p(10, 0)}H${r1(X + W - 10)}q10 0 10 10V${r1(Y + H - 10)}q0 10 -10 10H${r1(X + 10)}q-10 0 -10 -10V${r1(Y + 10)}q0 -10 10 -10z`, 'url(#nen)', lop),
     `<g transform="translate(${X} ${Y})">`,
-    // vệt cọ trên bìa
     `<clipPath id="kb"><rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="9"/></clipPath><g clip-path="url(#kb)">`,
     Array.from({ length: 26 }, () => `<ellipse cx="${r1(x3() * W)}" cy="${r1(x3() * H)}" rx="${r1(50 + x3() * 150)}" ry="${r1(5 + x3() * 16)}" transform="rotate(-24 ${W / 2} ${H / 2})" fill="${x3() > 0.45 ? '#fff' : MUC}" opacity=".045"/>`).join(''),
     `<path d="M${W} 0V${H}H0V${H - 90}C${W * 0.5} ${H - 60} ${W - 90} ${H * 0.6} ${W - 60} 0z" fill="${MUC}" opacity=".13"/>`,
@@ -52,13 +46,10 @@ export function bia(slug) {
     `<path d="M13 16V${H - 18}" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".3"/><path d="M72 9H${W - 16}" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".32"/>`,
     '</g>',
     muc(`M56 4V${H - 4}`, 3.6), muc(`M62 6V${H - 6}`, 1.5, 'opacity=".45"'),
-    // khung
     `<g fill="none"><path d="${vien(0, 26)}" stroke="${MUC}" stroke-width="10"/><path d="${vien(0, 26)}" stroke="#ffe3a6" stroke-width="5"/><path d="${vien(12, 24)}" stroke="#ffe3a6" stroke-width="2.4" opacity=".7"/></g>`,
-    // tranh: bóng, viền mực, màu
     `<g transform="translate(5 7)" opacity=".34">${day.filter((m) => !m.cut).map((m) => net(m, MUC, 7)).join('')}</g>`,
     slug === 'machine-learning' ? '' : `<g>${mat.filter((m) => !m.cut).map((m) => net(m, MUC, 7)).join('')}</g>`,
     mat.map((m) => (m.cut ? net(m, slug === 'machine-learning' ? nen[1] : MUC) : net(m, 'url(#tr)'))).join(''),
-    // tên
     `<g transform="translate(4 6)">${chu(`fill="${MUC}" stroke="${MUC}" stroke-width="9" stroke-linejoin="round" opacity=".45"`)}</g>`,
     chu(`fill="${MUC}" stroke="${MUC}" stroke-width="9" stroke-linejoin="round"`), chu('fill="#fff0c9"'),
     `<path d="M${giua - 170} 216H${giua - 20}M${giua + 20} 216H${giua + 170}" stroke="#ffe3a6" stroke-width="3" stroke-linecap="round"/><path d="M${giua} 205l11 11l-11 11l-11 -11z" fill="#ffe3a6" stroke="${MUC}" stroke-width="2.4"/>`,
@@ -66,15 +57,12 @@ export function bia(slug) {
     `<rect width="750" height="1000" filter="url(#hat)" opacity=".05" style="mix-blend-mode:multiply"/>`,
   ];
 }
-/** Tuyết đọng trên cạnh sách, khung 750×170. Mỗi cuốn một đường viền riêng. */
 export function muTuyet(seed) {
   const x3 = xucXac(seed);
   const p = (a, b) => `${r1(X + a)} ${r1(Y + b)}`;
-  // mép trên gồ nhẹ, từ trái (đầu gáy) sang phải
   const tren = [[38, -52]];
   for (let a = 130; a < 640; a += 95 + x3() * 50) tren.push([a, -56 - x3() * 12]);
   tren.push([672, -56], [704, -30]);
-  // mép dưới: xen kẽ chỗ võng và chỗ nhỏ giọt, đi từ phải về trái
   const duoi = [[688, 6]];
   let a = 640;
   while (a > 40) {
@@ -103,7 +91,6 @@ export function muTuyet(seed) {
   ];
 }
 
-/** Sách mở, khung 1600×800, cùng khuôn với .book ở book.module.css: bìa từ 10 tới 1590, trang giấy từ 24 tới 1576. */
 export function sachMo(slug) {
   const { nen } = BIA[slug];
   const lop = (o) => `M${24 + o} ${26 + o * 0.4}H${1576 - o}V${776 - o * 0.4}H${24 + o}z`;
@@ -118,11 +105,9 @@ export function sachMo(slug) {
     `<rect x="620" y="26" width="180" height="749" fill="url(#guT)"/><rect x="800" y="26" width="200" height="749" fill="url(#guP)"/>`,
     muc('M800 26V775', 2.4, 'opacity=".8"'),
     mang('M24 26H1576V776H24z', 'none', 3),
-    // dải ruy băng ở đầu và chân gáy
     mang('M786 9H814V26H786z', nen[1], 2.4), mang('M786 775H814V791H786z', nen[1], 2.4),
   ];
 }
-/** Mặt bàn nhìn từ trên xuống, 1920×1080. */
 export function ban() {
   const x3 = xucXac(8);
   const hang = [0, 214, 418, 640, 846, 1080];

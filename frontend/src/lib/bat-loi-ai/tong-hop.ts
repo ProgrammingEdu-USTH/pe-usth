@@ -1,22 +1,9 @@
-/**
- * Gộp các mã phiếu của một buổi thử thành số liệu dùng được. Chạy trong trình duyệt của người tổ chức, không gửi đi đâu.
- *
- * LUẬT ĐỌC SỐ, đặt trước khi có dữ liệu:
- *  · đơn vị là NGƯỜI, không phải lượt trả lời: hai câu của cùng một người không phải hai bằng chứng độc lập;
- *  · tỉ lệ nào cũng đi kèm số đếm và khoảng tin cậy Wilson 95%;
- *  · so trước và sau theo TỪNG người (tăng, giữ, giảm) cùng phép thử dấu, không so hai trung bình rời;
- *  · buổi có nhóm so sánh thì kết luận dựa trên chênh lệch giữa hai nhóm, không dựa trên riêng nhóm luyện;
- *  · chỉ tính lượt làm đầu tiên; người làm lại đã biết đáp án;
- *  · phiếu còn câu chưa kiểm được thì bỏ khỏi phép so, và nói ra bao nhiêu phiếu bị bỏ.
- */
 import { docMaPhieu, HOI, tinhDiem, type Diem, type Hoi, type KetQuaCau, type Phieu } from './phieu.ts';
 
-/** Dưới mức này thì không in tỉ lệ: một người đổi ý là con số nhảy hàng chục điểm, và nhóm nhỏ quá dễ đoán ra ai. */
 export const TOI_THIEU = 5;
 
 export type TiLe = { x: number; n: number; thap: number; cao: number };
 
-/** Khoảng tin cậy Wilson 95%. n = 30, x = 15 cho 33,2%–66,8% (khớp ví dụ trong từ điển chỉ số pilot). */
 export function wilson(x: number, n: number): TiLe {
   if (n <= 0) return { x, n, thap: 0, cao: 1 };
   const z = 1.959964, p = x / n, z2 = z * z;
@@ -25,7 +12,6 @@ export function wilson(x: number, n: number): TiLe {
   return { x, n, thap: Math.max(0, giua - nua), cao: Math.min(1, giua + nua) };
 }
 
-/** Phép thử dấu hai phía: chỉ những người có thay đổi mới nói lên điều gì. */
 export function phepThuDau(tang: number, giam: number): number {
   const n = tang + giam;
   if (!n) return 1;
@@ -37,7 +23,6 @@ export function phepThuDau(tang: number, giam: number): number {
   return Math.min(1, (2 * duoi) / 2 ** n);
 }
 
-/** Phép thử Fisher chính xác hai phía cho bảng 2×2 [a, b; c, d]: hợp với vài chục người, không cần xấp xỉ. */
 export function fisher(a: number, b: number, c: number, d: number): number {
   const lnGt = [0];
   for (let i = 1; i <= a + b + c + d; i++) lnGt[i] = lnGt[i - 1] + Math.log(i);
@@ -59,16 +44,12 @@ const tb = (ds: number[]) => (ds.length ? ds.reduce((a, b) => a + b, 0) / ds.len
 
 export type MotLan = { tinNham: TiLe; batHet: TiLe; nghiOan: TiLe; tbBat: number };
 type SoDoi = { tang: number; giu: number; giam: number; p: number };
-/** Số của một nhóm: đo lần một, đo lần hai, và từng người đổi ra sao. */
 export type MotNhom = { n: number; truoc: MotLan; sau: MotLan; doi: SoDoi };
 export type TongHop = {
   doc: { hopLe: number; hong: string[]; trung: number; lamLai: number; chuaKiem: number };
   lop: { ten: string; so: number }[];
-  /** Mọi người làm trọn bài, cả hai nhóm. */
   tong: number;
-  /** Nhóm luyện giữa hai lần đo. */
   luyenGiua: MotNhom;
-  /** Nhóm so sánh; `n` bằng 0 nếu buổi không chia nhóm. `p`: phép thử Fisher trên số người bắt được nhiều lỗi hơn. */
   soSanh: MotNhom & { p: number };
   theoThuTu: { thuTu: 'A' | 'B'; n: number; truoc: number; sau: number }[];
   luyen: { timRa: number; tuSua: number; tong: number };
@@ -93,7 +74,6 @@ function motNhom(cap: Cap[]): MotNhom {
   };
 }
 
-/** Nhận cả đoạn văn bản dán vào (cột trong bảng tính, tin nhắn…) và tự nhặt mã ra. */
 export function docNhieuPhieu(vanBan: string) {
   const tho = vanBan.toUpperCase().match(/BL\d-[A-Z0-9-]+/g) ?? [];
   const phieu: Phieu[] = [], hong: string[] = [], thay = new Set<string>();
@@ -155,7 +135,6 @@ const phay = (n: number, le = 2) => n.toFixed(le).replace('.', ',');
 const vietP = (p: number) => (p < 0.001 ? 'p nhỏ hơn 0,001' : `p bằng ${phay(p, 3)}`);
 const chieu = (g: MotNhom) => (g.sau.tbBat > g.truoc.tbBat ? 'tăng' : g.sau.tbBat < g.truoc.tbBat ? 'giảm' : 'không đổi');
 
-/** Đoạn văn chép thẳng vào hồ sơ: có số người, có khoảng tin cậy, có giới hạn ở ngay trong đoạn. */
 export function doanVanHoSo(t: TongHop): string {
   const g = t.luyenGiua, ss = t.soSanh;
   if (g.n < TOI_THIEU) return `Mới có ${g.n} phiếu tính được ở nhóm luyện. Cần ít nhất ${TOI_THIEU} phiếu mới viết thành câu.`;
@@ -171,7 +150,6 @@ export function doanVanHoSo(t: TongHop): string {
   ].filter(Boolean).join(' ');
 }
 
-/** Bảng CSV không có gì nhận ra người học: để Nam mở bằng bảng tính và tự tính lại. */
 export function csv(vanBan: string): string {
   const dau = 'lop,nhom,thu_tu,ma,lan,truoc_bat,truoc_tin_nham,truoc_nghi_oan,sau_bat,sau_tin_nham,sau_nghi_oan,chua_kiem,luyen_1,luyen_2,phut_truoc,phut_luyen,phut_sau,hoc,ai,kho,lai';
   const dong = docNhieuPhieu(vanBan).phieu.map((p) => {

@@ -1,7 +1,3 @@
-/* ══ MÀN BÌA ══ Cuốn sách đứng trên kệ gỗ cạnh cây đèn, và một lời mời. Màn rộng: sách trái, chữ phải trên tường gỗ. Điện
-   thoại: sách trên, chữ và nút dưới mép kệ, trong tầm ngón cái. Chỗ đứng của sách: scene-place.ts. `--u` và công thức chỗ
-   đứng phải giống .layer và .fly ở book-stage.module.css, vì sách bay từ kệ tới đúng ô này. */
-
 .stage {
   --u: max(100vw / 1600, min(100vh / 860, 100vw / 1400), 0.72px);
   --canh-w: 1600;
@@ -51,12 +47,10 @@
   transition-duration: 0.09s;
 }
 
-/* Cuốn sách đang ở lớp khác (đang bay, đang mở): chỗ của nó ở đây để trống. */
 .away {
   visibility: hidden;
 }
 
-/* ── lời mời ── */
 .words {
   position: absolute;
   top: calc((var(--van) - var(--cao)) * var(--u));
@@ -65,7 +59,6 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  /* dừng trước khung cửa sổ trong cảnh */
   width: min(460px, 500 * var(--u));
   height: calc(var(--cao) * var(--u));
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 0, 0, 0.4);
@@ -150,7 +143,6 @@
   }
 }
 
-/* ── vào và ra: cuốn sách do lớp khác vẽ, ở đây chỉ có chữ và cảnh ── */
 .words > * {
   --i: 0;
 }
@@ -177,11 +169,9 @@
   animation: hienCanh 0.4s ease-out both;
 }
 
-/* Mở sách: màn bìa ở lại sau lưng cuốn sách rồi tan sang mặt bàn. Gập sách thì ngược lại. */
 .opening,
 .returning {
   position: fixed;
-  /* --cuon: trang đã cuộn bao nhiêu lúc bấm (nút "Mở sách" nằm dưới màn đầu ở điện thoại thấp). */
   inset: var(--cuon, 0px) 0 0;
   z-index: 0;
 }
@@ -223,7 +213,6 @@
   }
 }
 
-/* Dưới 1024px hàng trên cùng đã có tên khoá, không nhắc lại. */
 @media (max-width: 1023.98px) {
   .title {
     position: absolute;
@@ -235,7 +224,6 @@
   }
 }
 
-/* Điện thoại dọc: cảnh dọc, chữ xuống dưới mép kệ. */
 @media (max-width: 1023.98px) and (orientation: portrait), (max-width: 639.98px) {
   .stage {
     --u: max(min(100vw, 560px) / 390, 100vw / 700);
@@ -282,14 +270,12 @@
   }
 }
 
-/* Máy thấp (360×640): câu về lớp dát vàng đẩy nút "Vào bài 1" ra khỏi màn đầu tiên. */
 @media (max-width: 1023.98px) and (orientation: portrait) and (max-height: 700px) {
   .status {
     display: none;
   }
 }
 
-/* Điện thoại xoay ngang: cảnh ngang thu nhỏ, chỉ giữ câu mô tả và hai nút. */
 @media (max-width: 1023.98px) and (min-width: 640px) and (orientation: landscape) {
   .stage {
     --u: 100vw / 1600;

@@ -14,7 +14,6 @@ import {
   type CourseProgressSnapshot,
 } from './bookshelf-progress';
 
-/** Một lượt đang bay dùng chung cho mọi thẻ trên cùng trang. */
 let inFlight: Promise<unknown> | null = null;
 
 function lsGet(key: string): string | null {
@@ -51,7 +50,6 @@ export function useBookshelfProgress(
   useEffect(() => {
     if (!courseId) return;
     let cancelled = false;
-    // Khoá tĩnh: dấu hoàn thành nằm trên máy, không hỏi API.
     const read = isStaticCourse(courseId)
       ? () => Promise.resolve(buildProgressSnapshot(readDone(courseId), total))
       : () => loadEnrolled().then((data) => progressFromEnrolled(data, courseId, total));
@@ -60,7 +58,6 @@ export function useBookshelfProgress(
         if (!cancelled) setLoaded({ id: courseId, snap });
       });
     refresh();
-    // Bấm "quay lại" từ bài học có thể khôi phục trang từ bộ nhớ đệm: đọc lại.
     window.addEventListener('pageshow', refresh);
     return () => {
       cancelled = true;

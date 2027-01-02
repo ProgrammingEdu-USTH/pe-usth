@@ -11,13 +11,6 @@ import {
   trustProxyHops,
 } from './trust-proxy';
 
-/**
- * T-06 (#142): rate limit theo IP phải đứng vững trước X-Forwarded-For giả, và không gộp
- * oan những người khác nhau đứng sau proxy.
- *
- * supertest gọi thẳng từ 127.0.0.1, nên test ĐÓNG VAI proxy của Render: proxy ghi IP thật
- * của client vào CUỐI X-Forwarded-For (sau mọi thứ client tự gửi). Một proxy = 1 hop.
- */
 @Controller('t')
 class ProbeController {
   @Get()
@@ -43,14 +36,12 @@ async function dungApp(
   const express = app.getHttpAdapter().getInstance() as {
     set: (k: string, v: unknown) => void;
   };
-  // `true` chỉ để chứng minh vì sao code KHÔNG dùng nó.
   if (typeof trust === 'boolean') express.set('trust proxy', trust);
   else applyTrustProxy(express, trust);
   await app.init();
   return app;
 }
 
-/** Request đi qua "proxy": phần client tự gửi + IP thật do proxy ghi thêm. */
 function quaProxy(
   app: INestApplication,
   ipThat: string,
@@ -92,7 +83,6 @@ describe('trust proxy và rate limit theo IP (T-06)', () => {
     expect((await quaProxy(app, '198.51.100.8')).status).toBe(200);
   });
 
-  // Hai ca dưới là ĐỐI CHỨNG: chúng mô tả đúng hai cách đặt sai mà code chặn.
   it('đối chứng: `trust proxy = true` thì header giả qua mặt hạn mức (vì vậy code không dùng true)', async () => {
     app = await dungApp(true, 2);
     const s: number[] = [];

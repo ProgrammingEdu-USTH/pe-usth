@@ -1,22 +1,3 @@
-/* ============================================================================
- * LESSON_CONTENT — Database Design course
- * 4-step pipeline data: Step 1 (Theory+Visual) → Step 2 (MCQ) →
- *                       Step 3 (Hybrid Drag-Query + Reveal) → Step 4 (Pure Code)
- *
- * 20 bài (db_01..db_20) đều có content đầy đủ — curriculum chia 3 module:
-*   - Module 1 (db_01..db_07): ER Model & Mapping — Silberschatz Ch 6
-*   - Module 2 (db_08..db_14): Normalization (FD, 1NF→3NF→BCNF→4NF, Boss Battle) — Ch 7
-*   - Module 3 (db_15..db_20): Application Design (JSON, Spatial, ORM, Web Services, SQLi, Password) — Ch 8-9
- *
- * Schema cho mỗi step:
- *   step_1: { primer: {goal, intro, example}, visual: {schema, data_preview}, mission }
- *   step_2: { question, options: [{id, text, correct}] }
- *   step_3: { blocks: [{type, token, slot}], drop_zones, expected_sql, reveal_hints }
- *   step_4: { prompt, schema, expected_sql, hints, success_message, xp_reward }
- *
- * Block types: 'kw' (keyword) | 'col' (column) | 'tbl' (table) | 'op' (operator) | 'val' (value)
- * ============================================================================ */
-
 window.LESSON_CONTENT = window.LESSON_CONTENT || {};
 
 window.LESSON_CONTENT['db_design'] = {
@@ -43,7 +24,6 @@ window.LESSON_CONTENT['db_design'] = {
       drag_type: 'chip',
       challenge_type: 'full_ide',
 
-      /* ----- STEP 1: Theory (Layer 0 + Layer 1) — Premium v4 ----- */
       achievement: { name: 'Khóa chính — Khởi đầu', desc: 'bài đầu về Primary Key' },
       step_1: {
         primer: {
@@ -130,7 +110,6 @@ window.LESSON_CONTENT['db_design'] = {
         mission: 'Tìm <code class="code">name</code> và <code class="code">price</code> của game Elden Ring có <code class="code">id = 101</code> — kéo thả khối lệnh xuống dưới ↓'
       },
 
-      /* ----- STEP 2: 2 câu MCQ + 1 mini-game bonus ----- */
       step_2: {
         mcq: [
           {
@@ -174,7 +153,6 @@ window.LESSON_CONTENT['db_design'] = {
         }
       },
 
-      /* ----- STEP 3: Hybrid (Drag-Query + Reveal) ----- */
       step_3: {
         blocks: [
           { type: 'kw',  token: 'SELECT',  slot: 'kw-select' },
@@ -200,12 +178,8 @@ window.LESSON_CONTENT['db_design'] = {
         }
       },
 
-      /* ----- STEP 4: Pure code — CÂU HỎI MỚI (khác Step 3) cùng kỹ năng -----
-         Step 3 kéo thả: id=101, name+price. Step 4 tự viết: id=104, name+genre —
-         chính là bản Elden Ring TRÙNG TÊN → củng cố "PK chốt đúng 1 dòng dù tên trùng". */
       step_4: {
         prompt: 'Kho có <strong>hai</strong> game cùng tên "Elden Ring" (id 101 và 104). Khách vừa bấm vào <strong>bản thứ hai</strong>. Tự viết query lấy <strong>name</strong> và <strong>genre</strong> của game có <code>id = 104</code>.',
-        // Câu hỏi khác Step 3 (id=104, name+genre) — cùng kỹ năng SELECT-FROM-WHERE, chống nhàm chán
         context: {
           scenario: 'Bảng <code>game_catalog</code> có 2 dòng cùng tên "Elden Ring" (id 101 & 104). Khách hỏi về đúng bản thứ hai. Nhờ Primary Key <code>id</code>, bạn lấy chính xác 1 dòng — dù tên bị trùng.',
           real_world: 'Đây chính là điều xảy ra khi bạn bấm vào <strong>đúng một</strong> sản phẩm trên <strong>Steam</strong>/<strong>Shopee</strong>: link <code>/product/104</code> → hệ thống chạy <code>WHERE id = 104</code> lấy ĐÚNG mục đó trong vài mili-giây — <strong>kể cả khi có sản phẩm khác trùng tên</strong>. Không có Primary Key, app không phân biệt nổi 2 bản Elden Ring.',
@@ -1863,11 +1837,6 @@ concept_cards: [
             ['122','Returnal',           'Roguelike', '20']
           ]
         },
-        // PHASE 4A-E1: related_schemas = COPY từ step_1.related_tables (canonical, single source of truth).
-        // Lý do: Bài 7 expected_sql = JOIN publisher, mà step_4 chỉ có 1 bảng game → JOIN ra 0 rows.
-        // Single-source rule: bài nào có bảng phụ ở step_1/step_3 → copy; không bịa data mới.
-        // FK check: pub_id ∈ {10,20,30,40,50,60} = publisher.id (verified Bài 7).
-        // Count check: WHERE publisher.name='Supergiant' (=pub_id=30) → 5 rows (Hades/103, Bastion/105, Transistor/106, Pyre/107, Hades II/108).
         related_schemas: [
           {
             table_name: 'publisher',
@@ -2075,10 +2044,10 @@ concept_cards: [
             { id: 'no',  label: 'Không FD (Y thay đổi tùy dòng)', correct: 'false' }
           ],
           solution: {
-            'fd1': 'yes',  // studio_name quyết định 1 country duy nhất
-            'fd2': 'yes',  // game_id (PK) quyết định game_name
-            'fd3': 'no',   // 1 studio có nhiều game → game_name thay đổi
-            'fd4': 'no'    // tên game có thể trùng (Elden Ring 2 game) → không quyết định studio
+            'fd1': 'yes',
+            'fd2': 'yes',
+            'fd3': 'no',
+            'fd4': 'no'
           }
         }
       },
@@ -2403,8 +2372,6 @@ concept_cards: [
             ['S03', '0905-555-555'],
             ['S03', '0906-666-666']
           ],
-          /* 4A-E3-engine Bài 9: thêm bảng `student` (data spec §DATA-E3) — IN-subquery cần table
-           * chứa name + id mới SELECT được. Alice (S01) sở hữu 0901-111-111 → match filter. */
           related_schemas: [{
             table_name: 'student',
             columns: [
@@ -2629,7 +2596,6 @@ concept_cards: [
             { name: 'member_name', type: 'VARCHAR', key: '',   icon: '👤' },
             { name: 'join_date',   type: 'DATE',    key: '',   icon: '📅' }
           ],
-          // PHASE 4A-E2: members mở rộng 2→5 (per §DATA-E2 council cấp). Verify: M01=5 loans, M03=4, M02=3, M05=2, M04=1.
           data: [
             ['M01', 'Minh',     '2023-01-15'],
             ['M02', 'Yuki',     '2023-05-20'],
@@ -2647,8 +2613,6 @@ concept_cards: [
               { name: 'member_id', type: 'INT',  key: 'FK' },
               { name: 'loan_date', type: 'DATE', key: '' }
             ],
-            // PHASE 4A-E2: loans mở rộng 4→15 (per §DATA-E2 council cấp). Single-source: schema step_4 chỉ có ở đây (khác step_1 step_3 là bảng book_loan_raw dạy 2NF violation — KHÔNG sync).
-            // Counts: M01=5, M03=4, M02=3, M05=2, M04=1 → top-3 = Minh(5)/Sara(4)/Yuki(3).
             data: [
               ['B01', '1', 'M01', '2024-01-05'], ['B02', '1', 'M01', '2024-01-12'],
               ['B03', '1', 'M01', '2024-02-01'], ['B04', '1', 'M01', '2024-02-15'],
@@ -3212,7 +3176,6 @@ concept_cards: [
 
       step_4: {
         prompt: "Nâng độ khó — thống kê <strong>chi tiết theo từng BÁC SĨ</strong> (tên + chuyên khoa + số ca), lấy <strong>top 3 bác sĩ</strong> nhiều ca nhất — mịn hơn mức 'theo chuyên khoa'.",
-        // FIX 2e-C2: context giàu — Bài 10 late BCNF (aggregation qua 3 bảng)
         context: {
           scenario: 'Bệnh viện X sau khi áp dụng BCNF đã tách bảng <code>treatments</code> cũ thành 3 bảng chuẩn hóa: <code>doctors</code> (chuyên khoa), <code>patients</code>, <code>treatments</code> (ghi nhận ca điều trị). Ban giám đốc muốn biết <strong>top 3 chuyên khoa</strong> đang "hot" nhất để điều phối nhân lực.',
           steps: [
@@ -3652,7 +3615,6 @@ concept_cards: [
         ],
         decomp_game: {
           stages: [
-            /* ═══ STAGE 1: 1NF — Tách post_tags (multi-value) ═══ */
             {
               stage_title: 'Tách tags ra khỏi post (1NF)',
               rule_label: '1NF — Nguyên tử hóa',
@@ -3660,12 +3622,6 @@ concept_cards: [
               mission: 'Kéo các cột từ bảng <code>posts</code> vào 2 bảng mục tiêu.',
               source_table: {
                 name: 'posts',
-                // NOTE on duplicate `post_id` column (index 0 PK 🔑 vs index 5 FK 🔗):
-                // INTENTIONAL — decomp_game uses the same source column as TWO draggable
-                // chips: one chip for the `posts` PK slot, another chip for the
-                // `post_tags` junction FK slot. The icon difference (🔑 PK vs 🔗 FK)
-                // signals the dual use. See decomp_game.js `chipCounter` for shared-FK
-                // support. Do not "deduplicate" without rewriting the chip model.
                 columns: [
                   { name: 'post_id',    type: 'INT',     key: 'PK', icon: '🔑' },
                   { name: 'user_id',    type: 'INT',     key: '',   icon: '👤' },
@@ -3690,7 +3646,6 @@ concept_cards: [
               },
               hint: 'Cột post_tags vi phạm 1NF (multi-value). Giữ nó nhưng tách sang bảng riêng — sau này sẽ chuẩn hóa tiếp.'
             },
-            /* ═══ STAGE 2: 2NF — Tách users và games từ activities ═══ */
             {
               stage_title: 'Tách users và games (2NF)',
               rule_label: '2NF — Phụ thuộc hàm đầy đủ',
@@ -3729,7 +3684,6 @@ concept_cards: [
               },
               hint: 'Composite key (user_id, game_id). username chỉ cần user_id → rời đi. game_title chỉ cần game_id → rời đi. playtime cần CẢ HAI → ở lại.'
             },
-            /* ═══ STAGE 3: 3NF — Tách genres từ games ═══ */
             {
               stage_title: 'Tách genres (3NF)',
               rule_label: '3NF — Phụ thuộc bắc cầu',
@@ -3762,7 +3716,6 @@ concept_cards: [
               },
               hint: 'Phụ thuộc bắc cầu: game_id → genre → genre_description. genre_description chỉ cần genre → tách ra. games vẫn giữ genre làm FK.'
             },
-            /* ═══ STAGE 4: BCNF — Tách platforms từ games (multi-value) ═══ */
             {
               stage_title: 'Tách platforms (BCNF)',
               rule_label: 'BCNF — Siêu khóa',
@@ -3880,9 +3833,6 @@ concept_cards: [
             ['U21','zen_jp',      'zen@x.com','JP','true'],    ['U22','ghost_vn',  'ghost@x.com','VN','true']
           ]
         },
-        // PHASE 4A-E2: thêm related_schemas: [posts] (per §DATA-E2 council cấp). Schema step_4 trước đó CHỈ có users → JOIN posts ra 0 dòng.
-        // Counts: premium users U01=5, U05=4, U03=3, U08=2, U10=1; non-premium U02=2, U07=1 (loại bỏ bởi WHERE is_premium=true).
-        // Top 3 (premium only): U01(minh_gamer,VN)=5, U05(dragon_vn,VN)=4, U03(sara_plays,VN)=3.
         related_schemas: [
           {
             table_name: 'posts',
@@ -3970,12 +3920,6 @@ concept_cards: [
             }
           ],
                 visual: {
-          // NOTE: legacy `diagram_legacy_N:` keys below are deprecated copy-paste
-          // from earlier lessons. The render loop reads only `diagram:` (last one wins).
-          // Do NOT add new `diagram:` keys at the end of this block; doing so will silently
-          // swap the rendered diagram. Use `diagram:` (single key) or refactor to `diagrams: [...]`.
-          
-          
           diagram_legacy_1: {"type": "nf", "before": {"title": "TRƯỚC — 1 bảng tổng (BAD)", "columns": ["user_id", "username", "post_id", "post_text", "game_name", "genre"], "rows": [["U1", "alice", "P1", "My first post", "Elden Ring", "RPG"], ["U1", "alice", "P1", "My first post", "Elden Ring", "Action"], ["U2", "bob", "P2", "Check this", "Hades", "Rogue"]], "violations": {"0-5": true, "0-4": true, "1-5": true, "1-4": true}}, "after": {"title": "SAU — 5 bảng + 2 junction", "columns": ["user_id", "post_id", "game_id", "genre_id", "platform_id"], "rows": [["U1", "P1", "G1", "G_RPG", "PC"], ["U1", "P1", "G1", "G_Act", "PC"], ["U2", "P2", "G2", "G_Rog", "PS5"]]}, "note": "7 bảng: users, posts, games, genres, platforms + post_game (junction), post_genre (junction)."},
           
           diagram: {"type": "flow", "steps": [{"icon": "fa-user", "title": "Web App / Form", "sub": "User thay đổi setting (theme: dark)", "payload": "POST /api/settings"}, {"icon": "fa-code", "title": "Python / Django ORM", "sub": "Validate + serialize sang JSONB", "payload": "settings = {'theme': 'dark'}"}, {"icon": "fa-server", "title": "PostgreSQL", "sub": "Lưu JSONB vào cột settings", "payload": "INSERT INTO app_users (..., settings) VALUES (...)"}, {"icon": "fa-arrow-rotate-left", "title": "ORM → Python dict", "sub": "Đọc lại: settings->>theme = \"dark\"", "payload": "SELECT settings->>'theme' FROM app_users"}, {"icon": "fa-display", "title": "HTML Response", "sub": "Render UI với theme mới", "payload": "<html data-theme=\"dark\">"}]},
@@ -4227,12 +4171,6 @@ concept_cards: [
             }
           ],
                 visual: {
-          // NOTE: legacy `diagram_legacy_N:` keys below are deprecated copy-paste
-          // from earlier lessons. The render loop reads only `diagram:` (last one wins).
-          // Do NOT add new `diagram:` keys at the end of this block; doing so will silently
-          // swap the rendered diagram. Use `diagram:` (single key) or refactor to `diagrams: [...]`.
-          
-          
           diagram_legacy_2: {"type": "nf", "before": {"title": "TRƯỚC — 1 bảng tổng (BAD)", "columns": ["user_id", "username", "post_id", "post_text", "game_name", "genre"], "rows": [["U1", "alice", "P1", "My first post", "Elden Ring", "RPG"], ["U1", "alice", "P1", "My first post", "Elden Ring", "Action"], ["U2", "bob", "P2", "Check this", "Hades", "Rogue"]], "violations": {"0-5": true, "0-4": true, "1-5": true, "1-4": true}}, "after": {"title": "SAU — 5 bảng + 2 junction", "columns": ["user_id", "post_id", "game_id", "genre_id", "platform_id"], "rows": [["U1", "P1", "G1", "G_RPG", "PC"], ["U1", "P1", "G1", "G_Act", "PC"], ["U2", "P2", "G2", "G_Rog", "PS5"]]}, "note": "7 bảng: users, posts, games, genres, platforms + post_game (junction), post_genre (junction)."},
           
           diagram_legacy_1: {"type": "flow", "steps": [{"icon": "fa-user", "title": "Web App / Form", "sub": "User thay đổi setting (theme: dark)", "payload": "POST /api/settings"}, {"icon": "fa-code", "title": "Python / Django ORM", "sub": "Validate + serialize sang JSONB", "payload": "settings = {'theme': 'dark'}"}, {"icon": "fa-server", "title": "PostgreSQL", "sub": "Lưu JSONB vào cột settings", "payload": "INSERT INTO app_users (..., settings) VALUES (...)"}, {"icon": "fa-arrow-rotate-left", "title": "ORM → Python dict", "sub": "Đọc lại: settings->>theme = \"dark\"", "payload": "SELECT settings->>'theme' FROM app_users"}, {"icon": "fa-display", "title": "HTML Response", "sub": "Render UI với theme mới", "payload": "<html data-theme=\"dark\">"}]},
@@ -4383,12 +4321,6 @@ concept_cards: [
           expected: "Bảng vài dòng × 2 cột (<code>zone, branch_count</code>): số chi nhánh trong bán kính 10km theo từng zone TP.HCM, giảm dần."
         },
         starter: "-- Đếm cửa hàng theo zone (TP.HCM, bán kính 10km từ trung tâm)\n-- ST_DWithin + GROUP BY zone + ORDER BY count DESC\nSELECT , COUNT(*) AS \n  FROM shop_branches\n WHERE city = 'TP.HCM'\n   AND ST_DWithin(geo_location, ST_MakePoint(, ), )\n GROUP BY \n ORDER BY  DESC;\n",
-        /* 4A-E3-equiv Bài 16: equiv_sql dùng cột phẳng within_10km — engine không làm PostGIS,
-         * council tính khoảng cách 22 branch từ tâm B01 (106.7009, 10.7769), bán kính 10km:
-         *   yes (≤10km, TP.HCM): B01·B02·B04·B05·B07·B12·B13·B14·B15·B19·B22 (11)
-         *   no (TP.HCM ngoài 10km): B06 (East, ~11.1km) · B20 (West, ~10.9km)
-         *   no (khác tỉnh): B03·B08·B09·B21 (HN) · B10·B11 (ĐN) · B16 (CT) · B17 (Huế) · B18 (NT)
-         * Verify: Downtown 4 · South 3 · North 2 · East 1 · West 1 (5 zone ORDER DESC, top=4). */
         equiv_sql: "SELECT zone, COUNT(*) AS branch_count FROM shop_branches WHERE city = 'TP.HCM' AND within_10km = 'yes' GROUP BY zone ORDER BY branch_count DESC;",
         schema: {
           table_name: 'shop_branches',
@@ -4482,12 +4414,6 @@ concept_cards: [
             }
           ],
                 visual: {
-          // NOTE: legacy `diagram_legacy_N:` keys below are deprecated copy-paste
-          // from earlier lessons. The render loop reads only `diagram:` (last one wins).
-          // Do NOT add new `diagram:` keys at the end of this block; doing so will silently
-          // swap the rendered diagram. Use `diagram:` (single key) or refactor to `diagrams: [...]`.
-          
-          
           diagram_legacy_3: {"type": "nf", "before": {"title": "TRƯỚC — 1 bảng tổng (BAD)", "columns": ["user_id", "username", "post_id", "post_text", "game_name", "genre"], "rows": [["U1", "alice", "P1", "My first post", "Elden Ring", "RPG"], ["U1", "alice", "P1", "My first post", "Elden Ring", "Action"], ["U2", "bob", "P2", "Check this", "Hades", "Rogue"]], "violations": {"0-5": true, "0-4": true, "1-5": true, "1-4": true}}, "after": {"title": "SAU — 5 bảng + 2 junction", "columns": ["user_id", "post_id", "game_id", "genre_id", "platform_id"], "rows": [["U1", "P1", "G1", "G_RPG", "PC"], ["U1", "P1", "G1", "G_Act", "PC"], ["U2", "P2", "G2", "G_Rog", "PS5"]]}, "note": "7 bảng: users, posts, games, genres, platforms + post_game (junction), post_genre (junction)."},
           
           diagram_legacy_2: {"type": "flow", "steps": [{"icon": "fa-user", "title": "Web App / Form", "sub": "User thay đổi setting (theme: dark)", "payload": "POST /api/settings"}, {"icon": "fa-code", "title": "Python / Django ORM", "sub": "Validate + serialize sang JSONB", "payload": "settings = {'theme': 'dark'}"}, {"icon": "fa-server", "title": "PostgreSQL", "sub": "Lưu JSONB vào cột settings", "payload": "INSERT INTO app_users (..., settings) VALUES (...)"}, {"icon": "fa-arrow-rotate-left", "title": "ORM → Python dict", "sub": "Đọc lại: settings->>theme = \"dark\"", "payload": "SELECT settings->>'theme' FROM app_users"}, {"icon": "fa-display", "title": "HTML Response", "sub": "Render UI với theme mới", "payload": "<html data-theme=\"dark\">"}]},
@@ -4575,10 +4501,6 @@ concept_cards: [
           { id: 'slice-zone',  placeholder: '[:10]',                                                  accepts: ['kw'],      multi: false }
         ],
         expected_sql: "LogEvent.objects.filter(user__user_id='U01', event_type='login').select_related('user').order_by('-timestamp')[:10]",
-        /* M4-TC 2026-07-04: zone đặc thù (không phải select/from/where) — expectedZoneContent
-         * không parse được ORM nên trước đây cả 3 zone bị exp==null → lắp đúng 100% vẫn
-         * "✗ sai dòng 1,2,3". expected_zones = nội dung đúng của TỪNG zone (dung sai space
-         * quanh dấu chấm đã có ở normClause/normFull). */
         expected_zones: {
           'setup-zone': 'LogEvent.objects',
           'chain-zone': ".filter(user__user_id='U01', event_type='login').select_related('user').order_by('-timestamp')",
@@ -4605,9 +4527,6 @@ concept_cards: [
           hint_explore: "Model <code>LogEvent</code> ánh xạ bảng <code>log_events(event_id, user_id, event_type, timestamp)</code> — mọi filter/annotate xoay quanh 4 cột này.",
           expected: "Bảng vài dòng × 2 cột (<code>event_type, event_count</code>) của riêng U01, giảm dần — chính là GROUP BY + COUNT nhưng viết bằng Python."
         },
-        /* M5-FIX 2026-07-04 (lộ ra khi kiểm chứng Mavis v4 BUG-1): starter cũ hướng dẫn
-         * annotate(count=...)+order_by('-count') nhưng expected đòi event_count → học viên
-         * làm ĐÚNG theo hướng dẫn vẫn bị chấm sai. Đồng bộ tên alias với expected/hints. */
         starter: "# Đếm events theo event_type cho user U01 (Django ORM)\n# filter(user_id='U01') + values('event_type') + annotate(event_count=Count('event_id')) + order_by('-event_count')\nLogEvent.objects.__________________________________\n",
         schema: {
           table_name: 'log_events',
@@ -4642,12 +4561,8 @@ concept_cards: [
             ['E22','U04','login',   '2026-01-17 09:00:00']
           ]
         },
-        /* 4A-E3-equiv Bài 17 (Django ORM): equiv_sql render bảng-phải bằng SQL tương đương
-         * (engine không chạy ORM syntax). Verify result: login=5 · purchase=2 · logout=2 (3 rows cho user U01). */
         equiv_sql: "SELECT event_type, COUNT(event_id) AS event_count FROM log_events WHERE user_id = 'U01' GROUP BY event_type ORDER BY event_count DESC;",
         expected_sql: "LogEvent.objects.filter(user_id='U01').values('event_type').annotate(event_count=Count('event_id')).order_by('-event_count')",
-        /* M5-FIX 2026-07-04: hint 2-4 cũ đưa đáp án SQL THUẦN trong khi bài chấm ORM —
-         * copy hint 4 y nguyên cũng bị reject. Toàn bộ hint giờ dẫn về ORM (khớp expected). */
         hints: [
           { level: 1, text: "Bạn muốn <em>đếm sự kiện theo loại</em> cho 1 user cụ thể — bằng ORM: filter user trước, values() chọn cột nhóm, annotate() đếm, order_by() giảm dần." },
           { level: 2, text: "Lọc user (WHERE phiên bản ORM): <code>.filter(user_id='U01')</code>." },
@@ -4943,12 +4858,6 @@ concept_cards: [
             }
           ],
                 visual: {
-          // NOTE: legacy `diagram_legacy_N:` keys below are deprecated copy-paste
-          // from earlier lessons. The render loop reads only `diagram:` (last one wins).
-          // Do NOT add new `diagram:` keys at the end of this block; doing so will silently
-          // swap the rendered diagram. Use `diagram:` (single key) or refactor to `diagrams: [...]`.
-          
-          
           diagram_legacy_4: {"type": "nf", "before": {"title": "TRƯỚC — 1 bảng tổng (BAD)", "columns": ["user_id", "username", "post_id", "post_text", "game_name", "genre"], "rows": [["U1", "alice", "P1", "My first post", "Elden Ring", "RPG"], ["U1", "alice", "P1", "My first post", "Elden Ring", "Action"], ["U2", "bob", "P2", "Check this", "Hades", "Rogue"]], "violations": {"0-5": true, "0-4": true, "1-5": true, "1-4": true}}, "after": {"title": "SAU — 5 bảng + 2 junction", "columns": ["user_id", "post_id", "game_id", "genre_id", "platform_id"], "rows": [["U1", "P1", "G1", "G_RPG", "PC"], ["U1", "P1", "G1", "G_Act", "PC"], ["U2", "P2", "G2", "G_Rog", "PS5"]]}, "note": "7 bảng: users, posts, games, genres, platforms + post_game (junction), post_genre (junction)."},
           
           diagram_legacy_3: {"type": "flow", "steps": [{"icon": "fa-user", "title": "Web App / Form", "sub": "User thay đổi setting (theme: dark)", "payload": "POST /api/settings"}, {"icon": "fa-code", "title": "Python / Django ORM", "sub": "Validate + serialize sang JSONB", "payload": "settings = {'theme': 'dark'}"}, {"icon": "fa-server", "title": "PostgreSQL", "sub": "Lưu JSONB vào cột settings", "payload": "INSERT INTO app_users (..., settings) VALUES (...)"}, {"icon": "fa-arrow-rotate-left", "title": "ORM → Python dict", "sub": "Đọc lại: settings->>theme = \"dark\"", "payload": "SELECT settings->>'theme' FROM app_users"}, {"icon": "fa-display", "title": "HTML Response", "sub": "Render UI với theme mới", "payload": "<html data-theme=\"dark\">"}]},
@@ -5036,10 +4945,6 @@ concept_cards: [
           { id: 'select-zone',   placeholder: "SELECT * FROM user_accounts WHERE username = ''",         accepts: ['kw','op','tbl','col'], acceptedKeywords: ['SELECT'], multi: true },
           { id: 'inject-zone',   placeholder: "OR '1'='1' --' AND password_hash = '_ignored'",         accepts: ['kw','op'], acceptedKeywords: ['--', 'OR', '1=1'], multi: true }
         ],
-        /* M4-TC 2026-07-04 FIX: expected cũ kết bằng 'hashed_pw_abc' nhưng block chỉ có
-         * '_ignored' → bài này KHÔNG THỂ hoàn thành step-3 (builtSQL không bao giờ khớp).
-         * expected giờ = đúng chuỗi các block ghép ra; kèm expected_zones vì select-zone/
-         * inject-zone là zone đặc thù (expectedZoneContent không parse được). */
         expected_sql: "SELECT * FROM user_accounts WHERE username = '' OR '1'='1' -- AND password_hash = '_ignored'",
         expected_zones: {
           'select-zone': 'SELECT * FROM user_accounts WHERE username',
@@ -5099,9 +5004,6 @@ concept_cards: [
             ['U22','duc_user',   'duc@x.com','user']
           ]
         },
-        /* 4A-E3-equiv Bài 19 (%s + 2 câu): câu 1 'WHERE username=%s AND password_hash=%s'
-         *   không chạy (bảng KHÔNG có password_hash) → render câu 2 aggregation qua equiv_sql.
-         * Verify result: user=12 · moderator=4 · admin=3 · guest=3 (4 rows). */
         equiv_sql: "SELECT role, COUNT(user_id) AS user_count FROM user_accounts GROUP BY role ORDER BY user_count DESC;",
         expected_sql: "SELECT * FROM user_accounts WHERE username = %s AND password_hash = %s; SELECT role, COUNT(user_id) AS user_count FROM user_accounts GROUP BY role ORDER BY user_count DESC;",
         hints: [
@@ -5160,12 +5062,6 @@ concept_cards: [
             }
           ],
                 visual: {
-          // NOTE: legacy `diagram_legacy_N:` keys below are deprecated copy-paste
-          // from earlier lessons. The render loop reads only `diagram:` (last one wins).
-          // Do NOT add new `diagram:` keys at the end of this block; doing so will silently
-          // swap the rendered diagram. Use `diagram:` (single key) or refactor to `diagrams: [...]`.
-          
-          
           diagram_legacy_5: {"type": "nf", "before": {"title": "TRƯỚC — 1 bảng tổng (BAD)", "columns": ["user_id", "username", "post_id", "post_text", "game_name", "genre"], "rows": [["U1", "alice", "P1", "My first post", "Elden Ring", "RPG"], ["U1", "alice", "P1", "My first post", "Elden Ring", "Action"], ["U2", "bob", "P2", "Check this", "Hades", "Rogue"]], "violations": {"0-5": true, "0-4": true, "1-5": true, "1-4": true}}, "after": {"title": "SAU — 5 bảng + 2 junction", "columns": ["user_id", "post_id", "game_id", "genre_id", "platform_id"], "rows": [["U1", "P1", "G1", "G_RPG", "PC"], ["U1", "P1", "G1", "G_Act", "PC"], ["U2", "P2", "G2", "G_Rog", "PS5"]]}, "note": "7 bảng: users, posts, games, genres, platforms + post_game (junction), post_genre (junction)."},
           
           diagram_legacy_4: {"type": "flow", "steps": [{"icon": "fa-user", "title": "Web App / Form", "sub": "User thay đổi setting (theme: dark)", "payload": "POST /api/settings"}, {"icon": "fa-code", "title": "Python / Django ORM", "sub": "Validate + serialize sang JSONB", "payload": "settings = {'theme': 'dark'}"}, {"icon": "fa-server", "title": "PostgreSQL", "sub": "Lưu JSONB vào cột settings", "payload": "INSERT INTO app_users (..., settings) VALUES (...)"}, {"icon": "fa-arrow-rotate-left", "title": "ORM → Python dict", "sub": "Đọc lại: settings->>theme = \"dark\"", "payload": "SELECT settings->>'theme' FROM app_users"}, {"icon": "fa-display", "title": "HTML Response", "sub": "Render UI với theme mới", "payload": "<html data-theme=\"dark\">"}]},

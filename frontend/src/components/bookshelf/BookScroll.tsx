@@ -10,10 +10,6 @@ import { LessonRow, lessonState } from './LessonRow';
 import type { OpenBookProps } from './OpenBook';
 import styles from './book.module.css';
 
-/**
- * Sách trên điện thoại và máy tính bảng dọc: MỘT trang, cuộn dọc. Hai trang cạnh nhau ở 390px là hai cột chữ không đọc được.
- * Chặng nào cũng gập, chỉ chặng đang học mở sẵn; nút học tiếp luôn nằm dưới ngón cái.
- */
 export function BookScroll({
   course,
   completedNos,
@@ -28,7 +24,6 @@ export function BookScroll({
   const doneStages = course.stages.flatMap((s, i) => (s.lessons.every((l) => done.has(l.no)) ? [i] : []));
   const currentStage = course.stages.findIndex((s) => s.lessons.some((l) => l.no === currentLessonNo));
   const [hinged] = useState(turning === 'open');
-  // null = chưa ai chạm: mở chặng đang học (tiến độ về sau lượt vẽ đầu nên phải suy ra, không chép vào state).
   const [picked, setPicked] = useState<number | null>(initialStageIdx);
   const open = picked ?? Math.max(0, currentStage);
 
@@ -44,7 +39,6 @@ export function BookScroll({
     const next = i === open ? -1 : i;
     setPicked(next);
     onMove(next < 0 ? null : next, null);
-    // Chặng phía trên gập lại thì chặng vừa chạm trôi khỏi màn: kéo nó về mép trên.
     if (next >= 0) {
       requestAnimationFrame(() => {
         const el = stageRefs.current[i];

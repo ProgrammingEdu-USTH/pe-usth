@@ -17,7 +17,6 @@ export function KhoiMa({ ma, nhan, sql = false }: { ma: string; nhan: string; sq
   );
 }
 
-/** Yêu cầu của quán bên trên, câu trả lời của trợ lý AI bên dưới. Dùng chung cho câu đo và vụ luyện. */
 export default function TheVu({ vu }: { vu: VuViec }) {
   return (
     <div className={css.vu}>

@@ -46,13 +46,9 @@ test('tủ sách (#5): "Bắt đầu học" / "Tiếp tục học" đi thẳng v
     { index: 1, no: 2 },
     { index: 2, no: 3 },
   ];
-  // Người mới (chưa học bài nào) -> Bài 1 (?lesson=0)
   assert.equal(resolveDirectLessonHref('/lesson/python_advanced', lessons, null), '/lesson/python_advanced?lesson=0');
-  // Người quay lại (đang học dở Bài 3) -> Bài 3 (?lesson=2)
   assert.equal(resolveDirectLessonHref('/lesson/python_advanced', lessons, 3), '/lesson/python_advanced?lesson=2');
-  // Chỉ số ngoài phạm vi -> rơi an toàn về Bài 1
   assert.equal(resolveDirectLessonHref('/lesson/database', lessons, 99), '/lesson/database?lesson=0');
-  // Khoá rỗng -> null
   assert.equal(resolveDirectLessonHref('/lesson/database', [], null), null);
 });
 

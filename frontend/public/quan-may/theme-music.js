@@ -1,13 +1,10 @@
-/* Interest pack: music. The same tasks, told as music nights at the shop. */
 (() => {
 'use strict';
 window.QuanMay.addTheme('music', { text: [
-  /* bản đồ môn và câu kể ở buổi phỏng vấn */
   ['Quán bạn em nghẽn giờ trưa. Em đổi thứ tự pha, chờ trung bình từ 9,8 còn {} phút.', 'Đêm diễn nghẽn thử âm. Em đổi thứ tự lượt, chờ trung bình từ 9,8 còn {0} phút.', 'Show-night soundcheck jammed. I reordered it: average wait 9.8 to {0} min.', 'A friend’s shop jammed at lunch. I reordered the queue: average wait 9.8 to {} min.'],
   ['Năm đơn dồn một lúc: pha ly nào trước?', 'Năm tiết mục dồn một lúc: thử âm cho ai trước?', 'Five acts at once: who soundchecks first?'],
   ['Két hụt tiền: hỏi bảng đơn hàng cho ra lẽ.', 'Tiền vé hụt: hỏi bảng đơn hàng cho ra lẽ.', 'Ticket money is missing: question the orders table.'],
   ['Tìm một đơn trong 100.000 đơn trước khi khách bỏ đi.', 'Tìm một bài trong 100.000 bài trước khi khán giả bỏ về.', 'Find one song among 100,000 before the audience leaves.'],
-  /* ---------- shared screens ---------- */
   ['Linh mở một quán nước nhỏ gần trường. Bạn là bạn học ICT mà Linh nhờ mỗi khi quán gặp chuyện.', 'Linh mở quán nước nhỏ có đêm nhạc gần trường. Bạn là bạn học ICT mà Linh nhờ mỗi khi quán gặp chuyện.', 'Linh is opening a small music-night café near campus. You are the ICT friend Linh calls when something breaks.'],
   ['Linh mở một quán nước nhỏ gần USTH. Mỗi góc quán là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh mở quán nước có đêm nhạc gần USTH. Mỗi góc quán là một môn học: bạn tự tay giải quyết, và hậu quả đi theo quán.', 'Linh is opening a music-night café near USTH. Each corner is a subject: you solve it yourself, and the shop lives with the result.'],
   ['Một mặt bằng, một người pha, một két tiền.', 'Một mặt bằng, một bàn âm thanh, một két vé.', 'One room, one sound desk, one ticket till.'],
@@ -17,13 +14,11 @@ window.QuanMay.addTheme('music', { text: [
   ['Kho đơn', 'Kho nhạc', 'Song library'],
   ['Từng xoá đơn làm bằng chứng. Vụ A: mất một manh mối.', 'Từng xoá đơn vé làm bằng chứng. Vụ A: mất một manh mối.', 'Evidence tickets were once deleted. Case A: one clue is gone.'],
 
-  /* ---------- episode 1 (light) ---------- */
   ['Mình thuê được cái mặt bằng gần trường rồi. Mai khai trương mà đồ đạc còn chất đống!', 'Mình thuê được mặt bằng gần trường rồi. Mai đêm nhạc khai trương mà đồ đạc còn chất đống!', 'I got a little space near campus. Our opening music night is tomorrow and everything is still in boxes!'],
   ['Gửi mình bản vẽ. Mình dựng sơ đồ quán trên web rồi xếp đồ bằng CSS.', 'Gửi mình bản vẽ. Mình dựng sơ đồ quán nhạc trên web rồi xếp đồ bằng CSS.', 'Send me your sketch. I will lay the music café out on a web page and place things with CSS.'],
   ['Có 4 góc. Xếp đúng từng góc như mẫu nhé, khách chụp ảnh là phải xinh.', 'Có 4 góc. Xếp đúng từng góc như mẫu nhé, khán giả chụp ảnh là phải xinh.', 'Four corners. Match each one to my sketch, the audience will be taking photos.'],
   ['Khai trương đông ngoài sức tưởng tượng. Mà khoan… đông quá!', 'Đêm nhạc khai trương đông ngoài sức tưởng tượng. Mà khoan… đông quá!', 'The opening music night was packed. Wait… too packed!'],
 
-  /* ---------- episode 2: one sound desk, many soundchecks ---------- */
   ['Cà phê muối ×4', 'Ban nhạc ×4', 'Band ×4'],
   ['Trà đào', 'Đơn ca', 'Solo singer'],
   ['Sinh tố ×2', 'Nhóm rap ×2', 'Rap group ×2'],
@@ -84,7 +79,6 @@ window.QuanMay.addTheme('music', { text: [
   ['Cứ đơn đến trước pha trước', 'Cứ ai đến trước làm trước', 'Strictly first come, first'],
   ['Đơn lâu nhất pha trước', 'Lượt lâu nhất làm trước', 'Longest check first'],
   ['Ly ngắn đứng trước bắt ít người phải đợi ít phút nhất. Đó là **SJF**.', 'Lượt ngắn đứng trước bắt những người sau đợi ít phút nhất. Đó là **SJF**.', 'A short check in front makes the others wait the least. That is **shortest job first**.'],
-  /* the coding step */
   ['Cà phê muối', 'Ban nhạc', 'Band'],
   ['Sinh tố', 'Nhóm rap', 'Rap group'],
   ['Đơn tiệc', 'Hợp xướng', 'Choir'],
@@ -109,7 +103,6 @@ window.QuanMay.addTheme('music', { text: [
   ['Cùng ý chia lượt, nhưng lần này **bạn** giữ hàng đợi và đồng hồ. Không có hình.', 'Cùng ý chia lượt như ở bàn âm, nhưng lần này **bạn** giữ hàng đợi và đồng hồ. Không có hình.', 'The same turn-taking as at the sound desk, but now **you** keep the queue and the clock. No picture.'],
   ['Qua hết. Bạn vừa viết đúng **round robin**, thứ hệ điều hành làm hàng nghìn lần mỗi giây. Cảnh bên cạnh là lịch in của ví dụ.', 'Qua hết. Bạn vừa viết đúng **round robin**, thứ hệ điều hành làm hàng nghìn lần mỗi giây. Cảnh bên cạnh là lịch in tờ chương trình của ví dụ.', 'All pass. You just wrote **round robin**, which an operating system does thousands of times a second. The scene shows the sample print schedule.'],
 
-  /* ---------- episode 3: the ticket money is short ---------- */
   ['Bảng don_hang: đơn trong một ngày', 'Bảng don_hang: đơn vé một ngày, mon là tiết mục', 'Table don_hang: one day of ticket orders, mon is the act'],
   ['Lọc ra đúng các đơn khách trả **0₫**', 'Lọc ra đúng các đơn vé khách trả **0₫**', 'Filter exactly the ticket orders that paid **0₫**'],
   ['Gom theo mã giảm giá để thấy chỗ bất thường', 'Gom theo mã giảm giá vé để thấy chỗ bất thường', 'Group by ticket discount code to spot what is odd'],
@@ -135,7 +128,6 @@ window.QuanMay.addTheme('music', { text: [
   ['Đoán trước: máy ghi đủ đơn mà két vẫn hụt. Nguyên nhân nào hợp lý nhất?', 'Đoán trước: máy bán vé ghi đủ đơn mà két vẫn hụt. Nguyên nhân nào hợp lý nhất?', 'Guess first: every ticket order is recorded, yet the drawer is short. What is the likeliest cause?'],
   ['Có đơn được giảm về 0₫', 'Có vé được giảm về 0₫', 'Tickets cut down to 0₫'],
   ['Nhập hai lần làm **thừa** đơn chứ không hụt riêng tiền. Dấu vết nằm ở những đơn thu 0₫.', 'Nhập hai lần làm **thừa** đơn chứ không hụt riêng tiền. Dấu vết nằm ở những đơn vé thu 0₫.', 'Double entry adds orders; it does not drain cash. The trail is in the ticket orders that collected 0₫.'],
-  /* the coding step */
   ['Câu SQL của bạn soi sổ', 'Câu SQL của bạn soi sổ vé', 'Your SQL searches the ticket book'],
   ['Câu truy vấn lôi ra **đúng** những đơn làm hụt két, ngày nào cũng đúng', 'Câu truy vấn lôi ra **đúng** những đơn vé làm hụt két, đêm nào cũng đúng', 'Your query returns **exactly** the ticket orders that drained the till, on any night'],
   ['Trả về **cột `id`** của những đơn dùng mã `TEST100` mà quán **thu 0₫**. Bấm **Chạy** rồi xem đơn nào sáng lên: xanh là đúng thủ phạm, đỏ là bắt nhầm, viền đứt là bỏ sót. Câu của bạn còn được chạy trên sổ của một ngày khác.', 'Trả về **cột `id`** của những đơn vé dùng mã `TEST100` mà quán **thu 0₫**. Bấm **Chạy** rồi xem đơn nào sáng lên: xanh là đúng thủ phạm, đỏ là bắt nhầm, viền đứt là bỏ sót. Câu của bạn còn được chạy trên sổ vé của một đêm khác.', 'Return **column `id`** of the ticket orders that used code `TEST100` and **collected 0₫**. Press **Run** and watch which rows light up: green is right, red is wrongly accused, dashed is missed. Your query also runs on another night’s ticket book.'],
@@ -150,25 +142,21 @@ window.QuanMay.addTheme('music', { text: [
   ['Bảng mới, câu hỏi mới, **không có hình**. Đọc kỹ đề rồi tự viết.', 'Bảng kho mới, câu hỏi mới, **không có hình**. Đọc kỹ đề rồi tự viết.', 'A new stock table, a new question, **no picture**. Read carefully and write it.'],
   ['Đúng cả trên dữ liệu bạn không được xem. Lọc, gom, tính, xếp: đủ một câu báo cáo thật.', 'Đúng cả trên dữ liệu bạn không được xem. Lọc, gom, tính, xếp: đủ một báo cáo thật cho mùa diễn.', 'Right even on data you never saw. Filter, group, compute, sort: a real report for the show season.'],
 
-  /* ---------- episode 4 (light) ---------- */
   ['Tối nay mình giảm 20%! Chắc khách từ 6 lên 11 người mỗi giờ.', 'Đêm nhạc tối nay mình giảm 20%! Chắc khách từ 6 lên 11 người mỗi giờ.', 'Twenty percent off at tonight’s music night! Guests should go from 6 to about 11 an hour.'],
   ['Một người pha được 12 ly mỗi giờ, vậy là vẫn đủ… hay không?', 'Một người pha được 12 ly mỗi giờ, đêm nhạc thế này vẫn đủ… hay không?', 'One barista makes 12 drinks an hour, so is that still enough for a music night… or not?'],
   ['Đoán thử đi rồi mình quyết có thuê thêm người không.', 'Đoán thử đi rồi mình quyết có thuê thêm người cho đêm nhạc không.', 'Make a guess, then we decide whether to hire for the show.'],
   ['Quán chạy ngon rồi. Mùa sau mình muốn nhận đơn **qua mạng**!', 'Đêm nhạc chạy ngon rồi. Mùa sau mình muốn nhận đơn **qua mạng**!', 'The music nights run well. Next season I want to take orders **online**!'],
 
-  /* ---------- episode 5 (light) ---------- */
   ['Quán đông rồi, mình muốn khách **đặt món trên điện thoại** từ thứ Hai này!', 'Đêm nhạc đông quá, mình muốn khách **đặt món trên điện thoại** từ thứ Hai này!', 'Music nights are packed. I want guests **ordering on their phones** from Monday!'],
   ['Được, nhưng một mình mình, hai tuần. Không làm hết được đâu, phải chọn.', 'Được, nhưng một mình mình, hai tuần. Không kịp hết trước đêm nhạc đâu, phải chọn.', 'Fine, but it is just me and two weeks. We cannot build it all before the show, we have to choose.'],
   ['Mình ghi ra 8 thứ. Bạn giúp mình sắp thứ tự.', 'Mình ghi ra 8 thứ cho app của quán nhạc. Bạn giúp mình sắp thứ tự.', 'I wrote down eight things for the music café app. Help me rank them.'],
   ['App chạy rồi! Mà… cái tablet ở quầy cứ báo không có mạng.', 'App chạy kịp đêm nhạc rồi! Mà… cái tablet ở quầy cứ báo không có mạng.', 'The app is live in time for the show! Except… the counter tablet says it has no network.'],
 
-  /* ---------- episode 6 (light) ---------- */
   ['Khách đặt món rầm rầm mà tablet ở quầy cứ báo **không có mạng**!', 'Giữa đêm nhạc, khách đặt món rầm rầm mà tablet ở quầy cứ báo **không có mạng**!', 'Mid-show, orders are pouring in and the counter tablet says **no network**!'],
   ['Đơn là những gói tin. Mình dò xem đường đi của chúng đứt ở đâu.', 'Đơn gọi món là những gói tin. Mình dò xem đường đi của chúng đứt ở đâu.', 'Food and drink orders travel as packets. Let us find where their path breaks.'],
   ['Dây nhợ đây hết, bạn cứ cắm.', 'Dây nhợ sau sân khấu đây hết, bạn cứ cắm.', 'Here are all the cables from backstage. Plug away.'],
   ['Đơn chạy vèo vèo. Cả năm nay hệ thống dồn lại cả núi đơn hàng!', 'Đơn chạy vèo vèo. Mà cả năm nay kho nhạc của quán cũng phình to khủng khiếp!', 'Orders fly through. And over the year our song library has grown huge!'],
 
-  /* ---------- episode 7: one song among many ---------- */
   ['Tìm đơn #{} trong 31 đơn', 'Tìm bài #{0} trong 31 bài', 'Find song #{0} among 31', 'Find order #{} among 31'],
   ['Đơn xếp theo mã tăng dần, từ trái sang phải, từ trên xuống. Mỗi lá lật tốn một bước.', 'Bài hát xếp theo mã tăng dần, từ trái sang phải, từ trên xuống. Mỗi lá lật tốn một bước.', 'Songs are sorted by code, left to right, top to bottom. Each flip costs one step.'],
   ['Dạy máy tìm trong 100.000 đơn tối đa **{} bước**', 'Dạy máy tìm trong 100.000 bài tối đa **{0} bước**', 'Teach the machine to search 100,000 songs in **{0} steps** at most', 'Teach the machine to search 100,000 orders in **{} steps** at most'],
@@ -201,7 +189,6 @@ window.QuanMay.addTheme('music', { text: [
   ['17 đơn', '17 bài', '17 songs'],
   ['170 đơn', '170 bài', '170 songs'],
   ['1.700 đơn', '1.700 bài', '1,700 songs'],
-  /* the coding step */
   ['Mã của bạn lật bài', 'Mã của bạn lật thẻ bài hát', 'Your code flips the song cards'],
   ['Đây là mã tìm đơn đang chạy ở quán. Bấm **Chạy** để xem nó lật từng lá theo đúng từng dòng, rồi sửa cho tới khi mọi ca chỉ cần **5 lá**. `orders[i]` là lật lá ở vị trí `i`.', 'Đây là mã tìm bài hát đang chạy ở quán. Bấm **Chạy** để xem nó lật từng lá theo đúng từng dòng, rồi sửa cho tới khi mọi ca chỉ cần **5 lá**. `orders[i]` là lật lá ở vị trí `i`.', 'This is the song search the shop runs now. Press **Run** to watch it flip cards line by line, then fix it until every case needs only **5 cards**. `orders[i]` flips the card at position `i`.'],
   ['Đơn #{}, gần cuối dãy', 'Bài #{0}, gần cuối dãy', 'Song #{0}, near the end', 'Order #{}, near the end'],
@@ -229,25 +216,21 @@ window.QuanMay.addTheme('music', { text: [
   ['Gặp một món bằng ngân sách chưa chắc đã là món đầu tiên: bên trái có thể còn món cùng giá.', 'Gặp một vé bằng ngân sách chưa chắc đã là vé đầu tiên: bên trái có thể còn vé cùng giá.', 'Finding the budget is not enough: a ticket at the same price may sit further left.'],
   ['Đang tìm đơn #{}', 'Đang tìm bài #{0}', 'Looking for song #{0}', 'Looking for order #{}'],
 
-  /* ---------- episode 8 (light) ---------- */
   ['Lại có người uống **0₫**! Lần này không có mã TEST100 nào hết.', 'Đêm nhạc lại có người uống **0₫**! Lần này không có mã TEST100 nào hết.', 'Another **0₫** drink on music night! And this time no TEST100 code.'],
   ['Lần ở tập 3 mình hỏi bảng bằng SQL. Có người khác cũng đang “nói SQL” với nó.', 'Tập 3 mình hỏi bảng đơn vé bằng SQL. Có người khác cũng đang “nói SQL” với hệ thống.', 'In episode 3 we asked the ticket table in SQL. Someone else is speaking SQL to our system too.'],
   ['Hệ thống của quán, mình cho phép. Bạn cứ thử phá rồi vá lại.', 'Hệ thống của quán, mình cho phép. Bạn cứ thử phá rồi vá lại trước đêm nhạc sau.', 'It is our system and you have my permission. Break it, then fix it before the next show.'],
   ['Vá xong. Nhưng nửa đêm lại có người cứ thử đăng nhập trang quản lý…', 'Vá xong. Nhưng nửa đêm sau buổi diễn lại có người cứ thử đăng nhập trang quản lý…', 'Patched. But after the show, at night, someone keeps trying to log in to the admin page…'],
 
-  /* ---------- episode 9 (light) ---------- */
   ['Nửa đêm cứ có người **thử mật khẩu** trang quản lý của quán!', 'Diễn xong, nửa đêm cứ có người **thử mật khẩu** trang quản lý của quán!', 'After the shows, someone keeps **guessing the password** of our admin page all night!'],
   ['Mình đặt chuông. Nhạy quá thì réo hoài, lì quá thì lọt người.', 'Mình đặt chuông. Nhạy quá thì réo hoài như micro hú, lì quá thì lọt người.', 'I will set an alarm. Too sensitive and it howls like mic feedback, too dull and intruders slip by.'],
   ['Mỗi đêm mình chỉ chịu được **một lần réo nhầm** thôi đó.', 'Chạy đêm nhạc mệt rồi, mỗi đêm mình chỉ chịu được **một lần réo nhầm** thôi đó.', 'Show nights are tiring. I can only take **one false alarm** a night.'],
   ['Từ đó đêm yên tĩnh. Mà này, hè này bạn định đi thực tập phải không?', 'Từ đó diễn xong là đêm yên tĩnh. Mà này, hè này bạn định đi thực tập phải không?', 'Quiet nights after every show since. By the way, are you not applying for an internship this summer?'],
 
-  /* ---------- episode 10 (light) ---------- */
   ['Mai bạn phỏng vấn thực tập hả? Kể chuyện cái quán này đi!', 'Mai bạn phỏng vấn thực tập hả? Kể chuyện quán nhạc này đi!', 'Your internship interview is tomorrow? Tell them about our music café!'],
   ['Mình làm nhiều việc thật đấy. Khó là kể sao cho người ta **tin** và **hiểu**.', 'Mình làm nhiều việc cho các đêm nhạc thật đấy. Khó là kể sao cho người ta **tin** và **hiểu**.', 'I did real work for those music nights. The hard part is telling it so they **believe** and **understand** it.'],
   ['Chào bạn, mời ngồi. Mình bắt đầu nhé.', 'Chào bạn, mời ngồi. Nghe nói bạn giúp một quán có đêm nhạc, mình bắt đầu nhé.', 'Hello, take a seat. I hear you helped a music café. Shall we start?'],
   ['Đậu rồi! Từ cái kho đồ tới quán có chuông báo trộm, bạn đi cùng mình cả chặng.', 'Đậu rồi! Từ cái kho đồ tới quán nhạc có chuông báo trộm, bạn đi cùng mình cả chặng.', 'You got it! From a pile of boxes to a music café with an alarm, you were there all the way.'],
 
-  /* ---------- case A: the Friday show comes up short ---------- */
   ['Tối thứ Sáu từ 18:00 có NV03 và NV05. Sau 20:00 chỉ NV03 có quyền thu ngân.', 'Đêm diễn thứ Sáu từ 18:00 có NV03 và NV05. Sau 20:00 chỉ NV03 có quyền thu ngân.', 'Friday show night from 18:00: NV03 and NV05. After 20:00 only NV03 may work the till.'],
   ['Cuộn hoá đơn', 'Cuộn in vé', 'Ticket roll'],
   ['Phần in tối đó đã mất cùng lần xoá dữ liệu trước. Chỉ còn dòng tổng cuối ngày.', 'Phần in vé đêm đó đã mất cùng lần xoá dữ liệu trước. Chỉ còn dòng tổng cuối ngày.', 'That night’s ticket print-out went with the earlier data deletion. Only the day total is left.'],
@@ -303,7 +286,6 @@ window.QuanMay.addTheme('music', { text: [
   ['Nhật ký và đơn hàng phải còn đó để đối chiếu.', 'Nhật ký và đơn vé phải còn đó để đối chiếu.', 'Ticket orders and the log must remain for checking.'],
   ['Siết lại đi. Nhưng siết quá tay thì sáng mai quán không bán được.', 'Siết lại đi. Nhưng siết quá tay thì đêm diễn sau không bán được vé.', 'Tighten it up. But too tight and we cannot sell tickets for the next show.'],
   ['Đúng vai, đủ việc. Từ giờ muốn giảm tay phải có quản lý.', 'Đúng vai, đủ việc. Từ giờ muốn giảm tay giá vé phải có quản lý.', 'Right roles, enough rights. A manual ticket discount now needs the manager.'],
-  /* the extra query */
   ['Tối bạn được xem', 'Đêm diễn bạn được xem', 'The show night you can see'],
   ['Một tối khác (ẩn)', 'Một đêm diễn khác (ẩn)', 'Another show night (hidden)'],
   ['Hai bảng của tối bạn được xem', 'Hai bảng của đêm diễn bạn được xem', 'The two tables of the show night you can see'],
@@ -313,6 +295,5 @@ window.QuanMay.addTheme('music', { text: [
   ['Vụ đã khép. Đây là câu hỏi **chưa chặng nào dạy**: tìm thứ **không có** dòng đối chiếu.', 'Vụ đêm diễn đã khép. Đây là câu hỏi **chưa chặng nào dạy**: tìm thứ **không có** dòng đối chiếu.', 'The show night case is closed. This question was **in no stage**: find what has **no** matching row.'],
   ['Bạn vừa tìm ra thứ **không tồn tại** trong bảng kia. Kiểm toán thật làm đúng như vậy.', 'Bạn vừa tìm ra thứ **không tồn tại** trong bảng bán vé. Kiểm toán thật làm đúng như vậy.', 'You found what is **missing** from the sales table. Real audits do exactly this.'],
 
-  /* ---------- case B reuses the item names above: say why the counter has them ---------- */
 ] });
 })();

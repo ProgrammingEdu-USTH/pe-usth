@@ -5,10 +5,6 @@ export interface TestCase {
   expected: unknown;
 }
 
-/**
- * Đề Arena. `hiddenTests` (đầu vào lẫn đáp án) KHÔNG BAO GIỜ rời server;
- * không lưu đáp án mẫu dạng mã, chỉ có test.
- */
 export interface ArenaProblem {
   id: string;
   title: string;
@@ -23,7 +19,6 @@ export interface ArenaProblem {
   perTestMs: number;
 }
 
-/** Sinh `expected` của test ẩn bằng hàm tham chiếu. */
 export function buildHidden<A extends unknown[]>(
   argsList: A[],
   reference: (...args: A) => unknown,

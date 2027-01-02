@@ -1,25 +1,16 @@
-/* ══════════════════════════════════════════════════════════════════════
-   BOOKSHELF TOKENS — Bảng màu cho Tủ sách & 3 Khoá học Lofi
-   Đặt trong public/static/css để các CSS Module chỉ dùng var(--bs-*)
-   và đạt chuẩn lint:tokens + tương phản WCAG AA (>= 4.5:1).
-   ══════════════════════════════════════════════════════════════════════ */
-
 :root {
-  /* Chân trang nối liền chân tường của cảnh kệ sách. */
   --bs-extras-bg: #1a0f1d;
   --bs-extras-fg: #fff6ee;
   --bs-extras-soft: #dccbbd;
   --bs-extras-line: #44304c;
   --bs-extras-accent: #ffd08a;
   --bs-extras-accent-tint: #3a2734;
-  /* Màu chân tường của cảnh kệ sách (scripts/tu-sach vẽ tường tan vào đúng màu này): nền trang dưới chân cảnh. */
   --bs-canh: #1a0f1d;
-  /* Nền phòng Lofi & lớp phủ đồng bộ với #scrim trong scene.css */
   --bs-bg: #0d0b13;
   --bs-scrim-center: rgba(14, 10, 24, 0.35);
   --bs-scrim-edge: rgba(10, 7, 18, 0.72);
   --bs-glass: rgba(30, 21, 42, 0.58);
-  --bs-glass-dac: rgba(30, 21, 42, 0.92); /* thanh nổi trên giấy sáng */
+  --bs-glass-dac: rgba(30, 21, 42, 0.92);
   --bs-glass-hi: rgba(52, 38, 68, 0.68);
   --bs-glass-line: rgba(255, 236, 220, 0.14);
   --bs-glass-line-hi: rgba(255, 236, 220, 0.28);
@@ -30,18 +21,14 @@
   --bs-surface: rgba(25, 19, 36, 0.84);
   --bs-surface-border: rgba(255, 240, 224, 0.16);
 
-  /* Chữ trên nền tối */
   --bs-ink: #f8f3eb;
   --bs-ink-soft: #d4c8e2;
   --bs-ink-muted: #a699b6;
 
-  /* Kệ gỗ tủ sách */
   --bs-wood: #835737;
   --bs-wood-dark: #4a2d1b;
   --bs-wood-label: #f4dfbe;
 
-  /* Mặt giấy sách mở màu kem ấm */
-  /* Trùng màu giấy trong ảnh sách mở (public/tu-sach/mo-*.webp): tờ đang lật nằm ngay cạnh tờ trong ảnh. */
   --bs-paper: #f3e3c3;
   --bs-paper-edge: #dcc79f;
   --bs-paper-spine: rgba(65, 44, 24, 0.14);
@@ -51,16 +38,13 @@
   --bs-paper-ink: #2a1e16;
   --bs-paper-mute: #594638;
 
-  /* Trạng thái trung tính & hoàn thành */
   --bs-ok: #1b7f5a;
   --bs-ok-ink: #ffffff;
   --bs-ok-soft: rgba(27, 127, 90, 0.14);
 
-  /* Thanh cuộn rõ nét trên nền giấy kem */
   --bs-scrollbar-thumb: rgba(89, 70, 56, 0.55);
   --bs-scrollbar-track: rgba(203, 187, 160, 0.38);
 
-  /* Token cho đồ vật trang trí SVG / bảng mã */
   --bs-code-bg: rgba(18, 16, 28, 0.92);
   --bs-code-border: rgba(255, 236, 220, 0.14);
   --bs-code-green: #8be3a8;
@@ -72,7 +56,6 @@
   --bs-tape-bg: rgba(255, 248, 225, 0.45);
   --bs-shadow: rgba(6, 4, 12, 0.48);
 
-  /* Giá trị mặc định (sẽ được ghi đè bởi [data-course]) */
   --bs-primary: #4f7bb5;
   --bs-primary-text: #1f4578;
   --bs-primary-soft: rgba(79, 123, 181, 0.16);
@@ -86,21 +69,17 @@
   --bs-cta-alt-ink: #ffffff;
   --bs-ribbon: #e0b158;
 
-  /* Nhũ vàng: dấu "chặng này đã xong", trên nhãn chặng và trên tranh in trong trang giấy. */
   --bs-foil: #d9a441;
   --bs-foil-hi: #ffe3a0;
   --bs-foil-deep: #8a5a12;
 }
 
-/* Kính và mặt nút trên cảnh kệ sách: đặc hơn ở phòng đêm vì phía sau là cửa sổ và đèn. Bám `:root:has()` chứ
-   không khai thẳng trên [data-tu-sach]: khai trên phần tử con thì bảng màu của "Đài thiên văn" (đặt ở <html>) hết hiệu lực. */
 :root:has([data-tu-sach]) {
   --bs-glass: rgba(33, 20, 40, 0.88);
   --bs-glass-hi: rgba(74, 50, 84, 0.8);
   --bs-surface: rgba(29, 18, 36, 0.84);
 }
 
-/* Khoá 1: Python — vải xanh hải quân */
 [data-course="python"] {
   --bs-primary: #4a72a8;
   --bs-primary-text: #1f4270;
@@ -116,7 +95,6 @@
   --bs-ribbon: #e0b158;
 }
 
-/* Khoá 2: Database — vải xanh rêu */
 [data-course="sql"] {
   --bs-primary: #3f7a58;
   --bs-primary-text: #1d5235;
@@ -132,7 +110,6 @@
   --bs-ribbon: #e39d52;
 }
 
-/* Database Advanced — vải đỏ rượu */
 [data-course="database-advanced"] {
   --bs-primary: #a3473f;
   --bs-primary-text: #7a2620;
@@ -148,7 +125,6 @@
   --bs-ribbon: #d98f66;
 }
 
-/* Khoá 3: Machine Learning — vải tím than */
 [data-course="machine-learning"] {
   --bs-primary: #7a5aa8;
   --bs-primary-text: #4d3078;

@@ -1,6 +1,5 @@
 import { buildHidden, type ArenaProblem, type TestCase } from './types';
 
-/** Kadane. */
 export function reference(nums: number[]): number {
   let best = nums[0];
   let cur = nums[0];
@@ -17,7 +16,6 @@ const publicTests: TestCase[] = [
   { args: [[5, 4, -1, 7, 8]], expected: 23 },
 ];
 
-// Test hiệu năng: 5000 phần tử.
 const perfNums = Array.from({ length: 5000 }, (_, i) => ((i * 37) % 101) - 50);
 
 export const maxSubarray: ArenaProblem = {

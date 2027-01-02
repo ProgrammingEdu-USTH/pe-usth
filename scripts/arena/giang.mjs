@@ -1,6 +1,4 @@
-// Câu giải thích cho mỗi kiểu lỗi mà phân tích cây cú pháp sinh ra (phan-tich.py: dot_bien), kèm bài nên xem lại.
-// `cu` là chữ đúng trong lời giải, `moi` là chữ trong bản sai. Viết cho người mới: nói mã đang làm gì, rồi nói cần gì.
-const sau = (a, b) => (a > b ? b : a); // bài xem lại không được đứng sau bài của đề
+const sau = (a, b) => (a > b ? b : a);
 
 export const GIANG = {
   'moc-thieu': { on: 'PY09', giang: ({ cu, moi }) => `\`${moi}\` bỏ sót đúng giá trị nằm ở mốc. Đề tính cả mốc nên phải là \`${cu}\`.` },
@@ -30,7 +28,6 @@ export const GIANG = {
   'chi-so-lech': { on: 'PY07', giang: ({ cu }) => (cu === '-1' ? '`[0]` là phần tử đầu. Phần tử cuối là `[-1]`.' : 'Vị trí bị lệch một đơn vị. Python đếm từ 0.') },
 };
 
-/** {giang, on} cho một bản đột biến của đề thuộc bài `bai`. */
 export function giangCho(m, bai) {
   const g = GIANG[m.ma];
   if (!g) throw new Error(`phép đổi "${m.ma}" chưa có câu giải thích`);

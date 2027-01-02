@@ -56,7 +56,6 @@ function Cot({ ten, d }: { ten: string; d: Diem }) {
   );
 }
 
-/** Kết luận chỉ nói điều bốn câu đo cho thấy; không gọi đó là trình độ. */
 function ketLuan(t: Diem, s: Diem, giua: boolean): string {
   if (s.batDuoc > t.batDuoc) return `${giua ? 'Sau khi luyện' : 'Lần đo hai'}, bạn bắt được ${s.batDuoc} trên 2 lỗi, trước đó là ${t.batDuoc}.`;
   if (s.batDuoc === 2) return 'Cả hai lần bạn đều bắt được đủ hai lỗi.';
@@ -76,7 +75,6 @@ export default function PhieuView({ bai, onLamLai, onNguoiKhac }: { bai: BaiLam;
       await navigator.clipboard.writeText(ma);
       setDaChep('roi');
     } catch {
-      /* Trình duyệt trong ứng dụng nhắn tin hay chặn chép: bôi đen sẵn để người học tự chép. */
       const v = document.createRange();
       v.selectNodeContents(oMa.current!);
       const sel = window.getSelection();

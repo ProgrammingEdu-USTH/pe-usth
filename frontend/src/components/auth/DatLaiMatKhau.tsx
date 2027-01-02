@@ -1,6 +1,5 @@
 'use client';
 
-// Mở từ liên kết trong thư "đặt lại mật khẩu": `/reset-password#token=…`. Token ở fragment nên không lên máy chủ web.
 import Link from 'next/link';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 

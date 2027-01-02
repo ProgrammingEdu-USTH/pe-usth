@@ -1,10 +1,3 @@
-/**
- * "Thử cho hỏng" ở /ide (23/12/2026): máy tự chọn vài đầu vào đáng hỏi từ chính mã người học dán vào, người học nói kết quả
- * phải là gì, máy chạy thật rồi chỉ ra chỗ lệch.
- *
- * Bộ thử `pe_thu.py` chạy bằng Pyodide THẬT của trang, nạp đúng như worker nạp. Con số "lộ bao nhiêu hàm lỗi" không nằm ở đây
- * mà ở `scripts/thu-hong/do.py`; tệp này canh những điều người học thấy: hỏi đúng chỗ, không nói oan, không đứng máy.
- */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
@@ -32,7 +25,6 @@ before(async () => {
   trongPy = (bieu) => py.runPython(bieu);
 });
 
-/** Một đại diện cho mỗi thứ máy có thể trả lời, gom lại để kiểm lời nói. */
 const MAU = {
   loi: 'def trung_binh(diem):\n    return sum(diem) / len(diem)\nprint(trung_binh([7, 8]))\n',
   lau: 'def dem_nguoc(n):\n    while n != 0:\n        n = n - 1\n    return "xong"\nprint(dem_nguoc(3))\n',
@@ -49,7 +41,6 @@ test('hỏi đúng chỗ ranh giới có trong mã, không hỏi bừa', () => {
 });
 
 test('cùng một đoạn mã thì mọi lần đều hỏi đúng những câu ấy', () => {
-  // Danh sách dài và chuỗi là chỗ bộ thử phải tự sinh ngẫu nhiên, nên thử đúng chỗ đó.
   const ma = 'def dem(ds, tu):\n    n = 0\n    for i in range(len(ds) - 1):\n        if tu in ds[i] and len(ds[i]) > 3:\n            n += len(ds[i])\n    return n\nprint(dem(["trà đào", "cà phê", "trà"], "trà"))\n';
   const lan = Array.from({ length: 4 }, () => goi(thu(ma)).join(' · '));
   assert.ok(lan[0]);
@@ -125,7 +116,6 @@ test('24 hàm đúng do người khác viết: không lần nào máy chê ở m
   }
   assert.equal(soHam, 24);
 });
-/** Giá trị JSON viết thành Python. */
 const doc = (v) => (Array.isArray(v) ? `[${v.map(doc)}]` : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, w]) => `${JSON.stringify(k)}: ${doc(w)}`)}}`
   : v === null ? 'None' : v === true ? 'True' : v === false ? 'False' : JSON.stringify(v));
 

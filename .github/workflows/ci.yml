@@ -105,6 +105,42 @@ jobs:
             frontend/test-results
           retention-days: 7
 
+  hieu-nang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Cài Chromium cho Playwright
+        run: npx playwright install --with-deps chromium
+
+      - run: npm run test:hieu-nang
+        env:
+          CI: '1'
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: hieu-nang-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+
   thay-doi:
     runs-on: ubuntu-latest
     outputs:

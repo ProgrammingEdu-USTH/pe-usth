@@ -12,6 +12,7 @@ import { StreakService, toStudyDate } from 'src/common/streak/streak.service';
 import { AchievementsService } from 'src/achievements/achievements.service';
 import { CoursesService } from 'src/courses/courses.service';
 import { TX_OPTIONS } from 'src/common/prisma-tx.options';
+import { KHOA_HOC_THU, laBaiHocThu } from 'src/common/hoc-thu';
 
 const DEFAULT_XP = 50;
 const MAX_XP = 500;
@@ -57,6 +58,16 @@ export function withholdSolutionCode(
     step_4: { ...keptStep4, solutionWithheld: true },
   };
 }
+
+const COT_NOI_DUNG_BAI = {
+  id: true,
+  title: true,
+  subtitle: true,
+  module: true,
+  sortOrder: true,
+  xpReward: true,
+  contentJson: true,
+} as const;
 
 @Injectable()
 export class LessonsService {
@@ -134,13 +145,7 @@ export class LessonsService {
       this.prisma.lesson.findFirst({
         where: { courseId, sortOrder: lessonNo },
         select: {
-          id: true,
-          title: true,
-          subtitle: true,
-          module: true,
-          sortOrder: true,
-          xpReward: true,
-          contentJson: true,
+          ...COT_NOI_DUNG_BAI,
         },
       }),
       this.prisma.lessonProgress.findFirst({
@@ -194,6 +199,29 @@ export class LessonsService {
     }
 
     return { ok: true, lesson, completed };
+  }
+
+  async getTrialLessonContent(lessonNo: number) {
+    if (!laBaiHocThu(lessonNo)) {
+      throw new ForbiddenException({
+        code: 'LOGIN_REQUIRED',
+        message:
+          'Đăng nhập để học tiếp các bài sau — khách chỉ học thử vài bài đầu',
+      });
+    }
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { courseId: KHOA_HOC_THU, sortOrder: lessonNo },
+      select: COT_NOI_DUNG_BAI,
+    });
+    if (!lesson) throw new NotFoundException('Không tìm thấy bài học');
+
+    return {
+      ok: true,
+      lesson: isSelfTestGateLesson(lesson.contentJson)
+        ? { ...lesson, contentJson: withholdSolutionCode(lesson.contentJson) }
+        : lesson,
+      completed: false,
+    };
   }
 
   async completeLesson(

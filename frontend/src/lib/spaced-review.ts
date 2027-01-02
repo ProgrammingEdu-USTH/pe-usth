@@ -1,3 +1,5 @@
+import { khoHoc } from './kho-hoc.ts';
+
 export type CauOn = {
   maBai: string;
   lessonNo: number;
@@ -27,11 +29,7 @@ export const TRAN_HANG_CHO = 40;
 type Kho = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function khoCucBo(): Kho | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 export function docHangCho(courseId: string, kho: Kho | null = khoCucBo()): CauOn[] {

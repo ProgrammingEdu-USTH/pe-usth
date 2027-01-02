@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaClient } from '../src/generated/prisma';
-import { PrismaNeon } from '@prisma/adapter-neon';
+import { taoAdapter } from '../src/prisma/tao-adapter';
 import {
   validateStudioLesson,
   type StudioLesson,
@@ -173,7 +173,7 @@ async function main() {
   );
 
   const prisma = new PrismaClient({
-    adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }),
+    adapter: taoAdapter(process.env.DATABASE_URL!),
   });
   try {
     const course = await prisma.course.findUnique({ where: { id: COURSE_ID } });

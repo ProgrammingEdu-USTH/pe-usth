@@ -20,10 +20,10 @@ function stub() {
   return self;
 }
 
-function load(storage = {}, search = '') {
+function load(storage = {}, search = '', user = null) {
   const memory = new Map(Object.entries(storage));
   const ready = [];
-  const window = { addEventListener() {}, scrollTo() {}, location: { search } };
+  const window = { addEventListener() {}, scrollTo() {}, location: { search }, PE_VAI_TRO: { vaiTro: () => (user ? 'nguoi-dung' : 'khach'), sub: () => user } };
   const context = {
     window, URLSearchParams,
     document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener: (name, fn) => name === 'DOMContentLoaded' && ready.push(fn) },
@@ -83,10 +83,10 @@ test('khảo sát: gợi ý theo mục tiêu thực tập, câu đoán sai kéo 
 });
 
 test('hồ sơ đã lưu bị hỏng hoặc lạ thì dùng quán nước; ?goi= chỉ để xem, không ghi lại', () => {
-  for (const bad of ['{"profile":5,"bets":"x"}', '{"profile":{"interest":"constructor"}}', '{"profile":{"interest":"__proto__"}}']) assert.equal(load({ 'quanmay.v1': bad }).interest(), 'cafe');
-  const saved = { 'quanmay.v1': JSON.stringify({ profile: { interest: 'music' } }) };
-  assert.equal(load(saved).interest(), 'music');
-  const demo = load(saved, '?goi=football');
+  for (const bad of ['{"profile":5,"bets":"x"}', '{"profile":{"interest":"constructor"}}', '{"profile":{"interest":"__proto__"}}']) assert.equal(load({ 'quanmay.v1:ua1': bad }, '', 'a1').interest(), 'cafe');
+  const saved = { 'quanmay.v1:ua1': JSON.stringify({ profile: { interest: 'music' } }) };
+  assert.equal(load(saved, '', 'a1').interest(), 'music');
+  const demo = load(saved, '?goi=football', 'a1');
   assert.equal(demo.interest(), 'football');
   assert.equal(demo.lib.S.profile.interest, 'music');
   assert.equal(load({}, '?goi=<script>').interest(), 'cafe');
@@ -94,16 +94,17 @@ test('hồ sơ đã lưu bị hỏng hoặc lạ thì dùng quán nước; ?goi=
 
 test('khảo sát chung của web là câu mặc định của quán: không ghi đè, không thắng điều người học tự chọn', () => {
   const chup = (khaoSat, v = 1) => ({ 'pe-ho-so-chup-v1': JSON.stringify({ v, khaoSat }) });
-  const QM = load(chup({ interest: 'football', year: '2', career_target: 'database' }));
+  const QM = load(chup({ interest: 'football', year: '2', career_target: 'database' }), '', 'a1');
   assert.deepEqual(plain(QM.who()), { interest: 'football', year: '2', goal: 'data' });
   assert.equal(QM.lib.S.profile, null, 'chép câu trả lời vào sổ của quán thì sửa ở /khao-sat không còn tới đây');
   assert.equal(QM.rank(['ep5', 'ep2', 'ep3'])[0], 'ep3', 'mục tiêu dữ liệu thì tập dữ liệu lên đầu');
+  assert.deepEqual(plain(load(chup({ interest: 'football' })).who()), { interest: 'cafe' }, 'khách thấy câu trả lời của người dùng máy trước');
   QM.lib.S.profile = { interest: 'music', year: '3', goal: 'web' };
   assert.deepEqual(plain(QM.who()), { interest: 'music', year: '3', goal: 'web' });
   QM.lib.S.profile = { interest: 'cafe', skipped: true };
   assert.equal(QM.interest(), 'football');
   for (const la of [chup({ interest: 'football' }, 2), chup({ interest: 'constructor', year: 9, career_target: '__proto__' }), { 'pe-ho-so-chup-v1': '{hỏng' }, chup(null)]) {
-    assert.deepEqual(plain(load(la).who()), { interest: 'cafe' });
+    assert.deepEqual(plain(load(la, '', 'a1').who()), { interest: 'cafe' });
   }
 });
 

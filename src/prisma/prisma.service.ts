@@ -5,7 +5,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { PrismaClient } from 'src/generated/prisma';
-import { PrismaNeon } from '@prisma/adapter-neon';
+import { taoAdapter } from './tao-adapter';
 import {
   findPendingMigrations,
   readRepoMigrations,
@@ -17,8 +17,7 @@ export class PrismaService
   implements OnModuleDestroy, OnModuleInit
 {
   constructor() {
-    const adapter = new PrismaNeon({
-      connectionString: process.env.DATABASE_URL!,
+    const adapter = taoAdapter(process.env.DATABASE_URL!, {
       connectionTimeoutMillis: 30_000,
       idleTimeoutMillis: 30_000,
       max: Number(process.env.DB_POOL_MAX ?? 50),

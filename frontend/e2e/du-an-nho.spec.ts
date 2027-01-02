@@ -19,6 +19,20 @@ function demRaNgoai(page: Page) {
   return ds;
 }
 const khongTran = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+const TOKEN_NGUOI_DUNG = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+const dangNhapSan = (page: Page) => page.addInitScript((a) => localStorage.setItem('pe_access', a), TOKEN_NGUOI_DUNG);
+const khoaHocConLai = (page: Page) => page.evaluate(() => [localStorage, sessionStorage].flatMap((kho) => Object.keys(kho))
+  .filter((k) => /^(pe-ho-so-v1|pe-hoi-nhanh-v1|pe-du-an:|pe-khao-sat-vua-lam|pe-ho-so-chup-v1)/.test(k)));
+async function demGhi(page: Page) {
+  const ds: string[] = [];
+  await page.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, (r) => {
+    const req = r.request();
+    const duong = new URL(req.url()).pathname;
+    if (req.method() !== 'GET' && req.method() !== 'OPTIONS') ds.push(`${req.method()} ${duong}`);
+    return r.abort('connectionrefused');
+  });
+  return ds;
+}
 const nutNho = (page: Page) => page.locator('main [data-buoc] :is(button, input, summary):visible').evaluateAll((ds) =>
   ds.map((d) => [d.textContent, Math.round(d.getBoundingClientRect().height)] as const).filter(([, cao]) => cao < 44));
 
@@ -27,8 +41,12 @@ const SUA_THIEU = 'def thoi_luong(giay):\n    phut = giay // 60\n    con_lai = g
 test.describe('điện thoại 390×664', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
-  test('từ thẻ gợi ý tới chương trình chạy được: chạm nút nào cũng thấy kết quả trong màn, không gì rời máy', async ({ page }) => {
+  for (const laNguoiDung of [false, true]) test(laNguoiDung
+    ? 'người dùng: từ thẻ gợi ý tới chương trình chạy được, tải lại không mất bài, tiến độ không bị gửi đi'
+    : 'khách: từ thẻ gợi ý tới chương trình chạy được, chạm nút nào cũng thấy kết quả trong màn, không gì rời máy, máy không lưu gì', async ({ page }) => {
     test.setTimeout(240_000);
+    const ghi = laNguoiDung ? await demGhi(page) : [];
+    if (laNguoiDung) await dangNhapSan(page);
     const raNgoai = demRaNgoai(page);
     const [d] = DU_AN_NHO;
     await page.goto('/ide');
@@ -73,7 +91,11 @@ test.describe('điện thoại 390×664', () => {
     await thay(nut(page, 'Viết thêm một hàm'));
     expect(await nutNho(page)).toEqual([]);
 
-    await page.reload();
+    if (laNguoiDung) {
+      await page.reload();
+    } else {
+      await nut(page, 'Viết thêm một hàm').tap();
+    }
     await buoc(page, 3);
     const ma = await oMa(page).inputValue();
     expect(ma).toContain(d.ham[0].cachViet);
@@ -98,7 +120,13 @@ test.describe('điện thoại 390×664', () => {
       await o.press('Enter');
     }
     await expect(page.getByRole('region', { name: 'Kết quả' })).toContainText('1:30 [####------] 3:20');
-    expect(raNgoai).toEqual([]);
+    if (laNguoiDung) {
+      expect(ghi.filter((x) => x !== 'POST /api/python/run'), 'chỉ lượt chạy mã ở Bàn thí nghiệm được gửi đi').toEqual([]);
+      expect(await khoaHocConLai(page)).toContain(`pe-du-an:${d.id}:u1`);
+    } else {
+      expect(raNgoai).toEqual([]);
+      expect(await khoaHocConLai(page), 'khách mà máy còn lưu bài dự án').toEqual([]);
+    }
   });
 });
 
@@ -108,6 +136,7 @@ test.describe('điện thoại 360×640', () => {
   for (const d of DU_AN_NHO) {
     test(`${d.ten}: máy tìm giúp, cách viết mẫu qua được, một lần sai được ghi vào gợi ý`, async ({ page }) => {
       test.setTimeout(180_000);
+      await dangNhapSan(page);
       await page.goto(`/du-an/${d.id}`);
       await buoc(page, 1);
       const kqGo = page.getByText('đúng như đề bài');
@@ -119,7 +148,7 @@ test.describe('điện thoại 360×640', () => {
       await nut(page, 'Sửa mã').tap();
       await nut(page, 'Thử cho hỏng').tap();
       await ket(page, 'lech');
-      const truot = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).ham[0].truot, `pe-du-an:${d.id}`);
+      const truot = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).ham[0].truot, `pe-du-an:${d.id}:u1`);
       expect(await truot()).toBe(0);
       await oMa(page).fill(`${d.ham[0].coSan.split('\n')[0]}\n    return 0`);
       await nut(page, 'Thử cho hỏng').tap();
@@ -144,6 +173,7 @@ test.describe('điện thoại 360×640', () => {
 test('máy tính: Tab thụt dòng, Ctrl+Enter thử, Esc ra khỏi ô; làm sai thì dự án khác nêu đúng lần đó', async ({ page }) => {
   test.setTimeout(180_000);
   const [, d] = DU_AN_NHO;
+  await dangNhapSan(page);
   await page.goto(`/du-an/${d.id}`);
   await page.getByLabel('Hoá đơn (nghìn đồng)').fill('100');
   await page.getByLabel('Số người').fill('3');

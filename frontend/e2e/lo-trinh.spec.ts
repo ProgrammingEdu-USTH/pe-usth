@@ -12,7 +12,7 @@ async function chuanBi(page: Page, opts: { coPhien: boolean; diem: number }) {
   const goi: string[] = [];
   const nop: { answers?: unknown[] } = {};
   let vung = false;
-  if (opts.coPhien) await page.addInitScript(() => window.localStorage.setItem('pe_access', 'h.eyJ4IjoxfQ.s'));
+  if (opts.coPhien) await page.addInitScript(() => window.localStorage.setItem('pe_access', 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s'));
   await page.route(/\/api\/(enrolled|courses\/python_advanced\/module-tests.*|quizzes\/\d+\/submit)(\?.*)?$/, (r) => {
     const u = new URL(r.request().url()).pathname;
     goi.push(`${r.request().method()} ${u}`);
@@ -44,7 +44,10 @@ test.describe('Bản đồ toàn khoá · kiểm tra cuối phần', () => {
     const { goi } = await chuanBi(page, { coPhien: false, diem: 9 });
     await page.goto(BAN_DO);
     await nut(page, 'py-nen').click();
-    await expect(page.getByText('Cần có tài khoản để làm bài kiểm tra')).toBeVisible();
+    const moi = page.locator('[data-loi-moi-dang-nhap="kiem-tra-phan"]');
+    await expect(moi).toBeVisible();
+    await expect(moi).toContainText('Bài kiểm tra cuối phần dành cho tài khoản đã đăng nhập.');
+    await expect(moi.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', /^\/login\?next=%2Flo-trinh/);
     await expect(page.getByRole('button', { name: /Làm bài kiểm tra/ })).toHaveCount(0);
     expect(goi.filter((g) => g.includes('module-tests'))).toEqual([]);
   });

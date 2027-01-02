@@ -1,3 +1,5 @@
+import { khoHoc } from './kho-hoc.ts';
+
 export const STATIC_COURSES = {
   database: { title: 'Database', slug: 'sql' },
   database_advanced: { title: 'Database Advanced', slug: 'database-advanced' },
@@ -23,11 +25,7 @@ export function doneKey(courseId: StaticCourseId): string {
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 function thisBrowser(): Store | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 export function readDone(courseId: StaticCourseId, store: Store | null = thisBrowser()): number[] {

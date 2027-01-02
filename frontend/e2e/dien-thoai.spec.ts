@@ -14,7 +14,16 @@ const rows: Row[] = JSON.parse(
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
 
-async function giaApi(page: Page, dongY: object = {}) {
+const TOKEN = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+const dangNhap = (page: Page) =>
+  page.addInitScript((a) => {
+    try {
+      localStorage.setItem('pe_access', a);
+    } catch {}
+  }, TOKEN);
+
+async function giaApi(page: Page, dongY: object = {}, coPhien = true) {
+  if (coPhien) await dangNhap(page);
   const daHoanThanh: number[] = [];
   const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
   await page.route(`${API}/**`, async (route: Route) => {
@@ -40,7 +49,7 @@ async function giaApi(page: Page, dongY: object = {}) {
     }
     if (p === '/api/enrolled')
       return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: rows.length }] });
-    return tra({ ok: true, id: 1, role: 'user', email: 'fx@guest.local', name: 'Khách thử', access: 'fx', streak: 0 });
+    return tra({ ok: true, id: 1, role: 'user', email: 'fx@x.vn', name: 'Người thử', access: TOKEN, streak: 0 });
   });
   return daHoanThanh;
 }
@@ -201,8 +210,9 @@ test('bài tập vẽ hình, máy nằm ngang: hình cao hơn màn thì dòng l�
 test('khoá không chấm điểm: xem lời giải mẫu không bị doạ trừ điểm', async ({ page }) => {
   const tep = join(__dirname, '..', 'public', 'static', 'courses', 'machine_learning', 'lessons', '1.json');
   const { revision } = JSON.parse(readFileSync(tep, 'utf8')).contentJson;
+  await giaApi(page);
   await page.addInitScript((revision) => {
-    localStorage.setItem('pe-studio-lesson-v1:-1:machine_learning:1', JSON.stringify({ step: 99, code: '', revision }));
+    localStorage.setItem('pe-studio-lesson-v1:-1:machine_learning:1:u1', JSON.stringify({ step: 99, code: '', revision }));
   }, revision);
   await page.goto('/lesson/machine_learning?lesson=0');
   await page.locator('[data-cta="back"]').tap();
@@ -213,6 +223,7 @@ test('khoá không chấm điểm: xem lời giải mẫu không bị doạ tr�
 });
 
 test('máy không cho lưu bản nháp: câu báo đọc được ở mọi khổ, không bị cắt cùng nhãn "Tiến độ tự lưu"', async ({ page }) => {
+  await giaApi(page);
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException('đầy', 'QuotaExceededError');
@@ -230,12 +241,12 @@ test('máy không cho lưu bản nháp: câu báo đọc được ở mọi kh�
 });
 
 test('máy không cho lưu bản nháp mà trang cũng đang xin đồng ý: hai khối không chồng lên bài cùng lúc', async ({ page }) => {
+  await giaApi(page, { shouldAsk: true, version: 1 });
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException('đầy', 'QuotaExceededError');
     };
   });
-  await giaApi(page, { shouldAsk: true, version: 1 });
   await page.goto('/lesson/python_advanced?lesson=0');
   const bao = page.locator('[data-thanh-duoi]').getByText(/Không lưu được bản nháp/);
   const khong = page.getByRole('button', { name: 'Không, cảm ơn' });
@@ -298,6 +309,7 @@ test('bảng từng bước: thấy cột "Sau đó" mà không phải vuốt ng
 });
 
 test('màn tổng kết: chữ cách mép giấy, nhãn nút cuối nằm trên một dòng', async ({ page }) => {
+  await giaApi(page);
   await page.goto('/lesson/database?lesson=0');
   for (let i = 0; i < 20 && !/Đánh dấu/.test(await nutChinh(page).innerText()); i++) {
     const truoc = await page.locator('header').innerText();
@@ -369,7 +381,7 @@ async function moGocHoc(page: Page, hash = '') {
           body: JSON.stringify({
             enrolled: [{ courseId: 'python_advanced', id: 'python_advanced', completedLessonNumbers: [1, 2, 3], totalLessons: rows.length }],
             xp: 45,
-            name: 'Khách thử',
+            name: 'Người thử',
             achievements: [],
             leaderboard: {
               entries: Array.from({ length: 11 }, (_, i) => ({ rank: i + 1, name: `Học viên ${i + 1}`, value: 200 - i * 10, is_me: i === 10 })),
@@ -379,7 +391,6 @@ async function moGocHoc(page: Page, hash = '') {
   );
   await page.addInitScript(() => {
     sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
-    localStorage.setItem('pe_access', 'fx');
   });
   await page.goto(`/${hash}`);
   await expect(page.locator('#app')).not.toHaveClass(/intro/, { timeout: 15_000 });
@@ -513,7 +524,7 @@ test('Góc học, màn Ôn tập: nói đề ôn ở đâu, bấm được vào 
 });
 
 test('đăng ký khi bàn phím đang mở: phím "Tiếp" sang ô kế, sai ô nào thì về ô đó và đọc được câu lỗi', async ({ page }) => {
-  await giaApi(page);
+  await giaApi(page, {}, false);
   await page.goto('/register');
   await page.waitForLoadState('networkidle');
   await page.setViewportSize({ width: 390, height: 340 });
@@ -538,6 +549,7 @@ test('đăng ký khi bàn phím đang mở: phím "Tiếp" sang ô kế, sai ô 
 });
 
 async function moMayTinh(page: Page, app: 'arena' | 'project') {
+  await dangNhap(page);
   await page.route(`${API}/**`, (r) => r.abort());
   await page.goto('/may-tinh');
   const may = page.frameLocator('iframe[title="Máy tính Góc học"]');
@@ -681,14 +693,24 @@ const oMa = (page: Page) => page.getByRole('region', { name: 'Trình soạn th�
 
 async function moIde(page: Page, ma: string) {
   await giaApi(page);
+  await page.route(`${API}/api/python/run`, (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fallback()
+      : route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' },
+          body: JSON.stringify({ error: { status: 503, message: 'tắt', code: 'GRADER_OFFLINE' } }),
+        }),
+  );
   await page.addInitScript((m) => {
-    if (!sessionStorage.getItem('da-gieo')) localStorage.setItem('pe_ide_code', m);
+    if (!sessionStorage.getItem('da-gieo')) localStorage.setItem('pe_ide_code:u1', m);
     sessionStorage.setItem('da-gieo', '1');
   }, ma);
   await page.goto('/ide');
   await oMa(page).waitFor({ state: 'attached' });
 }
-const maDaLuu = (page: Page) => page.evaluate(() => localStorage.getItem('pe_ide_code'));
+const maDaLuu = (page: Page) => page.evaluate(() => localStorage.getItem('pe_ide_code:u1'));
 
 test('/ide: "Xem từng bước" đưa hàng nút bước vào màn', async ({ page }) => {
   await moIde(page, 'tong = 0\nfor i in range(3):\n    tong += i\nprint(tong)\n');
@@ -824,8 +846,6 @@ test('/ide, đang chờ máy chủ chạy ví dụ mà lấy mã của link về
       body: JSON.stringify({ error: { status: 503, message: 'tắt', code: 'GRADER_OFFLINE' } }),
     });
   });
-  const than = Buffer.from(JSON.stringify({ email: 'nguoi@dung.vn', exp: 4_102_444_800 })).toString('base64url');
-  await page.addInitScript((t) => localStorage.setItem('pe_access', t), `x.${than}.x`);
   await page.goto(`/ide#code=${maHoa('print("ma cua link")\n')}`);
   await page.locator('select').selectOption({ index: 1 });
   await page.getByRole('button', { name: '▶ Chạy' }).tap();
@@ -851,7 +871,7 @@ test('/ide mở hai thẻ: thẻ cũ chọn ví dụ không xoá đoạn mã th�
   await expect(the2.getByRole('button', { name: 'Lấy lại mã trước đó' })).toBeVisible();
   await the2.close();
   await page.locator('select').selectOption({ index: 2 });
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('pe_ide_code_cu'))).toContain('bai_o_the_hai');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pe_ide_code_cu:u1'))).toContain('bai_o_the_hai');
 });
 
 for (const [rong, height, cao] of [[[320], 568, 180], [[360, 384, 390], 640, 130], [[640], 360, 90]] as const) {
@@ -867,6 +887,7 @@ for (const [rong, height, cao] of [[[320], 568, 180], [[360, 384, 390], 640, 130
 }
 
 test('mini project: chấm xong thấy kết quả, "Chặng sau" đưa đề mới vào màn, không mời bấm Ctrl + Enter', async ({ page }) => {
+  await dangNhap(page);
   await page.goto('/du-an/bao-cao-doanh-thu');
   await page.getByRole('button', { name: /^Chạy và chấm chặng 1/ }).tap();
   const kq = page.getByRole('region', { name: 'Kết quả chấm' });
@@ -892,6 +913,7 @@ function tuongPhanTrenGiay(chu: string, nen: string) {
 }
 
 test('trang nền giấy: chữ trên thanh điều hướng vẫn đọc được khi cuộn qua tờ giấy sáng', async ({ page }) => {
+  await dangNhap(page);
   for (const duong of ['/lo-trinh', '/lo-trinh/backend', '/du-an/bao-cao-doanh-thu']) {
     await page.goto(duong);
     const dai = page.getByRole('navigation', { name: 'Các khu trong phòng' });

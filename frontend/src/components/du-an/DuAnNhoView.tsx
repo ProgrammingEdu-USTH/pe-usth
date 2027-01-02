@@ -20,6 +20,7 @@ import { catMa } from '@/lib/ma-cu';
 import { phienTrongMay } from '@/lib/so-nguoi-hoc';
 import { thuTrongTrinhDuyet } from '@/lib/thu-hong/chay';
 import type { KetQuaLuot } from '@/lib/thu-hong/kieu';
+import { useVaiTro } from '@/lib/use-vai-tro';
 
 import TheGoiY from './TheGoiY';
 import styles from './du-an.module.css';
@@ -356,7 +357,7 @@ function VietHam({ du, i, t, bai, onMa, onHam, onTiep }: {
           )}
         </div>
       )}
-      {b && <p className={s.nho}>Quên cách viết? Xem lại bài <Link href={b.href}>{b.ten}</Link>. Mã ở đây được giữ trên máy này.</p>}
+      {b && <p className={s.nho}>Quên cách viết? Xem lại bài <Link href={b.href}>{b.ten}</Link>.</p>}
     </>
   );
 }
@@ -371,6 +372,7 @@ function Xong({ du, t, bai, onMoIde, onLamLai, onSua }: {
   onLamLai: () => void;
   onSua: () => void;
 }) {
+  const laKhach = useVaiTro() === 'khach';
   return (
     <>
       <p className={s.ke}>Hai hàm của bạn giờ là một chương trình chạy được. {du.sanPham}.</p>
@@ -380,7 +382,7 @@ function Xong({ du, t, bai, onMoIde, onLamLai, onSua }: {
           <li key={h.ten}><code>{h.ten}</code>: {noiKet(t.ham[i])}. Hàm này luyện bài <Link href={bai[h.bai].href}>{bai[h.bai].ten}</Link>.</li>
         ))}
       </ul>
-      <p className={s.nho}>Kết quả này chỉ lưu trên máy bạn, dùng để gợi ý bài tiếp theo.</p>
+      <p className={s.nho}>{laKhach ? 'Bạn chưa đăng nhập nên kết quả này không được lưu: tải lại trang là mất.' : 'Kết quả này chỉ lưu trên máy bạn, dùng để gợi ý bài tiếp theo.'}</p>
       <TheGoiY bai={bai} />
       <p className={s.nut}>
         <button type="button" className={styles.nutPhu} onClick={onSua}>Xem lại mã</button>

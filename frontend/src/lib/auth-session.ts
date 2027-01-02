@@ -1,5 +1,10 @@
-import { accessDangLuu, apiFetch, apiOrigin, datPhienTam, luuPhienMoi, xoaPhien } from './api.ts';
+import {
+  accessDangLuu, apiOrigin, datPhienTam, ghiMocDangXuat, hanGiuKhoa, lanLuot, luuPhienMoi, xoaPhien,
+} from './api.ts';
 import { quenDaHoi } from './da-hoi-dong-y.ts';
+import { emailTuToken, subTuToken, vaiTroTuToken, type VaiTro } from './phien-token.ts';
+
+export type { VaiTro };
 
 export const PHONE_REGEX = /^(0\d{9}|\+\d{1,3}\d{9})$/;
 export const MAT_KHAU_TOI_THIEU = 8;
@@ -13,16 +18,14 @@ const MANG =
   'Không kết nối được máy chủ. Nếu máy chủ vừa được đánh thức thì đợi khoảng 30 giây rồi thử lại.';
 const KHONG_PHIEN = 'Máy chủ không trả phiên đăng nhập. Thử lại sau ít phút.';
 
-export function emailTuToken(access: string | null | undefined): string | null {
-  if (!access) return null;
-  try {
-    const payload = access.split('.')[1];
-    if (!payload) return null;
-    const email = (JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { email?: unknown }).email;
-    return typeof email === 'string' ? email : null;
-  } catch {
-    return null;
-  }
+export { emailTuToken };
+
+export function vaiTro(access: string | null | undefined = accessDangLuu()): VaiTro {
+  return vaiTroTuToken(access);
+}
+
+export function subHienTai(access: string | null | undefined = accessDangLuu()): string | null {
+  return vaiTroTuToken(access) === 'nguoi-dung' ? subTuToken(access) : null;
 }
 
 export type LoaiTaiKhoan = 'khong' | 'khach' | 'that';
@@ -97,11 +100,14 @@ export async function dangNhap(dinhDanh: string, matKhau: string, nhoPhien = tru
   const d = dinhDanh.trim();
   if (!d || !matKhau) return { ok: false, loi: 'Nhập email hoặc số điện thoại và mật khẩu.', o: d ? 'matKhau' : 'dinhDanh' };
   try {
-    const res = await fetch(`${apiOrigin()}/auth/login`, {
-      ...JSON_POST,
-      body: JSON.stringify({ email: d, password: matKhau, ...(nhoPhien ? {} : { remember: false }) }),
+    return await lanLuot(async () => {
+      const res = await fetch(`${apiOrigin()}/auth/login`, {
+        ...JSON_POST,
+        signal: hanGiuKhoa(),
+        body: JSON.stringify({ email: d, password: matKhau, ...(nhoPhien ? {} : { remember: false }) }),
+      });
+      return xuLy(res, false, !nhoPhien);
     });
-    return await xuLy(res, false, !nhoPhien);
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -139,8 +145,10 @@ export const LY_DO_MANG_XA_HOI: Record<string, string> = {
 
 export async function nhanPhienMangXaHoi(): Promise<KetQua> {
   try {
-    const res = await fetch(`${apiOrigin()}/auth/refresh`, { ...JSON_POST, body: '{}' });
-    return await xuLy(res, false, false);
+    return await lanLuot(async () => {
+      const res = await fetch(`${apiOrigin()}/auth/refresh`, { ...JSON_POST, signal: hanGiuKhoa(), body: '{}' });
+      return xuLy(res, false, false);
+    });
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -177,14 +185,13 @@ export async function datLaiMatKhau(token: string, matKhau: string, nhapLai: str
   }
 }
 
-export async function dangKy(f: FormDangKy, access: string | null = accessDangLuu()): Promise<KetQua> {
+export async function dangKy(f: FormDangKy): Promise<KetQua> {
   const sai = kiemTraDangKy(f);
   if (sai) return { ok: false, ...sai };
-  const nangCap = laKhach(access);
   try {
     const opts = { ...JSON_POST, body: JSON.stringify(soanDangKy(f)) };
-    const res = nangCap ? await apiFetch('/api/auth/upgrade', opts) : await fetch(`${apiOrigin()}/auth/register`, opts);
-    return await xuLy(res, nangCap);
+    return await lanLuot(async () =>
+      xuLy(await fetch(`${apiOrigin()}/auth/register`, { ...opts, signal: hanGiuKhoa() }), false));
   } catch {
     return { ok: false, loi: MANG };
   }
@@ -192,9 +199,14 @@ export async function dangKy(f: FormDangKy, access: string | null = accessDangLu
 
 export async function dangXuat(): Promise<void> {
   quenDaHoi();
+  ghiMocDangXuat();
+  xoaPhien();
   try {
-    await fetch(`${apiOrigin()}/auth/logout`, { ...JSON_POST, body: '{}' });
+    sessionStorage.removeItem('edu_courses_cache_v1');
   } catch {
   }
-  xoaPhien();
+  try {
+    await lanLuot(() => fetch(`${apiOrigin()}/auth/logout`, { ...JSON_POST, signal: hanGiuKhoa(), body: '{}' }));
+  } catch {
+  }
 }

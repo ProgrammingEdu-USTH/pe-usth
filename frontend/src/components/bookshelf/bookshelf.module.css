@@ -189,6 +189,11 @@
   }
 }
 
+.bookKhoa {
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .bookCta {
   display: inline-flex;
   align-items: center;

@@ -5,6 +5,10 @@ import { test, expect, Page } from '@playwright/test';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
+const TOKEN_NGUOI_DUNG = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+const dangNhapGia = (x: { addInitScript: Page['addInitScript'] }) =>
+  x.addInitScript((a) => { try { localStorage.setItem('pe_access', a); } catch {  } }, TOKEN_NGUOI_DUNG);
+
 type Offender = { sel: string; left: number; right: number };
 type Audit = { vw: number; scrollW: number; offenders: Offender[] };
 
@@ -114,6 +118,7 @@ test('/ide cửa sổ hẹp dùng chuột: trình soạn thảo còn tải thì 
 });
 
 test('điện thoại: thanh trên không cuộn ngang, mục nào cũng trong màn và cao ≥ 44px', async ({ page }) => {
+  await dangNhapGia(page);
   await page.goto('/ide', { waitUntil: 'domcontentloaded' });
   const nav = page.locator('header nav');
   await expect(nav.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
@@ -206,6 +211,7 @@ test('trang chủ: HTML thô của máy chủ có điều hướng và chữ, kh
 
 test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, Bàn thí nghiệm, Đấu trường', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await dangNhapGia(context);
   await context.route(/\/(api|auth)\//, (r) => r.abort());
   const page = await context.newPage();
   const loi: string[] = [];
@@ -239,6 +245,7 @@ test('/may-tinh 375×812: máy tính ăn hết màn, mở được Sổ Học, B
 test('mini project điện thoại: bật Save-Data thì không tự tải Python, tắt thì tải trước', async ({ browser }) => {
   const dem = async (saveData: boolean) => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await dangNhapGia(ctx);
     await ctx.addInitScript((v) => Object.defineProperty(navigator, 'connection', { value: { saveData: v, effectiveType: '4g' } }), saveData);
     let n = 0;
     ctx.on('request', (r) => { if (r.url().includes('/pyodide/')) n += 1; });
@@ -255,6 +262,7 @@ test('mini project điện thoại: bật Save-Data thì không tự tải Pytho
 
 test('mini project điện thoại: Chạy giữa lúc tải trước hiện tiến trình, không tải lại từ đầu', async ({ page, context }) => {
   test.setTimeout(150_000);
+  await dangNhapGia(context);
   let wasm = 0;
   let tha!: () => void;
   const cong = new Promise<void>((r) => (tha = r));
@@ -282,6 +290,7 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
     localStorage.setItem('pe-giao-dien', 'thien-van');
     sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1');
   });
+  await dangNhapGia(page);
   await page.route('http://localhost:5000/**', (r) => r.abort());
   await page.route('**/static/courses/database/lessons/2.json', (r) =>
     r.fulfill({ json: { title: 'Bài hỏng cố ý', contentJson: { step_1: { read: [[{ type: 'table' }]] } } } }),
@@ -321,6 +330,7 @@ test('giao diện: năm màn đợt 1 có data-tv-surface="" và nhận theme; c
 
 test('phông chữ tự lưu trữ (#49): 0 lượt gọi Google Fonts trên /, /lo-trinh và bài học', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await dangNhapGia(context);
   await context.addInitScript(() => sessionStorage.setItem('pe-goc-hoc-da-mo-dau', '1'));
   await context.route('http://localhost:5000/**', (r) => r.abort());
   const cases = [
@@ -495,8 +505,10 @@ test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 m
     if (p === '/api/enrolled') {
       return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: lessons.length, completedLessons: 0 }] });
     }
-    return tra({ ok: true, id: 1, email: 'fx@guest.local', name: 'Khách thử', access: 'fx' });
+    return tra({ ok: true, id: 1, email: 'fx@x.vn', name: 'Người thử', access: TOKEN_NGUOI_DUNG });
   });
+
+  await dangNhapGia(page);
 
   for (const [width, height] of [
     [375, 812],
@@ -527,7 +539,6 @@ test('hộp xin đồng ý điện thoại (375×812, 360×640): gọn, mở 7 m
     await expect(details.locator('li')).toHaveCount(7);
 
     await page.addInitScript((base) => {
-      localStorage.setItem('pe_access', 'fx');
       (window as unknown as { __PE_API_ORIGIN?: string }).__PE_API_ORIGIN = base;
     }, api);
     await page.context().clearCookies();

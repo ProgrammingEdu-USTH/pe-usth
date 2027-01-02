@@ -19,7 +19,9 @@ import {
   MAT_KHAU_TOI_THIEU,
   nhanTaiKhoan,
   quenMatKhau,
+  vaiTro,
 } from '@/lib/auth-session';
+import { docDiaChiQuayLai } from '@/lib/quyen-khach';
 
 import { noiDenSauDangNhap } from '@/lib/ho-so/sau-dang-nhap';
 
@@ -46,6 +48,12 @@ const docLyDo = () => {
   return q.has('error') || q.has('reason') ? (q.get('reason') ?? 'khac') : '';
 };
 const mayChu = () => '';
+const docLaNguoiDung = () => vaiTro(accessDangLuu()) === 'nguoi-dung';
+const mayChuBool = () => false;
+const giuNext = () => {
+  const n = docDiaChiQuayLai(window.location.search);
+  return n ? `?next=${encodeURIComponent(n)}` : '';
+};
 
 export default function AuthView({ mode }: { mode: Mode }) {
   const router = useRouter();
@@ -54,7 +62,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
   const chu = CHU[tab];
   const email = useSyncExternalStore(khongTheoDoi, docEmail, mayChu);
   const lyDo = useSyncExternalStore(khongTheoDoi, docLyDo, mayChu);
-  const that = email !== '' && !email.endsWith('@guest.local');
+  const that = useSyncExternalStore(khongTheoDoi, docLaNguoiDung, mayChuBool);
   const [cong, setCong] = useState(CONG_TAT);
   const [loi, setLoi] = useState(KHONG_LOI);
   const [xong, setXong] = useState('');
@@ -86,7 +94,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
   const cho = choLau ? CHO_LAU : '';
 
   function chuyenTab(t: Mode) {
-    window.history.replaceState(null, '', `/${t}`);
+    window.history.replaceState(null, '', `/${t}${giuNext()}`);
     setTab(t);
     setQuen(false);
     setLoi(KHONG_LOI);
@@ -94,7 +102,7 @@ export default function AuthView({ mode }: { mode: Mode }) {
   }
 
   function moQuen(mo: boolean) {
-    window.history.replaceState(null, '', '/login');
+    window.history.replaceState(null, '', `/login${giuNext()}`);
     setQuen(mo);
     setLoi(KHONG_LOI);
     setXong('');
@@ -111,7 +119,8 @@ export default function AuthView({ mode }: { mode: Mode }) {
     const form = e.currentTarget;
     const d = new FormData(form);
     const g = (k: string) => String(d.get(k) ?? '');
-    window.history.replaceState(null, '', `/${tab}`);
+    const quayLai = docDiaChiQuayLai(window.location.search) ?? '/';
+    window.history.replaceState(null, '', `/${tab}${giuNext()}`);
     setLoi(KHONG_LOI);
     setXong('');
     setDangGui(true);
@@ -126,7 +135,9 @@ export default function AuthView({ mode }: { mode: Mode }) {
       ? await dangKy({ ten: g('ten'), dinhDanh: g('dinhDanh'), matKhau: g('matKhau'), nhapLai: g('nhapLai') })
       : await dangNhap(g('dinhDanh'), g('matKhau'), nhoPhien);
     if (kq.ok) {
-      router.replace(await noiDenSauDangNhap(dk));
+      const noiDen = await noiDenSauDangNhap(dk);
+      if (quayLai === '/') router.replace(noiDen);
+      else window.location.assign(quayLai);
       return;
     }
     baoLoi(form, kq);

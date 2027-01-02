@@ -1,3 +1,5 @@
+import { khoHoc } from '../kho-hoc.ts';
+
 export type TrangThai = 'dang' | 'xong' | 'bo';
 export type TienDo = Record<string, TrangThai>;
 
@@ -7,11 +9,7 @@ const HOP_LE: ReadonlySet<string> = new Set(['dang', 'xong', 'bo']);
 type Kho = Pick<Storage, 'getItem' | 'setItem'>;
 
 function khoMay(): Kho | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 export function docTienDo(ids: readonly string[], kho: Kho | null = khoMay()): TienDo {

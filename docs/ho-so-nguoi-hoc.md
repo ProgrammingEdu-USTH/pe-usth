@@ -115,13 +115,13 @@ Luật không được phá:
 
 - **Khi nào mở:** ngay sau khi tạo tài khoản hoặc đăng nhập, nếu người đó chưa trả lời và chưa bấm "Để sau", ở máy này hay máy khác.
   Mở tay từ Góc học, từ Hồ sơ, từ màn chào. Không màn nào bắt phải trả lời.
-- **Trả lời câu nào lưu câu đó.** Khách: chỉ trên máy. Tài khoản thật: thêm một bản ở máy chủ, khi backend có `GET /api/survey` (#155).
+- **Trả lời câu nào lưu câu đó.** Khách: chỉ trong bộ nhớ của trang, tải lại là mất. Tài khoản thật: một bản trên máy, thêm một bản ở máy chủ, khi backend có `GET /api/survey` (#155).
   Backend chưa có route đó thì mọi thứ vẫn chạy trên máy và không có lượt gửi nào.
 - **Hai máy, hai đồng hồ.** Bản trên máy đã gửi rồi thì máy chủ luôn đúng, không so giờ. Bản chưa gửi thì bản mới hơn thắng, và bản sửa
   luôn được coi là mới hơn bản nó sửa. Ghi lúc chưa biết máy chủ đang giữ gì (`mu`) thì khi biết chỉ **ghép**: câu vừa chọn thắng, câu
   còn trống lấy bản cũ, "Để sau" không xoá gì. Gửi từng bản một. Góc học tự gửi và nhận ở nền mỗi lần mở.
-- **Câu trả lời của khách theo sang tài khoản chỉ khi ĐĂNG KÝ**, khi phiên khách được nâng cấp, hoặc khi chính thẻ trình duyệt đó vừa
-  làm khảo sát và máy chủ nói tài khoản chưa có câu trả lời (tạo tài khoản bằng Google). Các lần đăng nhập khác thì không: trên máy
+- **Câu trả lời của khách theo sang tài khoản chỉ khi ĐĂNG KÝ**, hoặc khi đăng nhập mà vừa làm khảo sát trong cùng lượt mở
+  trang đó và máy chủ nói tài khoản chưa có câu trả lời. Đi qua Google thì trang tải lại nên câu trả lời mất, khảo sát hỏi lại. Các lần đăng nhập khác thì không: trên máy
   dùng chung, câu trả lời đang nằm đó có thể của người khác.
 - **Hỏi vài câu:** chỉ khi người học khai đã làm được việc gì, nhiều nhất 10 câu một lượt, dừng lúc nào cũng được. Gõ kết quả chứ
   không chọn đáp án. Không lưu chữ đã gõ.
@@ -152,4 +152,5 @@ Mã và bảng số ở PR sau (thư mục `ml/ca-nhan-hoa`). Mô hình chỉ đ
 | Kết quả Quán Mây, Playground | khoá của từng phần | không |
 
 Đăng nhập, đăng xuất đều xoá bản chụp. Không có bảng mới, không có migration.
-Nếu #156 (khách không lưu gì) vào `main`, `khoMay()` ở `kho.ts` đổi sang `khoHoc` của #156 là đủ.
+Khách không lưu gì (T-03): `khoMay()` ở `kho.ts` trả `khoHoSo` của `lib/kho-hoc.ts`. Khoá không đuôi là ngăn của khách và chỉ nằm trong bộ nhớ trang;
+khoá `:u<id>` của tài khoản thật nằm ở `localStorage`.

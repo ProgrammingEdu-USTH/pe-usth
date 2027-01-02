@@ -1,3 +1,5 @@
+import { khoHoc } from './kho-hoc.ts';
+
 export const DE_MIN = 5;
 export const DE_MAX = 10;
 
@@ -200,11 +202,7 @@ export type DeDangLam = {
 type KhoDonGian = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function khoCucBo(): KhoDonGian | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 export function ghiDeDangLam(

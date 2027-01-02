@@ -41,6 +41,8 @@ function lopMienSan(): string[] {
   return [...ten];
 }
 
+const TOKEN_NGUOI_DUNG = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+
 async function mockApi(page: Page, loi: string[]) {
   const cors = { 'Access-Control-Allow-Origin': 'http://localhost:3000', 'Access-Control-Allow-Credentials': 'true' };
   const json = (route: Route, body: unknown, status = 200) =>
@@ -58,8 +60,8 @@ async function mockApi(page: Page, loi: string[]) {
           'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE',
         },
       });
-    if (p.startsWith('/auth/')) return json(route, { access: 'fx', refreshExpiresIn: 86400 });
-    if (p === '/api/user') return json(route, { ok: true, id: 1, role: 'user', email: 'fx@guest.local', name: 'Khách thử' });
+    if (p.startsWith('/auth/')) return json(route, { access: TOKEN_NGUOI_DUNG, refreshExpiresIn: 86400 });
+    if (p === '/api/user') return json(route, { ok: true, id: 1, role: 'user', email: 'fx@x.vn', name: 'Người thử' });
     if (p === '/api/enrolled')
       return json(route, {
         ok: true,
@@ -101,6 +103,7 @@ for (const ma of BAI)
           page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`));
           await page.setViewportSize({ width: kho.width, height: kho.height });
           await mockApi(page, apiLa);
+          await page.addInitScript((a) => localStorage.setItem('pe_access', a), TOKEN_NGUOI_DUNG);
           await page.addInitScript(
             ([kg, kc, giaoDien, cheDo, kpb, pb]) => {
               try {

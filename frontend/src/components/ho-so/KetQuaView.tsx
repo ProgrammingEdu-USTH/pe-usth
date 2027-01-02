@@ -17,7 +17,7 @@ const HIEN_TUAN = 3;
 export type NoiLuu = 'may' | 'khach' | 'tai-khoan';
 const CHU_NOI_LUU: Record<NoiLuu, string> = {
   may: 'Câu trả lời đang nằm trên máy này.',
-  khach: 'Câu trả lời đang nằm trên máy này. Khi bạn tạo tài khoản, chúng đi theo bạn.',
+  khach: 'Câu trả lời chưa được lưu: tải lại trang là mất. Tạo tài khoản ngay bây giờ thì chúng đi theo bạn.',
   'tai-khoan': 'Câu trả lời đã lưu vào tài khoản của bạn.',
 };
 

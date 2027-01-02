@@ -44,7 +44,7 @@ export function describe(e) {
     case 'NO_SUBMISSION': return 'Hãy nộp ít nhất một bài trước khi chốt.';
     case 'SUBMIT_TOO_FAST': return e.retryAfter ? `Nộp quá nhanh, thử lại sau ${e.retryAfter} giây.` : 'Nộp quá nhanh, vui lòng đợi chút.';
     case 'GRADER_BUSY': case 'GRADER_DISABLED': return 'Hệ thống chấm đang bận, thử lại sau.';
-    case 'LOGIN_REQUIRED': return 'Đấu online cần đăng nhập. Tài khoản khách chỉ đấu được với máy.';
+    case 'LOGIN_REQUIRED': return 'Đấu trường cần đăng nhập. Hãy đăng nhập hoặc tạo tài khoản rồi vào lại.';
     case 'GRADER_OFFLINE': return 'Máy chấm bài đang tắt hoặc mất kết nối — lượt nộp này không bị tính, thử lại sau.';
     case 'QUESTION_CLOSED': return 'Câu này đã hết giờ trả lời.';
     case 'ALREADY_ANSWERED': return 'Bạn đã trả lời câu này rồi.';
@@ -56,8 +56,17 @@ export function describe(e) {
   return e.message || 'Có lỗi xảy ra, vui lòng thử lại.';
 }
 
+const MOC_DANG_XUAT = 'pe_dang_xuat';
+const lanLuot = (viec) => (globalThis.navigator?.locks ? globalThis.navigator.locks.request('pe-phien', viec) : viec());
+function chuPhien(access) {
+  try { return String(JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub ?? '') || null; } catch { return null; }
+}
+const khacNguoi = (a, b) => !!(chuPhien(a) && chuPhien(b) && chuPhien(a) !== chuPhien(b));
+
 let token = ls.get(LS_ACCESS);
-export const hasSession = () => !!(token || ls.get(LS_ACCESS));
+let mocCuaToken = ls.get(MOC_DANG_XUAT);
+const hienTai = () => ls.get(LS_ACCESS) || (ls.get(MOC_DANG_XUAT) === mocCuaToken ? token : null);
+export const hasSession = () => !!hienTai();
 
 function hanPhien(d) {
   const exp = d?.expiresAt;
@@ -70,6 +79,7 @@ function hanPhien(d) {
 }
 function setSession(access, body) {
   token = access;
+  mocCuaToken = ls.get(MOC_DANG_XUAT);
   ls.set(LS_ACCESS, access);
   try { document.cookie = `pe_has_session=1; path=/; max-age=${hanPhien(body)}; SameSite=Lax`; } catch { }
 }
@@ -85,7 +95,7 @@ async function raw(path, { method = 'GET', body, timeoutMs = 15000, auth = true 
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const t = ls.get(LS_ACCESS) || token;
+  const t = hienTai();
   if (auth && t) headers.Authorization = `Bearer ${t}`;
   try {
     return await fetch(API_BASE + path, {
@@ -130,33 +140,34 @@ async function parse(res) {
 }
 
 async function refresh() {
+  const moc = ls.get(MOC_DANG_XUAT);
   const parentRefresh = (() => { try { return host()?.__PE_refreshAccess; } catch { return null; } })();
   if (typeof parentRefresh === 'function') {
     const a = await parentRefresh().catch(() => null);
     if (a) { token = a; return 'ok'; }
-    return ls.get(LS_ACCESS) ? 'temp' : 'dead';
+    return ls.get(LS_ACCESS) || ls.get(MOC_DANG_XUAT) !== moc ? 'temp' : 'dead';
   }
   const maybe = ls.get(LS_ACCESS) || ls.get('pe_refresh') || document.cookie.includes('pe_has_session=1');
   if (!maybe) return 'dead';
   const call = () => raw('/auth/refresh', { method: 'POST', body: ls.get('pe_refresh') ? { refresh: ls.get('pe_refresh') } : {}, auth: false });
-  let r;
-  try {
-    r = await call();
-    if (r.status === 401) { await wait(400); r = await call(); }
-  } catch { return 'temp'; }
-  if (r.status === 401 || r.status === 403) { clearSession(); return 'dead'; }
-  if (!r.ok) return 'temp';
-  const d = await r.json().catch(() => null);
-  if (!d?.access) return 'temp';
-  setSession(d.access, d);
-  ls.set('pe_refresh', null);
-  return 'ok';
-}
-
-async function guest() {
-  const d = await parse(await retrying('/auth/guest', { method: 'POST', body: {}, auth: false, retry: true }));
-  if (!d?.access) throw new ArenaApiError(500, 'Máy chủ không cấp phiên.');
-  setSession(d.access, d);
+  const truoc = ls.get(LS_ACCESS);
+  const daDoi = () => ls.get(LS_ACCESS) !== truoc || ls.get(MOC_DANG_XUAT) !== moc;
+  return lanLuot(async () => {
+    if (daDoi()) return ls.get(LS_ACCESS) ? 'ok' : 'temp';
+    let r;
+    let d;
+    try {
+      r = await call();
+      if (r.status === 401) { await wait(400); r = await call(); }
+      d = r.ok ? await r.json().catch(() => null) : null;
+    } catch { return 'temp'; }
+    if (daDoi()) return ls.get(LS_ACCESS) ? 'ok' : 'temp';
+    if (r.status === 401 || r.status === 403) { clearSession(); return 'dead'; }
+    if (!d?.access) return 'temp';
+    setSession(d.access, d);
+    ls.set('pe_refresh', null);
+    return 'ok';
+  });
 }
 
 let authing = null;
@@ -166,7 +177,7 @@ function reauth() {
       const r = await refresh();
       if (r === 'ok') return;
       if (r === 'temp') throw new ArenaApiError(503, 'Chưa gia hạn được phiên.', 'SESSION_TEMP');
-      await guest();
+      throw new ArenaApiError(401, 'Cần đăng nhập để dùng Đấu trường.', 'LOGIN_REQUIRED');
     })().finally(() => { authing = null; });
   }
   return authing;
@@ -174,10 +185,13 @@ function reauth() {
 
 export async function request(path, opts = {}) {
   if (!hasSession()) await reauth();
+  const dung = hienTai();
+  const moc = ls.get(MOC_DANG_XUAT);
   let res = await retrying(path, opts);
-  if (res.status === 401) {
+  const boLuot = () => ls.get(MOC_DANG_XUAT) !== moc || khacNguoi(dung, ls.get(LS_ACCESS));
+  if (res.status === 401 && !boLuot()) {
     await reauth();
-    res = await retrying(path, opts);
+    if (!boLuot()) res = await retrying(path, opts);
   }
   return parse(res);
 }

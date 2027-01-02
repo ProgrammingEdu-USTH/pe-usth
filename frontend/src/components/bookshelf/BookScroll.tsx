@@ -117,6 +117,7 @@ export function BookScroll({
                       <LessonRow
                         key={l.no}
                         lesson={l}
+                        courseId={course.courseId}
                         baseHref={course.lessonBaseHref}
                         state={lessonState(l, done, currentLessonNo)}
                         rowRef={l.no === initialLessonNo ? fromRef : undefined}

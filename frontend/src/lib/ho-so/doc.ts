@@ -24,7 +24,7 @@ const danhSachSo = (x: unknown): number[] => (Array.isArray(x) ? x.map(Number).f
 
 async function doc(path: string): Promise<{ status: number; data: unknown }> {
   try {
-    const res = await apiFetch(path, {}, { taoKhach: false });
+    const res = await apiFetch(path, {});
     return { status: res.status, data: res.ok ? await res.json() : null };
   } catch {
     return { status: 0, data: null };
@@ -85,6 +85,11 @@ function gopBai(bangChung: readonly BangChung[], xong: Iterable<readonly [KhoaTo
   return ra;
 }
 
+const khoCuaChu = (chu: Chu, kho: Kho | null): Kho | null =>
+  kho && chu?.that
+    ? { getItem: (k) => kho.getItem(`${k}:u${chu.id}`), setItem: (k, v) => kho.setItem(`${k}:u${chu.id}`, v), removeItem: (k) => kho.removeItem(`${k}:u${chu.id}`) }
+    : kho;
+
 export function ghepHoSo({ chu, kho, mayChu }: { chu: Chu; kho: Kho | null; mayChu: TuMayChu | null }): HoSo {
   const mc = mayChu && mayChu.chu === (chu?.id ?? null) ? mayChu : null;
   const may = docKhaoSatLuu(chu, kho);
@@ -97,7 +102,7 @@ export function ghepHoSo({ chu, kho, mayChu }: { chu: Chu; kho: Kho | null; mayC
     }
   };
   themXong('python_advanced', mc?.xongPython ?? []);
-  for (const khoa of Object.keys(STATIC_COURSES) as StaticCourseId[]) themXong(khoa, readDone(khoa, kho));
+  for (const khoa of Object.keys(STATIC_COURSES) as StaticCourseId[]) themXong(khoa, readDone(khoa, khoCuaChu(chu, kho)));
   const bangChung = docBangChung(chu, kho);
   return {
     ...HO_SO_TRONG,

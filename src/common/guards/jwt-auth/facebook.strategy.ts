@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
-import type { Request } from 'express';
 import { Profile, Strategy } from 'passport-facebook';
 import { AuthService, OAuthProfile } from 'src/auth/auth.service';
 import { createOAuthStateStore } from 'src/auth/oauth-state';
-import { readRefreshCookie } from 'src/auth/refresh-cookie';
 
 @Injectable()
 export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
@@ -23,7 +21,6 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
       ),
       profileFields: ['id', 'displayName', 'emails', 'photos'],
       scope: ['email'],
-      passReqToCallback: true,
       store: createOAuthStateStore(
         'facebook',
         configService.getOrThrow<string>('jwt.accessSecret'),
@@ -32,7 +29,6 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
   }
 
   async validate(
-    req: Request,
     _accessToken: string,
     _refreshToken: string,
     profile: Profile,
@@ -50,10 +46,7 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
         avatar: profile.photos?.[0]?.value,
       };
 
-      const user = await this.authService.validateOAuthLogin(
-        mapped,
-        await this.authService.guestIdFromRefresh(readRefreshCookie(req)),
-      );
+      const user = await this.authService.validateOAuthLogin(mapped);
       done(null, user);
     } catch (err) {
       done(err as Error, undefined);

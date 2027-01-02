@@ -79,7 +79,7 @@ test('trang lỗi: mọi đường về là route CÓ THẬT', () => {
 
 test('trang lỗi: xoá nháp dùng CHUNG khuôn khoá với bài học, không chép lại', () => {
   assert.match(MA, /from '@\/lib\/nhap-bai'/, 'không import từ lib dùng chung');
-  for (const ten of ['hauToNhap', 'soBaiTuTruyVan', 'TIEN_TO_NHAP']) {
+  for (const ten of ['khoaNhapCuaToi', 'soBaiTuTruyVan']) {
     assert.ok(MA.includes(ten), `không dùng \`${ten}\` của lib dùng chung`);
   }
   assert.ok(
@@ -155,4 +155,20 @@ test('nhap-bai: ánh xạ `?lesson=` → sort_order, mọi đầu vào rác về
   assert.equal(hauToNhap('python_advanced', 12), ':python_advanced:12');
   assert.equal(khoaNhap(7, 'python_advanced', 12), `${TIEN_TO_NHAP}:7:python_advanced:12`);
   assert.ok(khoaNhap(7, 'c', 3).endsWith(hauToNhap('c', 3)));
+});
+
+test('nhap-bai: khoaNhapCuaToi chỉ trả khoá của ĐÚNG người đó, cho cả khoá Python lẫn khoá tĩnh', async () => {
+  const { khoaNhapCuaToi, khoaNhap } = await import(new URL('../../src/lib/nhap-bai.ts', import.meta.url).href);
+  const py = khoaNhapCuaToi('7', 'python_advanced', 12);
+  assert.ok(py.includes(khoaNhap(7, 'python_advanced', 12)), 'khoá nháp Python của người 7');
+  assert.ok(py.includes(`${khoaNhap(-1, 'python_advanced', 12)}:u7`), 'ngăn :u7 của khoá tĩnh');
+  for (const k of py) assert.ok(!/:u?8(:|$)/.test(k), `lẫn khoá của người khác: ${k}`);
+  assert.notDeepEqual(khoaNhapCuaToi('7', 'c', 3), khoaNhapCuaToi('8', 'c', 3));
+});
+
+test('trang lỗi (T-03): nút xoá nháp chỉ xoá nháp của NGƯỜI ĐANG ĐĂNG NHẬP; khách và người khác không bị đụng', () => {
+  assert.ok(!/endsWith\(/.test(boChuThich(MA)), 'trang lỗi lại khớp khoá theo hậu tố — xoá nháp của người khác');
+  assert.match(MA, /vaiTroTuToken\(access\) === 'nguoi-dung'/, 'khách mà vẫn có đường xoá nháp');
+  assert.match(MA, /if \(sub === null\) return \[\]/, 'không có người đăng nhập thì không được xoá gì');
+  assert.match(MA, /khoaNhapCuaToi\(sub,/);
 });

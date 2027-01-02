@@ -3,6 +3,8 @@ import { AuthController } from './auth.controller';
 import { REFRESH_COOKIE } from './refresh-cookie';
 import { RefreshTokenService } from './refresh-token.service';
 
+const DANG_NHAP = { email: 'a@b.c', password: 'p' } as never;
+
 describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   function resGia() {
     const cookies: Array<{
@@ -29,7 +31,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
     });
     const refreshTokens = new RefreshTokenService({} as never, config);
     const authService = {
-      guest: jest.fn(() =>
+      login: jest.fn(() =>
         Promise.resolve({
           ok: true,
           access: 'A',
@@ -49,7 +51,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   it('nói ra hạn THẬT theo giây, khớp cookie nó vừa đặt — ca bắt lỗi', async () => {
     const { controller, refreshTokens } = dungController('24h');
     const res = resGia();
-    const body = (await controller.guest(res as never)) as {
+    const body = (await controller.login(DANG_NHAP, res as never)) as {
       refreshExpiresIn?: number;
     };
 
@@ -70,7 +72,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
       ['45m', 2_700],
     ] as const) {
       const { controller } = dungController(cauHinh);
-      const body = (await controller.guest(resGia() as never)) as {
+      const body = (await controller.login(DANG_NHAP, resGia() as never)) as {
         refreshExpiresIn?: number;
       };
       expect(body.refreshExpiresIn).toBe(giay);
@@ -80,7 +82,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   it('cấu hình rác thì về mặc định 8h, không phải NaN', async () => {
     for (const rac of [undefined, '', 'tám tiếng', '8 giờ', '8hh']) {
       const { controller } = dungController(rac);
-      const body = (await controller.guest(resGia() as never)) as {
+      const body = (await controller.login(DANG_NHAP, resGia() as never)) as {
         refreshExpiresIn?: number;
       };
       expect(body.refreshExpiresIn).toBe(28_800);
@@ -90,7 +92,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   it('khách được cửa sổ DÀI, tài khoản thật thì không — ca bắt lỗi', async () => {
     const khach = dungController('8h', 'abc123@guest.local');
     const resK = resGia();
-    const bodyK = (await khach.controller.guest(resK as never)) as {
+    const bodyK = (await khach.controller.login(DANG_NHAP, resK as never)) as {
       refreshExpiresIn?: number;
     };
     expect(bodyK.refreshExpiresIn).toBe(2_592_000);
@@ -100,7 +102,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
 
     const that = dungController('8h', 'admin@example.com');
     const resT = resGia();
-    const bodyT = (await that.controller.guest(resT as never)) as {
+    const bodyT = (await that.controller.login(DANG_NHAP, resT as never)) as {
       refreshExpiresIn?: number;
     };
     expect(bodyT.refreshExpiresIn).toBe(28_800);
@@ -112,7 +114,7 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
   it('JWT_GUEST_REFRESH_EXPIRES rác thì về mặc định 30 ngày, không về 8 giờ', async () => {
     for (const rac of [undefined, '', 'ba mươi ngày', '30 ngày', '30dd']) {
       const { controller } = dungController('8h', 'x@guest.local', rac);
-      const body = (await controller.guest(resGia() as never)) as {
+      const body = (await controller.login(DANG_NHAP, resGia() as never)) as {
         refreshExpiresIn?: number;
       };
       expect(body.refreshExpiresIn).toBe(2_592_000);
@@ -121,10 +123,10 @@ describe('hợp đồng refreshExpiresIn của /auth/*', () => {
 
   it('KHÔNG để refresh token lọt vào body', async () => {
     const { controller } = dungController('24h');
-    const body = (await controller.guest(resGia() as never)) as Record<
-      string,
-      unknown
-    >;
+    const body = (await controller.login(
+      DANG_NHAP,
+      resGia() as never,
+    )) as Record<string, unknown>;
     expect(body).not.toHaveProperty('refresh');
     expect(body).not.toHaveProperty('refreshExpiresInMs');
     expect(body.access).toBe('A');

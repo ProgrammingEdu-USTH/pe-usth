@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import PageStyles from '@/components/PageStyles';
-import { hauToNhap, soBaiTuTruyVan, TIEN_TO_NHAP } from '@/lib/nhap-bai';
+import { khoaNhapCuaToi, soBaiTuTruyVan } from '@/lib/nhap-bai';
+import { subTuToken, vaiTroTuToken } from '@/lib/phien-token';
 
 import SnowButton from '@/components/snow/SnowButton';
 import SnowLayer from '@/components/snow/SnowLayer';
@@ -18,13 +19,12 @@ function nhapCuaBaiNay(): string[] {
     const m = /\/lesson\/([^/?#]+)/.exec(duong);
     if (!m) return [];
     const q = new URLSearchParams(globalThis.location?.search ?? '');
-    const hau = hauToNhap(m[1], soBaiTuTruyVan(q.get('lesson') ?? undefined));
-    const ra: string[] = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(`${TIEN_TO_NHAP}:`) && k.endsWith(hau)) ra.push(k);
-    }
-    return ra;
+    const access = localStorage.getItem('pe_access');
+    const sub = vaiTroTuToken(access) === 'nguoi-dung' ? subTuToken(access) : null;
+    if (sub === null) return [];
+    return khoaNhapCuaToi(sub, m[1], soBaiTuTruyVan(q.get('lesson') ?? undefined)).filter(
+      (k) => localStorage.getItem(k) !== null,
+    );
   } catch {
     return [];
   }

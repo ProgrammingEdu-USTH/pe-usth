@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { apiFetch, asList, findEnrollment } from '@/lib/api';
+import { apiFetch, apiOrigin, asList, findEnrollment } from '@/lib/api';
+import { vaiTro } from '@/lib/auth-session';
+import { findCourse } from '@/lib/catalog';
 import { daHoi } from '@/lib/da-hoi-dong-y';
 import { la403ChuaGhiDanh } from '@/lib/lesson-load';
 import {
@@ -27,6 +29,7 @@ import {
   STATIC_COURSES,
 } from '@/lib/static-courses';
 import { chuLoi } from '@/lib/loi-mang';
+import { KHOA_HOC_THU, huongTaiBai, layBaiHocThu, type TinhNang } from '@/lib/quyen-khach';
 
 function moiTruongCua(lesson: Lesson): BoiCanhBai['env'] {
   const four = lesson.step_4;
@@ -49,6 +52,8 @@ export type LessonData = {
   completed: boolean;
   loading: boolean;
   loadError: string;
+  gate: TinhNang | null;
+  hocThu: boolean;
   empty: boolean;
   busy: boolean;
   message: string;
@@ -82,6 +87,10 @@ export function useLessonData({
   const [enrolled, setEnrolled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [gate, setGate] = useState<TinhNang | null>(null);
+  const thuLaiKhach = useRef(false);
+  const loadRef = useRef<() => Promise<void>>(async () => {});
+  const [hocThu, setHocThu] = useState(false);
   const [empty, setEmpty] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -122,12 +131,44 @@ export function useLessonData({
     [json],
   );
 
+  const taiBaiHocThu = useCallback(async () => {
+    const kq = await layBaiHocThu(apiOrigin(), lessonNo);
+    if (kq.trangThai === 'khoa') {
+      setGate('bai-tiep');
+      return;
+    }
+    if (kq.trangThai === 'loi') throw new Error(`Không tải được bài học thử (${kq.status}).`);
+    const payload = kq.payload;
+    const content = (payload.lesson?.contentJson as Lesson | null | undefined) ?? null;
+    setHocThu(true);
+    setEnrolled(true);
+    setUser(null);
+    setTotalLessons(findCourse(KHOA_HOC_THU)?.lessons ?? 0);
+    setMeta({ title: payload.lesson?.title || `Bài ${lessonNo}`, xpReward: 0 });
+    setCompleted(false);
+    const list = content ? buildScreens(content) : [];
+    if (!content || !list.length) {
+      setEmpty(true);
+      return;
+    }
+    setLesson(content);
+    onDraftReady?.(content, 0, list.length);
+  }, [lessonNo, onDraftReady]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     setEmpty(false);
+    setGate(null);
+    setHocThu(false);
     const duongContent = `/api/courses/${encodeURIComponent(courseId)}/lessons/${lessonNo}/content`;
     try {
+      const huong = huongTaiBai(vaiTro(), courseId, lessonNo, isStaticCourse(courseId));
+      if (huong !== 'nguoi-dung') {
+        if (huong === 'hoc-thu') await taiBaiHocThu();
+        else setGate(huong.chan);
+        return;
+      }
       if (isStaticCourse(courseId)) {
         const response = await fetch(lessonBundleUrl(courseId, lessonNo));
         setEnrolled(true);
@@ -215,11 +256,20 @@ export function useLessonData({
       });
       onDraftReady?.(content, Number(profile.id), list.length);
     } catch (error) {
+      if (vaiTro() === 'khach' && !thuLaiKhach.current) {
+        thuLaiKhach.current = true;
+        void loadRef.current();
+        return;
+      }
       setLoadError(chuLoi(error));
     } finally {
       setLoading(false);
     }
-  }, [courseId, json, jsonChoPhep403, lessonNo, onDraftReady]);
+  }, [courseId, json, jsonChoPhep403, lessonNo, onDraftReady, taiBaiHocThu]);
+
+  useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
 
   useEffect(() => {
     const init = setTimeout(() => void load(), 0);
@@ -261,6 +311,11 @@ export function useLessonData({
 
   const complete = useCallback(
     async (quizScore: number) => {
+      if (vaiTro() === 'khach') {
+        setCompleted(true);
+        setMessage('Đã hoàn thành bài học thử. Đăng nhập để lưu tiến độ và học tiếp.');
+        return;
+      }
       if (isStaticCourse(courseId)) {
         setCompleted(true);
         setMessage(
@@ -321,6 +376,8 @@ export function useLessonData({
     completed,
     loading,
     loadError,
+    gate,
+    hocThu,
     empty,
     busy,
     message,

@@ -10,7 +10,7 @@ const ORIGIN = new URL(process.env.E2E_BASE_URL || 'http://localhost:3000').orig
 
 type Row = { lesson_code: string; sort_order: number; title: string; xp_reward: number; content_json: StudioLesson };
 const rows: Row[] = JSON.parse(readFileSync(join(__dirname, '..', '..', 'scripts', 'pe-da', 'out', 'lessons.json'), 'utf8')).lessons;
-const THE = `h.${Buffer.from(JSON.stringify({ sub: 1, email: 'guest_fx@guest.local' })).toString('base64url')}.s`;
+const THE = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
 
 async function giaApi(page: Page, daXong: () => number[], phanVung: string[] = []) {
   const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
@@ -28,12 +28,12 @@ async function giaApi(page: Page, daXong: () => number[], phanVung: string[] = [
       const r = rows[Number(noiDung[1]) - 1];
       return tra({ ok: true, completed: daXong().includes(r.sort_order), lesson: { title: r.title, xpReward: r.xp_reward, contentJson: r.content_json } });
     }
-    return tra({ ok: true, id: 1, role: 'user', email: 'guest_fx@guest.local', name: 'Khách thử', access: THE, streak: 0 });
+    return tra({ ok: true, id: 1, role: 'user', email: 'fx@x.vn', name: 'Người thử', access: THE, streak: 0 });
   });
   await page.addInitScript((the) => {
     localStorage.setItem('pe_access', the);
-    localStorage.setItem('pe-doc-done:database', JSON.stringify(Array.from({ length: 80 }, (_, i) => i + 1)));
-    if (!localStorage.getItem('pe-lo-trinh:cua-ban')) localStorage.setItem('pe-lo-trinh:cua-ban', JSON.stringify({ muc: 'quan', xong: ['usecase'] }));
+    localStorage.setItem('pe-doc-done:database:u1', JSON.stringify(Array.from({ length: 80 }, (_, i) => i + 1)));
+    if (!localStorage.getItem('pe-lo-trinh:cua-ban:u1')) localStorage.setItem('pe-lo-trinh:cua-ban:u1', JSON.stringify({ muc: 'quan', xong: ['usecase'] }));
   }, THE);
 }
 
@@ -86,11 +86,11 @@ for (const [ten, kho] of Object.entries(KHO)) {
       await page.goto('/lo-trinh');
       await expect(the(page)).toBeVisible();
       await page.evaluate(() => {
-        localStorage.removeItem('pe-doc-done:database');
-        localStorage.setItem('pe-lo-trinh:cua-ban', JSON.stringify({ muc: 'quan', xong: ['usecase'], thu: ['vitri', 'usecase', 'ma'] }));
-        localStorage.setItem('pe-dau-truong-v1', JSON.stringify({ v: 1, muc: { 'viet/PY05-tron-gio': { k: 'chua-duoc', luc: Date.now(), lan: 1 } }, luot: {} }));
+        localStorage.removeItem('pe-doc-done:database:u1');
+        localStorage.setItem('pe-lo-trinh:cua-ban:u1', JSON.stringify({ muc: 'quan', xong: ['usecase'], thu: ['vitri', 'usecase', 'ma'] }));
+        localStorage.setItem('pe-dau-truong-v1:u1', JSON.stringify({ v: 1, muc: { 'viet/PY05-tron-gio': { k: 'chua-duoc', luc: Date.now(), lan: 1 } }, luot: {} }));
       });
-      await page.addInitScript(() => localStorage.removeItem('pe-doc-done:database'));
+      await page.addInitScript(() => localStorage.removeItem('pe-doc-done:database:u1'));
       await page.reload();
       const cau = page.locator('[data-vi="dau-truong:viet/PY05-tron-gio"]');
       await expect(cau.getByRole('link', { name: 'một đề viết mã ở Đấu trường' })).toHaveAttribute('href', '/goc-hoc/may-tinh/arena.html#muc=viet/PY05-tron-gio');
@@ -110,7 +110,7 @@ for (const [ten, kho] of Object.entries(KHO)) {
     test('đã đạt bài kiểm tra cuối phần nhưng còn một đề mã chưa đúng → thẻ vẫn nói về đúng đề đó', async ({ page }) => {
       let de = 'viet/PY16-thu';
       await giaApi(page, () => Array.from({ length: 16 }, (_, i) => i + 1), ['py-nen']);
-      const vuong = () => page.evaluate((m) => localStorage.setItem('pe-dau-truong-v1', JSON.stringify({ v: 1, muc: { [m]: { k: 'chua-duoc', luc: 1, lan: 1 } }, luot: {} })), de);
+      const vuong = () => page.evaluate((m) => localStorage.setItem('pe-dau-truong-v1:u1', JSON.stringify({ v: 1, muc: { [m]: { k: 'chua-duoc', luc: 1, lan: 1 } }, luot: {} })), de);
       await page.goto('/lo-trinh');
       await vuong();
       await page.reload();

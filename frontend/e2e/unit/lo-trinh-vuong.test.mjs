@@ -24,7 +24,7 @@ function hoSo(lam, xong, { ma: chay = {}, de = {} } = {}) {
   for (const ma of new Set([...Object.keys(lam), ...Object.keys(chay)])) {
     const { khoa, no } = CAY.bai[ma] ?? CAY.ngoai[ma], firstTry = lam[ma] ?? {}, done = Object.fromEntries(Object.keys(firstTry).map((k) => [k, true]));
     if (chay[ma]) done['s4-sandbox'] = true;
-    o.set(khoaNhap(khoa === 'python_advanced' ? CHU.id : -1, khoa, no), JSON.stringify({ score: { firstTry }, done, submitted: ma in chay }));
+    o.set(khoa === 'python_advanced' ? khoaNhap(CHU.id, khoa, no) : `${khoaNhap(-1, khoa, no)}:u${CHU.id}`, JSON.stringify({ score: { firstTry }, done, submitted: ma in chay }));
   }
   o.set(`pe-dau-truong-v1:u${CHU.id}`, JSON.stringify({ v: 1, muc: Object.fromEntries(Object.entries(de).map(([m, [k, luc]]) => [m, { k, luc }])), luot: {} }));
   const kho = { get length() { return o.size; }, key: (i) => [...o.keys()][i] ?? null, getItem: (k) => o.get(k) ?? null, setItem() {}, removeItem() {} };

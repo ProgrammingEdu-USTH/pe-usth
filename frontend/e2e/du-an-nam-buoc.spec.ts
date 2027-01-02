@@ -25,6 +25,9 @@ function demRaNgoai(page: Page) {
 const khongTran = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const nutNho = (page: Page) => page.locator('main [data-buoc] :is(button, input:not([type="checkbox"], [type="radio"]), summary, label, textarea):visible').evaluateAll((ds) =>
   ds.map((d) => [d.textContent, Math.round(d.getBoundingClientRect().height)] as const).filter(([, cao]) => cao < 44));
+const TOKEN_NGUOI_DUNG = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+const khoaHocConLai = (page: Page) => page.evaluate(() => [localStorage, sessionStorage].flatMap((kho) => Object.keys(kho))
+  .filter((k) => /^(pe-ho-so-v1|pe-hoi-nhanh-v1|pe-du-an:|pe-khao-sat-vua-lam|pe-ho-so-chup-v1)/.test(k)));
 const soat = async (page: Page, ten: string) => {
   await khongTran(page);
   expect(await nutNho(page), ten).toEqual([]);
@@ -42,8 +45,11 @@ for (const [ten, use] of [
   test.describe(ten, () => {
     test.use(use);
 
-    test('đi hết năm bước rồi tải hồ sơ: không gì rời máy, tải lại không mất bài', async ({ page }) => {
+    for (const laNguoiDung of [false, true]) test(laNguoiDung
+      ? 'người dùng: đi hết năm bước rồi tải hồ sơ, không gì rời máy, tải lại không mất bài'
+      : 'khách: đi hết năm bước rồi tải hồ sơ, không gì rời máy, máy không lưu gì', async ({ page }) => {
       test.setTimeout(240_000);
+      if (laNguoiDung) await page.addInitScript((a) => localStorage.setItem('pe_access', a), TOKEN_NGUOI_DUNG);
       const raNgoai = demRaNgoai(page);
       await page.goto(URL_DU_AN);
       await buoc(page, 1);
@@ -100,7 +106,7 @@ for (const [ten, use] of [
       await page.getByRole('radio', { name: /Không, tôi chỉ dùng/ }).check();
       await soat(page, 'buoc-4-dat');
 
-      await page.reload();
+      if (laNguoiDung) await page.reload();
       await buoc(page, 4);
       await expect(page.getByLabel(/Bạn kiểm bằng cách nào/)).toHaveValue(/Ca một đơn/);
       await nut(page, 'Làm chủ kết luận').click();
@@ -135,6 +141,8 @@ for (const [ten, use] of [
       expect(h.baiNop.answer).toContain('Chỉ nên mở thêm giờ từ thứ Sáu tới Chủ nhật.');
       expect(h.mayKiem.every((m: { ketQua: string }) => m.ketQua === 'dat')).toBe(true);
       expect(raNgoai).toEqual([]);
+      if (laNguoiDung) expect(await khoaHocConLai(page)).toContain(`pe-du-an:${DU_AN_NAM_BUOC.id}:u1`);
+      else expect(await khoaHocConLai(page), 'khách mà máy còn lưu bài dự án').toEqual([]);
 
       await page.emulateMedia({ media: 'print' });
       await expect(page.getByRole('region', { name: 'Hồ sơ dự án' })).toBeVisible();

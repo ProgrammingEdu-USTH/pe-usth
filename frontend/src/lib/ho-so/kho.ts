@@ -1,3 +1,4 @@
+import { khoHoSo } from '../kho-hoc.ts';
 import { BAI_MOC, MANG, MUC_TIEU, type Mang } from '../lo-trinh/ghep.ts';
 import { NAM_HOC, PHIEN_BAN_HO_SO, SO_THICH, THOI_GIAN, type KhaoSat } from './kieu.ts';
 
@@ -6,11 +7,7 @@ export const KHOA_HO_SO = 'pe-ho-so-v1';
 export type Kho = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & Partial<Pick<Storage, 'key' | 'length'>>;
 
 export function khoMay(): Kho | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
+  return khoHoSo;
 }
 
 export type Chu = { id: number; that: boolean } | null;

@@ -1,3 +1,4 @@
+import { khoHoc } from './kho-hoc.ts';
 import { baoTai, mangYeu, tienTrinh } from './tai-python.ts';
 
 export type IdeRunResult = {
@@ -197,11 +198,7 @@ export const MAX_IDE_AUTOSAVE_CHARS = 100_000;
 type KhoDonGian = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function khoCucBo(): KhoDonGian | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 export function loadIdeCode(kho: KhoDonGian | null = khoCucBo()): string | null {

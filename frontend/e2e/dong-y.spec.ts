@@ -13,7 +13,7 @@ for (const [width, height] of [
   [390, 844],
   [1440, 900],
 ]) {
-  test(`xin đồng ý kiểu thanh cookie ${width}px: thấy trọn, không che nút chính, từ chối được`, async ({ page }) => {
+  test(`xin đồng ý kiểu thanh cookie ${width}px: thấy trọn, không che nút chính, từ chối được; hộp hỏi dữ liệu cũ đợi tới lượt`, async ({ page }) => {
     const quyetDinh: unknown[] = [];
     const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
     await page.route(`${API}/**`, async (route: Route) => {
@@ -40,13 +40,18 @@ for (const [width, height] of [
       }
       if (p === '/api/enrolled')
         return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: rows.length, completedLessons: 0 }] });
-      return tra({ ok: true, id: 1, email: 'fx@guest.local', name: 'Khách thử', access: 'fx' });
+      return tra({ ok: true, id: 1, email: 'fx@x.vn', name: 'Người thử', access: 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s' });
     });
 
     await page.setViewportSize({ width, height });
+    await page.addInitScript((a) => localStorage.setItem('pe_access', a), 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s');
+    await page.addInitScript(() => localStorage.setItem('pe_ide_code', 'print(1)'));
     await page.goto('/lesson/python_advanced?lesson=0');
     const hop = page.getByRole('dialog', { name: /ghi lại quá trình học/ });
     await expect(hop).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    const duLieuCu = page.locator('[data-hoi-du-lieu-cu]');
+    await expect(duLieuCu).toHaveCount(1);
+    await expect(duLieuCu, 'hai hộp hỏi cùng lúc').toBeHidden();
     await expect(hop.getByText(/KHÔNG gửi mã Python/)).toBeVisible();
     for (const chu of [/KHÔNG có tên, email/, /sau 90 ngày/]) {
       const trong = await hop.getByText(chu).evaluate((el) => {
@@ -79,6 +84,12 @@ for (const [width, height] of [
     await khong.click();
     await expect(hop).toHaveCount(0);
     expect(quyetDinh).toEqual([{ granted: false }]);
+    await expect(duLieuCu).toBeInViewport({ ratio: 1 });
+    const [oDuLieu, oNut] = await Promise.all([duLieuCu.boundingBox(), chinh.boundingBox()]);
+    expect(oDuLieu!.y + oDuLieu!.height, 'hộp dữ liệu cũ che nút chính của bài').toBeLessThanOrEqual(oNut!.y);
+    await duLieuCu.getByRole('button', { name: 'Không', exact: true }).click();
+    await expect(duLieuCu).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('pe_ide_code'))).toBe('print(1)');
   });
 }
 
@@ -89,7 +100,7 @@ for (const [width, height] of [
   test(`xin đồng ý ${width}px: chỉ tự hỏi một lần, đổi ý được ở chân trang bài, Quán Mây dùng chung`, async ({ page, context }) => {
     const may = { traLoi: null as boolean | null, version: '2026-11-19', hong: false, cho: 0, gui: [] as boolean[], suKien: 0 };
     const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Credentials': 'true' };
-    await context.addInitScript(() => localStorage.setItem('pe_access', 'fx'));
+    await context.addInitScript((a) => localStorage.setItem('pe_access', a), 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s');
     await page.route(`${API}/**`, async (route: Route) => {
       const req = route.request();
       const p = new URL(req.url()).pathname;
@@ -118,7 +129,7 @@ for (const [width, height] of [
       }
       if (p === '/api/enrolled')
         return tra({ ok: true, enrolled: [{ id: 'python_advanced', courseId: 'python_advanced', totalLessons: rows.length, completedLessons: 0 }] });
-      return tra({ ok: true, id: 1, email: 'fx@guest.local', name: 'Khách thử', access: 'fx' });
+      return tra({ ok: true, id: 1, email: 'fx@x.vn', name: 'Người thử', access: 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s' });
     });
     await page.setViewportSize({ width, height });
 

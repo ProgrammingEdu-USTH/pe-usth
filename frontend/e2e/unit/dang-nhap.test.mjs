@@ -120,15 +120,17 @@ test('dangNhap: 200 nhưng KHÔNG có access thì không được báo thành c�
   assert.equal(kho.size, 0);
 });
 
-test('dangKy: KHÁCH đi /api/auth/upgrade và đính Bearer của khách (giữ tiến độ)', async () => {
-  const goi = gia(() => json(200, { ok: true, upgraded: true, access: 'tok-that', refreshExpiresIn: 100 }));
+test('dangKy: LUÔN đi /auth/register — kể cả máy còn token khách cũ (T-03: không còn nâng cấp khách)', async () => {
+  const goi = gia(() => json(200, { ok: true, access: 'tok-that', refreshExpiresIn: 100 }));
   kho.set('pe_access', KHACH);
   const kq = await dangKy(F, KHACH);
-  assert.deepEqual(kq, { ok: true, nangCap: true });
-  assert.equal(goi[0].url, 'http://api.test/api/auth/upgrade');
-  assert.equal(goi[0].auth, `Bearer ${KHACH}`);
+  assert.deepEqual(kq, { ok: true, nangCap: false });
+  assert.equal(goi.length, 1);
+  assert.equal(goi[0].url, 'http://api.test/auth/register');
+  assert.equal(goi[0].auth, null, 'không đính Bearer của khách');
   assert.equal(goi[0].opts.credentials, 'include');
-  assert.equal(kho.get('pe_access'), 'tok-that', 'access của khách phải bị thay bằng access của tài khoản thật');
+  assert.equal(kho.get('pe_access'), 'tok-that');
+  assert.ok(!goi.some((g) => g.url.includes('upgrade') || g.url.includes('/auth/guest')));
 });
 
 test('đường dẫn: mọi /auth/* frontend gọi Ở GỐC phải nằm trong PREFIX_EXCLUDED của gateway; upgrade phải đi dưới /api', () => {
@@ -145,7 +147,9 @@ test('đường dẫn: mọi /auth/* frontend gọi Ở GỐC phải nằm trong
   }
   const apiFetchTran = [...nguon.matchAll(/apiFetch\('\/(auth\/[a-z/]+)'/g)].map((m) => m[1]);
   assert.deepEqual(apiFetchTran.filter((p) => !ngoaiLe.has(p)), [], 'apiFetch gọi /auth/* ở gốc mà gateway không phục vụ');
-  assert.match(nguon, /apiFetch\('\/api\/auth\/upgrade'/, 'dangKy của khách không gọi /api/auth/upgrade');
+  const khongChuThich = nguon.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  assert.doesNotMatch(khongChuThich, /auth\/upgrade/, 'frontend vẫn gọi /auth/upgrade (máy chủ trả 403 GUEST_DISABLED)');
+  assert.ok(!goiGoc.includes('auth/guest'), 'frontend vẫn gọi /auth/guest');
 });
 
 function hetHan(refresh) {
@@ -172,17 +176,25 @@ test('apiFetch: refresh lỗi TẠM (503, 429, mất mạng) KHÔNG tạo khách
   }
 });
 
-test('apiFetch: refresh bị TỪ CHỐI (401) thì phiên đã chết, mới tạo khách mới và gọi lại', async () => {
+test('apiFetch: refresh bị TỪ CHỐI (401) thì phiên đã chết: xoá phiên, thành khách, KHÔNG tạo tài khoản khách', async () => {
   const goi = hetHan(401);
   const res = await apiFetch('/api/stats');
-  assert.equal(res.status, 200);
-  assert.ok(goi.some((g) => g.url.endsWith('/auth/guest')));
-  assert.equal(kho.get('pe_access'), 'tok-khach-moi');
-  const chiPhienNay = hetHan(401);
-  assert.equal((await apiFetch('/api/events/consent', { method: 'POST' }, { taoKhach: false })).status, 401);
-  assert.ok(!chiPhienNay.some((g) => g.url.endsWith('/auth/guest')));
+  assert.equal(res.status, 401, 'trả nguyên 401 cho người gọi (họ coi như khách)');
+  assert.ok(!goi.some((g) => g.url.endsWith('/auth/guest')), 'phiên chết mà tạo tài khoản khách');
+  assert.equal(kho.get('pe_access') ?? null, null, 'phiên chết còn nằm ở máy');
+  assert.match(document.cookie, /pe_has_session=; .*max-age=0/, 'cookie mốc phiên còn nằm ở máy');
   kho.clear();
   document.cookie = '';
+});
+
+test('apiFetch: máy còn token KHÁCH CŨ (từ trước T-03) bị xoá, không gọi mạng nào', async () => {
+  kho.set('pe_access', KHACH);
+  document.cookie = 'pe_has_session=1';
+  const goi = gia(() => json(401, {}));
+  const res = await apiFetch('/api/stats');
+  assert.equal(res.status, 401);
+  assert.equal(kho.get('pe_access') ?? null, null);
+  assert.ok(!goi.some((g) => g.url.endsWith('/auth/guest') || g.url.endsWith('/auth/refresh')));
 });
 
 test('dangKy: người CHƯA có phiên (hoặc đã là tài khoản thật) đi /auth/register, không đính Bearer', async () => {

@@ -13,7 +13,6 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Throttle, seconds } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorators';
 import {
   FacebookCallbackGuard,
@@ -25,6 +24,7 @@ import {
 import type { User } from 'src/generated/prisma';
 import {
   AuthService,
+  guestDisabled,
   OAUTH_EMAIL_HAS_PASSWORD,
   OAUTH_EMAIL_UNVERIFIED,
   type TokenPair,
@@ -108,35 +108,14 @@ export class AuthController {
 
   @Post('guest')
   @HttpCode(HttpStatus.OK)
-  @Throttle({
-    ip_hour: {
-      limit: Number(process.env.THROTTLE_GUEST_LIMIT ?? 120),
-      ttl: seconds(Number(process.env.THROTTLE_GUEST_TTL_SECONDS ?? 3600)),
-    },
-  })
-  async guest(@Res({ passthrough: true }) res: Response) {
-    return this.moveRefreshToCookie(res, await this.authService.guest());
+  guest(): never {
+    throw guestDisabled();
   }
 
   @Post('upgrade')
-  @Public(false)
   @HttpCode(HttpStatus.OK)
-  @Throttle({
-    ip_hour: {
-      limit: Number(process.env.THROTTLE_REGISTER_LIMIT ?? 10),
-      ttl: seconds(Number(process.env.THROTTLE_REGISTER_TTL_SECONDS ?? 60)),
-    },
-  })
-  async upgrade(
-    @CurrentUserId() userId: number,
-    @Body() dto: RegisterDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    return this.moveRefreshToCookie(
-      res,
-      await this.authService.upgrade(userId, dto, readRefreshCookie(req)),
-    );
+  upgrade(): never {
+    throw guestDisabled();
   }
 
   @Post('logout')

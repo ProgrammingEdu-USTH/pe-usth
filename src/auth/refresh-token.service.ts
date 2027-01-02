@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { isGuestUser } from './khach';
 
 function parseDuration(value: string | undefined, fallbackMs: number): number {
   if (!value) return fallbackMs;
@@ -96,10 +97,17 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
   async rotateAndBlacklist(oldToken: string): Promise<RotatedRefreshToken> {
     const session = await this.prisma.authSession.findFirst({
       where: { token: hashToken(oldToken) },
-      include: { user: { select: { email: true } } },
+      include: {
+        user: { select: { email: true, password: true, oauthProvider: true } },
+      },
     });
 
     if (!session) {
+      throw new UnauthorizedException();
+    }
+
+    if (isGuestUser(session.user)) {
+      await this.revokeAllForUser(session.userId);
       throw new UnauthorizedException();
     }
 
@@ -118,25 +126,26 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
       throw new UnauthorizedException();
     }
 
+    const refreshExpiresInMs = this.lifetimeMsFor(session.user.email);
+
+    const moi = await this.issue(
+      session.userId,
+      session.familyId ?? randomUUID(),
+      refreshExpiresInMs,
+    );
     const revoked = await this.prisma.authSession.updateMany({
       where: { id: session.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
     if (revoked.count === 0) {
+      await this.prisma.authSession.updateMany({
+        where: { token: hashToken(moi), revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
       throw new UnauthorizedException();
     }
 
-    const refreshExpiresInMs = this.lifetimeMsFor(session.user.email);
-
-    return {
-      userId: session.userId,
-      refreshToken: await this.issue(
-        session.userId,
-        session.familyId ?? randomUUID(),
-        refreshExpiresInMs,
-      ),
-      refreshExpiresInMs,
-    };
+    return { userId: session.userId, refreshToken: moi, refreshExpiresInMs };
   }
 
   async revoke(rawToken: string): Promise<void> {
@@ -145,18 +154,6 @@ export class RefreshTokenService implements OnModuleInit, OnModuleDestroy {
       select: { id: true, familyId: true },
     });
     if (session) await this.revokeFamily(session.id, session.familyId);
-  }
-
-  async peekUserId(rawToken: string): Promise<number | null> {
-    const session = await this.prisma.authSession.findFirst({
-      where: {
-        token: hashToken(rawToken),
-        revokedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-      select: { userId: true },
-    });
-    return session?.userId ?? null;
   }
 
   async revokeAllForUser(userId: number): Promise<void> {

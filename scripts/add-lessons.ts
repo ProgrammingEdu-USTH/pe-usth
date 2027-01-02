@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { PrismaNeon } from '@prisma/adapter-neon';
+import { taoAdapter } from '../src/prisma/tao-adapter';
 
 import { PrismaClient } from '../src/generated/prisma';
 import {
@@ -67,8 +67,7 @@ async function main(): Promise<void> {
   }
 
   const prisma = new PrismaClient({
-    adapter: new PrismaNeon({
-      connectionString: process.env.DATABASE_URL!,
+    adapter: taoAdapter(process.env.DATABASE_URL!, {
       connectionTimeoutMillis: 30_000,
     }),
   });

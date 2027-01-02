@@ -1,5 +1,6 @@
 'use client';
 
+import LoiMoiDangNhap from '@/components/auth/LoiMoiDangNhap';
 import { SO_NGAY_NGHI, chuNgay, type Cup } from '@/lib/cup';
 import { daChonHet, nhanDiem } from '@/lib/review-quiz';
 import type { BaiNut } from '@/lib/lo-trinh/tong';
@@ -32,8 +33,7 @@ export default function KiemTraPhan({
   if (!de && coPhien === false) {
     return (
       <section className={styles.kiemTra} aria-label="Kiểm tra cuối phần">
-        <h3>Kiểm tra cuối phần</h3>
-        <p>Cần có tài khoản để làm bài kiểm tra. Học thử một bài là có tài khoản khách, rồi quay lại đây.</p>
+        <LoiMoiDangNhap tinhNang="kiem-tra-phan" tieuDe="Kiểm tra cuối phần" />
       </section>
     );
   }

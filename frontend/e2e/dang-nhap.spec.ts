@@ -3,10 +3,10 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
 const ORIGIN = 'http://localhost:3000';
 
-const token = (email: string) =>
-  ['h', Buffer.from(JSON.stringify({ sub: 7, email })).toString('base64url'), 's'].join('.');
+const token = (email: string, loai?: string) =>
+  ['h', Buffer.from(JSON.stringify({ sub: 7, email, ...(loai ? { loai } : {}) })).toString('base64url'), 's'].join('.');
 const KHACH = token('guest_0a1b2c3d-0000-4000-8000-000000000000@guest.local');
-const THAT = token('nguoi@dung.vn');
+const THAT = token('nguoi@dung.vn', 'nguoi-dung');
 
 type Goi = { method: string; path: string; auth: string | null; body: unknown };
 
@@ -32,8 +32,8 @@ async function giaApi(page: Page, traLoi: (path: string, method: string) => { st
       auth: await req.headerValue('authorization'),
       body: req.method() === 'POST' ? req.postDataJSON() : null,
     });
-    const r = path === '/auth/upgrade'
-      ? { status: 404, body: {} }
+    const r = path === '/auth/guest' || path === '/api/auth/upgrade'
+      ? { status: 403, body: { error: { code: 'GUEST_DISABLED' } } }
       : /^[/](api[/])?auth[/]/.test(path)
         ? traLoi(path, req.method())
         : { status: 200, body: { ok: true } };
@@ -123,7 +123,7 @@ test('trang chủ hiện "Đăng nhập" và "Tạo tài khoản" không cần b
   await expect(page.locator('#accRow')).toBeHidden({ timeout: 10_000 });
 });
 
-test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: chưa có phiên và phiên khách đều ẩn', async ({ browser }) => {
+test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: chưa có phiên và token khách cũ đều ẩn', async ({ browser }) => {
   for (const [ten, access, hien] of [
     ['chưa có phiên', null, false],
     ['phiên khách', KHACH, false],
@@ -143,12 +143,12 @@ test('thẻ hồ sơ trên Góc học CHỈ hiện với tài khoản thật: ch
   }
 });
 
-test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi máy chủ; máy chủ lỗi thì chạy trong trình duyệt', async ({ browser }) => {
+test('/ide: tài khoản thật chạy trên máy chủ; khách dùng được ngay, chạy trong trình duyệt và không gọi máy chủ; máy chủ lỗi thì chạy trong trình duyệt', async ({ browser }) => {
   test.setTimeout(180_000);
   for (const [ten, access, mayChu] of [
     ['tài khoản thật, máy chủ chạy', THAT, 200],
     ['tài khoản thật, máy chủ tắt', THAT, 503],
-    ['khách', KHACH, 200],
+    ['khách', null, 200],
   ] as const) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -170,7 +170,7 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
             ),
           });
     });
-    await coPhien(page, access);
+    if (access) await coPhien(page, access);
     await page.goto('/ide', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /Chạy/ }).first().click();
     if (ten === 'tài khoản thật, máy chủ chạy') {
@@ -179,10 +179,14 @@ test('/ide: tài khoản thật chạy trên máy chủ; khách không gọi má
     } else {
       await expect(page.getByRole('region', { name: 'Kết quả' }).getByText('Mỗi bạn trả 30000.0 đồng')).toBeVisible({ timeout: 120_000 });
       await expect(page.getByText(/Chạy trên máy chủ/)).toHaveCount(0);
-      if (ten === 'khách') expect(goiMayChu, 'khách không được gọi máy chủ').toBe(0);
-      else await expect(page.getByText(/chưa sẵn sàng, nên mã này đã chạy trong trình duyệt/)).toBeVisible();
+      await expect(page.getByText(/chưa sẵn sàng, nên mã này đã chạy trong trình duyệt/)).toHaveCount(access ? 1 : 0);
     }
-    if (ten !== 'khách') expect(goiMayChu, 'tài khoản thật phải thử máy chủ đúng một lần').toBe(1);
+    expect(goiMayChu, 'chỉ tài khoản thật mới thử máy chủ, đúng một lần').toBe(access ? 1 : 0);
+    if (!access) {
+      await expect(page.locator('[data-loi-moi-dang-nhap]')).toHaveCount(0);
+      const tren = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]);
+      expect(tren.filter((k) => /ide|ho-so|du-an/.test(k)), 'mã của khách nằm lại trên máy').toEqual([]);
+    }
     await context.close();
   }
 });
@@ -234,9 +238,9 @@ test('đổi tab giữ nguyên thứ đã gõ và đổi địa chỉ; khách kh
   expect(goi.filter((g) => g.path !== '/api/auth/providers'), 'đổi tab mà đã gọi API').toEqual([]);
 });
 
-test('KHÁCH đăng ký: request đi /api/auth/upgrade kèm Bearer của khách, phiên được thay', async ({ page }) => {
+test('KHÁCH đăng ký: request đi /auth/register, KHÔNG Bearer, không đụng /auth/guest hay upgrade; token khách cũ bị xoá', async ({ page }) => {
   await coPhien(page, KHACH);
-  const goi = await giaApi(page, () => ({ status: 200, body: { ok: true, upgraded: true, access: THAT, refreshExpiresIn: 3600 } }));
+  const goi = await giaApi(page, () => ({ status: 200, body: { ok: true, access: THAT, refreshExpiresIn: 3600 } }));
   await page.goto('/register');
   await page.getByLabel('Họ và tên').fill('Lan');
   await page.getByLabel('Email hoặc số điện thoại').fill('lan@dung.vn');
@@ -244,15 +248,15 @@ test('KHÁCH đăng ký: request đi /api/auth/upgrade kèm Bearer của khách,
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau123');
   await page.locator('form button[type=submit]').click();
   await expect(page, 'vừa tạo tài khoản mà chưa trả lời khảo sát thì mở khảo sát; bỏ qua được bằng "Để sau"').toHaveURL(new RegExp(`^${ORIGIN}/khao-sat`));
-  const up = goi.find((g) => g.path === '/api/auth/upgrade');
-  expect(up, 'khách đăng ký mà không đi /api/auth/upgrade — tiến độ sẽ ở lại tài khoản khách').toBeTruthy();
-  expect(up?.auth).toBe(`Bearer ${KHACH}`);
-  expect(up?.body).toEqual({ name: 'Lan', password: 'matkhau123', email: 'lan@dung.vn' });
-  expect(goi.some((g) => g.path === '/auth/register')).toBe(false);
+  const dk = goi.find((g) => g.path === '/auth/register');
+  expect(dk, 'đăng ký không đi /auth/register').toBeTruthy();
+  expect(dk?.auth).toBeNull();
+  expect(dk?.body).toEqual({ name: 'Lan', password: 'matkhau123', email: 'lan@dung.vn' });
+  expect(goi.some((g) => g.path === '/api/auth/upgrade' || g.path === '/auth/guest')).toBe(false);
   expect(await luuTru(page)).toBe(THAT);
 });
 
-test('đăng ký trùng email (409): hiện câu backend, KHÔNG thay phiên khách', async ({ page }) => {
+test('đăng ký trùng email (409): hiện câu backend, KHÔNG lưu phiên (token khách cũ đã bị xoá từ lúc nạp trang)', async ({ page }) => {
   await coPhien(page, KHACH);
   await giaApi(page, () => ({ status: 409, body: { error: { message: 'Email đã được sử dụng. Hãy đăng nhập bằng tài khoản đó.' } } }));
   await page.goto('/register');
@@ -262,7 +266,24 @@ test('đăng ký trùng email (409): hiện câu backend, KHÔNG thay phiên kh�
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('matkhau123');
   await page.locator('form button[type=submit]').click();
   await expect(page.locator('main').getByRole('alert')).toContainText('đã được sử dụng');
-  expect(await luuTru(page)).toBe(KHACH);
+  expect(await luuTru(page)).toBeNull();
+});
+
+test('?next=: đăng nhập xong quay đúng chỗ; next ngoài site (//evil.com, http…) bị bỏ và về trang chủ', async ({ page }) => {
+  await giaApi(page, () => ({ status: 200, body: { ok: true, access: THAT, refreshExpiresIn: 3600 } }));
+  for (const [next, dich] of [
+    ['/ide', /\/ide$/],
+    ['//evil.com', /localhost:3000\/$/],
+    ['https://evil.com/x', /localhost:3000\/$/],
+  ] as const) {
+    await page.evaluate(() => localStorage.removeItem('pe_access')).catch(() => {});
+    await page.goto(`/login?next=${encodeURIComponent(next)}`);
+    await page.getByLabel('Email hoặc số điện thoại').fill('nguoi@dung.vn');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
+    await page.locator('form button[type=submit]').click();
+    await expect(page).toHaveURL(dich);
+    expect(new URL(page.url()).origin).toBe(ORIGIN);
+  }
 });
 
 test('người ĐÃ đăng nhập vào /login: thấy Đăng xuất (không có form); bấm thì thu hồi phiên và xoá access', async ({ page }) => {
@@ -436,4 +457,34 @@ test('Đài thiên văn MỞ (cookie xem trước): bốn màn đổi cảnh, gi
     await context.close();
   }
   expect(day[1], `đáy nút gửi: lofi ${day[0]}, đài ${day[1]}`).toBeLessThanOrEqual(day[0] + 6);
+});
+
+test('khách mở bài 4 của khoá Python, một khoá tĩnh và dự án lớn: lời mời đăng nhập đọc được, có next, KHÔNG gọi API nội dung', async ({ page }) => {
+  const goi = await giaApi(page, () => ({ status: 403, body: { error: { code: 'LOGIN_REQUIRED' } } }));
+  for (const [duong, tinhNang] of [
+    ['/lesson/python_advanced?lesson=3', 'bai-tiep'],
+    ['/lesson/database?lesson=0', 'khoa-tinh'],
+    ['/du-an/bao-cao-doanh-thu', 'du-an'],
+  ] as const) {
+    await page.goto(duong);
+    const moi = page.locator(`[data-loi-moi-dang-nhap="${tinhNang}"]`);
+    await expect(moi, duong).toBeVisible({ timeout: 30_000 });
+    const dangNhap = moi.getByRole('link', { name: 'Đăng nhập' });
+    await expect(dangNhap).toHaveAttribute('href', `/login?next=${encodeURIComponent(duong)}`);
+    await expect(moi.getByRole('link', { name: 'Tạo tài khoản' })).toHaveAttribute('href', `/register?next=${encodeURIComponent(duong)}`);
+    expect((await dangNhap.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const tuongPhan = await page.locator('[data-loi-moi-dang-nhap="du-an"] h2').evaluate((el) => {
+    const so = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+    const sang = ([r, g, b]: number[]) => [r, g, b].map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+    let nen: Element | null = el;
+    while (nen && so(getComputedStyle(nen).backgroundColor)[3] === 0) nen = nen.parentElement;
+    const [a, b] = [sang(so(getComputedStyle(el).color)), sang(so(getComputedStyle(nen ?? document.body).backgroundColor))];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(tuongPhan, 'chữ của lời mời chìm vào nền tối').toBeGreaterThanOrEqual(4.5);
+  const noiDung = goi.filter((g) => /\/(lessons|hoc-thu|user|enrolled|enroll)\b/.test(g.path));
+  expect(noiDung, 'khách bị chặn mà vẫn gọi API nội dung / hồ sơ').toEqual([]);
+  expect(goi.some((g) => g.path === '/auth/guest' || g.method !== 'GET' && g.path.startsWith('/api/'))).toBe(false);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'theme' && k !== 'pe-da-chao' && !k.startsWith('pe-giao-dien') && !k.startsWith('pe-goc-hoc')))).toEqual([]);
 });

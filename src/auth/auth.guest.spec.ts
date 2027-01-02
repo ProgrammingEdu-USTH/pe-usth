@@ -1,80 +1,188 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { AllExceptionsFilter } from 'src/common/filters/all-exceptions/all-exceptions.filter';
+import { LOAI_NGUOI_DUNG } from 'src/common/security/loai-phien';
+import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { checkPassword } from 'src/common/security/check-password';
 
-describe('AuthService.guest', () => {
-  const created: Array<Record<string, unknown>> = [];
-  const prisma = {
-    user: {
-      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
-        const user = { id: created.length + 1, ...data };
-        created.push(user);
-        return Promise.resolve(user);
-      }),
+const GIO = 3_600_000;
+
+const prismaCam = new Proxy(
+  {},
+  {
+    get(_t, prop) {
+      throw new Error(`chạm vào prisma.${String(prop)}`);
     },
-  };
+  },
+);
+
+const khachCu = {
+  id: 7,
+  email: 'guest_0f0e0f0e-0000-4000-8000-000000000001@guest.local',
+  password: '',
+  oauthProvider: null,
+  name: 'Khách 0F0E',
+  role: 'Học viên',
+  questionnaireCompleted: true,
+};
+
+const nguoiThat = {
+  id: 9,
+  email: 'that@example.com',
+  password: 'scrypt:khong-quan-trong',
+  oauthProvider: null,
+  name: 'Người thật',
+  role: 'Học viên',
+  questionnaireCompleted: true,
+};
+
+function dung(prisma: unknown = prismaCam) {
   const jwt = { signAsync: jest.fn(() => Promise.resolve('access-token')) };
-  const GIO = 3_600_000;
   const refresh = {
     issue: jest.fn(() => Promise.resolve('refresh-token')),
-    lifetimeMsFor: jest.fn((email: string) =>
-      email.endsWith('@guest.local') ? 30 * 24 * GIO : 8 * GIO,
-    ),
+    lifetimeMsFor: jest.fn(() => 8 * GIO),
+    rotateAndBlacklist: jest.fn(),
+    revokeAllForUser: jest.fn(() => Promise.resolve()),
   };
+  const cached = { findById: jest.fn(), invalidate: jest.fn() };
   const service = new AuthService(
     prisma as never,
     jwt as never,
     refresh as never,
-    {} as never,
+    cached as never,
   );
+  const controller = new AuthController(
+    service,
+    new ConfigService({}),
+    refresh as never,
+  );
+  return { service, controller, jwt, refresh, cached };
+}
 
-  afterEach(() => {
-    delete process.env.GUEST_LOGIN;
-    created.length = 0;
-  });
-
-  it('tạo user riêng cho mỗi lần gọi, có cặp token, bỏ bảng hỏi', async () => {
-    const a = await service.guest();
-    const b = await service.guest();
-    expect(a).toMatchObject({
-      ok: true,
-      guest: true,
-      needs_questionnaire: false,
-      access: 'access-token',
-      refresh: 'refresh-token',
-    });
-    expect(b.access).toBe('access-token');
-    expect(created).toHaveLength(2);
-    expect(created[0].email).not.toBe(created[1].email);
-    expect(String(created[0].email)).toMatch(
-      /^guest_[0-9a-f-]{36}@guest\.local$/,
-    );
-    expect(created[0].questionnaireCompleted).toBe(true);
-    expect(created[0].role).toBe('Học viên');
-  });
-
-  it('khách nhận hạn 30 ngày, và hạn đó đi THEO cặp token', async () => {
-    const a = await service.guest();
-
-    expect(a.refreshExpiresInMs).toBe(30 * 24 * GIO);
-    expect(refresh.issue).toHaveBeenCalledWith(
-      expect.any(Number),
-      undefined,
-      30 * 24 * GIO,
-    );
-  });
-
-  it('không thể đăng nhập vào tài khoản khách bằng mật khẩu nào', async () => {
-    await service.guest();
-    const stored = String(created[0].password);
-    for (const guess of ['', '!', 'guest', 'admin']) {
-      expect(await checkPassword(stored, guess)).toBe(false);
+describe('POST /auth/guest và /auth/upgrade — đã bỏ', () => {
+  it('/auth/guest luôn 403 GUEST_DISABLED và không chạm DB (kể cả GUEST_LOGIN=on)', () => {
+    process.env.GUEST_LOGIN = 'on';
+    try {
+      const { controller } = dung();
+      let loi: unknown;
+      try {
+        controller.guest();
+      } catch (e) {
+        loi = e;
+      }
+      expect(loi).toBeInstanceOf(ForbiddenException);
+      expect((loi as ForbiddenException).getResponse()).toMatchObject({
+        code: 'GUEST_DISABLED',
+      });
+    } finally {
+      delete process.env.GUEST_LOGIN;
     }
   });
 
-  it('GUEST_LOGIN=off thì từ chối, không tạo user', async () => {
-    process.env.GUEST_LOGIN = 'off';
-    await expect(service.guest()).rejects.toBeInstanceOf(ForbiddenException);
-    expect(created).toHaveLength(0);
+  it('/auth/upgrade cũng 403 GUEST_DISABLED, không nâng, không chạm DB', () => {
+    const { controller } = dung();
+    expect(() => controller.upgrade()).toThrow(ForbiddenException);
+    try {
+      controller.upgrade();
+    } catch (e) {
+      expect((e as ForbiddenException).getResponse()).toMatchObject({
+        code: 'GUEST_DISABLED',
+      });
+    }
+  });
+
+  it('filter của gateway trả 403 kèm mã máy đọc `GUEST_DISABLED` để frontend rẽ nhánh', () => {
+    const json = jest.fn<void, [unknown]>();
+    const response = { status: jest.fn().mockReturnValue({ json }) };
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ requestId: 'r-1' }),
+      }),
+    } as unknown as ArgumentsHost;
+    const { controller } = dung();
+    try {
+      controller.guest();
+    } catch (e) {
+      new AllExceptionsFilter().catch(e, host);
+    }
+    expect(response.status).toHaveBeenCalledWith(403);
+    expect(json.mock.calls[0][0]).toMatchObject({
+      error: { status: 403, code: 'GUEST_DISABLED' },
+    });
+  });
+});
+
+describe('không cấp token cho hàng khách cũ', () => {
+  it('đăng nhập vào hàng khách bằng mật khẩu nào cũng 401', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn(() => Promise.resolve(khachCu)) },
+    };
+    const { service, jwt } = dung(prisma);
+    for (const doan of ['', '!', 'guest', 'admin']) {
+      await expect(
+        service.login({ email: khachCu.email, password: doan }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+    expect(jwt.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('issueTokens từ chối hàng khách (OAuth, đăng ký… đều đi qua đây): 403, không ký, không ghi refresh', async () => {
+    const { service, jwt, refresh } = dung();
+    await expect(service.issueTokens(khachCu as never)).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'GUEST_DISABLED' },
+    });
+    expect(jwt.signAsync).not.toHaveBeenCalled();
+    expect(refresh.issue).not.toHaveBeenCalled();
+  });
+
+  it('refresh: hàng khách lọt tới AuthService thì 401 và thu hồi MỌI phiên của nó, không ký access', async () => {
+    const { service, jwt, refresh, cached } = dung();
+    refresh.rotateAndBlacklist.mockResolvedValue({
+      userId: khachCu.id,
+      refreshToken: 'moi',
+      refreshExpiresInMs: 30 * 24 * GIO,
+    });
+    cached.findById.mockResolvedValue(khachCu);
+    await expect(service.refresh('cu')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(refresh.revokeAllForUser).toHaveBeenCalledWith(khachCu.id);
+    expect(jwt.signAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('khoá vai trò `loai` trong access token', () => {
+  it('đăng nhập/cấp token cho người thật ký kèm loai = "nguoi-dung"', async () => {
+    const { service, jwt } = dung();
+    const kq = await service.issueTokens(nguoiThat as never);
+    expect(kq.access).toBe('access-token');
+    const payload = (jwt.signAsync.mock.calls as unknown as unknown[][])[0][0];
+    expect(payload).toMatchObject({
+      sub: nguoiThat.id,
+      email: nguoiThat.email,
+      loai: 'nguoi-dung',
+    });
+    expect(LOAI_NGUOI_DUNG).toBe('nguoi-dung');
+  });
+
+  it('refresh cũng ký claim đó — nếu không, người thật vừa refresh xong lại bị 401', async () => {
+    const { service, jwt, refresh, cached } = dung();
+    refresh.rotateAndBlacklist.mockResolvedValue({
+      userId: nguoiThat.id,
+      refreshToken: 'moi',
+      refreshExpiresInMs: 8 * GIO,
+    });
+    cached.findById.mockResolvedValue(nguoiThat);
+    const kq = await service.refresh('cu');
+    expect(kq.refresh).toBe('moi');
+    expect(
+      (jwt.signAsync.mock.calls as unknown as unknown[][])[0][0],
+    ).toMatchObject({ loai: LOAI_NGUOI_DUNG });
   });
 });

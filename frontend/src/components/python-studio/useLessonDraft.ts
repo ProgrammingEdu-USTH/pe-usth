@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { khoHoc } from '@/lib/kho-hoc';
 import { khoaNhap } from '@/lib/nhap-bai';
+import { LOCAL_LEARNER } from '@/lib/static-courses';
 import {
   buildScreens,
   buocTheoLink,
@@ -19,6 +21,11 @@ export type LessonDraftState = {
   saveStatus: string;
   restore: (lesson: Lesson, userId: number, screenCount: number) => void;
 };
+
+function khoCuaChu(chu: number): Pick<Storage, 'getItem' | 'setItem'> | null {
+  if (!chu) return null;
+  return chu === LOCAL_LEARNER ? khoHoc : localStorage;
+}
 
 export function useLessonDraft({
   courseId,
@@ -42,7 +49,7 @@ export function useLessonDraft({
       let restored = initialLessonDraft(lesson);
       try {
         const stored = JSON.parse(
-          localStorage.getItem(khoaNhap(user, courseId, lessonNo)) || 'null',
+          khoCuaChu(user)?.getItem(khoaNhap(user, courseId, lessonNo)) || 'null',
         );
         if (stored && typeof stored.code === 'string' && stored.revision === lesson.revision) {
           restored = {
@@ -77,14 +84,16 @@ export function useLessonDraft({
     if (!key) return;
     const save = setTimeout(() => {
       try {
-        localStorage.setItem(key, JSON.stringify(draft));
+        const kho = khoCuaChu(owner as number);
+        if (!kho) return;
+        kho.setItem(key, JSON.stringify(draft));
         setSaveStatus('Đã lưu bản nháp trên máy');
       } catch {
         setSaveStatus('Không lưu được bản nháp trên trình duyệt này');
       }
     }, 400);
     return () => clearTimeout(save);
-  }, [draft, key]);
+  }, [draft, key, owner]);
 
   return { draft, setDraft, update, saveStatus, restore };
 }

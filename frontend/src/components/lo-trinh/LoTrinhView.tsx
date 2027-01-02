@@ -11,6 +11,7 @@ import type { BaiHoc } from '@/lib/lo-trinh/bai-hoc';
 import { RONG, type O } from '@/lib/lo-trinh/ban-do';
 import { danhDau, docTienDo, ghiTienDo, tongKet, type TienDo, type TrangThai } from '@/lib/lo-trinh/tien-do';
 import { readDone } from '@/lib/static-courses';
+import { useVaiTro } from '@/lib/use-vai-tro';
 
 import NenBanDo from './NenBanDo';
 import NganChiTiet, { NHAN_TRANG_THAI } from './NganChiTiet';
@@ -65,6 +66,7 @@ function NgheKhac({ className }: { className: string }) {
 }
 
 export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[]> }) {
+  const laKhach = useVaiTro() === 'khach';
   const [tienDo, setTienDo] = useState<TienDo>({});
   const [mo, setMo] = useState<string | null>(null);
   const [khongLuu, setKhongLuu] = useState(false);
@@ -174,7 +176,7 @@ export default function LoTrinhView({ baiHoc }: { baiHoc: Record<string, BaiHoc[
                 <i style={{ width: `${(dem.dang / dem.tong) * 100}%` }} />
               </span>
             </div>
-            <p className={styles.ghiChu}>Đánh dấu của bạn lưu trên máy này.</p>
+            <p className={styles.ghiChu}>{laKhach ? 'Bạn chưa đăng nhập nên đánh dấu không được lưu.' : 'Đánh dấu của bạn lưu trên máy này.'}</p>
           </header>
 
           <div className={styles.banDo} style={{ aspectRatio: `${RONG} / ${BAN_DO.cao}` }}>

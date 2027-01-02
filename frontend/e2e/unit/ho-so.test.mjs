@@ -68,7 +68,9 @@ test('kết quả lần đầu đọc từ nháp bài, chỉ của người đan
     [khoaNhap(7, 'python_advanced', 1)]: nhap({ 's2-mcq-0': true, 's2-mcq-1': true, 's2-mcq-2': false }, { done: { 's4-sandbox': true } }),
     [khoaNhap(7, 'python_advanced', 2)]: nhap({ 's2-mcq-0': false, 's2-mcq-1': false }, { done: { 's2-mcq-1': true, 's4-sandbox': true }, assisted: true }),
     [khoaNhap(8, 'python_advanced', 3)]: nhap({ 's2-mcq-0': true }),
-    [khoaNhap(-1, 'database', 19)]: nhap({ 's2-mcq-0': false }, { submitted: true }),
+    [`${khoaNhap(-1, 'database', 19)}:u7`]: nhap({ 's2-mcq-0': false }, { submitted: true }),
+    [`${khoaNhap(-1, 'database', 20)}:u8`]: nhap({ 's2-mcq-0': false }),
+    [khoaNhap(-1, 'database', 21)]: nhap({ 's2-mcq-0': false }),
     [khoaNhap(7, 'python_advanced', 4)]: '{hỏng',
     'pe-studio-lesson-v1:7:khoa_la:1': nhap({ a: true }),
   });

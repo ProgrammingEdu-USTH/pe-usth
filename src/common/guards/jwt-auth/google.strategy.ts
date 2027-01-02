@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
-import type { Request } from 'express';
 import { Profile, Strategy, VerifyCallback } from 'passport-google-oauth20';
 import { AuthService, OAuthProfile } from 'src/auth/auth.service';
 import { createOAuthStateStore } from 'src/auth/oauth-state';
-import { readRefreshCookie } from 'src/auth/refresh-cookie';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
@@ -20,7 +18,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       ),
       callbackURL: configService.getOrThrow<string>('oauth.google.callbackUrl'),
       scope: ['openid', 'email', 'profile'],
-      passReqToCallback: true,
       store: createOAuthStateStore(
         'google',
         configService.getOrThrow<string>('jwt.accessSecret'),
@@ -29,7 +26,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   }
 
   async validate(
-    req: Request,
     _accessToken: string,
     _refreshToken: string,
     profile: Profile,
@@ -55,10 +51,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         avatar: profile.photos?.[0]?.value,
       };
 
-      const user = await this.authService.validateOAuthLogin(
-        mapped,
-        await this.authService.guestIdFromRefresh(readRefreshCookie(req)),
-      );
+      const user = await this.authService.validateOAuthLogin(mapped);
       done(null, user);
     } catch (err) {
       done(err as Error, undefined);

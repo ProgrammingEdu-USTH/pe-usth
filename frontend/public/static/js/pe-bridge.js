@@ -5,8 +5,8 @@
   var LS_ACCESS = 'pe_access';
   var LS_LEGACY_REFRESH = 'pe_refresh';
 
-  function getAccess() { try { return localStorage.getItem(LS_ACCESS); } catch (e) { return null; } }
-  function getLegacyRefresh() { try { return localStorage.getItem(LS_LEGACY_REFRESH); } catch (e) { return null; } }
+  function getAccess() { try { return localStorage.getItem(LS_ACCESS); } catch { return null; } }
+  function getLegacyRefresh() { try { return localStorage.getItem(LS_LEGACY_REFRESH); } catch { return null; } }
   function dropLegacyRefresh() { try { localStorage.removeItem(LS_LEGACY_REFRESH); } catch (e) {} }
   var HAN_DU_PHONG_GIAY = 8 * 3600;
   function setSessionCookie(giay) {
@@ -32,6 +32,19 @@
   window.__PE_setTokens = setTokens;
   window.__PE_clearTokens = clearTokens;
 
+  (function boPhienKhachCu() {
+    var a = getAccess();
+    if (!a) return;
+    var that = false;
+    try {
+      var p = JSON.parse(atob(a.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      that = p.loai !== undefined
+        ? p.loai === 'nguoi-dung'
+        : typeof p.email === 'string' && !/@guest\.local$/.test(p.email);
+    } catch { that = false; }
+    if (!that) clearTokens();
+  })();
+
   function callRefresh() {
     var legacy = getLegacyRefresh();
     return _origFetch(ORIGIN + '/auth/refresh', {
@@ -39,6 +52,7 @@
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(legacy ? { refresh: legacy } : {}),
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
     });
   }
 
@@ -47,19 +61,39 @@
       document.cookie.indexOf('pe_has_session=1') !== -1);
   }
 
+  function lanLuot(viec) {
+    var locks = typeof navigator !== 'undefined' && navigator.locks;
+    return locks ? locks.request('pe-phien', viec) : viec();
+  }
+  function chuPhien(access) {
+    try {
+      var p = JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return p.sub == null ? null : String(p.sub);
+    } catch { return null; }
+  }
+  function khacNguoi(a, b) {
+    var x = chuPhien(a), y = chuPhien(b);
+    return x !== null && y !== null && x !== y;
+  }
+
   var _refreshing = null;
   function refreshAccess() {
     if (_refreshing) return _refreshing;
     if (!maybeLoggedIn()) return Promise.resolve(null);
-    _refreshing = callRefresh().then(function (r) {
-      if (r.status !== 401) return r;
-      return new Promise(function (ok) { setTimeout(ok, 400); }).then(callRefresh);
-    }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { clearTokens(); return null; }
-      if (!r.ok) return null;
-      return r.json().then(function (d) {
-        setTokens(d.access, d.refreshExpiresIn);
-        return d.access;
+    var truoc = getAccess();
+    _refreshing = lanLuot(function () {
+      if (getAccess() !== truoc) return Promise.resolve(getAccess());
+      return callRefresh().then(function (r) {
+        if (r.status !== 401) return r;
+        return new Promise(function (ok) { setTimeout(ok, 400); }).then(callRefresh);
+      }).then(function (r) {
+        return (r.ok ? r.json() : Promise.resolve(null)).then(function (d) {
+          if (getAccess() !== truoc || !maybeLoggedIn()) return getAccess();
+          if (r.status === 401 || r.status === 403) { clearTokens(); return null; }
+          if (!d || !d.access) return null;
+          setTokens(d.access, d.refreshExpiresIn);
+          return d.access;
+        });
       });
     }).catch(function () { return null; });
     _refreshing.then(function () { _refreshing = null; },
@@ -90,6 +124,7 @@
       toBackend = true;
     }
     opts = opts || {};
+    var dung = getAccess();
     if (toBackend) {
       var headers = new Headers(opts.headers || {});
       var access = getAccess();
@@ -114,7 +149,7 @@
       if (toBackend && resp.status === 401 && !triedRefresh &&
           url.indexOf('/auth/') !== 0) {
         return refreshAccess().then(function (access) {
-          if (!access) return resp;
+          if (!access || khacNguoi(dung, access)) return resp;
           if (opts.headers && opts.headers.delete) opts.headers.delete('Authorization');
           return doFetch(url, opts, true);
         });

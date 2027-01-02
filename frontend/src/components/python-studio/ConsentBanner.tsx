@@ -43,6 +43,7 @@ export default function ConsentBanner({
       tabIndex={-1}
       className={c.hop}
       role="dialog"
+      data-hop-dong-y=""
       aria-modal={false}
       aria-labelledby="consent-title"
     >

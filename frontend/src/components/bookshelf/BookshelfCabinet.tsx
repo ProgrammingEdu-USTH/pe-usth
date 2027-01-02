@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LofiProgressBar } from '@/components/ui';
 import { BookCoverArt, BookShadow, warmCovers } from './BookCoverArt';
+import { isStaticCourse } from '@/lib/static-courses';
+import { useVaiTro } from '@/lib/use-vai-tro';
 import {
   BOOKSHELF_COURSES,
   COMING_SOON_BOOKS,
@@ -28,6 +30,8 @@ function BookSlot({
   onSelect: (course: BookshelfCourse, doneStages: number[], e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const progress = useBookshelfProgress(course);
+  const vt = useVaiTro();
+  const khoaVoiKhach = vt === 'khach' && isStaticCourse(course.courseId);
   const done = progress.completedNos.length;
   const doneNos = new Set(progress.completedNos);
   const doneStages = course.stages.flatMap((s, i) => (s.lessons.every((l) => doneNos.has(l.no)) ? [i] : []));
@@ -67,6 +71,7 @@ function BookSlot({
               Đã học {done}/{course.lessonCount} bài
             </span>
           )}
+          {khoaVoiKhach && <span className={styles.bookKhoa}>🔒 Cần đăng nhập</span>}
           <span className={featured ? styles.bookCta : styles.bookCtaQuiet}>
             {cta}
             {!featured && <span aria-hidden="true"> →</span>}

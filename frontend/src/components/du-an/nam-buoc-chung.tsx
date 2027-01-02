@@ -6,6 +6,7 @@ import { DEM, SO_BAN, TEN_DEM, gioChu, laiMoiDem, CHI_PHI, laiChu, soChu, type D
 import { IT_NHAT_CHU, TRAN_CHU, duChu, type TenChu, type TienDo5 } from '@/lib/du-an/nam-buoc-tien-do';
 import { withInlineCode } from '@/lib/inline-code';
 import { keoVaoMan } from '@/lib/keo-vao-man';
+import { useVaiTro } from '@/lib/use-vai-tro';
 
 import styles from './du-an.module.css';
 import n from './du-an-nho.module.css';
@@ -102,12 +103,13 @@ export function OLai({ nhan, nut, onTra, dang }: { nhan: string; nut: string; on
 
 export function OViet({ t, c, viet, nhan, goi }: { t: TienDo5; c: TenChu; viet: (c: TenChu, chu: string) => void; nhan: string; goi: string }) {
   const chu = t.chu[c];
+  const laKhach = useVaiTro() === 'khach';
   return (
     <label className={s.viet}>
       <b>{nhan}</b>
       <span>{withInlineCode(goi)}</span>
       <textarea className={s.khungViet} rows={3} maxLength={TRAN_CHU} value={chu} onChange={(e) => viet(c, e.target.value)} />
-      <small>{duChu(chu) ? 'Đã lưu trên máy này. Phần này do người chấm đọc, máy không chấm.' : `Viết ít nhất ${IT_NHAT_CHU} ký tự.`}</small>
+      <small>{duChu(chu) ? `${laKhach ? 'Chưa đăng nhập nên không được lưu.' : 'Đã lưu trên máy này.'} Phần này do người chấm đọc, máy không chấm.` : `Viết ít nhất ${IT_NHAT_CHU} ký tự.`}</small>
     </label>
   );
 }

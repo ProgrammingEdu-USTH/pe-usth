@@ -1,10 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
+const PHIEN = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+test.use({ storageState: { cookies: [], origins: [{ origin: 'http://localhost:3000', localStorage: [{ name: 'pe-da-chao', value: '1' }, { name: 'pe_access', value: PHIEN }] }] } });
+
 async function moMan(page: Page, id: string, luot: object, thiet: Record<string, string> = {}) {
   await page.goto('/quan-may');
   await page.evaluate(([i, l, t]) => {
-    localStorage.setItem('quanmay.runs.v1', JSON.stringify({ [i as string]: l }));
-    localStorage.setItem('quanmay.v1', JSON.stringify({ lang: 'vi', done: {}, fx: {} }));
+    localStorage.setItem('quanmay.runs.v1:u1', JSON.stringify({ [i as string]: l }));
+    localStorage.setItem('quanmay.v1:u1', JSON.stringify({ lang: 'vi', done: {}, fx: {} }));
     for (const [k, v] of Object.entries(t)) localStorage.setItem(k, v);
     Storage.prototype.setItem = () => {};
   }, [id, luot, thiet] as const);
@@ -68,7 +71,7 @@ test('điện thoại: chữ trong hình đọc được, bảng và thang đi�
   await expect(page.locator('.stage .chart .note')).toHaveCSS('paint-order', 'stroke');
   const mep = await page.locator('.stage .chart .end').evaluateAll((xs) => Math.max(...xs.map((x) => { const b = (x as SVGTextElement).getBBox(); return b.x + b.width; })));
   expect(mep, 'mép phải của nhãn trên khung rộng 340').toBeLessThanOrEqual(336);
-  await moMan(page, 'ep3', { phase: 'debrief' }, { 'quanmay.v1': JSON.stringify({ lang: 'vi', done: { ep3: true }, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }) });
+  await moMan(page, 'ep3', { phase: 'debrief' }, { 'quanmay.v1:u1': JSON.stringify({ lang: 'vi', done: { ep3: true }, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }) });
   await expect(page.locator('.acts .btn')).toHaveCount(3);
   expect(await cao(page, '.acts')).toBeLessThanOrEqual(140);
   await moMan(page, 'ep10', { phase: 'play', picks: [0, 1] });
@@ -83,7 +86,7 @@ test('nút tạm dừng: mọi hoạt ảnh chạy mãi đứng lại và vẫn 
     await context.clearCookies();
     if (dem) await context.addCookies([{ name: 'pe-tv-thu', value: '1', url: baseURL! }]);
     await page.goto('/quan-may');
-    await page.evaluate((d) => { localStorage.clear(); if (d) localStorage.setItem('pe-giao-dien', 'thien-van'); }, dem);
+    await page.evaluate(([d, phien]) => { localStorage.clear(); localStorage.setItem('pe_access', phien as string); if (d) localStorage.setItem('pe-giao-dien', 'thien-van'); }, [dem, PHIEN] as const);
     await page.goto('about:blank');
     await page.goto('/quan-may#ep2');
     const nut = page.getByRole('button', { name: 'Tạm dừng chuyển động' });
@@ -147,7 +150,7 @@ test('mọi bề ngang từ 360 tới 1100px: thanh trên không tràn, chữ kh
   const rong = [...Array.from({ length: 38 }, (_, i) => 360 + i * 20), ...khac];
   for (const lang of ['vi', 'en']) {
     for (const [id, luot] of [['', {}], ['ep10', { phase: 'debrief', beat: 1 }], ['ep10', { phase: 'intro', beat: 0 }]] as const) {
-      await moMan(page, id, luot, { 'quanmay.v1': JSON.stringify({ lang, done: {}, fx: {} }) });
+      await moMan(page, id, luot, { 'quanmay.v1:u1': JSON.stringify({ lang, done: {}, fx: {} }) });
       await expect(page.locator('#bar .tuyet-nut')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       const hong: string[] = [];
@@ -203,7 +206,7 @@ test('bản đêm: chữ đứng thẳng trên trời đọc được ở màn L
   const xong = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`ep${i + 1}`, true]));
   for (const [id, luot] of [['ep2', { phase: 'play' }], ['ep2', { phase: 'solo' }], ['ep8', { phase: 'play' }], ['ep9', { phase: 'play', level: 1, one: true }], ['ep6', { phase: 'play', level: 1 }],
     ['case-a', { ...vu, stage: 0 }], ['case-b', { ...vu, stage: 1 }], ['case-b', { ...vu, stage: 2 }], ['case-c', { ...vu, stage: 3 }]] as [string, object][]) {
-    await moMan(page, id, luot, { 'pe-giao-dien': 'thien-van', 'quanmay.v1': JSON.stringify({ lang: 'vi', done: xong, fx: {} }) });
+    await moMan(page, id, luot, { 'pe-giao-dien': 'thien-van', 'quanmay.v1:u1': JSON.stringify({ lang: 'vi', done: xong, fx: {} }) });
     await expect(page.locator('html')).toHaveAttribute('data-giao-dien', 'thien-van');
     await expect(page.locator('.ep-grid')).toBeVisible();
     const mo = await page.evaluate(() => {
@@ -241,7 +244,7 @@ test('máy xách tay màn thấp: nút chính nằm trọn trong màn, lúc kể
     expect(await day(), `đoán ${viewport.height}`).toBeLessThanOrEqual(viewport.height);
 
     for (const xong of [false, true]) {
-      await moMan(page, 'ep3', { phase: 'debrief' }, { 'quanmay.v1': JSON.stringify({ lang: 'vi', done: xong ? { ep3: true } : {}, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }) });
+      await moMan(page, 'ep3', { phase: 'debrief' }, { 'quanmay.v1:u1': JSON.stringify({ lang: 'vi', done: xong ? { ep3: true } : {}, base: { ep3: 3 }, stars: { ep3: 2 }, fx: {} }) });
       await expect(page.locator('.ep-grid.ph-debrief')).toBeVisible();
       const o = await page.evaluate(() => {
         const the = document.querySelector('.stage')!;

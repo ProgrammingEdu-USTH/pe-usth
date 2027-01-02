@@ -7,14 +7,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { randomUUID } from 'crypto';
 import { Prisma, User } from 'src/generated/prisma';
 import { extractFields } from 'src/common/filters/prisma-exception/prisma-exception.filter';
 import { LoginAttemptLimiter } from './login-attempt-limiter';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { checkPassword } from 'src/common/security/check-password';
+import { LOAI_NGUOI_DUNG } from 'src/common/security/loai-phien';
 import { WerkzeugScryptHasher } from 'src/common/security/werkzeug-scrypt-hasher';
 import { CachedUserService } from './cached-user.service';
+import { isGuestUser } from './khach';
 import { LoginDto } from './dto/login.dto';
 import { PHONE_REGEX, RegisterDto } from './dto/register.dto';
 import { RefreshTokenService } from './refresh-token.service';
@@ -27,13 +28,12 @@ function normalizeEmail(email?: string | null): string | undefined {
   return v ? v : undefined;
 }
 
-export function isGuestUser(
-  u: Pick<User, 'password' | 'email' | 'oauthProvider'>,
-): boolean {
-  return (
-    u.password === '' && u.email.endsWith('@guest.local') && !u.oauthProvider
-  );
-}
+export const guestDisabled = () =>
+  new ForbiddenException({
+    code: 'GUEST_DISABLED',
+    message:
+      'Không còn tài khoản khách. Hãy đăng ký hoặc đăng nhập để học đầy đủ; chưa đăng nhập thì chỉ học thử được vài bài đầu.',
+  });
 
 const emailTaken = () =>
   new ConflictException(
@@ -141,60 +141,6 @@ export class AuthService {
     };
   }
 
-  async guest() {
-    if ((process.env.GUEST_LOGIN ?? 'on').toLowerCase() === 'off') {
-      throw new ForbiddenException('Chế độ khách đã tắt');
-    }
-    const id = randomUUID();
-    const user = await this.prisma.user.create({
-      data: {
-        name: `Khách ${id.slice(0, 4).toUpperCase()}`,
-        email: `guest_${id}@guest.local`,
-        password: '',
-        role: DEFAULT_ROLE,
-        questionnaireCompleted: true,
-      },
-    });
-    const tokens = await this.issueTokens(user);
-    return { ok: true, guest: true, needs_questionnaire: false, ...tokens };
-  }
-
-  async upgrade(userId: number, dto: RegisterDto, oldRefresh?: string) {
-    const guest = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!guest || !isGuestUser(guest)) {
-      throw new ForbiddenException('Chỉ tài khoản khách mới nâng cấp được');
-    }
-    const email = normalizeEmail(dto.email);
-    await this.assertFree(email, dto.phone);
-
-    const res = await this.createOr409(async () =>
-      this.prisma.user.updateMany({
-        where: { id: userId, password: '', email: guest.email },
-        data: {
-          name: dto.name,
-          email: email ?? `${dto.phone}@phone.local`,
-          phone: dto.phone ?? null,
-          password: await WerkzeugScryptHasher.encode(dto.password),
-        },
-      }),
-    );
-    if (res.count === 0) {
-      throw new ForbiddenException('Chỉ tài khoản khách mới nâng cấp được');
-    }
-    this.cachedUsers.invalidate(userId);
-
-    if (oldRefresh) await this.refreshTokenService.revoke(oldRefresh);
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-    });
-    return {
-      ok: true,
-      upgraded: true,
-      needs_questionnaire: !(await hasSurveyed(this.prisma, user.id)),
-      ...(await this.issueTokens(user)),
-    };
-  }
-
   async logout(refresh?: string) {
     if (refresh) {
       await this.refreshTokenService.revoke(refresh);
@@ -211,6 +157,10 @@ export class AuthService {
 
     const user = await this.cachedUsers.findById(userId);
     if (!user) throw new UnauthorizedException();
+    if (isGuestUser(user)) {
+      await this.refreshTokenService.revokeAllForUser(userId);
+      throw new UnauthorizedException();
+    }
 
     return {
       access: await this.signAccessToken(user),
@@ -219,15 +169,7 @@ export class AuthService {
     };
   }
 
-  async guestIdFromRefresh(token?: string): Promise<number | undefined> {
-    if (!token) return undefined;
-    return (await this.refreshTokenService.peekUserId(token)) ?? undefined;
-  }
-
-  async validateOAuthLogin(
-    profile: OAuthProfile,
-    currentUserId?: number,
-  ): Promise<User> {
+  async validateOAuthLogin(profile: OAuthProfile): Promise<User> {
     const linked = await this.prisma.user.findFirst({
       where: {
         oauthProvider: profile.provider,
@@ -271,38 +213,13 @@ export class AuthService {
       isVerified: true,
     };
 
-    if (currentUserId !== undefined) {
-      const guest = await this.prisma.user.findUnique({
-        where: { id: currentUserId },
-      });
-      if (guest && isGuestUser(guest)) {
-        const res = await this.createOr409(() =>
-          this.prisma.user.updateMany({
-            where: {
-              id: guest.id,
-              password: '',
-              email: guest.email,
-              oauthProvider: null,
-            },
-            data,
-          }),
-        );
-        if (res.count === 1) {
-          this.cachedUsers.invalidate(guest.id);
-          await this.refreshTokenService.revokeAllForUser(guest.id);
-          return this.prisma.user.findUniqueOrThrow({
-            where: { id: guest.id },
-          });
-        }
-      }
-    }
-
     return this.prisma.user.create({
       data: { ...data, password: '', role: DEFAULT_ROLE },
     });
   }
 
   async issueTokens(user: User): Promise<TokenPair> {
+    if (isGuestUser(user)) throw guestDisabled();
     const refreshExpiresInMs = this.refreshTokenService.lifetimeMsFor(
       user.email,
     );
@@ -322,6 +239,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      loai: LOAI_NGUOI_DUNG,
     });
   }
 

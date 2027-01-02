@@ -191,10 +191,10 @@ test('cookie "đã hỏi": lần đầu hỏi, sau đó thôi; bản mô tả đ
   assert.doesNotMatch(boChuThich(HOOK) + boChuThich(SHELL), /nhoDaHoi/);
 });
 
-test('bấm "Không" thì trang này dừng ghi TRƯỚC khi gọi mạng, và câu trả lời không rơi vào một tài khoản khách mới', () => {
+test('bấm "Không" thì trang này dừng ghi TRƯỚC khi gọi mạng, và không có đường nào tạo tài khoản khách để nhận câu trả lời', () => {
   const gui = LIB.slice(LIB.indexOf('export async function guiQuyetDinhDongY'));
   assert.match(gui, /if \(!granted\) datDongYGhiNhatKy\(false\);\s*try \{\s*const res = await apiFetch\(/);
-  assert.match(gui.slice(0, gui.indexOf('if (!res.ok)')), /\{ taoKhach: false \}/);
+  assert.doesNotMatch(doc(join(FE, 'src', 'lib', 'api.ts')), /auth\/guest|taoKhach/);
 });
 
 test('cookie KHÔNG thay được sự đồng ý: không chứa câu trả lời, và không chỗ nào đọc nó để mở cổng ghi', () => {

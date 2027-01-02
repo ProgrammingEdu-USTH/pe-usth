@@ -1,9 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+import LoiMoiDangNhap from '@/components/auth/LoiMoiDangNhap';
 
 import CodeBlock from '@/components/lesson-chrome/exercises/CodeBlock';
 import { apiFetch } from '@/lib/api';
+import { vaiTro } from '@/lib/auth-session';
 import { withInlineCode } from '@/lib/inline-code';
 import { keoVaoMan } from '@/lib/keo-vao-man';
 import { toCodeLines } from '@/lib/py-highlight';
@@ -45,7 +48,15 @@ async function goi(
   }
 }
 
+const khongTheoDoi = () => () => {};
+
 export default function ReviewQuiz({ courseId }: { courseId: string }) {
+  const khach = useSyncExternalStore(khongTheoDoi, () => vaiTro() === 'khach', () => false);
+  if (khach) return <LoiMoiDangNhap tinhNang="de-on" tieuDe="Đề ôn tập" />;
+  return <ReviewQuizThat courseId={courseId} />;
+}
+
+function ReviewQuizThat({ courseId }: { courseId: string }) {
   const [trangThai, setTrangThai] = useState<TrangThaiDeOn | null>(null);
   const [dangDoc, setDangDoc] = useState(true);
   const [de, setDe] = useState<DeOn | null>(null);

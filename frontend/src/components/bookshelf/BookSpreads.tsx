@@ -85,7 +85,7 @@ export function BookSpreads({
   const lessonList = (lessons: BookshelfLessonItem[]) => (
     <ol className={styles.lessons}>
       {lessons.map((l) => (
-        <LessonRow key={l.no} lesson={l} baseHref={course.lessonBaseHref} state={lessonState(l, done, currentLessonNo)} />
+        <LessonRow key={l.no} lesson={l} courseId={course.courseId} baseHref={course.lessonBaseHref} state={lessonState(l, done, currentLessonNo)} />
       ))}
     </ol>
   );

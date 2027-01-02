@@ -39,21 +39,30 @@ async function call(path, options = {}) {
   let res = await send(used);
   if (res.status !== 401) return res;
   let next = token();
-  if (!next || next === used) next = await refresh();
-  if (!next) { stopped = true; return res; }
+  if (next && next === used) next = await refresh();
+  if (!next || otherPerson(used, next)) { stopped = true; return res; }
   res = await send(next);
   if (res.status === 401) stopped = true;
   return res;
 }
+const owner = (access) => {
+  try { return String(JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub ?? '') || null; } catch { return null; }
+};
+const otherPerson = (a, b) => !!(owner(a) && owner(b) && owner(a) !== owner(b));
+const oneAtATime = (job) => (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('pe-phien', job) : job());
 function refresh() {
   if (!refreshing) {
-    refreshing = fetch(origin() + '/auth/refresh', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-      .then(async (res) => {
-        const access = res.ok ? (await res.json()).access : null;
-        if (typeof access !== 'string' || !access) return null;
-        try { localStorage.setItem('pe_access', access); } catch { }
-        return access;
-      })
+    const before = token();
+    refreshing = oneAtATime(async () => {
+      if (token() !== before) return token();
+      const res = await fetch(origin() + '/auth/refresh', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}',
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+      const access = res.ok ? (await res.json()).access : null;
+      if (token() !== before) return token();
+      if (typeof access !== 'string' || !access) return null;
+      try { localStorage.setItem('pe_access', access); } catch {  }
+      return access;
+    })
       .catch(() => null)
       .finally(() => { refreshing = null; });
   }
@@ -79,7 +88,7 @@ function record(kind, screenKey, payload = {}) {
 }
 let lastScreen = '';
 QM.log = (kind, screenKey, payload) => {
-  if (!granted || stopped) return;
+  if (QM.session.guest || !granted || stopped) return;
   if (kind === 'X-Screen.View') {
     const job = screenKey.split('/')[0];
     if (!opened.has(job)) { opened.add(job); record('X-Lesson.Open', job); }
@@ -160,7 +169,7 @@ function ask(inline) {
 }
 
 async function start() {
-  if (!token() || !origin()) return;
+  if (QM.session.guest || !token() || !origin()) return;
   try {
     const res = await call('/api/events/consent');
     if (!res.ok) return;
@@ -169,6 +178,10 @@ async function start() {
     if (!granted && state.shouldAsk === true && firstTime(state.version)) ask(false);
   } catch { }
 }
+window.addEventListener('storage', (e) => {
+  if (e.key !== 'pe_access' || !owner(e.oldValue) || owner(e.oldValue) === owner(e.newValue)) return;
+  granted = false; stopped = true; queue = [];
+});
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 document.addEventListener('DOMContentLoaded', start);

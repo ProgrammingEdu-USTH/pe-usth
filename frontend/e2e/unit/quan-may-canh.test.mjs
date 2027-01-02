@@ -16,7 +16,7 @@ function stub() {
   return self;
 }
 function load() {
-  const window = { addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: true }) };
+  const window = { addEventListener() {}, scrollTo() {}, matchMedia: () => ({ matches: true }), PE_VAI_TRO: { vaiTro: () => 'nguoi-dung', sub: () => 'a1' } };
   const context = {
     window, matchMedia: window.matchMedia, location: { hash: '' }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener() {} },

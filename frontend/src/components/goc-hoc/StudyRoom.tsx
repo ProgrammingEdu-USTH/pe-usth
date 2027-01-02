@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from 'react';
 import { hasStoredSession } from '@/lib/course-progress';
 import { buildContent, EMPTY_USER, type LessonMetaRow, type ModuleRow } from '@/lib/goc-hoc';
 import { choSoCoTran } from '@/lib/goc-hoc-cho-so';
+import { khoHoc } from '@/lib/kho-hoc';
 import type { GocHocHoSo } from '@/lib/ho-so/bai-ke';
-import { KHOA_HO_SO } from '@/lib/ho-so/kho';
+import { KHOA_HO_SO, khoMay } from '@/lib/ho-so/kho';
 import { KHOA_CHUP } from '@/lib/ho-so/kieu';
-import { laySo, lsGet, phienTrongMay, taiKhoanCua, type KetQua } from '@/lib/so-nguoi-hoc';
+import { laySo, phienTrongMay, taiKhoanCua, type KetQua } from '@/lib/so-nguoi-hoc';
 
 import { initStudyRoom } from './engine';
 import { lofi } from './lofi';
@@ -35,7 +36,7 @@ const ghiDaXemMoDau = () => {
 };
 
 async function layHoSo() {
-  if (!hasStoredSession(phienTrongMay()) && !lsGet(KHOA_CHUP) && !lsGet(KHOA_HO_SO)) return null;
+  if (!hasStoredSession(phienTrongMay()) && !khoMay()?.getItem(KHOA_CHUP) && !khoMay()?.getItem(KHOA_HO_SO)) return null;
   try {
     return (await import('@/lib/ho-so/bai-ke')).hoSoChoGocHoc();
   } catch {
@@ -95,11 +96,11 @@ export default function StudyRoom(props: StudyRoomProps) {
           feedback: props.feedbackUrl ?? null,
           boQuaMoDau: muon || daXem,
           ten: {
-            doc: () => lsGet(LS_TEN),
+            doc: () => khoHoc.getItem(LS_TEN),
             ghi: (v: string) => {
               try {
-                if (v) localStorage.setItem(LS_TEN, v);
-                else localStorage.removeItem(LS_TEN);
+                if (v) khoHoc.setItem(LS_TEN, v);
+                else khoHoc.removeItem(LS_TEN);
               } catch {
               }
             },

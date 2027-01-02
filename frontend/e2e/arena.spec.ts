@@ -5,7 +5,10 @@ if (process.env.PW_CHANNEL) test.use({ channel: process.env.PW_CHANNEL });
 const URL_MAY = '/goc-hoc/may-tinh/index.html';
 const KHO: Array<[number, number]> = [[844, 390], [667, 375], [390, 844], [768, 1024], [1024, 768]];
 
+const TOKEN_NGUOI_DUNG = 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s';
+
 async function chuanBi(context: BrowserContext, api?: (r: Route) => Promise<void> | void) {
+  await context.addInitScript((a) => { try { localStorage.setItem('pe_access', a); } catch {  } }, TOKEN_NGUOI_DUNG);
   await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, api ?? ((r) => r.abort('connectionrefused')));
   const gieo: Array<[string, string, string]> = JSON.parse(process.env.ARENA_ABLATE || '[]');
   for (const [duoi, cu, moi] of gieo) {
@@ -56,15 +59,21 @@ const doKhung = (page: Page) => page.evaluate(() => {
 
 const SAI = 'tre = 0\nfor phut in den:\n    if phut >= 15:\n        tre += 1\n';
 const DUNG = SAI.replace('>=', '>');
-const so = (kho: string) => JSON.parse(JSON.parse(kho)['pe-dau-truong-v1'] ?? '{"muc":{}}').muc;
+const so = (kho: string) => JSON.parse(JSON.parse(kho)['pe-dau-truong-v1:u1'] ?? '{"muc":{}}').muc;
 const chepKho = (page: Page) => page.evaluate(() => JSON.stringify(localStorage));
+
+const ghiApi = (ds: string[]) => (r: Route) => {
+  ds.push(`${r.request().method()} ${new URL(r.request().url()).pathname}`);
+  return r.abort('connectionrefused');
+};
+const ngoaiDocGhiDanh = (ds: string[]) => ds.filter((x) => x !== 'GET /api/enrolled');
 
 test.describe('Đấu trường · cảm ứng', () => {
   for (const [w, h] of KHO) {
-    test(`sảnh ${w}×${h}: thấy ngay "Vào trận", không tràn ngang, đích bấm ≥ 44px, và chưa gọi API nào`, async ({ browser }) => {
+    test(`sảnh ${w}×${h}: thấy ngay "Vào trận", không tràn ngang, đích bấm ≥ 44px, và không gọi API nào ngoài đọc bài đã ghi danh`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
       const api: string[] = [];
-      await chuanBi(context, (r) => { api.push(r.request().url()); return r.abort('connectionrefused'); });
+      await chuanBi(context, ghiApi(api));
       const page = await context.newPage();
       const loi: string[] = [];
       page.on('pageerror', (e) => loi.push(e.message));
@@ -88,7 +97,7 @@ test.describe('Đấu trường · cảm ứng', () => {
         expect(d.nho, `${loai}: đích bấm dưới 44px`).toEqual([]);
         expect(d.goiYXoay).toBe(false);
       }
-      expect(api, 'mở phòng luyện không được gọi API: gọi là tạo tài khoản khách').toEqual([]);
+      expect(ngoaiDocGhiDanh(api), 'mở phòng luyện chỉ được đọc bài đã ghi danh').toEqual([]);
       expect(loi).toEqual([]);
       await context.close();
     });
@@ -124,10 +133,9 @@ test.describe('Đấu trường · cảm ứng', () => {
         return r.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST' } });
       }
       const path = new URL(req.url()).pathname;
-      const body = path === '/auth/guest'
-        ? { ok: true, access: 'h.eyJlbWFpbCI6Imd1ZXN0X3hAZ3Vlc3QubG9jYWwifQ.s', refreshExpiresIn: 3600 }
-        : { error: { status: 500, message: 'Đã có lỗi xảy ra, xin vui lòng thử lại sau', detail: null }, request_id: 'req-arena-500' };
-      return r.fulfill({ status: path === '/auth/guest' ? 200 : 500, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+      void path;
+      const body = { error: { status: 500, message: 'Đã có lỗi xảy ra, xin vui lòng thử lại sau', detail: null }, request_id: 'req-arena-500' };
+      return r.fulfill({ status: 500, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     });
     const page = await context.newPage();
     const loi: string[] = [];
@@ -154,7 +162,6 @@ test.describe('Đấu trường · cảm ứng', () => {
       }
       const path = new URL(req.url()).pathname;
       const bodies: Record<string, unknown> = {
-        '/auth/guest': { ok: true, access: 'h.eyJlbWFpbCI6InRoYXRAZXhhbXBsZS5jb20ifQ.s', refreshExpiresIn: 3600 },
         '/api/user': { id: 7, name: 'Người chơi', email: 'that@example.com' },
         '/api/arena/me': { ok: true, rating: 1000, wins: 0, losses: 0, draws: 0, rank: null, graderReady: false },
         '/api/arena/problems': { ok: true, problems: [] },
@@ -373,7 +380,7 @@ test.describe('Đấu trường · cảm ứng', () => {
   test('thách bạn bè bằng đường dẫn: không gọi máy chủ, nói rõ kết quả là do người gửi tự gửi', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
     const api: string[] = [];
-    await chuanBi(context, (r) => { api.push(r.request().url()); return r.abort('connectionrefused'); });
+    await chuanBi(context, ghiApi(api));
     await context.addInitScript(() => {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('chặn')) }, configurable: true });
@@ -392,7 +399,7 @@ test.describe('Đấu trường · cảm ứng', () => {
     expect(link).toContain('/goc-hoc/may-tinh/arena.html#thach=');
 
     const ban = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
-    await chuanBi(ban, (r) => { api.push(r.request().url()); return r.abort('connectionrefused'); });
+    await chuanBi(ban, ghiApi(api));
     const p2 = await ban.newPage();
     await p2.goto(link);
     const moi = p2.locator('.ar-loithach');
@@ -402,7 +409,7 @@ test.describe('Đấu trường · cảm ứng', () => {
     await p2.locator('[data-lam="nhan-thach"]').tap();
     await expect(p2.locator('.ar-score')).toContainText('An lớp B1');
     await expect(p2.locator('.ar-prob h2')).toHaveText('Đếm người đi trễ');
-    expect(api).toEqual([]);
+    expect(ngoaiDocGhiDanh(api), 'thách bạn bè không được gửi gì lên máy chủ').toEqual([]);
     await context.close(); await ban.close();
   });
 
@@ -461,6 +468,22 @@ test.describe('Đấu trường · cảm ứng', () => {
       await context.close();
     });
   }
+});
+
+test('khách: Đấu trường là lời mời đăng nhập, 0 lời gọi tới máy chủ, nút ≥ 44px', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const goi: string[] = [];
+  await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):5000\//, (r) => { goi.push(new URL(r.request().url()).pathname); return r.abort('connectionrefused'); });
+  const page = await context.newPage();
+  await page.goto('/goc-hoc/may-tinh/arena.html');
+  const moi = page.locator('[data-khoa-khach="arena"]');
+  await expect(moi).toBeVisible({ timeout: 20_000 });
+  await expect(moi.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', /^\/login\?next=/);
+  await expect(moi.getByRole('link', { name: 'Tạo tài khoản' })).toHaveAttribute('href', /^\/register\?next=/);
+  await expect(page.locator('#arBot')).toHaveCount(0);
+  for (const l of await moi.getByRole('link').all()) expect((await l.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(goi, 'khách mà gọi máy chủ').toEqual([]);
+  await context.close();
 });
 
 test('Đấu trường · bàn phím: Tab thụt dòng trong ô mã, Esc rồi Tab thì ra khỏi ô; chấm xong tiêu điểm về nút vừa bấm', async ({ browser }) => {

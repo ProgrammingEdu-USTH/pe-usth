@@ -22,9 +22,10 @@ function* moiKhoa(kho: Kho): Generator<string> {
 function tuBaiHoc(chu: Chu, kho: Kho): BangChung[] {
   const ra: BangChung[] = [];
   for (const k of moiKhoa(kho)) {
-    const [tienTo, nguoi, khoa, so] = k.split(':');
+    const [tienTo, nguoi, khoa, so, duoi] = k.split(':');
     if (tienTo !== TIEN_TO_NHAP) continue;
     if (Number(nguoi) !== LOCAL_LEARNER && Number(nguoi) !== chu?.id) continue;
+    if (Number(nguoi) === LOCAL_LEARNER && duoi !== (chu?.that ? `u${chu.id}` : undefined)) continue;
     const ma = maBai(khoa as KhoaTong, Number(so));
     if (!ma) continue;
     let d: { score?: { firstTry?: Record<string, unknown> }; done?: Record<string, unknown>; submitted?: unknown; assisted?: unknown; solutionUsed?: unknown } | null;

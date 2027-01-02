@@ -87,13 +87,47 @@ describe('RefreshTokenService', () => {
   });
 
   describe('rotateAndBlacklist', () => {
-    const live = (email = 'nguoi-that@example.com') => ({
+    const live = (
+      email = 'nguoi-that@example.com',
+      password = 'scrypt:khong-quan-trong',
+    ) => ({
       id: 7,
       userId: 42,
       familyId: 'fam-1',
       revokedAt: null,
       expiresAt: new Date(Date.now() + 60_000),
-      user: { email },
+      user: { email, password, oauthProvider: null },
+    });
+
+    it('phiên của TÀI KHOẢN KHÁCH bị từ chối: 401, thu hồi MỌI phiên của hàng đó, không cấp token mới', async () => {
+      authSession.findFirst.mockResolvedValue(live('guest_x@guest.local', ''));
+
+      await expect(service.rotateAndBlacklist('raw')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+
+      expect(authSession.create).not.toHaveBeenCalled();
+      expect(authSession.updateMany).toHaveBeenCalledTimes(1);
+      expect(authSession.updateMany.mock.calls[0][0].where).toEqual({
+        userId: 42,
+        revokedAt: null,
+      });
+    });
+
+    it('chỉ hàng KHÁCH THẬT (mật khẩu rỗng, không OAuth) bị chặn — email @guest.local có mật khẩu hoặc OAuth thì không', async () => {
+      authSession.findFirst.mockResolvedValue(
+        live('ai-do@guest.local', 'scrypt:x'),
+      );
+      await expect(service.rotateAndBlacklist('raw')).resolves.toMatchObject({
+        userId: 42,
+      });
+
+      const oauth = live('ai-do@guest.local', '');
+      oauth.user.oauthProvider = 'google' as never;
+      authSession.findFirst.mockResolvedValue(oauth);
+      await expect(service.rotateAndBlacklist('raw')).resolves.toMatchObject({
+        userId: 42,
+      });
     });
 
     it('hạn tính lại theo CHỦ tài khoản ở mỗi lần rotate — ca bắt lỗi', async () => {
@@ -173,7 +207,11 @@ describe('RefreshTokenService', () => {
       await expect(service.rotateAndBlacklist('raw-token-abc')).rejects.toThrow(
         UnauthorizedException,
       );
-      expect(authSession.create).not.toHaveBeenCalled();
+      const moiCap = authSession.create.mock.calls[0][0].data.token;
+      expect(authSession.updateMany).toHaveBeenLastCalledWith({
+        where: { token: moiCap, revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
     });
 
     it('token vừa rotate trong vài giây (2 tab cùng refresh) -> 401 nhưng KHÔNG thu hồi family', async () => {

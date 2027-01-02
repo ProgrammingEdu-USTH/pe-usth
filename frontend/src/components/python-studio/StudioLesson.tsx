@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import LoiMoiDangNhap from '@/components/auth/LoiMoiDangNhap';
 import LessonChrome from '@/components/lesson-chrome/LessonChrome';
 import ShellB from '@/components/lesson-chrome/ShellB';
 import c from './studio-chrome.module.css';
@@ -71,6 +72,8 @@ export default function StudioLesson({
     completed,
     loading,
     loadError,
+    gate: khoaKhach,
+    hocThu,
     empty,
     busy,
     message,
@@ -357,7 +360,7 @@ export default function StudioLesson({
             ? `${courseName} · ` + (lesson?.step_1?.brief?.title || meta?.title)
             : `${courseName} Studio`)
         }
-        saveLabel={nhapHong ? 'Chưa lưu được' : '✓ Tiến độ tự lưu'}
+        saveLabel={khoaKhach || hocThu ? 'Học thử, không lưu' : nhapHong ? 'Chưa lưu được' : '✓ Tiến độ tự lưu'}
         onClose={leave}
         gopY={lesson ? lessonFeedbackHref(`${courseId} ${maBaiCua(lesson.title, lessonNo)}`) : null}
         primaryLabel={cta.label}
@@ -471,6 +474,14 @@ export default function StudioLesson({
       onBack: undefined,
     });
 
+  if (khoaKhach)
+    return frame(<LoiMoiDangNhap tinhNang={khoaKhach} />, {
+      primaryLabel: 'Về khoá học →',
+      onPrimaryClick: leave,
+      onSeek: undefined,
+      onBack: undefined,
+    });
+
   if (!enrolled && user?.role !== 'admin')
     return frame(
       info(
@@ -501,6 +512,12 @@ export default function StudioLesson({
 
   return frame(
     <>
+      {hocThu && (
+        <div className={c.note} role="status" data-hoc-thu="">
+          <strong>Bạn đang học thử.</strong> Tiến độ và bài làm không được lưu; tải lại trang là làm lại từ đầu.
+          Đăng nhập để lưu tiến độ và mở toàn bộ khoá.
+        </div>
+      )}
       {user?.role === 'admin' && !enrolled && (
         <div className={c.note} role="status">
           <strong>Chế độ xem trước của quản trị viên.</strong> Bạn chưa ghi danh khoá này nên
@@ -509,7 +526,7 @@ export default function StudioLesson({
       )}
       {completed && scr?.kind !== 'recap' && (
         <div className={`${c.note} ${c.noteOk}`} role="status">
-          ✓ Bài này đã hoàn thành và được lưu {local ? 'trên máy này' : 'trên hệ thống'}. Bạn có thể
+          ✓ Bài này đã hoàn thành{hocThu ? '' : local ? ' và được lưu trên máy này' : ' và được lưu trên hệ thống'}. Bạn có thể
           luyện tập lại.
         </div>
       )}

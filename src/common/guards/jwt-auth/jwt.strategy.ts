@@ -3,11 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { CachedUserService } from 'src/auth/cached-user.service';
+import { isGuestUser } from 'src/auth/khach';
+import { LOAI_NGUOI_DUNG } from 'src/common/security/loai-phien';
 
 export interface JwtPayload {
   sub: number;
   email?: string;
   role?: string;
+  loai?: string;
 }
 
 @Injectable()
@@ -28,8 +31,20 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException();
     }
 
+    if (payload.loai !== LOAI_NGUOI_DUNG) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại',
+      );
+    }
+
     const user = await this.cachedUsers.findById(payload.sub);
     if (!user) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại',
+      );
+    }
+
+    if (isGuestUser(user)) {
       throw new UnauthorizedException(
         'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại',
       );

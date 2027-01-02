@@ -1,4 +1,4 @@
-import { chuTuToken, type Chu } from '../ho-so/kho.ts';
+import { chuTuToken, khoMay, type Chu } from '../ho-so/kho.ts';
 import { phienTrongMay } from '../so-nguoi-hoc.ts';
 
 export const MA_BUOC = [
@@ -432,13 +432,6 @@ const KHOA_LUU = 'pe-lo-trinh:cua-ban';
 const chuMay = (): Chu => chuTuToken(phienTrongMay().access);
 const khoaCua = (chu: Chu) => (chu?.that ? `${KHOA_LUU}:u${chu.id}` : KHOA_LUU);
 type Kho = Pick<Storage, 'getItem' | 'setItem'>;
-function khoMay(): Kho | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export function docLoTrinh(kho: Kho | null = khoMay(), chu: Chu = chuMay()): LoTrinh | null {
   try {

@@ -46,14 +46,14 @@ class Nut {
 }
 
 function mo(hash, luu = {}, { giam = true, ngau } = {}) {
-  const kho = new Map(Object.entries(luu)), san = [], win = {}, cuon = [];
+  const kho = new Map(Object.entries(luu).map(([k, v]) => [`${k}:ua1`, v])), san = [], win = {}, cuon = [];
   const [bar, view, goc] = ['header', 'main', 'html'].map((t) => new Nut(t));
   const document = {
     documentElement: goc, addEventListener: (ten, fn) => ten === 'DOMContentLoaded' && san.push(fn),
     createElement: (t) => new Nut(t), createTextNode: (chu) => ({ nodeType: 3, chu: String(chu) }),
     querySelector: (s) => (s === '#bar' ? bar : s === '#view' ? view : s === '#view h1' ? view.querySelector('h1') : null),
   };
-  const window = { addEventListener: (ten, fn) => { win[ten] = fn; }, scrollTo: (x, y) => cuon.push(y), matchMedia: () => ({ matches: giam }) };
+  const window = { addEventListener: (ten, fn) => { win[ten] = fn; }, scrollTo: (x, y) => cuon.push(y), matchMedia: () => ({ matches: giam }), PE_VAI_TRO: { vaiTro: () => 'nguoi-dung', sub: () => 'a1' } };
   const context = {
     window, document, location: { hash }, matchMedia: window.matchMedia,
     localStorage: { getItem: (k) => kho.get(k) ?? null, setItem: (k, v) => void kho.set(k, v), removeItem: (k) => void kho.delete(k) },
@@ -145,7 +145,7 @@ function boBatNull(loi) {
 
 test('không màn nào in chữ "null" ra cho người học', () => {
   const loi = [], stub = boBatNull(loi), san = [], win = {};
-  const window = { addEventListener: (ten, fn) => { win[ten] = fn; }, scrollTo() {}, matchMedia: () => ({ matches: true }) };
+  const window = { addEventListener: (ten, fn) => { win[ten] = fn; }, scrollTo() {}, matchMedia: () => ({ matches: true }), PE_VAI_TRO: { vaiTro: () => 'nguoi-dung', sub: () => 'a1' } };
   const context = {
     window, matchMedia: window.matchMedia, location: { hash: '' }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: { querySelector: stub, createElement: stub, createTextNode: stub, documentElement: stub(), addEventListener: (ten, fn) => ten === 'DOMContentLoaded' && san.push(fn) },
@@ -181,10 +181,10 @@ test('nút tạm dừng: đổi trạng thái tại chỗ, nhớ cho lần sau; 
   const truoc = nut(), hinh = truoc.html;
   truoc.ban('click');
   assert.equal(nut(), truoc, 'không dựng lại màn: người học đang đọc dở');
-  assert.deepEqual([nut().getAttribute('aria-pressed'), goc.dataset.yen, JSON.parse(kho.get('quanmay.v1')).still, cuon.length], ['true', '1', true, 0]);
+  assert.deepEqual([nut().getAttribute('aria-pressed'), goc.dataset.yen, JSON.parse(kho.get('quanmay.v1:ua1')).still, cuon.length], ['true', '1', true, 0]);
   assert.notEqual(nut().html, hinh, 'hình của nút phải nói đang dừng hay đang chạy');
 
-  const lanSau = mo('', { 'quanmay.v1': kho.get('quanmay.v1') }, { giam: false });
+  const lanSau = mo('', { 'quanmay.v1': kho.get('quanmay.v1:ua1') }, { giam: false });
   assert.equal(lanSau.goc.dataset.yen, '1', 'mở lại trang vẫn phải đứng yên ngay từ đầu');
   const o = lanSau.bar.querySelector('.yen');
   assert.equal(o.getAttribute('aria-pressed'), 'true');

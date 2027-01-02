@@ -16,7 +16,7 @@ import {
   displayNameFor,
 } from 'src/leaderboard/leaderboard.helpers';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { isGuestUser } from 'src/auth/auth.service';
+import { isGuestUser } from 'src/auth/khach';
 import {
   ArenaGraderService,
   MAX_QUEUE,

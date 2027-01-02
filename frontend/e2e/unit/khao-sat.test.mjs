@@ -10,11 +10,12 @@ import { docKhaoSatMayChu, ghepHoSo } from '../../src/lib/ho-so/doc.ts';
 import { canGui, chuyenNganKhach, guiKhaoSat, noiDen, thanGui } from '../../src/lib/ho-so/dong-bo.ts';
 import { baiTuanNay, veDuong } from '../../src/lib/ho-so/duong-hoc.ts';
 import { docHoiNhanh, ghiHoiNhanh, khoaHoiNhanh } from '../../src/lib/ho-so/hoi-nhanh.ts';
-import { danhDauDaGui, datTatGoiY, docKhaoSat, docKhaoSatLuu, ghiKhaoSat, khoaCua, nhanTuMayChu } from '../../src/lib/ho-so/kho.ts';
+import { danhDauDaGui, datTatGoiY, docKhaoSat, docKhaoSatLuu, ghiKhaoSat, khoaCua, khoMay, nhanTuMayChu } from '../../src/lib/ho-so/kho.ts';
 import { HO_SO_TRONG } from '../../src/lib/ho-so/kieu.ts';
 import { tenBai } from '../../src/lib/ho-so/ten-bai.ts';
 import { duongHoc } from '../../src/lib/ho-so/thang.ts';
 import { goiYThem, UNG_VIEN } from '../../src/lib/ho-so/ung-vien.ts';
+import { xoaBoNhoKhach } from '../../src/lib/kho-hoc.ts';
 import { MUC_TIEU } from '../../src/lib/lo-trinh/ghep.ts';
 import { khoaNhap } from '../../src/lib/nhap-bai.ts';
 
@@ -280,26 +281,29 @@ test('sửa hai lần liền tay: gửi lần lượt, bản cuối ở máy ch�
 });
 
 test('vào tài khoản xong thì đi đâu: hỏi đúng một lần, không hỏi lại người đã trả lời hay đã bấm "Để sau", máy chủ im thì về Góc học', async () => {
-  const di = (cungNguoi, dau, khaoSatMayChu, the) => trongMay({ the }, (p) => (p.includes('/survey') ? khaoSatMayChu : { ok: true }), async (k, goi) => {
+  const di = (cungNguoi, dau, khaoSatMayChu, vuaLam = false) => trongMay({}, (p) => (p.includes('/survey') ? khaoSatMayChu : { ok: true }), async (k, goi) => {
+    xoaBoNhoKhach();
+    if (vuaLam) khoMay().setItem('pe-khao-sat-vua-lam', '1');
     dau?.(k);
+    assert.equal(k.getItem(khoaCua(null)), null, 'câu trả lời của khách nằm lại trên máy');
     const toi = await noiDen(cungNguoi);
     await het();
-    return { toi, khach: k.getItem(khoaCua(null)), gui: goi.filter(([m, p]) => m === 'POST' && p === '/api/survey').map(([, , b]) => b) };
+    return { toi, khach: khoMay().getItem(khoaCua(null)), gui: goi.filter(([m, p]) => m === 'POST' && p === '/api/survey').map(([, , b]) => b) };
   });
   const an = { id: 7, that: true };
   const chuaCo = { ok: true, survey: null, created_at: null };
   const coRoi = { ok: true, survey: { career_target: 'ai' }, created_at: new Date(9).toISOString() };
-  const khachLam = (k) => ghiKhaoSat(KS, null, k, 5);
+  const khachLam = () => ghiKhaoSat(KS, null, khoMay(), 5);
   assert.equal((await di(true)).toi, '/khao-sat', 'vừa đăng ký');
   const dangKy = await di(true, khachLam, chuaCo);
   assert.deepEqual([dangKy.toi, dangKy.gui.length, dangKy.khach], ['/', 1, null], 'trả lời lúc còn là khách thì gửi luôn, không đợi mở lại /khao-sat');
-  assert.equal((await di(true, (k) => ghiKhaoSat(null, null, k, 5))).toi, '/', 'đã bấm "Để sau" lúc còn là khách');
+  assert.equal((await di(true, () => ghiKhaoSat(null, null, khoMay(), 5))).toi, '/', 'đã bấm "Để sau" lúc còn là khách');
   assert.equal((await di(false, (k) => ghiKhaoSat(null, an, k, 5))).toi, '/');
   assert.equal((await di(false, khachLam)).toi, '/', 'máy chủ chưa có route thì không đẩy ai đi đâu');
   assert.equal((await di(false, null, coRoi)).toi, '/');
   const nguoiKhac = await di(false, khachLam, chuaCo);
   assert.ok(nguoiKhac.toi === '/khao-sat' && nguoiKhac.khach && !nguoiKhac.gui.length, 'đăng nhập trên máy chung không lấy câu trả lời của khách');
-  const mangXaHoi = await di(false, khachLam, chuaCo, { 'pe-khao-sat-vua-lam': '1' });
-  assert.deepEqual([mangXaHoi.toi, mangXaHoi.khach, mangXaHoi.gui.length], ['/', null, 1], 'vừa làm khảo sát rồi tạo tài khoản bằng Google ở cùng thẻ: đừng hỏi lại từ đầu');
-  assert.ok((await di(false, khachLam, coRoi, { 'pe-khao-sat-vua-lam': '1' })).khach, 'tài khoản đã có câu trả lời thì giữ của nó');
+  const mangXaHoi = await di(false, khachLam, chuaCo, true);
+  assert.deepEqual([mangXaHoi.toi, mangXaHoi.khach, mangXaHoi.gui.length], ['/', null, 1], 'vừa làm khảo sát rồi vào tài khoản mà trang chưa tải lại: đừng hỏi lại từ đầu');
+  assert.ok((await di(false, khachLam, coRoi, true)).khach, 'tài khoản đã có câu trả lời thì giữ của nó');
 });

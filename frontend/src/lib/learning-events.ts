@@ -1,4 +1,5 @@
 import { apiFetch } from './api.ts';
+import { laDoiNguoi } from './api.ts';
 import {
   GIOI_HAN,
   NGUONG_PHIEN_MS,
@@ -375,4 +376,7 @@ export function batDauGhi(): void {
   };
   document.addEventListener('visibilitychange', khiAn);
   window.addEventListener('pagehide', () => BO_GHI.day());
+  window.addEventListener('storage', (e) => {
+    if (laDoiNguoi(e)) BO_GHI.datDongY(false);
+  });
 }

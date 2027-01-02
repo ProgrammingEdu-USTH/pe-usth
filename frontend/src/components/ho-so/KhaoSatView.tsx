@@ -169,7 +169,7 @@ export default function KhaoSatView() {
                     <button type="button" className={css.nutNhe} disabled={khoaBam} onClick={() => (daLui.current ? window.history.back() : di(sua ? 'ket-qua' : cac[at - 1]))}>Quay lại</button>
                   )}
                   {!sua && <button type="button" className={css.nutNhe} disabled={khoaBam} onClick={() => chonXong(buoc, ks)}>Bỏ qua câu này</button>}
-                  {!sua && <a href={GOC_HOC} className={css.nutNhe} onClick={() => { if (!hoSo.daHoi) ghi(null); }}>Để sau</a>}
+                  {!sua && <Link href={GOC_HOC} className={css.nutNhe} onClick={() => { if (!hoSo.daHoi) ghi(null); }}>Để sau</Link>}
                 </div>
               </>
             )}
@@ -224,7 +224,7 @@ export default function KhaoSatView() {
         </div>
         <footer className={css.chan}>
           <Link href="/lo-trinh">Xem cả bản đồ</Link>
-          <a href={GOC_HOC}>Về góc học</a>
+          <Link href={GOC_HOC}>Về góc học</Link>
         </footer>
       </div>
     </main>

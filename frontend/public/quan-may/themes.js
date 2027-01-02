@@ -36,7 +36,7 @@ try { const asked = new URLSearchParams(window.location && window.location.searc
 const GOAL = { 'du-lieu': 'data', database: 'data', ai: 'ai' };
 QM.hoSo = {};
 try {
-  const c = JSON.parse(localStorage.getItem('pe-ho-so-chup-v1') || 'null');
+  const c = QM.session.guest ? null : JSON.parse(localStorage.getItem('pe-ho-so-chup-v1') || 'null');
   if (c && c.v === 1 && c.khaoSat && typeof c.khaoSat === 'object') QM.hoSo = { interest: c.khaoSat.interest, year: c.khaoSat.year, goal: GOAL[c.khaoSat.career_target] };
 } catch { }
 QM.who = () => {

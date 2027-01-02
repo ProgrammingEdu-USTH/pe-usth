@@ -59,7 +59,6 @@ export async function guiQuyetDinhDongY(
     const res = await apiFetch(
       '/api/events/consent',
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ granted }) },
-      { taoKhach: false },
     );
     if (!res.ok) throw new Error(`consent ${res.status}`);
     const tt = chuanTrangThai(await res.json());

@@ -29,7 +29,7 @@ export function guiKhaoSat(mayChu: KhaoSatMayChu | null): Promise<void> {
   const { khaoSat, luc } = docKhaoSatLuu(chu);
   const cua = `${chu?.id}:${luc}`;
   if (dangGui) return dangGui.cua === cua ? dangGui.viec : dangGui.viec.then(() => guiKhaoSat(mayChu));
-  const viec = apiFetch('/api/survey', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(thanGui(khaoSat)) }, { taoKhach: false })
+  const viec = apiFetch('/api/survey', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(thanGui(khaoSat)) })
     .then(async (res) => {
       if (!res.ok) return;
       danhDauDaGui(luc, chu);
@@ -44,12 +44,11 @@ export function guiKhaoSat(mayChu: KhaoSatMayChu | null): Promise<void> {
 export const dongBoKhaoSat = (): Promise<void> => docKhaoSatMayChu().then(guiKhaoSat);
 
 const KHOA_VUA_LAM = 'pe-khao-sat-vua-lam';
-const khoThe = (): Storage | null => { try { return globalThis.sessionStorage ?? null; } catch { return null; } };
 
 export function luuKhaoSat(khaoSat: KhaoSat | null, chu: Chu): boolean {
   const cu = docKhaoSatLuu(chu);
   const mu = Boolean(chu?.that) && !phanMayChu()?.coKhaoSat && (!cu.daHoi || cu.mu);
-  if (!chu?.that && khaoSat) { try { khoThe()?.setItem(KHOA_VUA_LAM, '1'); } catch { } }
+  if (!chu?.that && khaoSat) khoMay()?.setItem(KHOA_VUA_LAM, '1');
   return ghiKhaoSat(khaoSat, chu, khoMay(), undefined, mu);
 }
 
@@ -77,7 +76,7 @@ export async function noiDen(cungNguoi: boolean): Promise<'/' | '/khao-sat'> {
   if (cungNguoi) return '/khao-sat';
   const mayChu = await Promise.race([docKhaoSatMayChu(), new Promise<null>((xong) => setTimeout(() => xong(null), CHO_MAY_CHU_MS))]);
   if (!mayChu?.coKhaoSat || mayChu.daHoi) return '/';
-  if (khoThe()?.getItem(KHOA_VUA_LAM)) {
+  if (khoMay()?.getItem(KHOA_VUA_LAM)) {
     chuyenNganKhach(chu);
     void guiKhaoSat(mayChu);
   }

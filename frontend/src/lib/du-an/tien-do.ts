@@ -1,3 +1,5 @@
+import { khoHoc } from '../kho-hoc.ts';
+
 export type TienDoLam = { code: string | null; xong: string[] };
 
 export const TIEN_TO_KHOA = 'pe-du-an:';
@@ -7,11 +9,7 @@ type Kho = Pick<Storage, 'getItem' | 'setItem'>;
 type Mo = { id: string; phienBan: number; chang: ReadonlyArray<{ id: string }> };
 
 function khoMay(): Kho | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
+  return khoHoc;
 }
 
 export const khoaLuu = (id: string) => `${TIEN_TO_KHOA}${id}`;

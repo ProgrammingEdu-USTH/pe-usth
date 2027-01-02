@@ -5,7 +5,12 @@ import path from 'node:path';
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
 const ORIGIN = 'http://localhost:3000';
 const KHO: { id: string; de: string; dapAn: string }[] = JSON.parse(readFileSync(path.join(__dirname, '../src/lib/ho-so/cau-hoi.json'), 'utf8'));
-const token = (email: string) => ['h', Buffer.from(JSON.stringify({ sub: 7, email })).toString('base64url'), 's'].join('.');
+const token = (email: string) => ['h', Buffer.from(JSON.stringify({ sub: 7, loai: 'nguoi-dung', email })).toString('base64url'), 's'].join('.');
+
+const dangNhapSan = (page: Page) => page.addInitScript((a) => localStorage.setItem('pe_access', a), token('lan@dung.vn'));
+const DOC_DUOC = ['/api/survey', '/api/me/overview', '/api/enrolled', '/api/courses/python_advanced/module-tests', '/api/user', '/api/stats', '/api/leaderboard'];
+const khoaHocConLai = (page: Page) => page.evaluate(() => [localStorage, sessionStorage].flatMap((kho) => Object.keys(kho))
+  .filter((k) => /^(pe-ho-so-v1|pe-hoi-nhanh-v1|pe-du-an:|pe-khao-sat-vua-lam|pe-ho-so-chup-v1)/.test(k)));
 
 type Goi = { method: string; path: string; body: unknown };
 async function giaApi(page: Page, tra: (path: string, method: string) => { status?: number; body: unknown } | null = () => null) {
@@ -38,66 +43,73 @@ const cauDangHoi = async (page: Page) => {
 };
 const khongTran = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), page.url()).toBeLessThanOrEqual(0);
 
+async function lamKhaoSat(page: Page) {
+  await page.goto('/khao-sat');
+  await expect(tieuDe(page)).toContainText('Bạn muốn học để làm gì?');
+  await khongTran(page);
+
+  await chamRoiThay(page, () => nut(page, /^Làm việc với dữ liệu/).click(), 'Việc nào bạn đã tự làm được?');
+  for (const b of await page.locator('main button:visible, main a:visible').all()) {
+    expect(await b.evaluate((el: HTMLElement) => el.offsetHeight), await b.innerText()).toBeGreaterThanOrEqual(44);
+  }
+  await nut(page, 'Viết hàm và vòng lặp bằng Python').click();
+  await chamRoiThay(page, () => nut(page, 'Tiếp').click(), 'Mỗi tuần bạn học được bao lâu?');
+  await page.goBack();
+  await expect(tieuDe(page)).toContainText('Việc nào bạn đã tự làm được?');
+  await page.goBack();
+  await expect(tieuDe(page), 'Quay lại về câu đầu mà ra màn khác').toContainText('Bạn muốn học để làm gì?');
+  await expect(nut(page, /^Làm việc với dữ liệu/)).toHaveAttribute('aria-pressed', 'true');
+  await page.goForward();
+  await expect(nut(page, 'Viết hàm và vòng lặp bằng Python')).toHaveAttribute('aria-pressed', 'true');
+  await page.goForward();
+  await chamRoiThay(page, () => nut(page, '2 tới 4 giờ').click(), 'Bạn thích chuyện nào nhất?');
+  await chamRoiThay(page, () => nut(page, 'Bóng đá').click(), 'Bạn đang học năm mấy?');
+  await chamRoiThay(page, () => nut(page, 'Năm nhất').click(), 'Câu 1');
+
+  for (let i = 0; i < 12 && await page.getByLabel('Gõ kết quả').count(); i++) {
+    const cau = await cauDangHoi(page);
+    const o = page.getByLabel('Gõ kết quả');
+    expect(await o.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    await o.fill(cau.dapAn);
+    await o.press('Enter');
+    const kq = page.locator('main [role="status"]');
+    await expect(kq).toContainText('Đúng.');
+    const tiep = nut(page, /^(Câu tiếp|Xem kết quả)$/);
+    for (const [o2, ten2] of [[kq, 'kết quả'], [tiep, 'nút đi tiếp']] as const) {
+      await expect.poll(() => o2.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight + 1), { message: `${ten2} nằm dưới mép màn (${cau.id})` }).toBe(true);
+    }
+    await khongTran(page);
+    await nut(page, /^(Câu tiếp|Xem kết quả)$/).click();
+  }
+  await expect(page).toHaveURL(/#ket-qua$/);
+  const bai = page.getByRole('link', { name: 'Vào bài này' });
+  const href = (await bai.getAttribute('href'))!;
+  expect(href).toMatch(/^\/lesson\/python_advanced\?lesson=\d+$/);
+  expect(href, 'trả lời đúng hết mà vẫn bắt đầu từ bài 1').not.toBe('/lesson/python_advanced?lesson=0');
+  await expect(page.locator('main')).toContainText('bài phía trước vẫn nằm trong lộ trình');
+  await expect(page.locator('main')).toContainText('Nó có thể sai, và không phải điểm số.');
+  await khongTran(page);
+  const lyDo = await page.locator('main h2 + p').innerText();
+  return { href, lyDo };
+}
+
 for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }], ['máy tính', { width: 1440, height: 900 }]] as const) {
-  test(`${ten}: chọn mục tiêu, trả lời câu ngắn, lá cờ dời, Góc học mở đúng bài đó; không gọi máy chủ`, async ({ browser }) => {
+  test(`${ten}: chọn mục tiêu, trả lời câu ngắn, lá cờ dời, Góc học mở đúng bài đó; không gửi gì lên máy chủ`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport, hasTouch: ten === 'điện thoại', isMobile: ten === 'điện thoại' });
     const page = await ctx.newPage();
     const loi: string[] = [];
     page.on('pageerror', (e) => loi.push(e.message));
     const goi = await giaApi(page);
-    await page.goto('/khao-sat');
-    await expect(tieuDe(page)).toContainText('Bạn muốn học để làm gì?');
-    await khongTran(page);
-
-    await chamRoiThay(page, () => nut(page, /^Làm việc với dữ liệu/).click(), 'Việc nào bạn đã tự làm được?');
-    for (const b of await page.locator('main button:visible, main a:visible').all()) {
-      expect(await b.evaluate((el: HTMLElement) => el.offsetHeight), await b.innerText()).toBeGreaterThanOrEqual(44);
-    }
-    await nut(page, 'Viết hàm và vòng lặp bằng Python').click();
-    await chamRoiThay(page, () => nut(page, 'Tiếp').click(), 'Mỗi tuần bạn học được bao lâu?');
-    await page.goBack();
-    await expect(tieuDe(page)).toContainText('Việc nào bạn đã tự làm được?');
-    await page.goBack();
-    await expect(tieuDe(page), 'Quay lại về câu đầu mà ra màn khác').toContainText('Bạn muốn học để làm gì?');
-    await expect(nut(page, /^Làm việc với dữ liệu/)).toHaveAttribute('aria-pressed', 'true');
-    await page.goForward();
-    await expect(nut(page, 'Viết hàm và vòng lặp bằng Python')).toHaveAttribute('aria-pressed', 'true');
-    await page.goForward();
-    await chamRoiThay(page, () => nut(page, '2 tới 4 giờ').click(), 'Bạn thích chuyện nào nhất?');
-    await chamRoiThay(page, () => nut(page, 'Bóng đá').click(), 'Bạn đang học năm mấy?');
-    await chamRoiThay(page, () => nut(page, 'Năm nhất').click(), 'Câu 1');
-
-    for (let i = 0; i < 12 && await page.getByLabel('Gõ kết quả').count(); i++) {
-      const cau = await cauDangHoi(page);
-      const o = page.getByLabel('Gõ kết quả');
-      expect(await o.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
-      await o.fill(cau.dapAn);
-      await o.press('Enter');
-      const kq = page.locator('main [role="status"]');
-      await expect(kq).toContainText('Đúng.');
-      const tiep = nut(page, /^(Câu tiếp|Xem kết quả)$/);
-      for (const [o2, ten2] of [[kq, 'kết quả'], [tiep, 'nút đi tiếp']] as const) {
-        await expect.poll(() => o2.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight + 1), { message: `${ten2} nằm dưới mép màn (${cau.id})` }).toBe(true);
-      }
-      await khongTran(page);
-      await nut(page, /^(Câu tiếp|Xem kết quả)$/).click();
-    }
-    await expect(page).toHaveURL(/#ket-qua$/);
-    const bai = page.getByRole('link', { name: 'Vào bài này' });
-    const href = (await bai.getAttribute('href'))!;
-    expect(href).toMatch(/^\/lesson\/python_advanced\?lesson=\d+$/);
-    expect(href, 'trả lời đúng hết mà vẫn bắt đầu từ bài 1').not.toBe('/lesson/python_advanced?lesson=0');
-    await expect(page.locator('main')).toContainText('bài phía trước vẫn nằm trong lộ trình');
-    await expect(page.locator('main')).toContainText('Nó có thể sai, và không phải điểm số.');
-    await khongTran(page);
-    const lyDo = await page.locator('main h2 + p').innerText();
+    await dangNhapSan(page);
+    const { href, lyDo } = await lamKhaoSat(page);
 
     await page.goto('/');
     const vao = page.locator('.hero');
     await expect(vao.locator('#heroVi')).toHaveText(lyDo);
     await khongTran(page);
     await page.waitForTimeout(600);
-    expect(goi, 'khách làm khảo sát mà có lượt gọi máy chủ').toEqual([]);
+    expect(goi.filter((g) => g.method !== 'GET'), 'máy chủ chưa có khảo sát mà trang vẫn gửi câu trả lời đi').toEqual([]);
+    expect(goi.map((g) => g.path).filter((p) => !DOC_DUOC.includes(p)), 'lượt đọc ngoài danh sách cho phép').toEqual([]);
     expect(loi).toEqual([]);
 
     await page.goto('/khao-sat');
@@ -115,8 +127,36 @@ for (const [ten, viewport] of [['điện thoại', { width: 375, height: 812 }],
   });
 }
 
+test('khách: làm hết khảo sát ngay trong trang, đổi và xoá được; không gọi máy chủ, máy không lưu gì', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  const loi: string[] = [];
+  page.on('pageerror', (e) => loi.push(e.message));
+  const goi = await giaApi(page);
+  const { href, lyDo } = await lamKhaoSat(page);
+  await page.getByRole('link', { name: 'Về góc học' }).click();
+  await expect(page.locator('.hero #heroVi'), 'khách về Góc học thì câu trả lời vừa chọn bị mất').toHaveText(lyDo);
+  await page.goBack();
+  await expect(page.getByRole('link', { name: 'Vào bài này' })).toHaveAttribute('href', href);
+  await nut(page, 'Học từ bài 1').click();
+  await expect(page.getByRole('link', { name: 'Vào bài này' })).toHaveAttribute('href', '/lesson/python_advanced?lesson=0');
+  await nut(page, 'Bắt đầu từ chỗ PE gợi ý').click();
+  await expect(page.getByRole('link', { name: 'Vào bài này' })).toHaveAttribute('href', href);
+  expect(await khoaHocConLai(page), 'khách mà máy còn lưu câu trả lời').toEqual([]);
+  await page.getByText('PE biết gì về bạn').click();
+  await nut(page, 'Xoá câu trả lời').click();
+  await nut(page, 'Xoá').click();
+  await expect(tieuDe(page)).toContainText('Bạn muốn học để làm gì?');
+  await page.waitForTimeout(600);
+  expect(goi, 'khách làm khảo sát mà có lượt gọi máy chủ').toEqual([]);
+  expect(await khoaHocConLai(page)).toEqual([]);
+  expect(loi).toEqual([]);
+  await ctx.close();
+});
+
 test('đổi mục tiêu thì đường học, bài đầu tiên và gợi ý đổi theo; xoá câu trả lời thì máy không còn gì', async ({ page }) => {
   await giaApi(page);
+  await dangNhapSan(page);
   await page.goto('/khao-sat');
   await nut(page, /^Làm việc với dữ liệu/).click();
   await expect(tieuDe(page)).toContainText('Việc nào');
@@ -136,17 +176,20 @@ test('đổi mục tiêu thì đường học, bài đầu tiên và gợi ý đ
   await nut(page, 'Xoá câu trả lời').click();
   await nut(page, 'Xoá').click();
   await expect(tieuDe(page)).toContainText('Bạn muốn học để làm gì?');
-  expect(await page.evaluate(() => ['pe-ho-so-v1', 'pe-hoi-nhanh-v1'].map((k) => localStorage.getItem(k)))).toEqual([null, null]);
+  const [hoSo, hoi] = await page.evaluate(() => ['pe-ho-so-v1:u7', 'pe-hoi-nhanh-v1:u7'].map((k) => localStorage.getItem(k)));
+  expect(JSON.parse(hoSo!)).toMatchObject({ khaoSat: null });
+  expect(hoi).toBeNull();
 });
 
 test('"Để sau" là không hỏi nữa; bàn phím đi hết được một câu', async ({ page }) => {
   await giaApi(page);
+  await dangNhapSan(page);
   await page.goto('/khao-sat');
   await expect(tieuDe(page)).toBeVisible();
   await page.getByRole('link', { name: 'Để sau' }).click();
   await expect(page).toHaveURL(`${ORIGIN}/`);
   await expect(page.locator('#heroKhac')).toHaveAttribute('href', '/khao-sat');
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('pe-ho-so-v1')))!)).toMatchObject({ khaoSat: null });
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('pe-ho-so-v1:u7')))!)).toMatchObject({ khaoSat: null });
 
   await page.goto('/khao-sat');
   await expect(tieuDe(page)).toContainText('Bạn muốn học để làm gì?');
@@ -158,9 +201,10 @@ test('"Để sau" là không hỏi nữa; bàn phím đi hết được một c�
 
 test('một bài viết mã chưa chạy đúng: Góc học nói đúng bài đó và có lối học tiếp', async ({ page }) => {
   await giaApi(page);
+  await dangNhapSan(page);
   await page.addInitScript(() => {
-    localStorage.setItem('pe-ho-so-v1', JSON.stringify({ v: 1, khaoSat: { career_target: 'ai' }, luc: 5 }));
-    localStorage.setItem('pe-studio-lesson-v1:-1:machine_learning:2', JSON.stringify({ code: '', submitted: true, done: {}, score: { firstTry: {} } }));
+    localStorage.setItem('pe-ho-so-v1:u7', JSON.stringify({ v: 1, khaoSat: { career_target: 'ai' }, luc: 5 }));
+    localStorage.setItem('pe-studio-lesson-v1:-1:machine_learning:2:u7', JSON.stringify({ code: '', submitted: true, done: {}, score: { firstTry: {} } }));
   });
   await page.goto('/');
   await expect(page.locator('#heroTitle')).toHaveText(/^(Ôn lại|Quay lại)$/);
@@ -183,7 +227,13 @@ test('khách trả lời rồi tạo tài khoản: câu trả lời theo sang, g
   await page.goto('/khao-sat');
   await nut(page, /^Làm việc với dữ liệu/).click();
   await expect(tieuDe(page)).toContainText('Việc nào');
-  await page.goto('/register');
+  for (let i = 0; i < 8 && !page.url().endsWith('#ket-qua'); i++) await nut(page, 'Bỏ qua câu này').click();
+  await expect(page).toHaveURL(/#ket-qua$/);
+  expect(await khoaHocConLai(page), 'khách mà máy đã lưu câu trả lời').toEqual([]);
+  expect(goi).toEqual([]);
+  await page.getByText('PE biết gì về bạn').click();
+  await page.locator('main').getByRole('link', { name: 'Tạo tài khoản' }).click();
+  await expect(page).toHaveURL(/\/register$/);
   await page.getByLabel('Họ và tên').fill('Lan');
   await page.getByLabel('Email hoặc số điện thoại').fill('lan@dung.vn');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('matkhau123');
@@ -207,6 +257,7 @@ test('chạm hai lần liền tay thì chỉ đi một câu; rời đi rồi b�
   const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await giaApi(page);
+  await dangNhapSan(page);
   await page.goto('/khao-sat');
   await expect(tieuDe(page)).toContainText('Bạn muốn học để làm gì?');
   await nut(page, /^Làm việc với dữ liệu/).evaluate((el) => {

@@ -4,6 +4,7 @@ import Recap from '@/components/lesson-chrome/exercises/Recap';
 import { withoutRichMarks } from '@/lib/rich-tokens';
 import { isStaticCourse } from '@/lib/static-courses';
 import { EMPTY_SCORE, isGraded, keyIdeas } from '@/lib/studio-lesson';
+import { useVaiTro } from '@/lib/use-vai-tro';
 
 import ReviewQuiz from '../ReviewQuiz';
 import { sandboxMode } from './chrome';
@@ -39,6 +40,7 @@ export default function RecapScreen({
   finishDisabled,
   update,
 }: Props) {
+  const hocThu = useVaiTro() === 'khach';
   const tests = lesson.step_4?.tests ?? [];
   const gate = Boolean(lesson.step_4?.gate);
   const play = lesson.play;
@@ -69,7 +71,9 @@ export default function RecapScreen({
           (completed
             ? boss
               ? 'Chặng tiếp theo đã mở khoá. '
-              : 'Tiến độ và XP đã được lưu. '
+              : hocThu
+                ? 'Bạn đang học thử nên kết quả không được lưu. '
+                : 'Tiến độ và XP đã được lưu. '
             : tests.length
               ? 'Nộp bài ở màn sandbox để ghi nhận hoàn thành. '
               : 'Xác nhận khi bạn đã làm xong. ') +
@@ -122,7 +126,7 @@ export default function RecapScreen({
       title={completed ? 'Đã hoàn thành bài học!' : 'Tổng kết bài học'}
       description={
         (completed
-          ? `${local ? 'Dấu hoàn thành nằm trên máy này.' : 'Tiến độ và XP đã được lưu.'} Bạn có thể quay lại luyện tập bất cứ lúc nào.`
+          ? `${hocThu ? 'Bạn đang học thử nên kết quả không được lưu.' : local ? 'Dấu hoàn thành nằm trên máy này.' : 'Tiến độ và XP đã được lưu.'} Bạn có thể quay lại luyện tập bất cứ lúc nào.`
           : tests.length
             ? daDat
               ? 'Bạn đã làm đạt bài tập. Lưu xong kết quả là bài được tính hoàn thành.'

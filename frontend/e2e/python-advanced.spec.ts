@@ -21,6 +21,7 @@ const completions: { lessonNo: number; body: Record<string, unknown> }[] = [];
 const consoleErrors: string[] = [];
 
 async function mockApi(page: Page) {
+  await page.addInitScript((a) => localStorage.setItem('pe_access', a), 'h.eyJzdWIiOjEsImxvYWkiOiJuZ3VvaS1kdW5nIiwiZW1haWwiOiJmeEB4LnZuIn0.s');
   const json = (route: Route, body: unknown) =>
     route.fulfill({
       status: 200,

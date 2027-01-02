@@ -1,8 +1,3 @@
-/**
- * BỘ VẼ của Boong quan sát: một canvas WebGL2, không thư viện 3D. Dùng lại sao, bộ nung và bước hâm máy của bầu trời chung
- * (`troi/`). Ở đây chỉ có dựng, một bước khởi động mỗi khung, vẽ MỘT khung từ một máy quay cho trước, và trả tài nguyên;
- * vòng vẽ và thao tác nằm ở `canh.ts`, công cụ chụp ảnh nền gọi thẳng tệp này.
- */
 import { chuongTrinh, choDich, hamMay } from '../troi/khoi-tao.ts';
 import { RAD, chuyenVi, cham, chuan, hat, phoi, type M3, type V3 } from '../troi/khong-gian.ts';
 import { boNung, taoChiTiet } from '../troi/nung.ts';
@@ -43,21 +38,15 @@ export const MUC: Record<'day' | 'nhe', MucVe> = {
   nhe: { dpr: 1, sao: 7000, magMax: 6.9, troi: 1024, khi: 1024, da: 120, bui: 260 },
 };
 
-/** Thứ thay đổi theo người học và theo con trỏ. */
 export type TrangThai = {
-  /** Từng khoá, từng chặng: đã xong cả chặng chưa. null = chưa biết tiến độ. */
   xong: readonly (readonly boolean[] | null)[];
-  /** Vật đang trỏ, dạng `khoá:chặng`. */
   tro: string | null;
-  /** 0..1 từng khoá: con trỏ càng gần thì dây và đèn của mốc càng rõ. */
   gan: readonly number[];
 };
 
 const cot = (m: M3) => new Float32Array(chuyenVi(m));
-/** Đèn rọi bốn mốc đứng chếch phía trước: rọi đúng từ mặt trời thì cả bốn chỉ còn lưỡi liềm. */
 const DEN: V3 = [-26, 24, -2];
 
-/** Bảng vành: mật độ và màu theo bán kính, có khe hở như vành thật. */
 function duLieuVanh(): Uint8Array {
   const N = 1024;
   const r = hat(808);
@@ -77,14 +66,12 @@ function duLieuVanh(): Uint8Array {
     d *= Math.min(1, x / 0.05) * Math.min(1, (1 - x) / 0.09);
     for (const [tam, rong, sau] of [[0.6, 0.02, 0.96], [0.28, 0.008, 0.8], [0.83, 0.006, 0.85]]) d *= 1 - sau * Math.exp(-(((x - tam) / rong) ** 2));
     const am = lay(tang[1], (x * 0.7 + 0.13) % 1);
-    // Trong ngà ấm, ngoài ngả lam tím. Màu đã khai căn: shader bình phương lại.
     const m = [0.86 - 0.3 * x + 0.12 * am, 0.68 - 0.14 * x + 0.12 * am, 0.52 + 0.16 * x + 0.12 * am];
     ra.set([...m.map(Math.sqrt), d].map((v) => Math.round(Math.min(1, v) * 255)), i * 4);
   }
   return ra;
 }
 
-/** Khối hai mươi mặt chia một lần rồi bóp méo: 80 tam giác, đủ gồ ghề cho một tảng đá nhỏ. */
 function luoiDa(): Float32Array {
   const g = (1 + Math.sqrt(5)) / 2;
   const d: V3[] = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]];
@@ -104,7 +91,6 @@ function luoiDa(): Float32Array {
   return new Float32Array(ra);
 }
 
-/** Đai đá vắt chéo qua khung, vài tảng gần ở hai mép; không tảng nào nằm trước bốn mốc. */
 function rai(so: number): Float32Array {
   const r = hat(515);
   const ra = new Float32Array(so * FLOAT_MOI_DA);
@@ -112,7 +98,6 @@ function rai(so: number): Float32Array {
   for (let i = 0; i < so; i += 1) {
     const g = (-62 + 124 * r()) * RAD;
     const xa = 40 + 95 * r();
-    // Đai nằm ở khe giữa hai hàng mốc (độ cao 8–11 độ) và loe ra hai mép.
     const cao = (9.5 + (r() + r() + r() - 1.5) * (3 + 9 * Math.abs(g))) * RAD;
     const p: V3 = [Math.sin(g) * xa, Math.tan(cao) * xa, -Math.cos(g) * xa];
     const k = chuan([r() - 0.5, r() - 0.5, r() - 0.5]);
@@ -127,7 +112,6 @@ type VatTg = { p: V3; r: number; kieu: number; a: readonly number[]; b: readonly
 
 export type BoVe = NonNullable<Awaited<ReturnType<typeof taoBoVe>>>;
 
-/** `bai[k]`: số bài từng chặng của khoá thứ k, theo thứ tự `MOC`. Trả null khi không xin được WebGL2. */
 export async function taoBoVe(canvas: HTMLCanvasElement, bai: readonly (readonly number[])[], muc: MucVe, onMat?: () => void) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return null;
@@ -179,12 +163,10 @@ export async function taoBoVe(canvas: HTMLCanvasElement, bai: readonly (readonly
     return { v, b };
   };
 
-  /* Sao. */
   const sinh = boSinhSao(muc.sao, muc.magMax, {});
   while (!sinh.buoc(6000)) await new Promise((x) => requestAnimationFrame(x));
   const sao = bang(sinh.du, FLOAT_MOI_SAO, [[0, 3, 0], [1, 4, 3], [2, 1, 7]], true);
 
-  /* Bốn mốc, đổi sẵn sang toạ độ thế giới. */
   const hinh: HinhMoc[] = MOC.map((m, i) => hinhMoc(m.ma, bai[i] ?? []));
   const vatTg: VatTg[] = [];
   const dayTg: { a: V3; b: V3; mau: readonly number[]; day: number; khoa: number }[] = [];
@@ -238,14 +220,12 @@ export async function taoBoVe(canvas: HTMLCanvasElement, bai: readonly (readonly
   const tenCard = gl.getExtension('WEBGL_debug_renderer_info');
   const thuTu = vatTg.map((_, i) => i);
   const xaVat = new Float32Array(vatTg.length);
-  // Đá được rọi từ trên trái, chếch về phía người xem: rọi đúng từ mặt trời thì chỉ thấy mặt tối.
   const nangH = chuan([-0.55, 0.75, 0.25]);
 
   return {
     gl,
     ten: String(gl.getParameter(tenCard ? tenCard.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
     hinh,
-    /** Một bước nung mỗi khung; true khi trời và hành tinh đã đủ. */
     buoc() {
       const a = nungTroi.buoc();
       return nungKhi.buoc() && a;
@@ -321,7 +301,6 @@ export async function taoBoVe(canvas: HTMLCanvasElement, bai: readonly (readonly
       gl.drawArraysInstanced(gl.TRIANGLES, 0, luoi.length / 6, duDa.length / FLOAT_MOI_DA);
       gl.disable(gl.CULL_FACE);
 
-      // Dây trước, vật sau; vật xếp từ xa tới gần vì không có bộ đệm sâu.
       dayTg.forEach((d, i) => duDay.set([...d.a, ...d.b, d.mau[0], d.mau[1], d.mau[2], d.day, 0.45 + 0.75 * (tt.gan[d.khoa] ?? 0)], i * FLOAT_MOI_DAY));
       gl.bindBuffer(gl.ARRAY_BUFFER, day.b);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, duDay);
@@ -368,7 +347,6 @@ export async function taoBoVe(canvas: HTMLCanvasElement, bai: readonly (readonly
       gl.drawArrays(gl.POINTS, 0, muc.bui);
       gl.bindVertexArray(null);
     },
-    /** Trả hết tài nguyên card. Canvas này không dùng lại được. */
     huy() {
       canvas.removeEventListener('webglcontextlost', mat);
       nungTroi.huy();

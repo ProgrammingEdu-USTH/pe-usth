@@ -1,8 +1,3 @@
-/* Quán Mây: the phase where the learner's own code drives the picture, then writes one alone.
-   An episode joins by registering QM.solo[id] = { tasks: [watch, alone] } (see solo-ep7.js);
-   a case may register one task to write alone. Python runs in the site's own worker
-   (/static/js/ide.worker.js), SQL in sql-worker.js; nothing is loaded before the first run,
-   and no code or text ever leaves the browser. */
 (() => {
 'use strict';
 const QM = window.QuanMay;
@@ -10,8 +5,6 @@ const { S, save, persist, h, btn, O, T, rich, later, onLeave, calm } = QM.lib;
 
 const MARK = '@@QM@@';
 
-/* Runs inside Python. It executes the learner's file once per case, watching which lines run
-   and which list positions are read, and prints one line of JSON for the page to draw. */
 const HARNESS = `
 import ast, contextlib, io, json, sys
 
@@ -137,7 +130,6 @@ def _main():
 print(${JSON.stringify(MARK)} + json.dumps(_main(), ensure_ascii=False))
 `;
 
-/* JSON.stringify of a string is also a Python string literal. */
 const program = (task, source) => {
   const parts = {
     __SRC__: JSON.stringify(source), __FN__: JSON.stringify(task.fn), __WATCH__: JSON.stringify(task.watch || []),
@@ -151,11 +143,9 @@ function parse(stdout) {
 }
 const passed = (task, report) => !!report && !report.error && report.cases.length === task.cases.length && report.cases.every((c) => c.ok);
 
-/* ---------- one worker per language, kept between runs ---------- */
 const engine = (spawn) => {
   let worker = null, booted = null, queue = Promise.resolve();
   const stop = () => { if (worker) worker.terminate(); worker = null; booted = null; };
-  /* One question, one answer, with a time limit; an endless program is only stopped from outside. */
   const ask = (message, wanted, limit) => new Promise((resolve, reject) => {
     const fail = (why) => { clearTimeout(timer); stop(); reject(new Error(why)); };
     const timer = setTimeout(() => fail('timeout'), limit);
@@ -187,7 +177,6 @@ const engine = (spawn) => {
 const Py = engine(() => new Worker('/static/js/ide.worker.js', { type: 'module' }));
 const Sql = engine(() => new Worker('/quan-may/sql-worker.js'));
 
-/* Either language answers with the same report: one verdict per case. */
 const LANG = {
   python: {
     name: 'Python', label: O('Mã Python của bạn', 'Your Python code'),
@@ -208,9 +197,7 @@ const LANG = {
 };
 const langOf = (task) => LANG[task.lang || 'python'];
 
-/* ---------- the editor ---------- */
 function editor(source, label, wrap, onchange, onrun) {
-  /* Python keeps its lines unbroken (indentation carries meaning); a long query may wrap */
   const area = h('textarea', { class: 'editor' + (wrap ? ' wraps' : ''), 'aria-label': label, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: wrap ? 'soft' : 'off' });
   area.value = source;
   const fit = () => { area.rows = Math.max(9, area.value.split('\n').length + 1); };
@@ -219,7 +206,6 @@ function editor(source, label, wrap, onchange, onrun) {
   area.addEventListener('input', () => { fit(); onchange(area.value); });
   area.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); onrun(); return; }
-    /* Tab indents; Esc then Tab moves on, so a keyboard user is never trapped. */
     if (e.key === 'Escape') { leave = true; return; }
     if (e.key === 'Tab' && !e.shiftKey && !leave) { e.preventDefault(); put('    '); return; }
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -233,7 +219,6 @@ function editor(source, label, wrap, onchange, onrun) {
   return { el: area, set: (v) => { area.value = v; fit(); onchange(v); } };
 }
 
-/* Why a case failed, in words. */
 function reason(task, c) {
   const own = task.why && task.why(c);
   if (own) return own;
@@ -258,11 +243,9 @@ function topError(error) {
   return O(`Bài này để bạn tự viết, đừng dùng \`${error.msg}\`.`, `This one is yours to write: do not use \`${error.msg}\`.`);
 }
 
-/* ---------- the screen ---------- */
 function view(ep, ui) {
   const run = ui.run, pack = QM.solo[ep.id];
   if (!run.draft || typeof run.draft !== 'object') run.draft = {};
-  /* the last task is the one written alone; an episode has a watched one before it */
   const last = pack.tasks.length - 1;
   const tab = Math.min(last, run.soloTab === 1 ? 1 : 0);
   const task = pack.tasks[tab], alone = tab === last, lang = langOf(task);
@@ -270,7 +253,6 @@ function view(ep, ui) {
   const passedTab = (i) => (i === last ? solved() : !!run.watched);
   const tabText = (t, i) => `${i + 1} · ${T(t.tab)}${passedTab(i) ? ' ✓' : ''}`;
   const exit = ui.exit || { label: QM.lib.UI.wrap, go: () => ui.go('debrief') };
-  /* busy: a run is waiting for its answer; unfinished: its verdict, still waiting for the animation */
   let alive = true, timers = 0, busy = false, unfinished = null, ran = '';
   const started = Date.now();
   onLeave(() => { alive = false; });
@@ -315,24 +297,19 @@ function view(ep, ui) {
   const lock = (on) => { busy = on; runButton.disabled = on; resetButton.disabled = on; };
   function edit() {
     timers++; board.classList.remove('running'); lines.hidden = true; code.el.hidden = false; editButton.hidden = true;
-    /* cutting the animation short still shows what the run concluded */
     const rest = unfinished; unfinished = null;
     if (rest) rest();
   }
-  /* the lines shown are the ones that ran, even if the editor has changed since */
   function showLines() {
     lines.replaceChildren(...ran.replace(/\n+$/, '').split('\n').map((l) => h('li', {}, l || ' ')));
     code.el.hidden = true; lines.hidden = false; editButton.hidden = false;
   }
   const mark = (n, cls) => [...lines.children].forEach((li, i) => { li.className = i === n - 1 ? cls : ''; });
 
-  /* Plays one case: the running line lights up while the picture follows the variables. */
   function replay(c, then) {
     const spec = task.cases.find((x) => x.id === c.id);
     const scene = (task.scene || pack.scene)(picture, spec, c);
-    /* SQL has no running line: the query stays editable beside its result */
     if (c.trace.length) showLines();
-    /* on a narrow screen the picture moves above the code, so both are in view while it plays */
     board.classList.add('running');
     if (window.matchMedia && matchMedia('(max-width: 900px)').matches) board.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
     const mine = ++timers;
@@ -346,7 +323,6 @@ function view(ep, ui) {
       if (!alive || mine !== timers) return;
       if (i >= c.trace.length) { finish(); return; }
       const e = c.trace[i];
-      /* lines light up the code; every other event belongs to the picture, which may ask for more time */
       let hold = 0;
       if (e[0] === 'l') { mark(e[1], 'on'); if (scene.line) scene.line(e[2]); } else hold = scene.event(e, wait) || 0;
       later(Math.max(wait, hold), () => step(i + 1));
@@ -365,7 +341,6 @@ function view(ep, ui) {
     }));
   }
 
-  /* what a run tells the record: which cases failed and what kind of failure, never the code or its messages */
   const tell = (ok, failed, errorType) => {
     const attempts = (Number(run.draft[task.id + ':tries']) || 0) + 1;
     run.draft[task.id + ':tries'] = attempts;
@@ -382,7 +357,6 @@ function view(ep, ui) {
     if (!c.error.type) return c.error.kind;
     return c.error.known ? c.error.type : 'custom';
   };
-  /* What a run settles is kept the moment it arrives, whatever happens to the animation. */
   function settle(ok, report) {
     const wrong = report.cases.filter((c) => !c.ok);
     tell(ok, wrong.map((c) => c.id), failureOf(wrong[0]));
@@ -403,7 +377,6 @@ function view(ep, ui) {
       } else ui.say('ban', task.lose(report.cases.find((c) => !c.ok)), 'think');
     } else if (ok) {
       const hinted = Number(S.hinted[ep.id]) > 0;
-      /* only an episode has a third star to cap; a case does not */
       const note = QM.eps[ep.id] ? O('Qua hết rồi. Lần này có xin gợi ý nên tập này tối đa hai sao; viết được vẫn là viết được.', 'All cases pass. You asked for a hint, so this episode caps at two stars; writing it still counts.')
         : O('Qua hết rồi. Lần này có xin gợi ý; viết được vẫn là viết được.', 'All cases pass. You asked for a hint; writing it still counts.');
       ui.say('linh', hinted ? note : task.win, 'wow');
@@ -441,7 +414,6 @@ function view(ep, ui) {
       } else {
         drawCases(report, null);
         done(ok, report);
-        /* the picture is the reward: it appears only once the code passes */
         if (ok) replay(report.cases[0], () => {});
       }
     }, (error) => {
@@ -461,7 +433,6 @@ function view(ep, ui) {
     picture.replaceChildren(h('div', { class: 'solo-veil' }, h('b', {}, T(O('Chưa có hình', 'No picture yet'))),
       h('span', {}, T(O('Bậc này bạn tự hình dung. Viết đúng thì cảnh hiện ra.', 'At this step you picture it yourself. Pass and the scene appears.')))));
   };
-  /* skipping is always allowed: nobody is locked out of the story by code */
   function skip() { return btn(T(O('Để sau', 'Later')), exit.go, 'ghost'); }
 
   ui.stage.replaceChildren(...[

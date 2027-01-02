@@ -1,8 +1,3 @@
-/**
- * Shader của Boong quan sát. Ba ảnh NUNG MỘT LẦN (trời, mặt hành tinh, vành) rồi mỗi khung chỉ tra ảnh: nhiễu nhiều
- * bậc tính sống đắt hơn một lần tra ảnh khoảng 12 lần, và điểm ảnh là chỗ nghẽn của máy yếu.
- * Vật tròn vẽ bằng tấm vuông rồi tính mặt cầu trong shader (viền luôn mượt, không cần lưới tam giác, không cần bộ đệm sâu).
- */
 import { VS_TAM } from '../troi/shader-nen.ts';
 
 export { VS_TAM };
@@ -18,9 +13,6 @@ const huongTru = `
  float lon=(uv.x-.5)*6.2831853, lat=(.5-uv.y)*3.14159265;
  vec3 d=vec3(sin(lon)*cos(lat),sin(lat),-cos(lon)*cos(lat));`;
 
-/* Trời: ba tầng mây bụi, tầng nào cũng có mép sáng về phía mặt trời (lấy mật độ ở chỗ dịch về phía nguồn sáng rồi trừ),
-   nên mây có khối như tranh thay vì một vệt khói. Màu đổi theo vùng: lam ngọc ở trái, hổ phách quanh mặt trời, tím hồng
-   ở phải. Cùng khuôn đầu ra với bầu trời chung: màu đã khai căn, alpha là mặt nạ cho lớp chi tiết. */
 export const FS_NUNG_TROI = `#version 300 es
 precision highp float; out vec4 o; uniform vec2 uKich; uniform vec3 uNangHuong,uN;
 ${NHIEU}
@@ -31,7 +23,7 @@ void main(){${huongTru}
  float az=atan(d.x,-d.z);
  float trai=smoothstep(.15,-1.1,az), phai=smoothstep(-.1,1.1,az);
  vec3 c=mix(vec3(.007,.012,.034),vec3(.012,.018,.058),smoothstep(-.5,.7,d.y));
- // dải bụi chéo qua khung, dày ở giữa
+
  float b=dot(d,uN)+w.x*.34;
  float dai=exp(-b*b/.10);
  float matNa=0.;
@@ -49,21 +41,20 @@ void main(){${huongTru}
   c+=mau*sang*day*(2.1-.45*fk);
   matNa=max(matNa,day);
  }
- { // một thiên hà xoắn ốc nằm ngoài khung lúc đầu: phần thưởng cho người chịu nhìn quanh
+ {
   vec3 G=vec3(-.700,.292,-.651), ex=normalize(cross(G,vec3(.25,1.,0.))), ey=cross(ex,G); vec2 q2=vec2(dot(d-G,ex),dot(d-G,ey)/.46);
   float rr=length(q2)/.17, goc=atan(q2.y,q2.x); if(rr<2.6&&dot(d,G)>0.){
    float tay=pow(.5+.5*cos(2.*(goc-3.1*log(rr+.05))),1.7); float vun=.45+1.1*fbm(vec3(q2*34.,3.),5);
    vec3 mg=mix(vec3(1.,.80,.56),vec3(.36,.58,1.),smoothstep(.08,.75,rr));
    c+=mg*(exp(-rr*7.)*1.1+tay*exp(-rr*2.7)*vun*.55+exp(-rr*3.6)*.10); }
  }
- // làn bụi tối cắt ngang, và quầng ấm quanh mặt trời
+
  float gan2=1.-abs(2.*fbm(d*4.+w*2.4,5)-1.);
  c*=1.-.72*smoothstep(.68,.95,gan2)*dai;
  c+=vec3(1.,.50,.30)*exp(-gN*9.)*.16+vec3(.42,.16,.46)*exp(-gN*3.)*.05;
  o=vec4(sqrt(max(c,0.))+rung(gl_FragCoord.xy)/255.,matNa*.8);
 }`;
 
-/* Mặt hành tinh khí: các đai theo vĩ độ bị gió xoắn, vài cơn bão bầu dục. */
 export const FS_NUNG_KHI = `#version 300 es
 precision highp float; out vec4 o; uniform vec2 uKich;
 ${NHIEU}
@@ -86,8 +77,6 @@ void main(){${huongTru}
  o=vec4(sqrt(c)+rung(gl_FragCoord.xy)/255.,1.);
 }`;
 
-/* Mỗi khung, sau trời và sao: hành tinh + vành + ánh mặt trời, trong MỘT lượt phủ khung. Vành trước và sau hành tinh được
-   xếp đúng lớp vì cả hai cùng tính trên một tia. Đầu ra đã nhân alpha (ONE, ONE_MINUS_SRC_ALPHA). */
 export const FS_HANH_TINH = `#version 300 es
 precision highp float; in vec2 vNdc; out vec4 o;
 uniform mat3 uCam; uniform vec2 uTan,uLech; uniform vec3 uO,uTam,uTruc,uNang,uRoi; uniform float uBk,uT,uPx; uniform vec2 uVanhR;
@@ -101,7 +90,7 @@ void main(){
  vec3 X=normalize(cross(uTruc,vec3(0.,0.,1.))), Z=cross(X,uTruc);
  vec3 mau=vec3(0.); float a=0.;
  float tC=1e9;
- vec3 P0=oc-v*b; // điểm gần tâm nhất
+ vec3 P0=oc-v*b;
  if(phu>0.){
   float t=-b-sqrt(max(uBk*uBk-dm2,0.)); tC=t; vec3 p=oc+v*t, n=normalize(p);
   vec3 L=uRoi, q=vec3(dot(n,X),dot(n,uTruc),dot(n,Z)); float lo=atan(q.x,-q.z)+uT*.0045, la=asin(clamp(q.y,-1.,1.));
@@ -117,7 +106,7 @@ void main(){
   mau+=vec3(.05,.08,.17)*mep*.20;
   a=phu; mau*=phu;
  }
- { // khí quyển ngoài rìa: sáng ở phía mặt trời, gần như tắt ở phía đêm
+ {
   float h=max(dm-uBk,0.)/uBk; float nl=dot(P0/max(dm,1e-3),uRoi);
   float hao=(b<0.)?(exp(-h*42.)*.75+exp(-h*11.)*.20)*smoothstep(-.35,.55,nl):0.;
   mau+=mix(vec3(1.,.45,.25),vec3(.50,.72,1.),smoothstep(-.1,.4,nl))*hao*(1.-phu)*.8;
@@ -132,13 +121,13 @@ void main(){
    float nguoc=pow(max(dot(v,normalize(uNang-uO)),0.),10.);
    float mat=abs(dot(uTruc,L));
    vec3 cv=vv.rgb*vv.rgb*(bong*(.34+.9*mat+1.5*nguoc)+.012)*hat;
-   float av=vv.a*.82*smoothstep(24.,150.,tV); // sát người xem vành tan thành bụi, chừa chỗ tối cho tiền cảnh
+   float av=vv.a*.82*smoothstep(24.,150.,tV);
    if(tV<tC){ mau=cv*av+mau*(1.-av); a=av+a*(1.-av); }
    else { mau+=cv*av*(1.-a); a+=av*(1.-a); }
   }
  }
- // Mặt trời: lõi trắng, quầng ấm, một vệt ngang mảnh. Vành và hành tinh ở trước thì che lõi, không che quầng.
- // Đo theo trục của chính mặt trời, không theo khung: ảnh toàn cảnh ghép từ nhiều dải, vệt theo khung thì gãy bậc.
+
+
  vec3 S=normalize(uNang-uO); float huongS=dot(v,S);
  if(huongS>0.){
   vec3 rs=normalize(cross(S,vec3(0.,1.,0.))); vec2 ps=vec2(dot(v,rs),dot(v,cross(rs,S)))/huongS; float g=length(ps);
@@ -149,17 +138,16 @@ void main(){
   mau+=vec3(1.,.97,.90)*loi*3.+vec3(1.,.70,.40)*(quang+vet+tia)*(1.-.45*a);
  }
  float ru=fract(sin(dot(gl_FragCoord.xy+uT,vec2(12.9898,78.233)))*43758.5453)-.5;
- // Nén vùng quá sáng cho mềm (không cần lượt hậu kỳ).
+
  mau=mau/(1.+max(max(mau.r,mau.g),mau.b)*.28);
  o=vec4(max(mau+ru/255.,0.),a);
 }`;
 
-/* ── vật tròn của bốn mốc ── */
 export const FLOAT_MOI_VAT = 15;
 export const VS_VAT = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aTam; layout(location=1) in vec4 aA; layout(location=2) in vec4 aB; layout(location=3) in vec3 aTt;
-uniform mat3 uV; uniform vec3 uO; uniform mat4 uP; uniform float uGoc1; // số đơn vị ứng với 1 điểm ảnh ở khoảng cách 1
+uniform mat3 uV; uniform vec3 uO; uniform mat4 uP; uniform float uGoc1;
 out vec2 vP; flat out vec4 vA,vB; flat out vec3 vTt; flat out vec3 vTamTg; flat out float vNet;
 void main(){
  vec3 c=uV*(aTam.xyz-uO);
@@ -187,7 +175,7 @@ void main(){
   float f=tri(s+hat,.42)*.62+tri(s,1.3)*.38; float den=smoothstep(-.12,.6,nl);
   float mep=pow(1.-nc.z,3.);
   if(kieu<.5){
-   float nut=smoothstep(.47,.50,abs(fract(f*3.4)-.5)); // vết nứt băng
+   float nut=smoothstep(.47,.50,abs(fract(f*3.4)-.5));
    vec3 c=mix(vB.rgb,vA.rgb,smoothstep(.36,.62,f)); c=mix(c,c*.45,nut*.6);
    mau=c*(den*1.25+.020)+vA.rgb*mep*smoothstep(-.3,.5,nl)*.7;
   } else {
@@ -200,7 +188,7 @@ void main(){
   }
   mau*=phu; a=phu;
  } else if(kieu>2.5){
-  // Nút trạm: thân tối, một đai đèn, chấm cửa sổ.
+
   float den=smoothstep(-.1,.7,nl); float dai=exp(-pow((n.y-.05)/.13,2.)); float cua=smoothstep(.62,.75,tri(s,2.6));
   mau=vB.rgb*(den*1.5+.10)+vA.rgb*(dai*1.35+cua*.28)+vA.rgb*pow(1.-nc.z,2.2)*.9;
   mau*=phu; a=phu;
@@ -213,7 +201,7 @@ void main(){
   float hq=exp(-(r-1.)*11.)*smoothstep(-.3,.6,dot(uCam*vec3(normalize(vP),0.),L));
   mau+=(kieu>.5?vec3(.34,.62,1.):vA.rgb)*hq*.55*(1.-phu)*smoothstep(1.45,1.2,r);
  }
- // Đã xong cả chặng: vòng vàng. Đang trỏ: vòng trắng nở ra.
+
  if(vTt.y>0.){ float v1=exp(-pow((r-1.75)/max(.07,aa*1.2),2.)); mau+=vec3(1.,.80,.36)*v1*vTt.y; }
  if(vTt.z>0.){ float v2=exp(-pow((r-2.5+.25*sin(uT*3.))/max(.06,aa*1.2),2.)); mau+=vec3(1.)*v2*vTt.z*.9; }
  mau*=vTt.x; a*=min(vTt.x,1.);
@@ -221,7 +209,6 @@ void main(){
  o=vec4(mau,a);
 }`;
 
-/* ── dây nối ── */
 export const FLOAT_MOI_DAY = 11;
 export const VS_DAY = `#version 300 es
 precision highp float;
@@ -240,11 +227,10 @@ export const FS_DAY = `#version 300 es
 precision highp float; in float vN,vD; flat in vec3 vC; flat in float vR,vS; out vec4 o; uniform float uT;
 void main(){
  float x=vN/max(vR*.55,.4); float loi=exp(-x*x); float quang=exp(-abs(vN)/(vR*1.7))*.22;
- float goi=smoothstep(.80,1.,fract(vD*.55-uT*.22)); // hạt sáng chạy dọc dây
+ float goi=smoothstep(.80,1.,fract(vD*.55-uT*.22));
  o=vec4(vC*(loi*(.34+1.1*goi)+quang)*vS,0.);
 }`;
 
-/* ── đá trôi: một khối mười hai đỉnh bị bóp méo, vẽ lặp ── */
 export const FLOAT_MOI_DA = 9;
 export const VS_DA = `#version 300 es
 precision highp float;
@@ -263,11 +249,10 @@ void main(){
  float nl=dot(n,uNangH)+(f-.5)*.45; float s=smoothstep(.0,.8,nl);
  vec3 c=mix(vec3(.30,.25,.27),vec3(.55,.42,.34),vHat)*(.45+.9*f);
  vec3 m=c*(s*vec3(1.35,1.02,.74)+vec3(.018,.024,.045));
- m=mix(m,vec3(.030,.030,.058),smoothstep(26.,120.,vXa)*.72); // chìm vào bụi khi ở xa
+ m=mix(m,vec3(.030,.030,.058),smoothstep(26.,120.,vXa)*.72);
  o=vec4(m*uMo,uMo);
 }`;
 
-/* ── bụi gần: hạt lặp quanh máy quay, chỉ để thấy mình đang di chuyển ── */
 export const VS_BUI = `#version 300 es
 precision highp float; layout(location=0) in vec4 aP; uniform mat3 uV; uniform vec3 uO; uniform mat4 uP; uniform float uDpr,uT,uCao; out float vA;
 void main(){ vec3 h=vec3(44.); vec3 p=mod(aP.xyz*h+vec3(uT*.10,uT*.03,0.)-uO,h)-h*.5; vec3 c=uV*p; if(c.z>-.6){gl_Position=vec4(3.,3.,3.,1.);gl_PointSize=1.;vA=0.;return;}

@@ -1,50 +1,4 @@
 #!/usr/bin/env node
-/**
- * SMOKE TEST PRODUCTION, CHỈ ĐỌC (T-04, kế hoạch pilot 2 tuần).
- *
- * ── NÓ TRẢ LỜI CÂU GÌ ───────────────────────────────────────────────────
- * Sau một lần phát hành, người vận hành cần biết trong một phút:
- *   1. Trang chủ có lên không, và nó là BẢN DỰNG NÀO (thẻ `<meta name="pe-build">`).
- *   2. Backend có sống không (`/health`) và DB có với tới được không (`/health/ready`).
- *   3. Lượt gọi đầu (có thể dính cold start của Render) và lượt thứ hai mất bao lâu.
- *   4. Có thứ gì lộ ra mà không nên lộ (`x-powered-by`, stack trace, trường lạ trong body).
- *
- * `check-da-deploy.mjs` đã so SHA của frontend với một nhánh; nó là CẢNH BÁO và không
- * nhìn backend. Tệp này là phép kiểm sau phát hành: ĐỎ khi lệch SHA đã khai, khi DB
- * chết, khi quá hạn giờ.
- *
- * ── NHỮNG GÌ NÓ CỐ Ý KHÔNG LÀM ──────────────────────────────────────────
- * Chỉ GET, không cookie, không token, không POST, không đăng nhập. Không mở trang bài
- * học và không gọi route `/api/*` nào: theo AGENTS.md, mở trang bài học hay một lời gọi
- * `apiFetch` gặp 401 là TẠO tài khoản khách, tức một phép đo CÓ GHI vào DB production.
- * Mỗi lần chạy là 5 request (trang chủ ×2, /health ×2, /health/ready ×1). Không chạy
- * nó theo vòng lặp dày: đây không phải bộ giám sát và càng không phải kiểm thử tải.
- *
- * ── BACKEND CHƯA BÁO SHA ────────────────────────────────────────────────
- * Tới 20/12/2026 `/health` chỉ trả `{status, message, db}`, không có SHA bản dựng
- * (việc của T-06). Script đọc `build`/`sha`/`commit` trong body NẾU có; chưa có thì
- * in "CHƯA ĐO ĐƯỢC" và KHÔNG đỏ, trừ khi gọi kèm `--doi-backend-sha`. Không đoán SHA
- * backend từ bất kỳ thứ gì khác.
- *
- * ── MÃ THOÁT ────────────────────────────────────────────────────────────
- *   0 — mọi phép kiểm đạt (có thể kèm dòng "chưa đo được").
- *   1 — production có vấn đề: mã HTTP sai, DB chết, lệch SHA, quá hạn giờ, lỗi mạng,
- *       lộ thông tin.
- *   2 — gọi sai tham số (script không đo gì).
- * Một lỗi mạng từ CHÍNH máy chạy (proxy chặn, mất mạng) cũng ra 1: script không phân
- * biệt được hai chuyện đó từ bên ngoài, nên nó in nguyên văn lỗi để người đọc quyết.
- *
- * Chạy:
- *   node scripts/smoke-prod.mjs                         # chỉ báo, không đòi SHA
- *   node scripts/smoke-prod.mjs --sha <SHA của main>    # đỏ nếu frontend lệch
- *   node scripts/smoke-prod.mjs --sha <SHA> --doi-backend-sha
- *   node scripts/smoke-prod.mjs --json
- * Tham số khác: --frontend <url> --backend <url> --timeout <ms> (mặc định 30000:
- * Render gói miễn phí có thể mất gần một phút để thức dậy; quá hạn thì đỏ và in rõ).
- * Kiểm thử bằng fetch giả: node --test scripts/smoke-prod.test.mjs
- * Sau proxy (HTTPS_PROXY): fetch có sẵn của Node KHÔNG đọc biến proxy, nên mọi lượt
- * báo ENOTFOUND. Chạy kèm NODE_USE_ENV_PROXY=1 (Node >= 22.21).
- */
 import { fileURLToPath } from 'node:url';
 
 export const MAC_DINH = {
@@ -53,11 +7,9 @@ export const MAC_DINH = {
   timeoutMs: 30_000,
 };
 
-/** Các khoá `/health` được phép trả. Khoá lạ (vd. `error`) là dấu lộ thông tin. */
 const KHOA_HEALTH = new Set(['status', 'message', 'db', 'build', 'sha', 'commit', 'version']);
 const KHOA_SHA = ['build', 'sha', 'commit'];
 
-/** SHA so theo TIỀN TỐ: frontend nhúng 7 ký tự, người gọi có thể đưa 40. */
 export function cungSha(a, b) {
   if (!a || !b) return false;
   const x = String(a).toLowerCase();
@@ -75,10 +27,6 @@ function coStackTrace(text) {
   return /\n\s+at\s+\S+.*\(.*:\d+:\d+\)/.test(text) || /PrismaClient\w*Error/.test(text);
 }
 
-/**
- * Một GET có hạn giờ. Không bao giờ ném: lỗi thành `{ loi }` để bảng kết quả đủ hàng.
- * `connection: close` để tiến trình thoát ngay (xem chú thích trong check-da-deploy.mjs).
- */
 async function get(url, { fetchImpl, now, timeoutMs }) {
   const ac = new AbortController();
   const t0 = now();
@@ -95,8 +43,6 @@ async function get(url, { fetchImpl, now, timeoutMs }) {
         method: 'GET',
         redirect: 'follow',
         signal: ac.signal,
-        // Header HTTP chỉ nhận ký tự ≤ 255: user-agent có chữ Việt làm fetch thật NÉM
-        // trước khi gửi (đo 20/12/2026, lần chạy production đầu tiên), nên giữ ASCII.
         headers: { connection: 'close', 'user-agent': 'pe-smoke-prod/1 (read-only)' },
       }),
       het,
@@ -127,11 +73,6 @@ function parseJson(text) {
   }
 }
 
-/**
- * Chạy toàn bộ smoke test. Thuần: mọi I/O đi qua `fetchImpl` và `now`, nên test
- * dựng được từng ca (lệch SHA, DB chết, quá hạn) mà không chạm mạng.
- * Trả `{ hang: [{ten, ket: 'dat'|'truot'|'chua-do', chiTiet}], thoat }`.
- */
 export async function chaySmoke(opts = {}) {
   const {
     frontend = MAC_DINH.frontend,
@@ -147,15 +88,12 @@ export async function chaySmoke(opts = {}) {
   const them = (ten, ket, chiTiet) => hang.push({ ten, ket, chiTiet });
   const goc = backend.replace(/\/+$/, '');
 
-  // Tuần tự, không song song: lượt 1 và lượt 2 phải nối đuôi nhau thì "lượt 2"
-  // mới đo được service đã thức. Song song thì cả hai cùng chịu cold start.
   const fe1 = await get(frontend, ctx);
   const fe2 = fe1.loi ? null : await get(frontend, ctx);
   const be1 = await get(`${goc}/health`, ctx);
   const be2 = be1.loi ? null : await get(`${goc}/health`, ctx);
   const rd = be1.loi ? null : await get(`${goc}/health/ready`, ctx);
 
-  // ── Frontend ──
   if (fe1.loi) {
     them('Trang chủ trả lời', 'truot', fe1.loi);
   } else {
@@ -181,7 +119,6 @@ export async function chaySmoke(opts = {}) {
     }
   }
 
-  // ── Backend ──
   if (be1.loi) {
     them('Backend /health trả lời', 'truot', be1.loi);
   } else {
@@ -211,7 +148,7 @@ export async function chaySmoke(opts = {}) {
       them(
         'SHA bản dựng backend',
         doiBackendSha ? 'truot' : 'chua-do',
-        '/health chưa trả SHA bản dựng (chờ T-06)',
+        '/health không trả SHA bản dựng (backend cũ hơn T-06, hoặc thiếu RENDER_GIT_COMMIT)',
       );
     } else if (!sha) {
       them('SHA bản dựng backend', 'chua-do', `đang chạy ${beSha.slice(0, 7)}; chưa khai --sha nên không so`);
@@ -223,7 +160,6 @@ export async function chaySmoke(opts = {}) {
       );
     }
 
-    // ── Lộ thông tin ──
     const lo = [];
     for (const [ten, r] of [['trang chủ', fe1], ['/health', be1], ['/health/ready', rd]]) {
       if (!r || r.loi) continue;

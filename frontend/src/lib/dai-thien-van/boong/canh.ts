@@ -1,8 +1,3 @@
-/**
- * Boong quan sát SỐNG: vòng vẽ, kéo để nhìn quanh, lăn chuột để ghé lại gần, và chuyến bay tới từng khoá. Chỉ chạy ở màn
- * rộng, máy vẽ nổi và người dùng không xin giảm chuyển động (`troi/bac.ts`, quyết định D7); chỗ khác dùng ảnh toàn cảnh
- * chụp từ chính bộ vẽ này.
- */
 import { boDieuToc, boNhipVe } from '../nhip.ts';
 import type { BacVe } from '../troi/bac.ts';
 import { cong, nhan as nhanV, type V3 } from '../troi/khong-gian.ts';
@@ -11,11 +6,8 @@ import { MUC, taoBoVe, type TrangThai } from './ve.ts';
 
 export type TuyChon = {
   bac: BacVe;
-  /** Tâm hình dời khỏi giữa khung bao nhiêu (-1..1): cột chữ che mất một phần bên phải. */
   lech: () => [number, number];
-  /** Sau mỗi khung: nơi gọi đặt lại nhãn. `quay` là góc đã quay so với lúc đầu (độ), cho lớp tiền cảnh. */
-  onKhung: (quay: { ngang: number; doc: number; /** 0 = đứng ở boong, 1 = đã rời boong. */ rut: number }) => void;
-  /** Khung đủ đẹp đầu tiên đã lên. */
+  onKhung: (quay: { ngang: number; doc: number;  rut: number }) => void;
   onSan: () => void;
   onToi: () => void;
   onHong: () => void;
@@ -24,7 +16,6 @@ export type TuyChon = {
 };
 
 export type CanhBoong = {
-  /** Bay tới khoá thứ `k`, hoặc về boong (null). */
   toi: (k: number | null, ms: number) => void;
   ketThucBay: () => void;
   nhin: (ngang: number, doc: number) => void;
@@ -32,7 +23,6 @@ export type CanhBoong = {
   tro: (vat: string | null) => void;
   tienDo: (xong: TrangThai['xong']) => void;
   tinh: (co: boolean) => void;
-  /** Theo điểm ảnh CSS: mép trên nhãn của một khoá (`k:2`), hay TÂM con số của một chặng trong khoá đang ghé (`c:4`). */
   chieu: (vat: string) => { x: number; y: number; hien: boolean };
   huy: () => void;
 };
@@ -56,21 +46,15 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
   let dpr: number = Math.min(window.devicePixelRatio || 1, muc.dpr);
   const nhipVe = boNhipVe(ve.gl);
   let nungXong = false;
-  /** Khung đầu tiên đã vẽ XONG trên card. Lần vẽ đầu card còn dịch shader, có máy mất vài giây: đổi cảnh trước lúc đó thì
-      nhãn của cảnh sống nằm trên ảnh toàn cảnh, lệch chỗ. */
   let san = false;
   let daVeLanDau = false;
   let raf = 0;
   let truoc = 0;
-  /** Giờ của cảnh: đứng lại khi người học tạm dừng chuyển động. */
   let t = 0;
   let dungYen = false;
   let khoa: number | null = null;
-  /** Góc người xem chọn (đích) và góc đang hiện (đuổi theo đích). */
   const dich = { ngang: HUONG_DAU.ngang, doc: HUONG_DAU.doc, phong: 1 };
   const hien = { ...dich };
-  /** Tiền cảnh rút khỏi khung tới đâu. Đi theo từng khung VẼ, không bằng transition: transition bắt trình duyệt ghép hình ở đủ
-      nhịp màn (144 Hz) cùng lúc card đang vẽ cảnh, hàng chờ đầy và mỗi chuyến bay khựng 270 ms (đo 22/12/2026, UHD 630). */
   let rut = 0;
   let bay: { tu: MayQuay; t0: number; ms: number } | null = null;
   let may: MayQuay = mayBoong(hien.ngang, hien.doc, 1.6);
@@ -82,14 +66,12 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
   const rong = () => canvas.clientWidth || 1;
   const cao = () => canvas.clientHeight || 1;
   const mayDich = (): MayQuay => {
-    const ti = (rong() * (1 - Math.abs(op.lech()[0]))) / cao(); // phần khung không bị cột chữ che
-    // Cảnh "thở": lắc rất chậm, dưới một độ, tắt khi tạm dừng.
+    const ti = (rong() * (1 - Math.abs(op.lech()[0]))) / cao();
     const lac = Math.sin(t * 0.13) * (khoa === null ? 0.7 : 3);
     if (khoa === null) return mayBoong(hien.ngang + lac, hien.doc + Math.sin(t * 0.09) * 0.3, ti, hien.phong);
     return mayMoc(MOC[khoa], ve.hinh[khoa], hien.ngang + lac, hien.doc, ti, hien.phong);
   };
   const diem = (p: V3) => chieu(p, may, rong(), cao(), op.lech());
-  /** Tâm và bán kính (điểm ảnh) của mốc trên khung. */
   const mocTrenMan = (k: number) => {
     const d = diem(truc[k].tam);
     return { ...d, rx: ve.hinh[k].nua[0] * d.tiLe, ry: ve.hinh[k].nua[1] * d.tiLe };
@@ -122,13 +104,11 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
     const dt = truoc ? Math.min(0.1, (now - truoc) / 1000) : 0;
     truoc = now;
     if (!nungXong) {
-      // Nung từng dải một khung một lần: trang không đứng khựng lúc mở.
       nungXong = ve.buoc();
       danh();
       if (!nungXong) return;
     }
     if (!dungYen) t += dt;
-    // Đuổi theo đích: mượt khi kéo, tới hẳn trong khoảng nửa giây.
     const k = dungYen ? 1 : 1 - Math.exp(-dt * 7);
     let lechCon = 0;
     for (const c of ['ngang', 'doc', 'phong'] as const) {
@@ -143,13 +123,12 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
         op.onToi();
       } else {
         may = giuaHai(bay.tu, may, muot(u));
-        may.goc += 9 * Math.sin(Math.PI * muot(u)); // mở góc giữa đường bay cho ra cảm giác lao tới
+        may.goc += 9 * Math.sin(Math.PI * muot(u));
       }
     }
     const rutToi = khoa === null ? 0 : 1;
     rut += (rutToi - rut) * k;
     lechCon = Math.max(lechCon, Math.abs(rutToi - rut));
-    // Con trỏ càng gần một mốc thì mốc càng sáng.
     MOC.forEach((_, i) => {
       let gan = khoa === i ? 1 : 0;
       if (khoa === null && troChuot && !keo) {
@@ -167,7 +146,6 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
     if (!dungYen && !bay && dt > 0 && nhipVe.deu()) doNhip(dt);
     if (!dungYen || bay || !san || lechCon > 0.005) danh();
   };
-  /** Xin một khung. Đang tạm dừng thì chỉ vẽ khi có thay đổi. */
   const danh = () => {
     if (song && !raf && !document.hidden) raf = requestAnimationFrame(lap);
   };
@@ -183,7 +161,6 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
     danh();
   };
 
-  /** Vật dưới con trỏ: một khoá khi đứng ở boong, một chặng khi đang ghé khoá. */
   const duoi = (x: number, y: number): { khoa?: number; chang?: number } => {
     if (khoa !== null) {
       let gan = 26;
@@ -221,7 +198,6 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
       keo.xa += Math.abs(dx) + Math.abs(dy);
       keo.x = e.clientX;
       keo.y = e.clientY;
-      // Một điểm ảnh kéo bằng đúng một điểm ảnh trời trôi: trời dính vào con trỏ.
       const doMoiPx = may.goc / cao();
       const chieuKeo = khoa === null ? 1 : 2.2;
       if (keo.xa > 5) dat(dich.ngang - dx * doMoiPx * chieuKeo, dich.doc + dy * doMoiPx * chieuKeo * (khoa === null ? 1 : 0.6));
@@ -247,7 +223,7 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
     danh();
   };
   const lan = (e: WheelEvent) => {
-    if (e.ctrlKey) return; // phóng cả trang: để trình duyệt lo
+    if (e.ctrlKey) return;
     e.preventDefault();
     phong(Math.exp(-e.deltaY * 0.0012));
   };
@@ -274,7 +250,6 @@ export async function taoCanh(khung: HTMLElement, bai: readonly (readonly number
       const tu = may;
       const cu = khoa;
       khoa = k;
-      // Rời một khoá thì về boong nhìn đúng hướng khoá đó, không giật về hướng lúc mở trang.
       Object.assign(dich, k === null && cu !== null ? { ngang: MOC[cu].phuongVi * 0.45, doc: HUONG_DAU.doc, phong: 1 } : { ngang: 0, doc: 0, phong: 1 });
       Object.assign(hien, dich);
       bay = { tu, t0: performance.now(), ms: dungYen ? 0 : ms };

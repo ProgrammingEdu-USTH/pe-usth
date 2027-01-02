@@ -1,7 +1,5 @@
-/** Phần dùng chung của bầu trời 3D: bảng màu, chỗ đứng của bốn hệ, số ngẫu nhiên tất định, ảnh quầng sáng. */
 import * as THREE from 'three';
 
-/** Bảng màu của bốn hệ: [lõi sao, sắc chính, sắc phụ]. */
 export const MAU: [string, string, string][] = [
   ['#fff1c4', '#ffb020', '#ff5a1f'],
   ['#d6fff4', '#23d9b0', '#1478d4'],
@@ -17,7 +15,6 @@ export const CHO_HE: [number, number, number][] = [
 export const CHO_TRONG: [number, number, number] = [470, -245, -110];
 export const FOV = 50;
 
-/* Số "ngẫu nhiên" tất định: mỗi lần ghé, bầu trời vẫn là bầu trời ấy. */
 export function hat(s: number) {
   let a = s >>> 0;
   return () => {
@@ -41,7 +38,6 @@ export function anhTex(c: HTMLCanvasElement) {
   return t;
 }
 
-/** Quầng tròn mềm: lõi trắng, tan ra sắc `mau`. */
 export function quangTex(mau: string, loi = 0.12) {
   const [c, g] = tamVe(256);
   const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);

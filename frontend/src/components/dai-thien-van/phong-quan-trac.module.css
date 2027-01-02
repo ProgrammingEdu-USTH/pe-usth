@@ -1,11 +1,3 @@
-/* PHÒNG QUAN TRẮC — tự chứa: chỉ class của module này, không rule toàn cục, không token của theme.
-   Sân khấu = bản vẽ 1440 × 740 (đầu trang 56 + phòng 684) co giãn theo cửa sổ bằng đơn vị --u = 1/1440 bề ngang,
-   không dùng transform nên chữ không nhoè và vùng bấm khớp điểm ảnh. Dưới 1100 × 560 thì thành danh sách.
-   Mọi selector ở đây mở đầu bằng một lớp cục bộ (`dai-thien-van.test.mjs` canh): trang này không đụng được màn nào khác.
-   NGÂN SÁCH CHUYỂN ĐỘNG: 6 hoạt ảnh vô hạn trên máy tính (1 đèn, 3 lớp sao, 2 lớp bụi), 2 lớp sao ở bố cục danh sách;
-   vòng sáng quanh vật chớp 3 lần rồi tắt. Test và e2e canh các con số này. */
-
-/* Cố định toàn màn và tự cuộn: không phụ thuộc rule toàn cục của trang khác (cảnh Góc học khai body{overflow:hidden}). */
 .dai {
   position: fixed;
   inset: 0;
@@ -29,7 +21,6 @@
   overflow: hidden;
   background: #070C17;
 }
-/* Hộp tính cả đệm: thiếu dòng này, đệm của khối trời đẩy khối ô vuông tràn khỏi đáy sân khấu (đo 30/11 ở 1440). */
 .dai, .dai *, .dai *::before, .dai *::after { box-sizing: border-box; }
 .chiHep { display: none; }
 .trong {
@@ -41,7 +32,6 @@
 .gian { flex: 1 1 auto; }
 .dai :focus-visible { outline: 3px solid #C9A646; outline-offset: 3px; }
 
-/* ── đầu trang ── */
 .dau {
   position: absolute;
   z-index: 8;
@@ -72,8 +62,6 @@
   cursor: pointer;
 }
 .nutVang { background: #D8B65A; border-color: #D8B65A; color: #15100B; }
-/* Bảng "Cài đặt" dùng chung với trang khoá; đài không nạp bộ token của trang ấy nên khai ngay tại bảng (soi 01/12:
-   thiếu token thì bảng trong suốt, chữ chìm vào tranh). Hai lớp để thắng lớp `.panel` bất kể thứ tự nạp CSS. */
 .dau .bangGiaoDien {
   --edu-panel-bg-solid: #101828;
   --edu-card-line: rgba(230, 199, 101, .55);
@@ -86,7 +74,6 @@
   --tv-brass: #E6C765;
 }
 
-/* ── sổ quan trắc (cột kính bên phải; nền đặc thay cho backdrop-filter để rẻ trên GPU yếu) ── */
 .so {
   position: absolute;
   z-index: 7;
@@ -97,8 +84,6 @@
   display: flex;
   flex-direction: column;
 }
-/* Khối trời cao đúng tới bệ cửa sổ (488); cửa sổ thấp khiến sáu ô bên dưới không đủ chỗ (đo ở 1100 × 600: 2 ô tràn)
-   thì khối trời co lại thay vì đẩy ô ra ngoài. */
 .soTroi {
   flex: 0 1 calc(488 * var(--u));
   min-height: 0;
@@ -179,7 +164,6 @@
   text-decoration: none;
 }
 
-/* ── sân khấu ── */
 .canh {
   position: absolute;
   left: 0;
@@ -188,7 +172,7 @@
   height: calc(684 * var(--u));
   overflow: hidden;
   background: linear-gradient(90deg, #1F1110 0%, #170D0C 100%);
-  transform-origin: 67.7% 35.7%; /* tâm cửa sổ (975, 244) của bản vẽ */
+  transform-origin: 67.7% 35.7%;
 }
 .dat {
   position: absolute;
@@ -219,8 +203,6 @@
   color: #F2F6FC;
   font-size: max(12px, calc(15 * var(--u)));
   font-weight: 600;
-  /* KHÔNG đặt pointer-events: none. Nhãn là thứ trông như nút nhất trong cảnh, và nhãn của tủ sách, kệ, mô hình, sổ học
-     nằm NGOÀI hộp của vật: bỏ sự kiện thì bấm vào tên rơi xuống tranh và không đi đâu (e2e đo 08/12/2026). */
 }
 .nhan::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: #FFD596; box-shadow: 0 0 8px 2px rgba(255, 214, 150, .8); }
 .vong {
@@ -244,7 +226,6 @@
 .lo:focus-visible { outline: none; }
 .lo:focus-visible .cua { outline: 3px solid #C9A646; outline-offset: 2px; }
 
-/* ống kính hai lớp từ cùng một tệp: chân đứng yên, ống xoay quanh khớp ngàm (53 %, 19 %) */
 .ongChan { clip-path: polygon(0 30%, 40% 30%, 40% 21%, 100% 21%, 100% 100%, 0 100%); }
 .ongOng { clip-path: polygon(0 0, 100% 0, 100% 21%, 40% 21%, 40% 30%, 0 30%); transform-origin: 53% 19%; }
 .troi {
@@ -277,7 +258,6 @@
   transition: transform 520ms cubic-bezier(.3, .7, .3, 1);
 }
 
-/* ── sự sống nền ── */
 .lap { position: absolute; inset: 0; pointer-events: none; }
 .lap b { position: absolute; inset: 0; opacity: .06; animation: sao 9s ease-in-out infinite; }
 .lap i {
@@ -311,7 +291,6 @@
 }
 @keyframes den { 0%, 100% { opacity: 1; } 12% { opacity: .95; } 15% { opacity: 1; } 39% { opacity: .97; } 43% { opacity: .94; } 46% { opacity: 1; } 71% { opacity: .96; } 74% { opacity: 1; } }
 
-/* ── chỉ dẫn lần đầu: một câu, đóng một lần là nhớ ── */
 .chiDan {
   position: absolute;
   z-index: 10;
@@ -340,7 +319,6 @@
   cursor: pointer;
 }
 
-/* ── trỏ (chuột thật): vật sống, và dòng trong sổ làm vật tương ứng sáng ── */
 @media (hover: hover) and (pointer: fine) {
   .nutDau:hover { background: rgba(255, 255, 255, .12); }
   .nutVang:hover { background: #E6C765; }
@@ -362,7 +340,6 @@
 }
 .vat:focus-visible .anh { filter: brightness(1.14) drop-shadow(0 0 9px rgba(255, 214, 150, .34)); }
 
-/* ── cú đẩy xuyên cửa sổ: phòng phóng ×3,4 quanh cửa sổ rồi mờ ── */
 .man[data-day] .canh {
   transform: scale(3.4);
   opacity: 0;
@@ -372,7 +349,6 @@
 }
 .man[data-day] .so, .man[data-day] .chiDan { opacity: 0; transition: opacity 200ms ease-out; }
 
-/* nút "Tạm dừng chuyển động" */
 .dai[data-tinh] .lap b, .dai[data-tinh] .bui b, .dai[data-tinh] .den { animation-play-state: paused; }
 .dai[data-tinh] .vong { animation: none; }
 
@@ -385,7 +361,6 @@
 }
 
 
-/* ── HẸP hoặc THẤP: danh sách là đường chính, tranh là dải trang trí ở đầu ── */
 @media (max-width: 1099px), (max-height: 559px) {
   .dai { display: block; background: #15100B; }
   .man { width: 100%; aspect-ratio: auto; overflow: visible; container-type: normal; background: #15100B; }
@@ -393,8 +368,6 @@
   .dau { position: static; order: 0; height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
   .hieu { font-size: 17px; }
   .nutDau { font-size: 13px; padding: 0 12px; }
-  /* Dải đầu: cắt đúng khung cửa + ống kính (như bản 390 trong bản vẽ). --u theo CHIỀU CAO dải, mép phải tranh (x 1206
-     của bản vẽ) dính mép phải màn, nên mọi toạ độ vẫn khớp. Chỉ giữ tranh, hai lớp sao và lối ra; đèn, bụi, vật khác ẩn. */
   .canh { --cao: min(40dvh, 300px); --u: calc(var(--cao) / 684); position: relative; order: 1; top: 0; width: 100%; height: var(--cao); }
   .canh > :not(.tranh):not(.lo):not(.lap):not(.troi) { display: none; }
   .canh .dat, .canh .lap i, .canh .lo .nhan { left: calc(var(--x) * var(--u) + 100% - 1206 * var(--u)); }

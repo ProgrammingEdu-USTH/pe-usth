@@ -1,13 +1,3 @@
-/**
- * CHỤP bản ảnh của Boong quan sát (ảnh toàn cảnh + ảnh nhìn gần từng khoá) từ chính bộ vẽ đang chạy trên trang, để điện
- * thoại và máy yếu thấy cùng một bầu trời với máy mạnh. Chạy lại mỗi khi đổi `boong/dia-ly.ts`, `shader-boong.ts`,
- * `ve.ts` hoặc số chặng của một khoá:
- *
- *   node scripts/dai-thien-van/chup-boong.mjs            # ghi vào frontend/public/dai-thien-van/boong/
- *   node scripts/dai-thien-van/chup-boong.mjs --ra /tmp/x  # ghi ra chỗ khác để xem trước
- *
- * Toàn cảnh là ảnh TRỤ ghép từ các dải 5 độ: mỗi dải chỉ lấy phần giữa một khung hẹp nên không méo ở mép.
- */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +34,6 @@ try {
       b.ve(D.mayMoc(D.MOC[tam], b.hinh[tam], 0, 0, TI_LE_GAN), 20, 1, [0, 0], { ...TT, gan: D.MOC.map((_, k) => +(k === tam)) });
       g.drawImage(c, 0, 0);
     } else {
-      // Khung nhìn thẳng ngang (độ cao 0): tang độ cao là trục dọc của cả ảnh, nên các dải khớp nhau từng hàng điểm.
       const tan = (d) => Math.tan(d * RAD);
       const pxDoc = cao / (tan(T.tren) - tan(T.duoi));
       const nua = Math.max(tan(T.tren), -tan(T.duoi));

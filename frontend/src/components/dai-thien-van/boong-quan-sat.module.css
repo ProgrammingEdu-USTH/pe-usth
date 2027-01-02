@@ -1,9 +1,3 @@
-/* BOONG QUAN SÁT — tự chứa: chỉ class của module này, không rule toàn cục, không token của theme.
-   Mọi selector mở đầu bằng một lớp cục bộ (`boong-quan-sat.test.mjs` canh) nên trang này không đụng được màn nào khác.
-   Hai bố cục: màn rộng (≥ 1100 × 560, cùng ngưỡng với MAN_RONG trong component) cảnh phủ kín, chữ đứng trong một cột tối
-   dần bên phải; còn lại thì cảnh ở trên, sổ ở dưới, trang cuộn dọc.
-   Không có hoạt ảnh CSS vô hạn nào: chuyển động là của canvas, và nút "Tạm dừng chuyển động" dừng nó. */
-
 .boong {
   --cot: 356px;
   --nen: #04060E;
@@ -21,7 +15,6 @@
 .gian { flex: 1 1 auto; }
 .boong :focus-visible { outline: 3px solid #FFD27A; outline-offset: 3px; }
 
-/* ── đầu trang ── */
 .dau {
   position: absolute;
   z-index: 6;
@@ -50,7 +43,6 @@
   cursor: pointer;
 }
 .nutVang { background: #F3BE68; border-color: #F3BE68; color: #1B1206; }
-/* Bảng "Cài đặt" dùng chung với trang khoá; đài không nạp bộ token của trang ấy nên khai ngay tại bảng. */
 .dau .bangGiaoDien {
   --edu-panel-bg-solid: #0E1424;
   --edu-card-line: rgba(243, 190, 104, .5);
@@ -63,10 +55,8 @@
   --tv-brass: #F3BE68;
 }
 
-/* ── cảnh ── */
 .canh { position: absolute; inset: 0; z-index: 1; }
 .tranh { position: absolute; inset: 0; overflow: hidden; container-type: size; }
-/* Chừa bằng cột chữ ở cuối dải để kéo hết cỡ thì mốc ngoài cùng vẫn ra khỏi cột. */
 .cuon {
   position: absolute;
   inset: 0;
@@ -80,7 +70,6 @@
 .cuon::-webkit-scrollbar { display: none; }
 .cuon[data-an] { opacity: 0; pointer-events: none; }
 .boong[data-canh='co'] .cuon { opacity: 0; }
-/* Rộng đúng tỉ lệ ảnh và không bao giờ hở mép: chỗ đặt nhãn là phần trăm của chính ảnh nên không lệch ở khổ nào. */
 .dai {
   position: relative;
   flex: none;
@@ -103,7 +92,6 @@
 .boong[data-canh='co'] .khungSong { visibility: visible; }
 .boong[data-canh='co'] .khungSong canvas { opacity: 1; }
 
-/* ── tiền cảnh: trôi ngược chiều nhìn, rút xuống khi rời boong ── */
 .san {
   --qx: 0;
   --qy: 0;
@@ -114,9 +102,7 @@
   overflow-x: clip;
   pointer-events: none;
 }
-/* Trong dải cuộn: dính mép trái khung nhìn, không chiếm chỗ của ảnh. */
 .cuon .san { position: sticky; inset: auto auto auto 0; flex: none; align-self: flex-end; width: 100cqw; margin-right: -100cqw; }
-/* Lớn nhỏ theo CHIỀU CAO khung, để người đứng trên boong luôn cao cùng một phần khung hình với cảnh sau lưng. */
 .tien {
   position: absolute;
   left: 50%;
@@ -128,12 +114,10 @@
   transition: transform .8s cubic-bezier(.3, 0, .2, 1);
 }
 .boong[data-ghe] .tien { transform: translate3d(0, 125%, 0) scale(1.25); }
-/* Cảnh sống: bộ vẽ tự đặt --rut theo từng khung nó vẽ. Đừng đổi lại thành transition: mỗi chuyến bay sẽ khựng (xem canh.ts). */
 .boong[data-canh='co'] .tien { transition: none; transform: translate3d(0, calc(var(--rut, 0) * 125%), 0) scale(calc(1 + var(--rut, 0) * .25)); }
 
-/* ── nhãn trong cảnh ── */
 .lopNhan { position: absolute; z-index: 2; inset: 0; right: var(--cot); pointer-events: none; transition: opacity .25s ease-out; }
-@starting-style { .lopNhan { opacity: 0; } } /* lần đầu hiện cùng nhịp với cảnh sống */
+@starting-style { .lopNhan { opacity: 0; } }
 .lopNhan .nhan, .soNut { left: 0; top: 0; visibility: hidden; }
 .boong[data-bay] .lopNhan { opacity: 0; transition: none; }
 .nhan {
@@ -163,7 +147,6 @@
 .nhan small { margin-top: 1px; font-size: 13px; color: #D5DEEE; }
 .nhan[data-tro]::before { transform: scaleX(2.4); }
 .dai .nhan { transform: translateX(-50%); }
-/* Số của một chặng. Ở cảnh sống nó nằm trong một nút 44 × 44; ở bản ảnh, cả ảnh là vùng chạm (chọn số gần nhất). */
 .so {
   position: absolute;
   z-index: 2;
@@ -193,7 +176,6 @@
 }
 .soNut .so { position: static; }
 
-/* ── điều khiển góc nhìn ── */
 .lai { position: absolute; z-index: 3; left: 24px; bottom: 20px; display: flex; align-items: center; gap: 8px; }
 .lai button {
   flex: none;
@@ -210,13 +192,11 @@
 .meo { margin: 0 0 0 8px; font-size: 14px; color: #D9E1F0; text-shadow: 0 1px 4px rgba(2, 3, 8, .95), 0 0 12px rgba(2, 3, 8, .9); }
 
 .choTay { display: none; }
-/* Ngón tay vuốt được cả dải ảnh (cuộn của trình duyệt), và mọi khoá đều có trong sổ: không cần nút xoay. */
 @media (pointer: coarse) {
   .boong:not([data-canh='co']) .lai button, .choChuot { display: none; }
   .choTay { display: block; }
 }
 
-/* ── sổ quan trắc ── */
 .sotay {
   position: absolute;
   z-index: 4;
@@ -224,7 +204,6 @@
   right: 0;
   bottom: 0;
   width: calc(var(--cot) + 56px);
-  /* Viền trong suốt chứ không phải đệm: chữ cuộn lên bị cắt ở dưới đầu trang, không chui sau mấy cái nút. */
   border: solid transparent;
   border-width: 72px 0 0;
   padding: 12px 28px 28px 72px;
@@ -328,7 +307,6 @@
   .nutVang:hover, .moBai:hover { background: #FFD183; }
 }
 
-/* ── màn hẹp hoặc thấp: cảnh ở trên, sổ ở dưới, trang cuộn dọc ── */
 @media (max-width: 1099px), (max-height: 559px) {
   .boong { --cot: 0px; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior-y: contain; }
   .chiRong { display: none; }
@@ -342,16 +320,15 @@
   .lopNhan { right: 0; }
   .nhan b { font-size: 18px; }
   .so { width: 21px; height: 21px; font-size: 13px; }
-  .lai { left: 0; right: 0; bottom: 6px; justify-content: space-between; padding: 0 12px; } /* cửa sổ hẹp dùng chuột: hai nút về hai mép, khỏi che tên khoá */
+  .lai { left: 0; right: 0; bottom: 6px; justify-content: space-between; padding: 0 12px; }
   .choChuot { display: none; }
   .choTay { flex: 1; }
   .meo { font-size: 13px; text-align: center; }
-  .boong[data-ghe] .meo { display: none; } /* sổ ngay bên dưới đã kể từng chặng theo cùng con số */
+  .boong[data-ghe] .meo { display: none; }
   .sotay { position: relative; order: 2; flex: none; width: 100%; max-width: 640px; margin: 0 auto; padding: 6px 18px 32px; border: 0; overflow: visible; background: none; }
   .soTen { font-size: 26px; }
   .ke { margin-top: 8px; }
 }
-/* Điện thoại nằm ngang: cảnh đứng yên bên trái, sổ cuộn bên phải, "Mở bài" thấy ngay không phải cuộn. */
 @media (min-width: 700px) and (max-height: 559px) {
   .boong { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto 1fr; }
   .dau { grid-column: 1 / -1; padding: 4px 12px; }

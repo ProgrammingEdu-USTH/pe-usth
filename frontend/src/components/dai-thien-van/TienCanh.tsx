@@ -1,14 +1,7 @@
-/**
- * TIỀN CẢNH của Boong quan sát: sàn, lan can, dây đèn, ống kính và một người đứng quay lưng. Gần như đen, chỉ có viền sáng
- * phía mặt trời, vì nó ở đây để đo xem hành tinh lớn cỡ nào. SVG tự vẽ, không ảnh ngoài. Thuần trang trí: đường đi bằng chữ
- * nằm ở Sổ quan trắc, nhãn bấm được nằm ở `BoongQuanSat`.
- */
-/** Trụ lan can; kéo dài quá khung nhìn hai bên vì tiền cảnh còn trôi ngang khi người học nhìn quanh. */
 const COT = Array.from({ length: 27 }, (_, i) => -970 + i * 130);
-/** Độ cao của tay vịn tại x: cung thoải, thấp nhất ở giữa. */
 const cong = (x: number) => {
   const d = Math.abs(x - 720);
-  return d < 700 ? 0.00005 * d * d : 0.07 * d - 24.5; // ngoài 700 thì thẳng, kẻo màn rất rộng thấy lan can rơi xuống
+  return d < 700 ? 0.00005 * d * d : 0.07 * d - 24.5;
 };
 const tay = (x: number) => 196 + cong(x);
 const san = (x: number) => 262 + cong(x) * 0.9;
@@ -48,7 +41,7 @@ export default function TienCanh({ className }: { className?: string }) {
         </linearGradient>
       </defs>
 
-      {/* lan can ở mép xa của sàn */}
+      {}
       <g stroke="#0B0C19" fill="none">
         {COT.map((x) => (
           <path key={x} d={`M${x} ${tay(x)}V${san(x) + 6}`} strokeWidth="7" />
@@ -63,7 +56,7 @@ export default function TienCanh({ className }: { className?: string }) {
           <path key={x} d={`M${x + 3.2} ${tay(x) + 4}V${san(x)}`} strokeWidth=".9" opacity=".55" />
         ))}
       </g>
-      {/* dây đèn: cùng thứ ánh sáng ấm với khung cửa của Góc học */}
+      {}
       <path
         d={COT.slice(0, -1).map((x, i) => `M${x} ${tay(x) + 6}Q${(x + COT[i + 1]) / 2} ${tay((x + COT[i + 1]) / 2) + 40} ${COT[i + 1]} ${tay(COT[i + 1]) + 6}`).join('')}
         stroke="#1B1622"
@@ -77,7 +70,7 @@ export default function TienCanh({ className }: { className?: string }) {
         </g>
       ))}
 
-      {/* sàn */}
+      {}
       <path d={`${doan(san)}V640H-970Z`} fill="url(#bq-san)" />
       <path d={doan(san)} stroke="url(#bq-vien)" strokeWidth="1.6" fill="none" />
       <g stroke="#23233C" strokeWidth="1.1" opacity=".75">
@@ -86,7 +79,7 @@ export default function TienCanh({ className }: { className?: string }) {
         ))}
       </g>
 
-      {/* ống kính trên ba chân */}
+      {}
       <g transform="translate(940 290)">
         <g stroke="#090A15" strokeWidth="6" strokeLinecap="round">
           <path d="M0-92L-34 6M0-92L30 8M0-92L4 0" />
@@ -102,7 +95,7 @@ export default function TienCanh({ className }: { className?: string }) {
         <circle cx="0" cy="-94" r="7" fill="#15162A" />
       </g>
 
-      {/* người học, quay lưng, một tay xách đèn; lật ngang để viền sáng nằm về phía mặt trời */}
+      {}
       <g transform="translate(740 300) scale(-1 1)">
         <ellipse cx="6" cy="3" rx="54" ry="7" fill="#02030A" opacity=".8" />
         <path d="M-22-66H-3L-5-8H-19ZM3-66H24L21-8H7Z" fill="#0A0B18" />
@@ -124,7 +117,7 @@ export default function TienCanh({ className }: { className?: string }) {
           <path d="M-1.5-63L-5-11" strokeWidth=".7" opacity=".45" />
         </g>
         <path d="M-36-70C-38-88-36-104-28-117" stroke="#7FA6E8" strokeWidth="1" opacity=".5" fill="none" />
-        {/* đèn xách tay: điểm ấm riêng của người học */}
+        {}
         <g transform="translate(43 -56)">
           <circle r="66" fill="url(#bq-den)" opacity=".55" />
           <path d="M-5-13C-5-20 5-20 5-13" stroke="#2A2030" strokeWidth="1.8" fill="none" />
@@ -134,7 +127,7 @@ export default function TienCanh({ className }: { className?: string }) {
         </g>
       </g>
 
-      {/* một con mèo ngồi cạnh, đuôi vắt ra */}
+      {}
       <g transform="translate(826 303)">
         <path d="M-13 0C-18-13-12-28 0-30C12-28 18-13 13 0Z" fill="#0A0B18" />
         <path d="M-9-34C-11-40-10-46-8-49L-3-44H3L8-49C10-46 11-40 9-34C7-28-7-28-9-34Z" fill="#0A0B18" />

@@ -1,5 +1,3 @@
-// Bốn khoá → bốn hệ, đọc TỪ TỦ SÁCH nên không nơi nào trong đài kể một danh sách bài khác. Chỉ gọi ở máy chủ: tệp này kéo
-// cả danh mục theo, đừng nhập nó vào một component phía client.
 import { BOOKSHELF_COURSES } from '@/components/bookshelf/bookshelf-catalog';
 import { buildLessonHref } from '@/components/bookshelf/bookshelf-progress';
 
@@ -17,7 +15,6 @@ export function dungHe(): HeVT[] {
     chom: k.stages.map((c) => ({
       ten: c.subtitle,
       sao: c.lessons.map((b) => {
-        // Số ca và số màn chỉ có thật cho khoá Python; khoá đọc có số phút (khi giáo trình khai).
         const dem = k.courseId === 'python_advanced' ? so[b.code] : undefined;
         return {
           no: b.no,

@@ -1,8 +1,3 @@
-/**
- * BOONG QUAN SÁT (`/dai-thien-van`, #60) — các lời hứa đo được không cần trình duyệt: số vật trong cảnh là số chặng thật,
- * không chặng nào bị che, nhãn không đè nhau ở các khổ hay gặp, ảnh cho điện thoại còn khớp địa lý, và đường chữ đủ dùng
- * khi không có cảnh. Hình vẽ thì xem bằng `scripts/dai-thien-van/chup-boong.mjs`.
- */
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
@@ -52,7 +47,6 @@ test('mỗi chặng thật là đúng một vật bấm được, theo đúng th
   assert.deepEqual(ke.map((m) => m[1] ?? slug(m[2])), MOC.map((m) => m.ma), 'cảnh và sổ sẽ chỉ hai khoá khác nhau');
 });
 
-/** Vật `v` có bị một khối đặc khác của cùng mốc che khi nhìn từ `may` không. */
 function biChe(k, v, may) {
   const p = TRUC[k].doi(v.p);
   const d = p.map((x, i) => x - may.o[i]);
@@ -107,7 +101,6 @@ test('ghé gần trên điện thoại (ảnh 390 × 312): số chặng nào cũ
   });
 });
 
-/** Cỡ ảnh WebP có mất dữ liệu (khối VP8). */
 function coWebp(tep) {
   const b = readFileSync(tep);
   assert.equal(b.toString('latin1', 8, 15), 'WEBPVP8', String(tep));
@@ -145,7 +138,6 @@ test('đường chính là chữ: sổ đứng trước cảnh, có đủ khoá,
   const canh = TSX.indexOf('<div className={css.canh}>');
   assert.ok(so > 0 && canh > so, 'cảnh đứng trước sổ: thứ tự Tab đi qua tranh trước chữ');
   assert.match(TSX, /<div className=\{css\.tranh\} aria-hidden="true">/);
-  // Tranh bị giấu khỏi trình đọc màn hình thì đích bấm trong nó không được nhận tiêu điểm.
   const nhan = TSX.slice(TSX.indexOf('const nhanKhoa ='), TSX.indexOf('const soChang ='));
   const tranh = TSX.slice(TSX.indexOf('<div className={css.tranh}'), TSX.indexOf('<div className={css.lai}'));
   for (const [ten, doan] of [['nhãn khoá', nhan], ['trong tranh', tranh]]) {
@@ -153,7 +145,6 @@ test('đường chính là chữ: sổ đứng trước cảnh, có đủ khoá,
     assert.equal(dich, 1, ten);
     assert.equal(doan.split('tabIndex={-1}').length - 1, dich, `${ten}: đích bấm nhận tiêu điểm mà trình đọc không thấy`);
   }
-  // Sổ: bốn khoá, từng chặng gập mở, bài là liên kết thật.
   assert.match(TSX, /<Link className=\{css\.hang\} data-khoa=\{h\.slug\} href=\{`\?khoa=\$\{h\.slug\}`\}/);
   assert.match(TSX, /aria-expanded=\{mo\}/);
   assert.match(TSX, /<Link href=\{s\.href\} data-xong=/);
@@ -179,7 +170,6 @@ test('cảnh sống chỉ tải sau khi máy và màn đạt (D7), và dừng kh
   assert.match(CANH, /if \(!song \|\| document\.hidden\) return;/);
   assert.match(CANH, /if \(!dungYen \|\| bay \|\| !san \|\| lechCon > 0\.005\) danh\(\);/, 'tạm dừng mà không có gì đổi thì không vẽ');
   assert.match(CANH, /if \(!dungYen && !bay && dt > 0 && nhipVe\.deu\(\)\) doNhip\(dt\);/, 'không đo nhịp lúc bay hay đứng yên');
-  // Đổi từ ảnh sang cảnh sống chỉ khi khung đầu đã vẽ xong trên card: sớm hơn thì nhãn nằm lệch trên ảnh cũ.
   const lap = CANH.slice(CANH.indexOf('const lap = '), CANH.indexOf('const danh = '));
   const thuTu = ['if (nhipVe.ban(now)) {', 'if (daVeLanDau && !san) {', 'op.onSan();', 've.buoc()', 've.ve(', 'nhipVe.daVe(now);', 'daVeLanDau = true;'].map((m) => lap.indexOf(m));
   assert.deepEqual(thuTu, [...thuTu].sort((a, b) => a - b), 'sai thứ tự chờ card → báo sẵn sàng → vẽ');
@@ -196,7 +186,6 @@ test('CSS: chỉ chạm chính trang này, đích bấm ≥ 44px, không hoạt 
     assert.match(r?.than ?? '', /min-height\s*:\s*(?:4[4-9]|5\d)px/, `${sel}: sàn 44px`);
   }
   assert.doesNotMatch(CSS, /\binfinite\b|@keyframes/);
-  // Cảnh sống đang bay mà có transition chạy cùng thì card tích hợp không kịp ghép hình: mỗi chuyến khựng 270 ms (đo trên UHD 630).
   assert.match(CSS, /\.boong\[data-canh='co'\] \.tien \{ transition: none; transform: [^}]*var\(--rut, 0\)/);
   assert.match(TSX, /setProperty\('--rut', quay\.rut\.toFixed\(3\)\)/);
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.cuon, \.khungSong canvas, \.tien, \.nhan::before, \.lopNhan \{ transition: none; \}/);

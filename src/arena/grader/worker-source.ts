@@ -1,8 +1,3 @@
-/**
- * Mã worker (CommonJS, chạy bằng `new Worker(src, { eval: true, ... })`).
- * Giao thức: contracts/features.md §6. Worker KHÔNG nhận `expected`.
- * Mọi lỗi bất ngờ được báo bằng {type:'fatal'}; parent quyết định kết quả cuối.
- */
 export const WORKER_SOURCE = `
 const { parentPort, workerData } = require('worker_threads');
 const path = require('path');

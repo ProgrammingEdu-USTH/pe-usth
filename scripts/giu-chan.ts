@@ -1,21 +1,4 @@
 #!/usr/bin/env ts-node
-/**
- * GIỮ CHÂN D1 / D7 / D30 — CHỈ ĐỌC, không ghi một dòng nào vào DB.
- *
- * Người học QUAY LẠI không, và sau bao lâu? Cùng nguồn với `pheu-tien-do.ts` (`enrollments` +
- * `lesson_progress`): không cần lớp ghi vết, không cần sự đồng ý. Mọi phép tính ở
- * `src/course-admin/giu-chan.ts` và có Jest chấm; file này chỉ đi lấy hàng rồi in. Định nghĩa, ngày 0,
- * mẫu số "đủ tuổi" và GIỚI HẠN đọc ở đầu file đó — và bảng in ra có kèm giới hạn, vì một bảng số đi một
- * mình sẽ bị trích một mình.
- *
- *   npx ts-node scripts/giu-chan.ts                      # khoá mặc định, chỉ tài khoản khách
- *   npx ts-node scripts/giu-chan.ts --course=python_advanced
- *   npx ts-node scripts/giu-chan.ts --tat-ca-tai-khoan   # gồm cả tài khoản thật
- *   npx ts-node scripts/giu-chan.ts --json
- *
- * Chưa chạy với dữ liệu thật trong vòng lặp (không có `DATABASE_URL`): phần chứng minh được là phép tính
- * (Jest) và hình dạng truy vấn (typecheck). Hành vi trên hàng thật thì chủ dự án chạy là biết.
- */
 import { PrismaClient } from '../src/generated/prisma';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import {
@@ -43,7 +26,6 @@ async function main(): Promise<number> {
     );
     return 1;
   }
-  // Prisma 7 ĐÒI một driver adapter (xem `pheu-tien-do.ts`): dùng cùng PrismaNeon, đừng nghĩ ra cách thứ hai.
   const prisma = new PrismaClient({
     adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }),
   });

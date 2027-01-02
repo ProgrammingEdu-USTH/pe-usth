@@ -1,17 +1,5 @@
 'use client';
 
-/**
- * BOONG QUAN SÁT — trang chủ của giao diện "Đài thiên văn": người học đứng ngoài Trái Đất, trước một hành tinh có vành, và
- * bốn khoá là bốn nơi bay tới được.
- *
- * Đường chính là CHỮ: "Sổ quan trắc" đứng TRƯỚC cảnh trong DOM, có đủ mọi khoá, chặng và bài, nên đi hết bằng bàn phím và
- * trình đọc màn hình được; "Mở bài …" luôn một cú bấm, không phải bay đâu cả. Cảnh là cho chuột và ngón tay.
- *
- * Ba mức: chữ có ngay trong HTML → ảnh toàn cảnh (điện thoại, máy yếu, người xin giảm chuyển động dừng ở đây, quyết định
- * D7) → cảnh sống WebGL (màn rộng, máy vẽ nổi; tải lười).
- *
- * Tiến độ là THẬT hoặc TRỐNG: chung hook với Tủ sách, hook đó không chạm API khi máy chưa có phiên.
- */
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
@@ -32,22 +20,16 @@ import css from './boong-quan-sat.module.css';
 import TienCanh from './TienCanh';
 
 export type BoongQuanSatProps = {
-  /** Bốn khoá, theo đúng thứ tự `MOC`. */
   he: HeVT[];
   feedbackUrl: string | null;
-  /** Đường của phòng lofi: ôn tập và thành tựu còn ở đó. */
   phongCu: string;
-  /** Đường của chính trang này. */
   duongDai: string;
-  /** Phòng quan trắc trong nhà. */
   phongQuanTrac: string;
 };
 
 const LS_TINH = 'pe-quan-trac-tinh';
 const SS_DA_BAY = 'pe-boong-da-bay';
-/** Cùng ngưỡng với CSS: dưới đó cảnh nằm trên, sổ nằm dưới, trang cuộn dọc. */
 const MAN_RONG = '(min-width: 1100px) and (min-height: 560px)';
-/** Bề ngang cột chữ ở màn rộng (px), khớp `--cot` trong CSS. */
 const COT = 356;
 
 type DaXong = ReadonlySet<number> | null;
@@ -63,11 +45,9 @@ function ghi(kho: 'local' | 'session', khoa: string, v: string): void {
   try {
     (kho === 'local' ? localStorage : sessionStorage).setItem(khoa, v);
   } catch {
-    /* lưu trữ bị chặn: chỉ mất sở thích */
   }
 }
 
-/** Tiến độ bốn khoá. Số khoá cố định (test canh) nên gọi hook đủ bốn lần, đúng thứ tự. */
 function useTienDo(he: HeVT[]): DaXong[] {
   const khai = useMemo(
     () => he.map((h) => ({ courseId: h.courseId, lessonCount: h.chom.reduce((s, c) => s + c.sao.length, 0) })),
@@ -81,7 +61,6 @@ function useTienDo(he: HeVT[]): DaXong[] {
 }
 
 const baiCua = (h: HeVT) => h.chom.flatMap((c) => c.sao);
-/** Bài nên mở tiếp: bài đầu tiên chưa xong; null khi đã xong cả khoá. */
 const baiKe = (h: HeVT, xong: DaXong) => baiCua(h).find((s) => !xong?.has(s.no)) ?? null;
 const pt = (x: number) => `${(x * 100).toFixed(2)}%`;
 
@@ -89,11 +68,9 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
   const tienDo = useTienDo(he);
   const [taiKhoan, setTaiKhoan] = useState<LoaiTaiKhoan>('khong');
   const [tinh, setTinh] = useState(false);
-  /** Khoá đang ghé (chỉ số), null = đang đứng ở boong. Đi theo `?khoa=` nên gửi link được và Back lùi được. */
   const [khoa, setKhoa] = useState<number | null>(null);
   const [chang, setChang] = useState<number | null>(null);
   const [tro, setTro] = useState<string | null>(null);
-  /** 'cho' = chưa biết · 'anh' = ảnh toàn cảnh · 'co' = cảnh sống đang chạy. */
   const [canh, setCanh] = useState<'cho' | 'anh' | 'co'>('cho');
   const [bay, setBay] = useState(false);
 
@@ -151,7 +128,6 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
     toi(k);
   };
 
-  /** Chọn một chặng TỪ CẢNH: mở nó trong sổ và cuộn sổ tới đó (trên điện thoại sổ nằm dưới màn). */
   const chonChang = useCallback((i: number) => {
     setTro(null);
     setChang(i);
@@ -163,17 +139,15 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
     });
   }, []);
 
-  // Bộ vẽ gọi ngược luôn đọc bản mới nhất.
   const moi = useRef({ toi, chonChang });
   useEffect(() => {
     moi.current = { toi, chonChang };
   }, [toi, chonChang]);
 
-  /* ── cảnh sống ── */
   const soBai = useMemo(() => he.map((h) => h.chom.map((c) => c.sao.length)), [he]);
   useEffect(() => {
     let huy = false;
-    let bo = false; // máy không theo nổi hoặc mất card: ở lại với ảnh, đổi cỡ cửa sổ cũng không dựng lại
+    let bo = false;
     let dangDung = false;
     const rong = window.matchMedia(MAN_RONG);
     const don = () => {
@@ -289,7 +263,6 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
     song.current?.tro(khoa === null ? tro : `${khoa}:${tro ?? chang ?? ''}`);
   }, [tro, chang, khoa, canh]);
 
-  // Esc giữa chuyến bay: tới nơi NGAY. Esc khi đang ghé một khoá: về boong.
   useEffect(() => {
     const phim = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
@@ -300,11 +273,9 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
     return () => document.removeEventListener('keydown', phim);
   }, [bay, khoa, toi]);
 
-  /* ── ảnh toàn cảnh: mở ở giữa bốn khoá, kéo ngang để nhìn quanh ── */
   useEffect(() => {
     const c = cuon.current;
     if (!c || canh === 'co') return;
-    // Đủ chỗ cho cả bốn khoá thì đặt chúng giữa khung; không đủ (điện thoại) thì mở ở hành tinh, mặt trời và hai khoá đầu.
     const anh = c.lastElementChild as HTMLElement;
     const cot = window.matchMedia(MAN_RONG).matches ? COT : 0;
     const thay = (c.clientWidth - cot) / anh.offsetWidth;
@@ -315,7 +286,6 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
     return () => c.removeEventListener('scroll', troi);
   }, [canh]);
 
-  /** Ảnh nhìn gần: chạm đâu thì chọn chặng GẦN NHẤT. Trên điện thoại các số đứng sát nhau hơn một đầu ngón tay. */
   const chamAnh = (k: number, e: MouseEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const xa = soBai[k].map((_, i) => {
@@ -331,7 +301,6 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
     else cuon.current?.scrollBy({ left: huong * cuon.current.clientWidth * 0.55, behavior: tinh ? 'auto' : 'smooth' });
   };
 
-  /** Khoá để gợi ý ở boong: khoá đang học dở gần đầu danh sách nhất, chưa học gì thì khoá đầu. */
   const chinh = Math.max(0, tienDo.findIndex((t, k) => !!t?.size && baiKe(he[k], t) !== null));
   const kDang = khoa ?? chinh;
   const hDang = he[kDang];
@@ -372,7 +341,7 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
   const soBoong = (
     <>
       {nutHoc}
-      {/* Màn hẹp: đầu trang không đủ chỗ cho cả ba nút mà vẫn giữ 44px. */}
+      {}
       {taiKhoan !== 'that' && (
         <Link className={`${css.taoTk} ${css.chiHep}`} href="/register">
           Tạo tài khoản
@@ -418,7 +387,7 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
           </li>
         ))}
         <li>
-          {/* Quán Mây là trang tĩnh (public/quan-may), không phải route của app: thẻ <a> thường. */}
+          {}
           <a className={css.o} href="/quan-may">
             Quán Mây
           </a>
@@ -504,7 +473,6 @@ export default function BoongQuanSat({ he, feedbackUrl, phongCu, duongDai, phong
     'data-tro': tro === String(i) || chang === i ? '' : undefined,
   });
 
-  // Ở bản ảnh, tiền cảnh nằm TRONG dải cuộn (dính mép trái) để lọt vào giữa ảnh và nhãn: nhãn luôn đọc được.
   const tienCanh = (
     <div className={css.san} ref={san}>
       <TienCanh className={css.tien} />

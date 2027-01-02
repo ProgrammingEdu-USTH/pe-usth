@@ -1,8 +1,3 @@
-/**
- * DẤU VÂN của bản ảnh Boong quan sát: băm địa lý (mặt trời, hành tinh, bốn mốc, số bài từng chặng) mà ảnh được chụp từ đó.
- * `chup-boong.mjs` ghi dấu vào `boong-anh.json`; `boong-quan-sat.test.mjs` tính lại và đỏ khi lệch, vì nhãn đặt theo địa lý
- * MỚI trên ảnh CŨ thì chỉ vào chỗ trống. Dấu chỉ bắt lệch HÌNH; đổi riêng màu hay shader thì người sửa tự chụp lại.
- */
 import { createHash } from 'node:crypto';
 
 import * as DiaLy from '../../frontend/src/lib/dai-thien-van/boong/dia-ly.ts';

@@ -15,7 +15,6 @@
       }
       document.title = card.title + ' — Concept Card';
       if (card.accent) document.documentElement.style.setProperty('--cc-accent', card.accent);
-      // NC: card thuộc khóa nào thì link "về roadmap" trỏ khóa đó (trước hardcode TC)
       if (card.back_href) document.getElementById('cc-back-link').setAttribute('href', card.back_href);
       root.innerHTML =
         '<article class="cc-card">' +
@@ -31,7 +30,6 @@
           (card.cta ? '<a class="cc-cta" href="' + card.cta.href + '">' + card.cta.label + ' <i class="fa-solid fa-arrow-right"></i></a>' : '') +
         '</article>';
 
-      // Micro quiz (PART_6 format) — 1 câu, chọn là khóa, feedback tại chỗ
       function renderQuiz(quiz) {
         if (!quiz || !quiz.options || !quiz.options.length) return '';
         return '<div class="cc-quiz"><div class="cc-quiz-label">⚡ KIỂM TRA 10 GIÂY</div>' +

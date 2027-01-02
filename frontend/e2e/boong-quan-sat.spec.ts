@@ -1,5 +1,3 @@
-// Boong quan sát (`/dai-thien-van`) trên trình duyệt thật: dùng được bằng chữ ở mọi khổ, ghé một khoá rồi lùi lại đúng chỗ,
-// và cảnh sống bay được. Mọi request tới API bị chặn và đếm — 0 request tới backend thật.
 import { expect, test, type Page } from '@playwright/test';
 
 const API = process.env.E2E_API_URL || 'http://localhost:5000';
@@ -28,7 +26,6 @@ test('khổ nào cũng thấy ngay "Mở bài", đích ≥ 44px, không cuộn n
     const r = await page.goto('/dai-thien-van', { waitUntil: 'networkidle' });
     expect(r!.status()).toBe(200);
     await expect(so(page).getByRole('link', { name: /Mở bài PY01/ }), `${width}×${height}`).toBeInViewport({ ratio: 1 });
-    // Tranh bị giấu khỏi cây trợ năng, nên đây là mọi đích bàn phím và trình đọc màn hình gặp.
     const nho = await page.getByRole('main').evaluate((m) =>
       [...m.querySelectorAll('a, button')]
         .filter((e) => !e.closest('[aria-hidden]') && (e as HTMLElement).offsetParent)
@@ -40,7 +37,6 @@ test('khổ nào cũng thấy ngay "Mở bài", đích ≥ 44px, không cuộn n
     expect(await page.getByRole('main').evaluate((m) => m.scrollWidth - m.clientWidth), `${width}px: cuộn ngang`).toBeLessThanOrEqual(0);
   }
   expect(goiApi).toEqual(['GET /health']);
-  // Không có card đồ hoạ (CI) thì dừng ở ảnh toàn cảnh, không dựng canvas nào.
   await expect(page.locator('main canvas')).toHaveCount(0);
 });
 
@@ -57,14 +53,12 @@ test('điện thoại: ghé một khoá, chạm một chặng trong ảnh thì s
   await expect(so(page).getByRole('link', { name: /^S01 / })).toHaveAttribute('href', /^\/lesson\/database\?lesson=\d+$/);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Sổ quan trắc' })).toBeVisible();
-  // Gửi link: mở thẳng một khoá.
   await page.goto('/dai-thien-van?khoa=machine-learning');
   await expect(page.getByRole('heading', { name: 'Machine Learning', exact: true })).toBeVisible();
 });
 
 test('cảnh sống: kéo để nhìn quanh, bấm một khoá thì bay tới, Esc về boong; tạm dừng thì đứng yên', async ({ page }) => {
   test.setTimeout(120_000);
-  // Máy CI vẽ bằng CPU nên bình thường bị chặn (D7): giả làm máy có card, và bật "Tạm dừng" để chỉ vẽ khi có thay đổi.
   await page.addInitScript(() => {
     localStorage.setItem('pe-quan-trac-tinh', '1');
     Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
@@ -82,7 +76,6 @@ test('cảnh sống: kéo để nhìn quanh, bấm một khoá thì bay tới, E
   await page.goto('/dai-thien-van');
   const nhan = page.locator('[data-vat="k:0"]');
   await expect(page.locator('main canvas')).toHaveCount(1, { timeout: 60_000 });
-  // Trong lúc cảnh sống được dựng, nhãn vẫn là nhãn của ảnh toàn cảnh, ở chỗ khác: chờ tới khi nó thay hẳn ảnh.
   await expect(page.getByText('Kéo để nhìn quanh')).toBeVisible({ timeout: 60_000 });
   await expect(nhan).toBeVisible();
   const truoc = (await nhan.boundingBox())!;

@@ -29,8 +29,6 @@ export class CreatePostDto {
   category?: string;
 }
 
-// Cùng trần độ dài với CreatePostDto: không giới hạn thì route PUT trở thành
-// đường vòng để nhét nội dung quá khổ vào DB.
 export class UpdatePostDto {
   @IsOptional()
   @IsString()
@@ -54,12 +52,6 @@ export class UpdatePostDto {
   category?: string;
 }
 
-/**
- * Sheet 1 của spec (API #51, #54) quy định body là {reaction} — frontend gửi
- * đúng như vậy. DTO trước đây chỉ khai `type` nên MỌI lượt thả cảm xúc đều bị
- * 400 (FE lại cập nhật DOM lạc quan nên người dùng tưởng đã thả được).
- * Vẫn chấp nhận `type` để không phá client cũ nào đang gửi khoá đó.
- */
 export class ReactDto {
   @IsOptional()
   @IsString({ message: 'Loại cảm xúc không hợp lệ' })

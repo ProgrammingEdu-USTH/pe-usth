@@ -1,21 +1,3 @@
-/* Worker chấm bài Arena (Pyodide) cho chế độ đấu với máy và "Chạy thử".
- * Chuyển từ PE-3d/web/src/arena/grader.worker.js; gốc là demo_web/src/arena/grader/worker-source.ts.
- *
- * pe-usth: MODULE worker (grader.js tạo bằng `{ type: 'module' }`) vì Pyodide 314 tự host ở
- * /pyodide/v314.0.7/ chỉ phát pyodide.mjs — bản 0.27.7 của PE-3d dùng importScripts(pyodide.js).
- *
- * Giao thức:
- *   main → {type:'init', indexURL, harness}     worker nạp Pyodide + harness rồi báo {type:'ready'}
- *   main → {type:'grade', code, calls:[{index,args}]}
- *   worker → {type:'rejected', message} | {type:'defined', error?} | {type:'result', index, ok, json?, repr?, error?}… | {type:'done'}
- *   worker → {type:'fatal', message} khi có lỗi bất ngờ.
- * Worker KHÔNG nhận `expected`; trang chủ đếm giờ, so kết quả và terminate() khi quá giờ.
- * Mỗi worker chỉ chấm MỘT bài (harness đã gỡ pyodide/js khỏi sys.modules), xong là bỏ.
- */
-
-// Cùng lý do với studio-lesson.worker.js: mã Python gọi được JS qua pyodide.ffi, nên phải bỏ Worker
-// trước khi chạy mã người chơi — worker con cùng origin nhận CSP chung của trang (connect-src có
-// API_ORIGIN) và gọi được API kèm phiên. Harness cũng chặn `js`/`pyodide`, đây là lớp thứ hai.
 delete self.Worker;
 
 let py = null;
@@ -25,11 +7,22 @@ self.onmessage = async ({ data }) => {
   if (!data || typeof data !== 'object') return;
   if (data.type === 'init') {
     try {
-      // import() động: chỉ nạp runtime (~13 MB, cache immutable) khi Arena thật sự cần chấm.
       const { loadPyodide } = await import(data.indexURL + 'pyodide.mjs');
       py = await loadPyodide({ indexURL: data.indexURL, stdout: () => {}, stderr: () => {} });
       py.runPython(data.harness);
       self.postMessage({ type: 'ready' });
+    } catch (e) {
+      self.postMessage({ type: 'fatal', message: String((e && e.message) || e).slice(0, 200) });
+    }
+    return;
+  }
+  if (data.type === 'soi' || data.type === 'sua') {
+    if (!py) { self.postMessage({ type: 'fatal', message: 'worker chưa sẵn sàng' }); return; }
+    try {
+      const [khuon, ds] = [JSON.stringify(data.khuon), JSON.stringify(data.ds)];
+      const kq = JSON.parse(data.type === 'soi' ? py.globals.get('_soi')(JSON.stringify(data.ma.map(String)), khuon, ds)
+        : py.globals.get('_sua')(String(data.code), khuon, ds, JSON.stringify(data.can)));
+      self.postMessage({ type: 'soi', id: data.id, kq });
     } catch (e) {
       self.postMessage({ type: 'fatal', message: String((e && e.message) || e).slice(0, 200) });
     }

@@ -7,7 +7,6 @@ import { AuthService, OAuthProfile } from 'src/auth/auth.service';
 import { createOAuthStateStore } from 'src/auth/oauth-state';
 import { readRefreshCookie } from 'src/auth/refresh-cookie';
 
-/** Task 61 — FacebookStrategy, mirror GoogleStrategy. */
 @Injectable()
 export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
   constructor(
@@ -22,14 +21,9 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
       callbackURL: configService.getOrThrow<string>(
         'oauth.facebook.callbackUrl',
       ),
-      // Graph API mặc định KHÔNG trả email/ảnh — phải khai profileFields.
       profileFields: ['id', 'displayName', 'emails', 'photos'],
       scope: ['email'],
-      // Như GoogleStrategy: khách đang học thì nâng chính tài khoản khách.
       passReqToCallback: true,
-      // Cùng lý do như GoogleStrategy: không có `state` thì /auth/facebook/callback
-      // nhận mọi ?code= đưa tới, mở đường login CSRF. Cookie state riêng cho
-      // facebook nên hai luồng OAuth mở song song không ghi đè nhau.
       store: createOAuthStateStore(
         'facebook',
         configService.getOrThrow<string>('jwt.accessSecret'),
@@ -45,8 +39,6 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
     done: (err: Error | null, user?: unknown) => void,
   ): Promise<void> {
     try {
-      // Facebook chỉ trả email khi tài khoản đã xác minh email/SĐT với Meta,
-      // nên email ở đây coi như đã xác minh — đủ điều kiện cho nhánh auto-link.
       const email = profile.emails?.[0]?.value?.trim().toLowerCase();
 
       const mapped: OAuthProfile = {

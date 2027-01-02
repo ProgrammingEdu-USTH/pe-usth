@@ -1,4 +1,3 @@
-/** Ảnh nung bằng shader trên card đồ hoạ: tinh vân và mặt hành tinh. Vẽ một lần lúc khởi động, sau đó chỉ là ảnh. */
 import * as THREE from 'three';
 
 import { hat } from './chung';
@@ -11,10 +10,6 @@ mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3
 float fbmN(vec3 p,int tang){float s=0.,a=.5;for(int i=0;i<6;i++){if(i>=tang)break;s+=a*n3(p);p*=2.03;a*=.5;}return s;}
 float fbm(vec3 p){return fbmN(p,4);}`;
 
-/**
- * Lò vẽ ảnh bằng shader. Tinh vân và mặt hành tinh làm trên card đồ hoạ: bản đầu vẽ bằng CPU làm trang đứng khoảng
- * 2,3 giây lúc mới vào (đo 30/11).
- */
 export function loVe(ve: THREE.WebGLRenderer) {
   const may = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const san = new THREE.Scene();
@@ -22,10 +17,8 @@ export function loVe(ve: THREE.WebGLRenderer) {
   tam.frustumCulled = false;
   san.add(tam);
   const viec: { dich: THREE.WebGLRenderTarget; chat: THREE.ShaderMaterial; bien: Record<string, THREE.IUniform> }[] = [];
-  // Một chương trình cho mỗi loại ảnh, dùng lại cho mọi tấm: huỷ rồi tạo lại là dịch shader lại mỗi tấm.
   const chat = new Map<string, THREE.ShaderMaterial>();
   return {
-    /** Trả ảnh ngay (còn trống); ảnh được vẽ ở `nung()`. */
     anh(rong: number, cao: number, manh: string, bien: Record<string, THREE.IUniform>, quanh = false) {
       const dich = new THREE.WebGLRenderTarget(rong, cao, {
         type: THREE.HalfFloatType,
@@ -73,12 +66,10 @@ export function loVe(ve: THREE.WebGLRenderer) {
 }
 export type Lo = ReturnType<typeof loVe>;
 
-/** Ba số 0..1 theo đúng mã màu gõ vào (sRGB), không đổi sang không gian tuyến tính. */
 function soMau(m: string) {
   return new THREE.Vector3(...([1, 3, 5].map((i) => parseInt(m.slice(i, i + 2), 16) / 255) as [number, number, number]));
 }
 
-/** Một đám tinh vân: ba sắc trộn theo nhiễu, vặn xoắn cho ra sợi, mép tan hẳn. */
 export function tinhVanTex(lo: Lo, hatGiong: number, mau1: string, mau2: string, mau3: string) {
   return lo.anh(
     512,
@@ -99,7 +90,6 @@ export function tinhVanTex(lo: Lo, hatGiong: number, mau1: string, mau2: string,
   );
 }
 
-/** Mặt hành tinh: vân dải bị nhiễu xô, ba sắc. Nhiễu lấy trên mặt cầu nên không lộ đường nối kinh tuyến. */
 export function hanhTinhTex(lo: Lo, hatGiong: number, mau: THREE.Color) {
   const r = hat(hatGiong);
   const hsl = { h: 0, s: 0, l: 0 };

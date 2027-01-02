@@ -1,35 +1,3 @@
-/**
- * import-lesson.ts — NHẬP MỘT BÀI HỌC từ tài liệu (.md / .txt / .pdf) vào DB.
- * Luồng: nhập → XEM TRƯỚC → lưu.
- *
- * VÌ SAO LÀ SCRIPT, KHÔNG PHẢI TRANG /admin. Bộ parse
- * (`src/course-admin/lesson-import.service.ts`, 600+ dòng) và route
- * `POST /admin/lessons/import` đã có từ lâu, nhưng KHÔNG trang nào của frontend
- * gọi `/admin/*` — nên tính năng này chưa bao giờ có đường tới người dùng, đúng
- * hình dạng lỗi mà AGENTS.md ghi sáu lần. Chủ dự án đã chốt: đợt này chỉ làm
- * tính năng nhập, trang admin để sau khi merge. Script này là đường vào dùng
- * được HÔM NAY, và nó gọi đúng những hàm mà trang admin sau này sẽ gọi.
- *
- * AN TOÀN — cùng khuôn với `update-lesson-content.ts` và `add-lessons.ts`:
- *  · Mặc định XEM TRƯỚC: parse file, in bài sẽ tạo/cập nhật, KHÔNG ghi gì.
- *  · `--offline`: không kết nối DB, chỉ kiểm file. Dùng khi chưa có .env.
- *  · `--apply` mới ghi. Bài ĐÃ CÓ (cập nhật, ghi đè nội dung cũ) còn bắt buộc
- *    `--backup=<file.json>`; bài MỚI thì không, vì INSERT không đè gì cả —
- *    thứ cần lùi được là chính hàng vừa tạo, và script in ra câu DELETE.
- *  · KHÔNG đụng `lesson_progress`, `enrollments`, `courses`.
- *  · KHÔNG có đường ghi DB thứ ba: bài MỚI đi qua `planLessonInserts`, bài ĐÃ
- *    CÓ đi qua `planContentUpdates` — đúng hai hàm mà hai script kia dùng, nên
- *    mọi luật an toàn của chúng áp luôn cho đường nhập này.
- *
- * CHỈ PARSE THEO MẪU. Nhánh AI đã gỡ hẳn; file lệch mẫu bị TỪ CHỐI kèm danh
- * sách lỗi chỉ rõ thiếu gì ở phần nào (xem LESSON-IMPORT-FORMAT.md).
- *
- * CHẠY (từ gốc repo):
- *   npx ts-node scripts/import-lesson.ts --file=samples/lesson-fstring.md --offline
- *   npx ts-node scripts/import-lesson.ts --file=bai.md --code=TH01 --sort=173
- *   npx ts-node scripts/import-lesson.ts --file=bai.md --code=TH01 --sort=173 --apply
- *   npx ts-node scripts/import-lesson.ts --file=bai.md --code=PY01 --apply --backup=bak.json
- */
 import 'dotenv/config';
 import { readFileSync, statSync, writeFileSync } from 'fs';
 import { basename, isAbsolute, join } from 'path';
@@ -75,17 +43,6 @@ const MINUTES = co('minutes') ? Number(co('minutes')) : undefined;
 const XP = co('xp') ? Number(co('xp')) : undefined;
 const CHUP = co('chup');
 
-/**
- * `--chup=<thư mục>` — CHỤP LẠI fixture của bộ test từ chính file PDF thật.
- *
- * Bộ test Jest không đọc được file .pdf (pdfjs `import()` động để dựng "fake
- * worker", vm của Jest ném `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG`), nên
- * nó chấm phần dựng lại bằng TOẠ ĐỘ CHỤP SẴN. Hai file đó phải sinh từ file
- * PDF, không được gõ tay — gõ tay là tự viết ra dữ liệu chứng minh chính mình.
- *
- *   npx ts-node scripts/import-lesson.ts --file=samples/lesson-fstring.pdf \
- *     --offline --chup=src/course-admin/__fixtures__
- */
 async function chupFixture(duongDan: string, thuMuc: string): Promise<void> {
   const svc = new LessonImportService();
   const trangs = await svc.docMauChuPdf(readFileSync(duongDan));
@@ -94,8 +51,6 @@ async function chupFixture(duongDan: string, thuMuc: string): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  // Nén về mảng-của-mảng: fixture 1300 mẩu chữ dạng object nặng gấp đôi mà
-  // không đọc được hơn. Thứ tự trường được ghi ra trong chính file.
   const fonts: string[] = [];
   const idFont = (f: string) => {
     let i = fonts.indexOf(f);
@@ -132,7 +87,6 @@ async function chupFixture(duongDan: string, thuMuc: string): Promise<void> {
 const ngan = (f: { bytes: number; sha256: string }) =>
   `${f.bytes} B, sha256 ${f.sha256.slice(0, 12)}`;
 
-/** Đọc an toàn một nhánh của bản nháp mà không rải `as any` khắp nơi. */
 const ob = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
 const dem = (v: unknown): number => (Array.isArray(v) ? v.length : 0);
@@ -183,10 +137,6 @@ async function main(): Promise<void> {
     return;
   }
 
-  // `importedAt` lấy MTIME của file nguồn, không phải `new Date()`: nếu không
-  // thì bản XEM TRƯỚC và bản GHI THẬT của cùng một file có sha256 khác nhau,
-  // và nhập lại một file KHÔNG ĐỔI vẫn hiện là "ĐỔI" — bản in ra mất hết giá
-  // trị so sánh. Cùng bài học với `update-lesson-content.ts`.
   const mtime = statSync(duongDan).mtime.toISOString();
 
   const svc = new LessonImportService();
@@ -262,7 +212,6 @@ async function main(): Promise<void> {
   }
 }
 
-/** Bài ĐÃ CÓ: chỉ đổi `content_json`, qua đúng hàm của update-lesson-content.ts. */
 async function capNhat(
   prisma: PrismaClient,
   lesson: StudioLesson,
@@ -333,9 +282,6 @@ async function capNhat(
   );
   console.log(`✓ Đã sao lưu content_json cũ của ${item.code} vào ${BACKUP}`);
 
-  // Hạn 120 s: canh TREO, không canh tốc độ — xem chú thích cùng chỗ trong
-  // update-lesson-content.ts (một bài thì nhanh, nhưng đặt sát số đo thật là
-  // tự tạo lỗi ngẫu nhiên vào ngày DB chậm hơn thường).
   await prisma.$transaction(
     async (tx) => {
       const res = await tx.lesson.updateMany({
@@ -357,7 +303,6 @@ async function capNhat(
   console.log(`\n✓ Đã cập nhật content_json của ${item.code}.`);
 }
 
-/** Bài MỚI: qua đúng sáu luật của add-lessons.ts. */
 async function taoMoi(
   prisma: PrismaClient,
   lesson: StudioLesson,
@@ -389,10 +334,6 @@ async function taoMoi(
   if (errors.length) {
     console.error(`${errors.length} lỗi — KHÔNG tạo gì:`);
     errors.forEach((l) => console.error('  • ' + l));
-    // Luật 6 của planLessonInserts đòi `step_1.read` hoặc `play`: nó được viết
-    // cho hai bộ dựng sẵn (pe-da có `read`, pe-v4 có `play`). Bài nhập theo
-    // mẫu S1..S4 không mang dấu nào trong hai dấu đó, nên lỗi đó KHÔNG phải
-    // lỗi của file — nói ra cách đi tiếp, đừng để người chạy đoán.
     if (errors.some((l) => l.includes('dựng dở'))) {
       console.error(
         `\n→ Đường TẠO BÀI MỚI đòi bài phải có phần \`## Đọc\` (sinh ra ` +
@@ -424,7 +365,6 @@ async function taoMoi(
           subtitle: p.row.subtitle ?? null,
           estimatedMinutes: p.row.estimated_minutes ?? null,
           xpReward: p.row.xp_reward ?? 0,
-          // `as object`: InputJsonValue của Prisma không nhận unknown.
           contentJson: p.content as object,
         },
       });

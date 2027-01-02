@@ -11,6 +11,14 @@ describe('UserService', () => {
 
   beforeEach(async () => {
     prisma = {
+      survey: {
+        create: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      $transaction: jest.fn((fn: (tx: unknown) => unknown): unknown =>
+        fn(prisma as unknown),
+      ),
       user: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
       userFollow: {
         findUnique: jest.fn(),
@@ -56,8 +64,6 @@ describe('UserService', () => {
       service.updateProfile(1, { email: 'taken@x.com' }),
     ).rejects.toThrow(BadRequestException);
 
-    // Điều kiện loại trừ chính mình phải có mặt, nếu không user tự submit lại
-    // email của chính mình cũng bị chặn nhầm.
     expect(prisma.user.findFirst.mock.calls[0][0].where.id).toEqual({ not: 1 });
   });
 

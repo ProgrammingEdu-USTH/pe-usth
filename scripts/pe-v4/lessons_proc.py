@@ -1,17 +1,6 @@
-"""Khoá Python Advanced (pe-v4) — chặng M1 "Tiến trình và subprocess" (P01–P07).
-
-Nguồn: python-learning-data.json, bài P01–P07 (points + examples), sổ tay trang 54–65.
-Bài nguồn P01–P03 chủ yếu là khái niệm hệ điều hành (ví dụ "không phải Python"), nên phần
-chấm được dựng thành MÔ HÌNH Python thuần (bảng process, sơ đồ trạng thái, Round Robin) cộng
-một mảnh dùng os/subprocess thật; P04–P07 chấm hành vi subprocess/multiprocessing qua bản
-mô phỏng của Studio (xem SUBPROCESS_ENV / MP_ENV trong authoring.py).
-
-Quy ước lệnh con: CHỈ [sys.executable, "-c", code] hoặc [sys.executable, "ten_file.py", ...]
-— trình duyệt không có shell, và sys.executable là đúng Python đang chạy trên máy thật.
-"""
 try:
     from authoring import T, TX, out, run, SUBPROCESS_ENV, MP_ENV  # noqa: F401
-except ImportError:  # authoring.py của pe-v4 chưa có hằng env: tự khai bản tối thiểu
+except ImportError:
     from authoring import T, TX, out, run  # noqa: F401
     SUBPROCESS_ENV = ('Trình duyệt không tạo được process thật, nên Studio MÔ PHỎNG subprocess: lệnh '
                       '[sys.executable, "-c", code] chạy trong một vùng nhớ riêng, có stdin/stdout/stderr riêng; '
@@ -22,8 +11,6 @@ except ImportError:  # authoring.py của pe-v4 chưa có hằng env: tự khai 
 PID_ENV = ('PID trong Studio là số GIẢ nhưng ổn định (process con luôn có PID khác cha); trên máy thật mỗi lần '
            'chạy là một số khác. ' + SUBPROCESS_ENV)
 
-
-# ======================================================================== P01
 
 P01_TABLE = r'''# Mô phỏng kết quả lệnh ps: mỗi dòng (pid, ppid, program)
 TABLE = [
@@ -98,8 +85,6 @@ if __name__ == "__main__":
 P01_OTHER = '[(1, 0, "systemd"), (900, 1, "sshd"), (77, 900, "bash"), (5000, 77, "python")]'
 
 
-# ======================================================================== P02
-
 P02_HEAD = r'''import subprocess
 import sys
 
@@ -162,8 +147,6 @@ def run_child(code):
 ''' + P02_MAIN
 
 
-# ======================================================================== P03
-
 P03_RR = r'''from collections import deque
 
 
@@ -224,8 +207,6 @@ if __name__ == "__main__":
     print(waiting_times(jobs, timeline))
 '''
 
-
-# ======================================================================== P04
 
 SUM_NUMBERS = r'''import sys
 
@@ -291,13 +272,9 @@ if __name__ == "__main__":
     print(run_sum(["10", "x", "20"]))
 '''
 
-# Bắt riêng stderr NGAY TRONG lần chạy có stdin cấp sẵn: nếu học viên in cảnh báo ra
-# stdout thì _err rỗng còn r.stdout có chữ "skip".
 P04_STDERR_ENTRY = ('import io, contextlib\n_err = io.StringIO()\n'
                     'with contextlib.redirect_stderr(_err):\n    _got = read_scores()')
 
-
-# ======================================================================== P05
 
 P05_SOLUTION = r'''import subprocess
 import sys
@@ -352,8 +329,6 @@ if __name__ == "__main__":
 '''
 
 
-# ======================================================================== P06
-
 P06_SOLUTION = r'''import subprocess
 import sys
 
@@ -392,8 +367,6 @@ if __name__ == "__main__":
 P06_SLEEPER = 'import time; time.sleep(10)'
 P06_CHATTY = "import time; print('start', flush=True); time.sleep(10)"
 
-
-# ======================================================================== P07
 
 P07_SOLUTION = r'''from multiprocessing import Process, Queue
 
@@ -461,10 +434,7 @@ if __name__ == "__main__":
 '''
 
 
-# ======================================================================== bài
-
 LESSONS = [
-    # ------------------------------------------------------------------ P01
     dict(
         code='P01', title='Program, process và tài nguyên', minutes=25,
         goal='Phân biệt program với process, đọc PID/PPID và đi ngược cây process.',
@@ -515,9 +485,6 @@ for run in range(2):
                  body='Bên trái là file .py nằm yên trên đĩa — đó là program. Hai khối bên phải là hai process sinh ra '
                       'từ nó: PID riêng, vùng nhớ riêng (text, data, heap, stack), ba file descriptor 0/1/2 ở đáy.'),
         ],
-        # Hai hình: phần tử ĐẦU là hình chính (màn explain và sổ tay dùng nó). Hình thứ hai
-        # vẽ cùng đợt nhưng trước đây không khai được vì schema chỉ nhận một hình — nó nằm
-        # trong public/static/anim mà không bài nào nối vào.
         figure=[dict(name='P01-program-vs-process',
                      caption='Một file .py sinh hai process, mỗi process có PID và vùng nhớ riêng',
                      alt='Bên trái file .py trên đĩa; bên phải hai hộp process PID khác nhau, mỗi hộp có text/data/heap/'
@@ -641,7 +608,6 @@ def ancestors(table, pid):
               P01_SOLUTION.replace('return os.getpid(), os.getppid()', 'return os.getpid(), os.getpid()'))],
     ),
 
-    # ------------------------------------------------------------------ P02
     dict(
         code='P02', title='Vòng đời, fork, exec và wait', minutes=35,
         goal='Theo dõi vòng đời process và chờ process con để lấy exit code.',
@@ -811,7 +777,6 @@ def run_child(code):
               P02_SOLUTION.replace('("waiting", "io_done"): "ready"', '("waiting", "io_done"): "running"'))],
     ),
 
-    # ------------------------------------------------------------------ P03
     dict(
         code='P03', title='Scheduling và context switch', minutes=35,
         goal='Mô phỏng Round Robin có time slice, tính thời gian chờ và chi phí context switch.',
@@ -851,12 +816,6 @@ for turn in range(4):
                  bullets=['Preemption: hệ điều hành CƯỠNG BỨC dừng process đang chạy (Round Robin)',
                           'Non-preemption: process tự nguyện nhường CPU',
                           'CPU-bound chủ yếu tính toán; I/O-bound chủ yếu chờ đĩa, mạng, máy in']),
-            # KHÔNG gắn P03-round-robin vào đây: hình vẽ P3 cần 2 đơn vị (P3 xong ở
-            # t=6, P2 t=9, P1 t=10), còn bài dùng ("P3", 1) nên lịch thật là
-            # P1 0–2, P2 2–4, P3 4–5, P1 5–7, P2 7–8, P1 8–9 và đáp án câu dự
-            # đoán ngay bên dưới là "P3, lúc 5". Gắn vào là đặt một hình phản
-            # chứng ngay TRƯỚC câu hỏi. Vẽ lại hình cho khớp ("P3", 1) rồi mới
-            # gắn — xem scripts/pe-v4/anim/ALLOW_ORPHAN.
             dict(h='Ví dụ: ba hàng đợi',
                  body='Process xếp theo hàng đợi: job queue (vừa vào, còn trên đĩa), ready queue (ở bộ nhớ chính, chờ '
                       'CPU), device queue (chờ thiết bị I/O) — đổi trạng thái là chuyển hàng. FCFS và SJF không '
@@ -1003,7 +962,6 @@ def round_robin(jobs, quantum, switch=0):
               P03_SOLUTION.replace('finish[name] - burst for', 'finish[name] for'))],
     ),
 
-    # ------------------------------------------------------------------ P04
     dict(
         code='P04', title='stdin, stdout, stderr và pipe', minutes=35,
         goal='Phân biệt stdin, stdout, stderr và nối chúng với process con qua pipe.',
@@ -1176,7 +1134,6 @@ def run_sum(lines):
                                    'input=data, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)'))],
     ),
 
-    # ------------------------------------------------------------------ P05
     dict(
         code='P05', title='subprocess.run và kết quả', minutes=40,
         goal='Chạy process con bằng subprocess.run và đọc đúng returncode, stdout, lỗi và timeout.',
@@ -1350,7 +1307,6 @@ print(repr(subprocess.check_output([sys.executable, "-c", "print('hi')"], text=T
               P05_SOLUTION.replace('    if result.returncode != 0:\n', '    if result.stdout == "":\n'))],
     ),
 
-    # ------------------------------------------------------------------ P06
     dict(
         code='P06', title='Popen, communicate và timeout', minutes=40,
         goal='Điều khiển process con bằng Popen: gửi input, chờ có giới hạn và dọn dẹp khi quá giờ.',
@@ -1521,7 +1477,6 @@ except subprocess.TimeoutExpired:
 '''))],
     ),
 
-    # ------------------------------------------------------------------ P07
     dict(
         code='P07', title='multiprocessing: Process và Queue', minutes=35,
         goal='Chạy hàm Python ở process riêng bằng multiprocessing và gửi kết quả về qua Queue.',
